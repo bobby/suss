@@ -14,3 +14,5 @@
 (def not (fn [x] (if x false true)))
 
 (def boolean (fn [x] (if x true false)))
+
+(def some? (fn [x] (if (suss.bootstrap/nil? x) false true)))
