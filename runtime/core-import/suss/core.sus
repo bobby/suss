@@ -16,3 +16,7 @@
 (def boolean (fn [x] (if x true false)))
 
 (def some? (fn [x] (if (suss.bootstrap/nil? x) false true)))
+
+(def inc (fn [x] (cljs.core/+ x 1)))
+
+(def dec (fn [x] (- x 1)))
