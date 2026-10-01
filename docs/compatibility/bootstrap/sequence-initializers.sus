@@ -20,3 +20,10 @@
 (extend-type default
   IEquiv
   (-equiv [x o] (identical? x o)))
+
+(extend-type default
+  IHash
+  (-hash [o]
+    (if (identical? o (root-obj))
+      0
+      (suss.bootstrap/identity-uid o))))
