@@ -6,7 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defprotocol IEquiv
-  "Protocol for adding value comparison functionality to a type."
-  (^boolean -equiv [o other]
-    "Returns true if o and other are equal, false otherwise."))
+(defprotocol IWithMeta
+  "Protocol for adding metadata to an object."
+  (^clj -with-meta [o meta]
+    "Returns a new object with value of o and metadata meta added to it."))
