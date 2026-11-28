@@ -289,7 +289,7 @@ fn unsupported_resource_export_domains_reject_before_source_macros() {
             },
         )
         .unwrap_err();
-        assert!(error.message.contains(expected), "{}", error.message);
-        assert!(!error.message.contains("macro-executed"));
+        assert!(error.contains(expected), "{error}");
+        assert!(!error.contains("macro-executed"));
     }
 }
