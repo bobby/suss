@@ -1,0 +1,17 @@
+{
+  "artifacts": [
+    {
+      "file": "artifacts/observed.wasm",
+      "bytes": 3979136,
+      "sha256": "305211806b947b7c0f44f17d449b13e501985ff28c1a301d886a37d518619967",
+      "qualification": "Validated and executed10000 mixed scopes with imported backing owners plus startup, identity, host-drop and separately retired wrong-type Store controls."
+    },
+    {
+      "file": "artifacts/original.wasm",
+      "bytes": 3978951,
+      "sha256": "cb299cd537bf40ff9d693fb6c808c5c94fe19287db38ff54a324f2418ae64ae4",
+      "qualification": "Validated original; the exact-prefix observed successor is the executed artifact."
+    }
+  ],
+  "observer_preserves_original_exact_prefix": true
+}
