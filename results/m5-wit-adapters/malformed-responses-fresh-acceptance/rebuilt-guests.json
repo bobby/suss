@@ -1,0 +1,14 @@
+[
+  {
+    "name": "data",
+    "bytes": 143329,
+    "sha256": "ed652e4f03c6383dac411419cbd771e258be3912609b24069f2fa6dd9d339ede",
+    "matches_checked_bytes": true
+  },
+  {
+    "name": "resource",
+    "bytes": 101511,
+    "sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+    "matches_checked_bytes": true
+  }
+]
