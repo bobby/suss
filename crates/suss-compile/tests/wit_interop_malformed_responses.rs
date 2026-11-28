@@ -280,6 +280,8 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
         });
     }
     fn run_all(&self) {
+        assert!(!self.cases.is_empty(), "a schema must execute controls");
+        let mut executed = 0;
         // Compile one actual composition per schema/encoding. Each case still
         // gets a fresh Store; a failed canonical call never reuses its Store.
         for encoding in [
@@ -323,8 +325,30 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
             );
             for (index, case) in cases.into_iter().enumerate() {
                 self.execute(&component, case, index as u32);
+                executed += 1;
             }
         }
+        assert_eq!(
+            executed,
+            self.cases.len(),
+            "every declared case must execute"
+        );
+        println!(
+            "PASS {}: {executed} cases, values={}, canonical-traps={}, encoding-errors={}",
+            self.name,
+            self.cases
+                .iter()
+                .filter(|c| matches!(c.expected, Expected::Value(_)))
+                .count(),
+            self.cases
+                .iter()
+                .filter(|c| matches!(c.expected, Expected::Trap(_)))
+                .count(),
+            self.cases
+                .iter()
+                .filter(|c| matches!(c.expected, Expected::Encoding(_)))
+                .count()
+        );
     }
     fn execute(&self, component: &Executable, case: &Case, scenario: u32) {
         let label = format!("{}/{}", self.name, case.label);
@@ -557,6 +581,172 @@ fn canonical_scalar_controls_validate_chars_discriminants_and_normalize_booleans
         &[0, 1],
     );
     bools.run_all();
+    let mut unsigned = Client::new("u8", "", "u8", SOURCE);
+    unsigned.add(
+        "valid",
+        Response::scalar(7),
+        Expected::Value(Val::U8(7)),
+        &[0, 1],
+    );
+    unsigned.add(
+        "ignored-high-bits",
+        Response::scalar(256),
+        Expected::Value(Val::U8(0)),
+        &[0, 1],
+    );
+    unsigned.run_all();
+    let mut signed = Client::new("s8", "", "s8", SOURCE);
+    signed.add(
+        "low-byte-sign",
+        Response::scalar(255),
+        Expected::Value(Val::S8(-1)),
+        &[0, 1],
+    );
+    signed.add(
+        "ignored-high-bits",
+        Response::scalar(u32::MAX),
+        Expected::Value(Val::S8(-1)),
+        &[0, 1],
+    );
+    signed.run_all();
+}
+
+#[test]
+fn canonical_nested_records_lists_and_return_frames_validate_before_source_effects() {
+    let mut client = Client::new(
+        "nested",
+        "enum color { red, green } record packet { label: string, elements: list<char>, kind: color }",
+        "packet",
+        SOURCE,
+    );
+    let world = &client.resolve.worlds[client.provider_world];
+    let interface = world
+        .exports
+        .values()
+        .find_map(|item| {
+            if let WorldItem::Interface { id, .. } = item {
+                Some(*id)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let packet = client.resolve.interfaces[interface].types["packet"];
+    let wit_parser::TypeDefKind::Record(record) = &client.resolve.types[packet].kind else {
+        panic!("record schema")
+    };
+    let mut sizes = wit_parser::SizeAlign::default();
+    sizes.fill(&client.resolve);
+    let types = record
+        .fields
+        .iter()
+        .map(|field| field.ty)
+        .collect::<Vec<_>>();
+    let offsets = sizes
+        .field_offsets(types.iter())
+        .iter()
+        .map(|(offset, _)| offset.size_wasm32())
+        .collect::<Vec<_>>();
+    assert!(sizes.size(&wit_parser::Type::Id(packet)).size_wasm32() <= 64);
+    let mut memory = vec![0; 96];
+    fn put(memory: &mut [u8], offset: usize, value: u32) {
+        memory[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    put(&mut memory, offsets[0], 64);
+    put(&mut memory, offsets[0] + 4, 2);
+    put(&mut memory, offsets[1], 80);
+    put(&mut memory, offsets[1] + 4, 2);
+    memory[offsets[2]] = 1;
+    memory[64..66].copy_from_slice(b"ok");
+    put(&mut memory, 80, 'A' as u32);
+    put(&mut memory, 84, '😀' as u32);
+    let expected = |elements| {
+        Val::Record(vec![
+            ("label".into(), Val::String("ok".into())),
+            ("elements".into(), Val::List(elements)),
+            ("kind".into(), Val::Enum("green".into())),
+        ])
+    };
+    let response = |memory, raw| Response {
+        raw,
+        memory,
+        encoding: StringEncoding::UTF8,
+    };
+    client.add(
+        "valid",
+        response(memory.clone(), 0),
+        Expected::Value(expected(vec![Val::Char('A'), Val::Char('😀')])),
+        &[0, 1],
+    );
+    let mut empty = memory.clone();
+    put(&mut empty, offsets[1], 65536);
+    put(&mut empty, offsets[1] + 4, 0);
+    client.add(
+        "empty-list-end",
+        response(empty, 0),
+        Expected::Value(expected(vec![])),
+        &[0, 1],
+    );
+    let mut invalid = memory.clone();
+    invalid[offsets[2]] = 2;
+    client.add(
+        "enum-discriminant",
+        response(invalid, 0),
+        Expected::Trap(Trap::InvalidDiscriminant),
+        &[0],
+    );
+    let mut invalid = memory.clone();
+    put(&mut invalid, 84, 0xdfff);
+    client.add(
+        "list-char-surrogate",
+        response(invalid, 0),
+        Expected::Trap(Trap::InvalidChar),
+        &[0],
+    );
+    let mut invalid = memory.clone();
+    put(&mut invalid, offsets[1], 65536);
+    client.add(
+        "list-oob",
+        response(invalid, 0),
+        Expected::Trap(Trap::ListOutOfBounds),
+        &[0],
+    );
+    let mut invalid = memory.clone();
+    put(&mut invalid, offsets[1] + 4, u32::MAX);
+    client.add(
+        "list-byte-size-overflow",
+        response(invalid, 0),
+        Expected::Trap(Trap::ListOutOfBounds),
+        &[0],
+    );
+    let mut invalid = memory.clone();
+    put(&mut invalid, offsets[1], 81);
+    client.add(
+        "list-unaligned",
+        response(invalid, 0),
+        Expected::Trap(Trap::UnalignedPointer),
+        &[0],
+    );
+    client.add(
+        "return-frame-oob",
+        response(memory.clone(), 65536),
+        Expected::Trap(Trap::MemoryOutOfBounds),
+        &[0],
+    );
+    client.add(
+        "return-frame-unaligned",
+        response(memory.clone(), 1),
+        Expected::Trap(Trap::UnalignedPointer),
+        &[0],
+    );
+    memory[64] = 0xff;
+    client.add(
+        "nested-invalid-utf8",
+        response(memory, 0),
+        Expected::Encoding("invalid utf8 encoding"),
+        &[0],
+    );
+    client.run_all();
 }
 
 #[test]
