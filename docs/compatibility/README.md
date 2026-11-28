@@ -1208,6 +1208,26 @@ baseline/final CI remain pending; no declaration or M3 acceptance gate is
 reclassified. Existing retained-source provenance and
 upstream license obligations remain unchanged.
 
+[Native WIT data values](../runtime/wit-values.md) use persistent vectors/maps,
+keyword enums/flag sets and declared tagged variants. Generated codecs compose
+records, tuples, lists, options/results, maps and supported fixed-length lists.
+The separate six-test recursive-codec run and nine-test remaining-shapes run
+execute actual components, including exact IDs, Unicode, native core operations,
+GC retention, malformed values, core redefinitions and10,000 nested calls within
+one transfer-memory page. Their receipts preserve failures and source identities
+under `results/m5-wit-adapters/`. The77-test earlier adapter command retains its
+own frozen source. Arbitrary imports, resource/cancellation accounting and full
+workspace/CI validation have separate acceptance gates; no upstream declaration
+is reclassified by these interoperability controls.
+
+The public string/file map controls also execute native map updates and retain
+original values after GC. All29 public frontend and nine toolchain-profile
+controls pass in their separately recorded commands, including original Macro,
+compile-budget and recovery policies. Obsolete map-rejection fixtures now use
+unsupported future payloads; original failed CI logs and the interrupted full
+command remain retained. These focused results do not replace the fresh full
+baseline or final-head CI.
+
 [Portable AOT component assembly](../runtime/compiled-aot-components.md) now has
 five executing compiler tests for scalar component exports, source ordering/live
 cells, GC, phase guards and independently decoded boundary exceptions. A shared
@@ -2118,3 +2138,216 @@ Production inputs are identical to9222862b. Exact workspace, final acceptance
 audit, independent review and final-head CI remain separate gates.
 
 [execution-archive]: https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md
+
+The owned canonical allocator uses a private active-start bitmap and capacity
+classes to avoid repeatedly scanning live blocks. Checked alignment/growth,
+reallocation byte preservation, pointer/length validation and reuse retain
+executing allocator controls. The private header format and observer assumptions
+are documented with source-qualified evidence in
+`results/m5-wit-adapters/canonical-memory-normal-application/`. Those application
+captures execute published source2a779949 with a byte-identical allocator; they
+do not claim that this standalone branch provides the application or completes
+resource/asynchronous interoperability.
+
+The exact data-codec workspace baseline on8788d7a7 returns0:2,759 passed, zero
+failed and15 existing explicit ignores across393 Rust/doc-test summaries. Its
+frozen-source receipt conserves13,813 inputs and pinned external tools. The
+ignored opt-in Binaryen control remains separate execution work; existing
+unsupported/manual/doc cases are not counted as success. That published head
+has green full CI. Independent review and final-head publication checks remain
+required for the bounded native-data-codec issue; other M5 adapters retain their
+separate acceptance criteria.
+
+The ignored Binaryen control additionally executes and passes with the pinned
+tools on the data-codec source: one passed, zero failed/ignored, two filtered.
+Full-baseline counts/ignores remain unchanged; publication receipts preserve
+source/tool identity. Independent review and final-head CI remain promotion gates.
+
+[Independent WIT data review repairs](../../results/m5-wit-adapters/data-review-public-provider-and-packed/summary.json)
+execute23 affected controls with zero failures/ignores/filters. Schema-only
+imports preserve real named type-provider aliases and both public/random
+instance indices. Fixed numeric lists accept matching packed arrays with checked
+kind/length and exact raw bits; tuples retain their vector requirement. Original
+review failures and intermediate harness failures remain in adjacent evidence.
+The earlier full workspace result retains its8788 source qualification; fresh
+validation/review/CI of these repairs remains separate.
+
+[Fresh repaired-codec foundation](../../results/m5-wit-adapters/data-review-foundation/summary.json)
+returns0 for all20 commands:364 Python checks,368 Rust controls including
+bootstrap/core/reader/unit paths,zero failures/filters and two explicit doc
+ignores. The archived independent follow-up confirms both original P2 repairs
+with no new finding. The required fresh full baseline and final-head CI retain
+separate source qualifications.
+
+[Explicit WIT host functions](../runtime/wit-imports.md) map world and interface
+functions to qualified Runtime vars through file, namespace and project modes.
+Actual component controls execute versioned aliases, shared data types, native
+collection operations, imported/exported instances and canonical async exports
+calling synchronous providers. The data-codec baseline and earlier frontend
+commands retain their own source qualifications. Resource lifetimes, general
+async imports and full M5 interoperability retain separate acceptance gates.
+
+The complete affected import-adapter command executes60 passing controls across
+nine targets on bc7ce665. Its one existing Binaryen-dependent case then executes
+successfully in a separate explicit command. Four Java/Node-free bootstrap
+controls also pass on that production source. Source-frozen receipts retain all
+commands, ignored-versus-executed qualifications and earlier failures; these
+focused results do not replace the import head's required full baseline/CI or
+its remaining lifetime and interoperability gates.
+
+Resource declaration encoding and private carrier primitives have separately
+recorded executing Rust/GC controls. Their original unsupported-source regression
+and build failures remain retained; later source-level validation is described
+below. Encoder/unit evidence alone does not establish full lifetime acceptance.
+
+
+[Imported WIT resource handles](../runtime/wit-resources.md) have executing
+source constructor/method/static/explicit-close controls with exact values,
+borrowed receivers, GC, closed/forged/cross-type rejection and try/finally cleanup.
+The expanded five-test command passes on its recorded resource source; original
+unsupported and failed fixture/build observations remain retained. Contextual
+provider identities, exported handles and full lifetime/cancellation acceptance
+retain explicit guards and separate work.
+
+Imported own parameters have an executing source transfer control covering moved
+aliases, all-argument duplicate/mixed-alias rejection, malformed later arguments,
+nested transfers and physical Rust resource identity through an own roundtrip.
+The complete ten-test resource target passes on its recorded sources, including
+native named-record maps/owned result payloads, repeated borrows, an owner retained
+from Runtime initialization across exports/GC, and both10,000-call stress
+controls. The repaired exact CI foundation command passes346 tests, including
+the two host execution units; the generator retains its runtime-free build.
+Earlier failures remain recorded. These focused/foundation receipts do not
+replace the required full resource baseline, final-head CI/review or remaining
+scope, exported-borrow and cancellation adapters.
+
+
+Explicit `suss.resource/call-with-scope` executes a synchronous zero-arity body
+with lexical owner cleanup. Its complete13-test resource capture passes, including
+reverse/nested cleanup through exceptions, moved/already-closed owner exclusion,
+escaped owner rejection, destructor-triggered GC, Macro/Runtime authority and
+10,000 alternating successful/failed automatic scopes. The updated private
+carrier GC unit also passes. Exported borrow lifetimes, asynchronous suspension/
+cancellation, guest-defined resources and complete interoperability still require
+separate adapters and their acceptance evidence.
+
+
+Synchronous exported functions accept call-scoped borrowed handles, including
+records in exported interfaces. The complete four-test borrow capture passes
+with old-alias expiry during later calls, close/own-transfer rejection, physical
+Rust owner preservation, pointer/float/void results, the pinned uncaught-exception
+barrier plus retained original payload, and10,000 calls with bounded canonical
+transfer memory. Two executing core carrier/finally units also pass. Original
+unsupported, canonical-accounting and fixture-calibration failures remain
+recorded. Earlier resource/foundation captures retain their own sources; affected
+regressions and full resource/final-head acceptance gates remain required.
+
+The affected adapter command on the borrow-enabled source passes39 tests, zero
+failed/ignored, across resource ownership/scopes, composites, world/interface
+imports and public type exports. Its source-frozen receipt preserves the earlier
+unsupported, canonical-accounting and error-boundary calibration failures. The
+full resource baseline and new final-head CI/review remain required.
+
+
+Synchronous exports have executing owned-input/result controls: explicit
+retention across calls/GC, close on normal/caught-error paths, physical Rust
+identity across roundtrips, old-alias invalidation and nested/duplicate results.
+The seven-test result capture and five selected owned-input/result controls
+retain their exact source qualifications and include10,000 bounded transfers.
+Resource-only providers execute through public file compilation with no mapped
+functions, including an unused resource declaration and selected-import-count
+controls. Initial unsupported and missing Runtime lifetime binding failures remain
+recorded. The combined resource targets, full resource baseline and final-head
+CI/review retain separate acceptance gates; async/cancellation, contextual
+resource identities and complete M5 interoperability are not established.
+
+The complete combined resource capture now passes 24 controls, zero failed/ignored/filtered, including all owned/borrowed exports and13 constructor/move/scope regressions on the same frozen production source. All five 10,000-call resource controls execute. The publication audit records unchanged non-documentation/evidence inputs. Full resource baseline, new final-head CI/review and remaining lifetime/interoperability/application criteria remain open.
+
+
+The resource-only interface authority fixtures now distinguish valid declarations
+from unknown mappings and still-unsupported async borrowed exports. All ten
+interface controls execute and pass on unchanged production code. The original
+CI/old-fixture failures and deliberately interrupted baseline remain recorded;
+they are not passing full-baseline evidence.
+
+
+Handle-bearing canonical WIT map values now reject before source macros. The
+original invalid-component and late-macro failures remain recorded; no resource
+leak was established for a schema the pinned validator does not admit. The
+complete affected exported-handle/data-shape command passes21 controls on frozen
+sources, including ordinary duplicate-key maps and bounded stress/GC controls.
+Full resource baseline and final-head acceptance remain separate.
+
+A cross-interface resource dependency has an executing independent Rust fixture:
+a single imported owner declares the resource; a consumer uses a renamed alias.
+Source scopes call both providers, preserve exact integer payloads, and close only
+the owning destructor on success and language exceptions. Exported borrows and
+owned relay preserve the original Rust resource-table identity; the old source
+alias rejects after move. The one-test command passes191.71s execution
+(603.308s including compilation) with14,061 unchanged recorded inputs/HEAD.
+The original selection rejection remains in
+`results/m5-wit-adapters/resource-provider-dependencies-before/`; the repaired
+source is recorded in `resource-provider-dependencies-owner-alias/`. Repeated
+resource-owner aliases, borrowed results and async/cancellation remain separate
+guarded domains; this focused fixture does not replace broader acceptance.
+[Exact core parse-long](../runtime/number-parsing.md) has executing Runtime/Macro
+and actual component controls against783 pinned JVM Clojure1.12.6 cases, with
+exact longs, BMP decimal digits, nil-on-invalid strings and non-string rejection.
+An actual form parser raises/catches structured errors after its change-counter
+effect across10,000 varied calls with bounded canonical transfer memory and GC.
+Original unsupported and fixture failures remain retained. The reader's separate
+radix/literal parser is unchanged. These focused receipts do not establish
+UserManager persistence, full parser baseline, independent review or final CI.
+
+[Complete exact parsing controls](../../results/m5-wit-adapters/controller-parse-long-complete-platform-and-storage/summary.json)
+pass five tests including783 JVM cases, Runtime/Macro aliases/type guards,
+character-as-string platform behavior, real typed storage effects, GC and10,000
+mixed form calls. Malformed input never reaches storage and changes advance
+before parse/host errors. The
+[vendored-suite comparison](../../results/m5-wit-adapters/controller-parse-long-vendored-suite/summary.json)
+passes its narrow updated baseline with zero skipped assertions. Parse-long #28
+remains an explicit character platform failing verdict; all other existing suite
+failures/blocked namespaces remain visible. The e489 foundation capture and all
+later command/source qualifications are retained; full baseline/review/final-head
+CI remain separate gates.
+
+[UserManager and nested core execution](../../results/m5-wit-adapters/nested-associative-live-lookup-bootstrap-order/summary.json)
+passes two controls with zero failures/ignores/filters. get-in/assoc-in match37
+pinned JVM cases in Runtime/Macro, including rebinding and fresh sentinel identity.
+The actual typed component matches29 shared application scenarios, uses only its
+selected storage capability, retains exact/Unicode data across GC and persistence
+reopening, and closes both owners. Source provenance, original failures and raw
+JVM observations remain in the example/results directories. Larger lifetime,
+measurement, broad validation and review/CI requirements stay separate.
+
+[UserManager lifetime/allocation controls](../../results/m5-wit-adapters/usermanager-canonical-live-allocation-observer-locked/summary.json)
+pass four tests with zero failures/ignores/filters. Unmodified and explicitly
+observed artifacts each run10,000 mixed operations; two sessions remain isolated,
+retained values survive GC, and expired/moved/closed aliases fail. The observer
+preserves the original component as an exact prefix and reads the checked owned
+allocator without adding a user WIT API. Live canonical blocks/bytes return to
+zero after each checked call and final cleanup; canonical memory remains one
+page, while separate managed/numeric memories are recorded explicitly. Observer
+layout restrictions and remaining validation/measurement limits are in handoff.
+
+The owned canonical allocator maintains a private WasmGC active-start bitmap
+and a separate free list. It rejects fabricated/interior/stale allocation starts
+before reading linear metadata, and live blocks do not participate in reusable
+block searches. Its16-byte private headers retain capacity and active state;
+inactive length fields link the free list. Canonical exports remain memory,
+cabi_realloc and release. The direct10,000-live-varied-block regression and
+ownership/GC controls are recorded in the canonical-private-index-ownership-gc
+capture; this isolated module result does not establish generic cancellation
+cleanup or the large application measurements.
+
+An independent pinned generated Rust guest has an executing scalar/composite
+data corpus. Normal Cargo testing composes the actual Rust guest and compiled
+Suss component and passes48direct/through-Suss calls over24nested packets,
+with exact integer extrema, float-bit checks, Unicode/NUL, maps and fixed lists.
+A Rust-side counter proves malformed source flags reject before guest effects;
+retained packets survive GC and the composed pure fixture has no outer imports.
+`rust-wit-guest-normal-cargo/` retains actual command/source identity; earlier
+standalone evidence remains separately qualified under `rust-wit-guest-prototype/`.
+The checked fixture manifest conserves source/artifact identity and upstream
+licenses. Fresh rebuild execution and broader resource/asynchronous/host-memory
+corpora retain their separate acceptance commands and evidence.
