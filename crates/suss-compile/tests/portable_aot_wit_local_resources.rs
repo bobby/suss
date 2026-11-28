@@ -209,7 +209,7 @@ fn source_resource_scopes_reuse_backing_roots_on_success_and_language_errors() {
     (suss.resource/call-with-scope
       (fn []
         (let [first (make value) second (make (+ value 1))]
-          (if fail (throw "scope-body") [:ok (+ (read first) (read second))]))))
+          (if fail (throw "scope-body") [:ok (+' (read first) (read second))]))))
     (catch :default error
       (if (= error "scope-body") [:err "scope-body"] (throw error)))))
 (defn reject-close [handle]
@@ -366,7 +366,12 @@ fn source_resource_scopes_reuse_backing_roots_on_success_and_language_errors() {
             let value = values[index % values.len()];
             let fail = index % 2 == 1;
             let previous = store.data().len();
-            let result = scoped.call(&mut store, (value, fail)).unwrap().0;
+            let result = scoped
+                .call(&mut store, (value, fail))
+                .unwrap_or_else(|error| {
+                    panic!("scope {index}, value={value}, fail={fail}: {error:#}")
+                })
+                .0;
             assert_eq!(
                 result,
                 if fail {
