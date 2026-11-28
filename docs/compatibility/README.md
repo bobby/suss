@@ -13,6 +13,13 @@ intermediate naming failure and harness export-order failure remain separately
 recorded. Supported commands and remaining guest-defined/async limitations are
 in [resource handles](../runtime/wit-resources.md). This bounded execution does
 not establish the remaining general M5 resource and async criteria.
+
+The affected resource, borrow, dependency, interface-import, composite and
+type-export targets pass all 44 controls at `e1e7827f` in532.296s, with no
+failures, skips or filtered tests. This includes all five 10,000-call resource
+controls. The raw capture is
+`results/m5-wit-adapters/resource-members-affected-regressions/`; all14,731
+source inputs, HEAD and prerequisites remained unchanged during execution.
 The [host/Macro boundary](../runtime/host-macro-boundary.md) specifies core
 ownership and publication contracts. Historical validation below retains its
 original source qualifications.
