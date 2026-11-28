@@ -151,6 +151,7 @@ impl Plan {
                     .is_some_and(|ty| has_handle(resolve, ty, Some(false)))
                     || (owns || borrows || returns_owned)
                         && !matches!(function.kind, FunctionKind::Freestanding)
+                        && !plan.synchronous_member(resolve, function)
                 {
                     return Err(error(
                         "Exported resource handles require call-scope ownership adapters",
@@ -164,6 +165,14 @@ impl Plan {
         function
             .result
             .is_some_and(|ty| has_handle(resolve, ty, Some(true)))
+    }
+    pub fn synchronous_member(&self, resolve: &Resolve, function: &wit_parser::Function) -> bool {
+        match function.kind {
+            FunctionKind::Constructor(id) | FunctionKind::Method(id) | FunctionKind::Static(id) => {
+                self.ordinal(resolve, id).is_some()
+            }
+            _ => false,
+        }
     }
     pub fn borrowed_parameters(&self, resolve: &Resolve, function: &wit_parser::Function) -> bool {
         function
