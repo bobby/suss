@@ -111,6 +111,49 @@ ownership aliases are checked before canonical result allocation. Result moves
 commit after any borrowed-input cleanup, immediately before return. A list
 containing the same owner twice rejects before ownership is handed off.
 
+Source functions can implement synchronous resource constructors, methods and
+statics when the resource type comes from a selected imported provider. Export
+the same interface and map each member path to a source var:
+
+```wit
+package example:member-exports;
+interface counters {
+  resource counter {
+    constructor(value: u64);
+    read: func() -> u64;
+  }
+}
+world api { import raw: counters; export api: counters; }
+```
+
+```clojure
+(ns app)
+(defn make [value] (provider/open (+ value 1)))
+(defn read [self] (+ 100 (provider/read self)))
+```
+
+```sh
+suss compile app.sus -w api.wit --wit-world api \
+  --import 'raw#[constructor]counter=provider/open' \
+  --import 'raw#[method]counter.read=provider/read' \
+  --export 'api#[constructor]counter=app/make' \
+  --export 'api#[method]counter.read=app/read' -o app.wasm
+```
+
+The method's implicit `self` is its first source argument and expires when the
+call ends. Constructor results follow the ordinary owned-result handoff rules.
+The exported type retains the provider's physical identity and destructor;
+source bodies can transform values and return ordinary typed result errors.
+Resource-bearing records use the declared schemas across these member calls.
+This does not define a new guest resource type or its backing state. Such local
+definitions and async resource members are diagnosed before source macros.
+
+Run the executing independent Rust-host member fixture with:
+
+```sh
+cargo +stable test -p suss-compile --locked --test portable_aot_wit_resource_exports -- --test-threads=2
+```
+
 An imported interface may declare only resource types, with no mapped host
 functions. The host still supplies each declared type and its destructor.
 Suss installs the lifetime operations and canonical drops without adding
