@@ -12,6 +12,7 @@ interface counters {
   resource counter {
     constructor(value: u64);
     read: func() -> u64;
+    checked: func(fail: bool) -> result<u64, string>;
     echo: static func(value: u64) -> u64;
     stale: static func() -> bool;
     dispose: static func(value: own<counter>) -> bool;
@@ -29,6 +30,12 @@ const SOURCE: &str = r#"(ns resource.impl)
   (reset! retained handle)
   (+ 100 (provider/read handle)))
 (defn echo [value] (provider/echo (+ value 3)))
+(defn checked [handle fail]
+  (reset! retained handle)
+  (try
+    (if fail (throw :checked) [:ok (provider/read handle)])
+    (catch :default error
+      (if (= error :checked) [:err "checked"] (throw error)))))
 (defn stale []
   (try (provider/read @retained) false (catch :default error true)))
 (defn dispose [handle] (suss.resource/close! handle) true)
@@ -37,6 +44,7 @@ fn options() -> AotOptions {
     let members = [
         ("[constructor]counter", "open", "make"),
         ("[method]counter.read", "read", "read"),
+        ("[method]counter.checked", "checked", "checked"),
         ("[static]counter.echo", "echo", "echo"),
         ("[static]counter.stale", "stale", "stale"),
         ("[static]counter.dispose", "dispose", "dispose"),
@@ -176,6 +184,15 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
         },
     )
     .unwrap();
+    raw.func_wrap(
+        "[method]counter.checked",
+        |_cx: StoreContextMut<'_, State>,
+         (_handle, _fail): (Resource<Counter>, bool)|
+         -> wasmtime::Result<(Result<u64, String>,)> {
+            panic!("the result-returning source method must run")
+        },
+    )
+    .unwrap();
     let mut store = Store::new(&engine, State::default());
     store.set_fuel(100_000_000).unwrap();
     let instance = linker.instantiate(&mut store, &component).unwrap();
@@ -190,6 +207,10 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
     let index = member(&mut store, "[method]counter.read");
     let read = instance
         .get_typed_func::<(Resource<Counter>,), (u64,)>(&mut store, index)
+        .unwrap();
+    let index = member(&mut store, "[method]counter.checked");
+    let checked = instance
+        .get_typed_func::<(Resource<Counter>, bool), (Result<u64, String>,)>(&mut store, index)
         .unwrap();
     let index = member(&mut store, "[static]counter.echo");
     let echo = instance
@@ -235,6 +256,24 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
                 "method borrow escaped call"
             );
         }
+        for fail in [true, false] {
+            assert_eq!(
+                checked
+                    .call(&mut store, (Resource::<Counter>::new_borrow(rep), fail))
+                    .unwrap()
+                    .0,
+                if fail {
+                    Err("checked".into())
+                } else {
+                    Ok(value + 1)
+                }
+            );
+            store.gc(None).unwrap();
+            assert!(
+                stale.call(&mut store, ()).unwrap().0,
+                "result/error method borrow escaped call"
+            );
+        }
         assert_eq!(echo.call(&mut store, (u64::MAX - 3,)).unwrap().0, u64::MAX);
         assert!(dispose.call(&mut store, (handle,)).unwrap().0);
         assert!(
@@ -248,7 +287,7 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
     }
     assert_eq!(
         store.data().trace,
-        ["open", "read", "read", "echo", "drop"].repeat(3)
+        ["open", "read", "read", "read", "echo", "drop"].repeat(3)
     );
 }
 
