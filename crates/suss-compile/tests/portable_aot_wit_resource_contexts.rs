@@ -122,8 +122,8 @@ struct Stats {
 #[derive(Default)]
 struct State {
     table: ResourceTable,
-    stats: [Stats; 2],
-    last_rep: [u32; 2],
+    stats: [Stats; 3],
+    last_rep: [u32; 3],
     trace: Vec<(usize, &'static str)>,
 }
 trait Side: Send + Sync + 'static {
@@ -131,11 +131,15 @@ trait Side: Send + Sync + 'static {
 }
 struct Left;
 struct Right;
+struct Primary;
 impl Side for Left {
     const INDEX: usize = 0;
 }
 impl Side for Right {
     const INDEX: usize = 1;
+}
+impl Side for Primary {
+    const INDEX: usize = 2;
 }
 struct Counter<M: Side> {
     value: u64,
@@ -311,4 +315,190 @@ fn ambiguous_resource_member_exports_reject_before_source_macros() {
     let error = compile(source, &wit, &options()).unwrap_err();
     assert!(error.contains("ambiguous"), "{error}");
     assert!(!error.contains("macro-ran"), "{error}");
+}
+
+#[test]
+fn canonical_dependencies_and_exported_owners_keep_the_canonical_provider_identity() {
+    let wit = API.split("world api").next().unwrap().to_owned()
+        + r#"
+interface view {
+  use counters.{counter};
+  inspect: func(value: borrow<counter>) -> u64;
+}
+world api {
+  import counters;
+  import left: counters;
+  import right: counters;
+  import view;
+  use counters.{counter};
+  export check: func(value: u64) -> u64;
+  export roundtrip: func(value: own<counter>) -> own<counter>;
+  export dispose: func(value: own<counter>);
+}"#;
+    let source = SOURCE.to_owned()
+        + r#"
+(defn check [value]
+  (let [l (left/open value)
+        r (right/open value)
+        c (canonical/open value)]
+    (rejected (fn [] (view/inspect l)))
+    (rejected (fn [] (view/inspect r)))
+    (let [result (view/inspect c)]
+      (suss.resource/close! c)
+      (suss.resource/close! r)
+      (suss.resource/close! l)
+      result)))
+(defn roundtrip [value]
+  (view/inspect value)
+  (canonical/relay value 7))
+(defn dispose [value] (suss.resource/close! value))
+"#;
+    let mut options = options();
+    options.imports.extend(
+        [
+            (
+                "test:resource-contexts/counters@1.0.0#[constructor]counter",
+                "canonical/open",
+            ),
+            (
+                "test:resource-contexts/counters@1.0.0#[method]counter.read",
+                "canonical/read",
+            ),
+            (
+                "test:resource-contexts/counters@1.0.0#[static]counter.relay",
+                "canonical/relay",
+            ),
+            ("test:resource-contexts/view@1.0.0#inspect", "view/inspect"),
+        ]
+        .map(|(path, source)| (path.into(), Symbol::parse(source))),
+    );
+    options.exports = ["check", "roundtrip", "dispose"]
+        .map(|name| (name.into(), Symbol::namespaced("ctx.app", name)))
+        .into();
+    let bytes = compile(&source, &wit, &options).unwrap();
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&bytes)
+        .unwrap();
+    let component = Component::new(engine(), &bytes).unwrap();
+    let mut names = component
+        .component_type()
+        .imports(engine())
+        .map(|(name, _)| name.to_owned())
+        .collect::<Vec<_>>();
+    names.sort();
+    assert_eq!(
+        names,
+        [
+            "left",
+            "right",
+            "test:resource-contexts/counters@1.0.0",
+            "test:resource-contexts/view@1.0.0"
+        ]
+    );
+    let mut linker = Linker::new(engine());
+    provider::<Left>(&mut linker, "left");
+    provider::<Right>(&mut linker, "right");
+    provider::<Primary>(&mut linker, "test:resource-contexts/counters@1.0.0");
+    linker
+        .instance("test:resource-contexts/view@1.0.0")
+        .unwrap()
+        .func_wrap(
+            "inspect",
+            |mut cx: StoreContextMut<'_, State>, (handle,): (Resource<Counter<Primary>>,)| {
+                assert!(!handle.owned());
+                let value = cx.data().table.get(&handle)?.value;
+                cx.data_mut().trace.push((2, "view"));
+                cx.gc(None)?;
+                Ok((value,))
+            },
+        )
+        .unwrap();
+    let mut store = Store::new(engine(), State::default());
+    store.set_fuel(100_000_000).unwrap();
+    let instance = linker.instantiate(&mut store, &component).unwrap();
+    let check = instance
+        .get_typed_func::<(u64,), (u64,)>(&mut store, "check")
+        .unwrap();
+    assert_eq!(check.call(&mut store, (u64::MAX,)).unwrap().0, u64::MAX);
+    assert_eq!(
+        store.data().trace,
+        [
+            (0, "open"),
+            (1, "open"),
+            (2, "open"),
+            (2, "view"),
+            (2, "drop"),
+            (1, "drop"),
+            (0, "drop")
+        ]
+    );
+    assert!(store.data().table.is_empty());
+    let handle = store
+        .data_mut()
+        .table
+        .push(Counter::<Primary> {
+            value: u64::MAX,
+            side: PhantomData,
+        })
+        .unwrap();
+    let rep = handle.rep();
+    store.data_mut().stats[2].opened += 1;
+    store.data_mut().last_rep[2] = rep;
+    let roundtrip = instance
+        .get_typed_func::<(Resource<Counter<Primary>>,), (Resource<Counter<Primary>>,)>(
+            &mut store,
+            "roundtrip",
+        )
+        .unwrap();
+    let returned = roundtrip.call(&mut store, (handle,)).unwrap().0;
+    assert_eq!(returned.rep(), rep);
+    store.gc(None).unwrap();
+    let dispose = instance
+        .get_typed_func::<(Resource<Counter<Primary>>,), ()>(&mut store, "dispose")
+        .unwrap();
+    dispose.call(&mut store, (returned,)).unwrap();
+    assert!(store.data().table.is_empty());
+    assert!(
+        store
+            .data()
+            .stats
+            .iter()
+            .all(|stats| stats.opened == stats.dropped)
+    );
+}
+
+#[test]
+fn repeated_resource_only_interfaces_install_distinct_types_without_function_mappings() {
+    let wit = "package test:only-contexts; interface counters { resource counter; } world api { import left: counters; import right: counters; export run: func() -> u64; }";
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("ctx.app", "run"))],
+        ..Default::default()
+    };
+    let bytes = compile("(ns ctx.app) (defn run [] 42)", wit, &options).unwrap();
+    let component = Component::new(engine(), &bytes).unwrap();
+    assert_eq!(
+        component
+            .component_type()
+            .imports(engine())
+            .map(|(name, _)| name)
+            .collect::<Vec<_>>(),
+        ["left", "right"]
+    );
+    let mut linker = Linker::new(engine());
+    provider::<Left>(&mut linker, "left");
+    provider::<Right>(&mut linker, "right");
+    let mut store = Store::new(engine(), State::default());
+    store.set_fuel(100_000_000).unwrap();
+    let instance = linker.instantiate(&mut store, &component).unwrap();
+    assert_eq!(
+        instance
+            .get_typed_func::<(), (u64,)>(&mut store, "run")
+            .unwrap()
+            .call(&mut store, ())
+            .unwrap()
+            .0,
+        42
+    );
+    assert!(store.data().trace.is_empty());
+    assert!(store.data().table.is_empty());
 }
