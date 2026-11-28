@@ -35,6 +35,11 @@ guard failures and exact source-qualified captures/artifact are retained under
 `resource-contexts-canonical-dependencies/`. This is synchronous imported-provider
 support; guest-defined resources and remaining async/interoperability criteria
 keep their stated limitations in [resource handles](../runtime/wit-resources.md).
+
+All 46 affected resource, borrow, dependency, member-export, interface-import,
+composite and type-export controls pass at `9ec1e273` in 566.930 seconds. The raw
+capture is `results/m5-wit-adapters/resource-contexts-affected-regressions/`;
+all 14,749 inputs, HEAD and prerequisites stayed unchanged during execution.
 The [host/Macro boundary](../runtime/host-macro-boundary.md) specifies core
 ownership and publication contracts. Historical validation below retains its
 original source qualifications.

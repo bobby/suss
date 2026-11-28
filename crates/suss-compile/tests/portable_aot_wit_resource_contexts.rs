@@ -275,7 +275,8 @@ fn repeated_resource_providers_keep_nominal_types_moves_and_destructors_separate
     let before_trace = store.data().trace.len();
     for i in 0..10_000 {
         store.set_fuel(100_000_000).unwrap();
-        let fail = i % 3 == 0;
+        // The independent 2/3 cycles exercise every payload on both outcomes.
+        let fail = i % 2 == 0;
         let value = [0, 9_007_199_254_740_993, u64::MAX][i % 3];
         assert_eq!(
             scoped.call(&mut store, (value, fail)).unwrap().0,
