@@ -1,0 +1,74 @@
+{
+  "artifacts": [
+    {
+      "file": "simple.wasm",
+      "bytes": 3916986,
+      "sha256": "4fb73081dc5a8d5d915eff0dcb7701b118a2cba79f99ff3368386ca16f5092b0",
+      "qualification": "Validated and executed by the passing complete eleven-target command."
+    },
+    {
+      "file": "pure.wasm",
+      "bytes": 3857917,
+      "sha256": "ba4c0635be178bc4f8242bce6b7887e817abd7db7d27cd514aeaf756c3de9dcb",
+      "qualification": "Validated and executed by the passing complete eleven-target command."
+    },
+    {
+      "file": "scopes/original.wasm",
+      "bytes": 3985013,
+      "sha256": "57ad8a07e439fc3e6d7654bb052626c37511c73ece970aff54641e1bcd9416fb",
+      "qualification": "Validated and executed by the passing complete eleven-target command."
+    },
+    {
+      "file": "scopes/observed.wasm",
+      "bytes": 3985493,
+      "sha256": "e9a577d12a0060e378c192729af35fa078bda9dee03c0fe0b1621c4bd90ad9a2",
+      "qualification": "Validated and executed by the passing complete eleven-target command."
+    },
+    {
+      "file": "backing/original.wasm",
+      "bytes": 3978951,
+      "sha256": "3ed09b1b1a8eef99ad0bbb2754dd77bf4569d9abd6e74737fcb7e7e55b0131dd",
+      "qualification": "Validated original only; its exact-prefix observed successor executed."
+    },
+    {
+      "file": "backing/observed.wasm",
+      "bytes": 3979136,
+      "sha256": "46f34f8f238243e5aa56e348ee5b6897c9a1489be54168655d46d691f7441165",
+      "qualification": "Validated and executed by the passing complete eleven-target command."
+    },
+    {
+      "file": "consumers/original.wasm",
+      "bytes": 3877076,
+      "sha256": "f71d6ba05885b7cc803224fe64546eb8ab9df72a6fa60a9cd2a05a2e78e69ae3",
+      "qualification": "Validated original only; its exact-prefix observed successor executed."
+    },
+    {
+      "file": "consumers/observed.wasm",
+      "bytes": 3877261,
+      "sha256": "9adffa7b1459e315a465dbe8b89110156b58e0843f026740581503880662c5aa",
+      "qualification": "Validated and executed by the passing complete eleven-target command."
+    }
+  ],
+  "all_three_observers_preserve_original_exact_prefix": true,
+  "existing_generated_resource_identities": [
+    {
+      "observed": false,
+      "rust_sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+      "suss_sha256": "5dcd3573ec8d2740a113a6e47c8b574f47d727ffcffad56ac715cc0fdb24e938",
+      "composed_sha256": "6a71de5724f3a72aecbb5b842a65a082fa43237c8b2f5a2d06db25a6763bcef2",
+      "qualification": "Existing generated-resource regression identities from the actual raw log; Suss/composed bytes not archived in this capture."
+    },
+    {
+      "observed": true,
+      "rust_sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+      "suss_sha256": "37f647c3bc2695457096d3e8de53014e90b36a5942f36d2a0d2cb45b0da6a47d",
+      "composed_sha256": "a742a87dd377d69a72a4b90edec4dae77b9d619f8a86998dd1cb4abe09d33239",
+      "qualification": "Existing generated-resource regression identities from the actual raw log; Suss/composed bytes not archived in this capture."
+    }
+  ],
+  "rust_test_groups": 11,
+  "rust_passed": 61,
+  "rust_failed": 0,
+  "rust_ignored": 0,
+  "rust_filtered": 0
+}
