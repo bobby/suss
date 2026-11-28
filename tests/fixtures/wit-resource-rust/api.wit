@@ -32,6 +32,10 @@ world suss-consumer {
   export relay-saved: func() -> tuple<u32, bool>;
   export close-saved: func() -> bool;
   export invalid-later: func() -> bool;
+  export valid-checked: func(value: u64) -> u64;
+  export valid-pair: func(left: u64, right: u64) -> tuple<u64, u64>;
+  export valid-mixed: func(left: u64, right: u64) -> u64;
+  export repeated-borrow: func() -> tuple<u32, u32>;
   export duplicate-owner: func() -> bool;
   export own-borrow-conflict: func() -> bool;
   export wrong-type: func() -> bool;
