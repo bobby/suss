@@ -4,7 +4,7 @@ use super::*;
 
 /// The free list stores only i31 links. Active entries root [type, state, drop].
 /// Remove these roots before invoking user cleanup, including on language errors.
-pub(super) fn module(ordinals: &[u32]) -> Vec<u8> {
+pub(in crate::portable::aot) fn module(ordinals: &[u32]) -> Vec<u8> {
     use Instruction::*;
     let mut types = runtime_abi::prelude();
     let mut imports = ImportSection::new();
