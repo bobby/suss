@@ -40,6 +40,14 @@ All 46 affected resource, borrow, dependency, member-export, interface-import,
 composite and type-export controls pass at `9ec1e273` in 566.930 seconds. The raw
 capture is `results/m5-wit-adapters/resource-contexts-affected-regressions/`;
 all 14,749 inputs, HEAD and prerequisites stayed unchanged during execution.
+
+The final four contextual-provider controls pass at `857b9f2a` in 42.535 seconds,
+with each representative numeric payload exercised in both scope outcomes.
+All 14,752 inputs, HEAD and prerequisites stayed unchanged; the actual executed
+stress component and raw receipt are retained in
+`results/m5-wit-adapters/resource-contexts-all-payload-outcomes/`. Compiler/runtime
+and affected regression sources match the preceding 46-control capture; this
+follow-up changes the new stress driver's outcome schedule.
 The [host/Macro boundary](../runtime/host-macro-boundary.md) specifies core
 ownership and publication contracts. Historical validation below retains its
 original source qualifications.
