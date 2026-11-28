@@ -216,6 +216,9 @@ export alias `api` declaring `counter`:
 (defn read [self] (:value (suss.resource/state self)))
 ```
 
+Exported consumer interfaces can use the same local resource through multiple
+aliases without defining another backing identity or destructor.
+
 The implicit method receiver remains an opaque borrowed handle. `state` validates
 the handle's ownership/lifetime before reading local backing state. A selected
 imported resource cannot be created through this factory or inspected with
