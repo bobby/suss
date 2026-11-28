@@ -10,6 +10,7 @@ pub use wit_parser::{Resolve, WorldId};
 mod characters;
 mod composite;
 mod imports;
+mod interface_exports;
 mod list_schema;
 mod lists;
 #[cfg(suss_host)]
@@ -1082,9 +1083,12 @@ pub fn component_with_imports(
     }
     let mut public_types = std::collections::BTreeMap::new();
     for export in &public_exports {
-        if let PublicExport::Interface { types, .. } = export {
-            for (_, id) in types {
-                public_types.insert(*id, resolved_types.named(*id)?);
+        if let PublicExport::Interface {
+            types, functions, ..
+        } = export
+        {
+            for id in interface_exports::named_types(resolve, types, functions, &exports) {
+                public_types.insert(id, resolved_types.named(id)?);
             }
         }
     }
@@ -1451,6 +1455,7 @@ pub fn component_with_imports(
     let mut canonical = CanonicalFunctionSection::new();
     let mut public = ComponentExportSection::new();
     let mut exported_instances = ComponentInstanceSection::new();
+    let mut nested_interfaces = Vec::new();
     let mut core_function = completion_base + asynchronous.len() as u32;
     let callback = bridge_instance.map(|instance| {
         aliases.alias(Alias::CoreInstanceExport {
@@ -1537,29 +1542,47 @@ pub fn component_with_imports(
                 functions,
             } => {
                 let index = imported_instance_count + exported_instances.len();
-                exported_instances.export_items(
-                    types
-                        .iter()
-                        .map(|(name, id)| {
-                            (
-                                component_name(name, None, None),
-                                ComponentExportKind::Type,
-                                public_types[id],
-                            )
-                        })
-                        .chain(functions.iter().map(|(name, function)| {
-                            (
-                                component_name(
-                                    name,
-                                    None,
-                                    exports[*function as usize].wit.external_id.as_deref(),
-                                ),
-                                ComponentExportKind::Func,
-                                component_function_base + *function,
-                            )
-                        }))
-                        .collect::<Vec<_>>(),
-                );
+                if functions.iter().any(|(_, index)| {
+                    !matches!(
+                        exports[*index as usize].wit.kind,
+                        FunctionKind::Freestanding | FunctionKind::AsyncFreestanding
+                    )
+                }) {
+                    let (nested, arguments) = interface_exports::component(
+                        resolve,
+                        &types,
+                        &functions,
+                        &exports,
+                        &public_types,
+                        component_function_base,
+                    )?;
+                    exported_instances.instantiate(nested_interfaces.len() as u32, arguments);
+                    nested_interfaces.push(nested);
+                } else {
+                    exported_instances.export_items(
+                        types
+                            .iter()
+                            .map(|(name, id)| {
+                                (
+                                    component_name(name, None, None),
+                                    ComponentExportKind::Type,
+                                    public_types[id],
+                                )
+                            })
+                            .chain(functions.iter().map(|(name, function)| {
+                                (
+                                    component_name(
+                                        name,
+                                        None,
+                                        exports[*function as usize].wit.external_id.as_deref(),
+                                    ),
+                                    ComponentExportKind::Func,
+                                    component_function_base + *function,
+                                )
+                            }))
+                            .collect::<Vec<_>>(),
+                    );
+                }
                 public.export(
                     component_name(&name, implements.as_deref(), external_id.as_deref()),
                     ComponentExportKind::Instance,
@@ -1569,11 +1592,11 @@ pub fn component_with_imports(
             }
         }
     }
-    component
-        .section(&aliases)
-        .section(&canonical)
-        .section(&exported_instances)
-        .section(&public);
+    component.section(&aliases).section(&canonical);
+    for nested in &nested_interfaces {
+        component.section(&NestedComponentSection(nested));
+    }
+    component.section(&exported_instances).section(&public);
     component.section(&CustomSection {
         name: std::borrow::Cow::Borrowed(provenance::SECTION),
         data: std::borrow::Cow::Owned(source_provenance),
