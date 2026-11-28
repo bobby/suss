@@ -1,0 +1,21 @@
+{
+  "qualification": "Original generated Rust resource guest; state, call and lifetime counters are implemented independently of Suss. Development oracle, not shipped code.",
+  "source_hashes": {
+    "Cargo.toml": "bd242d2adca95a04172b1d793f6e643d8b31d67d6f08083d805e983a0cf0fcea",
+    "Cargo.lock": "2427a768467e1bc0ee632490a0f8a64ad237d455fa1f4f8c19a2756f092185cc",
+    "api.wit": "3d473f33f5b3d7589ee4a687fc266d907ffbdff3fe661ec57ea93b4ec070642c",
+    "src/lib.rs": "f2806d6f99bdb1a2bfe4369432ae805d6c0d7fa67c90ddc5e64763c3736f4bea",
+    "app.sus": "762a21588b159314cf2a43c1454dbb6e623c9d09b26f037ac2a952301c872319"
+  },
+  "component_sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+  "component_bytes": 101511,
+  "versions": {
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "wit-bindgen": "0.61.1",
+    "wit-component": "0.258.0",
+    "wasmparser": "0.258.0"
+  },
+  "target": "wasm32-unknown-unknown",
+  "profile": "dev; debug0/incrementalfalse",
+  "initial_wrapper_qualification": "Normal Cargo-built wit_interop_componentize from16e0454d; its example source and production dependencies are identical to current main. Fresh acceptance command must also reproduce with the current Cargo-built example."
+}

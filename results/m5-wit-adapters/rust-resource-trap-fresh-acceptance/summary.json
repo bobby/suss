@@ -1,0 +1,29 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "env",
+    "SUSS_WIT_RESOURCE_ARTIFACT_DIR=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/results/m5-wit-adapters/rust-resource-trap-fresh-acceptance/artifacts",
+    "sh",
+    "scripts/test-wit-interop.sh"
+  ],
+  "head": "5df1b7a7a583becc7b5b31dd372299704ae65376",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2870022-i107703298.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 0,
+  "seconds": 56.4786775377579,
+  "log_sha256": "cfede8dd755bca3e5144f99ec6a24074c254001aa5ff582af53bfcc536487700",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "db40567012b9546cc9b3f93a89b7c7ee150d48d61d3eef8ec00b58c449fd783d",
+  "inputs_count": 14762
+}

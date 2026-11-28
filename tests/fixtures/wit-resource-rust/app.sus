@@ -1,0 +1,58 @@
+(ns fixture.resources)
+(def saved (atom nil))
+(def escaped (atom nil))
+(defn rejected [f] (try (f) false (catch :default error true)))
+(defn scoped [value fail]
+  (try
+    [:ok (suss.resource/call-with-scope
+           (fn []
+             (let [outer (fixture.host/open value)
+                   inner (fixture.host/open value)]
+               (if fail (throw :expected) (fixture.host/read outer)))))]
+    (catch :default error
+      (if (= error :expected) [:err "scope"] (throw error)))))
+(defn retain [value]
+  (let [handle (fixture.host/open value)]
+    (reset! saved handle)
+    (fixture.host/identity handle)))
+(defn read-saved [] (fixture.host/read @saved))
+(defn echo-value [value] (fixture.host/echo value))
+(defn relay-saved []
+  (let [old @saved
+        handle (fixture.host/relay old)]
+    (reset! saved handle)
+    [(fixture.host/identity handle) (rejected (fn [] (fixture.host/read old)))]))
+(defn close-saved []
+  (let [old @saved]
+    (suss.resource/close! old)
+    (reset! saved nil)
+    (rejected (fn [] (fixture.host/read old)))))
+(defn invalid-later [] (rejected (fn [] (fixture.host/checked @saved 300))))
+(defn valid-checked [value] (fixture.host/checked (fixture.host/open value) 0))
+(defn valid-pair [left right]
+  (fixture.host/pair (fixture.host/open left) (fixture.host/open right)))
+(defn valid-mixed [left right]
+  (suss.resource/call-with-scope
+    (fn [] (let [owner (fixture.host/open left)
+                 alias (fixture.host/open right)]
+             (fixture.host/mixed owner alias)))))
+(defn repeated-borrow [] (fixture.host/borrow-pair @saved @saved))
+(defn duplicate-owner [] (rejected (fn [] (fixture.host/pair @saved @saved))))
+(defn own-borrow-conflict [] (rejected (fn [] (fixture.host/mixed @saved @saved))))
+(defn wrong-type []
+  (let [other (fixture.host/open-other)]
+    (try (rejected (fn [] (fixture.host/read other)))
+         (finally (suss.resource/close! other)))))
+(defn nested [left right]
+  (fixture.host/consume-bundle {:primary (fixture.host/open left)
+                               :extras [(fixture.host/open right)]}))
+(defn typed-error [value] (fixture.host/consume-error (fixture.host/open value)))
+(defn store [handle] (reset! saved handle) (fixture.host/identity handle))
+(defn take [] (let [handle @saved] (reset! saved nil) handle))
+(defn borrow-call [handle]
+  (let [expired (if @escaped (rejected (fn [] (fixture.host/read @escaped))) true)]
+    (when (nil? @escaped) (reset! escaped handle))
+    [(fixture.host/read handle) expired]))
+(defn borrow-expired [] (rejected (fn [] (fixture.host/read @escaped))))
+(defn trap-caught []
+  (try (fixture.host/trap) false (catch :default error true)))

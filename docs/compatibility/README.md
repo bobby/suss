@@ -2209,6 +2209,13 @@ unsupported and failed fixture/build observations remain retained. Contextual
 provider identities, exported handles and full lifetime/cancellation acceptance
 retain explicit guards and separate work.
 
+The [generated Rust resource oracle](../../tests/fixtures/wit-resource-rust/README.md)
+exercises canonical guest resource tables and destructors through direct Rust
+calls and compiled Suss. Independent guest counters check identity, ownership,
+borrows and destructor order; an exact-prefix read-only observer checks Suss
+canonical transfer allocations. `scripts/test-wit-interop.sh` rebuilds and
+executes both the data and resource guests from their locked sources.
+
 Imported own parameters have an executing source transfer control covering moved
 aliases, all-argument duplicate/mixed-alias rejection, malformed later arguments,
 nested transfers and physical Rust resource identity through an own roundtrip.

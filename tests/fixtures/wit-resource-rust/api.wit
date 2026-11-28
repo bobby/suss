@@ -1,0 +1,51 @@
+package fixture:rust-resources@0.1.0;
+
+interface provider {
+  resource counter {
+    constructor(value: u64);
+    read: func() -> u64;
+    identity: func() -> u32;
+    echo: static func(value: u64) -> u64;
+  }
+  resource other { constructor(); }
+  record bundle { primary: own<counter>, extras: list<own<counter>> }
+  record counters {
+    calls: u32, opened: u32, dropped: u32, live: u32, drop-order: list<u32>,
+  }
+  relay: func(value: own<counter>) -> own<counter>;
+  consume: func(value: own<counter>) -> u64;
+  consume-error: func(value: own<counter>) -> result<u64, string>;
+  checked: func(value: own<counter>, later: u8) -> u64;
+  pair: func(left: own<counter>, right: own<counter>) -> tuple<u64, u64>;
+  mixed: func(owner: own<counter>, alias: borrow<counter>) -> u64;
+  borrow-pair: func(left: borrow<counter>, right: borrow<counter>) -> tuple<u32, u32>;
+  consume-bundle: func(values: bundle) -> list<u64>;
+  statistics: func() -> counters;
+  trap: func() -> bool;
+}
+world rust-provider { export provider; }
+world suss-consumer {
+  import provider;
+  use provider.{counter};
+  export scoped: func(value: u64, fail: bool) -> result<u64, string>;
+  export retain: func(value: u64) -> u32;
+  export echo-value: func(value: u64) -> u64;
+  export read-saved: func() -> u64;
+  export relay-saved: func() -> tuple<u32, bool>;
+  export close-saved: func() -> bool;
+  export invalid-later: func() -> bool;
+  export valid-checked: func(value: u64) -> u64;
+  export valid-pair: func(left: u64, right: u64) -> tuple<u64, u64>;
+  export valid-mixed: func(left: u64, right: u64) -> u64;
+  export repeated-borrow: func() -> tuple<u32, u32>;
+  export duplicate-owner: func() -> bool;
+  export own-borrow-conflict: func() -> bool;
+  export wrong-type: func() -> bool;
+  export nested: func(left: u64, right: u64) -> list<u64>;
+  export typed-error: func(value: u64) -> result<u64, string>;
+  export store: func(value: own<counter>) -> u32;
+  export take: func() -> own<counter>;
+  export borrow-call: func(value: borrow<counter>) -> tuple<u64, bool>;
+  export borrow-expired: func() -> bool;
+  export trap-caught: func() -> bool;
+}

@@ -44,6 +44,12 @@ interface functions. The executing Rust fixture is
 `crates/suss-compile/tests/portable_aot_wit_resources.rs`. A type declaration
 alone does not supply a host storage implementation.
 
+The separately generated Rust guest in `tests/fixtures/wit-resource-rust/`
+exercises canonical resource tables and destructors through a Rust host and
+compiled Suss. Its normal Cargo target is `wit_interop_rust_resources`;
+`scripts/test-wit-interop.sh` rebuilds and executes the independent data and
+resource guests. The fixture README documents the counter and allocator checks.
+
 Handles retain a private declared-type check and ownership state. Numeric values
 cannot stand in for them. Reuse after close or an ownership move raises a language boundary error
 before a host call. GC keeps carrier state alive; finalization does not close

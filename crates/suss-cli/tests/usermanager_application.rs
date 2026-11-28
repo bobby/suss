@@ -4,7 +4,7 @@ use std::{path::PathBuf, sync::OnceLock};
 use suss_cli::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
 use suss_usermanager_host::{Application, Request, decode_request};
-#[path = "support/usermanager_canonical_stats.rs"]
+#[path = "../../suss-compile/tests/support/canonical_stats.rs"]
 mod canonical_stats;
 
 fn component() -> &'static [u8] {
