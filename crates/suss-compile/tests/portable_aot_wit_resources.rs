@@ -579,12 +579,12 @@ fn unsupported_resource_domains_reject_before_source_macro_effects() {
     .unwrap();
     for (declarations, mappings, expected) in [
         (
-            "interface store { resource item { constructor(); } } world api { import left: store; import right: store; export run: func(); }",
+            "interface store { resource item { constructor(); } } world api { import left: store; import right: store; export api: store; }",
             vec![
                 ("left#[constructor]item", "host/left"),
                 ("right#[constructor]item", "host/right"),
             ],
-            "contextual resource identities",
+            "resource identity is ambiguous",
         ),
         (
             "interface store { resource item; } interface operations { use store.{item}; read: func(x: borrow<item>); ping: func(); } world api { import store; import operations; export run: func(); }",

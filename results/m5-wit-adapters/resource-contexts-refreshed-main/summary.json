@@ -1,0 +1,39 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "suss-compile",
+    "--locked",
+    "--test",
+    "portable_aot_wit_resource_contexts",
+    "--test",
+    "wit_interop_rust_guest",
+    "--test",
+    "wit_interop_rust_resources",
+    "--",
+    "--test-threads=2",
+    "--nocapture"
+  ],
+  "head": "b30748622de89a59ee9401f41c739e28125ed8f0",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3108647-i107937486.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-contextual-resource-imports/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 0,
+  "seconds": 132.0421463320963,
+  "log_sha256": "30f40a3d91dd3bfa102c2fd8ce17c394d6526bdaed77d35e256ae76e905e097b",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "5bb2bdeee9d9a383c6b2035ea794877c8a780d11ebda7f2bd9780d1fdaf8df87",
+  "inputs_count": 14829
+}

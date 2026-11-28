@@ -1,0 +1,6 @@
+{
+  "component_bytes": 3948936,
+  "component_sha256": "250d6827f96cd7c96d265be1d55fc460fb93d4e7c523c3aeb7b24d856314a42c",
+  "artifact_environment_variable": "SUSS_WIT_CONTEXT_ARTIFACT",
+  "qualification": "Actual two-provider stress component compiled, validated and executed at857b9f2a. Independent2/3 cycles exercise all three numeric payloads in both success/exception scope outcomes. All four context controls pass in this capture; only the main stress component is archived here."
+}

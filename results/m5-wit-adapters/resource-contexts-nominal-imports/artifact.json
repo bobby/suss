@@ -1,0 +1,6 @@
+{
+  "component_bytes": 3948930,
+  "component_sha256": "0933de10a72bac37212544c080015774fe08f19b85385f9aacdd6da0f049a695",
+  "artifact_environment_variable": "SUSS_WIT_CONTEXT_ARTIFACT",
+  "qualification": "Actual compiled, wasmparser/Wasmtime-validated and executed component at3d435a79. Two independent Rust provider types, before-effects rejection, actual owning identities, GC-retained owners and10000 success/exception scopes with empty physical table and reverse destructor order."
+}
