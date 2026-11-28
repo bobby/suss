@@ -269,7 +269,7 @@ fn unsupported_resource_export_domains_reject_before_source_macros() {
             "guest-defined resources remain unimplemented",
         ),
         (
-            "package test:resource-export-guards; interface counters { resource counter; } world api { import raw: counters; use counters.{counter}; export run: async func(value: own<counter>); }",
+            "package test:resource-export-guards; interface counters { resource counter; } world api { import counters; use counters.{counter}; export run: async func(value: own<counter>); }",
             "run",
             "Exported resource handles require call-scope ownership adapters",
         ),
