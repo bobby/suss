@@ -16,6 +16,7 @@
     (reset! saved handle)
     (fixture.host/identity handle)))
 (defn read-saved [] (fixture.host/read @saved))
+(defn echo-value [value] (fixture.host/echo value))
 (defn relay-saved []
   (let [old @saved
         handle (fixture.host/relay old)]
