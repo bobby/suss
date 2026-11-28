@@ -91,6 +91,7 @@ impl Fixture {
             ("borrow-pair", "borrow-pair"),
             ("consume-bundle", "consume-bundle"),
             ("statistics", "statistics"),
+            ("trap", "trap"),
         ];
         let names = [
             "scoped",
@@ -113,6 +114,7 @@ impl Fixture {
             "take",
             "borrow-call",
             "borrow-expired",
+            "trap-caught",
         ];
         let suss = compile_file_with_options(
             &root.join("app.sus"),
@@ -257,6 +259,29 @@ impl Fixture {
         self.store.set_fuel(100_000_000).unwrap();
         owner.resource_drop(&mut self.store).unwrap();
         self.check_canonical();
+    }
+    fn expect_trap_and_retire(mut self) {
+        self.store.set_fuel(100_000_000).unwrap();
+        let source = self
+            .instance
+            .get_export_index(&mut self.store, None, "suss")
+            .unwrap();
+        let index = self
+            .instance
+            .get_export_index(&mut self.store, Some(&source), "trap-caught")
+            .unwrap();
+        let function = self.instance.get_func(&mut self.store, index).unwrap();
+        let error = function
+            .call(&mut self.store, &[], &mut [Val::Bool(false)])
+            .unwrap_err();
+        assert_eq!(
+            error.downcast_ref::<wasmtime::Trap>(),
+            Some(&wasmtime::Trap::UnreachableCodeReached),
+            "canonical trap became a language value: {error:?}"
+        );
+        // A canonical trap retires this Store. No post-trap resource/allocator
+        // probe or source recovery is claimed; consuming self enforces that.
+        drop(self);
     }
     fn check_canonical(&mut self) {
         if let Some(observer) = &self.canonical {
@@ -456,7 +481,8 @@ fn run_corpus(observe: bool) {
         let first = before.opened + (i as u32 * 2) + 1;
         assert_eq!(pair, [first + 1, first], "scope destructor order {i}");
     }
+    f.expect_trap_and_retire();
     println!(
-        "PASS independent Rust resource identity, transfer-before-effects, borrows, typed errors, GC and10000 normal/exceptional scopes; no outer imports"
+        "PASS independent Rust resource identity, transfer-before-effects, borrows, typed errors, GC and10000 normal/exceptional scopes; canonical trap retires Store; no outer imports"
     );
 }

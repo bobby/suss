@@ -54,3 +54,5 @@
     (when (nil? @escaped) (reset! escaped handle))
     [(fixture.host/read handle) expired]))
 (defn borrow-expired [] (rejected (fn [] (fixture.host/read @escaped))))
+(defn trap-caught []
+  (try (fixture.host/trap) false (catch :default error true)))

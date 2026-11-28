@@ -73,6 +73,10 @@ impl GuestOther for OtherState {
 impl Guest for Oracle {
     type Counter = CounterState;
     type Other = OtherState;
+    fn trap() -> bool {
+        called();
+        core::arch::wasm32::unreachable()
+    }
     fn relay(value: Counter) -> Counter {
         called();
         value
