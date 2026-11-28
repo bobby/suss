@@ -171,8 +171,8 @@ provider, including a renamed `use` alias. Its types refer to the actual importe
 resource identity; the consumer does not install a second destructor. The owner
 must precede its consumer and be selected exactly once. Repeated aliases of a
 resource-owning provider still require contextual identities and are rejected
-before source macros. The pinned WIT resolver rejects borrowed results. Generalized async/cancellation
-lifetimes retain separate adapters.
+before source macros. The pinned WIT resolver rejects borrowed results. Guest-defined
+resources and generalized async/cancellation lifetimes retain separate adapters.
 Unsupported selected paths are diagnosed before source macro effects. Full WIT
 lifetime interoperability requires those remaining paths.
 
@@ -185,6 +185,7 @@ Resource-bearing records, tuples and lists use their declared supported schemas.
 ## Source-defined resource state
 
 A resource declared by a selected exported interface can own Suss state directly.
+These definitions use a separate local-resource adapter.
 Map its constructors/methods/statics with ordinary `--export` mappings. The factory
 `suss.resource/create` takes the exact selected resource path, arbitrary backing
 state and a destructor function; it returns an opaque owner. For example, for an
@@ -201,8 +202,8 @@ The implicit method receiver remains an opaque borrowed handle. `state` validate
 the handle's ownership/lifetime before reading local backing state. A selected
 imported resource cannot be created through this factory or inspected with
 `state`; its provider retains that authority. Numbers and collections cannot
-stand in for handles. The destructor argument must be a function, receives the
-backing state and has its return value ignored.
+stand in for handles. The destructor argument must be a function accepting one argument: the backing
+state. Its return value is ignored.
 
 Backing state stays rooted while an external caller owns the resource, including
 across GC and owning round trips. Explicit source close, lexical scope cleanup

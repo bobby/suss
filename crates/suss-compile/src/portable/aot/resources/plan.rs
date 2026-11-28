@@ -113,7 +113,10 @@ impl Plan {
                         && !imported_ids.contains(resource)
                 })
                 .collect::<Vec<_>>();
-            if !locals.is_empty() && !local_owners.insert(*id) {
+            let declares_resource = locals
+                .iter()
+                .any(|resource| resolve.types[*resource].owner == TypeOwner::Interface(*id));
+            if declares_resource && !local_owners.insert(*id) {
                 return Err(error(
                     "Repeated local resource export aliases require contextual definitions",
                 ));
