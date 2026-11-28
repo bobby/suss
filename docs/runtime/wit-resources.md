@@ -186,7 +186,8 @@ Resource-bearing records, tuples and lists use their declared supported schemas.
 
 A resource declared by a selected exported interface can own Suss state directly.
 These definitions use a separate local-resource adapter.
-Map its constructors/methods/statics with ordinary `--export` mappings. The factory
+Map its constructors/methods/statics with ordinary `--export` mappings, using the
+unoptimized synchronous AOT route. The factory
 `suss.resource/create` takes the exact selected resource path, arbitrary backing
 state and a destructor function; it returns an opaque owner. For example, for an
 export alias `api` declaring `counter`:
