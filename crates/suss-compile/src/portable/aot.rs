@@ -10,6 +10,7 @@ pub use wit_parser::{Resolve, WorldId};
 mod characters;
 mod composite;
 mod imports;
+mod interface_exports;
 mod list_schema;
 mod lists;
 #[cfg(suss_host)]
@@ -449,6 +450,21 @@ fn validate_boundary_with_resources(
     resources: Option<&resources::Plan>,
 ) -> Result<(), Diagnostic> {
     let selected = &resolve.worlds[world];
+    // Import capability validation may use a copy with host interfaces removed.
+    // Consult the original resource plan carried by the caller, rather than
+    // reconstructing its identities from that reduced view of the world.
+    let mut exported = wit_parser::LiveTypes::default();
+    for item in selected.exports.values() {
+        exported.add_world_item(resolve, item);
+    }
+    if exported.iter().any(|id| {
+        matches!(resolve.types[id].kind, wit_parser::TypeDefKind::Resource)
+            && !resources.is_some_and(|plan| plan.declaration(resolve, id))
+    }) {
+        return Err(error(
+            "Exported WIT resource requires a selected imported interface provider; guest-defined resources remain unimplemented",
+        ));
+    }
     random::Capability::selected(resolve, world)?;
     for item in selected.imports.values() {
         if let WorldItem::Type { id, .. } = item {
@@ -469,7 +485,8 @@ fn validate_boundary_with_resources(
         if !matches!(
             function.kind,
             FunctionKind::Freestanding | FunctionKind::AsyncFreestanding
-        ) {
+        ) && !resources.is_some_and(|plan| plan.synchronous_member(resolve, function))
+        {
             return Err(error(
                 "Portable AOT resource function adapters remain unimplemented",
             ));
@@ -1066,9 +1083,12 @@ pub fn component_with_imports(
     }
     let mut public_types = std::collections::BTreeMap::new();
     for export in &public_exports {
-        if let PublicExport::Interface { types, .. } = export {
-            for (_, id) in types {
-                public_types.insert(*id, resolved_types.named(*id)?);
+        if let PublicExport::Interface {
+            types, functions, ..
+        } = export
+        {
+            for id in interface_exports::named_types(resolve, types, functions, &exports) {
+                public_types.insert(id, resolved_types.named(id)?);
             }
         }
     }
@@ -1082,7 +1102,10 @@ pub fn component_with_imports(
                 .map(|ty| resolved_types.value(ty))
                 .transpose()?,
         );
-        function_types.push(resolved_types.function(&export.wit)?);
+        // Export capability checks already selected the lifetime adapter for
+        // synchronous resource members. Keep their resolved implicit receivers
+        // while leaving the command encoder's unadapted-member guard intact.
+        function_types.push(resolved_types.resolved_function(&export.wit)?);
     }
     let host_types = host_imports
         .iter()
@@ -1432,6 +1455,7 @@ pub fn component_with_imports(
     let mut canonical = CanonicalFunctionSection::new();
     let mut public = ComponentExportSection::new();
     let mut exported_instances = ComponentInstanceSection::new();
+    let mut nested_interfaces = Vec::new();
     let mut core_function = completion_base + asynchronous.len() as u32;
     let callback = bridge_instance.map(|instance| {
         aliases.alias(Alias::CoreInstanceExport {
@@ -1518,29 +1542,47 @@ pub fn component_with_imports(
                 functions,
             } => {
                 let index = imported_instance_count + exported_instances.len();
-                exported_instances.export_items(
-                    types
-                        .iter()
-                        .map(|(name, id)| {
-                            (
-                                component_name(name, None, None),
-                                ComponentExportKind::Type,
-                                public_types[id],
-                            )
-                        })
-                        .chain(functions.iter().map(|(name, function)| {
-                            (
-                                component_name(
-                                    name,
-                                    None,
-                                    exports[*function as usize].wit.external_id.as_deref(),
-                                ),
-                                ComponentExportKind::Func,
-                                component_function_base + *function,
-                            )
-                        }))
-                        .collect::<Vec<_>>(),
-                );
+                if functions.iter().any(|(_, index)| {
+                    !matches!(
+                        exports[*index as usize].wit.kind,
+                        FunctionKind::Freestanding | FunctionKind::AsyncFreestanding
+                    )
+                }) {
+                    let (nested, arguments) = interface_exports::component(
+                        resolve,
+                        &types,
+                        &functions,
+                        &exports,
+                        &public_types,
+                        component_function_base,
+                    )?;
+                    exported_instances.instantiate(nested_interfaces.len() as u32, arguments);
+                    nested_interfaces.push(nested);
+                } else {
+                    exported_instances.export_items(
+                        types
+                            .iter()
+                            .map(|(name, id)| {
+                                (
+                                    component_name(name, None, None),
+                                    ComponentExportKind::Type,
+                                    public_types[id],
+                                )
+                            })
+                            .chain(functions.iter().map(|(name, function)| {
+                                (
+                                    component_name(
+                                        name,
+                                        None,
+                                        exports[*function as usize].wit.external_id.as_deref(),
+                                    ),
+                                    ComponentExportKind::Func,
+                                    component_function_base + *function,
+                                )
+                            }))
+                            .collect::<Vec<_>>(),
+                    );
+                }
                 public.export(
                     component_name(&name, implements.as_deref(), external_id.as_deref()),
                     ComponentExportKind::Instance,
@@ -1550,11 +1592,11 @@ pub fn component_with_imports(
             }
         }
     }
-    component
-        .section(&aliases)
-        .section(&canonical)
-        .section(&exported_instances)
-        .section(&public);
+    component.section(&aliases).section(&canonical);
+    for nested in &nested_interfaces {
+        component.section(&NestedComponentSection(nested));
+    }
+    component.section(&exported_instances).section(&public);
     component.section(&CustomSection {
         name: std::borrow::Cow::Borrowed(provenance::SECTION),
         data: std::borrow::Cow::Owned(source_provenance),

@@ -1,0 +1,6 @@
+{
+  "component_bytes": 3972597,
+  "component_sha256": "37bc2e10de1b4197d996d021cc6d58d235fcfb1c8efd05f3c3348ed85e76ec70",
+  "artifact_environment_variable": "SUSS_WIT_MEMBER_ARTIFACT",
+  "qualification": "Actual compiled, wasmparser/Wasmtime-validated and independently executed component at e9328fa5. Both member scopes, named owner record and mixed freestanding export execute; full raw log and source receipt retained."
+}

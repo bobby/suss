@@ -127,6 +127,37 @@ impl<'a> Types<'a> {
         component.section(&aliases);
         self.defined.insert(id, created);
     }
+
+    /// Import a resource into a nested interface scope without defining a new
+    /// resource. Instantiation substitutes the actual provider identity.
+    pub fn import_resource(
+        &mut self,
+        component: &mut wasm_encoder::Component,
+        name: &str,
+        id: TypeId,
+    ) {
+        self.flush(component);
+        let created = self.base;
+        self.base += 1;
+        let mut imports = wasm_encoder::ComponentImportSection::new();
+        imports.import(
+            name,
+            wasm_encoder::ComponentTypeRef::Type(wasm_encoder::TypeBounds::SubResource),
+        );
+        component.section(&imports);
+        self.defined.insert(id, created);
+    }
+
+    /// Rebuild the interface's value types against its newly exported names.
+    /// Anonymous handles and composites from imported function signatures must
+    /// not retain the old resource aliases. Foreign named imports remain valid.
+    pub fn begin_interface_exports(&mut self, declarations: &[TypeId]) {
+        self.defined.retain(|id, _| {
+            let ty = &self.resolve.types[*id];
+            ty.name.is_some()
+                && (!declarations.contains(id) || matches!(ty.kind, TypeDefKind::Resource))
+        });
+    }
 }
 
 impl<'a, S: TypeSink> Types<'a, S> {
