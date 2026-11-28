@@ -480,7 +480,7 @@ fn portable_component_rejects_missing_duplicate_unknown_and_unsupported_mappings
         );
     }
     let (resolve, selected) = world(
-        "package test:unsupported; world api { export f: func(x: list<list<string>>) -> list<list<string>>; }",
+        "package test:unsupported; world api { export f: func(x: list<future<string>>) -> list<future<string>>; }",
     );
     assert!(
         portable::aot::component(
@@ -491,7 +491,7 @@ fn portable_component_rejects_missing_duplicate_unknown_and_unsupported_mappings
         )
         .unwrap_err()
         .message
-        .contains("list<string>")
+        .contains("future")
     );
     let (resolve, selected) = world(
         "package test:imports; world api { import host: func(); export f: func(x: f64) -> f64; }",
@@ -804,7 +804,7 @@ fn exported_interfaces_keep_names_versions_shared_cells_and_source_effects() {
 }
 
 #[test]
-fn exported_interface_mapping_paths_are_exact_and_types_remain_explicitly_unsupported() {
+fn exported_interface_mapping_paths_are_exact_and_scalar_type_aliases_execute() {
     let fragment = portable::prepare_fragment(
         "(def calc (fn [x] x))",
         &Environment::default(),
@@ -848,17 +848,23 @@ fn exported_interface_mapping_paths_are_exact_and_types_remain_explicitly_unsupp
     let (resolve, selected) = world(
         "package test:types; interface api { type scalar = f64; calc: func(x: scalar) -> scalar; } world api-world { export api; }",
     );
-    let error = portable::aot::component(
+    let bytes = portable::aot::component(
         &[fragment],
         &resolve,
         selected,
         &[("test:types/api#calc".into(), Symbol::new("calc"))],
     )
-    .unwrap_err();
-    assert_eq!(
-        error.message,
-        "Portable AOT interface type exports remain unimplemented"
-    );
+    .unwrap();
+    let engine = engine();
+    let component = Component::new(&engine, bytes).unwrap();
+    let interface = component.get_export_index(None, "test:types/api").unwrap();
+    assert!(component.get_export_index(Some(&interface), "scalar").is_some());
+    let calc = component.get_export_index(Some(&interface), "calc").unwrap();
+    let mut store = Store::new(&engine, ());
+    store.set_fuel(20_000_000).unwrap();
+    let instance = Linker::new(&engine).instantiate(&mut store, &component).unwrap();
+    assert_eq!(instance.get_typed_func::<(f64,), (f64,)>(&mut store, &calc).unwrap()
+        .call(&mut store, (42.5,)).unwrap(), (42.5,));
 }
 
 #[test]
@@ -960,7 +966,8 @@ fn reviewed_interface_wrappers_preserve_live_cells_void_effects_and_boundary_pay
 }
 
 #[test]
-fn exported_function_external_ids_are_rejected_without_silent_loss() {
+fn exported_function_external_ids_are_preserved_and_select_actual_calls() {
+    use wasmtime::component::types::ComponentItem;
     let fragment =
         portable::prepare_fragment("(def f (fn [] 1))", &Environment::default(), Phase::Runtime)
             .unwrap();
@@ -975,29 +982,60 @@ fn exported_function_external_ids_are_rejected_without_silent_loss() {
         ),
     ] {
         let (resolve, selected) = world(wit);
-        let annotated = resolve.worlds[selected]
-            .exports
-            .values()
-            .find_map(|item| match item {
-                wit_parser::WorldItem::Function(function) => function.external_id.as_deref(),
-                wit_parser::WorldItem::Interface { id, .. } => {
-                    resolve.interfaces[*id].functions["f"]
-                        .external_id
-                        .as_deref()
-                }
-                _ => None,
-            });
-        assert_eq!(annotated, Some("urn:test:f"));
-        let error = portable::aot::component(
+        let bytes = portable::aot::component(
             std::slice::from_ref(&fragment),
             &resolve,
             selected,
             &[(path.into(), Symbol::new("f"))],
         )
-        .unwrap_err();
-        assert_eq!(
-            error.message,
-            "Portable AOT function external-id adapters remain unimplemented"
-        );
+        .unwrap();
+        let engine = engine();
+        let component = Component::new(&engine, bytes).unwrap();
+        let (outer, member) = if let Some((outer, expected_member)) = path.split_once('#') {
+            let interface = component
+                .component_type()
+                .exports(&engine)
+                .find_map(|(name, item)| (name == outer).then_some(item.ty))
+                .unwrap();
+            let ComponentItem::ComponentInstance(interface) = interface else {
+                panic!("wrong type")
+            };
+            let member = interface
+                .exports(&engine)
+                .find_map(|(name, item)| {
+                    (item.external_id == Some("urn:test:f")).then(|| name.to_owned())
+                })
+                .expect("member external ID lost");
+            assert_eq!(member, expected_member);
+            (outer.to_owned(), Some(member))
+        } else {
+            let name = component
+                .component_type()
+                .exports(&engine)
+                .find_map(|(name, item)| {
+                    (item.external_id == Some("urn:test:f")).then(|| name.to_owned())
+                })
+                .expect("world function external ID lost");
+            assert_eq!(name, path);
+            (name, None)
+        };
+        let mut store = Store::new(&engine, ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = Linker::new(&engine)
+            .instantiate(&mut store, &component)
+            .unwrap();
+        let (_, outer_index) = instance.get_export(&mut store, None, &outer).unwrap();
+        let function_index = if let Some(member) = member {
+            instance
+                .get_export(&mut store, Some(&outer_index), &member)
+                .unwrap()
+                .1
+        } else {
+            outer_index
+        };
+        let function = instance
+            .get_typed_func::<(), (u32,)>(&mut store, function_index)
+            .unwrap();
+        assert_eq!(function.call(&mut store, ()).unwrap().0, 1);
     }
 }
