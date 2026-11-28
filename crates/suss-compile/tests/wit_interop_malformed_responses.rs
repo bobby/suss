@@ -115,14 +115,13 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
         let suss =
             compile_file_with_options(&source_path, &wit_path, Some("app"), &[], &options).unwrap();
         let component = Executable::new(engine(), &suss).unwrap();
-        assert_eq!(
-            component
-                .component_type()
-                .imports(engine())
-                .map(|(n, _)| n)
-                .collect::<Vec<_>>(),
-            ["mark", "provider"]
-        );
+        let mut imports = component
+            .component_type()
+            .imports(engine())
+            .map(|(name, _)| name.to_owned())
+            .collect::<Vec<_>>();
+        imports.sort();
+        assert_eq!(imports, ["mark", "provider"]);
         assert_eq!(
             component
                 .component_type()
