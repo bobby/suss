@@ -356,11 +356,12 @@ pub(crate) fn compile_inputs_with_options(
     let selected = &resolve.worlds[world];
     if options.async_imports.len() != 1
         || options.exports.len() != 1
-        || selected.imports.len() != 1
-        || selected.exports.len() != 1
+        || selected.imports.values().filter(|item| matches!(item, wit_parser::WorldItem::Function(_))).count() != 1
+        || selected.exports.values().filter(|item| matches!(item, wit_parser::WorldItem::Function(_))).count() != 1
+        || selected.imports.values().chain(selected.exports.values()).any(|item| matches!(item, wit_parser::WorldItem::Interface { .. }))
     {
         return Err(CompileError::Unsupported(
-            "Serial scalar async AOT requires one explicit world import and export".into(),
+            "Serial async AOT requires one explicit world function import and export".into(),
         ));
     }
     let import_mapping = &options.async_imports[0];
@@ -399,7 +400,7 @@ pub(crate) fn compile_inputs_with_options(
                 "Async external-id adapters are unsupported".into(),
             ));
         }
-        portable::command::async_component::check_scalar(&resolve, function)
+        portable::aot::async_data::check(&resolve, function)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     }
     let namespace = import_mapping
