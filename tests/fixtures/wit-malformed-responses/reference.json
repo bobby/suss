@@ -1,0 +1,17 @@
+{
+  "repository": "WebAssembly/component-model",
+  "commit": "585526aa1f2c7f76f07557d16e265dede38b3acb",
+  "url": "https://raw.githubusercontent.com/WebAssembly/component-model/585526aa1f2c7f76f07557d16e265dede38b3acb/design/mvp/CanonicalABI.md",
+  "sha256": "5086db7edc58433c1985e80021f846c81547ca5c720c2526ac1cba481d700669",
+  "qualification": "Primary normative reference; the actual pinned Wasmtime/wit-component execution remains the implementation evidence.",
+  "pinned_runtime": "wasmtime51.0.0-rc.1",
+  "pinned_binding_tools": {
+    "wit-parser": "0.258.0",
+    "wit-component": "0.258.0"
+  },
+  "runtime_contract_files": {
+    "wasmtime-51.0.0-rc.1/src/runtime/vm/component/libcalls.rs": "e656021acfdcff8597d9a469ee440c5701a6d77e2c502b04ff97ca7b243e8de4",
+    "wasmtime-environ-51.0.0-rc.1/src/fact/trampoline.rs": "58fe437284dd54daeb9bb51c6e878d41beea4db4bafbb04cd9423f73cec4dd27",
+    "wasmtime-environ-51.0.0-rc.1/src/trap_encoding.rs": "66ea2bf80f215fdb49eb85cc624fe665acb79f1fde5d51972acc8b253ab4dbe0"
+  }
+}

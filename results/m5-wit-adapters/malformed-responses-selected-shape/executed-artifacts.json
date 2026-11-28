@@ -1,0 +1,285 @@
+{
+  "qualification": "Actual retained artifacts from the passing3-test/17-call capture. Every composed source entrypoint executes; the language control deliberately never enters its provider function. No post-trap Store reuse.",
+  "files": [
+    {
+      "path": "artifacts/bools/noncanonical-true/composed.wasm",
+      "bytes": 3851575,
+      "sha256": "7b39a5efac8e69ce20c74a4b1dbc00c4b63535f6d50223eda53629c08ccf6999"
+    },
+    {
+      "path": "artifacts/bools/noncanonical-true/provider-core.wasm",
+      "bytes": 347,
+      "sha256": "53effb9193d2fc8493c53031deadb340a392311ce52c4fdbb633edd315ca5bff"
+    },
+    {
+      "path": "artifacts/bools/noncanonical-true/provider.wasm",
+      "bytes": 679,
+      "sha256": "ca5bf2467765dac8eebcbfdbcc77c625f40725e7b600fd9add982fb05667730f"
+    },
+    {
+      "path": "artifacts/bools/suss.wasm",
+      "bytes": 3850782,
+      "sha256": "65d02644238e0725a59e52e7619c9266bdb32de4d7dd4789fa283dcd07d221d7"
+    },
+    {
+      "path": "artifacts/bools/zero/composed.wasm",
+      "bytes": 3851575,
+      "sha256": "1758e6445aa55a4b9115c0c16e97ce562c6f31fa3b92dd9fe1c18b09ed655448"
+    },
+    {
+      "path": "artifacts/bools/zero/provider-core.wasm",
+      "bytes": 347,
+      "sha256": "b764e77029701a3a65a422c37934db5c95dfd6e134021d06fcdf5f210602d20c"
+    },
+    {
+      "path": "artifacts/bools/zero/provider.wasm",
+      "bytes": 679,
+      "sha256": "a067219e627aa275dc17061c1bfafce83207ebddd150ca01073ef192cf996911"
+    },
+    {
+      "path": "artifacts/chars/outside-unicode/composed.wasm",
+      "bytes": 3857164,
+      "sha256": "389af985b07c47b5ce44f93e35148dbe2aeb4b679f181657852351ea126dcf5c"
+    },
+    {
+      "path": "artifacts/chars/outside-unicode/provider-core.wasm",
+      "bytes": 350,
+      "sha256": "2813f5b02932c4868bfc461c5a8f63d5b77c3facd794d652d4cef291b8d7b221"
+    },
+    {
+      "path": "artifacts/chars/outside-unicode/provider.wasm",
+      "bytes": 682,
+      "sha256": "a6c4d7ef1f6fca30a6060f06d6aeb2a9aaa717f280f56ab6ed780cf06be72d21"
+    },
+    {
+      "path": "artifacts/chars/surrogate/composed.wasm",
+      "bytes": 3857163,
+      "sha256": "234fe4a7abbf22e04880747f880c3b7455522ec1c8401cca8960c24a75c254cb"
+    },
+    {
+      "path": "artifacts/chars/surrogate/provider-core.wasm",
+      "bytes": 349,
+      "sha256": "65192d2d073fe44286c6c3113b319ac375e56776fb4775f9c4d02c816a890dc4"
+    },
+    {
+      "path": "artifacts/chars/surrogate/provider.wasm",
+      "bytes": 681,
+      "sha256": "a6b75d9aff1b5aec307d85adb6d17ea377d709b2e871dce3483c7267d344f903"
+    },
+    {
+      "path": "artifacts/chars/suss.wasm",
+      "bytes": 3856368,
+      "sha256": "516d3f02c88b2d0b01a041cc3b6e90e17ead7ce1e6c3022de69292fec1111aef"
+    },
+    {
+      "path": "artifacts/chars/valid/composed.wasm",
+      "bytes": 3857163,
+      "sha256": "ec6bdcc987118004391c1d96a88d542ee0abe1710049974265183b1d26c7d2a7"
+    },
+    {
+      "path": "artifacts/chars/valid/provider-core.wasm",
+      "bytes": 349,
+      "sha256": "0a9ae351510b6218dd1c1a3321e4dbf50f590e10a91a634d1e4146081e3e8e9e"
+    },
+    {
+      "path": "artifacts/chars/valid/provider.wasm",
+      "bytes": 681,
+      "sha256": "ab60cfaff7d5bacf50447806c076af19758f6e848607748c529b769b39ca84b8"
+    },
+    {
+      "path": "artifacts/enums/invalid/composed.wasm",
+      "bytes": 3855241,
+      "sha256": "f96480769a9f668f99fa1069d5df7386c2f956f183fb2afe8ccf4516d9591689"
+    },
+    {
+      "path": "artifacts/enums/invalid/provider-core.wasm",
+      "bytes": 372,
+      "sha256": "6b60b901015207a24a5acb76711f641b8c9a555f6307fdf91a5b1dacd2b6f9d6"
+    },
+    {
+      "path": "artifacts/enums/invalid/provider.wasm",
+      "bytes": 782,
+      "sha256": "4fa607625b804d9f833f06e754f3fbcafa1ae8892bbf623fe1549586319a39db"
+    },
+    {
+      "path": "artifacts/enums/suss.wasm",
+      "bytes": 3854345,
+      "sha256": "b3b6968d6c93b51bea4dbb82f7ae4a92fad700ee15266cf1b3f904a7902ff39b"
+    },
+    {
+      "path": "artifacts/enums/valid/composed.wasm",
+      "bytes": 3855241,
+      "sha256": "7aadbdb55569b24ef0204a7772c9383fc43c35db7ffad31c2e317eda0bd09de4"
+    },
+    {
+      "path": "artifacts/enums/valid/provider-core.wasm",
+      "bytes": 372,
+      "sha256": "f64b5be15e4703a2978bb41db9f7e02cac488da18ad0670c8001a3344dc55c98"
+    },
+    {
+      "path": "artifacts/enums/valid/provider.wasm",
+      "bytes": 782,
+      "sha256": "d65dfc630fa86604cc30997d7417b83d9796a31e3b131ca3bca8ef1b505a7ca7"
+    },
+    {
+      "path": "artifacts/language-control/caught/composed.wasm",
+      "bytes": 3856548,
+      "sha256": "05538124bf35f5848dedd591087c7509e3fc03f5085b12502d21e1fefbf2b3f8"
+    },
+    {
+      "path": "artifacts/language-control/caught/provider-core.wasm",
+      "bytes": 373,
+      "sha256": "e23b28ead4426e83bb43e25d211ab50a4c267b50229ea3801083aa6edf854bae"
+    },
+    {
+      "path": "artifacts/language-control/caught/provider.wasm",
+      "bytes": 708,
+      "sha256": "5e35cb5e45164ee3759b8e777727c04c32eea68ac6d2379714beed029abeb108"
+    },
+    {
+      "path": "artifacts/language-control/suss.wasm",
+      "bytes": 3855726,
+      "sha256": "efa40895e7f68e52aefccd4c393e9d6157ad84b83c700660743ec2f3533ce3ed"
+    },
+    {
+      "path": "artifacts/strings/suss.wasm",
+      "bytes": 3855300,
+      "sha256": "a19916c1dd023c231c3d114ca5aa27f8bd53ffb2e632ebcfaa05135ad22cba7d"
+    },
+    {
+      "path": "artifacts/strings/utf16-lone-high/composed.wasm",
+      "bytes": 3856122,
+      "sha256": "72c520932f237bda7bfeca113123617411c09205db527d647f6507a70f29452c"
+    },
+    {
+      "path": "artifacts/strings/utf16-lone-high/provider-core.wasm",
+      "bytes": 373,
+      "sha256": "4807a67089977db38118253516fb2058b08f23a66c6fc5875d49403ef873fd01"
+    },
+    {
+      "path": "artifacts/strings/utf16-lone-high/provider.wasm",
+      "bytes": 708,
+      "sha256": "ffb93a71209d1f80b4e8d67bd69f74750d406ecb74336d945a554defd2b388aa"
+    },
+    {
+      "path": "artifacts/strings/utf16-oob/composed.wasm",
+      "bytes": 3856120,
+      "sha256": "193613d458c92574d2a887b5f17733d83444635ac68674bc8b5b53fb6ed6e913"
+    },
+    {
+      "path": "artifacts/strings/utf16-oob/provider-core.wasm",
+      "bytes": 371,
+      "sha256": "81f5fcc5335d9c66ae1cf627b027701fef5179283d8b216434914783bd81508e"
+    },
+    {
+      "path": "artifacts/strings/utf16-oob/provider.wasm",
+      "bytes": 706,
+      "sha256": "077b1ae484b23ab79c42e627e5acf516d4e291424c847f59d0882c4f7ae0f4b5"
+    },
+    {
+      "path": "artifacts/strings/utf16-unaligned/composed.wasm",
+      "bytes": 3856123,
+      "sha256": "1085969471d11e9fba563043918c9e638406c488e5130cc63c6a9c20bc70a920"
+    },
+    {
+      "path": "artifacts/strings/utf16-unaligned/provider-core.wasm",
+      "bytes": 374,
+      "sha256": "af599e2e61441b463efc7a6787bea3ead46b01083db6e1b42472b7f4127cf05b"
+    },
+    {
+      "path": "artifacts/strings/utf16-unaligned/provider.wasm",
+      "bytes": 709,
+      "sha256": "5cf6104a74b64e60108cc48f4d8ba69054eb5fc933b52bbf2f87240badd99c6f"
+    },
+    {
+      "path": "artifacts/strings/utf16-valid/composed.wasm",
+      "bytes": 3856126,
+      "sha256": "48ea7e447a641c32b4f96a5160b01b9e1082571d156ad98407ea492a8a3a58d9"
+    },
+    {
+      "path": "artifacts/strings/utf16-valid/provider-core.wasm",
+      "bytes": 377,
+      "sha256": "ed594421e1e7ebe6952da83422240df3adbda18a5d2b7aa7037a839566993a76"
+    },
+    {
+      "path": "artifacts/strings/utf16-valid/provider.wasm",
+      "bytes": 712,
+      "sha256": "c8250005f1fb1708a0c7ccb332f1adf2a992666fadd159a4d3ae5a9dd1565b2a"
+    },
+    {
+      "path": "artifacts/strings/utf8-empty-end/composed.wasm",
+      "bytes": 3856120,
+      "sha256": "2b5f85e30a463a3915fe21d41b7d0aa6462aca42e7ff92fc26a208be965c20cc"
+    },
+    {
+      "path": "artifacts/strings/utf8-empty-end/provider-core.wasm",
+      "bytes": 371,
+      "sha256": "32ab2f7c28a9483e3313c9111f6223ff9ad38d7d46eb778830ce717115b623c7"
+    },
+    {
+      "path": "artifacts/strings/utf8-empty-end/provider.wasm",
+      "bytes": 706,
+      "sha256": "acbf235861abd6170d29631ada131957119b72b69b3e809f673a4d06581ce36b"
+    },
+    {
+      "path": "artifacts/strings/utf8-invalid/composed.wasm",
+      "bytes": 3856121,
+      "sha256": "d2c1bb0e252a02dcaa53e7057b0ec8c4e354ad75d2299754219a4131752af321"
+    },
+    {
+      "path": "artifacts/strings/utf8-invalid/provider-core.wasm",
+      "bytes": 372,
+      "sha256": "a6b42b831daf58f72d60b4397cd36640a55756dccb519bb2d5d84749c8dbaa35"
+    },
+    {
+      "path": "artifacts/strings/utf8-invalid/provider.wasm",
+      "bytes": 707,
+      "sha256": "17d666fdec0df4a9100929f191646195eb507e009fcdfa3897e299537d423839"
+    },
+    {
+      "path": "artifacts/strings/utf8-oob/composed.wasm",
+      "bytes": 3856120,
+      "sha256": "b8a8a9d0fa341692517d353fa2fd8638b3cd845201178570d16ae24220c71939"
+    },
+    {
+      "path": "artifacts/strings/utf8-oob/provider-core.wasm",
+      "bytes": 371,
+      "sha256": "4441e3f27131f601976323cd582136cf3080091e08ae4313629e9f975649267b"
+    },
+    {
+      "path": "artifacts/strings/utf8-oob/provider.wasm",
+      "bytes": 706,
+      "sha256": "aa12e4ec2535f2799d83a3f16f254e87c24bb7929c610802c863dfff57bf6fd7"
+    },
+    {
+      "path": "artifacts/strings/utf8-range-overflow/composed.wasm",
+      "bytes": 3856120,
+      "sha256": "d072095b00bdb67b8f22547eef0659deaa64e12f095ec49238b07d875c5e91d4"
+    },
+    {
+      "path": "artifacts/strings/utf8-range-overflow/provider-core.wasm",
+      "bytes": 371,
+      "sha256": "b0ffb8034acc571e4389023db9af12f6a042c7a2bd4ca53188366fab5c11c31c"
+    },
+    {
+      "path": "artifacts/strings/utf8-range-overflow/provider.wasm",
+      "bytes": 706,
+      "sha256": "a4edea785b934cadc4eb168bf3bad80289428c4dd0da5d5d577598b120d49e16"
+    },
+    {
+      "path": "artifacts/strings/utf8-valid/composed.wasm",
+      "bytes": 3856125,
+      "sha256": "d7e519b483e824f2c3770b1ac64cebd68caa2794552c0860476b663ea5cbd96f"
+    },
+    {
+      "path": "artifacts/strings/utf8-valid/provider-core.wasm",
+      "bytes": 376,
+      "sha256": "c93ed75e341132db0585f228997cdfeb445ee272a1a31771012df5e35e4e9e7b"
+    },
+    {
+      "path": "artifacts/strings/utf8-valid/provider.wasm",
+      "bytes": 711,
+      "sha256": "9937a1a60405654a3ed284e7aea027ebdda3a63f4052ef0c1628af91cc7438ec"
+    }
+  ]
+}
