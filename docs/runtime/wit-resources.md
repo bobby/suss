@@ -189,8 +189,8 @@ Run the independent Rust provider-context fixture with:
 cargo +stable test -p suss-compile --locked --test portable_aot_wit_resource_contexts -- --test-threads=2
 ```
 
-The pinned WIT resolver rejects borrowed results. Guest-defined
-resources and generalized async/cancellation lifetimes retain separate adapters.
+The pinned WIT resolver rejects borrowed results. Generalized async/cancellation
+lifetimes remain unsupported; local synchronous definitions use the adapter below.
 Unsupported selected paths are diagnosed before source macro effects. Full WIT
 lifetime interoperability requires those remaining paths.
 
@@ -217,8 +217,20 @@ export alias `api` declaring `counter`:
 (defn read [self] (:value (suss.resource/state self)))
 ```
 
+Repeated exported instances of a defining interface have distinct resource
+identities. For `export left: counters; export right: counters;`, construct them
+with `"left#counter"` and `"right#counter"` respectively. Map each instance's
+constructor/method/static paths with ordinary `--export` mappings. A handle
+created for one cannot be passed to the other's members, even with equal state.
+Interfaces declaring only resource types need no member mappings.
+
 Exported consumer interfaces can use the same local resource through multiple
-aliases without defining another backing identity or destructor.
+aliases without defining another backing identity or destructor. WIT `use`
+dependencies refer to the canonical defining export when named defining aliases
+also exist. For `export counters`, its path is the full package/interface name,
+such as `"example:api/counters#counter"`. Named aliases do not replace it.
+Imported-provider reexports keep their existing nominal identities and provider
+destructors when local defining aliases are present.
 
 The implicit method receiver remains an opaque borrowed handle. `state` validates
 the handle's ownership/lifetime before reading local backing state. A selected
@@ -239,8 +251,7 @@ The adapters distinguish local borrowed representations from imported borrowed
 table entries. Local method borrows still expire at call end; retaining one does
 not extend its lifetime. Source language exceptions inside lexical scopes run
 cleanup. This synchronous API does not suspend a scope or provide cancellation
-cleanup. Repeated aliases of an exported local defining interface and async
-resource members diagnose before source macro effects.
+cleanup. Async resource members diagnose before source macro effects.
 
 Retire the Store when an error escapes a component call or resource drop. At the
 pinned Wasmtime version, even a Rust `ResourceAny` type mismatch during lowering
@@ -259,3 +270,18 @@ component as an exact prefix and add read-only functions. These functions are
 not part of the selected production WIT world. Commands, failures, source
 qualifications and actual artifact identities are retained under
 `results/m5-wit-adapters/local-resources-*/`.
+
+Run the independent local export-context controls with:
+
+```sh
+cargo +stable test -p suss-compile --locked --test portable_aot_wit_local_resource_contexts -- --test-threads=2
+```
+
+The fixture checks distinct exported types/state, canonical dependencies,
+imported reexports, resource-only interfaces, actual host drop and source close.
+Original and observed components each execute 10,000 mixed success/error scopes,
+checking reverse destructor order, bounded backing slots and zero live backing
+roots/canonical allocations. A separately retired wrong-instance Store verifies
+rejection before source effects. Source-qualified commands and seven actual
+artifacts are retained in `results/m5-wit-adapters/local-export-contexts-expanded/`;
+canonical-dependency and mixed-import originals are explicitly validated-only.
