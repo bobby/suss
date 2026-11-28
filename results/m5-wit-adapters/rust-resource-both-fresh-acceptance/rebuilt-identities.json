@@ -1,0 +1,16 @@
+[
+  {
+    "fixture": "wit-interop-rust",
+    "fresh_component": "provider.wasm.gz",
+    "bytes": 143329,
+    "sha256": "ed652e4f03c6383dac411419cbd771e258be3912609b24069f2fa6dd9d339ede",
+    "bit_identical_to_checked": true
+  },
+  {
+    "fixture": "wit-resource-rust",
+    "fresh_component": "resource-provider.wasm.gz",
+    "bytes": 100736,
+    "sha256": "8593dae8fa9bf0b951c2c9d7dbaa73c5877e06c3e2cd37c8b52dbfce7ca314c2",
+    "bit_identical_to_checked": true
+  }
+]
