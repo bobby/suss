@@ -777,6 +777,10 @@ world api {
         .unwrap();
     let effects = bad_store.data().read_effects.clone();
     let before = effects.load(std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(
+        before, 1,
+        "the independent effect probe must observe startup read"
+    );
     let error = read.call(&mut bad_store, (ticket,)).unwrap_err();
     assert!(
         error.downcast_ref::<wasmtime::Trap>().is_none(),
@@ -788,4 +792,105 @@ world api {
     );
     drop(bad_store);
     assert_eq!(effects.load(std::sync::atomic::Ordering::SeqCst), before);
+}
+
+#[test]
+fn local_resource_capabilities_preserve_macro_isolation_and_pure_import_shape() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(
+        &source,
+        "(ns app) (defmacro effect [] (throw \"macro-ran\")) (defn run [] (effect))",
+    )
+    .unwrap();
+    for (schema, expected) in [
+        (
+            "interface values { resource item; } world api { export first: values; export second: values; }",
+            "contextual definitions",
+        ),
+        (
+            "interface values { resource item { wait: async func(); } } world api { export api: values; }",
+            "Exported resource handles",
+        ),
+        (
+            "interface values { resource item { wait: static async func(); } } world api { export api: values; }",
+            "resource function adapters",
+        ),
+    ] {
+        std::fs::write(&wit, format!("package test:local-guards; {schema}")).unwrap();
+        let error =
+            compile_file_with_options(&source, &wit, Some("api"), &[], &AotOptions::default())
+                .unwrap_err();
+        assert!(error.contains(expected), "{schema}: {error}");
+        assert!(!error.contains("macro-ran"), "{error}");
+    }
+    std::fs::write(&wit, "package test:local-pure; interface counters { resource counter { constructor(value: u64); } } world api { export api: counters; }").unwrap();
+    let options = AotOptions {
+        exports: vec![(
+            "api#[constructor]counter".into(),
+            Symbol::namespaced("app", "make"),
+        )],
+        ..Default::default()
+    };
+    for expression in [
+        "(suss.resource/create \"api#counter\" nil (fn [state] nil))",
+        "(suss.resource/state nil)",
+    ] {
+        std::fs::write(
+            &source,
+            format!("(ns app) (defmacro effect [] {expression}) (defn make [value] (effect))"),
+        )
+        .unwrap();
+        let error =
+            compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap_err();
+        assert!(
+            error.contains("Macro") || error.contains("macro"),
+            "{error}"
+        );
+    }
+    std::fs::write(&source, "(ns app) (defmacro made [] '(suss.resource/create \"api#counter\" nil (fn [state] nil))) (defn make [value] (made))").unwrap();
+    let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    if let Some(path) = std::env::var_os("SUSS_WIT_LOCAL_RESOURCE_PURE_ARTIFACT") {
+        std::fs::write(path, &bytes).unwrap();
+    }
+    let mut config = Config::new();
+    config
+        .wasm_gc(true)
+        .gc_heap_initial_size(8 * 1024 * 1024)
+        .wasm_tail_call(true)
+        .wasm_exceptions(true)
+        .wasm_function_references(true)
+        .wasm_component_model(true)
+        .wasm_component_model_implements(true)
+        .consume_fuel(true)
+        .cranelift_opt_level(wasmtime::OptLevel::None);
+    let engine = Engine::new(&config).unwrap();
+    let component = Component::new(&engine, bytes).unwrap();
+    assert_eq!(component.component_type().imports(&engine).count(), 0);
+    assert_eq!(
+        component
+            .component_type()
+            .exports(&engine)
+            .map(|(name, _)| name)
+            .collect::<Vec<_>>(),
+        ["api"]
+    );
+    let mut store = Store::new(&engine, ());
+    store.set_fuel(100_000_000).unwrap();
+    let instance = Linker::new(&engine)
+        .instantiate(&mut store, &component)
+        .unwrap();
+    let api = instance.get_export_index(&mut store, None, "api").unwrap();
+    let index = instance
+        .get_export_index(&mut store, Some(&api), "[constructor]counter")
+        .unwrap();
+    let make = instance
+        .get_typed_func::<(u64,), (ResourceAny,)>(&mut store, index)
+        .unwrap();
+    let owner = make.call(&mut store, (u64::MAX,)).unwrap().0;
+    assert!(owner.owned());
+    store.gc(None).unwrap();
+    owner.resource_drop(&mut store).unwrap();
+    store.gc(None).unwrap();
 }
