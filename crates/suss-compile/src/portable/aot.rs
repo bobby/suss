@@ -410,14 +410,16 @@ pub(crate) fn resource_api_symbols(
     resolve: &Resolve,
     world: WorldId,
 ) -> Result<Vec<Symbol>, Diagnostic> {
-    Ok(if resources::Plan::selected(resolve, world)?.is_some() {
-        resources::API_OPERATIONS
-            .iter()
-            .map(|name| Symbol::namespaced("suss.resource", *name))
-            .collect()
-    } else {
-        Vec::new()
-    })
+    Ok(
+        if let Some(plan) = resources::Plan::selected(resolve, world)? {
+            plan.operations()
+                .into_iter()
+                .map(|name| Symbol::namespaced("suss.resource", name))
+                .collect()
+        } else {
+            Vec::new()
+        },
+    )
 }
 
 /// Check explicit host mappings without executing source or granting Macro authority.
@@ -480,7 +482,16 @@ fn validate_boundary_with_resources(
     }
     // Schema-only interfaces grant no host call authority. Validate their
     // complete selected types before source effects, including unused types.
-    imports::selected(resolve, world, &[])?;
+    // Mapped imports were checked against the original world. A reduced value
+    // world has no provider context; rebuilding its resource plan would turn
+    // imported reexports into local resource definitions.
+    if selected
+        .imports
+        .values()
+        .any(|item| !matches!(item, WorldItem::Type { .. }))
+    {
+        imports::selected(resolve, world, &[])?;
+    }
     let validate_function = |function: &wit_parser::Function| -> Result<(), Diagnostic> {
         if !matches!(
             function.kind,
@@ -812,14 +823,14 @@ pub fn component_with_imports(
                 .map(|value| value.global().clone())
         })
         .collect::<Result<Vec<_>, Diagnostic>>()?;
-    let resource_bindings = if resource_plan.is_some() {
-        resources::API_OPERATIONS
-            .iter()
+    let resource_bindings = if let Some(plan) = &resource_plan {
+        plan.operations()
+            .into_iter()
             .map(|name| {
                 last.environment
                     .resolve(
                         Phase::Runtime,
-                        &Symbol::namespaced("suss.resource", *name),
+                        &Symbol::namespaced("suss.resource", name),
                         0..0,
                     )
                     .map(|value| value.global().clone())
@@ -996,7 +1007,38 @@ pub fn component_with_imports(
         }
         fragment_links.push(modules);
     }
+    let local_ordinals = resource_plan
+        .as_ref()
+        .map_or_else(Vec::new, |p| p.local_ordinals());
+    let local_count = local_ordinals.len() as u32;
+    let local_layout = u32::from(local_count != 0);
     let mut component = Component::new();
+    if local_count != 0 {
+        // Instantiate storage/destructors before declaring local resource types.
+        // The source adapter can then import resource.new/rep/drop without a
+        // mutable destructor shim or a hole during Runtime initialization.
+        component.section(&RawSection {
+            id: ComponentSectionId::CoreModule.into(),
+            data: &runtime_abi::module(),
+        });
+        component.section(&RawSection {
+            id: ComponentSectionId::CoreModule.into(),
+            data: &resources::backing_module(&local_ordinals),
+        });
+        let mut early = InstanceSection::new();
+        early.instantiate(0, std::iter::empty::<(&str, ModuleArg)>());
+        early.instantiate(1, [("suss.runtime", ModuleArg::Instance(0))]);
+        component.section(&early);
+        let mut aliases = ComponentAliasSection::new();
+        for ordinal in &local_ordinals {
+            aliases.alias(Alias::CoreInstanceExport {
+                instance: 1,
+                kind: ExportKind::Func,
+                name: &format!("destructor.{ordinal}"),
+            });
+        }
+        component.section(&aliases);
+    }
     let randomness = random::Capability::selected(resolve, world)?;
     let random_count = u32::from(randomness.is_some());
     if !host_imports.is_empty() && randomness.is_some() {
@@ -1007,6 +1049,14 @@ pub fn component_with_imports(
     let host_count = host_imports.len() as u32;
     let component_function_base = random_count + host_count;
     let mut resolved_types = super::command::shape::Types::new(resolve);
+    for (index, ordinal) in local_ordinals.iter().enumerate() {
+        resolved_types.define_resource(
+            &mut component,
+            resource_plan.as_ref().unwrap().resources[*ordinal as usize].id,
+            index as u32,
+        );
+    }
+
     let (interface_imports, mut host_functions, mut next_host_function) =
         imports::encode_interfaces(
             resolve,
@@ -1203,17 +1253,17 @@ pub fn component_with_imports(
     // the allocator's instance precedes the adapter's. Optimized: the merged
     // module stands for all of the first group.
     let separate = modules.len() > 1;
-    let adapter_module = modules.len() as u32 - 1;
+    let adapter_module = modules.len() as u32 - 1 + local_layout;
     let wire_module = if separate && randomness.is_some() {
-        let index = modules.len() as u32;
+        let index = modules.len() as u32 + local_layout;
         modules.push(("suss.random.wire".to_owned(), random::wire()));
         Some(index)
     } else {
         None
     };
-    let memory_module = modules.len() as u32;
+    let memory_module = modules.len() as u32 + local_layout;
     let bridge_module = memory_module + u32::from(has_memory);
-    for (_, module) in &modules {
+    for (_, module) in modules.iter().skip(local_layout as usize) {
         component.section(&RawSection {
             id: ComponentSectionId::CoreModule.into(),
             data: module,
@@ -1236,24 +1286,29 @@ pub fn component_with_imports(
     let mut instances = InstanceSection::new();
     let mut args = vec![];
     if randomness.is_some() {
-        instances.export_items([("word", ExportKind::Func, 0)]);
+        instances.export_items([("word", ExportKind::Func, local_count)]);
     }
     // Imported provider instance, followed by the runtime and its installer.
-    let runtime_instance = random_count;
-    let bindings_instance = 1 + 2 * random_count;
-    let fragment_instance = 2 + 2 * random_count;
+    let runtime_instance = if local_count != 0 { 0 } else { random_count };
+    let bindings_instance = 1 + 2 * random_count + local_layout;
+    let fragment_instance = 2 + 2 * random_count + local_layout;
     if separate {
-        instances.instantiate(0, std::iter::empty::<(&str, ModuleArg)>());
+        if local_count == 0 {
+            instances.instantiate(0, std::iter::empty::<(&str, ModuleArg)>());
+        }
         if let Some(wire) = wire_module {
             instances.instantiate(
                 wire,
                 [
-                    ("suss.random", ModuleArg::Instance(0)),
+                    ("suss.random", ModuleArg::Instance(2 * local_layout)),
                     ("suss.runtime", ModuleArg::Instance(runtime_instance)),
                 ],
             );
         }
-        instances.instantiate(1, [("suss.runtime", ModuleArg::Instance(runtime_instance))]);
+        instances.instantiate(
+            1 + local_layout,
+            [("suss.runtime", ModuleArg::Instance(runtime_instance))],
+        );
         for (index, links) in fragment_links.iter().enumerate() {
             let mut args = vec![
                 (
@@ -1271,10 +1326,10 @@ pub fn component_with_imports(
                     ModuleArg::Instance(fragment_instance + *definer as u32),
                 )
             }));
-            instances.instantiate(2 + index as u32, args);
+            instances.instantiate(2 + index as u32 + local_layout, args);
         }
         if load_count != 0 {
-            let load = 2 + fragments.len() as u32;
+            let load = 2 + fragments.len() as u32 + local_layout;
             instances.instantiate(
                 load,
                 initialization.arguments(runtime_instance, bindings_instance, fragment_instance),
@@ -1301,6 +1356,9 @@ pub fn component_with_imports(
     }
     if !separate && randomness.is_some() {
         args.push(("suss.random".to_owned(), ModuleArg::Instance(0)));
+    }
+    if local_count != 0 {
+        args.push(("suss.resource.backing".to_owned(), ModuleArg::Instance(1)));
     }
     let first_own = if separate {
         fragment_instance + fragments.len() as u32 + load_count
@@ -1361,7 +1419,7 @@ pub fn component_with_imports(
                 function.expect("resolved host function index"),
                 [
                     CanonicalOption::Memory(0),
-                    CanonicalOption::Realloc(random_count),
+                    CanonicalOption::Realloc(local_count + random_count),
                     CanonicalOption::UTF16,
                 ],
             );
@@ -1388,7 +1446,7 @@ pub fn component_with_imports(
                 (
                     import.name.clone(),
                     ExportKind::Func,
-                    random_count + 1 + index as u32,
+                    local_count + random_count + 1 + index as u32,
                 )
             })
             .collect::<Vec<_>>();
@@ -1396,9 +1454,31 @@ pub fn component_with_imports(
             (
                 resources::drop_name(i as usize),
                 ExportKind::Func,
-                random_count + 1 + host_count + i,
+                local_count + random_count + 1 + host_count + i,
             )
         }));
+        if !local_ordinals.is_empty() {
+            let first = local_count + random_count + 1 + host_count + resource_count;
+            let mut intrinsics = CanonicalFunctionSection::new();
+            for (index, ordinal) in local_ordinals.iter().enumerate() {
+                let ty = resolved_types
+                    .existing(resource_plan.as_ref().unwrap().resources[*ordinal as usize].id)
+                    .expect("local type declared");
+                intrinsics.resource_new(ty);
+                intrinsics.resource_rep(ty);
+                provider_functions.push((
+                    resources::new_name(*ordinal),
+                    ExportKind::Func,
+                    first + 2 * index as u32,
+                ));
+                provider_functions.push((
+                    resources::rep_name(*ordinal),
+                    ExportKind::Func,
+                    first + 2 * index as u32 + 1,
+                ));
+            }
+            component.section(&intrinsics);
+        }
         installed.export_items(provider_functions);
         args.push((
             "suss.host".to_owned(),
@@ -1407,7 +1487,8 @@ pub fn component_with_imports(
         installed.instantiate(adapter_module, args);
         component.section(&installed);
     }
-    let completion_base = random_count + host_count + resource_count + u32::from(has_memory);
+    let completion_base =
+        3 * local_count + random_count + host_count + resource_count + u32::from(has_memory);
     // Task-return builtins precede bridge instantiation, so the bridge can call
     // the canonical completion operation directly without a mutable shim.
     let mut completion = CanonicalFunctionSection::new();
@@ -1493,7 +1574,7 @@ pub fn component_with_imports(
         if export.uses_memory() {
             options.extend([
                 CanonicalOption::Memory(0),
-                CanonicalOption::Realloc(random_count),
+                CanonicalOption::Realloc(local_count + random_count),
             ]);
             if string_boundary {
                 options.push(CanonicalOption::UTF16);
@@ -1992,7 +2073,9 @@ fn adapter(
         } else {
             0
         }
-        + resource_plan.map_or(0, |plan| 3 + plan.resources.len() as u32);
+        + resource_wiring
+            .as_ref()
+            .map_or(0, |wiring| wiring.import_count);
     let posts = exports
         .iter()
         .filter(|export| export.result.is_some_and(|ty| ty.needs_post(resolve)))
@@ -2016,6 +2099,7 @@ fn adapter(
         check_function: resource_base + 1,
         close_function: resource_base + 2,
     });
+    let local_base = resource_base + 10 + registry.nodes.len() as u32;
     let resource_codec = resource_plan.map(|plan| resources::Codec {
         plan,
         resolve,
@@ -2024,6 +2108,10 @@ fn adapter(
         make_borrow_function: resource_base + 9,
         check_function: resource_base + 1,
         state_type: resource_types.unwrap().state,
+        local_borrow_drop: resource_wiring
+            .as_ref()
+            .and_then(|w| w.local.as_ref())
+            .map(|_| local_base),
     });
     let mut functions = FunctionSection::new();
     let mut public = ExportSection::new();
@@ -2583,14 +2671,16 @@ fn adapter(
                     resource_wiring.as_ref().unwrap().descriptor_new,
                     resource_descriptor,
                 );
-                for (binding, invoker) in resource_bindings
-                    .iter()
-                    .zip([resource_base + 3, resource_base + 8])
-                {
+                let mut operations = vec![(resource_base + 3, 1), (resource_base + 8, 1)];
+                if resource_wiring.as_ref().unwrap().local.is_some() {
+                    operations.extend([(local_base + 1, 3), (local_base + 2, 1)]);
+                }
+                for (binding, (invoker, arity)) in resource_bindings.iter().zip(operations) {
                     resources::install_operation(
                         &mut start,
                         global_indices[binding],
                         invoker,
+                        arity,
                         host_wiring.as_ref().expect("resource host wiring"),
                     );
                 }
@@ -2744,6 +2834,18 @@ fn adapter(
             resource_base + 4,
             resource_codec.as_ref().unwrap(),
         );
+        if let Some(local) = resource_wiring.as_ref().and_then(|w| w.local.as_ref()) {
+            debug_assert_eq!(imported + functions.len(), local_base);
+            resources::emit_local_operations(
+                &mut functions,
+                &mut code,
+                carrier,
+                resource_plan.unwrap(),
+                local,
+                resource_base,
+                &resource_wiring.as_ref().unwrap().drop_calls,
+            );
+        }
     }
     let mut module = Module::new();
     module
@@ -2800,6 +2902,9 @@ fn adapter(
         if let Some(wiring) = &resource_wiring {
             refs.extend(wiring.drop_calls.iter().copied());
             refs.extend([resource_base + 3, resource_base + 7, resource_base + 8]);
+            if wiring.local.is_some() {
+                refs.extend([local_base, local_base + 1, local_base + 2]);
+            }
         }
         elements.declared(Elements::Functions(std::borrow::Cow::Owned(refs)));
         module.section(&elements);
