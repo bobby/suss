@@ -1,3 +1,10 @@
+The combined-source affected resource/import/export, generated Rust and malformed
+boundary command passes 69 tests across thirteen targets at `8748c304` in
+1290.092 seconds, with zero failures, ignores or filters and all 15,220 inputs,
+HEAD and prerequisites unchanged. Its [raw receipt](../../results/m5-wit-adapters/local-export-contexts-affected/summary.json)
+qualifies regression artifact identities as log-only. Together with the four
+new export-context controls below, these are 73 distinct passing Rust tests;
+complete workspace CI remains separate.
 
 Repeated local defining export instances use distinct nominal resource identities
 while canonical `use` dependencies and imported-provider reexports retain their
