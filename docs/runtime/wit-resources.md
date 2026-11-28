@@ -169,9 +169,27 @@ component imports beyond the selected world.
 A later imported interface may use a resource declared by the selected owning
 provider, including a renamed `use` alias. Its types refer to the actual imported
 resource identity; the consumer does not install a second destructor. The owner
-must precede its consumer and be selected exactly once. Repeated aliases of a
-resource-owning provider still require contextual identities and are rejected
-before source macros. The pinned WIT resolver rejects borrowed results. Guest-defined
+must precede its consumer. Repeated named imports of a resource-owning interface
+have distinct resource types and destructors. Map each selected path, such as
+`left#[constructor]counter` and `right#[constructor]counter`, to its own source
+var. A handle created by one provider cannot be borrowed or moved to another,
+even when both instances use the same WIT schema and carry equal values.
+
+WIT `use counters.{counter}` dependencies refer to the canonical `import counters`,
+including when named imports of that interface also exist. Those named instances
+do not replace the canonical provider. Exported members and owning values retain
+that selected canonical identity. If an exported resource could refer to multiple
+named providers without a canonical owner, compilation diagnoses the ambiguity
+before source macros. Interfaces declaring only resources also support repeated
+imports without function mappings.
+
+Run the independent Rust provider-context fixture with:
+
+```sh
+cargo +stable test -p suss-compile --locked --test portable_aot_wit_resource_contexts -- --test-threads=2
+```
+
+The pinned WIT resolver rejects borrowed results. Guest-defined
 resources and generalized async/cancellation lifetimes retain separate adapters.
 Unsupported selected paths are diagnosed before source macro effects. Full WIT
 lifetime interoperability requires those remaining paths.

@@ -20,6 +20,42 @@ failures, skips or filtered tests. This includes all five 10,000-call resource
 controls. The raw capture is
 `results/m5-wit-adapters/resource-members-affected-regressions/`; all14,731
 source inputs, HEAD and prerequisites remained unchanged during execution.
+
+Repeated named imports of a resource-owning interface use the pinned upstream
+resolver's nominalization API to give each selected instance distinct resource
+identities. Four executing Rust-host controls pass at `edbccf26` in43.553s:
+independent provider types/destructors, physical owning round trips, cross-provider
+and invalid-later-argument rejection before effects, GC-retained owners, and
+10,000 normal/exceptional scopes with an empty physical resource table after each
+call and reverse destructor order. They also check canonical `use` dependencies
+and exported owning values alongside named aliases, resource-only repeated
+imports, and ambiguous exports rejecting before macro effects. The original
+guard failures and exact source-qualified captures/artifact are retained under
+`results/m5-wit-adapters/resource-contexts-before/` and
+`resource-contexts-canonical-dependencies/`. This is synchronous imported-provider
+support; guest-defined resources and remaining async/interoperability criteria
+keep their stated limitations in [resource handles](../runtime/wit-resources.md).
+
+All 46 affected resource, borrow, dependency, member-export, interface-import,
+composite and type-export controls pass at `9ec1e273` in 566.930 seconds. The raw
+capture is `results/m5-wit-adapters/resource-contexts-affected-regressions/`;
+all 14,749 inputs, HEAD and prerequisites stayed unchanged during execution.
+
+The final four contextual-provider controls pass at `857b9f2a` in 42.535 seconds,
+with each representative numeric payload exercised in both scope outcomes.
+All 14,752 inputs, HEAD and prerequisites stayed unchanged; the actual executed
+stress component and raw receipt are retained in
+`results/m5-wit-adapters/resource-contexts-all-payload-outcomes/`. Compiler/runtime
+and affected regression sources match the preceding 46-control capture; this
+follow-up changes the new stress driver's outcome schedule.
+
+On the refreshed main baseline, the four contextual controls and both generated
+Rust data/resource corpora pass at `b3074862` in 132.042 seconds. All 14,829
+inputs, HEAD and prerequisites remain unchanged in
+`results/m5-wit-adapters/resource-contexts-refreshed-main/`. This combined capture
+executes the contextual 10,000-scope control and both original/observed generated
+resource 10,000-scope controls alongside the generated data-value/GC controls.
+
 The [host/Macro boundary](../runtime/host-macro-boundary.md) specifies core
 ownership and publication contracts. Historical validation below retains its
 original source qualifications.
