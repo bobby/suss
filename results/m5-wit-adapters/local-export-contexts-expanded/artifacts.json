@@ -1,0 +1,66 @@
+{
+  "artifacts": [
+    {
+      "file": "artifacts/canonical-observed.wasm.gz",
+      "bytes": 3913471,
+      "sha256": "b5c2522465fd861c97be285c0afd501c5e1d33d488ff1a126a9d70fab9627711",
+      "qualification": "Validated and executed by the passing four-test command."
+    },
+    {
+      "file": "artifacts/canonical-original-validated.wasm.gz",
+      "bytes": 3913286,
+      "sha256": "e5e7728140afcd85dda354c22e91f80e48d3aad3ba1f9e94b6e7647502592190",
+      "qualification": "Validated original only; exact-prefix observed successor executed."
+    },
+    {
+      "file": "artifacts/mixed-observed.wasm.gz",
+      "bytes": 3928653,
+      "sha256": "69e84677863c0e99e8abe38158f4ebfd0cb51c6e7bce01e27fb7c66cc8db05d0",
+      "qualification": "Validated and executed by the passing four-test command."
+    },
+    {
+      "file": "artifacts/mixed-original-validated.wasm.gz",
+      "bytes": 3928468,
+      "sha256": "c628eba897daacd5934ae4ce846191cfcb5f1f5e54eee25ab3ae8dbbb86298a3",
+      "qualification": "Validated original only; exact-prefix observed successor executed."
+    },
+    {
+      "file": "artifacts/observed.wasm.gz",
+      "bytes": 4050617,
+      "sha256": "63e43109e2e15e371bf566916649093b4c813e15297634320abc2285f3b6969f",
+      "qualification": "Validated and executed by the passing four-test command."
+    },
+    {
+      "file": "artifacts/original.wasm.gz",
+      "bytes": 4050137,
+      "sha256": "a7ba85ef569218e1ed9d0bf325137c45a4e767f1ec619e50aae162e414814bd5",
+      "qualification": "Validated and executed by the passing four-test command."
+    },
+    {
+      "file": "artifacts/resource-only.wasm.gz",
+      "bytes": 3825858,
+      "sha256": "3b1af0755c996a5d1b6882dddbd18d33adea893b0ad60b6670d06817ecec8539",
+      "qualification": "Validated and executed by the passing four-test command."
+    }
+  ],
+  "observer_proofs": [
+    {
+      "original": "original",
+      "observed": "observed",
+      "preserves_exact_prefix": true
+    },
+    {
+      "original": "canonical-original-validated",
+      "observed": "canonical-observed",
+      "preserves_exact_prefix": true
+    },
+    {
+      "original": "mixed-original-validated",
+      "observed": "mixed-observed",
+      "preserves_exact_prefix": true
+    }
+  ],
+  "rust_passes": 4,
+  "original_and_observed_each_execute_10000_scopes": true,
+  "source_head": "142e27cb10ec18e356c711bccf05db6e1448ed53"
+}

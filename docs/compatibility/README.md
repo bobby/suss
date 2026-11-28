@@ -1,3 +1,19 @@
+
+Repeated local defining export instances use distinct nominal resource identities
+while canonical `use` dependencies and imported-provider reexports retain their
+owners. Four independent Rust-host controls pass at `142e27cb` in 364.317 seconds,
+with all 15,209 inputs/HEAD/prerequisites unchanged. The original and observed
+components each execute 10,000 mixed scopes with exact u64 payloads, zero backing
+roots/canonical allocations, two reusable backing slots and reverse destruction.
+Additional controls execute canonical-owner consumers, imported backing owners
+and resource-only defining instances. The wrong-instance negative retires its
+Store and checks an independent source-effect trace. Raw before/after receipts,
+seven actual artifact hashes and three exact-prefix proofs are retained in
+[the export-context capture](../../results/m5-wit-adapters/local-export-contexts-expanded/summary.json).
+Supported commands and synchronous limits are in
+[the resource guide](../runtime/wit-resources.md). This focused execution does not
+establish full workspace verification or remaining async/cancellation transport.
+
 Numeric behavior, criterion-mapped tests and current source-qualified command
 results are documented in [numeric acceptance](../runtime/numeric-acceptance.md).
 
