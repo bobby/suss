@@ -38,6 +38,32 @@ const SOURCE: &str = r#"(ns local.impl)
   (try (suss.resource/state @retained) false (catch :default error true)))
 "#;
 
+fn engine() -> &'static Engine {
+    static ENGINE: std::sync::OnceLock<Engine> = std::sync::OnceLock::new();
+    ENGINE.get_or_init(|| {
+        let mut config = Config::new();
+        config
+            .wasm_gc(true)
+            .gc_heap_initial_size(8 * 1024 * 1024)
+            .wasm_tail_call(true)
+            .wasm_exceptions(true)
+            .wasm_function_references(true)
+            .wasm_component_model(true)
+            .wasm_component_model_implements(true)
+            .consume_fuel(true)
+            .cranelift_opt_level(wasmtime::OptLevel::None);
+        Engine::new(&config).unwrap()
+    })
+}
+fn identity(name: &str, bytes: &[u8]) {
+    use sha2::{Digest, Sha256};
+    println!(
+        "artifact={name} bytes={} sha256={:x}",
+        bytes.len(),
+        Sha256::digest(bytes)
+    );
+}
+
 fn options() -> AotOptions {
     AotOptions {
         imports: vec![("dropped".into(), Symbol::namespaced("probe", "dropped"))],
@@ -75,23 +101,13 @@ fn source_backing_state_survives_external_ownership_gc_and_host_drop() {
     wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&bytes)
         .unwrap();
-    let mut config = Config::new();
-    config
-        .wasm_gc(true)
-        .gc_heap_initial_size(8 * 1024 * 1024)
-        .wasm_tail_call(true)
-        .wasm_exceptions(true)
-        .wasm_function_references(true)
-        .wasm_component_model(true)
-        .wasm_component_model_implements(true)
-        .consume_fuel(true)
-        .cranelift_opt_level(wasmtime::OptLevel::None);
-    let engine = Engine::new(&config).unwrap();
-    let component = Component::new(&engine, &bytes).unwrap();
+    let engine = engine();
+    identity("simple", &bytes);
+    let component = Component::new(engine, &bytes).unwrap();
     assert_eq!(
         component
             .component_type()
-            .imports(&engine)
+            .imports(engine)
             .map(|(name, _)| name)
             .collect::<Vec<_>>(),
         ["dropped"]
@@ -99,12 +115,12 @@ fn source_backing_state_survives_external_ownership_gc_and_host_drop() {
     assert_eq!(
         component
             .component_type()
-            .exports(&engine)
+            .exports(engine)
             .map(|(name, _)| name)
             .collect::<Vec<_>>(),
         ["api"]
     );
-    let mut linker = Linker::new(&engine);
+    let mut linker = Linker::new(engine);
     linker
         .root()
         .func_wrap(
@@ -116,7 +132,7 @@ fn source_backing_state_survives_external_ownership_gc_and_host_drop() {
             },
         )
         .unwrap();
-    let mut store = Store::new(&engine, Vec::<u64>::new());
+    let mut store = Store::new(engine, Vec::<u64>::new());
     store.set_fuel(100_000_000).unwrap();
     let instance = linker.instantiate(&mut store, &component).unwrap();
     let api = instance.get_export_index(&mut store, None, "api").unwrap();
@@ -249,29 +265,26 @@ fn source_resource_scopes_reuse_backing_roots_on_success_and_language_errors() {
         std::fs::write(directory.join("original.wasm"), &original).unwrap();
         std::fs::write(directory.join("observed.wasm"), &observed).unwrap();
     }
-    let mut config = Config::new();
-    config
-        .wasm_gc(true)
-        .gc_heap_initial_size(8 * 1024 * 1024)
-        .wasm_tail_call(true)
-        .wasm_exceptions(true)
-        .wasm_function_references(true)
-        .wasm_component_model(true)
-        .wasm_component_model_implements(true)
-        .consume_fuel(true)
-        .cranelift_opt_level(wasmtime::OptLevel::None);
-    let engine = Engine::new(&config).unwrap();
+    let engine = engine();
     for (instrumented, bytes) in [(false, original), (true, observed)] {
-        let component = Component::new(&engine, bytes).unwrap();
+        identity(
+            if instrumented {
+                "scope-observed"
+            } else {
+                "scope-original"
+            },
+            &bytes,
+        );
+        let component = Component::new(engine, bytes).unwrap();
         assert_eq!(
             component
                 .component_type()
-                .imports(&engine)
+                .imports(engine)
                 .map(|(name, _)| name)
                 .collect::<Vec<_>>(),
             ["dropped"]
         );
-        let mut linker = Linker::new(&engine);
+        let mut linker = Linker::new(engine);
         linker
             .root()
             .func_wrap(
@@ -283,7 +296,7 @@ fn source_resource_scopes_reuse_backing_roots_on_success_and_language_errors() {
                 },
             )
             .unwrap();
-        let mut store = Store::new(&engine, Vec::<u64>::new());
+        let mut store = Store::new(engine, Vec::<u64>::new());
         store.set_fuel(100_000_000).unwrap();
         let instance = linker.instantiate(&mut store, &component).unwrap();
         let api = instance.get_export_index(&mut store, None, "api").unwrap();
@@ -536,27 +549,18 @@ world api {
         std::fs::write(directory.join("original.wasm"), &original).unwrap();
         std::fs::write(directory.join("observed.wasm"), &bytes).unwrap();
     }
-    let mut config = Config::new();
-    config
-        .wasm_gc(true)
-        .gc_heap_initial_size(8 * 1024 * 1024)
-        .wasm_tail_call(true)
-        .wasm_exceptions(true)
-        .wasm_function_references(true)
-        .wasm_component_model(true)
-        .wasm_component_model_implements(true)
-        .consume_fuel(true)
-        .cranelift_opt_level(wasmtime::OptLevel::None);
-    let engine = Engine::new(&config).unwrap();
-    let component = Component::new(&engine, &bytes).unwrap();
+    let engine = engine();
+    identity("backing-original-validated", &original);
+    identity("backing-observed", &bytes);
+    let component = Component::new(engine, &bytes).unwrap();
     let mut imports = component
         .component_type()
-        .imports(&engine)
+        .imports(engine)
         .map(|(name, _)| name.to_owned())
         .collect::<Vec<_>>();
     imports.sort();
     assert_eq!(imports, ["dropped", "test:local-backed-owners/storage"]);
-    let mut linker = Linker::new(&engine);
+    let mut linker = Linker::new(engine);
     let mut storage = linker.instance("test:local-backed-owners/storage").unwrap();
     storage
         .resource(
@@ -616,7 +620,7 @@ world api {
             },
         )
         .unwrap();
-    let mut store = Store::new(&engine, State::default());
+    let mut store = Store::new(engine, State::default());
     store.set_fuel(100_000_000).unwrap();
     let instance = linker.instantiate(&mut store, &component).unwrap();
     let startup = instance
@@ -753,7 +757,7 @@ world api {
     // type mismatch is returned as a host error rather than a Trap variant.
     // Retire the failed Store immediately; only the independent effect probe
     // is read afterwards. No recovery or post-error destructor claim is made.
-    let mut bad_store = Store::new(&engine, State::default());
+    let mut bad_store = Store::new(engine, State::default());
     bad_store.set_fuel(100_000_000).unwrap();
     let instance = linker.instantiate(&mut bad_store, &component).unwrap();
     let api = instance
@@ -854,31 +858,21 @@ fn local_resource_capabilities_preserve_macro_isolation_and_pure_import_shape() 
     if let Some(path) = std::env::var_os("SUSS_WIT_LOCAL_RESOURCE_PURE_ARTIFACT") {
         std::fs::write(path, &bytes).unwrap();
     }
-    let mut config = Config::new();
-    config
-        .wasm_gc(true)
-        .gc_heap_initial_size(8 * 1024 * 1024)
-        .wasm_tail_call(true)
-        .wasm_exceptions(true)
-        .wasm_function_references(true)
-        .wasm_component_model(true)
-        .wasm_component_model_implements(true)
-        .consume_fuel(true)
-        .cranelift_opt_level(wasmtime::OptLevel::None);
-    let engine = Engine::new(&config).unwrap();
-    let component = Component::new(&engine, bytes).unwrap();
-    assert_eq!(component.component_type().imports(&engine).count(), 0);
+    let engine = engine();
+    identity("pure", &bytes);
+    let component = Component::new(engine, bytes).unwrap();
+    assert_eq!(component.component_type().imports(engine).count(), 0);
     assert_eq!(
         component
             .component_type()
-            .exports(&engine)
+            .exports(engine)
             .map(|(name, _)| name)
             .collect::<Vec<_>>(),
         ["api"]
     );
-    let mut store = Store::new(&engine, ());
+    let mut store = Store::new(engine, ());
     store.set_fuel(100_000_000).unwrap();
-    let instance = Linker::new(&engine)
+    let instance = Linker::new(engine)
         .instantiate(&mut store, &component)
         .unwrap();
     let api = instance.get_export_index(&mut store, None, "api").unwrap();
