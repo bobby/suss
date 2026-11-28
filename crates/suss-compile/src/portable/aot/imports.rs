@@ -65,15 +65,10 @@ pub(super) fn selected(
                         "WIT import {name} needs an explicit source var mapping"
                     ))
                 })?;
-            let supported_kind = match function.kind {
-                FunctionKind::Freestanding => true,
-                FunctionKind::Constructor(id)
-                | FunctionKind::Method(id)
-                | FunctionKind::Static(id) => resources
+            let supported_kind = matches!(function.kind, FunctionKind::Freestanding)
+                || resources
                     .as_ref()
-                    .is_some_and(|plan| plan.ordinal(resolve, id).is_some()),
-                _ => false,
-            };
+                    .is_some_and(|plan| plan.synchronous_member(resolve, function));
             if !supported_kind {
                 return Err(error(
                     "Synchronous WIT imports require freestanding functions",

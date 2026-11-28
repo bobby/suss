@@ -96,6 +96,21 @@ impl Plan {
                 }
             }
         }
+        // Resource declarations in exported instances may alias a selected
+        // imported type. Do not mistake a genuinely new resource definition
+        // for an ordinary data schema (its standalone size is not meaningful).
+        let mut exported = wit_parser::LiveTypes::default();
+        for item in resolve.worlds[world].exports.values() {
+            exported.add_world_item(resolve, item);
+        }
+        if exported
+            .iter()
+            .any(|id| matches!(resolve.types[id].kind, TypeDefKind::Resource) && !ids.contains(&id))
+        {
+            return Err(error(
+                "Exported WIT resource requires a selected imported interface provider; guest-defined resources remain unimplemented",
+            ));
+        }
         if resources.is_empty() {
             return Ok(None);
         }
@@ -151,6 +166,7 @@ impl Plan {
                     .is_some_and(|ty| has_handle(resolve, ty, Some(false)))
                     || (owns || borrows || returns_owned)
                         && !matches!(function.kind, FunctionKind::Freestanding)
+                        && !plan.synchronous_member(resolve, function)
                 {
                     return Err(error(
                         "Exported resource handles require call-scope ownership adapters",
@@ -164,6 +180,14 @@ impl Plan {
         function
             .result
             .is_some_and(|ty| has_handle(resolve, ty, Some(true)))
+    }
+    pub fn synchronous_member(&self, resolve: &Resolve, function: &wit_parser::Function) -> bool {
+        match function.kind {
+            FunctionKind::Constructor(id) | FunctionKind::Method(id) | FunctionKind::Static(id) => {
+                self.ordinal(resolve, id).is_some()
+            }
+            _ => false,
+        }
     }
     pub fn borrowed_parameters(&self, resolve: &Resolve, function: &wit_parser::Function) -> bool {
         function
