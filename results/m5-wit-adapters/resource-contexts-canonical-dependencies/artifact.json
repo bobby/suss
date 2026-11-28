@@ -1,0 +1,6 @@
+{
+  "component_bytes": 3948930,
+  "component_sha256": "df3292bc996b35a6c701c6be8cbeda18dedf039db75377f3bfb227442686a962",
+  "artifact_environment_variable": "SUSS_WIT_CONTEXT_ARTIFACT",
+  "qualification": "Actual two-provider stress component compiled, validated and executed at edbccf26 in the four-test capture. Canonical dependency/exported-own and resource-only controls execute separately in the same source-qualified capture; their components are not this archived stress component."
+}
