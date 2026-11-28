@@ -1,0 +1,5 @@
+{
+  "component_bytes": 3972581,
+  "component_sha256": "fdf0058ab7087688ccb56d615a0e2f25c203e64507a96783f59edd8d6bc97f75",
+  "qualification": "Actual compiled and wasmparser/Wasmtime-validated artifact; execution stopped at export-name iteration-order assertion before linking/instantiation. Not an executing pass."
+}
