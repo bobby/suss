@@ -30,6 +30,10 @@ blocks/bytes must return to zero; every scope's destructor order is checked.
 Owned allocations retained by a live resource are distinct from canonical
 transfer buffers. Committed linear-memory capacity need not shrink.
 
+A final deliberate Rust `unreachable` must escape a Suss language `catch` as a
+canonical trap. That control consumes and retires its Store; it does not claim
+language cleanup or recovery across canonical traps.
+
 `SUSS_WIT_RUST_RESOURCE_COMPONENT` selects a freshly built guest for the same
 normal Cargo test. `SUSS_WIT_RESOURCE_ARTIFACT_DIR` optionally retains the actual
 compiled Suss and composed components for each original/observed execution.

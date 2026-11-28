@@ -21,6 +21,7 @@ interface provider {
   borrow-pair: func(left: borrow<counter>, right: borrow<counter>) -> tuple<u32, u32>;
   consume-bundle: func(values: bundle) -> list<u64>;
   statistics: func() -> counters;
+  trap: func() -> bool;
 }
 world rust-provider { export provider; }
 world suss-consumer {
@@ -46,4 +47,5 @@ world suss-consumer {
   export take: func() -> own<counter>;
   export borrow-call: func(value: borrow<counter>) -> tuple<u64, bool>;
   export borrow-expired: func() -> bool;
+  export trap-caught: func() -> bool;
 }

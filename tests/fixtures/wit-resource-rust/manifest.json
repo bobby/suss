@@ -3,12 +3,12 @@
   "source_hashes": {
     "Cargo.toml": "bd242d2adca95a04172b1d793f6e643d8b31d67d6f08083d805e983a0cf0fcea",
     "Cargo.lock": "2427a768467e1bc0ee632490a0f8a64ad237d455fa1f4f8c19a2756f092185cc",
-    "api.wit": "bd633ddece883d40e4f0c62ca27d4e196a122f80609b5e166948e5708cd0570a",
-    "src/lib.rs": "8597150d27710d05a4c6cb67f89f77efbd740d487678d873b8fb8c6ee1f221f1",
-    "app.sus": "f988a4e21d1ad99340a0e599650cce4fccfdb74ce007b5c7d6ffb6cefc19ace4"
+    "api.wit": "3d473f33f5b3d7589ee4a687fc266d907ffbdff3fe661ec57ea93b4ec070642c",
+    "src/lib.rs": "f2806d6f99bdb1a2bfe4369432ae805d6c0d7fa67c90ddc5e64763c3736f4bea",
+    "app.sus": "762a21588b159314cf2a43c1454dbb6e623c9d09b26f037ac2a952301c872319"
   },
-  "component_sha256": "8593dae8fa9bf0b951c2c9d7dbaa73c5877e06c3e2cd37c8b52dbfce7ca314c2",
-  "component_bytes": 100736,
+  "component_sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+  "component_bytes": 101511,
   "versions": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "wit-bindgen": "0.61.1",
