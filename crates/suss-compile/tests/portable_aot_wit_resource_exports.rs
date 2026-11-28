@@ -16,9 +16,16 @@ interface counters {
     echo: static func(value: u64) -> u64;
     stale: static func() -> bool;
     dispose: static func(value: own<counter>) -> bool;
+    relay: static func(value: snapshot) -> snapshot;
   }
+  record snapshot { value: u64, owner: own<counter> }
 }
-world api { import raw: counters; export api: counters; }
+world api {
+  import raw: counters;
+  export api: counters;
+  export mirror: counters;
+  export answer: func() -> u32;
+}
 "#;
 const SOURCE: &str = r#"(ns resource.impl)
 (def retained (atom nil))
@@ -39,6 +46,10 @@ const SOURCE: &str = r#"(ns resource.impl)
 (defn stale []
   (try (provider/read @retained) false (catch :default error true)))
 (defn dispose [handle] (suss.resource/close! handle) true)
+(defn relay [snapshot]
+  (reset! retained (:owner snapshot))
+  (assoc snapshot :value (+ (:value snapshot) 7)))
+(defn answer [] 42)
 "#;
 fn options() -> AotOptions {
     let members = [
@@ -48,6 +59,7 @@ fn options() -> AotOptions {
         ("[static]counter.echo", "echo", "echo"),
         ("[static]counter.stale", "stale", "stale"),
         ("[static]counter.dispose", "dispose", "dispose"),
+        ("[static]counter.relay", "relay", "relay"),
     ];
     AotOptions {
         imports: members
@@ -61,12 +73,18 @@ fn options() -> AotOptions {
             .collect(),
         exports: members
             .iter()
-            .map(|(member, _, source)| {
-                (
-                    format!("api#{member}"),
-                    Symbol::namespaced("resource.impl", *source),
-                )
+            .flat_map(|(member, _, source)| {
+                ["api", "mirror"].map(|interface| {
+                    (
+                        format!("{interface}#{member}"),
+                        Symbol::namespaced("resource.impl", *source),
+                    )
+                })
             })
+            .chain(std::iter::once((
+                "answer".into(),
+                Symbol::namespaced("resource.impl", "answer"),
+            )))
             .collect(),
         ..Default::default()
     }
@@ -82,6 +100,14 @@ struct State {
 struct Counter {
     value: u64,
 }
+#[derive(
+    wasmtime::component::ComponentType, wasmtime::component::Lift, wasmtime::component::Lower,
+)]
+#[component(record)]
+struct Snapshot {
+    value: u64,
+    owner: Resource<Counter>,
+}
 
 #[test]
 fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
@@ -91,6 +117,9 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
     std::fs::write(&source, SOURCE).unwrap();
     std::fs::write(&wit, API).unwrap();
     let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options()).unwrap();
+    if let Some(path) = std::env::var_os("SUSS_WIT_MEMBER_ARTIFACT") {
+        std::fs::write(path, &bytes).unwrap();
+    }
     wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&bytes)
         .unwrap();
@@ -121,7 +150,7 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
             .exports(&engine)
             .map(|(name, _)| name)
             .collect::<Vec<_>>(),
-        ["api"]
+        ["api", "mirror", "answer"]
     );
     let mut linker = Linker::new(&engine);
     let mut raw = linker.instance("raw").unwrap();
@@ -136,6 +165,15 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
             cx.data_mut().trace.push("drop");
             cx.gc(None)?;
             Ok(())
+        },
+    )
+    .unwrap();
+    raw.func_wrap(
+        "[static]counter.relay",
+        |_cx: StoreContextMut<'_, State>,
+         (_value,): (Snapshot,)|
+         -> wasmtime::Result<(Snapshot,)> {
+            panic!("the resource-bearing record must use the source implementation")
         },
     )
     .unwrap();
@@ -224,6 +262,19 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
     let dispose = instance
         .get_typed_func::<(Resource<Counter>,), (bool,)>(&mut store, index)
         .unwrap();
+    let mirror = instance
+        .get_export_index(&mut store, None, "mirror")
+        .unwrap();
+    let index = instance
+        .get_export_index(&mut store, Some(&mirror), "[static]counter.relay")
+        .unwrap();
+    let relay = instance
+        .get_typed_func::<(Snapshot,), (Snapshot,)>(&mut store, index)
+        .unwrap();
+    let answer = instance
+        .get_typed_func::<(), (u32,)>(&mut store, "answer")
+        .unwrap();
+    assert_eq!(answer.call(&mut store, ()).unwrap().0, 42);
     for value in [0, 9_007_199_254_740_993, u64::MAX - 101] {
         store.set_fuel(100_000_000).unwrap();
         let handle = make.call(&mut store, (value,)).unwrap().0;
@@ -275,7 +326,24 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
             );
         }
         assert_eq!(echo.call(&mut store, (u64::MAX - 3,)).unwrap().0, u64::MAX);
-        assert!(dispose.call(&mut store, (handle,)).unwrap().0);
+        let relayed = relay
+            .call(
+                &mut store,
+                (Snapshot {
+                    value,
+                    owner: handle,
+                },),
+            )
+            .unwrap()
+            .0;
+        assert_eq!(relayed.value, value + 7);
+        assert_eq!(relayed.owner.rep(), rep);
+        store.gc(None).unwrap();
+        assert!(
+            stale.call(&mut store, ()).unwrap().0,
+            "nested owner escaped handoff"
+        );
+        assert!(dispose.call(&mut store, (relayed.owner,)).unwrap().0);
         assert!(
             store
                 .data()
@@ -288,6 +356,9 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
     assert_eq!(
         store.data().trace,
         ["open", "read", "read", "read", "echo", "drop"].repeat(3)
+    );
+    println!(
+        "PASS exact selected imports/exports, two resource-member scopes, resource-bearing record retyping, physical Rust identity, moves, expired borrows, caught errors, exact u64 and single destructor"
     );
 }
 
