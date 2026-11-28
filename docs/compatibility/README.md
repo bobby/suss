@@ -2427,3 +2427,31 @@ standalone evidence remains separately qualified under `rust-wit-guest-prototype
 The checked fixture manifest conserves source/artifact identity and upstream
 licenses. Fresh rebuild execution and broader resource/asynchronous/host-memory
 corpora retain their separate acceptance commands and evidence.
+
+The independent raw canonical-response corpus validates and executes actual
+provider/Suss compositions. Four Rust harness tests pass all 31 calls at
+`0a1ad845` in 227.495 seconds: 13 valid provider responses, 14 exact canonical
+trap-code cases, three canonical encoding failures, and one caught source-language
+exception. Exact Rust values and provider/source effect traces distinguish these
+outcomes. The capture preserves all 14,875 inputs, HEAD and prerequisites;
+actual artifacts and hashes are in
+`results/m5-wit-adapters/malformed-responses-nested-controls/`. The initial harness
+iteration-order failure and earlier passing captures retain separate source
+qualifications. Commands, the pinned primary contract and limitations are in
+the [fixture guide](../../tests/fixtures/wit-malformed-responses/README.md).
+
+The complete interoperability acceptance script passes at `306ba06c` in
+437.446 seconds on the main baseline after the resource-member implementation
+merged. All six Rust harness tests pass, including the 31 fault/control calls,
+both freshly rebuilt generated guests and original/observed 10,000-scope resource
+corpora. Both rebuilt guests match their checked bytes. All 15,027 source
+inputs, HEAD and prerequisites remain unchanged; the raw receipt, actual
+artifacts and verified original-prefix resource observer are retained in
+`results/m5-wit-adapters/malformed-responses-current-main/`. Earlier pre-refresh
+captures retain their separate source qualifications and preserved history.
+
+All 10 existing interface-import controls also pass at `cdc837f6` in 120.809
+seconds, including authority-before-macro checks, nominal dependencies, exact
+provider indices, external annotations and nested return values. The raw receipt
+is `results/m5-wit-adapters/malformed-responses-import-regressions/`; all 15,089
+inputs, HEAD and prerequisites stayed unchanged during execution.
