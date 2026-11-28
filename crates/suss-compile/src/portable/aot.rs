@@ -469,7 +469,8 @@ fn validate_boundary_with_resources(
         if !matches!(
             function.kind,
             FunctionKind::Freestanding | FunctionKind::AsyncFreestanding
-        ) {
+        ) && !resources.is_some_and(|plan| plan.synchronous_member(resolve, function))
+        {
             return Err(error(
                 "Portable AOT resource function adapters remain unimplemented",
             ));

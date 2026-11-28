@@ -266,7 +266,7 @@ fn unsupported_resource_export_domains_reject_before_source_macros() {
         (
             "package test:resource-export-guards; interface counters { resource counter { constructor(); } } world api { export api: counters; }",
             "api#[constructor]counter",
-            "resource function adapters remain unimplemented",
+            "guest-defined resources remain unimplemented",
         ),
         (
             "package test:resource-export-guards; interface counters { resource counter; } world api { import raw: counters; use counters.{counter}; export run: async func(value: own<counter>); }",
