@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuild both independent Rust guests, then execute them through Suss.
+# Rebuild both independent Rust guests and execute canonical fault controls.
 set -eu
 interop_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$interop_root"
@@ -16,3 +16,5 @@ SUSS_WIT_RUST_GUEST_COMPONENT="$interop_output/provider.wasm" cargo test -p suss
 cargo build --locked --manifest-path tests/fixtures/wit-resource-rust/Cargo.toml --target wasm32-unknown-unknown --target-dir "$interop_guest_target"
 cargo run --profile test --locked -p suss-compile --example wit_interop_componentize -- "$interop_guest_target/wasm32-unknown-unknown/debug/suss_wit_rust_resource_fixture.wasm" "$interop_output/resource-provider.wasm"
 SUSS_WIT_RUST_RESOURCE_COMPONENT="$interop_output/resource-provider.wasm" cargo test -p suss-compile --locked --test wit_interop_rust_resources -- --test-threads=2 --nocapture
+
+cargo test -p suss-compile --locked --test wit_interop_malformed_responses -- --test-threads=2 --nocapture

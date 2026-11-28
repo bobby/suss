@@ -1,0 +1,4 @@
+package fixture:malformed@0.1.0;
+interface values { enum color { red, green } record packet { label: string, elements: list<char>, kind: color } read: func(scenario: u32) -> packet; }
+world provider { import mark: func(phase: u32); export provider: values; }
+world app { import provider: values; import mark: func(phase: u32); export api: values; }

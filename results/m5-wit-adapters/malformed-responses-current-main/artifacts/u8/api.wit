@@ -1,0 +1,4 @@
+package fixture:malformed@0.1.0;
+interface values {  read: func(scenario: u32) -> u8; }
+world provider { import mark: func(phase: u32); export provider: values; }
+world app { import provider: values; import mark: func(phase: u32); export api: values; }

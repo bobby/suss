@@ -1,0 +1,5 @@
+(ns app)
+(defn run [scenario]
+  (let [value (try (host/read scenario) (catch :default error "caught"))]
+    (probe/mark 1)
+    value))

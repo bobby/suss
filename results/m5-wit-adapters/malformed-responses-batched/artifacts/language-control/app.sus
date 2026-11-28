@@ -1,0 +1,1 @@
+(ns app) (defn run [scenario] (let [value (try (throw :source) (catch :default error "caught"))] (probe/mark 1) value))
