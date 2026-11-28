@@ -432,6 +432,7 @@ interface counters {
     read: func() -> u64;
     relay: static func(value: own<counter>) -> own<counter>;
     guards: static func() -> u32;
+    scoped: static func(value: u64, fail: bool) -> result<u64, string>;
   }
 }
 interface tickets { resource ticket { constructor(value: u64); read: func() -> u64; } }
@@ -462,6 +463,14 @@ world api {
                      (rejected (fn [] (host/relay a)))
                      (rejected (fn [] (host/relay b))))]
         (if (and (= (read a) 22) (= (read b) 22)) count (throw "lost-owner"))))))
+(defn scoped [value fail]
+  (try
+    (suss.resource/call-with-scope
+      (fn []
+        (let [a (make value) b (ticket (+ value 1))]
+          (if fail (throw "scope-body") [:ok (+' (read a) (read b))]))))
+    (catch :default error
+      (if (= error "scope-body") [:err "scope-body"] (throw error)))))
 (def startup (suss.resource/call-with-scope (fn [] (read (make 7)))))
 (defn startup-value [] startup)
 "#;
@@ -473,6 +482,7 @@ world api {
         reads: Vec<(u32, u64)>,
         relays: u32,
         source_drops: Vec<u64>,
+        read_effects: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     }
     struct Entry(u64);
     let directory = tempfile::tempdir().unwrap();
@@ -507,6 +517,7 @@ world api {
             ("api#[method]counter.read", "read"),
             ("api#[static]counter.relay", "relay"),
             ("api#[static]counter.guards", "guards"),
+            ("api#[static]counter.scoped", "scoped"),
             ("other#[constructor]ticket", "ticket"),
             ("other#[method]ticket.read", "read"),
             ("startup", "startup-value"),
@@ -577,6 +588,9 @@ world api {
             |mut cx: StoreContextMut<'_, State>, (handle,): (Resource<Entry>,)| {
                 assert!(!handle.owned());
                 let value = cx.data().table.get(&handle)?.0;
+                cx.data()
+                    .read_effects
+                    .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 cx.data_mut().reads.push((handle.rep(), value));
                 Ok((value,))
             },
@@ -676,15 +690,6 @@ world api {
         9_007_199_254_740_993
     );
     assert_eq!(stats.call(&mut store, ()).unwrap().0, (2 << 32) | 2);
-    let error = read.call(&mut store, (ticket,)).unwrap_err();
-    assert!(
-        error.downcast_ref::<wasmtime::Trap>().is_none(),
-        "host-side type error, not a VM trap: {error:#}"
-    );
-    assert!(
-        format!("{error:#}").contains("mismatched resource types"),
-        "{error:#}"
-    );
     let counter = relay.call(&mut store, (counter,)).unwrap().0;
     assert_eq!(read.call(&mut store, (counter,)).unwrap().0, u64::MAX);
     assert_eq!(
@@ -706,4 +711,81 @@ world api {
     );
     store.gc(None).unwrap();
     assert_eq!(stats.call(&mut store, ()).unwrap().0, 2);
+
+    let index = member(&mut store, &api, "[static]counter.scoped");
+    let scoped = instance
+        .get_typed_func::<(u64, bool), (Result<u64, String>,)>(&mut store, index)
+        .unwrap();
+    let values = [0, 9_007_199_254_740_993, u64::MAX / 2 - 1];
+    for index in 0..10_000 {
+        store.set_fuel(100_000_000).unwrap();
+        let value = values[index % values.len()];
+        let fail = index % 2 == 1;
+        let previous = store.data().source_drops.len();
+        assert_eq!(
+            scoped.call(&mut store, (value, fail)).unwrap().0,
+            if fail {
+                Err("scope-body".into())
+            } else {
+                Ok(value * 2 + 1)
+            }
+        );
+        assert_eq!(&store.data().source_drops[previous..], &[value + 1, value]);
+        assert!(
+            store.data().table.is_empty(),
+            "imported backing owners at {index}"
+        );
+        assert_eq!(store.data().opened, store.data().dropped);
+        assert_eq!(
+            stats.call(&mut store, ()).unwrap().0,
+            2,
+            "backing roots/slots at {index}"
+        );
+    }
+    assert_eq!(
+        (store.data().opened, store.data().dropped),
+        (20_005, 20_005)
+    );
+    assert_eq!(store.data().source_drops.len(), 20_005);
+    drop(store);
+
+    // Pinned ResourceAny lowering leaves the instance unenterable even when
+    // type mismatch is returned as a host error rather than a Trap variant.
+    // Retire the failed Store immediately; only the independent effect probe
+    // is read afterwards. No recovery or post-error destructor claim is made.
+    let mut bad_store = Store::new(&engine, State::default());
+    bad_store.set_fuel(100_000_000).unwrap();
+    let instance = linker.instantiate(&mut bad_store, &component).unwrap();
+    let api = instance
+        .get_export_index(&mut bad_store, None, "api")
+        .unwrap();
+    let other = instance
+        .get_export_index(&mut bad_store, None, "other")
+        .unwrap();
+    let index = instance
+        .get_export_index(&mut bad_store, Some(&other), "[constructor]ticket")
+        .unwrap();
+    let make = instance
+        .get_typed_func::<(u64,), (ResourceAny,)>(&mut bad_store, index)
+        .unwrap();
+    let ticket = make.call(&mut bad_store, (42,)).unwrap().0;
+    let index = instance
+        .get_export_index(&mut bad_store, Some(&api), "[method]counter.read")
+        .unwrap();
+    let read = instance
+        .get_typed_func::<(ResourceAny,), (u64,)>(&mut bad_store, index)
+        .unwrap();
+    let effects = bad_store.data().read_effects.clone();
+    let before = effects.load(std::sync::atomic::Ordering::SeqCst);
+    let error = read.call(&mut bad_store, (ticket,)).unwrap_err();
+    assert!(
+        error.downcast_ref::<wasmtime::Trap>().is_none(),
+        "{error:#}"
+    );
+    assert!(
+        format!("{error:#}").contains("mismatched resource types"),
+        "{error:#}"
+    );
+    drop(bad_store);
+    assert_eq!(effects.load(std::sync::atomic::Ordering::SeqCst), before);
 }
