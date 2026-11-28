@@ -297,10 +297,22 @@ impl<'a> Plan<'a> {
             exports.export(name, ExportKind::Func, IMPORTS + index as u32);
         }
         let mut f = Function::new([]);
-        emit(&mut f, &[Call(SCHEMA), GlobalSet(ROOT), End]);
+        emit(
+            &mut f,
+            &[
+                GlobalGet(ROOT),
+                RefIsNull,
+                If(BlockType::Empty),
+                Call(SCHEMA),
+                GlobalSet(ROOT),
+                End,
+                End,
+            ],
+        );
         code.function(&f);
 
         let mut f = Function::new([(self.import_params.len() as u32 + 1, VALUE)]);
+        f.instruction(&Call(IMPORTS));
         emit(
             &mut f,
             &[

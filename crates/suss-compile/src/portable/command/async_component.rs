@@ -46,6 +46,19 @@ pub fn component(
     import: ImportMapping<'_>,
     export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
+    component_impl(fragments, resolve, None, import, export)
+}
+
+pub(crate) fn component_in_world(
+    fragments: &[PreparedFragment], resolve: &Resolve, world: wit_parser::WorldId,
+    import: ImportMapping<'_>, export: ExportMapping<'_>,
+) -> Result<Vec<u8>, Diagnostic> {
+    component_impl(fragments, resolve, Some(world), import, export)
+}
+fn component_impl(
+    fragments: &[PreparedFragment], resolve: &Resolve, world: Option<wit_parser::WorldId>,
+    import: ImportMapping<'_>, export: ExportMapping<'_>,
+) -> Result<Vec<u8>, Diagnostic> {
     if fragments.is_empty() {
         return Err(diagnostic(
             "Serial scalar async assembly requires prepared fragments",
@@ -126,6 +139,7 @@ pub fn component(
     let driver_instance = shim + 5;
     let mut component = wasm_encoder::Component::new();
     let mut types = super::shape::Types::new(resolve);
+    crate::portable::aot::encode_root_types(resolve, world, &[import.function], &[export.function], &mut component, &mut types)?;
     let import_type = types.resolved_function(import.function)?;
     let export_type = types.resolved_function(export.function)?;
     let returned_type = export
@@ -133,7 +147,7 @@ pub fn component(
         .result
         .map(|ty| types.value(ty))
         .transpose()?;
-    component.section(&types.section);
+    types.flush(&mut component);
     let mut imports = ComponentImportSection::new();
     imports.import(
         import.function.name.as_str(),

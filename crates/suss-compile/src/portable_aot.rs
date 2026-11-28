@@ -465,9 +465,10 @@ pub(crate) fn compile_inputs_with_options(
                 "Async export requires a literal source namespace definition".into(),
             )
         })?;
-    portable::command::async_component::component(
+    portable::command::async_component::component_in_world(
         &fragments,
         &resolve,
+        world,
         portable::command::async_component::ImportMapping {
             function: import,
             global: import_global,
