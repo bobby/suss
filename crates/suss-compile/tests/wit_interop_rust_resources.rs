@@ -12,6 +12,8 @@ use wasmtime::{
 };
 
 const PROVIDER: &str = "fixture:rust-resources/provider@0.1.0";
+#[path = "support/canonical_stats.rs"]
+mod canonical_stats;
 fn sha(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     format!("{:x}", Sha256::digest(bytes))
@@ -51,9 +53,10 @@ fn composed(rust: &[u8], suss: &[u8]) -> Vec<u8> {
 struct Fixture {
     store: Store<()>,
     instance: Instance,
+    canonical: Option<wasmtime::component::TypedFunc<(), (u64,)>>,
 }
 impl Fixture {
-    fn new() -> Self {
+    fn new(observe: bool) -> Self {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../tests/fixtures/wit-resource-rust");
         let manifest: serde_json::Value =
@@ -92,6 +95,7 @@ impl Fixture {
         let names = [
             "scoped",
             "retain",
+            "echo-value",
             "read-saved",
             "relay-saved",
             "close-saved",
@@ -133,7 +137,30 @@ impl Fixture {
             },
         )
         .unwrap();
-        let bytes = composed(&rust, &suss);
+        let instrumented;
+        let selected = if observe {
+            instrumented = canonical_stats::instrument(&suss);
+            &instrumented
+        } else {
+            &suss
+        };
+        let bytes = composed(&rust, selected);
+        println!(
+            "resource guest observed={observe}; rust={} suss={} composed={}",
+            sha(&rust),
+            sha(selected),
+            sha(&bytes)
+        );
+        if let Some(directory) = std::env::var_os("SUSS_WIT_RESOURCE_ARTIFACT_DIR") {
+            let directory = std::path::PathBuf::from(directory).join(if observe {
+                "observed"
+            } else {
+                "original"
+            });
+            std::fs::create_dir_all(&directory).unwrap();
+            std::fs::write(directory.join("suss.wasm"), selected).unwrap();
+            std::fs::write(directory.join("composed.wasm"), &bytes).unwrap();
+        }
         let mut config = Config::new();
         config
             .wasm_gc(true)
@@ -153,7 +180,22 @@ impl Fixture {
         let instance = Linker::new(&engine)
             .instantiate(&mut store, &component)
             .unwrap();
-        Self { store, instance }
+        let canonical = observe.then(|| {
+            let source = instance.get_export_index(&mut store, None, "suss").unwrap();
+            let index = instance
+                .get_export_index(&mut store, Some(&source), "canonical-stats")
+                .unwrap();
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, index)
+                .unwrap()
+        });
+        let mut fixture = Self {
+            store,
+            instance,
+            canonical,
+        };
+        fixture.check_canonical();
+        fixture
     }
     fn call(&mut self, direct: bool, name: &str, args: &[Val]) -> Val {
         self.store.set_fuel(100_000_000).unwrap();
@@ -177,6 +219,7 @@ impl Fixture {
         function
             .call(&mut self.store, args, &mut result)
             .unwrap_or_else(|error| panic!("direct={direct} {name}: {error:?}"));
+        self.check_canonical();
         result.into_iter().next().unwrap()
     }
     fn source(&mut self, name: &str, args: &[Val]) -> Val {
@@ -208,10 +251,22 @@ impl Fixture {
     }
     fn gc(&mut self) {
         self.store.gc(None).unwrap();
+        self.check_canonical();
     }
     fn drop_owner(&mut self, owner: ResourceAny) {
         self.store.set_fuel(100_000_000).unwrap();
         owner.resource_drop(&mut self.store).unwrap();
+        self.check_canonical();
+    }
+    fn check_canonical(&mut self) {
+        if let Some(observer) = &self.canonical {
+            self.store.set_fuel(100_000_000).unwrap();
+            assert_eq!(
+                observer.call(&mut self.store, ()).unwrap().0,
+                0,
+                "live Suss canonical blocks/bytes must return to zero"
+            );
+        }
     }
 }
 #[derive(Debug, PartialEq, Eq)]
@@ -245,7 +300,11 @@ fn scope_error() -> Val {
 
 #[test]
 fn generated_rust_resource_guest_preserves_identity_ownership_and_cleanup() {
-    let mut f = Fixture::new();
+    run_corpus(false);
+    run_corpus(true);
+}
+fn run_corpus(observe: bool) {
+    let mut f = Fixture::new(observe);
     assert_eq!(
         f.stats(),
         Stats {
@@ -271,6 +330,10 @@ fn generated_rust_resource_guest_preserves_identity_ownership_and_cleanup() {
 
     assert_eq!(
         f.source("valid-checked", &[Val::U64(u64::MAX)]),
+        Val::U64(u64::MAX)
+    );
+    assert_eq!(
+        f.source("echo-value", &[Val::U64(u64::MAX)]),
         Val::U64(u64::MAX)
     );
     assert_eq!(

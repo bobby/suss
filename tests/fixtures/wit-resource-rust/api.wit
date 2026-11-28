@@ -28,6 +28,7 @@ world suss-consumer {
   use provider.{counter};
   export scoped: func(value: u64, fail: bool) -> result<u64, string>;
   export retain: func(value: u64) -> u32;
+  export echo-value: func(value: u64) -> u64;
   export read-saved: func() -> u64;
   export relay-saved: func() -> tuple<u32, bool>;
   export close-saved: func() -> bool;
