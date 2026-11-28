@@ -1,0 +1,29 @@
+{
+  "qualification": "Cargo executes integration tests in the package directory. Relative artifact paths resolved there; actual executed artifacts were archived after terminal, preserving original paths and byte identities. The earlier empty workspace-root archive probe is retained where present.",
+  "files": [
+    {
+      "original_output_path": "crates/suss-compile/results/m5-wit-adapters/rust-resource-both-fresh-acceptance/artifacts/observed/composed.wasm",
+      "archive": "artifacts/observed/composed.wasm.gz",
+      "bytes": 4284928,
+      "sha256": "57b2ab6dd19d07788bc5bdf329a29e8602b4eaa69b76df2a1e84dec34d7edf9b"
+    },
+    {
+      "original_output_path": "crates/suss-compile/results/m5-wit-adapters/rust-resource-both-fresh-acceptance/artifacts/observed/suss.wasm",
+      "archive": "artifacts/observed/suss.wasm.gz",
+      "bytes": 4184058,
+      "sha256": "882416aa22407831d7742fafcf53f4b2229202a31f058c698cbf8d3bb404543b"
+    },
+    {
+      "original_output_path": "crates/suss-compile/results/m5-wit-adapters/rust-resource-both-fresh-acceptance/artifacts/original/composed.wasm",
+      "archive": "artifacts/original/composed.wasm.gz",
+      "bytes": 4284633,
+      "sha256": "e09eefe34282ebc80313e6d22f57b85d06b00ab11f3eacaa0c2e0397627d33d8"
+    },
+    {
+      "original_output_path": "crates/suss-compile/results/m5-wit-adapters/rust-resource-both-fresh-acceptance/artifacts/original/suss.wasm",
+      "archive": "artifacts/original/suss.wasm.gz",
+      "bytes": 4183763,
+      "sha256": "e2d6d6deebcb220b844be4004a9790cef9f952cda0d115a9e7c3ba035231227a"
+    }
+  ]
+}
