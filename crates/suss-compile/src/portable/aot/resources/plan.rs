@@ -96,21 +96,6 @@ impl Plan {
                 }
             }
         }
-        // Resource declarations in exported instances may alias a selected
-        // imported type. Do not mistake a genuinely new resource definition
-        // for an ordinary data schema (its standalone size is not meaningful).
-        let mut exported = wit_parser::LiveTypes::default();
-        for item in resolve.worlds[world].exports.values() {
-            exported.add_world_item(resolve, item);
-        }
-        if exported
-            .iter()
-            .any(|id| matches!(resolve.types[id].kind, TypeDefKind::Resource) && !ids.contains(&id))
-        {
-            return Err(error(
-                "Exported WIT resource requires a selected imported interface provider; guest-defined resources remain unimplemented",
-            ));
-        }
         if resources.is_empty() {
             return Ok(None);
         }
