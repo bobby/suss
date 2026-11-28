@@ -1,0 +1,7 @@
+{
+  "repository": "WebAssembly/component-model",
+  "commit": "585526aa1f2c7f76f07557d16e265dede38b3acb",
+  "url": "https://raw.githubusercontent.com/WebAssembly/component-model/585526aa1f2c7f76f07557d16e265dede38b3acb/design/mvp/CanonicalABI.md",
+  "sha256": "5086db7edc58433c1985e80021f846c81547ca5c720c2526ac1cba481d700669",
+  "qualification": "Primary normative reference; the actual pinned Wasmtime/wit-component execution remains the implementation evidence."
+}
