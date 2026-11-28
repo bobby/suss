@@ -464,7 +464,7 @@ fn validate_boundary_with_resources(
             && !resources.is_some_and(|plan| plan.declaration(resolve, id))
     }) {
         return Err(error(
-            "Exported WIT resource requires a selected imported interface provider; guest-defined resources remain unimplemented",
+            "Exported WIT resource needs a selected defining resource interface",
         ));
     }
     random::Capability::selected(resolve, world)?;

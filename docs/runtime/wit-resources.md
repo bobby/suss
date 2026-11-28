@@ -151,8 +151,9 @@ call ends. Constructor results follow the ordinary owned-result handoff rules.
 The exported type retains the provider's physical identity and destructor;
 source bodies can transform values and return ordinary typed result errors.
 Resource-bearing records use the declared schemas across these member calls.
-This does not define a new guest resource type or its backing state. Such local
-definitions and async resource members are diagnosed before source macros.
+This route retains the imported provider's backing state. Local definitions use
+explicit source state and destructors as described below. Async resource members
+are diagnosed before source macros.
 
 Run the executing independent Rust-host member fixture with:
 
@@ -170,8 +171,8 @@ provider, including a renamed `use` alias. Its types refer to the actual importe
 resource identity; the consumer does not install a second destructor. The owner
 must precede its consumer and be selected exactly once. Repeated aliases of a
 resource-owning provider still require contextual identities and are rejected
-before source macros. The pinned WIT resolver rejects borrowed results. Guest-defined
-resources and generalized async/cancellation lifetimes retain separate adapters.
+before source macros. The pinned WIT resolver rejects borrowed results. Generalized async/cancellation
+lifetimes retain separate adapters.
 Unsupported selected paths are diagnosed before source macro effects. Full WIT
 lifetime interoperability requires those remaining paths.
 
@@ -179,3 +180,59 @@ Canonical WIT map values cannot contain own/borrow handles, including nested
 handles. The pinned validator forbids them because duplicate-key conversion
 can discard a value. Suss diagnoses this selected schema before source macros.
 Resource-bearing records, tuples and lists use their declared supported schemas.
+
+
+## Source-defined resource state
+
+A resource declared by a selected exported interface can own Suss state directly.
+Map its constructors/methods/statics with ordinary `--export` mappings. The factory
+`suss.resource/create` takes the exact selected resource path, arbitrary backing
+state and a destructor function; it returns an opaque owner. For example, for an
+export alias `api` declaring `counter`:
+
+```clojure
+(defn destroy [state] (probe/dropped (:value state)))
+(defn make [value]
+  (suss.resource/create "api#counter" {:value value} destroy))
+(defn read [self] (:value (suss.resource/state self)))
+```
+
+The implicit method receiver remains an opaque borrowed handle. `state` validates
+the handle's ownership/lifetime before reading local backing state. A selected
+imported resource cannot be created through this factory or inspected with
+`state`; its provider retains that authority. Numbers and collections cannot
+stand in for handles. The destructor argument must be a function, receives the
+backing state and has its return value ignored.
+
+Backing state stays rooted while an external caller owns the resource, including
+across GC and owning round trips. Explicit source close, lexical scope cleanup
+and actual host resource drop invoke its source destructor once. State can hold
+an imported resource owner: the source destructor must explicitly close it.
+Dropping a GC reference does not release it. The factory and state accessor are
+Runtime capabilities; a Macro may emit their calls without receiving authority
+to execute them during expansion.
+
+The adapters distinguish local borrowed representations from imported borrowed
+table entries. Local method borrows still expire at call end; retaining one does
+not extend its lifetime. Source language exceptions inside lexical scopes run
+cleanup. This synchronous API does not suspend a scope or provide cancellation
+cleanup. Repeated aliases of an exported local defining interface and async
+resource members diagnose before source macro effects.
+
+Retire the Store when an error escapes a component call or resource drop. At the
+pinned Wasmtime version, even a Rust `ResourceAny` type mismatch during lowering
+can leave the instance unenterable. The fixture uses a separate Store for that
+negative control and reads only an independent effect probe after retirement.
+Caught source errors and WIT `result::err` values remain normal returns.
+
+Run the independent Rust-host controls with:
+
+```sh
+cargo +stable test -p suss-compile --locked --test portable_aot_wit_local_resources -- --test-threads=2
+```
+
+The test-only backing-pool and canonical-memory observers preserve the original
+component as an exact prefix and add read-only functions. These functions are
+not part of the selected production WIT world. Commands, failures, source
+qualifications and actual artifact identities are retained under
+`results/m5-wit-adapters/local-resources-*/`.
