@@ -1,0 +1,29 @@
+{
+  "observed_suss_preserves_original_exact_prefix": true,
+  "files": [
+    {
+      "path": "artifacts/observed/composed.wasm",
+      "archive": "artifacts/observed/composed.wasm.gz",
+      "bytes": 4296447,
+      "sha256": "21d66727497c42fa5ba5b262244520c2c2727a5cdc604d3e73de7832ba1edfa2"
+    },
+    {
+      "path": "artifacts/observed/suss.wasm",
+      "archive": "artifacts/observed/suss.wasm.gz",
+      "bytes": 4194802,
+      "sha256": "fa4025b724b09b88b9dfde168ada37ab5f62ee7ae2668ceac3c2a06076ac026d"
+    },
+    {
+      "path": "artifacts/original/composed.wasm",
+      "archive": "artifacts/original/composed.wasm.gz",
+      "bytes": 4296152,
+      "sha256": "79e8cd41fac3955f5969d8c03c7c5cb9fd82dae21c19e3dfce3b1ba7d052294d"
+    },
+    {
+      "path": "artifacts/original/suss.wasm",
+      "archive": "artifacts/original/suss.wasm.gz",
+      "bytes": 4194507,
+      "sha256": "34ebd8bb8855556063add56cc274d4114b0e0c721c9c251645409a0e004bfd1d"
+    }
+  ]
+}
