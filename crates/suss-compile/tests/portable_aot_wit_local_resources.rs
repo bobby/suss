@@ -888,3 +888,108 @@ fn local_resource_capabilities_preserve_macro_isolation_and_pure_import_shape() 
     owner.resource_drop(&mut store).unwrap();
     store.gc(None).unwrap();
 }
+
+#[test]
+fn local_resource_consumers_share_nominal_identity_across_export_aliases() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(
+        &wit,
+        r#"package test:local-consumers;
+interface counters { resource counter { constructor(value:u64); read:func()->u64; } }
+interface consumers { use counters.{counter}; read:func(value:borrow<counter>)->u64; }
+world api { export counters; export left:consumers; export right:consumers; }
+"#,
+    )
+    .unwrap();
+    std::fs::write(&source, r#"(ns app)
+(defn make [value] (suss.resource/create "test:local-consumers/counters#counter" {:value value} (fn [state] nil)))
+(defn read [handle] (:value (suss.resource/state handle)))
+"#).unwrap();
+    let options = AotOptions {
+        exports: [
+            ("test:local-consumers/counters#[constructor]counter", "make"),
+            ("test:local-consumers/counters#[method]counter.read", "read"),
+            ("left#read", "read"),
+            ("right#read", "read"),
+        ]
+        .into_iter()
+        .map(|(path, source)| (path.into(), Symbol::namespaced("app", source)))
+        .collect(),
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let engine = engine();
+    let unmodified = Component::new(engine, &original).unwrap();
+    assert_eq!(unmodified.component_type().imports(engine).count(), 0);
+    let mut names = unmodified
+        .component_type()
+        .exports(engine)
+        .map(|(name, _)| name.to_owned())
+        .collect::<Vec<_>>();
+    names.sort();
+    assert_eq!(names, ["left", "right", "test:local-consumers/counters"]);
+    let bytes = local_resource_stats::instrument(&original);
+    assert!(bytes.starts_with(&original));
+    identity("consumer-original-validated", &original);
+    identity("consumer-observed", &bytes);
+    if let Some(path) = std::env::var_os("SUSS_WIT_LOCAL_RESOURCE_CONSUMER_ARTIFACT_DIR") {
+        let directory = std::path::PathBuf::from(path);
+        std::fs::create_dir_all(&directory).unwrap();
+        std::fs::write(directory.join("original.wasm"), &original).unwrap();
+        std::fs::write(directory.join("observed.wasm"), &bytes).unwrap();
+    }
+    let component = Component::new(engine, &bytes).unwrap();
+    let mut store = Store::new(engine, ());
+    store.set_fuel(100_000_000).unwrap();
+    let instance = Linker::new(engine)
+        .instantiate(&mut store, &component)
+        .unwrap();
+    let counters = instance
+        .get_export_index(&mut store, None, "test:local-consumers/counters")
+        .unwrap();
+    let index = instance
+        .get_export_index(&mut store, Some(&counters), "[constructor]counter")
+        .unwrap();
+    let make = instance
+        .get_typed_func::<(u64,), (ResourceAny,)>(&mut store, index)
+        .unwrap();
+    let index = instance
+        .get_export_index(&mut store, Some(&counters), "[method]counter.read")
+        .unwrap();
+    let owner_read = instance
+        .get_typed_func::<(ResourceAny,), (u64,)>(&mut store, index)
+        .unwrap();
+    let mut reads = vec![owner_read];
+    for name in ["left", "right"] {
+        let consumer = instance.get_export_index(&mut store, None, name).unwrap();
+        let index = instance
+            .get_export_index(&mut store, Some(&consumer), "read")
+            .unwrap();
+        reads.push(
+            instance
+                .get_typed_func::<(ResourceAny,), (u64,)>(&mut store, index)
+                .unwrap(),
+        );
+    }
+    let stats = instance
+        .get_typed_func::<(), (u64,)>(&mut store, "resource-stats")
+        .unwrap();
+    let values = [9_007_199_254_740_993, u64::MAX];
+    let owners = values.map(|value| make.call(&mut store, (value,)).unwrap().0);
+    assert_eq!(stats.call(&mut store, ()).unwrap().0, (2 << 32) | 2);
+    for _ in 0..3 {
+        store.gc(None).unwrap();
+        for (owner, value) in owners.iter().zip(values) {
+            for read in &reads {
+                assert_eq!(read.call(&mut store, (*owner,)).unwrap().0, value);
+            }
+        }
+    }
+    for owner in owners {
+        owner.resource_drop(&mut store).unwrap();
+    }
+    store.gc(None).unwrap();
+    assert_eq!(stats.call(&mut store, ()).unwrap().0, 2);
+}
