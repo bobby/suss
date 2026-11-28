@@ -449,6 +449,21 @@ fn validate_boundary_with_resources(
     resources: Option<&resources::Plan>,
 ) -> Result<(), Diagnostic> {
     let selected = &resolve.worlds[world];
+    // Import capability validation may use a copy with host interfaces removed.
+    // Consult the original resource plan carried by the caller, rather than
+    // reconstructing its identities from that reduced view of the world.
+    let mut exported = wit_parser::LiveTypes::default();
+    for item in selected.exports.values() {
+        exported.add_world_item(resolve, item);
+    }
+    if exported.iter().any(|id| {
+        matches!(resolve.types[id].kind, wit_parser::TypeDefKind::Resource)
+            && !resources.is_some_and(|plan| plan.declaration(resolve, id))
+    }) {
+        return Err(error(
+            "Exported WIT resource requires a selected imported interface provider; guest-defined resources remain unimplemented",
+        ));
+    }
     random::Capability::selected(resolve, world)?;
     for item in selected.imports.values() {
         if let WorldItem::Type { id, .. } = item {
