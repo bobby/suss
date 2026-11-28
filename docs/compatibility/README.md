@@ -2400,3 +2400,9 @@ inputs, HEAD and prerequisites remain unchanged; the raw receipt, actual
 artifacts and verified original-prefix resource observer are retained in
 `results/m5-wit-adapters/malformed-responses-current-main/`. Earlier pre-refresh
 captures retain their separate source qualifications and preserved history.
+
+All 10 existing interface-import controls also pass at `cdc837f6` in 120.809
+seconds, including authority-before-macro checks, nominal dependencies, exact
+provider indices, external annotations and nested return values. The raw receipt
+is `results/m5-wit-adapters/malformed-responses-import-regressions/`; all 15,089
+inputs, HEAD and prerequisites stayed unchanged during execution.
