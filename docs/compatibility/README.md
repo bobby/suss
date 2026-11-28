@@ -48,6 +48,14 @@ stress component and raw receipt are retained in
 `results/m5-wit-adapters/resource-contexts-all-payload-outcomes/`. Compiler/runtime
 and affected regression sources match the preceding 46-control capture; this
 follow-up changes the new stress driver's outcome schedule.
+
+On the refreshed main baseline, the four contextual controls and both generated
+Rust data/resource corpora pass at `b3074862` in 132.042 seconds. All 14,829
+inputs, HEAD and prerequisites remain unchanged in
+`results/m5-wit-adapters/resource-contexts-refreshed-main/`. This combined capture
+executes the contextual 10,000-scope control and both original/observed generated
+resource 10,000-scope controls alongside the generated data-value/GC controls.
+
 The [host/Macro boundary](../runtime/host-macro-boundary.md) specifies core
 ownership and publication contracts. Historical validation below retains its
 original source qualifications.
