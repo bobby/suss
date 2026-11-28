@@ -12,6 +12,8 @@ use std::{
 };
 use suss_reader::Symbol;
 
+mod resource_contexts;
+
 /// One resolved world import exposed as a phase-qualified source var.
 #[derive(Debug, Clone)]
 pub struct AsyncImportMapping {
@@ -307,6 +309,7 @@ pub(crate) fn compile_inputs_with_options(
     let world = resolve
         .select_world(&[package], wit_world)
         .map_err(|error| CompileError::Wit(format!("Failed to select WIT world: {error:#}")))?;
+    resource_contexts::select_import_identities(&mut resolve, world)?;
     let resource_symbols = portable::aot::resource_api_symbols(&resolve, world)
         .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     if !options.imports.is_empty() || !resource_symbols.is_empty() {
