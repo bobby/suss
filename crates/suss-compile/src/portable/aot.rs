@@ -393,6 +393,73 @@ fn scalar(resolve: &Resolve, mut ty: Type) -> Result<Scalar, Diagnostic> {
 // Supported value types introduce no runtime capability import; their adapters
 // use the resolved underlying type. Function/interface/resource imports remain
 // subject to the existing unsupported-feature diagnostic.
+/// Publish named root values before function types, preserving declared schema
+/// identities for both synchronous and pending asynchronous calls.
+pub(crate) fn encode_root_types(
+    resolve: &Resolve, world: Option<WorldId>, imports: &[&wit_parser::Function],
+    exports: &[&wit_parser::Function], component: &mut Component,
+    types: &mut super::command::shape::Types<'_>,
+) -> Result<(), Diagnostic> {
+    // Publish nominal root values before defining their parents/functions:
+    // component type exports introduce new identities, not just names.
+    let mut live = wit_parser::LiveTypes::default();
+    let mut imported_types = wit_parser::LiveTypes::default();
+    for function in imports {
+        imported_types.add_func(resolve, function);
+        live.add_func(resolve, function);
+    }
+    let mut root_names = std::collections::BTreeMap::new();
+    if let Some(world) = world {
+        for (key, item) in &resolve.worlds[world].imports {
+            if let WorldItem::Type { id, .. } = item {
+                root_names.insert(*id, resolve.name_world_key(key));
+                live.add_type_id(resolve, *id);
+            }
+        }
+    }
+    for function in exports { live.add_func(resolve, function); }
+    let reserved = root_names
+        .values()
+        .cloned()
+        .collect::<std::collections::BTreeSet<_>>();
+    let mut public_names = if let Some(world) = world {
+        resolve.worlds[world].exports.keys().map(|key| resolve.name_world_key(key)).collect::<std::collections::BTreeSet<_>>()
+    } else { exports.iter().map(|f| f.name.clone()).collect() };
+    for id in live.iter() {
+        if !root_names.contains_key(&id) && types.existing(id).is_some() {
+            continue;
+        }
+        use wit_parser::TypeDefKind;
+        if !root_names.contains_key(&id)
+            && !matches!(
+                resolve.types[id].kind,
+                TypeDefKind::Record(_)
+                    | TypeDefKind::Variant(_)
+                    | TypeDefKind::Enum(_)
+                    | TypeDefKind::Flags(_)
+            )
+        {
+            continue;
+        }
+        let preferred = root_names.get(&id);
+        let mut name = preferred
+            .cloned()
+            .or_else(|| resolve.types[id].name.clone())
+            .unwrap_or_else(|| format!("value-{}", id.index()));
+        while public_names.contains(&name) || (reserved.contains(&name) && preferred != Some(&name))
+        {
+            name.push_str("-value");
+        }
+        public_names.insert(name.clone());
+        if imported_types.contains(id) {
+            types.import_value(component, &name, id)?;
+        } else {
+            types.export_value(component, &name, id)?;
+        }
+    }
+    Ok(())
+}
+
 fn has_unsupported_imports(resolve: &Resolve, world: WorldId) -> bool {
     resolve.worlds[world]
         .imports
@@ -1021,67 +1088,10 @@ pub fn component_with_imports(
         .as_ref()
         .map(|capability| capability.encode(resolve, &mut resolved_types))
         .transpose()?;
-    // Publish nominal root values before defining their parents/functions:
-    // component type exports introduce new identities, not just names.
-    let mut live = wit_parser::LiveTypes::default();
-    let mut imported_types = wit_parser::LiveTypes::default();
-    for import in &host_imports {
-        imported_types.add_func(resolve, &import.wit);
-        live.add_func(resolve, &import.wit);
-    }
-    let mut root_names = std::collections::BTreeMap::new();
-    for (key, item) in &selected.imports {
-        if let WorldItem::Type { id, .. } = item {
-            root_names.insert(*id, resolve.name_world_key(key));
-            live.add_type_id(resolve, *id);
-        }
-    }
-    for item in selected.exports.values() {
-        if let WorldItem::Function(function) = item {
-            live.add_func(resolve, function);
-        }
-    }
-    let reserved = root_names
-        .values()
-        .cloned()
-        .collect::<std::collections::BTreeSet<_>>();
-    let mut public_names = selected
-        .exports
-        .keys()
-        .map(|key| resolve.name_world_key(key))
-        .collect::<std::collections::BTreeSet<_>>();
-    for id in live.iter() {
-        if !root_names.contains_key(&id) && resolved_types.existing(id).is_some() {
-            continue;
-        }
-        use wit_parser::TypeDefKind;
-        if !root_names.contains_key(&id)
-            && !matches!(
-                resolve.types[id].kind,
-                TypeDefKind::Record(_)
-                    | TypeDefKind::Variant(_)
-                    | TypeDefKind::Enum(_)
-                    | TypeDefKind::Flags(_)
-            )
-        {
-            continue;
-        }
-        let preferred = root_names.get(&id);
-        let mut name = preferred
-            .cloned()
-            .or_else(|| resolve.types[id].name.clone())
-            .unwrap_or_else(|| format!("value-{}", id.index()));
-        while public_names.contains(&name) || (reserved.contains(&name) && preferred != Some(&name))
-        {
-            name.push_str("-value");
-        }
-        public_names.insert(name.clone());
-        if imported_types.contains(id) {
-            resolved_types.import_value(&mut component, &name, id)?;
-        } else {
-            resolved_types.export_value(&mut component, &name, id)?;
-        }
-    }
+    encode_root_types(resolve, Some(world),
+        &host_imports.iter().map(|import| &import.wit).collect::<Vec<_>>(),
+        &selected.exports.values().filter_map(|item| match item { WorldItem::Function(function) => Some(function), _ => None }).collect::<Vec<_>>(),
+        &mut component, &mut resolved_types)?;
     let mut public_types = std::collections::BTreeMap::new();
     for export in &public_exports {
         if let PublicExport::Interface {

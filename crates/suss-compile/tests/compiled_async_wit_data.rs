@@ -161,7 +161,7 @@ fn pending_public_data_calls_preserve_native_values_and_retire_owned_memory() {
             .imports(engine)
             .map(|(n, _)| n)
             .collect::<Vec<_>>(),
-        ["exchange"]
+        ["packet", "exchange"]
     );
     let expected = Arc::new(Mutex::new(None::<(Packet, bool)>));
     let polls = Arc::new(AtomicUsize::new(0));
