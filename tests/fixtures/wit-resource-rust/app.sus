@@ -9,7 +9,8 @@
              (let [outer (fixture.host/open value)
                    inner (fixture.host/open value)]
                (if fail (throw :expected) (fixture.host/read outer)))))]
-    (catch :default error [:err "scope"])))
+    (catch :default error
+      (if (= error :expected) [:err "scope"] (throw error)))))
 (defn retain [value]
   (let [handle (fixture.host/open value)]
     (reset! saved handle)
@@ -26,6 +27,15 @@
     (reset! saved nil)
     (rejected (fn [] (fixture.host/read old)))))
 (defn invalid-later [] (rejected (fn [] (fixture.host/checked @saved 300))))
+(defn valid-checked [value] (fixture.host/checked (fixture.host/open value) 0))
+(defn valid-pair [left right]
+  (fixture.host/pair (fixture.host/open left) (fixture.host/open right)))
+(defn valid-mixed [left right]
+  (suss.resource/call-with-scope
+    (fn [] (let [owner (fixture.host/open left)
+                 alias (fixture.host/open right)]
+             (fixture.host/mixed owner alias)))))
+(defn repeated-borrow [] (fixture.host/borrow-pair @saved @saved))
 (defn duplicate-owner [] (rejected (fn [] (fixture.host/pair @saved @saved))))
 (defn own-borrow-conflict [] (rejected (fn [] (fixture.host/mixed @saved @saved))))
 (defn wrong-type []
