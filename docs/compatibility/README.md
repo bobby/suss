@@ -2390,3 +2390,13 @@ actual artifacts and hashes are in
 iteration-order failure and earlier passing captures retain separate source
 qualifications. Commands, the pinned primary contract and limitations are in
 the [fixture guide](../../tests/fixtures/wit-malformed-responses/README.md).
+
+The complete interoperability acceptance script passes at `306ba06c` in
+437.446 seconds on the main baseline after the resource-member implementation
+merged. All six Rust harness tests pass, including the 31 fault/control calls,
+both freshly rebuilt generated guests and original/observed 10,000-scope resource
+corpora. Both rebuilt guests match their checked bytes. All 15,027 source
+inputs, HEAD and prerequisites remain unchanged; the raw receipt, actual
+artifacts and verified original-prefix resource observer are retained in
+`results/m5-wit-adapters/malformed-responses-current-main/`. Earlier pre-refresh
+captures retain their separate source qualifications and preserved history.
