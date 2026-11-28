@@ -20,8 +20,8 @@ use wit_parser::{
 };
 
 const SOURCE: &str = r#"(ns app)
-(defn run []
-  (let [value (try (host/read) (catch :default error "caught"))]
+(defn run [scenario]
+  (let [value (try (host/read scenario) (catch :default error "caught"))]
     (probe/mark 1)
     value))"#;
 fn engine() -> &'static Engine {
@@ -87,12 +87,19 @@ struct Client {
     resolve: Resolve,
     provider_world: WorldId,
     suss: Vec<u8>,
+    cases: Vec<Case>,
+}
+struct Case {
+    label: String,
+    response: Response,
+    expected: Expected,
+    trace: Vec<u32>,
 }
 impl Client {
     fn new(name: &'static str, declarations: &str, result: &str, source: &str) -> Self {
         let wit = format!(
             "package fixture:malformed@0.1.0;
-interface values {{ {declarations} read: func() -> {result}; }}
+interface values {{ {declarations} read: func(scenario: u32) -> {result}; }}
 world provider {{ import mark: func(phase: u32); export provider: values; }}
 world app {{ import provider: values; import mark: func(phase: u32); export api: values; }}"
         );
@@ -103,7 +110,13 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
         let source_path = directory.path().join("app.sus");
         let wit_path = directory.path().join("api.wit");
         std::fs::write(&source_path, source).unwrap();
-        std::fs::write(&wit_path, wit).unwrap();
+        std::fs::write(&wit_path, &wit).unwrap();
+        if let Some(root) = std::env::var_os("SUSS_WIT_MALFORMED_ARTIFACT_DIR") {
+            let path = PathBuf::from(root).join(name);
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(path.join("api.wit"), &wit).unwrap();
+            std::fs::write(path.join("app.sus"), source).unwrap();
+        }
         let options = AotOptions {
             imports: vec![
                 ("provider#read".into(), Symbol::parse("host/read")),
@@ -136,9 +149,10 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
             resolve,
             provider_world,
             suss,
+            cases: Vec::new(),
         }
     }
-    fn provider(&self, response: &Response) -> (Vec<u8>, Vec<u8>) {
+    fn provider(&self, cases: &[&Case], encoding: StringEncoding) -> (Vec<u8>, Vec<u8>) {
         let world = &self.resolve.worlds[self.provider_world];
         let (key, id) = world
             .exports
@@ -174,14 +188,16 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
             .resolve
             .wasm_export_name(ManglingAndAbi::Standard32, WasmExport::Memory);
         let abi = self.resolve.wasm_signature(AbiVariant::GuestExport, read);
-        assert!(abi.params.is_empty());
+        assert_eq!(abi.params, [WasmType::I32]);
         assert_eq!(abi.results.len(), 1);
         assert!(matches!(abi.results[0], WasmType::I32 | WasmType::Pointer));
-        assert_eq!(abi.retptr, !response.memory.is_empty());
+        for case in cases {
+            assert_eq!(abi.retptr, !case.response.memory.is_empty());
+        }
         let mut core = Module::new();
         let mut types = TypeSection::new();
         types.ty().function([ValType::I32], []);
-        types.ty().function([], [ValType::I32]);
+        types.ty().function([ValType::I32], [ValType::I32]);
         core.section(&types);
         let mut imports = ImportSection::new();
         imports.import(&module, &field, EntityType::Function(0));
@@ -206,14 +222,37 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
         let mut function = Function::new([]);
         function
             .instruction(&Instruction::I32Const(0))
-            .instruction(&Instruction::Call(0))
-            .instruction(&Instruction::I32Const(response.raw as i32))
+            .instruction(&Instruction::Call(0));
+        let mut data = DataSection::new();
+        for (index, case) in cases.iter().enumerate() {
+            function
+                .instruction(&Instruction::LocalGet(0))
+                .instruction(&Instruction::I32Const(index as i32))
+                .instruction(&Instruction::I32Eq)
+                .instruction(&Instruction::If(BlockType::Empty));
+            if !case.response.memory.is_empty() {
+                let data_index = data.len();
+                data.passive(case.response.memory.iter().copied());
+                function
+                    .instruction(&Instruction::I32Const(0))
+                    .instruction(&Instruction::I32Const(0))
+                    .instruction(&Instruction::I32Const(case.response.memory.len() as i32))
+                    .instruction(&Instruction::MemoryInit { mem: 0, data_index });
+            }
+            function
+                .instruction(&Instruction::I32Const(case.response.raw as i32))
+                .instruction(&Instruction::Return)
+                .instruction(&Instruction::End);
+        }
+        function
+            .instruction(&Instruction::Unreachable)
             .instruction(&Instruction::End);
         code.function(&function);
+        if !data.is_empty() {
+            core.section(&DataCountSection { count: data.len() });
+        }
         core.section(&code);
-        if !response.memory.is_empty() {
-            let mut data = DataSection::new();
-            data.active(0, &ConstExpr::i32_const(0), response.memory.iter().copied());
+        if !data.is_empty() {
             core.section(&data);
         }
         let mut bytes = core.finish();
@@ -221,7 +260,7 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
             &mut bytes,
             &self.resolve,
             self.provider_world,
-            response.encoding,
+            encoding,
         )
         .unwrap();
         let component = wit_component::ComponentEncoder::default()
@@ -232,32 +271,66 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
             .unwrap();
         (bytes, component)
     }
-    fn call(&self, label: &str, response: Response, expected: Expected, trace_expected: &[u32]) {
-        let label = format!("{}/{label}", self.name);
-        let (core, provider) = self.provider(&response);
-        let bytes = compose(&provider, &self.suss);
-        retain(&label, "provider-core", &core);
-        retain(&label, "provider", &provider);
-        retain(&label, "composed", &bytes);
-        wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
-            .validate_all(&bytes)
-            .unwrap();
-        let component = Executable::new(engine(), &bytes).unwrap();
-        assert_eq!(
-            component
-                .component_type()
-                .imports(engine())
-                .map(|(n, _)| n)
-                .collect::<Vec<_>>(),
-            ["mark"]
-        );
-        assert_eq!(
-            component
-                .component_type()
-                .exports(engine())
-                .map(|(n, _)| n)
-                .collect::<Vec<_>>(),
-            ["api"]
+    fn add(&mut self, label: &str, response: Response, expected: Expected, trace: &[u32]) {
+        self.cases.push(Case {
+            label: label.into(),
+            response,
+            expected,
+            trace: trace.to_vec(),
+        });
+    }
+    fn run_all(&self) {
+        // Compile one actual composition per schema/encoding. Each case still
+        // gets a fresh Store; a failed canonical call never reuses its Store.
+        for encoding in [
+            StringEncoding::UTF8,
+            StringEncoding::UTF16,
+            StringEncoding::CompactUTF16,
+        ] {
+            let cases = self
+                .cases
+                .iter()
+                .filter(|c| c.response.encoding == encoding)
+                .collect::<Vec<_>>();
+            if cases.is_empty() {
+                continue;
+            }
+            let label = format!("{}/{encoding}", self.name);
+            let (core, provider) = self.provider(&cases, encoding);
+            let bytes = compose(&provider, &self.suss);
+            retain(&label, "provider-core", &core);
+            retain(&label, "provider", &provider);
+            retain(&label, "composed", &bytes);
+            wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+                .validate_all(&bytes)
+                .unwrap();
+            let component = Executable::new(engine(), &bytes).unwrap();
+            assert_eq!(
+                component
+                    .component_type()
+                    .imports(engine())
+                    .map(|(n, _)| n)
+                    .collect::<Vec<_>>(),
+                ["mark"]
+            );
+            assert_eq!(
+                component
+                    .component_type()
+                    .exports(engine())
+                    .map(|(n, _)| n)
+                    .collect::<Vec<_>>(),
+                ["api"]
+            );
+            for (index, case) in cases.into_iter().enumerate() {
+                self.execute(&component, case, index as u32);
+            }
+        }
+    }
+    fn execute(&self, component: &Executable, case: &Case, scenario: u32) {
+        let label = format!("{}/{}", self.name, case.label);
+        println!(
+            "RUN {label} scenario={scenario} encoding={}",
+            case.response.encoding
         );
         let trace = Arc::new(Mutex::new(Vec::<u32>::new()));
         let mut linker = Linker::new(engine());
@@ -274,31 +347,34 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
             .unwrap();
         let mut store = Store::new(engine(), trace.clone());
         store.set_fuel(100_000_000).unwrap();
-        let instance = linker.instantiate(&mut store, &component).unwrap();
+        let instance = linker.instantiate(&mut store, component).unwrap();
         let api = instance.get_export_index(&mut store, None, "api").unwrap();
         let index = instance
             .get_export_index(&mut store, Some(&api), "read")
             .unwrap();
         let read = instance.get_func(&mut store, index).unwrap();
         let mut result = [Val::Bool(false)];
-        let outcome = read.call(&mut store, &[], &mut result);
-        match expected {
+        let outcome = read.call(&mut store, &[Val::U32(scenario)], &mut result);
+        match &case.expected {
             Expected::Value(value) => {
                 outcome.unwrap_or_else(|e| panic!("{label}: {e:#}"));
-                assert_eq!(result[0], value, "{label}");
+                assert_eq!(&result[0], value, "{label}");
             }
             Expected::Trap(trap) => {
                 let error = outcome.expect_err(&label);
                 assert_eq!(
                     error.downcast_ref::<Trap>(),
-                    Some(&trap),
+                    Some(trap),
                     "{label}: {error:#}"
                 );
                 println!("EXPECTED canonical trap {label}: {error:#}");
             }
             Expected::Encoding(message) => {
                 let error = outcome.expect_err(&label);
-                assert!(format!("{error:#}").contains(message), "{label}: {error:#}");
+                assert!(
+                    format!("{error:#}").contains(*message),
+                    "{label}: {error:#}"
+                );
                 println!("EXPECTED canonical encoding error {label}: {error:#}");
             }
         }
@@ -307,7 +383,7 @@ world app {{ import provider: values; import mark: func(phase: u32); export api:
         drop(store);
         assert_eq!(
             *trace.lock().unwrap(),
-            trace_expected,
+            case.trace,
             "{label}: source catch/effects changed boundary behavior"
         );
     }
@@ -368,38 +444,38 @@ fn compose(provider: &[u8], suss: &[u8]) -> Vec<u8> {
 
 #[test]
 fn canonical_strings_reject_invalid_ranges_encodings_and_alignment_before_source_effects() {
-    let client = Client::new("strings", "", "string", SOURCE);
-    client.call(
+    let mut client = Client::new("strings", "", "string", SOURCE);
+    client.add(
         "utf8-valid",
         Response::text(16, 5, "A😀".as_bytes(), StringEncoding::UTF8),
         Expected::Value(Val::String("A😀".into())),
         &[0, 1],
     );
-    client.call(
+    client.add(
         "utf8-empty-end",
         Response::text(65536, 0, &[], StringEncoding::UTF8),
         Expected::Value(Val::String("".into())),
         &[0, 1],
     );
-    client.call(
+    client.add(
         "utf8-oob",
         Response::text(65536, 1, &[], StringEncoding::UTF8),
         Expected::Trap(Trap::StringOutOfBounds),
         &[0],
     );
-    client.call(
+    client.add(
         "utf8-range-overflow",
         Response::text(u32::MAX - 3, 8, &[], StringEncoding::UTF8),
         Expected::Trap(Trap::StringOutOfBounds),
         &[0],
     );
-    client.call(
+    client.add(
         "utf8-invalid",
         Response::text(16, 1, &[0xff], StringEncoding::UTF8),
         Expected::Encoding("invalid utf8 encoding"),
         &[0],
     );
-    client.call(
+    client.add(
         "utf16-valid",
         Response::text(
             16,
@@ -410,83 +486,88 @@ fn canonical_strings_reject_invalid_ranges_encodings_and_alignment_before_source
         Expected::Value(Val::String("A😀".into())),
         &[0, 1],
     );
-    client.call(
+    client.add(
         "utf16-lone-high",
         Response::text(16, 1, &[0, 0xd8], StringEncoding::UTF16),
         Expected::Encoding("invalid utf16 encoding"),
         &[0],
     );
-    client.call(
+    client.add(
         "utf16-unaligned",
         Response::text(17, 1, &[0, 0x41, 0], StringEncoding::UTF16),
         Expected::Trap(Trap::UnalignedPointer),
         &[0],
     );
-    client.call(
+    client.add(
         "utf16-oob",
         Response::text(65534, 2, &[], StringEncoding::UTF16),
         Expected::Trap(Trap::StringOutOfBounds),
         &[0],
     );
+    client.run_all();
 }
 
 #[test]
 fn canonical_scalar_controls_validate_chars_discriminants_and_normalize_booleans() {
-    let chars = Client::new("chars", "", "char", SOURCE);
-    chars.call(
+    let mut chars = Client::new("chars", "", "char", SOURCE);
+    chars.add(
         "valid",
         Response::scalar(0x1f600),
         Expected::Value(Val::Char('😀')),
         &[0, 1],
     );
-    chars.call(
+    chars.add(
         "surrogate",
         Response::scalar(0xd800),
         Expected::Trap(Trap::InvalidChar),
         &[0],
     );
-    chars.call(
+    chars.add(
         "outside-unicode",
         Response::scalar(0x110000),
         Expected::Trap(Trap::InvalidChar),
         &[0],
     );
-    let enums = Client::new("enums", "enum color { red, green }", "color", SOURCE);
-    enums.call(
+    chars.run_all();
+    let mut enums = Client::new("enums", "enum color { red, green }", "color", SOURCE);
+    enums.add(
         "valid",
         Response::scalar(1),
         Expected::Value(Val::Enum("green".into())),
         &[0, 1],
     );
-    enums.call(
+    enums.add(
         "invalid",
         Response::scalar(2),
         Expected::Trap(Trap::InvalidDiscriminant),
         &[0],
     );
-    let bools = Client::new("bools", "", "bool", SOURCE);
-    bools.call(
+    enums.run_all();
+    let mut bools = Client::new("bools", "", "bool", SOURCE);
+    bools.add(
         "zero",
         Response::scalar(0),
         Expected::Value(Val::Bool(false)),
         &[0, 1],
     );
-    bools.call(
+    bools.add(
         "noncanonical-true",
         Response::scalar(2),
         Expected::Value(Val::Bool(true)),
         &[0, 1],
     );
+    bools.run_all();
 }
 
 #[test]
 fn source_language_errors_are_caught_and_have_distinct_effects() {
-    let source = "(ns app) (defn run [] (let [value (try (throw :source) (catch :default error \"caught\"))] (probe/mark 1) value))";
-    let client = Client::new("language-control", "", "string", source);
-    client.call(
+    let source = "(ns app) (defn run [scenario] (let [value (try (throw :source) (catch :default error \"caught\"))] (probe/mark 1) value))";
+    let mut client = Client::new("language-control", "", "string", source);
+    client.add(
         "caught",
         Response::text(16, 2, b"ok", StringEncoding::UTF8),
         Expected::Value(Val::String("caught".into())),
         &[1],
     );
+    client.run_all();
 }
