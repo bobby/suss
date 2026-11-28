@@ -60,6 +60,13 @@ The [host/Macro boundary](../runtime/host-macro-boundary.md) specifies core
 ownership and publication contracts. Historical validation below retains its
 original source qualifications.
 
+Synchronous exported local WIT resources use explicit source state and destructors
+while keeping own/borrow values opaque. The [resource guide](../runtime/wit-resources.md)
+documents constructors, methods, scopes, host drop and limits. Independent Rust-host
+[scope controls](../../results/m5-wit-adapters/local-resources-promoting-scopes/summary.json)
+and [imported-backing controls](../../results/m5-wit-adapters/local-resources-imported-backing-retired-store/summary.json)
+retain their exact source qualifications and original failures in per-run files.
+
 The numeric integration retains the parent eval evidence below at its exact
 recorded source. Fresh validation of the combined tree remains separate; the
 parent-specific checkpoint verifier does not certify numeric changes.
@@ -2442,19 +2449,3 @@ seconds, including authority-before-macro checks, nominal dependencies, exact
 provider indices, external annotations and nested return values. The raw receipt
 is `results/m5-wit-adapters/malformed-responses-import-regressions/`; all 15,089
 inputs, HEAD and prerequisites stayed unchanged during execution.
-
-Synchronous exported local WIT resource types use explicit source state and
-source destructors while retaining opaque own/borrow handles. The first host
-control passes on `120f5bed`, and the expanded two-test capture on `2c46c048` executes
-the original and exact-prefix observed artifacts through 10,000 mixed scopes
-each, with zero live backing roots/canonical allocations after cleanup and
-bounded reusable slots. The `235a3ccd` imported-backing capture executes two distinct
-local types, Runtime initializer cleanup, physical imported-owner identity across
-an owning round trip and 10,000 scopes with zero live imported rows/backing roots.
-The separate wrong-type Store is retired immediately after its exact host
-lowering error. Phase/pure controls pass on `d169e813`, including zero selected
-imports and actual host destruction. Raw commands, original failures and artifact
-identities are retained under `results/m5-wit-adapters/local-resources-*/`.
-These captures keep their individual source qualifications; broad verification,
-review and final-head CI remain separate requirements. Async/cancellation and
-future/stream/error-context transport are not established by these controls.
