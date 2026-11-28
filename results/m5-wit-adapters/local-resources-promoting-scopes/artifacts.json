@@ -1,0 +1,23 @@
+{
+  "artifacts": [
+    {
+      "file": "artifacts/observed.wasm",
+      "bytes": 3985493,
+      "sha256": "14576268da34dc8ee9149294958775a82b2c93c507e1d7762f232b6cfddf8259",
+      "qualification": "Validated and executed by the passing complete two-test command; original and exact-prefix observed stress artifacts each executed10000 varied source scopes."
+    },
+    {
+      "file": "artifacts/original.wasm",
+      "bytes": 3985013,
+      "sha256": "2c154ee22303b42be30bd8477cfa1fd492edd06ddcb0e7f3e2e6402410fc5536",
+      "qualification": "Validated and executed by the passing complete two-test command; original and exact-prefix observed stress artifacts each executed10000 varied source scopes."
+    },
+    {
+      "file": "simple.wasm",
+      "bytes": 3916986,
+      "sha256": "3f1184a3f7fb9f67f693a3e945f94b5a489cab70333c86a62744d7a7c69b7db8",
+      "qualification": "Validated and executed two-owner host/source destruction control."
+    }
+  ],
+  "observer_preserves_original_exact_prefix": true
+}

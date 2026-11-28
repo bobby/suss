@@ -414,3 +414,296 @@ fn source_resource_scopes_reuse_backing_roots_on_success_and_language_errors() {
         }
     }
 }
+
+#[test]
+fn distinct_local_resources_explicitly_destroy_imported_backing_owners() {
+    use wasmtime::component::{Resource, ResourceTable, ResourceType};
+    const API: &str = r#"package test:local-backed-owners;
+interface storage {
+  resource entry {
+    constructor(value: u64);
+    read: func() -> u64;
+    relay: static func(value: own<entry>) -> own<entry>;
+  }
+}
+interface counters {
+  resource counter {
+    constructor(value: u64);
+    read: func() -> u64;
+    relay: static func(value: own<counter>) -> own<counter>;
+    guards: static func() -> u32;
+  }
+}
+interface tickets { resource ticket { constructor(value: u64); read: func() -> u64; } }
+world api {
+  import storage;
+  import dropped: func(value: u64);
+  export api: counters;
+  export other: tickets;
+  export startup: func() -> u64;
+}"#;
+    const SOURCE: &str = r#"(ns local.impl)
+(defn destroy [state]
+  (suss.resource/close! (:owner state))
+  (probe/dropped (:value state)))
+(defn make [value]
+  (suss.resource/create "api#counter" {:value value :owner (host/open value)} destroy))
+(defn ticket [value]
+  (suss.resource/create "other#ticket" {:value value :owner (host/open value)} destroy))
+(defn read [handle] (host/read (:owner (suss.resource/state handle))))
+(defn relay [handle] handle)
+(defn guards []
+  (suss.resource/call-with-scope
+    (fn []
+      (let [a (make 22) b (ticket 22)
+            rejected (fn [body] (try (body) 0 (catch :default error 1)))
+            count (+ (rejected (fn [] (host/read a)))
+                     (rejected (fn [] (host/read b)))
+                     (rejected (fn [] (host/relay a)))
+                     (rejected (fn [] (host/relay b))))]
+        (if (and (= (read a) 22) (= (read b) 22)) count (throw "lost-owner"))))))
+(def startup (suss.resource/call-with-scope (fn [] (read (make 7)))))
+(defn startup-value [] startup)
+"#;
+    #[derive(Default)]
+    struct State {
+        table: ResourceTable,
+        opened: u32,
+        dropped: u32,
+        reads: Vec<(u32, u64)>,
+        relays: u32,
+        source_drops: Vec<u64>,
+    }
+    struct Entry(u64);
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&source, SOURCE).unwrap();
+    std::fs::write(&wit, API).unwrap();
+    let options = AotOptions {
+        imports: [
+            (
+                "test:local-backed-owners/storage#[constructor]entry",
+                "host",
+                "open",
+            ),
+            (
+                "test:local-backed-owners/storage#[method]entry.read",
+                "host",
+                "read",
+            ),
+            (
+                "test:local-backed-owners/storage#[static]entry.relay",
+                "host",
+                "relay",
+            ),
+            ("dropped", "probe", "dropped"),
+        ]
+        .into_iter()
+        .map(|(path, ns, source)| (path.into(), Symbol::namespaced(ns, source)))
+        .collect(),
+        exports: [
+            ("api#[constructor]counter", "make"),
+            ("api#[method]counter.read", "read"),
+            ("api#[static]counter.relay", "relay"),
+            ("api#[static]counter.guards", "guards"),
+            ("other#[constructor]ticket", "ticket"),
+            ("other#[method]ticket.read", "read"),
+            ("startup", "startup-value"),
+        ]
+        .into_iter()
+        .map(|(path, source)| (path.into(), Symbol::namespaced("local.impl", source)))
+        .collect(),
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let bytes = local_resource_stats::instrument(&original);
+    assert!(bytes.starts_with(&original));
+    if let Some(path) = std::env::var_os("SUSS_WIT_LOCAL_RESOURCE_BACKING_ARTIFACT_DIR") {
+        let directory = std::path::PathBuf::from(path);
+        std::fs::create_dir_all(&directory).unwrap();
+        std::fs::write(directory.join("original.wasm"), &original).unwrap();
+        std::fs::write(directory.join("observed.wasm"), &bytes).unwrap();
+    }
+    let mut config = Config::new();
+    config
+        .wasm_gc(true)
+        .gc_heap_initial_size(8 * 1024 * 1024)
+        .wasm_tail_call(true)
+        .wasm_exceptions(true)
+        .wasm_function_references(true)
+        .wasm_component_model(true)
+        .wasm_component_model_implements(true)
+        .consume_fuel(true)
+        .cranelift_opt_level(wasmtime::OptLevel::None);
+    let engine = Engine::new(&config).unwrap();
+    let component = Component::new(&engine, &bytes).unwrap();
+    let mut imports = component
+        .component_type()
+        .imports(&engine)
+        .map(|(name, _)| name.to_owned())
+        .collect::<Vec<_>>();
+    imports.sort();
+    assert_eq!(imports, ["dropped", "test:local-backed-owners/storage"]);
+    let mut linker = Linker::new(&engine);
+    let mut storage = linker.instance("test:local-backed-owners/storage").unwrap();
+    storage
+        .resource(
+            "entry",
+            ResourceType::host::<Entry>(),
+            |mut cx: StoreContextMut<'_, State>, rep| {
+                cx.data_mut()
+                    .table
+                    .delete(Resource::<Entry>::new_own(rep))?;
+                cx.data_mut().dropped += 1;
+                cx.gc(None)?;
+                Ok(())
+            },
+        )
+        .unwrap();
+    storage
+        .func_wrap(
+            "[constructor]entry",
+            |mut cx: StoreContextMut<'_, State>, (value,): (u64,)| {
+                let handle = cx.data_mut().table.push(Entry(value))?;
+                cx.data_mut().opened += 1;
+                Ok((handle,))
+            },
+        )
+        .unwrap();
+    storage
+        .func_wrap(
+            "[method]entry.read",
+            |mut cx: StoreContextMut<'_, State>, (handle,): (Resource<Entry>,)| {
+                assert!(!handle.owned());
+                let value = cx.data().table.get(&handle)?.0;
+                cx.data_mut().reads.push((handle.rep(), value));
+                Ok((value,))
+            },
+        )
+        .unwrap();
+    storage
+        .func_wrap(
+            "[static]entry.relay",
+            |mut cx: StoreContextMut<'_, State>, (handle,): (Resource<Entry>,)| {
+                cx.data_mut().relays += 1;
+                Ok((handle,))
+            },
+        )
+        .unwrap();
+    linker
+        .root()
+        .func_wrap(
+            "dropped",
+            |mut cx: StoreContextMut<'_, State>, (value,): (u64,)| {
+                cx.data_mut().source_drops.push(value);
+                cx.gc(None)?;
+                Ok(())
+            },
+        )
+        .unwrap();
+    let mut store = Store::new(&engine, State::default());
+    store.set_fuel(100_000_000).unwrap();
+    let instance = linker.instantiate(&mut store, &component).unwrap();
+    let startup = instance
+        .get_typed_func::<(), (u64,)>(&mut store, "startup")
+        .unwrap();
+    assert_eq!(startup.call(&mut store, ()).unwrap().0, 7);
+    assert_eq!((store.data().opened, store.data().dropped), (1, 1));
+    assert!(store.data().table.is_empty());
+    let stats = instance
+        .get_typed_func::<(), (u64,)>(&mut store, "resource-stats")
+        .unwrap();
+    assert_eq!(stats.call(&mut store, ()).unwrap().0, 1);
+    let api = instance.get_export_index(&mut store, None, "api").unwrap();
+    let other = instance
+        .get_export_index(&mut store, None, "other")
+        .unwrap();
+    let member = |store: &mut Store<State>, parent, name| {
+        instance
+            .get_export_index(store, Some(parent), name)
+            .unwrap()
+    };
+    let index = member(&mut store, &api, "[constructor]counter");
+    let make = instance
+        .get_typed_func::<(u64,), (ResourceAny,)>(&mut store, index)
+        .unwrap();
+    let index = member(&mut store, &api, "[method]counter.read");
+    let read = instance
+        .get_typed_func::<(ResourceAny,), (u64,)>(&mut store, index)
+        .unwrap();
+    let index = member(&mut store, &api, "[static]counter.relay");
+    let relay = instance
+        .get_typed_func::<(ResourceAny,), (ResourceAny,)>(&mut store, index)
+        .unwrap();
+    let index = member(&mut store, &api, "[static]counter.guards");
+    let guards = instance
+        .get_typed_func::<(), (u32,)>(&mut store, index)
+        .unwrap();
+    let index = member(&mut store, &other, "[constructor]ticket");
+    let make_ticket = instance
+        .get_typed_func::<(u64,), (ResourceAny,)>(&mut store, index)
+        .unwrap();
+    let index = member(&mut store, &other, "[method]ticket.read");
+    let read_ticket = instance
+        .get_typed_func::<(ResourceAny,), (u64,)>(&mut store, index)
+        .unwrap();
+    assert_eq!(guards.call(&mut store, ()).unwrap().0, 4);
+    assert_eq!(store.data().relays, 0);
+    assert_eq!(
+        store
+            .data()
+            .reads
+            .iter()
+            .map(|(_, value)| *value)
+            .collect::<Vec<_>>(),
+        [7, 22, 22]
+    );
+    assert_eq!((store.data().opened, store.data().dropped), (3, 3));
+    assert!(store.data().table.is_empty());
+    assert_eq!(stats.call(&mut store, ()).unwrap().0, 2);
+    let counter = make.call(&mut store, (u64::MAX,)).unwrap().0;
+    let ticket = make_ticket
+        .call(&mut store, (9_007_199_254_740_993,))
+        .unwrap()
+        .0;
+    assert_ne!(counter.ty(), ticket.ty());
+    store.gc(None).unwrap();
+    assert_eq!(read.call(&mut store, (counter,)).unwrap().0, u64::MAX);
+    let rep = store.data().reads.last().unwrap().0;
+    assert_eq!(
+        read_ticket.call(&mut store, (ticket,)).unwrap().0,
+        9_007_199_254_740_993
+    );
+    assert_eq!(stats.call(&mut store, ()).unwrap().0, (2 << 32) | 2);
+    let error = read.call(&mut store, (ticket,)).unwrap_err();
+    assert!(
+        error.downcast_ref::<wasmtime::Trap>().is_none(),
+        "host-side type error, not a VM trap: {error:#}"
+    );
+    assert!(
+        format!("{error:#}").contains("mismatched resource types"),
+        "{error:#}"
+    );
+    let counter = relay.call(&mut store, (counter,)).unwrap().0;
+    assert_eq!(read.call(&mut store, (counter,)).unwrap().0, u64::MAX);
+    assert_eq!(
+        store.data().reads.last().unwrap().0,
+        rep,
+        "own roundtrip preserves imported backing identity"
+    );
+    assert_eq!(
+        read_ticket.call(&mut store, (ticket,)).unwrap().0,
+        9_007_199_254_740_993
+    );
+    ticket.resource_drop(&mut store).unwrap();
+    counter.resource_drop(&mut store).unwrap();
+    assert!(store.data().table.is_empty());
+    assert_eq!((store.data().opened, store.data().dropped), (5, 5));
+    assert_eq!(
+        store.data().source_drops,
+        [7, 22, 22, 9_007_199_254_740_993, u64::MAX]
+    );
+    store.gc(None).unwrap();
+    assert_eq!(stats.call(&mut store, ()).unwrap().0, 2);
+}
