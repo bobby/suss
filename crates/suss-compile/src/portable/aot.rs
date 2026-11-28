@@ -1098,7 +1098,10 @@ pub fn component_with_imports(
                 .map(|ty| resolved_types.value(ty))
                 .transpose()?,
         );
-        function_types.push(resolved_types.function(&export.wit)?);
+        // Export capability checks already selected the lifetime adapter for
+        // synchronous resource members. Keep their resolved implicit receivers
+        // while leaving the command encoder's unadapted-member guard intact.
+        function_types.push(resolved_types.resolved_function(&export.wit)?);
     }
     let host_types = host_imports
         .iter()
