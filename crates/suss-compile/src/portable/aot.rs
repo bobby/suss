@@ -8,6 +8,7 @@ use wit_parser::{FunctionKind, Type, WorldItem};
 pub use wit_parser::{Resolve, WorldId};
 
 mod characters;
+pub(crate) mod async_data;
 mod composite;
 mod imports;
 mod interface_exports;
