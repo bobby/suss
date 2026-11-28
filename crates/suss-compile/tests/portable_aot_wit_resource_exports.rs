@@ -150,7 +150,7 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
             .exports(&engine)
             .map(|(name, _)| name)
             .collect::<Vec<_>>(),
-        ["api", "mirror", "answer"]
+        ["answer", "api", "mirror"]
     );
     let mut linker = Linker::new(&engine);
     let mut raw = linker.instance("raw").unwrap();
