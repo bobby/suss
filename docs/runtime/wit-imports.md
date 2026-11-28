@@ -58,6 +58,16 @@ future and stream lifetimes need their own adapters. The current route accepts s
 functions. Mixed automatic randomness, optimization and generalized async
 imports have separate integration work.
 
+The [malformed-response corpus](../../tests/fixtures/wit-malformed-responses/README.md)
+executes raw provider faults through compiled Suss. It pairs valid controls with
+string/list range and alignment faults, invalid encodings/chars/discriminants,
+nested data faults and malformed indirect return frames. Independent Rust effect
+traces verify canonical failures escape a source catch before its continuation;
+a source-language exception has its own caught-error control. The corpus checks
+actual decoded values and exact fault causes, validates the composed artifacts,
+and retires each failed Store. Run it with
+`cargo +stable test -p suss-compile --locked --test wit_interop_malformed_responses -- --test-threads=2`.
+
 `portable_aot_wit_imports` and `compiled_aot_host_imports` retain executing
 controls for numeric/Unicode fidelity, nested and nominal values, ownership,
 Macro isolation, initialization, configured providers and cache invalidation.

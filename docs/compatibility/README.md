@@ -2378,3 +2378,15 @@ standalone evidence remains separately qualified under `rust-wit-guest-prototype
 The checked fixture manifest conserves source/artifact identity and upstream
 licenses. Fresh rebuild execution and broader resource/asynchronous/host-memory
 corpora retain their separate acceptance commands and evidence.
+
+The independent raw canonical-response corpus validates and executes actual
+provider/Suss compositions. Four Rust harness tests pass all 31 calls at
+`0a1ad845` in 227.495 seconds: 13 valid provider responses, 14 exact canonical
+trap-code cases, three canonical encoding failures, and one caught source-language
+exception. Exact Rust values and provider/source effect traces distinguish these
+outcomes. The capture preserves all 14,875 inputs, HEAD and prerequisites;
+actual artifacts and hashes are in
+`results/m5-wit-adapters/malformed-responses-nested-controls/`. The initial harness
+iteration-order failure and earlier passing captures retain separate source
+qualifications. Commands, the pinned primary contract and limitations are in
+the [fixture guide](../../tests/fixtures/wit-malformed-responses/README.md).
