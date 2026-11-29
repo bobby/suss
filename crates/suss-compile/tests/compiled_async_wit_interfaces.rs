@@ -799,19 +799,23 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
 }
 
 #[test]
-fn interface_authority_keeps_runtime_phase_and_rejects_source_overwrite() {
+fn interface_authority_keeps_runtime_phase_out_of_macro_expansion() {
     let error = rejected_interface_source(
         GUARD_WIT,
         "wire#step",
         "service#run",
         "host/step",
         false,
-        "(ns app (:require [host])) (defmacro bad [] (host/step)) (bad) (defn run [] (suss.async/future* 1))",
+        "(ns app) (defmacro bad [] (host/step)) (bad) (defn run [] (suss.async/future* 1))",
     );
     assert!(
         error.contains("Macro") && error.contains("host/step"),
         "{error}"
     );
+}
+
+#[test]
+fn interface_authority_rejects_source_overwrite() {
     let error = rejected_interface_source(
         GUARD_WIT,
         "wire#step",
