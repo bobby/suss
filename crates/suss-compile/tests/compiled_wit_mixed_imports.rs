@@ -633,3 +633,10 @@ fn complete_mixed_schemas_and_mapping_authority_reject_before_user_macros() {
 fn mixed_runtime_phase_aliases_and_definitions_preserve_import_authority() {
     mixed_authority::runtime_phase_aliases_and_definitions_keep_authority();
 }
+
+#[path = "support/mixed_argument_guards.rs"]
+mod mixed_argument_guards;
+#[test]
+fn every_mixed_import_validates_all_arguments_before_actual_transfer_allocation() {
+    mixed_argument_guards::run();
+}
