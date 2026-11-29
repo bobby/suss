@@ -95,6 +95,19 @@ The [host/Macro boundary](../runtime/host-macro-boundary.md) specifies core
 ownership and publication contracts. Historical validation below retains its
 original source qualifications.
 
+Synchronous exported local WIT resources use explicit source state and destructors
+while keeping own/borrow values opaque. The [resource guide](../runtime/wit-resources.md)
+documents constructors, methods, scopes, host drop and limits. Independent Rust-host
+[scope controls](../../results/m5-wit-adapters/local-resources-promoting-scopes/summary.json)
+and [imported-backing controls](../../results/m5-wit-adapters/local-resources-imported-backing-retired-store/summary.json)
+retain their exact source qualifications and original failures in per-run files.
+The [complete affected command](../../results/m5-wit-adapters/local-resources-final-affected/summary.json)
+on `958ae0f9` passes 61 tests across eleven targets, with zero failures, ignores or
+filters and all 14,875 inputs/HEAD/prerequisites unchanged. It includes all five
+local-resource controls and both existing generated Rust corpora. Eight actual
+local-fixture artifacts and hashes are archived; observer originals retain their
+validated-versus-executed qualifications. Earlier failed commands remain retained.
+
 The numeric integration retains the parent eval evidence below at its exact
 recorded source. Fresh validation of the combined tree remains separate; the
 parent-specific checkpoint verifier does not certify numeric changes.

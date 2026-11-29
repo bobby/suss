@@ -5,7 +5,11 @@ use wasm_encoder::*;
 use super::VALUE;
 mod borrows;
 pub(super) use borrows::Context as BorrowContext;
+mod local;
+mod local_pool;
 mod scopes;
+pub(super) use local::emit as emit_local_operations;
+pub(super) use local_pool::module as backing_module;
 pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope"];
 const TYPE: u32 = 0;
 const HANDLE: u32 = 1;
@@ -585,6 +589,7 @@ pub(super) struct Codec<'a> {
     pub make_borrow_function: u32,
     pub check_function: u32,
     pub state_type: u32,
+    pub local_borrow_drop: Option<u32>,
 }
 impl Codec<'_> {
     fn ordinal(&self, id: wit_parser::TypeId) -> u32 {
@@ -605,7 +610,12 @@ impl Codec<'_> {
                     memory_index: 0,
                 }),
                 I32Const(ordinal as i32),
-                RefFunc(self.drop_calls[ordinal as usize]),
+                RefFunc(if !owned && self.plan.resources[ordinal as usize].local {
+                    self.local_borrow_drop
+                        .expect("local borrowed representation cleanup")
+                } else {
+                    self.drop_calls[ordinal as usize]
+                }),
                 Call(if owned {
                     self.make_function
                 } else {
@@ -675,6 +685,8 @@ pub(super) struct Wiring {
     pub object_new: u32,
     pub try_invoke: u32,
     pub drop_calls: Vec<u32>,
+    pub local: Option<local::Wiring>,
+    pub import_count: u32,
 }
 pub(super) fn wire(
     types: &mut TypeSection,
@@ -698,7 +710,18 @@ pub(super) fn wire(
         imports.import("suss.host", &drop_name(index), EntityType::Function(ty));
         drop_calls.push(first + 3 + index as u32);
     }
+    let local = local::wire(
+        types,
+        imports,
+        first + 3 + plan.resources.len() as u32,
+        plan,
+    );
+    let import_count = 3
+        + plan.resources.len() as u32
+        + local.as_ref().map_or(0, |l| 2 + 2 * l.calls.len() as u32);
     Wiring {
+        local,
+        import_count,
         descriptor_new: first,
         object_new: first + 1,
         try_invoke: first + 2,
@@ -732,6 +755,7 @@ pub(super) fn install_operation(
     body: &mut Function,
     cell: u32,
     invoker: u32,
+    arity: i32,
     wiring: &super::imports::Wiring,
 ) {
     use Instruction::*;
@@ -741,11 +765,18 @@ pub(super) fn install_operation(
             GlobalGet(cell),
             runtime_abi::sentinel_value(runtime_abi::NIL),
             RefFunc(invoker),
-            I32Const(1),
-            I32Const(1),
+            I32Const(arity),
+            I32Const(arity),
             Call(wiring.closure_new),
             Call(wiring.binding_set),
             Drop,
         ],
     );
+}
+
+pub(super) fn new_name(index: u32) -> String {
+    format!("{}suss.resource.new.{index}", char::from(0_u8))
+}
+pub(super) fn rep_name(index: u32) -> String {
+    format!("{}suss.resource.rep.{index}", char::from(0_u8))
 }

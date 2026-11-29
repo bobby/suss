@@ -1,0 +1,20 @@
+[
+  {
+    "file": "artifacts/observed.wasm",
+    "bytes": 3985823,
+    "sha256": "813d0b8c041bfdab2ef21a127a72f58ab9fbdaca9bb40bbfd39cf400b6255005",
+    "qualification": "Validated observer artifact; not reached for execution because original run failed."
+  },
+  {
+    "file": "artifacts/original.wasm",
+    "bytes": 3985343,
+    "sha256": "8c6b0aa2112d19b814e7421e105d633b03d1f2323654bebb7a35c288df9ae41b",
+    "qualification": "Validated and instantiated; expanded scope run failed before completing stress."
+  },
+  {
+    "file": "simple.wasm",
+    "bytes": 3916986,
+    "sha256": "67e5a2d4cef7426825809f1b04cf8b200c8776b94b16270fb78a083bf1da09a9",
+    "qualification": "Executed: simple two-owner host/source destruction control passed."
+  }
+]
