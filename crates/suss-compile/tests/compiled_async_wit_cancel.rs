@@ -53,8 +53,7 @@ fn drive_hook<F: Future>(future: F, mut on_pending: impl FnMut()) -> F::Output {
     }
 }
 
-#[test]
-fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins() {
+fn returned_receipt_retirement(grouped: bool) {
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
@@ -85,7 +84,28 @@ fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins()
               (catch :default error [:err "cancelled"]))))))"#,
     )
     .unwrap();
-    let options = AotOptions {
+    if grouped {
+        let text=std::fs::read_to_string(&wit).unwrap().replace("import exchange: async func(value:string)->string;", "import exchange: async func(value:string)->string; import cleanup: async func(value:string)->string;");
+        std::fs::write(&wit, text).unwrap();
+        std::fs::write(&source,r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+        (def active (atom nil)) (def raced (atom false)) (def cancellations (atom 0))
+        (defn cancel-saved []
+          (if @raced nil
+            (do (reset! raced true)
+              (if (suss.async/cancel! @active) (swap! cancellations inc)
+                (throw "completion was not pending at the Returned callback")))))
+        (defn run [value]
+          (future
+            (if (= value "probe") [:ok (str @cancellations)]
+              (let [operation (host/exchange value)]
+                (reset! active operation) (reset! raced false)
+                (try [:ok (await operation)]
+                  (catch :default error [:err "cancelled"])
+                  (finally
+                    (if (= (await (host/cleanup value)) (str value "|cleanup")) nil
+                      (throw "wrong cleanup provider result"))))))))"#).unwrap();
+    }
+    let mut options = AotOptions {
         exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
         async_imports: vec![AsyncImportMapping {
             wit_name: "exchange".into(),
@@ -93,8 +113,21 @@ fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins()
         }],
         ..Default::default()
     };
+    if grouped {
+        options.async_imports.push(AsyncImportMapping {
+            wit_name: "cleanup".into(),
+            source: Symbol::namespaced("host", "cleanup"),
+        });
+    }
     let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
-    artifact("receipt-original-validated", &original);
+    artifact(
+        if grouped {
+            "group-receipt-original-validated"
+        } else {
+            "receipt-original-validated"
+        },
+        &original,
+    );
     for hooked in [false, true] {
         let base = if hooked {
             async_receipt_race::cancel_before_returned_callback(&original)
@@ -103,10 +136,11 @@ fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins()
         };
         let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&base));
         assert!(observed.starts_with(&base));
-        let label = if hooked {
-            "receipt-race"
-        } else {
-            "receipt-control"
+        let label = match (grouped, hooked) {
+            (true, true) => "group-receipt-race",
+            (true, false) => "group-receipt-control",
+            (false, true) => "receipt-race",
+            (false, false) => "receipt-control",
         };
         artifact(&format!("{label}-base"), &base);
         artifact(&format!("{label}-observed"), &observed);
@@ -129,7 +163,11 @@ fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins()
                 .imports(&engine)
                 .map(|(name, _)| name)
                 .collect::<Vec<_>>(),
-            ["exchange"]
+            if grouped {
+                vec!["exchange", "cleanup"]
+            } else {
+                vec!["exchange"]
+            }
         );
         let expected = Arc::new(Mutex::new(None::<String>));
         let pending = Arc::new(AtomicBool::new(false));
@@ -193,6 +231,46 @@ fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins()
                 })
             })
             .unwrap();
+        let cleanup_starts = Arc::new(AtomicUsize::new(0));
+        let cleanup_drops = Arc::new(AtomicUsize::new(0));
+        if grouped {
+            let (expected, starts, drops) = (
+                expected.clone(),
+                cleanup_starts.clone(),
+                cleanup_drops.clone(),
+            );
+            linker
+                .root()
+                .func_new_concurrent("cleanup", move |accessor, _, params, results| {
+                    let input = expected.lock().unwrap().clone().unwrap();
+                    assert_eq!(params, &[Val::String(input.clone())]);
+                    starts.fetch_add(1, Ordering::SeqCst);
+                    let operation = Operation(drops.clone());
+                    Box::pin(async move {
+                        let _operation = operation;
+                        let mut first = true;
+                        std::future::poll_fn(|cx| {
+                            if first {
+                                first = false;
+                                cx.waker().wake_by_ref();
+                                Poll::Pending
+                            } else {
+                                Poll::Ready(())
+                            }
+                        })
+                        .await;
+                        accessor
+                            .with(|mut access| {
+                                use wasmtime::AsContextMut;
+                                access.as_context_mut().gc(None)
+                            })
+                            .unwrap();
+                        results[0] = Val::String(format!("{input}|cleanup"));
+                        Ok(())
+                    })
+                })
+                .unwrap();
+        }
         let mut store = Store::new(&engine, ());
         store.set_fuel(100_000_000).unwrap();
         let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
@@ -252,11 +330,15 @@ fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins()
                     "native operation really returned dynamic data and dropped"
                 );
             }
+            if grouped {
+                assert_eq!(cleanup_starts.load(Ordering::SeqCst), round + 1);
+                assert_eq!(cleanup_drops.load(Ordering::SeqCst), round + 1);
+            }
             store.gc(None).unwrap();
             assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
             assert_eq!(
                 drive(ownership.call_async(&mut store, ())).unwrap().0,
-                64u64 << 32
+                (if grouped { 128u64 } else { 64u64 }) << 32
             );
             assert_eq!(drive(retirement.call_async(&mut store, ())).unwrap().0, 0);
             let probe = drive(store.run_concurrent(async |accessor| {
@@ -278,6 +360,14 @@ fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins()
         }
     }
 }
+#[test]
+fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins() {
+    returned_receipt_retirement(false);
+}
+#[test]
+fn returned_dynamic_receipt_source_cancellation_drains_another_provider() {
+    returned_receipt_retirement(true);
+}
 fn artifact(name: &str, bytes: &[u8]) {
     use sha2::{Digest, Sha256};
     println!(
@@ -292,8 +382,7 @@ fn artifact(name: &str, bytes: &[u8]) {
     }
 }
 
-#[test]
-fn canonical_event6_retires_dynamic_body_and_awaited_cleanup_before_ack() {
+fn event6_retirement(grouped: bool) {
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
@@ -325,7 +414,16 @@ fn canonical_event6_retires_dynamic_body_and_awaited_cleanup_before_ack() {
                 (if (== mode 3) (throw 77) nil)))))))"#,
     )
     .unwrap();
-    let options = AotOptions {
+    if grouped {
+        let text = std::fs::read_to_string(&wit).unwrap().replace("import increment: async func(value:u32,label:string)->string;", "import increment: async func(value:u32,label:string)->string; import cleanup: async func(value:u32,label:string)->string;");
+        std::fs::write(&wit, text).unwrap();
+        let text = std::fs::read_to_string(&source)
+            .unwrap()
+            .replace("host/increment 20", "host/cleanup 20")
+            .replace("host/increment 30", "host/cleanup 30");
+        std::fs::write(&source, text).unwrap();
+    }
+    let mut options = AotOptions {
         exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
         async_imports: vec![AsyncImportMapping {
             wit_name: "increment".into(),
@@ -333,17 +431,48 @@ fn canonical_event6_retires_dynamic_body_and_awaited_cleanup_before_ack() {
         }],
         ..Default::default()
     };
+    if grouped {
+        options.async_imports.push(AsyncImportMapping {
+            wit_name: "cleanup".into(),
+            source: Symbol::namespaced("host", "cleanup"),
+        });
+    }
     let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
     // Wrap the production callback before appending observers: the wrapper
     // preserves all original core modules and makes event6 delivery explicit.
     let witnessed = async_cancellation::event6_witness_component(&original);
     let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&witnessed));
     assert!(observed.starts_with(&witnessed));
-    let outer = async_cancellation::dynamic_cancellation_caller(&observed);
-    artifact("external-original-validated", &original);
-    artifact("external-witnessed-validated", &witnessed);
-    artifact("external-observed-callee", &observed);
-    artifact("external-caller", &outer);
+    let outer = if grouped {
+        async_cancellation::dynamic_group_cancellation_caller(&observed)
+    } else {
+        async_cancellation::dynamic_cancellation_caller(&observed)
+    };
+    artifact(
+        &format!(
+            "{}external-original-validated",
+            if grouped { "group-" } else { "" }
+        ),
+        &original,
+    );
+    artifact(
+        &format!(
+            "{}external-witnessed-validated",
+            if grouped { "group-" } else { "" }
+        ),
+        &witnessed,
+    );
+    artifact(
+        &format!(
+            "{}external-observed-callee",
+            if grouped { "group-" } else { "" }
+        ),
+        &observed,
+    );
+    artifact(
+        &format!("{}external-caller", if grouped { "group-" } else { "" }),
+        &outer,
+    );
     let mut config = Config::new();
     config
         .wasm_gc(true)
@@ -379,74 +508,87 @@ fn canonical_event6_retires_dynamic_body_and_awaited_cleanup_before_ack() {
     let event6_seen = Arc::new(AtomicBool::new(false));
     let wake = Arc::new(Mutex::new(None::<Waker>));
     let mut linker = Linker::<()>::new(&engine);
-    let (observed, current_mode, selector, polled, released, wake_cleanup) = (
-        evidence.clone(),
-        mode.clone(),
-        target.clone(),
-        ready.clone(),
-        gate.clone(),
-        wake.clone(),
-    );
-    linker
-        .root()
-        .func_new_concurrent("increment", move |_, _, params, results| {
-            let [Val::U32(value), Val::String(label)] = params else {
-                panic!("native selector and owned Unicode data")
-            };
-            let value = *value;
-            let base = format!("λ\0𝄞:{}", current_mode.load(Ordering::SeqCst));
-            let expected = match value {
-                10 => format!("{base}|body"),
-                20 => base,
-                30 => format!("{base}|host|last"),
-                _ => panic!("unexpected operation"),
-            };
-            assert_eq!(
-                *label, expected,
-                "data survives nested source suspension and GC"
-            );
-            let reply = format!("{label}|host");
-            observed.lock().unwrap().starts.push(value);
-            let operation = Operation(value, observed.clone());
-            let (observed, selector, polled, released, wake_cleanup) = (
-                observed.clone(),
-                selector.clone(),
-                polled.clone(),
-                released.clone(),
-                wake_cleanup.clone(),
-            );
-            Box::pin(async move {
-                let _operation = operation;
-                let mut first = true;
-                std::future::poll_fn(|cx| {
-                    if first {
-                        first = false;
-                        observed.lock().unwrap().pending.push(value);
-                        if value as usize == selector.load(Ordering::SeqCst) {
-                            polled.store(true, Ordering::SeqCst);
+    for provider in if grouped {
+        vec!["increment", "cleanup"]
+    } else {
+        vec!["increment"]
+    } {
+        let (observed, current_mode, selector, polled, released, wake_cleanup) = (
+            evidence.clone(),
+            mode.clone(),
+            target.clone(),
+            ready.clone(),
+            gate.clone(),
+            wake.clone(),
+        );
+        linker
+            .root()
+            .func_new_concurrent(provider, move |_, _, params, results| {
+                let [Val::U32(value), Val::String(label)] = params else {
+                    panic!("native selector and owned Unicode data")
+                };
+                let value = *value;
+                if grouped {
+                    assert_eq!(
+                        provider,
+                        if value == 10 { "increment" } else { "cleanup" },
+                        "native provider routing"
+                    );
+                }
+                let base = format!("λ\0𝄞:{}", current_mode.load(Ordering::SeqCst));
+                let expected = match value {
+                    10 => format!("{base}|body"),
+                    20 => base,
+                    30 => format!("{base}|host|last"),
+                    _ => panic!("unexpected operation"),
+                };
+                assert_eq!(
+                    *label, expected,
+                    "data survives nested source suspension and GC"
+                );
+                let reply = format!("{label}|host");
+                observed.lock().unwrap().starts.push(value);
+                let operation = Operation(value, observed.clone());
+                let (observed, selector, polled, released, wake_cleanup) = (
+                    observed.clone(),
+                    selector.clone(),
+                    polled.clone(),
+                    released.clone(),
+                    wake_cleanup.clone(),
+                );
+                Box::pin(async move {
+                    let _operation = operation;
+                    let mut first = true;
+                    std::future::poll_fn(|cx| {
+                        if first {
+                            first = false;
+                            observed.lock().unwrap().pending.push(value);
+                            if value as usize == selector.load(Ordering::SeqCst) {
+                                polled.store(true, Ordering::SeqCst);
+                            }
+                            cx.waker().wake_by_ref();
+                            return Poll::<()>::Pending;
                         }
-                        cx.waker().wake_by_ref();
-                        return Poll::<()>::Pending;
-                    }
-                    if value == 10 {
-                        return Poll::Pending;
-                    }
-                    if value == 20
-                        && selector.load(Ordering::SeqCst) == 20
-                        && !released.load(Ordering::SeqCst)
-                    {
-                        *wake_cleanup.lock().unwrap() = Some(cx.waker().clone());
-                        return Poll::Pending;
-                    }
-                    Poll::Ready(())
+                        if value == 10 {
+                            return Poll::Pending;
+                        }
+                        if value == 20
+                            && selector.load(Ordering::SeqCst) == 20
+                            && !released.load(Ordering::SeqCst)
+                        {
+                            *wake_cleanup.lock().unwrap() = Some(cx.waker().clone());
+                            return Poll::Pending;
+                        }
+                        Poll::Ready(())
+                    })
+                    .await;
+                    results[0] = Val::String(reply);
+                    observed.lock().unwrap().completions.push(value);
+                    Ok(())
                 })
-                .await;
-                results[0] = Val::String(reply);
-                observed.lock().unwrap().completions.push(value);
-                Ok(())
             })
-        })
-        .unwrap();
+            .unwrap();
+    }
     let collections = Arc::new(AtomicUsize::new(0));
     let (polled, gc_count) = (ready.clone(), collections.clone());
     linker
@@ -558,7 +700,7 @@ fn canonical_event6_retires_dynamic_body_and_awaited_cleanup_before_ack() {
         assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
         assert_eq!(
             drive(ownership.call_async(&mut store, ())).unwrap().0,
-            64u64 << 32
+            (if grouped { 128u64 } else { 64u64 }) << 32
         );
         assert_eq!(drive(retirement.call_async(&mut store, ())).unwrap().0, 0);
         assert_eq!(
@@ -583,4 +725,13 @@ fn canonical_event6_retires_dynamic_body_and_awaited_cleanup_before_ack() {
         "all operations really suspended"
     );
     assert_eq!(evidence.completions, [20, 30, 20, 30, 20, 30]);
+}
+
+#[test]
+fn canonical_event6_retires_dynamic_body_and_awaited_cleanup_before_ack() {
+    event6_retirement(false);
+}
+#[test]
+fn canonical_event6_drains_cleanup_in_a_different_import_journal_before_ack() {
+    event6_retirement(true);
 }

@@ -178,16 +178,23 @@ pub fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
 }
 
 pub fn cancellation_caller(callee: &[u8]) -> Vec<u8> {
-    cancellation_caller_impl(callee, false)
+    cancellation_caller_impl(callee, false, false)
 }
 pub fn dynamic_cancellation_caller(callee: &[u8]) -> Vec<u8> {
-    cancellation_caller_impl(callee, true)
+    cancellation_caller_impl(callee, true, false)
 }
-fn cancellation_caller_impl(callee: &[u8], dynamic: bool) -> Vec<u8> {
+pub fn dynamic_group_cancellation_caller(callee: &[u8]) -> Vec<u8> {
+    cancellation_caller_impl(callee, true, true)
+}
+fn cancellation_caller_impl(callee: &[u8], dynamic: bool, grouped: bool) -> Vec<u8> {
     use wasm_encoder::*;
     // Parsed from the adjacent WAT source with wasm-tools; an empty component
     // occupies the callee index without embedding binary bytes in text syntax.
-    let outer = include_bytes!("../fixtures/canonical_event6_caller.wasm");
+    let outer: &[u8] = if grouped {
+        include_bytes!("../fixtures/canonical_event6_group_caller.wasm")
+    } else {
+        include_bytes!("../fixtures/canonical_event6_caller.wasm")
+    };
     let mut component = wasm_encoder::Component::new();
     let mut depth = 0;
     let mut injected = false;
@@ -196,7 +203,7 @@ fn cancellation_caller_impl(callee: &[u8], dynamic: bool) -> Vec<u8> {
         let payload = payload.unwrap();
         if depth == 0 {
             if let Some((id, range)) = payload.as_section() {
-                if dynamic && !retyped && id == u8::from(ComponentSectionId::Type) {
+                if dynamic && !grouped && !retyped && id == u8::from(ComponentSectionId::Type) {
                     // The checked WAT fixture's first and sole type in this
                     // section is its forwarded increment provider signature.
                     // Keep every index and the actual u32 cancellation caller;
@@ -261,7 +268,7 @@ fn cancellation_caller_impl(callee: &[u8], dynamic: bool) -> Vec<u8> {
         }
     }
     assert!(injected, "caller fixture must contain a callee placeholder");
-    assert_eq!(retyped, dynamic);
+    assert_eq!(retyped, dynamic && !grouped);
     let mut bytes = component.finish();
     if dynamic {
         let validated = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
