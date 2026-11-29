@@ -1,5 +1,6 @@
 //! Force actual compiled source cancellation before an actual Returned callback.
 //! Canonical operations and all original generated core modules are unchanged.
+use wasm_encoder::reencode::{Reencode, RoundtripReencoder};
 use wasm_encoder::*;
 use wasmparser::{Instance, Parser, Payload};
 
@@ -13,6 +14,7 @@ pub fn cancel_before_returned_callback(bytes: &[u8]) -> Vec<u8> {
     let (mut runtime_instance, mut bindings_instance) = (None, None);
     let mut sections = Vec::new();
     let mut lifted = None;
+    let mut binding_type = None;
     for payload in Parser::new(0).parse_all(bytes) {
         let payload = payload.unwrap();
         if depth == 0 {
@@ -24,27 +26,53 @@ pub fn cancel_before_returned_callback(bytes: &[u8]) -> Vec<u8> {
                     unchecked_range, ..
                 } => {
                     let mut exports = Vec::new();
+                    let mut globals = Vec::new();
                     for payload in Parser::new(0).parse_all(
                         &bytes[unchecked_range.start as usize..unchecked_range.end as usize],
                     ) {
-                        if let Payload::ExportSection(section) = payload.unwrap() {
-                            for export in section {
-                                let export = export.unwrap();
-                                exports.push((export.name.to_owned(), export.kind));
+                        match payload.unwrap() {
+                            Payload::ImportSection(section) => {
+                                for import in section.into_imports() {
+                                    if let wasmparser::TypeRef::Global(global) = import.unwrap().ty
+                                    {
+                                        globals.push(global.content_type);
+                                    }
+                                }
                             }
+                            Payload::GlobalSection(section) => {
+                                for global in section {
+                                    globals.push(global.unwrap().ty.content_type);
+                                }
+                            }
+                            Payload::ExportSection(section) => {
+                                for export in section {
+                                    let export = export.unwrap();
+                                    exports.push((
+                                        export.name.to_owned(),
+                                        export.kind,
+                                        export.index,
+                                    ));
+                                }
+                            }
+                            _ => (),
                         }
                     }
                     if ["invoke", "binding-get", "args-new"].iter().all(|name| {
                         exports
                             .iter()
-                            .any(|(n, k)| n == name && *k == wasmparser::ExternalKind::Func)
+                            .any(|(n, k, _)| n == name && *k == wasmparser::ExternalKind::Func)
                     }) {
                         assert!(runtime_module.replace(modules).is_none());
                     }
-                    if exports.iter().any(|(n, k)| {
+                    if let Some((_, _, index)) = exports.iter().find(|(n, k, _)| {
                         n == "app/cancel-saved" && *k == wasmparser::ExternalKind::Global
                     }) {
                         assert!(bindings_module.replace(modules).is_none());
+                        binding_type = Some(
+                            RoundtripReencoder
+                                .val_type(globals[*index as usize])
+                                .unwrap(),
+                        );
                     }
                     modules += 1;
                 }
@@ -107,7 +135,7 @@ pub fn cancel_before_returned_callback(bytes: &[u8]) -> Vec<u8> {
     let mut component = Component::new();
     for (index, (id, range)) in sections.into_iter().enumerate() {
         if index == last_lift {
-            let module = wrapper();
+            let module = wrapper(binding_type.unwrap());
             component.section(&RawSection {
                 id: ComponentSectionId::CoreModule.into(),
                 data: &module,
@@ -188,32 +216,34 @@ pub fn cancel_before_returned_callback(bytes: &[u8]) -> Vec<u8> {
     result
 }
 
-fn wrapper() -> Vec<u8> {
+fn wrapper(binding_type: ValType) -> Vec<u8> {
     use Instruction::*;
     let value = ValType::Ref(RefType::EQREF);
-    let mut types = TypeSection::new();
+    let mut types = suss_compile::runtime_abi::prelude();
+    let base = suss_compile::runtime_abi::TYPE_COUNT;
     types.ty().function([value], [value]);
     types.ty().function([ValType::I32], [value]);
     types.ty().function([value, value], [value]);
     types.ty().function([ValType::I32; 3], [ValType::I32]);
     let mut imports = ImportSection::new();
-    imports.import("runtime", "binding-get", EntityType::Function(0));
-    imports.import("runtime", "args-new", EntityType::Function(1));
-    imports.import("runtime", "invoke", EntityType::Function(2));
-    imports.import("original", "callback", EntityType::Function(3));
-    // Immutable globals are covariant: a binding-cell ref can be observed as
-    // opaque eqref and passed to runtime functions without copying its layout.
+    imports.import("runtime", "binding-get", EntityType::Function(base + 0));
+    imports.import("runtime", "args-new", EntityType::Function(base + 1));
+    imports.import("runtime", "invoke", EntityType::Function(base + 2));
+    imports.import("original", "callback", EntityType::Function(base + 3));
+    // Component core-module arguments require the exact global type. Read its
+    // index from the generated bindings and use the public shared GC prelude;
+    // no private field layout or hardcoded binding index is duplicated.
     imports.import(
         "bindings",
         "app/cancel-saved",
         EntityType::Global(GlobalType {
-            val_type: value,
+            val_type: binding_type,
             mutable: false,
             shared: false,
         }),
     );
     let mut functions = FunctionSection::new();
-    functions.function(3);
+    functions.function(base + 3);
     let mut body = Function::new([]);
     for op in [
         LocalGet(0),
