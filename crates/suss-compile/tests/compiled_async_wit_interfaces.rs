@@ -829,3 +829,180 @@ fn interface_authority_rejects_source_overwrite() {
         "{error}"
     );
 }
+
+#[test]
+fn named_async_interface_variant_preserves_cases_and_exact_nested_data() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&wit, "package test:async-variants@1.0.0; interface data { variant message { empty, payload(tuple<u64,string>) } } interface operations { use data.{message}; exchange: async func(value:message)->message; } interface public { use data.{message}; run: async func(value:message)->message; } world api { import wire: operations; export service: public; }").unwrap();
+    std::fs::write(
+        &source,
+        r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+    (defn run [value]
+      (future
+        (let [reply (await (host/exchange value))]
+          (if (= (nth reply 0) :payload)
+            [:payload [(nth (nth reply 1) 0) (str (nth (nth reply 1) 1) "|source")]]
+            reply))))"#,
+    )
+    .unwrap();
+    let options = AotOptions {
+        exports: vec![("service#run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![AsyncImportMapping {
+            wit_name: "wire#exchange".into(),
+            source: Symbol::namespaced("host", "exchange"),
+        }],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    fn decorate(value: &mut Val, suffix: &str) {
+        if let Val::Variant(tag, Some(payload)) = value {
+            assert_eq!(tag, "payload");
+            let Val::Tuple(fields) = payload.as_mut() else {
+                panic!("native tuple")
+            };
+            let Val::String(label) = &mut fields[1] else {
+                panic!("native label")
+            };
+            label.push_str(suffix);
+        }
+    }
+    for (kind, bytes) in [("original", original), ("observed", observed)] {
+        use sha2::{Digest, Sha256};
+        let name = format!("interface-variant-{kind}");
+        println!(
+            "artifact={name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_INTERFACE_ARTIFACT_DIR") {
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(
+                std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                &bytes,
+            )
+            .unwrap();
+        }
+        let component = Component::new(engine(), bytes).unwrap();
+        let mut imports = component
+            .component_type()
+            .imports(engine())
+            .map(|(name, _)| name.to_owned())
+            .collect::<Vec<_>>();
+        imports.sort();
+        assert_eq!(imports, ["test:async-variants/data@1.0.0", "wire"]);
+        let expected = Arc::new(Mutex::new(None::<(Val, bool)>));
+        let drops = Arc::new(AtomicUsize::new(0));
+        let collections = Arc::new(AtomicUsize::new(0));
+        let mut linker = Linker::new(engine());
+        linker.instance("test:async-variants/data@1.0.0").unwrap();
+        let (host_expected, host_drops, host_collections) =
+            (expected.clone(), drops.clone(), collections.clone());
+        linker
+            .instance("wire")
+            .unwrap()
+            .func_new_concurrent("exchange", move |accessor, _, params, results| {
+                let (mut reply, pending) = host_expected.lock().unwrap().clone().unwrap();
+                assert_eq!(params, &[reply.clone()]);
+                decorate(&mut reply, "|host");
+                struct Operation(Arc<AtomicUsize>);
+                impl Drop for Operation {
+                    fn drop(&mut self) {
+                        self.0.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+                let operation = Operation(host_drops.clone());
+                let collections = host_collections.clone();
+                Box::pin(async move {
+                    let _operation = operation;
+                    if pending {
+                        let mut first = true;
+                        std::future::poll_fn(|cx| {
+                            if first {
+                                first = false;
+                                cx.waker().wake_by_ref();
+                                Poll::Pending
+                            } else {
+                                Poll::Ready(())
+                            }
+                        })
+                        .await;
+                        accessor
+                            .with(|mut access| access.as_context_mut().gc(None))
+                            .unwrap();
+                        collections.fetch_add(1, Ordering::SeqCst);
+                    }
+                    results[0] = reply;
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let (_, public) = instance.get_export(&mut store, None, "service").unwrap();
+        let (_, index) = instance
+            .get_export(&mut store, Some(&public), "run")
+            .unwrap();
+        let run = instance.get_func(&mut store, index).unwrap();
+        let values = [
+            Val::Variant("empty".into(), None),
+            Val::Variant(
+                "payload".into(),
+                Some(Box::new(Val::Tuple(vec![
+                    Val::U64(u64::MAX),
+                    Val::String("λ\0𝄞".into()),
+                ]))),
+            ),
+            Val::Variant(
+                "payload".into(),
+                Some(Box::new(Val::Tuple(vec![
+                    Val::U64(9007199254740993),
+                    Val::String("second".into()),
+                ]))),
+            ),
+        ];
+        for (index, input) in values
+            .into_iter()
+            .flat_map(|value| [value.clone(), value])
+            .enumerate()
+        {
+            *expected.lock().unwrap() = Some((input.clone(), index % 2 == 0));
+            let mut want = input.clone();
+            decorate(&mut want, "|host|source");
+            let arguments = [input];
+            let mut output = [Val::Bool(false)];
+            store.set_fuel(10_000_000).unwrap();
+            drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, &arguments, &mut output).await
+            }))
+            .unwrap()
+            .unwrap();
+            assert_eq!(output, [want]);
+            assert_eq!(drops.load(Ordering::SeqCst), index + 1);
+            store.gc(None).unwrap();
+            if kind == "observed" {
+                let stats = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                    .unwrap();
+                assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
+                let roots = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+                    .unwrap();
+                assert_eq!(
+                    drive(roots.call_async(&mut store, ())).unwrap().0,
+                    64u64 << 32
+                );
+                let driver = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap();
+                assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
+            }
+        }
+        assert_eq!(collections.load(Ordering::SeqCst), 3);
+    }
+}
