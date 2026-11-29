@@ -72,6 +72,16 @@ artifacts and precise injection/filtered-test qualifications are retained in
 `async-data-release-interruption/`. These focused passes remain separate from
 complete workspace verification.
 
+Canonical Clojure core aliases are rejected before async mapping preparation.
+The original `clojure.core` omission reaches Runtime source analysis at `0f3c123e`
+and invokes a throwing source Macro at `991d536c`; both failures are retained.
+After the early guard, all eight public-source async controls pass at `5a789961`
+in147.707s with all15,444inputs/HEAD/prerequisites unchanged. Raw before/after
+commands and qualifications are under
+`results/m5-wit-adapters/async-data-clojure-{core-before,macro-before,core-authority}/`.
+This focused command retains no new component blobs and remains separate from
+complete new-head workspace verification.
+
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent
 Rust-host fixture validates and executes two exported member interfaces, a named

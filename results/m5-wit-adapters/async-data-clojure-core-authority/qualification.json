@@ -1,0 +1,4 @@
+{
+  "source": "5a78996198617255fe24795ca846f2a47c5c306c",
+  "qualification": "Entire8-test public-source target passes, no ignores or filters,147.707s,15444unchanged inputs/HEAD/prerequisites. All suss.core/cljs.core/clojure.core mappings reject before throwing source Macro preparation. Actual previous failures retained separately:0f3c123e reaches unresolved Runtime source;991d536c invokes the throwing compiled Macro. Positive public-file Runtime execution, mapping/source-ownership/alias/overwrite guards and unused declared-type diagnostics remain passing. This command retains no new component blobs; earlier actual data/cancellation artifacts retain their original source qualifications. Code change since92 is the one added canonical core alias check; async-component edits are docstrings/empty-input diagnostic wording only. Complete new-head workspace CI remains required."
+}
