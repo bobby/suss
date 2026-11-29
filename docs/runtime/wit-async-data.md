@@ -65,8 +65,8 @@ still have its explicit mapping, and unsupported selected declarations reject
 before source macros run. `@external-id` metadata on world functions, imported or
 exported interfaces and their members is preserved. Public names remain the
 selected WIT names, so source mappings and native name lookups retain the same
-paths; an external ID supplies host-defined metadata rather than another source
-mapping authority.
+paths. External IDs carry host-defined metadata; explicit mappings select the
+resolved WIT names.
 
 The two signatures may differ, including zero arguments and void results.
 Canonical parameter and `task.return` layouts use the pinned resolver's flat
