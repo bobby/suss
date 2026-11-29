@@ -226,7 +226,42 @@ fn pending_public_data_calls_preserve_native_values_and_retire_owned_memory() {
         .unwrap();
     let mut store = Store::new(engine, ());
     store.set_fuel(100_000_000).unwrap();
-    let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+    let instance = match drive(linker.instantiate_async(&mut store, &component)) {
+        Ok(instance) => instance,
+        Err(error) => {
+            if let Some(exception) = store.take_pending_exception() {
+                let payload = exception.field(&mut store, 0).unwrap();
+                if let Some(value) = payload.anyref().flatten() {
+                    if let Ok(Some(object)) = value.as_struct(&store) {
+                        let fields = object.fields(&mut store).unwrap().collect::<Vec<_>>();
+                        for field in &fields {
+                            if let Some(value) = field.anyref().flatten() {
+                                if let Ok(Some(array)) = value.as_array(&store) {
+                                    let values =
+                                        array.elems(&mut store).unwrap().collect::<Vec<_>>();
+                                    if values
+                                        .iter()
+                                        .all(|v| v.i32().is_some_and(|n| (0..=65535).contains(&n)))
+                                    {
+                                        let units = values
+                                            .iter()
+                                            .map(|v| v.unwrap_i32() as u16)
+                                            .collect::<Vec<_>>();
+                                        eprintln!(
+                                            "pending exception string: {:?}",
+                                            String::from_utf16_lossy(&units)
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            drop(store);
+            panic!("failed component initialization; Store retired: {error:#}");
+        }
+    };
     let run = instance
         .get_typed_func::<(Packet, bool), (Result<Packet, String>,)>(&mut store, "run")
         .unwrap();
