@@ -989,7 +989,7 @@ fn varied_data_success_errors_and_cancellation_retire_ten_thousand_scopes() {
             let mode = (index % 4) as u32;
             *expected.lock().unwrap() = Some((input.clone(), mode));
             let want = match mode {
-                0 => {
+                0 | 3 => {
                     let mut reply = input.clone();
                     reply.wide += 1;
                     reply.label.push_str("|host");
@@ -1030,7 +1030,7 @@ fn varied_data_success_errors_and_cancellation_retire_ten_thousand_scopes() {
         assert_eq!(
             returns.load(Ordering::SeqCst),
             SCOPES * 3 / 4,
-            "all immediate returned-data cancellation races really returned data"
+            "all normal/typed-error/immediate operations really returned; pending cancellations did not"
         );
         let mut probe = packet_call(0).input;
         probe.wide = SCOPES as u64;
