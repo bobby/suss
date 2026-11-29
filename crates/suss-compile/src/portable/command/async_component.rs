@@ -119,8 +119,9 @@ fn component_impl(
     cells.extend([import.global.clone(), export.global.clone()]);
     cells.sort();
     cells.dedup();
-    let schema =
-        crate::portable::prepare_fragment(&data.schema_source(), environment, Phase::Runtime)?;
+    let schema = crate::portable::prepare_privileged_fragment(
+        &data.schema_source(), &fragments[0].environment, Phase::Runtime,
+    )?;
     cells.extend(schema.cells.iter().cloned());
     cells.sort();
     cells.dedup();
@@ -581,11 +582,11 @@ fn driver_with_data(
     types.ty().function([], []);
     functions.function(ty);
     let mut initialization = vec![Call(install)];
-    for eval in initializers {
+    for (ordinal, eval) in initializers.into_iter().enumerate() {
         initialization.extend([Call(eval), Drop]);
-    }
-    if let Some(initialize) = codec_init {
-        initialization.push(Call(initialize));
+        // Match synchronous AOT: capture private projections after Runtime core,
+        // before source modules can redefine public constructors/functions.
+        if ordinal == 0 { if let Some(initialize) = codec_init { initialization.push(Call(initialize)); } }
     }
     initialization.push(End);
     emit(&mut code, initialization);
