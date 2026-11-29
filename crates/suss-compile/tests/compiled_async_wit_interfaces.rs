@@ -1355,6 +1355,11 @@ fn binding_initialization_rejects_root_replacement_through_direct_and_indirect_w
             "(defn replace-host [] (set! host/step (fn [] (future 41))))",
             "(replace-host)",
         ),
+        (
+            "getter-root-set",
+            "",
+            "(suss.bootstrap/binding-getter-root-set! (.-val #'host/step) (fn [] (future 41)) false)",
+        ),
     ] {
         let directory = tempfile::tempdir().unwrap();
         let source = directory.path().join("app.sus");
