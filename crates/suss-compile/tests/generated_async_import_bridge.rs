@@ -605,11 +605,21 @@ fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
         .unwrap();
     let counts = validated.as_ref();
     let mut lifted = None;
+    let mut run_function = None;
     let mut sections = Vec::new();
     let mut depth = 0;
     for payload in wasmparser::Parser::new(0).parse_all(generated) {
         let payload = payload.unwrap();
         if depth == 0 {
+            if let wasmparser::Payload::ComponentExportSection(section) = &payload {
+                for export in section.clone() {
+                    let export = export.unwrap();
+                    if export.name.name == "run" {
+                        assert_eq!(export.kind, wasmparser::ComponentExternalKind::Func);
+                        assert!(run_function.replace(export.index).is_none());
+                    }
+                }
+            }
             if let wasmparser::Payload::ComponentCanonicalSection(section) = &payload {
                 for function in section.clone() {
                     if let wasmparser::CanonicalFunction::Lift {
@@ -634,6 +644,10 @@ fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
         }
     }
     let (entry, function_type, options) = lifted.expect("generated async lift");
+    // Export declarations add function aliases to the validator's final count.
+    // At the replaced lift, the witness instead occupies the original run slot;
+    // the replacement run follows it. Read that slot from the actual export.
+    let run_function = run_function.expect("generated run export");
     let callback = options
         .iter()
         .find_map(|option| match option {
@@ -661,7 +675,7 @@ fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
             );
             component.section(&imports);
             let mut canonical = CanonicalFunctionSection::new();
-            canonical.lower(counts.component_function_count() - 1, []);
+            canonical.lower(run_function, []);
             component.section(&canonical);
             let mut wrapper = Module::new();
             let mut types = TypeSection::new();
@@ -748,7 +762,7 @@ fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
             exports.export(
                 "run",
                 ComponentExportKind::Func,
-                counts.component_function_count(),
+                run_function + 1,
                 None,
             );
             component.section(&exports);
