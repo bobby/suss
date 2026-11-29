@@ -1,0 +1,43 @@
+{
+  "source": "00a5b849e0989c7e26fbeefb3977a3af39c80587",
+  "artifacts": [
+    {
+      "name": "initializer-binding-set",
+      "bytes": 3926431,
+      "sha256": "1799ea7060e04211ff050f0ad84904198138bf1f426d6281bd728b9f52c4ecfa",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "invocation-rebinding-original",
+      "bytes": 3911452,
+      "sha256": "fc1fe7cecc7bf229a4b7185c2287258c25bf52c1cb7262b726f75ccd5dacda78",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "invocation-rebinding-observed",
+      "bytes": 3911893,
+      "sha256": "43c2e56b8808c709fc6c4b1ad3011448e8d10b6e5a0ba0c960ca7e9e27f1b888",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "initializer-binding-function",
+      "bytes": 3937968,
+      "sha256": "26a0ac0217939b7f36b9c94775b07389fe79b073d50929f09a9323a17c066713",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "initializer-binding-alter-var-root",
+      "bytes": 3927292,
+      "sha256": "cbf0fd7136bcf4af1bcd55c39a94c7c698f362f9e7c8e3c80f6c7335b08cc7e9",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "invocation-rebinding-original",
+      "observed": "invocation-rebinding-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "All three focused initializer tests pass at fixed source00a5b849, with full checkout inputs/HEAD/prerequisites unchanged. Three actual initialized components reject direct/helper set! and public alter-var-root with the exact language error and retain native result7/provider1. The public Var test publishes host via ordinary ns host, without defining the import. The independent invocation original and append-only observed components execute scoped rebinding, persistent set!, public alter-var-root, restore-to-native, GC and zero retired counters. The observer adds read-only canonical/ownership/driver exports without modifying production modules. Earlier diagnostic failures did not replace imports; only d0502cce actually demonstrated replacement. This focused command alone does not establish complete-workspace acceptance."
+}
