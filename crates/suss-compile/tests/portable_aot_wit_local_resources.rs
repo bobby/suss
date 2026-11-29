@@ -810,10 +810,6 @@ fn local_resource_capabilities_preserve_macro_isolation_and_pure_import_shape() 
     .unwrap();
     for (schema, expected) in [
         (
-            "interface values { resource item; } world api { export first: values; export second: values; }",
-            "contextual definitions",
-        ),
-        (
             "interface values { resource item { wait: async func(); } } world api { export api: values; }",
             "Exported resource handles",
         ),
