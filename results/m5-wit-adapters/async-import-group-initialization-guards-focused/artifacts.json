@@ -1,0 +1,25 @@
+{
+  "source": "85bcf848a20ad8f0e040a9bb78f8c057f4c423dc",
+  "artifacts": [
+    {
+      "name": "two-functions-original",
+      "bytes": 4002441,
+      "sha256": "541b62d09f4319e115c62ffcf08c1c67ce15ddae15150609ad5dbe5c6eb06729",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "two-functions-observed",
+      "bytes": 4002882,
+      "sha256": "e9ba8bf0c29c71f6a1f6f7b1e820f5661f18f70746b889a6bd972a32493aa021",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "two-functions-original",
+      "observed": "two-functions-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Focused native pair test passes in170.401s including build at85bc,3749unchanged sparse-checkout inputs/HEAD/prerequisites,11others filtered. Both actually executed original and exact-prefix observed components reject direct/helper initializer writes to both mapped providers, release protection before ordinary invocation with-redefs restoration, and execute both real pending completion orders with live GC and zero retired canonical memory/operation roots/driver state. No canonical calls or production modules replaced. Full group/cancellation and workspace verification are separate captures."
+}

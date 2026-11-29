@@ -14,6 +14,21 @@ The existing guard is shared by both root-writing paths; normal Var behavior
 continues after initialization. Complete-workspace verification is separate from
 this focused receipt.
 
+The multi-import initializer repair at `85bcf848` passes all12group and4cancel
+controls in541.914s, with all3,752sparse-checkout inputs/HEAD/prerequisites
+unchanged and no ignored/filtered cases. The two-provider fixtures reject direct
+and helper writes during initialization, then restore ordinary invocation-time
+`with-redefs` before both pending completion orders. The literal second-cell
+conflict rejects before a later throwing Macro. Original and observed components
+each retire10,000varied multi-provider scopes, retaining exact data, native drops,
+source cleanup and zero live canonical allocations/operation roots/driver state.
+All43fresh artifacts,17prefix relations, four unchanged cancellation-core proofs
+and three precise counter/fault module-change proofs are qualified in
+`async-import-group-initialization-guards-complete/`. The earlier one-fixture
+capture passes in170.401s (3,749unchanged inputs,11filtered), retaining two actual
+artifacts and one prefix. Complete final-head CI and independent review remain
+separate from these source-qualified affected checks.
+
 The combined-source affected resource/import/export, generated Rust and malformed
 boundary command passes 69 tests across thirteen targets at `8748c304` in
 1290.092 seconds, with zero failures, ignores or filters and all 15,220 inputs,
