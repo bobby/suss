@@ -1356,9 +1356,9 @@ fn binding_initialization_rejects_root_replacement_through_direct_and_indirect_w
             "(replace-host)",
         ),
         (
-            "getter-root-set",
+            "alter-var-root",
             "",
-            "(suss.bootstrap/binding-getter-root-set! (.-val #'host/step) (fn [] (future 41)) false)",
+            "(alter-var-root #'host/step (fn [_] (fn [] (future 41))))",
         ),
     ] {
         let directory = tempfile::tempdir().unwrap();

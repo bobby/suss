@@ -1,0 +1,24 @@
+{
+  "source": "7774bc81622771beec3c85e9e61f2dc87eac5e8b",
+  "artifacts": [
+    {
+      "name": "initializer-binding-set",
+      "bytes": 3926210,
+      "sha256": "1073db33c57169301d4c7441a1906e9ba6c23e7012818470d007156b2fe97e3d",
+      "qualification": "actually executed diagnostic; whole Rust test failed"
+    },
+    {
+      "name": "initializer-binding-function",
+      "bytes": 3937747,
+      "sha256": "06e21f74ff91f4eeae008d2dc64bfcb32f23cae154fc769cabeefabbd3a7a1a9",
+      "qualification": "actually executed diagnostic; whole Rust test failed"
+    },
+    {
+      "name": "initializer-binding-getter-root-set",
+      "bytes": 3927094,
+      "sha256": "66e726915dabe38289330c408b46859ea4fc7a1ca5c9b8ab7d8edd77fe9853ee",
+      "qualification": "actually executed diagnostic; whole Rust test failed"
+    }
+  ],
+  "qualification": "Zero Rust tests passed. Ordinary ns host publication resolves the missing namespace, but external .-val getter access correctly reports Built-in type internals are private to suss.core. Result1007/native1 means no replacement. This is not evidence that public alter-var-root enforces initialization: next control uses the public core function, which can access its own Var fields."
+}
