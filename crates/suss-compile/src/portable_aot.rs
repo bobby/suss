@@ -377,14 +377,14 @@ pub(crate) fn compile_inputs_with_options(
     for import in &selected.imports {
         let matches = options.async_imports.iter().filter(|mapping| mapping.wit_name == import.path).collect::<Vec<_>>();
         if matches.len() != 1 {
-            return Err(CompileError::Semantic("Async import mapping must name each selected callable path exactly once".into()));
+            return Err(CompileError::Semantic("Async import mapping does not name the selected callable path exactly once".into()));
         }
         let mapping = matches[0];
         let namespace = mapping.source.namespace.as_deref().filter(|name| !name.is_empty())
             .ok_or_else(|| CompileError::Semantic("Async import source mapping must be namespace-qualified".into()))?;
         if export_symbol.namespace.as_deref().is_none_or(str::is_empty)
             || export_symbol.name.is_empty() || mapping.source.name.is_empty()
-            || mapping.source == *export_symbol || !source_vars.insert(mapping.source.clone())
+            || mapping.source == *export_symbol || !source_vars.insert((namespace.to_owned(), mapping.source.name.clone()))
             || matches!(namespace, "suss.core" | "cljs.core" | "clojure.core") {
             return Err(CompileError::Semantic("Async mappings require distinct qualified source vars outside core imports".into()));
         }
