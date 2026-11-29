@@ -8,6 +8,7 @@ use wit_parser::{
 pub(crate) struct Resource {
     pub id: TypeId,
     pub name: String,
+    pub local: bool,
 }
 pub(crate) struct Plan {
     pub resources: Vec<Resource>,
@@ -84,6 +85,54 @@ impl Plan {
                 if ids.insert(resource) {
                     resources.push(Resource {
                         id: resource,
+                        local: false,
+                        name: format!(
+                            "{}#{}",
+                            resolve.name_world_key(key),
+                            resolve.types[resource]
+                                .name
+                                .as_deref()
+                                .unwrap_or("resource")
+                        ),
+                    });
+                }
+            }
+        }
+        let imported_ids = ids.clone();
+        let mut local_owners = BTreeSet::new();
+        for (key, item) in &resolve.worlds[world].exports {
+            let WorldItem::Interface { id, .. } = item else {
+                continue;
+            };
+            let mut live = wit_parser::LiveTypes::default();
+            live.add_interface(resolve, *id);
+            let locals = live
+                .iter()
+                .filter(|resource| {
+                    matches!(resolve.types[*resource].kind, TypeDefKind::Resource)
+                        && !imported_ids.contains(resource)
+                })
+                .collect::<Vec<_>>();
+            let declares_resource = locals
+                .iter()
+                .any(|resource| resolve.types[*resource].owner == TypeOwner::Interface(*id));
+            if declares_resource && !local_owners.insert(*id) {
+                return Err(error(
+                    "Repeated local resource export aliases require contextual definitions",
+                ));
+            }
+            for resource in locals {
+                if resolve.types[resource].owner != TypeOwner::Interface(*id)
+                    && !ids.contains(&resource)
+                {
+                    return Err(error(
+                        "Local resource dependency must follow its exported defining interface",
+                    ));
+                }
+                if ids.insert(resource) {
+                    resources.push(Resource {
+                        id: resource,
+                        local: true,
                         name: format!(
                             "{}#{}",
                             resolve.name_world_key(key),
@@ -160,6 +209,21 @@ impl Plan {
             }
         }
         Ok(Some(plan))
+    }
+    pub fn local_ordinals(&self) -> Vec<u32> {
+        self.resources
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.local)
+            .map(|(i, _)| i as u32)
+            .collect()
+    }
+    pub fn operations(&self) -> Vec<&'static str> {
+        let mut operations = super::API_OPERATIONS.to_vec();
+        if self.resources.iter().any(|r| r.local) {
+            operations.extend(["create", "state"]);
+        }
+        operations
     }
     pub fn owned_result(&self, resolve: &Resolve, function: &wit_parser::Function) -> bool {
         function
