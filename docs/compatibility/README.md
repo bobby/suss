@@ -133,6 +133,15 @@ proofs are retained in `async-interface-complete-surface/`. This remains separat
 from the additional ambiguity control, affected regressions and full workspace
 verification.
 
+The additional ambiguous-provider control passes at `c47cf74a` in 7.505s, with
+all 15,546 inputs/HEAD/prerequisites unchanged. It covers two named aliases of one
+callable interface alongside the existing negatives: 17 independently resolved
+valid-WIT cases reject before source Macro preparation, with a positive throwing
+Macro control. Twelve other interface tests are filtered. The raw receipt is in
+`async-interface-ambiguous-provider/`; compiler/runtime code matches the complete
+13-test capture. Affected regressions and full workspace verification remain
+separate.
+
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent
 Rust-host fixture validates and executes two exported member interfaces, a named
