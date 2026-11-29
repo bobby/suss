@@ -113,8 +113,15 @@ initialization and supports ordinary invocation-time rebinding afterward. Public
 names and `implements`/external-ID metadata remain attached to the selected
 interfaces/functions, including an interface export. The source-qualified initial
 and path captures are `mixed-imports-initial-assembly/` and
-`mixed-imports-selected-paths/`; broader data/signature/WASI, stress, cancellation
-and fault acceptance remain separate work.
+`mixed-imports-selected-paths/`. Nested record/list/option/result calls also
+execute10,000varied scopes in each original and observed component, including
+exact integers, typed sync/async errors, source exceptions, pending cancellation,
+settled-cancellation no-ops, awaited async cleanup followed by synchronous cleanup
+and once-only initialization. Observed retirement checks cover canonical memory,
+operation roots, bounded slots and driver state. That capture is
+`mixed-imports-composite-retirement/`. Other ordinary shapes/signatures/WASI,
+Returned-receipt/event6 cancellation, faults and full authority/affected/workspace
+acceptance remain separate work.
 
 The route is serial and rejects reentry. Multiple callable exports, resource
 ownership, typed future/stream/error-context transport and optimization need
