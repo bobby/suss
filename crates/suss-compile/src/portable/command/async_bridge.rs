@@ -1,4 +1,4 @@
-//! Original scalar canonical async-import transport for compiled source closures.
+//! Canonical async-import transport for compiled source closures.
 //!
 //! Assembly supplies the resolved canonical functions; this module neither polls
 //! host Rust futures nor treats native Session completion as canonical transport.

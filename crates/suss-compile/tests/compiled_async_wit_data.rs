@@ -941,8 +941,9 @@ fn varied_data_success_errors_and_cancellation_retire_ten_thousand_scopes() {
                         std::future::pending::<()>().await;
                         unreachable!();
                     }
-                    // Mode3 returns dynamic data immediately, before source can
-                    // cancel the completion. Its successful receipt still owns data.
+                    // Mode3 is already resolved when source calls cancel!: that
+                    // cancellation is a no-op. A pending returned-receipt race
+                    // needs its own separately controlled execution evidence.
                     if mode != 3 {
                         let mut first = true;
                         std::future::poll_fn(|cx| {
