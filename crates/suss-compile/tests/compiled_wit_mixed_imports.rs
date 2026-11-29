@@ -21,10 +21,10 @@ mod async_ownership_stats;
 mod canonical_stats;
 #[path = "support/mixed_scopes.rs"]
 mod mixed_scopes;
-#[path = "support/mixed_wasi.rs"]
-mod mixed_wasi;
 #[path = "support/mixed_shapes.rs"]
 mod mixed_shapes;
+#[path = "support/mixed_wasi.rs"]
+mod mixed_wasi;
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
@@ -621,4 +621,15 @@ fn mixed_root_imports_and_selected_export_interface_preserve_public_names() {
         "service#run",
         &[],
     );
+}
+
+#[path = "support/mixed_authority.rs"]
+mod mixed_authority;
+#[test]
+fn complete_mixed_schemas_and_mapping_authority_reject_before_user_macros() {
+    mixed_authority::schemas_and_mapping_authority_precede_macros();
+}
+#[test]
+fn mixed_runtime_phase_aliases_and_definitions_preserve_import_authority() {
+    mixed_authority::runtime_phase_aliases_and_definitions_keep_authority();
 }
