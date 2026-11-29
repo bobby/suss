@@ -2,7 +2,7 @@
 //!
 //! This extracts the executing transport fixture into production generation,
 //! without claiming concurrent invocation, handle/endpoint transport or full async
-//! acceptance. Ordered prepared Runtime fragments, one import and one export are
+//! acceptance. Ordered prepared Runtime fragments, explicit imports and one export are
 //! supported. The entry rejects reentry before changing invocation roots.
 //! Source initialization runs once at instantiation; callbacks pump bounded
 //! source turns. The extracted driver still traps on failed terminal outcomes
@@ -184,7 +184,7 @@ fn component_impl(
     let group_module = schema_module + n;
     let schema_instance = 3 + count + load_count;
     let canonical_instance = schema_instance + n;
-    let codec_instance = canonical_instance + 1;
+    let codec_instance = canonical_instance + n;
     let context_instance = codec_instance + n;
     let bridge_instance = context_instance + 1;
     let group_instance = bridge_instance + n;
@@ -391,16 +391,8 @@ fn component_impl(
             .map(|(offset, name)| (name, ExportKind::Func, 2 + n + offset as u32)),
         );
         instances.export_items(items);
-        // These shim bags precede all instantiated codecs. Account for the
-        // extra n-1 bags in the core-instance indices below.
     }
     component.section(&instances);
-    // Codec/context/bridge indices follow the n canonical bags, not just one.
-    let codec_instance = codec_instance + n - 1;
-    let context_instance = context_instance + n - 1;
-    let bridge_instance = bridge_instance + n - 1;
-    let group_instance = group_instance + n - 1;
-    let driver_instance = driver_instance + n - 1;
     let mut instances = InstanceSection::new();
     for index in 0..n {
         instances.instantiate(
