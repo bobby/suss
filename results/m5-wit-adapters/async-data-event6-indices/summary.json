@@ -1,0 +1,36 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "suss-compile",
+    "--locked",
+    "--test",
+    "generated_async_import_bridge",
+    "component_caller_event6",
+    "--",
+    "--test-threads=2",
+    "--nocapture"
+  ],
+  "head": "2256c0dfce5d67d0504e6c7302ae68a30e37a4eb",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3495112-i108316938.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-malformed-canonical-responses/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 0,
+  "seconds": 31.313076745718718,
+  "log_sha256": "3ee90d87a49451034b352e30af900105f13c14eb75cd0374e269bc42e205311e",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "72b1f99721e75e145aaf9581d69518e966b619524846e5b88099d30d6a7fb3fa",
+  "inputs_count": 15159
+}
