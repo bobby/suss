@@ -15,6 +15,48 @@ pub(crate) struct Selected<'a> {
     pub import: Function<'a>,
     pub export: Function<'a>,
 }
+pub(crate) struct Group<'a> {
+    pub imports: Vec<Function<'a>>,
+    pub export: Function<'a>,
+}
+pub(crate) fn selected_group(resolve: &Resolve, world: WorldId) -> Result<Group<'_>, Diagnostic> {
+    let imports = functions(resolve, world, true);
+    let mut exports = functions(resolve, world, false);
+    if imports.is_empty() || exports.len() != 1 {
+        return Err(error(
+            "Serial async AOT requires explicit callable imports and one export",
+        ));
+    }
+    Ok(Group {
+        imports,
+        export: exports.remove(0),
+    })
+}
+pub(crate) fn encode_imports(
+    resolve: &Resolve,
+    world: WorldId,
+    selected: &[Function<'_>],
+    sources: &[suss_reader::Symbol],
+    component: &mut Component,
+    types: &mut Types<'_>,
+) -> Result<(u32, Vec<Option<u32>>, u32), Diagnostic> {
+    if selected.len() != sources.len() {
+        return Err(error(
+            "Async import mappings must cover the selected callable paths",
+        ));
+    }
+    let imports = selected
+        .iter()
+        .zip(sources)
+        .map(|(selected, source)| imports::Import {
+            name: selected.path.clone(),
+            source: source.clone(),
+            wit: selected.wit.clone(),
+            interface: selected.interface,
+        })
+        .collect::<Vec<_>>();
+    imports::encode_interfaces(resolve, world, &imports, component, types)
+}
 fn functions(resolve: &Resolve, world: WorldId, importing: bool) -> Vec<Function<'_>> {
     let selected = &resolve.worlds[world];
     let mut functions = Vec::new();

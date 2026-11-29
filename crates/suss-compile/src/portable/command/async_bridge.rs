@@ -53,7 +53,7 @@ pub fn module(
     import: &wit_parser::Function,
     cell: &Global,
 ) -> Result<Vec<u8>, Diagnostic> {
-    build(resolve, import, cell, false)
+    build(resolve, import, cell, false, "suss.async.ownership-stats")
 }
 
 pub(crate) fn data_module(
@@ -61,14 +61,23 @@ pub(crate) fn data_module(
     import: &wit_parser::Function,
     cell: &Global,
 ) -> Result<Vec<u8>, Diagnostic> {
+    data_module_with_observer(resolve, import, cell, "suss.async.ownership-stats")
+}
+pub(crate) fn data_module_with_observer(
+    resolve: &Resolve,
+    import: &wit_parser::Function,
+    cell: &Global,
+    observer: &str,
+) -> Result<Vec<u8>, Diagnostic> {
     super::super::aot::async_data::check(resolve, import)?;
-    build(resolve, import, cell, true)
+    build(resolve, import, cell, true, observer)
 }
 fn build(
     resolve: &Resolve,
     import: &wit_parser::Function,
     cell: &Global,
     data: bool,
+    observer: &str,
 ) -> Result<Vec<u8>, Diagnostic> {
     if !data
         && (import.kind != FunctionKind::AsyncFreestanding
@@ -983,11 +992,7 @@ fn build(
         (begin, finish)
     });
     let mut exports = ExportSection::new();
-    exports.export(
-        "suss.async.ownership-stats",
-        ExportKind::Func,
-        ownership_stats,
-    );
+    exports.export(observer, ExportKind::Func, ownership_stats);
     for (name, index) in [
         ("install", install),
         ("complete-event", complete),
