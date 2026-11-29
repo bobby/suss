@@ -1,0 +1,24 @@
+{
+  "source": "7f641ce74294ea296046128373f3c21b7de03218",
+  "artifacts": [
+    {
+      "name": "initializer-binding-set",
+      "bytes": 3878080,
+      "sha256": "ce863924481635d191517432909eed81599706ab14aa675a8b95ae93e25a622d",
+      "qualification": "actually executed source probe; whole Rust test failed"
+    },
+    {
+      "name": "initializer-binding-function",
+      "bytes": 3889618,
+      "sha256": "35490aba8153c74c7e49c14e45906dbc6506af00b8d0cec6b7c1b42e13226364",
+      "qualification": "actually executed source probe; whole Rust test failed"
+    },
+    {
+      "name": "initializer-binding-getter-root-set",
+      "bytes": 3878966,
+      "sha256": "828ebefd38bdb07b2cf909a0de3ed2580dcd95c101acfd6865baa66a49154d91",
+      "qualification": "actually executed source probe; whole Rust test failed"
+    }
+  ],
+  "qualification": "Zero Rust tests passed; three initializer controls execute. Direct/helper writes return7 with1native call, satisfying their expected guard. Direct getter setter candidate returns1007/native1: mapped root remained native, but exact expected guard was not observed. This does NOT demonstrate replacement; the failure message wording overstates the outcome. A separate diagnostic capture must classify its actual error before any fix or acceptance claim."
+}
