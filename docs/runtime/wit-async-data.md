@@ -95,10 +95,22 @@ are not replayed by subsequent invocations. Typed host errors remain normal valu
 and execute source `finally`; unexpected provider faults escape source handlers
 and require consuming their failed Store without retry.
 
-The route is serial and rejects reentry. Multiple callable exports, mixed
-synchronous/asynchronous imports, resource ownership, typed future/stream/error-context
-transport and optimization
-need separate adapters. Source pending cancellation has executing retirement
+The experimental mixed route also accepts synchronous mappings in `AotOptions.imports`
+alongside `async_imports`. A synchronous mapped var returns its ordinary boundary
+value; an async mapped var returns a source future. Synchronous imports are
+installed after Runtime core and before user initialization, so initializers can
+call them. Their roots are protected until initialization finishes, just like
+async import roots. The executing root-function fixture calls a synchronous tuple
+function during initialization and before/after two pending async functions,
+including both completion orders, exact u64/Unicode values and live GC. Run it
+with `cargo +stable test -p suss-compile --locked --test compiled_wit_mixed_imports -- --test-threads=2`.
+The initial source-qualified capture is `mixed-imports-initial-assembly/`; broader
+mixed-interface/data/signature, stress, cancellation and fault acceptance remain
+separate work.
+
+The route is serial and rejects reentry. Multiple callable exports, resource
+ownership, typed future/stream/error-context transport and optimization need
+separate adapters. Source pending cancellation has executing retirement
 coverage. A controlled Returned-receipt race invokes compiled source cancellation
 before the production callback: the source completion stays cancelled while the
 returned dynamic payload is freed. Its normal-callback control returns the data.

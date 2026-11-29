@@ -14,6 +14,23 @@ The existing guard is shared by both root-writing paths; normal Var behavior
 continues after initialization. Complete-workspace verification is separate from
 this focused receipt.
 
+The initial mixed sync/async root-function fixture passes at `4306f611` in
+184.068s including build, with all3,577sparse-checkout inputs/HEAD/prerequisites
+unchanged (one whole-target test, no ignored/filtered cases). Original and
+exact-prefix observed components each execute six invocations:13synchronous
+native calls, including once-only Runtime initialization and before/after pairs,
+plus12genuinely pending async operations in both completion orders with actual
+drops. Each component collects25times in native callbacks and six more times
+after calls. Exact u64 extrema, Unicode/NUL, source tuple operations, initializer
+write protection and ordinary invocation rebinding/restoration pass. The observed
+component checks zero retired canonical allocations/operation roots/driver state
+and bounded128aggregate journal slots. Two actual artifacts and their prefix
+proof are retained in `mixed-imports-initial-assembly/`; the real unsupported
+baseline and earlier missing-fingerprint-input harness failure remain separately
+qualified. Broader mixed shapes/interfaces,20kstress,cancellation/faults,authority
+matrix,affected checks and complete workspace verification are not established
+by this initial corpus. Supported commands are in the async data guide.
+
 The multi-import initializer repair at `85bcf848` passes all12group and4cancel
 controls in541.914s, with all3,752sparse-checkout inputs/HEAD/prerequisites
 unchanged and no ignored/filtered cases. The two-provider fixtures reject direct
