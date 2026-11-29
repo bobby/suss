@@ -104,9 +104,17 @@ async import roots. The executing root-function fixture calls a synchronous tupl
 function during initialization and before/after two pending async functions,
 including both completion orders, exact u64/Unicode values and live GC. Run it
 with `cargo +stable test -p suss-compile --locked --test compiled_wit_mixed_imports -- --test-threads=2`.
-The initial source-qualified capture is `mixed-imports-initial-assembly/`; broader
-mixed-interface/data/signature, stress, cancellation and fault acceptance remain
-separate work.
+Mixed root functions, members of one selected interface, mixed root/interface
+calls, canonical versioned providers and repeated aliases have executing native
+coverage. Map synchronous members in `imports` and asynchronous members in
+`async_imports` using the same `instance#function` paths. Supply every selected
+member, even when source does not invoke it. Each mapped cell is protected during
+initialization and supports ordinary invocation-time rebinding afterward. Public
+names and `implements`/external-ID metadata remain attached to the selected
+interfaces/functions, including an interface export. The source-qualified initial
+and path captures are `mixed-imports-initial-assembly/` and
+`mixed-imports-selected-paths/`; broader data/signature/WASI, stress, cancellation
+and fault acceptance remain separate work.
 
 The route is serial and rejects reentry. Multiple callable exports, resource
 ownership, typed future/stream/error-context transport and optimization need
