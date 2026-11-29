@@ -1,0 +1,42 @@
+{
+  "artifacts": [
+    {
+      "file": "simple.wasm",
+      "bytes": 3916980,
+      "sha256": "ad405500ad9f3bc7e8aec35ab7badf3dcbb5e6ba427a9afcea749cd512eec4bc",
+      "qualification": "Validated and executed; complete four-test local-resource group passed. Overall affected command failed in a later stale unsupported-domain fixture."
+    },
+    {
+      "file": "pure.wasm",
+      "bytes": 3857918,
+      "sha256": "9fef6337b6a4f0810640fb9651cb796d0202b3a77b7c1b65c068cd8db7da502d",
+      "qualification": "Validated and executed; complete four-test local-resource group passed. Overall affected command failed in a later stale unsupported-domain fixture."
+    },
+    {
+      "file": "scopes/original.wasm",
+      "bytes": 3985013,
+      "sha256": "b2ea1d2a9df0a0ddd705a84ecea1e8a886ab36465481b26164ca96c995a8a943",
+      "qualification": "Validated and executed; complete four-test local-resource group passed. Overall affected command failed in a later stale unsupported-domain fixture."
+    },
+    {
+      "file": "scopes/observed.wasm",
+      "bytes": 3985493,
+      "sha256": "b7f4121a29bbba6201b0e3905d177bb60732d812ff6cb29332c5df1fd12ed81b",
+      "qualification": "Validated and executed; complete four-test local-resource group passed. Overall affected command failed in a later stale unsupported-domain fixture."
+    },
+    {
+      "file": "backing/original.wasm",
+      "bytes": 3978935,
+      "sha256": "655a347be343625d44f688031efe151767de2d154b5a48de5674c343ae5d41db",
+      "qualification": "Validated original only; exact-prefix observed successor executed."
+    },
+    {
+      "file": "backing/observed.wasm",
+      "bytes": 3979120,
+      "sha256": "b408148d74492b48f3ae3be8096230c5a9a2633d0c04976772c3d1551703abc8",
+      "qualification": "Validated and executed; complete four-test local-resource group passed. Overall affected command failed in a later stale unsupported-domain fixture."
+    }
+  ],
+  "both_observers_preserve_original_exact_prefix": true,
+  "qualification": "Overall Cargo101:42 passed and1 failed; later requested targets were not reached. This is not a passing affected-baseline command."
+}

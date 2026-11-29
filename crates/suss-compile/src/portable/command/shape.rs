@@ -128,8 +128,22 @@ impl<'a> Types<'a> {
         self.defined.insert(id, created);
     }
 
-    /// Import a resource into a nested interface scope without defining a new
-    /// resource. Instantiation substitutes the actual provider identity.
+    /// Register an actual local resource, with its already-instantiated destructor.
+    pub fn define_resource(
+        &mut self,
+        component: &mut wasm_encoder::Component,
+        id: TypeId,
+        destructor: u32,
+    ) {
+        self.flush(component);
+        let index = self.base;
+        self.section
+            .resource(wasm_encoder::ValType::I32, Some(destructor));
+        self.defined.insert(id, index);
+        self.flush(component);
+    }
+
+    /// Import into a nested scope, substituting the actual provider identity.
     pub fn import_resource(
         &mut self,
         component: &mut wasm_encoder::Component,

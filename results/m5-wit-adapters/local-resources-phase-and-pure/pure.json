@@ -1,0 +1,6 @@
+{
+  "file": "pure.wasm",
+  "bytes": 3857918,
+  "sha256": "2d2b2ad9e7f6a98c1bfefedb8ee274e410f437fb09343b2326b53b4a1d68d84d",
+  "qualification": "Validated and instantiated pure local resource component. Zero imports, quoted Macro emits Runtime create, Rust constructor/GC/host drop execute."
+}
