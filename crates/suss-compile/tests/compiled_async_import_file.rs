@@ -296,3 +296,40 @@ fn file_async_broken_host_source_link_is_not_treated_as_absent_source() {
     .unwrap_err();
     assert!(error.contains("Cannot resolve namespace source"), "{error}");
 }
+
+#[test]
+fn unsupported_schema_only_async_types_reject_before_effectful_source_macros() {
+    for declaration in [
+        "type unused = future<string>;",
+        "type unused = stream<string>;",
+        "type unused = error-context;",
+    ] {
+        let directory = tempfile::tempdir().unwrap();
+        let source = directory.path().join("app.sus");
+        let wit = directory.path().join("api.wit");
+        std::fs::write(&source, "(ns app) (defmacro explode [] (throw \"source-macro-must-not-run\")) (explode) (defn run [x] x)").unwrap();
+        std::fs::write(&wit, format!("package test:declared-async; world api {{ {declaration} import increment: async func(value:u32)->u32; export run: async func(value:u32)->u32; }}")).unwrap();
+        let options = AotOptions {
+            exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+            async_imports: vec![AsyncImportMapping {
+                wit_name: "increment".into(),
+                source: Symbol::namespaced("host", "increment"),
+            }],
+            ..Default::default()
+        };
+        let error =
+            compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap_err();
+        let lower = error.to_lowercase();
+        assert!(
+            !error.contains("source-macro-must-not-run"),
+            "{declaration}: {error}"
+        );
+        assert!(
+            lower.contains("future")
+                || lower.contains("stream")
+                || lower.contains("errorcontext")
+                || lower.contains("error-context"),
+            "{declaration}: {error}"
+        );
+    }
+}

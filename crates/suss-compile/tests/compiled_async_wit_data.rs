@@ -98,6 +98,7 @@ fn engine() -> &'static Engine {
             .wasm_component_model_fixed_length_lists(true)
             .wasm_component_model_async_stackful(false)
             .wasm_component_model_more_async_builtins(true)
+            .wasm_backtrace(true)
             .consume_fuel(true)
             .cranelift_opt_level(wasmtime::OptLevel::None);
         Engine::new(&config).unwrap()
@@ -1357,9 +1358,7 @@ fn invalid_data_arguments_and_initializer_calls_reject_before_import_frame_alloc
     }
 }
 
-#[test]
-fn unexpected_data_provider_faults_escape_source_handlers_and_retire_store_without_retry() {
-    let source = r#"(ns app (:require [host] [suss.async])
+const FAULT_SOURCE: &str = r#"(ns app (:require [host] [suss.async])
       (:require-macros [suss.async :refer [future await]]))
     (defn run [packet fail]
       (future
@@ -1368,6 +1367,10 @@ fn unexpected_data_provider_faults_escape_source_handlers_and_retire_store_witho
             (await (host/exchange (assoc packet :label (str (:label packet) "|caught")) false)))
           (finally
             (await (host/exchange (assoc packet :label (str (:label packet) "|finally")) false))))))"#;
+
+#[test]
+fn unexpected_data_provider_faults_escape_source_handlers_and_retire_store_without_retry() {
+    let source = FAULT_SOURCE;
     let (original, observed) = data_components(WIT, source, &["packet"], "fault-retirement");
     for (artifact, bytes) in [("original", &original), ("observed", &observed)] {
         let component = Component::new(engine(), bytes).unwrap();
@@ -1495,6 +1498,145 @@ fn unexpected_data_provider_faults_escape_source_handlers_and_retire_store_witho
                         assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
                         OwnershipStats::new(instance, &mut store).assert_retired(&mut store);
                     }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn partial_recursive_data_release_vm_trap_consumes_store_without_source_reentry() {
+    let (original, observed) =
+        data_components(WIT, FAULT_SOURCE, &["packet"], "release-interruption");
+    let (faulted, release_function) =
+        async_allocation_attempts::trap_after_returned_data_free(&observed);
+    use sha2::{Digest, Sha256};
+    println!(
+        "artifact=release-interruption-faulted bytes={} sha256={:x}",
+        faulted.len(),
+        Sha256::digest(&faulted)
+    );
+    if let Some(path) = std::env::var_os("SUSS_ASYNC_DATA_ARTIFACT_DIR") {
+        std::fs::write(
+            std::path::PathBuf::from(path).join("release-interruption-faulted.wasm"),
+            &faulted,
+        )
+        .unwrap();
+    }
+    for (artifact, bytes) in [
+        ("original", &original),
+        ("observed", &observed),
+        ("faulted", &faulted),
+    ] {
+        let component = Component::new(engine(), bytes).unwrap();
+        for payload in 0..3 {
+            let packet = packet_call(payload).input;
+            let events = Arc::new(Mutex::new(Vec::<(&str, bool)>::new()));
+            struct Operation(bool, Arc<Mutex<Vec<(&'static str, bool)>>>);
+            impl Drop for Operation {
+                fn drop(&mut self) {
+                    self.1.lock().unwrap().push(("drop", self.0));
+                }
+            }
+            let mut linker = Linker::new(engine());
+            let expected = packet.clone();
+            let trace = events.clone();
+            linker
+                .root()
+                .func_new_concurrent("exchange", move |_, _, params, results| {
+                    let [_, Val::Bool(primary)] = params else {
+                        panic!("packet and operation marker")
+                    };
+                    let primary = *primary;
+                    let mut reply = expected.clone();
+                    if !primary {
+                        reply.label.push_str("|finally");
+                    }
+                    assert_eq!(params, &[value(&reply), Val::Bool(primary)]);
+                    reply.label.push_str("|returned");
+                    trace.lock().unwrap().push(("start", primary));
+                    let operation = Operation(primary, trace.clone());
+                    let trace = trace.clone();
+                    Box::pin(async move {
+                        let _operation = operation;
+                        let mut first = true;
+                        std::future::poll_fn(|cx| {
+                            if first {
+                                first = false;
+                                cx.waker().wake_by_ref();
+                                Poll::Pending
+                            } else {
+                                Poll::Ready(())
+                            }
+                        })
+                        .await;
+                        results[0] = Val::Result(Ok(Some(Box::new(value(&reply)))));
+                        trace.lock().unwrap().push(("returned", primary));
+                        Ok(())
+                    })
+                })
+                .unwrap();
+            let mut store = Store::new(engine(), ());
+            store.set_fuel(100_000_000).unwrap();
+            let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+            let run = instance
+                .get_typed_func::<(Packet, bool), (Result<Packet, String>,)>(&mut store, "run")
+                .unwrap();
+            let result = drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, (packet.clone(), true)).await
+            }));
+            if artifact == "faulted" {
+                let error = match result {
+                    Err(error) => error,
+                    Ok(Err(error)) => error,
+                    Ok(Ok(value)) => panic!("partial release fault recovered as {value:?}"),
+                };
+                assert_eq!(
+                    error.downcast_ref::<wasmtime::Trap>(),
+                    Some(&wasmtime::Trap::UnreachableCodeReached)
+                );
+                let backtrace = error
+                    .downcast_ref::<wasmtime::WasmBacktrace>()
+                    .expect("real VM fault has a Wasm frame");
+                let frame = &backtrace.frames()[0];
+                assert_eq!(frame.func_index(), release_function);
+                assert!(
+                    frame
+                        .module()
+                        .exports()
+                        .any(|export| export.name() == "allocate-arguments"),
+                    "trap is in the actual generated data codec"
+                );
+                // Metadata inspection above executes no Wasm. No observer,
+                // cleanup, retry or recovery enters the failed component.
+                drop(store);
+                assert_eq!(
+                    *events.lock().unwrap(),
+                    [("start", true), ("returned", true), ("drop", true)],
+                    "native data returned; no source catch/finally or operation replay after partial retirement"
+                );
+            } else {
+                let mut wanted = packet;
+                wanted.label.push_str("|returned");
+                assert_eq!(result.unwrap().unwrap().0, Ok(wanted));
+                assert_eq!(
+                    *events.lock().unwrap(),
+                    [
+                        ("start", true),
+                        ("returned", true),
+                        ("drop", true),
+                        ("start", false),
+                        ("returned", false),
+                        ("drop", false)
+                    ]
+                );
+                store.gc(None).unwrap();
+                if artifact == "observed" {
+                    let stats = instance
+                        .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                        .unwrap();
+                    assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
+                    OwnershipStats::new(instance, &mut store).assert_retired(&mut store);
                 }
             }
         }
