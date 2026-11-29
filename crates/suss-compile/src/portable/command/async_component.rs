@@ -13,7 +13,7 @@
 //! must quarantine the invocation/retire its Store. Canonical calls are not
 //! replayed by this driver, and native traps cannot be caught as language errors.
 use super::{async_bridge, diagnostic};
-use crate::portable::aot::async_data;
+use crate::portable::aot::{async_data, async_world};
 use crate::{
     portable::{
         Diagnostic, PreparedFragment, artifact_identity, core_bindings,
@@ -148,6 +148,31 @@ fn component_impl(
     let driver_instance = shim + 5;
     let mut component = wasm_encoder::Component::new();
     let mut types = super::shape::Types::new(resolve);
+    let selected = world
+        .map(|world| async_world::selected(resolve, world))
+        .transpose()?;
+    if let Some(selected) = &selected {
+        if !std::ptr::eq(selected.import.wit, import.function)
+            || !std::ptr::eq(selected.export.wit, export.function)
+        {
+            return Err(diagnostic(
+                "Async mappings must retain their selected resolved function identities",
+            ));
+        }
+    }
+    let (imported_instances, aliased_import) =
+        if let (Some(world), Some(selected)) = (world, &selected) {
+            async_world::encode_import(
+                resolve,
+                world,
+                &selected.import,
+                suss_reader::Symbol::namespaced(import.global.namespace(), import.global.name()),
+                &mut component,
+                &mut types,
+            )?
+        } else {
+            (0, false)
+        };
     crate::portable::aot::encode_root_types(
         resolve,
         world,
@@ -156,6 +181,10 @@ fn component_impl(
         &mut component,
         &mut types,
     )?;
+    let public_types = world
+        .map(|world| async_world::export_types(resolve, world, &mut types))
+        .transpose()?
+        .unwrap_or_default();
     let import_type = types.resolved_function(import.function)?;
     let export_type = types.resolved_function(export.function)?;
     let returned_type = export
@@ -164,12 +193,14 @@ fn component_impl(
         .map(|ty| types.value(ty))
         .transpose()?;
     types.flush(&mut component);
-    let mut imports = ComponentImportSection::new();
-    imports.import(
-        import.function.name.as_str(),
-        ComponentTypeRef::Func(import_type),
-    );
-    component.section(&imports);
+    if !aliased_import {
+        let mut imports = ComponentImportSection::new();
+        imports.import(
+            import.function.name.as_str(),
+            ComponentTypeRef::Func(import_type),
+        );
+        component.section(&imports);
+    }
     let links =
         crate::portable::aot::fragment_links(fragments.iter().chain(std::iter::once(&schema)))?;
     let mut modules = vec![
@@ -358,14 +389,25 @@ fn component_impl(
         ],
     );
     component.section(&canonical);
-    let mut exports = ComponentExportSection::new();
-    exports.export(
-        export.function.name.as_str(),
-        ComponentExportKind::Func,
-        1,
-        None,
-    );
-    component.section(&exports);
+    if let Some(world) = world {
+        async_world::encode_exports(
+            resolve,
+            world,
+            1,
+            imported_instances,
+            &public_types,
+            &mut component,
+        );
+    } else {
+        let mut exports = ComponentExportSection::new();
+        exports.export(
+            export.function.name.as_str(),
+            ComponentExportKind::Func,
+            1,
+            None,
+        );
+        component.section(&exports);
+    }
     let bytes = component.finish();
     if let Err(error) = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&bytes)
