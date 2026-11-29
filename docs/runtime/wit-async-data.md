@@ -48,7 +48,9 @@ Symbol::namespaced("host", "exchange") }]`. Pass the source path, WIT path,
 `Some("api")`, source paths and these options to `compile_file_with_options`.
 The host supplies the selected `exchange` function. The mapping does not grant
 host authority to Macro code or allow a mapped namespace to hide a source
-module. Initializers run once, in prepared source order.
+module. Import mappings using `suss.core`, `cljs.core` or `clojure.core` are
+rejected before user Macro preparation. Initializers run once, in prepared source
+order.
 
 The two signatures may differ, including zero arguments and void results.
 Canonical parameter and `task.return` layouts use the pinned resolver's flat

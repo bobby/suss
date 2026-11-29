@@ -24,14 +24,14 @@ use crate::{
 use wasm_encoder::*;
 use wit_parser::{FunctionKind, Resolve, Type, TypeDefKind};
 
-/// A resolved world-level async import and its predeclared Runtime binding cell.
+/// A resolved async import and its predeclared Runtime binding cell.
 /// Declare this cell in the source environment before preparing the fragment.
 pub struct ImportMapping<'a> {
     pub function: &'a wit_parser::Function,
     pub global: &'a Global,
 }
-/// A resolved world-level async export and the compiled source function cell.
-/// The source function must return a task future containing a u32 result.
+/// A resolved async export and the compiled source function cell.
+/// The source function returns a task future with the declared result value.
 pub struct ExportMapping<'a> {
     pub function: &'a wit_parser::Function,
     pub global: &'a Global,
@@ -67,7 +67,7 @@ fn component_impl(
 ) -> Result<Vec<u8>, Diagnostic> {
     if fragments.is_empty() {
         return Err(diagnostic(
-            "Serial scalar async assembly requires prepared fragments",
+            "Serial async assembly requires prepared fragments",
         ));
     }
     let data = async_data::Plan::new(resolve, import.function, export.function)?;
