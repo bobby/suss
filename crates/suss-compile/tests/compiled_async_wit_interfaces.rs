@@ -180,6 +180,30 @@ fn fixture(import_interface: bool, export_interface: bool, label: &str) {
             .unwrap();
         }
         let component = Component::new(engine(), bytes).unwrap();
+        if import_interface {
+            let metadata = component
+                .component_type()
+                .imports(engine())
+                .find(|(name, _)| *name == "wire")
+                .unwrap()
+                .1;
+            assert_eq!(
+                metadata.implements,
+                Some("test:async-interfaces/operations@1.0.0")
+            );
+        }
+        if export_interface {
+            let metadata = component
+                .component_type()
+                .exports(engine())
+                .find(|(name, _)| *name == "service")
+                .unwrap()
+                .1;
+            assert_eq!(
+                metadata.implements,
+                Some("test:async-interfaces/public@1.0.0")
+            );
+        }
         let mut imports = component
             .component_type()
             .imports(engine())

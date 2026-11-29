@@ -72,6 +72,21 @@ artifacts and precise injection/filtered-test qualifications are retained in
 `async-data-release-interruption/`. These focused passes remain separate from
 complete workspace verification.
 
+Selected serial async interface paths execute in three independent Rust-host
+controls at `df69056f` (236.740s), with all15,451inputs/HEAD/prerequisites unchanged.
+Import-interface/world-export, world-import/export-interface and both-interface
+cases retain a canonical shared-data dependency. Original and observed components
+each execute12calls per case:72native calls,54returns,18pending cancellations,
+72host-operation drops and36collections with live continuations. Exact u64/s64,
+Unicode/list/option data, source updates, typed errors and once-only initialization
+are checked, with observed canonical memory/operation roots/driver state zero after
+every retirement. Six actual executing artifacts and three exact-prefix proofs
+are retained in `results/m5-wit-adapters/async-interface-rebuilt/`. The corrected
+unsupported baseline and earlier source-parse/stale-generator failures remain
+separately qualified. This bounded corpus does not establish multiple callable
+providers, resource/endpoint transport, concurrent exported entry, broader affected
+regressions or complete workspace verification.
+
 Canonical Clojure core aliases are rejected before async mapping preparation.
 The original `clojure.core` omission reaches Runtime source analysis at `0f3c123e`
 and invokes a throwing source Macro at `991d536c`; both failures are retained.
