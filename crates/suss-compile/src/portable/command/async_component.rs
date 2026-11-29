@@ -196,7 +196,11 @@ fn component_impl(
     if !aliased_import {
         let mut imports = ComponentImportSection::new();
         imports.import(
-            import.function.name.as_str(),
+            crate::portable::aot::component_name(
+                import.function.name.as_str(),
+                None,
+                import.function.external_id.as_deref(),
+            ),
             ComponentTypeRef::Func(import_type),
         );
         component.section(&imports);
@@ -401,7 +405,11 @@ fn component_impl(
     } else {
         let mut exports = ComponentExportSection::new();
         exports.export(
-            export.function.name.as_str(),
+            crate::portable::aot::component_name(
+                export.function.name.as_str(),
+                None,
+                export.function.external_id.as_deref(),
+            ),
             ComponentExportKind::Func,
             1,
             None,

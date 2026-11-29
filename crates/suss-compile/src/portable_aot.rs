@@ -377,11 +377,6 @@ pub(crate) fn compile_inputs_with_options(
     }
     let (import, export) = (selected.import.wit, selected.export.wit);
     for function in [import, export] {
-        if function.external_id.is_some() {
-            return Err(CompileError::Unsupported(
-                "Async external-id adapters are unsupported".into(),
-            ));
-        }
         portable::aot::async_data::check(&resolve, function)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     }

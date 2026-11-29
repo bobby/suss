@@ -82,7 +82,7 @@ enum PublicExport {
 }
 
 /// WIT annotations are host-defined metadata; public paths remain unchanged.
-fn component_name<'a>(
+pub(crate) fn component_name<'a>(
     name: &'a str,
     implements: Option<&'a str>,
     external_id: Option<&'a str>,
