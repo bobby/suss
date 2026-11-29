@@ -14,9 +14,17 @@ has zero canonical live allocations and operation roots, bounded 64 slots and
 cleared driver state. The raw receipt includes one rustfmt-only source-snapshot
 difference, explicitly retained and qualified in
 `results/m5-wit-adapters/async-data-retirement-scopes/artifacts.json`.
-This evidence does not prove a successful pending returned-receipt cancellation
-race or external dynamic-data cancellation; those and generalized async/resource
-interoperability retain their separate acceptance criteria.
+At `639bcf38`, both cancellation controls pass in47.046s with all15,248inputs
+unchanged: three canonical event-6 calls drain dynamic awaited cleanup before
+acknowledgment, and a controlled actual Returned receipt loses to compiled source
+cancellation while freeing its returned payload. Twelve normal controls and twelve
+raced receipts preserve exact Unicode data or the cancelled source outcome, with
+memory/operation roots/driver state zero after retirement. Nine qualified artifacts,
+three prefix proofs and unchanged-original-core-module evidence are retained in
+`results/m5-wit-adapters/async-data-returned-shared-target/`. The test-only ordering
+hook invokes source cancellation before the unchanged production callback; no
+canonical operation is mocked. Generalized async/resource interoperability retains
+its separate acceptance criteria.
 
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent

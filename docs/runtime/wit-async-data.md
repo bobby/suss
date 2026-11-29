@@ -61,8 +61,12 @@ already resolved completion leaves its result unchanged.
 The route is serial and rejects reentry. Interface/multiple-provider mappings,
 resource ownership, typed future/stream/error-context transport and optimization
 need separate adapters. Source pending cancellation has executing retirement
-coverage. A successful pending receipt racing cancellation and canonical external
-cancellation with dynamic payloads still require their own acceptance evidence.
+coverage. A controlled Returned-receipt race invokes compiled source cancellation
+before the production callback: the source completion stays cancelled while the
+returned dynamic payload is freed. Its normal-callback control returns the data.
+A canonical event-6 caller also exercises dynamic body/finally data, pending-child
+cleanup, GC and operation disposal before cancellation acknowledgment. These
+controls retain the original source/runtime/codec/bridge core modules unchanged.
 Unexpected engine/canonical faults quarantine the invocation and require Store
 retirement; they are not catchable source errors and must not trigger replay of
 uncertain calls or frees.
