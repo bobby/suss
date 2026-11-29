@@ -1365,7 +1365,8 @@ fn binding_initialization_rejects_root_replacement_through_direct_and_indirect_w
         let source = directory.path().join("app.sus");
         let wit = directory.path().join("api.wit");
         std::fs::write(&wit, GUARD_WIT.replace("run: async func() -> u32;", "run: async func() -> tuple<u32,string>;" )).unwrap();
-        std::fs::write(&source, format!(r#"(ns app (:require [host] [suss.async])
+        std::fs::write(&source, format!(r#"(ns host)
+          (ns app (:require [host] [suss.async])
           (:require-macros [suss.async :refer [future await]]))
           {declarations}
           (def guarded-message (try (do {write} "setter returned")
