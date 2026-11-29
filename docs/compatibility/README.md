@@ -87,6 +87,34 @@ separately qualified. This bounded corpus does not establish multiple callable
 providers, resource/endpoint transport, concurrent exported entry, broader affected
 regressions or complete workspace verification.
 
+Mapped async imports are protected during Runtime initialization while ordinary
+invocation-time Var rebinding remains available. The actual before-fix capture at
+`111236c1` records direct/helper replacement bypasses and a literal source
+conflict reaching a later Macro (`async-interface-initializer-authority-before/`,
+0 passed/2 failed); its alter-var-root probe is explicitly not bypass evidence.
+At `55e213d6`, all three focused repairs pass in198.125s with all15,594inputs,
+HEAD and prerequisites unchanged (13other tests filtered). Two executing native
+controls retain the provider after rejected initializer writes; the third checks
+invocation-time `with-redefs`, persistent direct replacement/restoration, GC and
+zero retired canonical memory/operation roots/driver state. Four actual artifacts
+and one exact-prefix observation proof are retained in
+`async-interface-initializer-authority-fixed/`. Broader affected and complete
+workspace verification remain separately source-qualified.
+
+The broader repair-source capture at `55e213d6` passes all48Rusttests across
+eight whole targets in827.519s, with all15,597inputs/HEAD/prerequisites unchanged
+and no failures, ignores or filters. It includes the complete16-case interface
+suite, ordinary-data/cancellation, public-source authority, binding cells,
+dynamic-binding analysis, journal cleanup and async exports. Its57fresh retained
+artifacts and25prefix relations remain individually qualified in
+`async-interface-authority-affected/`; validated-only predecessors, nested
+execution, allocator counters and deliberate VM traps are distinguished. The
+separate CLI dynamic-binding target passes all11tests in178.684s (including a
+fresh build), with all15,600inputs unchanged. Exception/GC/fuel restoration and
+ordinary `with-redefs` remain intact. These59distinct test bodies across nine
+targets are affected verification; full final-head CI and independent review are
+separate gates.
+
 Canonical Clojure core aliases are rejected before async mapping preparation.
 The original `clojure.core` omission reaches Runtime source analysis at `0f3c123e`
 and invokes a throwing source Macro at `991d536c`; both failures are retained.
