@@ -1364,13 +1364,14 @@ fn binding_initialization_rejects_root_replacement_through_direct_and_indirect_w
         let directory = tempfile::tempdir().unwrap();
         let source = directory.path().join("app.sus");
         let wit = directory.path().join("api.wit");
-        std::fs::write(&wit, GUARD_WIT).unwrap();
+        std::fs::write(&wit, GUARD_WIT.replace("run: async func() -> u32;", "run: async func() -> tuple<u32,string>;" )).unwrap();
         std::fs::write(&source, format!(r#"(ns app (:require [host] [suss.async])
           (:require-macros [suss.async :refer [future await]]))
           {declarations}
-          (def guarded (try (do {write} false)
-            (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
-          (defn run [] (future (let [result (await (host/step))] (if guarded result (+ result 1000)))))"#)).unwrap();
+          (def guarded-message (try (do {write} "setter returned")
+            (catch :default error (ex-message error))))
+          (def guarded (= guarded-message "Mapped host import cannot be replaced during initialization"))
+          (defn run [] (future (let [result (await (host/step))] [(if guarded result (+ result 1000)) guarded-message])))"#)).unwrap();
         let options = AotOptions {
             exports: vec![("service#run".into(), Symbol::namespaced("app", "run"))],
             async_imports: vec![AsyncImportMapping {
@@ -1419,22 +1420,22 @@ fn binding_initialization_rejects_root_replacement_through_direct_and_indirect_w
             .get_export(&mut store, Some(&public), "run")
             .unwrap();
         let run = instance
-            .get_typed_func::<(), (u32,)>(&mut store, function)
+            .get_typed_func::<(), ((u32, String),)>(&mut store, function)
             .unwrap();
-        let result =
+        let (result, diagnostic) =
             drive(store.run_concurrent(async |accessor| run.call_concurrent(accessor, ()).await))
                 .unwrap()
                 .unwrap()
                 .0;
         let calls = calls.load(Ordering::SeqCst);
-        println!("initializer={label} result={result} native_provider_calls={calls}");
+        println!("initializer={label} result={result} native_provider_calls={calls} diagnostic={diagnostic:?}");
         if result != 7 || calls != 1 {
-            violations.push((label, result, calls));
+            violations.push((label, result, calls, diagnostic));
         }
     }
     assert!(
         violations.is_empty(),
-        "initializer replaced mapped host bindings: {violations:?}"
+        "initializer write did not report expected authority guard: {violations:?}"
     );
 }
 
