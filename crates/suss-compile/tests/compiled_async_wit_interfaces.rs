@@ -192,9 +192,9 @@ fn fixture(import_interface: bool, export_interface: bool, canonical: bool, labe
             .unwrap();
         }
         let component = Component::new(engine(), bytes).unwrap();
+        let component_type = component.component_type();
         if import_interface {
-            let metadata = component
-                .component_type()
+            let metadata = component_type
                 .imports(engine())
                 .find(|(name, _)| *name == import_name)
                 .unwrap()
@@ -205,8 +205,7 @@ fn fixture(import_interface: bool, export_interface: bool, canonical: bool, labe
             );
         }
         if export_interface {
-            let metadata = component
-                .component_type()
+            let metadata = component_type
                 .exports(engine())
                 .find(|(name, _)| *name == export_name)
                 .unwrap()
@@ -216,8 +215,7 @@ fn fixture(import_interface: bool, export_interface: bool, canonical: bool, labe
                 (!canonical).then_some("test:async-interfaces/public@1.0.0")
             );
         }
-        let mut imports = component
-            .component_type()
+        let mut imports = component_type
             .imports(engine())
             .map(|(name, _)| name.to_owned())
             .collect::<Vec<_>>();
@@ -232,8 +230,7 @@ fn fixture(import_interface: bool, export_interface: bool, canonical: bool, labe
         ];
         wanted.sort();
         assert_eq!(imports, wanted);
-        let original_exports = component
-            .component_type()
+        let original_exports = component_type
             .exports(engine())
             .map(|(name, _)| name.to_owned())
             .filter(|name| {

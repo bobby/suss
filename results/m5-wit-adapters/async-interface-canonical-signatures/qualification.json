@@ -1,0 +1,3 @@
+{
+  "qualification": "Compile-only E0716 in newly added metadata assertion: component_type temporary borrowed past its statement. No Rust tests ran, no source component/artifacts generated or executed. Recorded13-testcommand scope is planned coverage, not passing coverage. Source/HEAD/prerequisites unchanged. Fix retains the component type for the full assertion scope; separately captured rerun required."
+}
