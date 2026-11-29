@@ -170,6 +170,8 @@ fn component_impl(
         ComponentTypeRef::Func(import_type),
     );
     component.section(&imports);
+    let links =
+        crate::portable::aot::fragment_links(fragments.iter().chain(std::iter::once(&schema)))?;
     let mut modules = vec![
         runtime_abi::module(),
         super::memory::module(),
@@ -194,8 +196,6 @@ fn component_impl(
     instances.instantiate(0, [] as [(&str, ModuleArg); 0]);
     instances.instantiate(1, [] as [(&str, ModuleArg); 0]);
     instances.instantiate(2, [("suss.runtime", ModuleArg::Instance(0))]);
-    let links =
-        crate::portable::aot::fragment_links(fragments.iter().chain(std::iter::once(&schema)))?;
     for (index, links) in links.iter().take(count as usize).enumerate() {
         let mut args = vec![
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
