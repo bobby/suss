@@ -725,7 +725,7 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "service#run",
             "host/step",
             false,
-            "one explicit callable import and export",
+            "every selected callable path exactly once",
         ),
         (
             "unmapped export",
@@ -737,10 +737,10 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "service#run",
             "host/step",
             false,
-            "one explicit callable import and export",
+            "explicit callable imports and one export",
         ),
         (
-            "ambiguous selected provider aliases",
+            "unmapped selected provider alias",
             GUARD_WIT.replace(
                 "import wire: operations;",
                 "import wire: operations; import other: operations;",
@@ -749,7 +749,7 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "service#run",
             "host/step",
             false,
-            "one explicit callable import and export",
+            "every selected callable path exactly once",
         ),
         (
             "unused future",
