@@ -74,9 +74,16 @@ fn counted_module(bytes: &[u8]) -> Vec<u8> {
             }
             Payload::CodeSectionEntry(body) => {
                 let range = body.range();
-                let operators =
-                    body.get_operators_reader().unwrap().original_position() - range.start;
-                bodies.push((bytes[range].to_vec(), operators));
+                let operators = usize::try_from(
+                    body.get_operators_reader().unwrap().original_position() - range.start,
+                )
+                .unwrap();
+                bodies.push((
+                    bytes[usize::try_from(range.start).unwrap()
+                        ..usize::try_from(range.end).unwrap()]
+                        .to_vec(),
+                    operators,
+                ));
             }
             _ => (),
         }
