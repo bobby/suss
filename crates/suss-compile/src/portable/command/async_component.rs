@@ -13,6 +13,8 @@
 //! must quarantine the invocation/retire its Store. Canonical calls are not
 //! replayed by this driver, and native traps cannot be caught as language errors.
 use super::{async_bridge, diagnostic};
+#[path = "async_import_group.rs"]
+mod async_import_group;
 use crate::portable::aot::{async_data, async_world};
 use crate::{
     portable::{
@@ -46,41 +48,49 @@ pub fn component(
     import: ImportMapping<'_>,
     export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    component_impl(fragments, resolve, None, import, export)
+    component_impl(fragments, resolve, None, &[import], export)
 }
 
 pub(crate) fn component_in_world(
     fragments: &[PreparedFragment],
     resolve: &Resolve,
     world: wit_parser::WorldId,
-    import: ImportMapping<'_>,
+    imports: &[ImportMapping<'_>],
     export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    component_impl(fragments, resolve, Some(world), import, export)
+    component_impl(fragments, resolve, Some(world), imports, export)
 }
 fn component_impl(
     fragments: &[PreparedFragment],
     resolve: &Resolve,
     world: Option<wit_parser::WorldId>,
-    import: ImportMapping<'_>,
+    imports: &[ImportMapping<'_>],
     export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    if fragments.is_empty() {
+    if fragments.is_empty() || imports.is_empty() {
         return Err(diagnostic(
-            "Serial async assembly requires prepared fragments",
+            "Serial async assembly requires prepared fragments and imports",
         ));
     }
-    let data = async_data::Plan::new(resolve, import.function, export.function)?;
-    if import.global.phase() != Phase::Runtime || export.global.phase() != Phase::Runtime {
-        return Err(diagnostic("Async component mappings require Runtime cells"));
-    }
-    if import.global == export.global {
-        return Err(diagnostic(
-            "Async import and export require distinct source cells",
-        ));
-    }
+    let n = u32::try_from(imports.len()).map_err(|_| diagnostic("Too many async imports"))?;
+    n.checked_mul(64)
+        .filter(|capacity| *capacity <= i32::MAX as u32)
+        .ok_or_else(|| diagnostic("Async import journal capacity exceeds memory32"))?;
+    let grouped = n > 1;
+    let data = imports
+        .iter()
+        .map(|import| async_data::Plan::new(resolve, import.function, export.function))
+        .collect::<Result<Vec<_>, _>>()?;
     let environment = &fragments.last().expect("nonempty fragments").environment;
-    for global in [import.global, export.global] {
+    let mut mapped = std::collections::BTreeSet::new();
+    for global in imports
+        .iter()
+        .map(|import| import.global)
+        .chain([export.global])
+    {
+        if global.phase() != Phase::Runtime || !mapped.insert(global) {
+            return Err(diagnostic("Async mappings require distinct Runtime cells"));
+        }
         let symbol = suss_reader::Symbol::namespaced(global.namespace(), global.name());
         let binding = environment.resolve(Phase::Runtime, &symbol, 0..0)?;
         if binding.global() != global {
@@ -89,18 +99,17 @@ fn component_impl(
             ));
         }
     }
-    // Reject a definition in any initializer, even if a later catalog overwrites
-    // its source facts. Installing a bridge must never be followed by a source
-    // definition that silently replaces that callable import.
-    if fragments.iter().any(|fragment| {
-        fragment
-            .environment
-            .definition_info(import.global)
-            .is_some()
-    }) {
-        return Err(diagnostic(
-            "Async import cell must not have a source definition",
-        ));
+    for import in imports {
+        if fragments.iter().any(|fragment| {
+            fragment
+                .environment
+                .definition_info(import.global)
+                .is_some()
+        }) {
+            return Err(diagnostic(
+                "Async import cell must not have a source definition",
+            ));
+        }
     }
     let definition = environment
         .definition_info(export.global)
@@ -122,37 +131,76 @@ fn component_impl(
         .map_err(diagnostic)?;
         cells.extend(fragment.cells.iter().cloned());
     }
-    cells.extend([import.global.clone(), export.global.clone()]);
-    cells.sort();
-    cells.dedup();
-    let schema = crate::portable::prepare_privileged_fragment(
-        &data.schema_source(),
-        &fragments[0].environment,
-        Phase::Runtime,
-    )?;
-    cells.extend(schema.cells.iter().cloned());
+    cells.extend(imports.iter().map(|import| import.global.clone()));
+    cells.push(export.global.clone());
+    let schemas = data
+        .iter()
+        .map(|plan| {
+            crate::portable::prepare_privileged_fragment(
+                &plan.schema_source(),
+                &fragments[0].environment,
+                Phase::Runtime,
+            )
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    for schema in &schemas {
+        cells.extend(schema.cells.iter().cloned());
+    }
     cells.sort();
     cells.dedup();
     let bindings = core_bindings::compile_with_cells(Phase::Runtime, &cells)?;
-    let bridge = async_bridge::data_module(resolve, import.function, import.global)?;
+    let bridges = imports
+        .iter()
+        .map(|import| {
+            async_bridge::data_module_with_observer(
+                resolve,
+                import.function,
+                import.global,
+                if grouped {
+                    "ownership-stats"
+                } else {
+                    "suss.async.ownership-stats"
+                },
+            )
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let initialization = crate::portable::initialization::Plan::new(fragments, 0)?;
     let load_count = u32::from(initialization.module.is_some());
-    let driver = driver_with_data(export.global, &initialization.names, Some(&data));
+    let driver = driver_with_data(
+        export.global,
+        &initialization.names,
+        Some(&data[0]),
+        grouped,
+    );
     let count =
         u32::try_from(fragments.len()).map_err(|_| diagnostic("Too many async fragments"))?;
-    let shim = 3 + count + load_count;
-    let canonical_instance = shim + 1;
-    let codec_instance = shim + 2;
-    let context_instance = shim + 3;
-    let bridge_instance = shim + 4;
-    let driver_instance = shim + 5;
+    // Keep the single-import module ordering; journals and codecs are generated
+    // by the same implementations for every resolved import signature.
+    let context_module = 3 + count + load_count;
+    let bridge_module = context_module + 1;
+    let driver_module = bridge_module + n;
+    let codec_module = driver_module + 1;
+    let schema_module = codec_module + n;
+    let group_module = schema_module + n;
+    let schema_instance = 3 + count + load_count;
+    let canonical_instance = schema_instance + n;
+    let codec_instance = canonical_instance + 1;
+    let context_instance = codec_instance + n;
+    let bridge_instance = context_instance + 1;
+    let group_instance = bridge_instance + n;
+    let driver_instance = group_instance + u32::from(grouped);
     let mut component = wasm_encoder::Component::new();
     let mut types = super::shape::Types::new(resolve);
     let selected = world
-        .map(|world| async_world::selected(resolve, world))
+        .map(|world| async_world::selected_group(resolve, world))
         .transpose()?;
     if let Some(selected) = &selected {
-        if !std::ptr::eq(selected.import.wit, import.function)
+        if selected.imports.len() != imports.len()
+            || selected
+                .imports
+                .iter()
+                .zip(imports)
+                .any(|(selected, mapped)| !std::ptr::eq(selected.wit, mapped.function))
             || !std::ptr::eq(selected.export.wit, export.function)
         {
             return Err(diagnostic(
@@ -160,23 +208,34 @@ fn component_impl(
             ));
         }
     }
-    let (imported_instances, aliased_import) =
+    let (imported_instances, mut functions, mut next_function) =
         if let (Some(world), Some(selected)) = (world, &selected) {
-            async_world::encode_import(
+            async_world::encode_imports(
                 resolve,
                 world,
-                &selected.import,
-                suss_reader::Symbol::namespaced(import.global.namespace(), import.global.name()),
+                &selected.imports,
+                &imports
+                    .iter()
+                    .map(|import| {
+                        suss_reader::Symbol::namespaced(
+                            import.global.namespace(),
+                            import.global.name(),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
                 &mut component,
                 &mut types,
             )?
         } else {
-            (0, false)
+            (0, vec![None; imports.len()], 0)
         };
     crate::portable::aot::encode_root_types(
         resolve,
         world,
-        &[import.function],
+        &imports
+            .iter()
+            .map(|import| import.function)
+            .collect::<Vec<_>>(),
         &[export.function],
         &mut component,
         &mut types,
@@ -185,7 +244,10 @@ fn component_impl(
         .map(|world| async_world::export_types(resolve, world, &mut types))
         .transpose()?
         .unwrap_or_default();
-    let import_type = types.resolved_function(import.function)?;
+    let import_types = imports
+        .iter()
+        .map(|import| types.resolved_function(import.function))
+        .collect::<Result<Vec<_>, _>>()?;
     let export_type = types.resolved_function(export.function)?;
     let returned_type = export
         .function
@@ -193,20 +255,25 @@ fn component_impl(
         .map(|ty| types.value(ty))
         .transpose()?;
     types.flush(&mut component);
-    if !aliased_import {
-        let mut imports = ComponentImportSection::new();
-        imports.import(
-            crate::portable::aot::component_name(
-                import.function.name.as_str(),
-                None,
-                import.function.external_id.as_deref(),
-            ),
-            ComponentTypeRef::Func(import_type),
-        );
-        component.section(&imports);
+    let mut section = ComponentImportSection::new();
+    for (index, import) in imports.iter().enumerate() {
+        if functions[index].is_none() {
+            section.import(
+                crate::portable::aot::component_name(
+                    import.function.name.as_str(),
+                    None,
+                    import.function.external_id.as_deref(),
+                ),
+                ComponentTypeRef::Func(import_types[index]),
+            );
+            functions[index] = Some(next_function);
+            next_function += 1;
+        }
     }
-    let links =
-        crate::portable::aot::fragment_links(fragments.iter().chain(std::iter::once(&schema)))?;
+    if !section.is_empty() {
+        component.section(&section);
+    }
+    let links = crate::portable::aot::fragment_links(fragments.iter().chain(schemas.iter()))?;
     let mut modules = vec![
         runtime_abi::module(),
         super::memory::module(),
@@ -214,13 +281,14 @@ fn component_impl(
     ];
     modules.extend(fragments.iter().map(|fragment| fragment.wasm.clone()));
     modules.extend(initialization.module.iter().cloned());
-    modules.extend([
-        async_bridge::context_module(),
-        bridge,
-        driver,
-        data.module(),
-        schema.wasm,
-    ]);
+    modules.push(async_bridge::context_module());
+    modules.extend(bridges);
+    modules.push(driver);
+    modules.extend(data.iter().map(|plan| plan.module()));
+    modules.extend(schemas.iter().map(|schema| schema.wasm.clone()));
+    if grouped {
+        modules.push(async_import_group::module(n));
+    }
     for bytes in &modules {
         component.section(&RawSection {
             id: ComponentSectionId::CoreModule.into(),
@@ -246,16 +314,20 @@ fn component_impl(
     if load_count != 0 {
         instances.instantiate(3 + count, initialization.arguments(0, 2, 3));
     }
-    let mut schema_args = vec![
-        ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-        ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
-    ];
-    schema_args.extend(
-        links[count as usize]
-            .iter()
-            .map(|(module, definer)| (module.clone(), ModuleArg::Instance(3 + *definer as u32))),
-    );
-    instances.instantiate(shim + 4, schema_args);
+    for index in 0..n {
+        let mut args = vec![
+            ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
+            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+        ];
+        args.extend(
+            links[(count + index) as usize]
+                .iter()
+                .map(|(module, definer)| {
+                    (module.clone(), ModuleArg::Instance(3 + *definer as u32))
+                }),
+        );
+        instances.instantiate(schema_module + index, args);
+    }
     component.section(&instances);
     let mut aliases = ComponentAliasSection::new();
     aliases.alias(Alias::CoreInstanceExport {
@@ -272,15 +344,17 @@ fn component_impl(
     }
     component.section(&aliases);
     let mut canonical = CanonicalFunctionSection::new();
-    canonical.lower(
-        0,
-        [
-            CanonicalOption::Async,
-            CanonicalOption::Memory(0),
-            CanonicalOption::Realloc(0),
-            CanonicalOption::UTF16,
-        ],
-    );
+    for function in functions {
+        canonical.lower(
+            function.expect("published import"),
+            [
+                CanonicalOption::Async,
+                CanonicalOption::Memory(0),
+                CanonicalOption::Realloc(0),
+                CanonicalOption::UTF16,
+            ],
+        );
+    }
     canonical
         .context_get(ValType::I32, 0)
         .waitable_join()
@@ -296,43 +370,90 @@ fn component_impl(
         .task_cancel();
     component.section(&canonical);
     let mut instances = InstanceSection::new();
-    instances.export_items([
-        ("call", ExportKind::Func, 2),
-        ("context", ExportKind::Func, 3),
-        ("join", ExportKind::Func, 4),
-        ("subtask-drop", ExportKind::Func, 5),
-        ("cancel", ExportKind::Func, 6),
-        ("set-new", ExportKind::Func, 7),
-        ("set-drop", ExportKind::Func, 8),
-        ("context-set", ExportKind::Func, 9),
-        ("return", ExportKind::Func, 10),
-        ("task-cancel", ExportKind::Func, 11),
-    ]);
+    // Every codec/bridge sees its own lowered call, while invocation builtins
+    // and the canonical waitable set are shared across the complete group.
+    for index in 0..n {
+        let mut items = vec![("call", ExportKind::Func, 2 + index)];
+        items.extend(
+            [
+                "context",
+                "join",
+                "subtask-drop",
+                "cancel",
+                "set-new",
+                "set-drop",
+                "context-set",
+                "return",
+                "task-cancel",
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(offset, name)| (name, ExportKind::Func, 2 + n + offset as u32)),
+        );
+        instances.export_items(items);
+        // These shim bags precede all instantiated codecs. Account for the
+        // extra n-1 bags in the core-instance indices below.
+    }
+    component.section(&instances);
+    // Codec/context/bridge indices follow the n canonical bags, not just one.
+    let codec_instance = codec_instance + n - 1;
+    let context_instance = context_instance + n - 1;
+    let bridge_instance = bridge_instance + n - 1;
+    let group_instance = group_instance + n - 1;
+    let driver_instance = driver_instance + n - 1;
+    let mut instances = InstanceSection::new();
+    for index in 0..n {
+        instances.instantiate(
+            codec_module + index,
+            [
+                ("suss.runtime", ModuleArg::Instance(0)),
+                ("suss.memory", ModuleArg::Instance(1)),
+                (
+                    "suss.async.schema",
+                    ModuleArg::Instance(schema_instance + index),
+                ),
+                (
+                    "suss.canonical",
+                    ModuleArg::Instance(canonical_instance + index),
+                ),
+            ],
+        );
+    }
     instances.instantiate(
-        shim + 3,
-        [
-            ("suss.runtime", ModuleArg::Instance(0)),
-            ("suss.memory", ModuleArg::Instance(1)),
-            ("suss.async.schema", ModuleArg::Instance(shim)),
-            ("suss.canonical", ModuleArg::Instance(canonical_instance)),
-        ],
-    );
-    instances.instantiate(
-        shim,
+        context_module,
         [("suss.canonical", ModuleArg::Instance(canonical_instance))],
     );
-    instances.instantiate(
-        shim + 1,
-        [
-            ("suss.runtime", ModuleArg::Instance(0)),
-            ("suss.bindings.runtime", ModuleArg::Instance(2)),
-            ("suss.memory", ModuleArg::Instance(1)),
-            ("suss.canonical", ModuleArg::Instance(canonical_instance)),
-            ("suss.context", ModuleArg::Instance(context_instance)),
-            ("suss.codecs", ModuleArg::Instance(codec_instance)),
-        ],
-    );
-    let mut driver_args = vec![
+    for index in 0..n {
+        instances.instantiate(
+            bridge_module + index,
+            [
+                ("suss.runtime", ModuleArg::Instance(0)),
+                ("suss.bindings.runtime", ModuleArg::Instance(2)),
+                ("suss.memory", ModuleArg::Instance(1)),
+                (
+                    "suss.canonical",
+                    ModuleArg::Instance(canonical_instance + index),
+                ),
+                ("suss.context", ModuleArg::Instance(context_instance)),
+                ("suss.codecs", ModuleArg::Instance(codec_instance + index)),
+            ],
+        );
+    }
+    if grouped {
+        let mut args = Vec::new();
+        for index in 0..n {
+            args.push((
+                format!("suss.bridge.{index}"),
+                ModuleArg::Instance(bridge_instance + index),
+            ));
+            args.push((
+                format!("suss.codecs.{index}"),
+                ModuleArg::Instance(codec_instance + index),
+            ));
+        }
+        instances.instantiate(group_module, args);
+    }
+    let mut args = vec![
         (
             "suss.codecs".to_owned(),
             ModuleArg::Instance(codec_instance),
@@ -341,7 +462,11 @@ fn component_impl(
         ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
         (
             "suss.bridge".to_owned(),
-            ModuleArg::Instance(bridge_instance),
+            ModuleArg::Instance(if grouped {
+                group_instance
+            } else {
+                bridge_instance
+            }),
         ),
         (
             "suss.canonical".to_owned(),
@@ -353,23 +478,18 @@ fn component_impl(
         ),
     ];
     for index in 0..count {
-        driver_args.push((
+        args.push((
             format!("suss.fragment.{index}"),
             ModuleArg::Instance(3 + index),
         ));
     }
     if load_count != 0 {
-        driver_args.push((
+        args.push((
             crate::portable::initialization::MODULE.to_owned(),
             ModuleArg::Instance(3 + count),
         ));
     }
-    instances.instantiate(
-        shim + 2,
-        driver_args
-            .iter()
-            .map(|(name, argument)| (name.as_str(), *argument)),
-    );
+    instances.instantiate(driver_module, args);
     component.section(&instances);
     let mut aliases = ComponentAliasSection::new();
     for name in ["entry", "callback"] {
@@ -382,11 +502,11 @@ fn component_impl(
     component.section(&aliases);
     let mut canonical = CanonicalFunctionSection::new();
     canonical.lift(
-        12,
+        n + 11,
         export_type,
         [
             CanonicalOption::Async,
-            CanonicalOption::Callback(13),
+            CanonicalOption::Callback(n + 12),
             CanonicalOption::Memory(0),
             CanonicalOption::Realloc(0),
             CanonicalOption::UTF16,
@@ -397,7 +517,7 @@ fn component_impl(
         async_world::encode_exports(
             resolve,
             world,
-            1,
+            next_function,
             imported_instances,
             &public_types,
             &mut component,
@@ -411,7 +531,7 @@ fn component_impl(
                 export.function.external_id.as_deref(),
             ),
             ComponentExportKind::Func,
-            1,
+            next_function,
             None,
         );
         component.section(&exports);
@@ -420,8 +540,6 @@ fn component_impl(
     if let Err(error) = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&bytes)
     {
-        // Include the module and body offset for core-code failures. Component
-        // validation may report these only after checking instantiation links.
         for (index, module) in modules.iter().enumerate() {
             if let Err(core_error) =
                 wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
@@ -439,12 +557,13 @@ fn component_impl(
     Ok(bytes)
 }
 fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
-    driver_with_data(main, initializers, None)
+    driver_with_data(main, initializers, None, false)
 }
 fn driver_with_data(
     main: &Global,
     initializers: &[String],
     data: Option<&async_data::Plan<'_>>,
+    grouped: bool,
 ) -> Vec<u8> {
     use Instruction::*;
     let value = ValType::Ref(RefType::EQREF);
@@ -570,7 +689,22 @@ fn driver_with_data(
         vec![value],
         vec![ValType::I32],
     );
-    let codec_init = data.map(|_| add("suss.codecs", "initialize", vec![], vec![]));
+    let codec_init = data.map(|_| {
+        add(
+            if grouped {
+                "suss.bridge"
+            } else {
+                "suss.codecs"
+            },
+            if grouped {
+                "initialize-codecs"
+            } else {
+                "initialize"
+            },
+            vec![],
+            vec![],
+        )
+    });
     let lift = data.map(|p| {
         add(
             "suss.codecs",

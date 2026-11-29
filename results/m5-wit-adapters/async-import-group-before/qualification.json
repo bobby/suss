@@ -1,0 +1,3 @@
+{
+  "qualification": "Harness-only failure: sparse checkout omitted examples/usermanager/host workspace member. No compiler or test executed; not an unsupported-feature baseline."
+}

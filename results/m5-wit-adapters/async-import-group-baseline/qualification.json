@@ -1,0 +1,3 @@
+{
+  "qualification": "Actual unsupported baseline: complete Rust fixture compiled and executed; public AOT rejected two mapped imports with the one-callable-import guard. 1 failed, 0 passed, 0 ignored. Sparse checkout includes all Cargo workspace members/code/runtime/scripts/vendor/pinned CLJS; historical results absent. All 3749 recorded inputs and HEAD unchanged."
+}
