@@ -1356,3 +1356,147 @@ fn invalid_data_arguments_and_initializer_calls_reject_before_import_frame_alloc
         }
     }
 }
+
+#[test]
+fn unexpected_data_provider_faults_escape_source_handlers_and_retire_store_without_retry() {
+    let source = r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+    (defn run [packet fail]
+      (future
+        (try (await (host/exchange packet fail))
+          (catch :default error
+            (await (host/exchange (assoc packet :label (str (:label packet) "|caught")) false)))
+          (finally
+            (await (host/exchange (assoc packet :label (str (:label packet) "|finally")) false))))))"#;
+    let (original, observed) = data_components(WIT, source, &["packet"], "fault-retirement");
+    for (artifact, bytes) in [("original", &original), ("observed", &observed)] {
+        let component = Component::new(engine(), bytes).unwrap();
+        for payload in 0..3 {
+            for native_fault in [false, true] {
+                let packet = packet_call(payload).input;
+                let events = Arc::new(Mutex::new(Vec::<String>::new()));
+                struct Operation(String, Arc<Mutex<Vec<String>>>);
+                impl Drop for Operation {
+                    fn drop(&mut self) {
+                        self.1.lock().unwrap().push(format!("drop:{}", self.0));
+                    }
+                }
+                let (expected, trace) = (packet.clone(), events.clone());
+                let mut linker = Linker::new(engine());
+                linker
+                    .root()
+                    .func_new_concurrent("exchange", move |_, _, params, results| {
+                        let [_, Val::Bool(primary)] = params else {
+                            panic!("packet/bool declaration")
+                        };
+                        let primary = *primary;
+                        let label = if primary {
+                            "primary"
+                        } else {
+                            let Val::Record(fields) = &params[0] else {
+                                panic!("packet")
+                            };
+                            let Val::String(label) =
+                                &fields.iter().find(|(name, _)| name == "label").unwrap().1
+                            else {
+                                panic!("string label")
+                            };
+                            if label.ends_with("|caught") {
+                                "caught"
+                            } else {
+                                assert!(label.ends_with("|finally"));
+                                "finally"
+                            }
+                        };
+                        let mut expected = expected.clone();
+                        if !primary {
+                            expected.label.push_str(&format!("|{label}"));
+                        }
+                        assert_eq!(params, &[value(&expected), Val::Bool(primary)]);
+                        trace.lock().unwrap().push(format!("start:{label}"));
+                        let operation = Operation(label.into(), trace.clone());
+                        let trace = trace.clone();
+                        Box::pin(async move {
+                            let _operation = operation;
+                            let mut first = true;
+                            std::future::poll_fn(|cx| {
+                                if first {
+                                    first = false;
+                                    cx.waker().wake_by_ref();
+                                    Poll::Pending
+                                } else {
+                                    Poll::Ready(())
+                                }
+                            })
+                            .await;
+                            if primary && native_fault {
+                                trace.lock().unwrap().push("fault:primary".into());
+                                wasmtime::bail!(
+                                    "provider-fault-after-start: ownership is uncertain"
+                                );
+                            }
+                            trace.lock().unwrap().push(format!("return:{label}"));
+                            results[0] = if primary {
+                                Val::Result(Err(Some(Box::new(Val::String("typed-error".into())))))
+                            } else {
+                                Val::Result(Ok(Some(Box::new(value(&expected)))))
+                            };
+                            Ok(())
+                        })
+                    })
+                    .unwrap();
+                let mut store = Store::new(engine(), ());
+                store.set_fuel(100_000_000).unwrap();
+                let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+                let run = instance
+                    .get_typed_func::<(Packet, bool), (Result<Packet, String>,)>(&mut store, "run")
+                    .unwrap();
+                let result = drive(store.run_concurrent(async |accessor| {
+                    run.call_concurrent(accessor, (packet, true)).await
+                }));
+                if native_fault {
+                    let error = match result {
+                        Err(error) => error,
+                        Ok(Err(error)) => error,
+                        Ok(Ok(value)) => panic!("native fault recovered as {value:?}"),
+                    };
+                    let primary = format!("{error:#}");
+                    // Never enter this failed component again, even to read an
+                    // observer or attempt source cleanup. Consume its Store.
+                    drop(store);
+                    assert!(
+                        primary.contains("provider-fault-after-start"),
+                        "{artifact} payload{payload}: {primary}"
+                    );
+                    assert_eq!(
+                        *events.lock().unwrap(),
+                        ["start:primary", "fault:primary", "drop:primary"],
+                        "no source catch/finally/provider replay after an uncertain canonical fault"
+                    );
+                } else {
+                    assert_eq!(result.unwrap().unwrap().0, Err("typed-error".into()));
+                    assert_eq!(
+                        *events.lock().unwrap(),
+                        [
+                            "start:primary",
+                            "return:primary",
+                            "drop:primary",
+                            "start:finally",
+                            "return:finally",
+                            "drop:finally"
+                        ],
+                        "typed errors remain ordinary values and source finally executes"
+                    );
+                    store.gc(None).unwrap();
+                    if artifact == "observed" {
+                        let stats = instance
+                            .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                            .unwrap();
+                        assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
+                        OwnershipStats::new(instance, &mut store).assert_retired(&mut store);
+                    }
+                }
+            }
+        }
+    }
+}
