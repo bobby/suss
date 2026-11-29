@@ -119,13 +119,17 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
           reply))
       (catch :default error [:err "cancelled"])))))"#;
 
-fn fixture(import_interface: bool, export_interface: bool, label: &str) {
-    let import = if import_interface {
+fn fixture(import_interface: bool, export_interface: bool, canonical: bool, label: &str) {
+    let import = if canonical {
+        "import operations;"
+    } else if import_interface {
         "import wire: operations;"
     } else {
         "use data.{packet}; import exchange: async func(value:packet, mode:u32)->result<packet,string>;"
     };
-    let export = if export_interface {
+    let export = if canonical {
+        "export public;"
+    } else if export_interface {
         "export service: public;"
     } else {
         "use data.{packet as output-packet}; export run: async func(value:output-packet, mode:u32)->result<output-packet,string>;"
@@ -133,6 +137,16 @@ fn fixture(import_interface: bool, export_interface: bool, label: &str) {
     let wit = format!(
         "package test:async-interfaces@1.0.0; interface data {{ {DATA} }} interface operations {{ use data.{{packet}}; exchange: async func(value:packet, mode:u32)->result<packet,string>; }} interface public {{ use data.{{packet}}; run: async func(value:packet, mode:u32)->result<packet,string>; }} world api {{ {import} {export} }}"
     );
+    let import_name = if canonical {
+        "test:async-interfaces/operations@1.0.0"
+    } else {
+        "wire"
+    };
+    let export_name = if canonical {
+        "test:async-interfaces/public@1.0.0"
+    } else {
+        "service"
+    };
     let temp = tempfile::tempdir().unwrap();
     let source = temp.path().join("app.sus");
     let wit_file = temp.path().join("api.wit");
@@ -141,20 +155,18 @@ fn fixture(import_interface: bool, export_interface: bool, label: &str) {
     let options = AotOptions {
         exports: vec![(
             if export_interface {
-                "service#run"
+                format!("{export_name}#run")
             } else {
-                "run"
-            }
-            .into(),
+                "run".into()
+            },
             Symbol::namespaced("app", "run"),
         )],
         async_imports: vec![AsyncImportMapping {
             wit_name: if import_interface {
-                "wire#exchange"
+                format!("{import_name}#exchange")
             } else {
-                "exchange"
-            }
-            .into(),
+                "exchange".into()
+            },
             source: Symbol::namespaced("host", "exchange"),
         }],
         ..Default::default()
@@ -184,24 +196,24 @@ fn fixture(import_interface: bool, export_interface: bool, label: &str) {
             let metadata = component
                 .component_type()
                 .imports(engine())
-                .find(|(name, _)| *name == "wire")
+                .find(|(name, _)| *name == import_name)
                 .unwrap()
                 .1;
             assert_eq!(
                 metadata.implements,
-                Some("test:async-interfaces/operations@1.0.0")
+                (!canonical).then_some("test:async-interfaces/operations@1.0.0")
             );
         }
         if export_interface {
             let metadata = component
                 .component_type()
                 .exports(engine())
-                .find(|(name, _)| *name == "service")
+                .find(|(name, _)| *name == export_name)
                 .unwrap()
                 .1;
             assert_eq!(
                 metadata.implements,
-                Some("test:async-interfaces/public@1.0.0")
+                (!canonical).then_some("test:async-interfaces/public@1.0.0")
             );
         }
         let mut imports = component
@@ -212,7 +224,11 @@ fn fixture(import_interface: bool, export_interface: bool, label: &str) {
         imports.sort();
         let mut wanted = vec![
             "test:async-interfaces/data@1.0.0",
-            if import_interface { "wire" } else { "exchange" },
+            if import_interface {
+                import_name
+            } else {
+                "exchange"
+            },
         ];
         wanted.sort();
         assert_eq!(imports, wanted);
@@ -231,7 +247,8 @@ fn fixture(import_interface: bool, export_interface: bool, label: &str) {
             .collect::<Vec<_>>();
         // `use` world types remain named type exports alongside the selected callable.
         assert!(
-            original_exports.contains(&if export_interface { "service" } else { "run" }.to_owned())
+            original_exports
+                .contains(&if export_interface { export_name } else { "run" }.to_owned())
         );
         let starts = Arc::new(AtomicUsize::new(0));
         let drops = Arc::new(AtomicUsize::new(0));
@@ -241,7 +258,7 @@ fn fixture(import_interface: bool, export_interface: bool, label: &str) {
         let mut linker = Linker::new(engine());
         linker.instance("test:async-interfaces/data@1.0.0").unwrap();
         let mut provider = if import_interface {
-            linker.instance("wire").unwrap()
+            linker.instance(import_name).unwrap()
         } else {
             linker.root()
         };
@@ -306,7 +323,7 @@ fn fixture(import_interface: bool, export_interface: bool, label: &str) {
         store.set_fuel(100_000_000).unwrap();
         let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
         let run = if export_interface {
-            let (_, interface) = instance.get_export(&mut store, None, "service").unwrap();
+            let (_, interface) = instance.get_export(&mut store, None, export_name).unwrap();
             let (_, function) = instance
                 .get_export(&mut store, Some(&interface), "run")
                 .unwrap();
@@ -374,13 +391,179 @@ fn fixture(import_interface: bool, export_interface: bool, label: &str) {
 }
 #[test]
 fn named_async_import_interface_and_world_export() {
-    fixture(true, false, "interface-import");
+    fixture(true, false, false, "interface-import");
 }
 #[test]
 fn async_world_import_and_named_export_interface() {
-    fixture(false, true, "interface-export");
+    fixture(false, true, false, "interface-export");
 }
 #[test]
 fn named_async_import_and_export_interfaces_with_data_dependencies() {
-    fixture(true, true, "interface-both");
+    fixture(true, true, false, "interface-both");
+}
+
+#[test]
+fn canonical_async_import_and_export_interface_paths() {
+    fixture(true, true, true, "interface-canonical");
+}
+
+#[test]
+fn async_interfaces_keep_zero_argument_void_import_and_distinct_export_signature() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("app.sus");
+    let wit = temp.path().join("api.wit");
+    std::fs::write(&wit, "package test:async-interface-signatures@1.0.0; interface operations { tick: async func(); } interface public { run: async func(value:string)->string; } world api { import operations; export public; }").unwrap();
+    std::fs::write(
+        &source,
+        r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+    (defonce initialized 0)
+    (def marker (do (set! initialized (+ initialized 1)) initialized))
+    (defn run [value]
+      (future
+        (if (and (== marker 1) (== initialized 1)) nil (throw "initializer replay"))
+        (if (nil? (await (host/tick))) (str value "|done") (throw "void result changed"))))"#,
+    )
+    .unwrap();
+    let options = AotOptions {
+        exports: vec![(
+            "test:async-interface-signatures/public@1.0.0#run".into(),
+            Symbol::namespaced("app", "run"),
+        )],
+        async_imports: vec![AsyncImportMapping {
+            wit_name: "test:async-interface-signatures/operations@1.0.0#tick".into(),
+            source: Symbol::namespaced("host", "tick"),
+        }],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    for (kind, bytes) in [("original", original), ("observed", observed)] {
+        use sha2::{Digest, Sha256};
+        let name = format!("interface-signatures-{kind}");
+        println!(
+            "artifact={name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_INTERFACE_ARTIFACT_DIR") {
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(
+                std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                &bytes,
+            )
+            .unwrap();
+        }
+        let component = Component::new(engine(), bytes).unwrap();
+        assert_eq!(
+            component
+                .component_type()
+                .imports(engine())
+                .map(|(name, _)| name)
+                .collect::<Vec<_>>(),
+            ["test:async-interface-signatures/operations@1.0.0"]
+        );
+        let immediate = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let drops = Arc::new(AtomicUsize::new(0));
+        let starts = Arc::new(AtomicUsize::new(0));
+        let collections = Arc::new(AtomicUsize::new(0));
+        let mut linker = Linker::new(engine());
+        let (host_immediate, host_drops, host_starts, host_gc) = (
+            immediate.clone(),
+            drops.clone(),
+            starts.clone(),
+            collections.clone(),
+        );
+        linker
+            .instance("test:async-interface-signatures/operations@1.0.0")
+            .unwrap()
+            .func_new_concurrent("tick", move |accessor, _, params, results| {
+                assert!(params.is_empty() && results.is_empty());
+                host_starts.fetch_add(1, Ordering::SeqCst);
+                struct Operation(Arc<AtomicUsize>);
+                impl Drop for Operation {
+                    fn drop(&mut self) {
+                        self.0.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+                let operation = Operation(host_drops.clone());
+                let immediate = host_immediate.load(Ordering::SeqCst);
+                let gc = host_gc.clone();
+                Box::pin(async move {
+                    let _operation = operation;
+                    if !immediate {
+                        let mut first = true;
+                        std::future::poll_fn(|cx| {
+                            if first {
+                                first = false;
+                                cx.waker().wake_by_ref();
+                                Poll::Pending
+                            } else {
+                                Poll::Ready(())
+                            }
+                        })
+                        .await;
+                        accessor
+                            .with(|mut access| access.as_context_mut().gc(None))
+                            .unwrap();
+                        gc.fetch_add(1, Ordering::SeqCst);
+                    }
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let (_, public) = instance
+            .get_export(
+                &mut store,
+                None,
+                "test:async-interface-signatures/public@1.0.0",
+            )
+            .unwrap();
+        let (_, index) = instance
+            .get_export(&mut store, Some(&public), "run")
+            .unwrap();
+        let run = instance
+            .get_typed_func::<(String,), (String,)>(&mut store, index)
+            .unwrap();
+        for (index, input) in ["", "λ\0𝄞", "a second exact value"]
+            .into_iter()
+            .flat_map(|input| [input, input])
+            .enumerate()
+        {
+            immediate.store(index % 2 == 1, Ordering::SeqCst);
+            store.set_fuel(10_000_000).unwrap();
+            let result = drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, (input.to_owned(),)).await
+            }))
+            .unwrap()
+            .unwrap()
+            .0;
+            assert_eq!(result, format!("{input}|done"));
+            assert_eq!(starts.load(Ordering::SeqCst), index + 1);
+            assert_eq!(drops.load(Ordering::SeqCst), index + 1);
+            store.gc(None).unwrap();
+            if kind == "observed" {
+                let stats = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                    .unwrap();
+                assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
+                let roots = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+                    .unwrap();
+                assert_eq!(
+                    drive(roots.call_async(&mut store, ())).unwrap().0,
+                    64u64 << 32
+                );
+                let driver = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap();
+                assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
+            }
+        }
+        assert_eq!(collections.load(Ordering::SeqCst), 3);
+    }
 }
