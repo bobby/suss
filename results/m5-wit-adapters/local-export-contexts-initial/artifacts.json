@@ -1,0 +1,17 @@
+{
+  "artifacts": [
+    {
+      "file": "artifacts/observed.wasm.gz",
+      "bytes": 4013418,
+      "sha256": "2ba7a264bdeb5991502f8b4626a8a7b610f56477fbcbc3db2712414c34c86453",
+      "qualification": "Validated and executed by this passing capture."
+    },
+    {
+      "file": "artifacts/original.wasm.gz",
+      "bytes": 4013233,
+      "sha256": "8213a337d7eb13e90ee2f78edb0bef9bfbad216b2ab2413377007ba0167ae977",
+      "qualification": "Observed successor executed; original validated and retained as its exact prefix."
+    }
+  ],
+  "observed_preserves_exact_original_prefix": true
+}

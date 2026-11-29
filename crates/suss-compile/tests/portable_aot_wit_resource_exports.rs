@@ -374,9 +374,9 @@ fn unsupported_resource_export_domains_reject_before_source_macros() {
     .unwrap();
     for (schema, export, expected) in [
         (
-            "package test:resource-export-guards; interface counters { resource counter { constructor(); } } world api { export api: counters; export mirror: counters; }",
-            "api#[constructor]counter",
-            "contextual definitions",
+            "package test:resource-export-guards; interface counters { resource counter { wait: async func(); } } world api { export api: counters; export mirror: counters; }",
+            "api#[method]counter.wait",
+            "Exported resource handles require call-scope ownership adapters",
         ),
         (
             "package test:resource-export-guards; interface counters { resource counter; } world api { import counters; use counters.{counter}; export run: async func(value: own<counter>); }",
