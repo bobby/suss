@@ -1,0 +1,25 @@
+{
+  "source": "2bb493301a2f3a37b1abbbdd812b480980e9e6fb",
+  "artifacts": [
+    {
+      "name": "mixed-wasi-original",
+      "bytes": 4034419,
+      "sha256": "9e87887f4fc340b1fd3606de2bee187e7fb0edd22dac1887cda9070700a566b5",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-wasi-observed",
+      "bytes": 4034860,
+      "sha256": "9ecad12416703459e2b0b648a2cdcc2bc512d72faff450e3fde1c17339421e57",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-wasi-original",
+      "observed": "mixed-wasi-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Focused genericWASI test passes at2bb49330 in50.246238s,3621unchanged sparse-checkout inputs/HEAD/prerequisites,8other casesfiltered. Unmodified vendored WASI0.3.1 clocks/random files are SHA-checked against the locked snapshot. Full selected monotonic-clock interface contains2Sync+2Asyncfunctions andduration/mark typealiases; random supplies2explicitSyncfunctions; schema-only clocktypes provider retained. Actual original+exact-prefix observed components execute6calls each with4Sync/2genuinelyPendingAsyncbindings,zero-arg/void signatures,canonicalVersion/use identities,exactmembers/types/nohiddenimports,GC,bothcompletionorders andSourceevaluationorder. Native clocks use explicitly advanced monotonic virtualtime; native random calls the OS CSPRNG(getrandom),andcapturednativevalues are compared after boundary roundtrip/sourcevectorupdate. Syncstartupallowed,asyncstartupdenialhaszero providerstarts. Observed canonicalstorage/roots/driverretire tozero with128journal slots. Perartifact19Syncnativecalls/12Asyncops+actualdrops,31nativeGC+6postcallGC are asserted. No production module/canonicalcall replaced. The precedingE0382fixturecompile-onlyfailure remains separatelyqualified. Not proof of fullWASIproduct/M6,allmixedsignatures/authority,cancelraces/faults,affected/fullworkspaceacceptance."
+}
