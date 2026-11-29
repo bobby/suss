@@ -1,0 +1,24 @@
+{
+  "source": "111236c16486ad0ce8cfa8b4e7646f0aa7dcd335",
+  "artifacts": [
+    {
+      "name": "initializer-binding-set",
+      "bytes": 3876909,
+      "sha256": "2fed9e322be26028732bf95621437503bde7f71447ba6101e4134760af43cb77",
+      "qualification": "actually executed before-fix authority witness; not a passing conformance test"
+    },
+    {
+      "name": "initializer-binding-function",
+      "bytes": 3888444,
+      "sha256": "34a606e4bb744e315a6b2affbfc22d8c3edc0efeb3a306fcfa27450e42c96274",
+      "qualification": "actually executed before-fix authority witness; not a passing conformance test"
+    },
+    {
+      "name": "initializer-binding-alter-root",
+      "bytes": 3877770,
+      "sha256": "f7d7d6a247d5e28d7a1155943ad9f2f7f3c9e7c1a050bc728d7c00ec31715a7e",
+      "qualification": "actually executed before-fix authority witness; not a passing conformance test"
+    }
+  ],
+  "qualification": "Actual before-fix capture:0passed2failed13filtered; source/head unchanged. Direct set! and a helper function both actually replace the imported binding (export1041/nativecalls0). Literal def conflict reaches an actual throwing user Macro. The alter-var-root probe returns1007/nativecalls1: it does NOT demonstrate replacement; its previously over-specific expected diagnostic is not counted as a bypass. That probe is removed from the focused replacement regression rather than relabeled as proof. Three actual executing blobs retained."
+}

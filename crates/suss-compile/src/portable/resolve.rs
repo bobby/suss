@@ -401,6 +401,8 @@ pub struct Environment {
     /// name: per parameter, Some(true) for an integer, Some(false) for a
     /// float. Its single-arity fn treats them as `^long` and `^double`.
     export_param_hints: BTreeMap<(String, String), Vec<Option<bool>>>,
+    /// Transient AOT declaration authority, never published into reusable catalogs.
+    import_definitions: PersistentSet<Global>,
 }
 /// Namespace of a qualified symbol, as the pinned analyzer's resolve-var and
 /// resolve-macro-var resolve it: `clojure.core` names `cljs.core` (`suss.core`)
@@ -556,6 +558,7 @@ impl Environment {
             direct_link_count: 0,
             keyword_caches: BTreeMap::new(),
             export_param_hints: BTreeMap::new(),
+            import_definitions: PersistentSet::default(),
         };
         for phase in [Phase::Runtime, Phase::Macro] {
             env.scopes.insert(
@@ -1044,6 +1047,18 @@ impl Environment {
             .insert((phase, namespace.clone()), Scope::new(&namespace));
         self.record_publication(|| publication::Change::Reset(phase, namespace.clone()));
         self.source_changed();
+        Ok(())
+    }
+    pub(crate) fn reserve_import_definition(&mut self, cell: Global) {
+        self.import_definitions.insert(cell);
+    }
+    pub(crate) fn clear_import_definitions(&mut self) {
+        self.import_definitions = PersistentSet::default();
+    }
+    pub(crate) fn check_import_definition(&self, cell: &Global) -> Result<(), Diagnostic> {
+        if self.import_definitions.contains(cell) {
+            return Err(error("Async import cell must not have a source definition"));
+        }
         Ok(())
     }
     pub fn declare_cell(

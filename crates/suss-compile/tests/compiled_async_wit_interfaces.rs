@@ -1355,11 +1355,6 @@ fn binding_initialization_rejects_root_replacement_through_direct_and_indirect_w
             "(defn replace-host [] (set! host/step (fn [] (future 41))))",
             "(replace-host)",
         ),
-        (
-            "alter-root",
-            "",
-            "(alter-var-root #'host/step (fn [old] (fn [] (future 41))))",
-        ),
     ] {
         let directory = tempfile::tempdir().unwrap();
         let source = directory.path().join("app.sus");
@@ -1456,4 +1451,145 @@ fn binding_initialization_rejects_literal_definition_before_later_user_macros() 
         !error.contains("Compiled macro expansion failed"),
         "premature Macro effects: {error}"
     );
+}
+
+#[test]
+fn binding_initialization_releases_seal_for_ordinary_invocation_rebinding() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(
+        &wit,
+        GUARD_WIT.replace(
+            "run: async func() -> u32;",
+            "run: async func(mode:u32) -> u32;",
+        ),
+    )
+    .unwrap();
+    std::fs::write(
+        &source,
+        r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+      (def counter 0)
+      (def marker (do (set! counter 1) counter))
+      (def saved host/step)
+      (defn run [mode]
+        (future
+          (if (== marker 1) nil (throw "ordinary initializer assignment blocked"))
+          (if (== mode 1)
+            (with-redefs [host/step (fn [] (future 41))] (await (host/step)))
+            (if (== mode 2)
+              (do (set! host/step (fn [] (future 43))) (await (host/step)))
+              (do (if (== mode 3) (set! host/step saved) nil) (await (host/step)))))))"#,
+    )
+    .unwrap();
+    let options = AotOptions {
+        exports: vec![("service#run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![AsyncImportMapping {
+            wit_name: "wire#step".into(),
+            source: Symbol::namespaced("host", "step"),
+        }],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    for (kind, bytes) in [("original", original), ("observed", observed)] {
+        use sha2::{Digest, Sha256};
+        let name = format!("invocation-rebinding-{kind}");
+        println!(
+            "artifact={name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_INTERFACE_ARTIFACT_DIR") {
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(
+                std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                &bytes,
+            )
+            .unwrap();
+        }
+        let component = Component::new(engine(), bytes).unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let invoked = calls.clone();
+        let mut linker = Linker::new(engine());
+        linker
+            .instance("wire")
+            .unwrap()
+            .func_new_concurrent("step", move |accessor, _, params, results| {
+                assert!(params.is_empty());
+                invoked.fetch_add(1, Ordering::SeqCst);
+                Box::pin(async move {
+                    let mut first = true;
+                    std::future::poll_fn(|cx| {
+                        if first {
+                            first = false;
+                            cx.waker().wake_by_ref();
+                            Poll::Pending
+                        } else {
+                            Poll::Ready(())
+                        }
+                    })
+                    .await;
+                    accessor
+                        .with(|mut access| access.as_context_mut().gc(None))
+                        .unwrap();
+                    results[0] = Val::U32(7);
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let (_, public) = instance.get_export(&mut store, None, "service").unwrap();
+        let (_, function) = instance
+            .get_export(&mut store, Some(&public), "run")
+            .unwrap();
+        let run = instance
+            .get_typed_func::<(u32,), (u32,)>(&mut store, function)
+            .unwrap();
+        for (mode, expected, count) in [
+            (0, 7, 1),
+            (1, 41, 1),
+            (0, 7, 2),
+            (2, 43, 2),
+            (0, 43, 2),
+            (3, 7, 3),
+            (0, 7, 4),
+        ] {
+            store.set_fuel(10_000_000).unwrap();
+            assert_eq!(
+                drive(
+                    store.run_concurrent(async |accessor| run
+                        .call_concurrent(accessor, (mode,))
+                        .await)
+                )
+                .unwrap()
+                .unwrap()
+                .0,
+                expected
+            );
+            assert_eq!(calls.load(Ordering::SeqCst), count);
+            store.gc(None).unwrap();
+            if kind == "observed" {
+                let canonical = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                    .unwrap();
+                let roots = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+                    .unwrap();
+                let driver = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap();
+                assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
+                assert_eq!(
+                    drive(roots.call_async(&mut store, ())).unwrap().0,
+                    64u64 << 32
+                );
+                assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
+            }
+        }
+    }
 }

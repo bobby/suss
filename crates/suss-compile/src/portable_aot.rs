@@ -600,6 +600,7 @@ fn prepare_inputs_with_hints(
                 &symbol.name,
             )
             .map_err(SessionError::Compile)?;
+        core.environment.reserve_import_definition(cell.clone());
         core.cells.push(cell);
     }
     // AOT builds direct-link user code (#360); sessions and the REPL don't.
@@ -711,6 +712,7 @@ fn prepare_inputs_with_hints(
     // reads the sealed artifact markers, not a sticky catalog policy (#312).
     for fragment in &mut fragments {
         fragment.environment.ordered_namespace_initialization = false;
+        fragment.environment.clear_import_definitions();
     }
     Ok(fragments)
 }
