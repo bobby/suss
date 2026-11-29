@@ -1,0 +1,79 @@
+{
+  "source": "aec87f1ef75f4be7ecaffba6a5648d1289224ee5",
+  "artifacts": [
+    {
+      "name": "external-both-observed",
+      "bytes": 3871499,
+      "sha256": "9790134a25239dd9e9e3ecd950103e4d54ff0438486603fe769397ed58d90b0f",
+      "qualification": "actually executed:6nativecalls"
+    },
+    {
+      "name": "external-both-original",
+      "bytes": 3871058,
+      "sha256": "5d763d97f068f0fe20222040faa63890f3d319373d226b98b1005536f16054b9",
+      "qualification": "actually executed:6nativecalls"
+    },
+    {
+      "name": "external-world-both-observed",
+      "bytes": 3871380,
+      "sha256": "6ad569e51222c7b0cb404e8e7899263111287ac8674c80188b36a5a56f3c76e1",
+      "qualification": "actually executed:6nativecalls"
+    },
+    {
+      "name": "external-world-both-original",
+      "bytes": 3870939,
+      "sha256": "ef85450ec8bbe00f36baa77a87a15753843f18354ed9212b8d6c112ae515a487",
+      "qualification": "actually executed:6nativecalls"
+    },
+    {
+      "name": "external-world-export-observed",
+      "bytes": 3871454,
+      "sha256": "549ff15d77a6a2885d7d56967210537c4c8e606fdc3e2f7ef36178c1d7f0d455",
+      "qualification": "actually executed:6nativecalls"
+    },
+    {
+      "name": "external-world-export-original",
+      "bytes": 3871013,
+      "sha256": "adc861b8f0d492c10e9bf93833f30b9e7930b5c8583ba2bdcad73fb425ec8393",
+      "qualification": "actually executed:6nativecalls"
+    },
+    {
+      "name": "external-world-import-observed",
+      "bytes": 3871428,
+      "sha256": "1a89aa3aad62e148d965a0d7736835e43c43fe0758504fa9d8fe763a7ebb8262",
+      "qualification": "actually executed:6nativecalls"
+    },
+    {
+      "name": "external-world-import-original",
+      "bytes": 3870987,
+      "sha256": "1ed1422b2ca7cd540586f288be86d6ce625804a5a729cf2a19f741d702e8effc",
+      "qualification": "actually executed:6nativecalls"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "external-both-original",
+      "observed": "external-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-both-original",
+      "observed": "external-world-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-export-original",
+      "observed": "external-world-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-import-original",
+      "observed": "external-world-import-observed",
+      "exact_prefix": true
+    }
+  ],
+  "calls": 48,
+  "native_operation_drops": 48,
+  "gc_with_live_continuations": 24,
+  "qualification": "Four focused tests pass244.286s15510inputs/HEAD/prerequisitesunchanged;9other testsfiltered. World/world,world/interface,interface/world,interface/interfaceoriginal+observedeach6calls. Actual outer/member external IDs and unchanged public names inspected with pinned Wasmtime metadata; actual native pending/immediate Unicode calls, source string update, guarddrops, liveGC, observedcanonical/root/driver0. Earlier1e1f060f unsupported4-casebaseline retained separately. No newvalue codec or ABI."
+}

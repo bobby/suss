@@ -76,6 +76,71 @@ fn engine() -> &'static Engine {
         Engine::new(&config).unwrap()
     })
 }
+// Structural schema exports carry declared value identities. Runtime exports
+// must be exactly the selected callable/instance plus the explicit test observers.
+fn assert_public_exports(
+    component: &Component,
+    name: &str,
+    members: Option<&[&str]>,
+    observed: bool,
+    schema_names: &[&str],
+) {
+    use wasmtime::component::types::ComponentItem;
+    let ty = component.component_type();
+    let mut runtime = Vec::new();
+    for (export, item) in ty.exports(engine()) {
+        if matches!(item.ty, ComponentItem::Type(_)) {
+            assert!(
+                schema_names.contains(&export),
+                "undeclared schema export {export}"
+            );
+        } else {
+            runtime.push(export.to_owned());
+        }
+    }
+    runtime.sort();
+    let mut wanted = vec![name.to_owned()];
+    if observed {
+        wanted.extend(
+            [
+                "canonical-stats",
+                "async-ownership-stats",
+                "async-retirement-stats",
+            ]
+            .map(str::to_owned),
+        );
+    }
+    wanted.sort();
+    assert_eq!(runtime, wanted, "exact selected Runtime exports");
+    match (
+        members,
+        ty.exports(engine())
+            .find(|(export, _)| *export == name)
+            .unwrap()
+            .1
+            .ty,
+    ) {
+        (None, ComponentItem::ComponentFunc(_)) => (),
+        (Some(wanted), ComponentItem::ComponentInstance(instance)) => {
+            let mut actual = instance
+                .exports(engine())
+                .map(|(name, _)| name.to_owned())
+                .collect::<Vec<_>>();
+            actual.sort();
+            let mut wanted = wanted
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect::<Vec<_>>();
+            wanted.sort();
+            assert_eq!(
+                actual, wanted,
+                "exact selected interface types and functions"
+            );
+        }
+        _ => panic!("wrong selected export kind"),
+    }
+}
+
 struct WakeThread(std::thread::Thread);
 impl Wake for WakeThread {
     fn wake(self: Arc<Self>) {
@@ -230,22 +295,16 @@ fn fixture(import_interface: bool, export_interface: bool, canonical: bool, labe
         ];
         wanted.sort();
         assert_eq!(imports, wanted);
-        let original_exports = component_type
-            .exports(engine())
-            .map(|(name, _)| name.to_owned())
-            .filter(|name| {
-                ![
-                    "canonical-stats",
-                    "async-ownership-stats",
-                    "async-retirement-stats",
-                ]
-                .contains(&name.as_str())
-            })
-            .collect::<Vec<_>>();
-        // `use` world types remain named type exports alongside the selected callable.
-        assert!(
-            original_exports
-                .contains(&if export_interface { export_name } else { "run" }.to_owned())
+        assert_public_exports(
+            &component,
+            if export_interface { export_name } else { "run" },
+            export_interface.then_some(["packet", "run"].as_slice()),
+            kind == "observed",
+            if export_interface {
+                &[]
+            } else {
+                &["output-packet"]
+            },
         );
         let starts = Arc::new(AtomicUsize::new(0));
         let drops = Arc::new(AtomicUsize::new(0));
@@ -453,6 +512,13 @@ fn async_interfaces_keep_zero_argument_void_import_and_distinct_export_signature
             .unwrap();
         }
         let component = Component::new(engine(), bytes).unwrap();
+        assert_public_exports(
+            &component,
+            "test:async-interface-signatures/public@1.0.0",
+            Some(["run"].as_slice()),
+            kind == "observed",
+            &[],
+        );
         assert_eq!(
             component
                 .component_type()
@@ -888,6 +954,13 @@ fn named_async_interface_variant_preserves_cases_and_exact_nested_data() {
             .unwrap();
         }
         let component = Component::new(engine(), bytes).unwrap();
+        assert_public_exports(
+            &component,
+            "service",
+            Some(["message", "run"].as_slice()),
+            kind == "observed",
+            &[],
+        );
         let mut imports = component
             .component_type()
             .imports(engine())
@@ -1074,6 +1147,13 @@ fn external_ids(import_interface: bool, export_interface: bool, label: &str) {
             .unwrap();
         }
         let component = Component::new(engine(), bytes).unwrap();
+        assert_public_exports(
+            &component,
+            if export_interface { "service" } else { "run" },
+            export_interface.then_some(["run"].as_slice()),
+            kind == "observed",
+            &[],
+        );
         let component_type = component.component_type();
         let imported = component_type.imports(engine()).collect::<Vec<_>>();
         assert_eq!(imported.len(), 1);
