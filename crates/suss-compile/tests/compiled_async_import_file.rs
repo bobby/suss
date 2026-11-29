@@ -161,9 +161,10 @@ fn mapping_fixture(
 #[test]
 fn file_async_mappings_reject_core_spellings_before_macro_analysis() {
     for namespace in ["suss.core", "cljs.core", "clojure.core"] {
-        // Unresolved source would fail if preparation preceded mapping validation.
-        let (root, source, wit, mut options) =
-            mapping_fixture("(ns app) (unresolved-before-macro)");
+        // A throwing source macro exposes preparation before authority validation.
+        let (root, source, wit, mut options) = mapping_fixture(
+            "(ns app) (defmacro explode [] (throw \"core-mapping-macro-ran\")) (explode)",
+        );
         options.async_imports[0].source = Symbol::namespaced(namespace, "increment");
         let error = compile_file_with_options(
             &source,
