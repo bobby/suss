@@ -640,3 +640,10 @@ mod mixed_argument_guards;
 fn every_mixed_import_validates_all_arguments_before_actual_transfer_allocation() {
     mixed_argument_guards::run();
 }
+
+#[path = "support/mixed_faults.rs"]
+mod mixed_faults;
+#[test]
+fn mixed_native_and_recursive_release_faults_consume_store_without_source_recovery() {
+    mixed_faults::run();
+}
