@@ -79,7 +79,12 @@ cleanup, GC and operation disposal before cancellation acknowledgment. These
 controls retain the original source/runtime/codec/bridge core modules unchanged.
 Unexpected engine/canonical faults quarantine the invocation and require Store
 retirement; they are not catchable source errors and must not trigger replay of
-uncertain calls or frees.
+uncertain calls or frees. An executing fault-injection control traps immediately
+after recursive returned-data cleanup, verifies the VM fault in the generated
+codec, and consumes the Store without entering source catch/finally or retrying
+cleanup. Its original and observation-only controls complete normally. Unused
+future/stream/error-context declarations are also rejected before source macros
+run; ordinary function signatures do not make those declarations supported.
 
 Run the executing Rust-host controls with:
 
