@@ -82,7 +82,7 @@ data. A rejected later argument, invalid nested value or wrong arity never enter
 the import-frame allocator or provider; source argument effects retain their
 normal order. Calling an async import from an initializer raises a catchable
 source authority error before allocation or provider effects. Mapped import roots cannot be replaced while Runtime initializers run. A direct
-`set!`, a helper performing the write, or a Var root setter raises the catchable
+`set!`, a helper performing the write, or public `alter-var-root` raises the catchable
 language error `Mapped host import cannot be replaced during initialization`;
 the native callable stays installed. Literal definitions of mapped import Vars
 reject during source preparation, before their initializer or later user Macro
