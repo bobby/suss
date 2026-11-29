@@ -268,14 +268,14 @@ fn set_binding(lookup: u32, restore: bool, check: u32) -> Vec<Instruction<'stati
 fn root_set() -> Vec<Instruction<'static>> {
     root_store(!(CELL_MACRO | CELL_STAGED_ROOT))
 }
-fn import_initialization_guard() -> Vec<Instruction<'static>> {
+pub(super) fn import_initialization_guard(cell: u32, value: u32) -> Vec<Instruction<'static>> {
     use Instruction::*;
-    let mut body = vec![LocalGet(0)];
+    let mut body = vec![LocalGet(cell)];
     body.extend(flags());
     body.extend([I32Const(CELL_IMPORT_INITIALIZING), I32And, If(BlockType::Empty),
-        LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),
+        LocalGet(cell), RefCastNonNull(HeapType::Concrete(BINDING)),
         StructGet { struct_type_index: BINDING, field_index: 0 },
-        LocalGet(1), RefEq, I32Eqz, If(BlockType::Empty)]);
+        LocalGet(value), RefEq, I32Eqz, If(BlockType::Empty)]);
     let text = "Mapped host import cannot be replaced during initialization".encode_utf16().collect::<Vec<_>>();
     body.push(GlobalGet(nominal::ERROR_GLOBAL));
     body.extend(text.iter().map(|unit| I32Const(*unit as i32)));
@@ -286,7 +286,7 @@ fn import_initialization_guard() -> Vec<Instruction<'static>> {
 }
 fn root_store(mask: i32) -> Vec<Instruction<'static>> {
     use Instruction::*;
-    let mut body = import_initialization_guard();
+    let mut body = import_initialization_guard(0, 1);
     body.extend([
         LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)), LocalGet(1),
         StructSet { struct_type_index: BINDING, field_index: 0 },
