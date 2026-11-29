@@ -417,7 +417,7 @@ pub(crate) fn compile_inputs_with_options(
     if export_symbol.namespace.is_none()
         || import_mapping.source.name.is_empty()
         || import_mapping.source == *export_symbol
-        || matches!(namespace, "suss.core" | "cljs.core")
+        || matches!(namespace, "suss.core" | "cljs.core" | "clojure.core")
     {
         return Err(CompileError::Semantic(
             "Async mappings require distinct qualified source vars outside core imports".into(),
