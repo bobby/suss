@@ -194,25 +194,33 @@ fn component_impl(
     instances.instantiate(0, [] as [(&str, ModuleArg); 0]);
     instances.instantiate(1, [] as [(&str, ModuleArg); 0]);
     instances.instantiate(2, [("suss.runtime", ModuleArg::Instance(0))]);
-    for index in 0..count {
-        instances.instantiate(
-            3 + index,
-            [
-                ("suss.runtime", ModuleArg::Instance(0)),
-                ("suss.bindings.runtime", ModuleArg::Instance(2)),
-            ],
+    let links =
+        crate::portable::aot::fragment_links(fragments.iter().chain(std::iter::once(&schema)))?;
+    for (index, links) in links.iter().take(count as usize).enumerate() {
+        let mut args = vec![
+            ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
+            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+        ];
+        args.extend(
+            links.iter().map(|(module, definer)| {
+                (module.clone(), ModuleArg::Instance(3 + *definer as u32))
+            }),
         );
+        instances.instantiate(3 + index as u32, args);
     }
     if load_count != 0 {
         instances.instantiate(3 + count, initialization.arguments(0, 2, 3));
     }
-    instances.instantiate(
-        shim + 4,
-        [
-            ("suss.runtime", ModuleArg::Instance(0)),
-            ("suss.bindings.runtime", ModuleArg::Instance(2)),
-        ],
+    let mut schema_args = vec![
+        ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
+        ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+    ];
+    schema_args.extend(
+        links[count as usize]
+            .iter()
+            .map(|(module, definer)| (module.clone(), ModuleArg::Instance(3 + *definer as u32))),
     );
+    instances.instantiate(shim + 4, schema_args);
     component.section(&instances);
     let mut aliases = ComponentAliasSection::new();
     aliases.alias(Alias::CoreInstanceExport {

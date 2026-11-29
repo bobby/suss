@@ -7,8 +7,8 @@ use wasm_encoder::*;
 use wit_parser::{FunctionKind, Type, WorldItem};
 pub use wit_parser::{Resolve, WorldId};
 
-mod characters;
 pub(crate) mod async_data;
+mod characters;
 mod composite;
 mod imports;
 mod interface_exports;
@@ -396,8 +396,11 @@ fn scalar(resolve: &Resolve, mut ty: Type) -> Result<Scalar, Diagnostic> {
 /// Publish named root values before function types, preserving declared schema
 /// identities for both synchronous and pending asynchronous calls.
 pub(crate) fn encode_root_types(
-    resolve: &Resolve, world: Option<WorldId>, imports: &[&wit_parser::Function],
-    exports: &[&wit_parser::Function], component: &mut Component,
+    resolve: &Resolve,
+    world: Option<WorldId>,
+    imports: &[&wit_parser::Function],
+    exports: &[&wit_parser::Function],
+    component: &mut Component,
     types: &mut super::command::shape::Types<'_>,
 ) -> Result<(), Diagnostic> {
     // Publish nominal root values before defining their parents/functions:
@@ -417,14 +420,22 @@ pub(crate) fn encode_root_types(
             }
         }
     }
-    for function in exports { live.add_func(resolve, function); }
+    for function in exports {
+        live.add_func(resolve, function);
+    }
     let reserved = root_names
         .values()
         .cloned()
         .collect::<std::collections::BTreeSet<_>>();
     let mut public_names = if let Some(world) = world {
-        resolve.worlds[world].exports.keys().map(|key| resolve.name_world_key(key)).collect::<std::collections::BTreeSet<_>>()
-    } else { exports.iter().map(|f| f.name.clone()).collect() };
+        resolve.worlds[world]
+            .exports
+            .keys()
+            .map(|key| resolve.name_world_key(key))
+            .collect::<std::collections::BTreeSet<_>>()
+    } else {
+        exports.iter().map(|f| f.name.clone()).collect()
+    };
     for id in live.iter() {
         if !root_names.contains_key(&id) && types.existing(id).is_some() {
             continue;
@@ -1016,54 +1027,7 @@ pub fn component_with_imports(
         .iter()
         .filter(|export| export.asynchronous)
         .collect::<Vec<_>>();
-    // Direct links (#360): a fragment imports each link's closure global and
-    // entries from module `suss.link.n`, and a var's slot from `suss.slot.s`,
-    // which the earlier fragment that exports `link.n.code` or `slot.s`
-    // provides. Fragment by fragment, each such import module and its definer.
-    let mut link_definers = std::collections::BTreeMap::new();
-    for (index, fragment) in fragments.iter().enumerate() {
-        for payload in wasmparser::Parser::new(0).parse_all(&fragment.wasm) {
-            if let Ok(wasmparser::Payload::ExportSection(section)) = payload {
-                for export in section.into_iter().flatten() {
-                    if export.kind == wasmparser::ExternalKind::Global {
-                        if export.name.starts_with("slot.") {
-                            link_definers.insert(format!("suss.{}", export.name), index);
-                        } else if let Some(definition) = export
-                            .name
-                            .strip_prefix("link.")
-                            .and_then(|name| name.strip_suffix(".code"))
-                        {
-                            link_definers.insert(format!("suss.link.{definition}"), index);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    let mut fragment_links = Vec::new();
-    for fragment in &fragments {
-        let mut modules = std::collections::BTreeMap::new();
-        for payload in wasmparser::Parser::new(0).parse_all(&fragment.wasm) {
-            if let Ok(wasmparser::Payload::ImportSection(section)) = payload {
-                for import in section.into_imports().flatten() {
-                    if import.module.starts_with("suss.link.")
-                        || import.module.starts_with("suss.slot.")
-                    {
-                        let definer =
-                            *link_definers.get(import.module).ok_or_else(|| Diagnostic {
-                                span: 0..0,
-                                message: format!(
-                                    "Direct link {} has no defining fragment",
-                                    import.module
-                                ),
-                            })?;
-                        modules.insert(import.module.to_owned(), definer);
-                    }
-                }
-            }
-        }
-        fragment_links.push(modules);
-    }
+    let fragment_links = fragment_links(fragments.iter())?;
     let mut component = Component::new();
     let randomness = random::Capability::selected(resolve, world)?;
     let random_count = u32::from(randomness.is_some());
@@ -1088,10 +1052,24 @@ pub fn component_with_imports(
         .as_ref()
         .map(|capability| capability.encode(resolve, &mut resolved_types))
         .transpose()?;
-    encode_root_types(resolve, Some(world),
-        &host_imports.iter().map(|import| &import.wit).collect::<Vec<_>>(),
-        &selected.exports.values().filter_map(|item| match item { WorldItem::Function(function) => Some(function), _ => None }).collect::<Vec<_>>(),
-        &mut component, &mut resolved_types)?;
+    encode_root_types(
+        resolve,
+        Some(world),
+        &host_imports
+            .iter()
+            .map(|import| &import.wit)
+            .collect::<Vec<_>>(),
+        &selected
+            .exports
+            .values()
+            .filter_map(|item| match item {
+                WorldItem::Function(function) => Some(function),
+                _ => None,
+            })
+            .collect::<Vec<_>>(),
+        &mut component,
+        &mut resolved_types,
+    )?;
     let mut public_types = std::collections::BTreeMap::new();
     for export in &public_exports {
         if let PublicExport::Interface {
@@ -3037,4 +3015,60 @@ fn error(message: impl Into<String>) -> Diagnostic {
         span: 0..0,
         message: message.into(),
     }
+}
+
+/// Resolve direct closure/slot imports to the fragment that defines them.
+/// Both synchronous and pending async assembly must wire these core imports.
+pub(super) fn fragment_links<'a>(
+    fragments: impl Iterator<Item = &'a PreparedFragment> + Clone,
+) -> Result<Vec<std::collections::BTreeMap<String, usize>>, Diagnostic> {
+    // Direct links (#360): a fragment imports each link's closure global and
+    // entries from module `suss.link.n`, and a var's slot from `suss.slot.s`,
+    // which the earlier fragment that exports `link.n.code` or `slot.s`
+    // provides. Fragment by fragment, each such import module and its definer.
+    let mut link_definers = std::collections::BTreeMap::new();
+    for (index, fragment) in fragments.clone().enumerate() {
+        for payload in wasmparser::Parser::new(0).parse_all(&fragment.wasm) {
+            if let Ok(wasmparser::Payload::ExportSection(section)) = payload {
+                for export in section.into_iter().flatten() {
+                    if export.kind == wasmparser::ExternalKind::Global {
+                        if export.name.starts_with("slot.") {
+                            link_definers.insert(format!("suss.{}", export.name), index);
+                        } else if let Some(definition) = export
+                            .name
+                            .strip_prefix("link.")
+                            .and_then(|name| name.strip_suffix(".code"))
+                        {
+                            link_definers.insert(format!("suss.link.{definition}"), index);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut fragment_links = Vec::new();
+    for fragment in fragments {
+        let mut modules = std::collections::BTreeMap::new();
+        for payload in wasmparser::Parser::new(0).parse_all(&fragment.wasm) {
+            if let Ok(wasmparser::Payload::ImportSection(section)) = payload {
+                for import in section.into_imports().flatten() {
+                    if import.module.starts_with("suss.link.")
+                        || import.module.starts_with("suss.slot.")
+                    {
+                        let definer =
+                            *link_definers.get(import.module).ok_or_else(|| Diagnostic {
+                                span: 0..0,
+                                message: format!(
+                                    "Direct link {} has no defining fragment",
+                                    import.module
+                                ),
+                            })?;
+                        modules.insert(import.module.to_owned(), definer);
+                    }
+                }
+            }
+        }
+        fragment_links.push(modules);
+    }
+    Ok(fragment_links)
 }
