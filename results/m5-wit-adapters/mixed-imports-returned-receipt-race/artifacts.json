@@ -1,0 +1,24 @@
+{
+  "source": "7537ec46c4be23bffbdf01f8fa7d9ea404ea6506",
+  "artifacts": [
+    {
+      "name": "mixed-receipt-original-validated",
+      "bytes": 4071193,
+      "sha256": "2edda0c0b4198fc316b6bb4e5222e063570962c846fa210beac1e70ab6caced5",
+      "qualification": "validated artifact emitted before native calls; fixture exact-surface assertion failed"
+    },
+    {
+      "name": "mixed-receipt-control-base",
+      "bytes": 4071193,
+      "sha256": "2edda0c0b4198fc316b6bb4e5222e063570962c846fa210beac1e70ab6caced5",
+      "qualification": "validated artifact emitted before native calls; fixture exact-surface assertion failed"
+    },
+    {
+      "name": "mixed-receipt-control-observed",
+      "bytes": 4071634,
+      "sha256": "eff91e99e811b238b22f69266312c66e96ac4e4543586cf7b02fce61c047a39b",
+      "qualification": "validated artifact emitted before native calls; fixture exact-surface assertion failed"
+    }
+  ],
+  "qualification": "Zero tests passed. Fixture expected imports in async-first order; actual component correctly preserves selected WIT mark/exchange/cleanup declaration order. Failure occurs at exact public import assertion before linker setup, instantiation or native calls. Not a canonical cancellation result."
+}

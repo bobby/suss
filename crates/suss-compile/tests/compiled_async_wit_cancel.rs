@@ -192,7 +192,7 @@ fn returned_receipt_retirement(grouped: bool, mixed: bool) {
                 .map(|(name, _)| name)
                 .collect::<Vec<_>>(),
             if mixed {
-                vec!["exchange", "cleanup", "mark"]
+                vec!["mark", "exchange", "cleanup"]
             } else if grouped {
                 vec!["exchange", "cleanup"]
             } else {
