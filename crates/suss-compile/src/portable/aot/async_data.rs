@@ -85,6 +85,19 @@ pub(crate) fn check(resolve: &Resolve, function: &wit_parser::Function) -> Resul
     }
     Ok(())
 }
+/// Validate schema-only world declarations before any user Macro preparation.
+pub(crate) fn check_declarations(resolve: &Resolve, world: wit_parser::WorldId) -> Result<(), Diagnostic> {
+    let mut registry = composite::Registry::new(resolve);
+    for item in resolve.worlds[world].imports.values().chain(resolve.worlds[world].exports.values()) {
+        if let wit_parser::WorldItem::Type { id, .. } = item {
+            if matches!(resolve.types[*id].kind, wit_parser::TypeDefKind::Resource) {
+                return Err(error("Async resource declarations need their ownership adapter"));
+            }
+            registry.add(wit_parser::Type::Id(*id))?;
+        }
+    }
+    Ok(())
+}
 impl<'a> Plan<'a> {
     pub fn new(
         resolve: &'a Resolve,

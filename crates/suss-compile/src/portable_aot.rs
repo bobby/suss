@@ -364,6 +364,8 @@ pub(crate) fn compile_inputs_with_options(
             "Serial async AOT requires one explicit world function import and export".into(),
         ));
     }
+    portable::aot::async_data::check_declarations(&resolve, world)
+        .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     let import_mapping = &options.async_imports[0];
     let (export_name, export_symbol) = &options.exports[0];
     let import = selected
