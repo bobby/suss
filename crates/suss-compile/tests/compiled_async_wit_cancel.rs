@@ -53,7 +53,8 @@ fn drive_hook<F: Future>(future: F, mut on_pending: impl FnMut()) -> F::Output {
     }
 }
 
-fn returned_receipt_retirement(grouped: bool) {
+fn returned_receipt_retirement(grouped: bool, mixed: bool) {
+    assert!(!mixed || grouped);
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
@@ -105,6 +106,18 @@ fn returned_receipt_retirement(grouped: bool) {
                     (if (= (await (host/cleanup value)) (str value "|cleanup")) nil
                       (throw "wrong cleanup provider result"))))))))"#).unwrap();
     }
+    if mixed {
+        let text = std::fs::read_to_string(&wit).unwrap().replace(
+            "import exchange:",
+            "import mark: func(value:string,stage:u32)->string; import exchange:",
+        );
+        std::fs::write(&wit, text).unwrap();
+        let text = std::fs::read_to_string(&source).unwrap()
+            .replace("(finally\n                    (if", "(finally\n                    (if (= (host/mark value 0) (str value \"|mark0\")) nil (throw \"wrong sync-before\"))\n                    (if")
+            .replace("(throw \"wrong cleanup provider result\"))", "(throw \"wrong cleanup provider result\"))\n                    (if (= (host/mark value 1) (str value \"|mark1\")) nil (throw \"wrong sync-after\"))");
+        assert!(text.contains("host/mark value 0") && text.contains("host/mark value 1"));
+        std::fs::write(&source, text).unwrap();
+    }
     let mut options = AotOptions {
         exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
         async_imports: vec![AsyncImportMapping {
@@ -119,9 +132,16 @@ fn returned_receipt_retirement(grouped: bool) {
             source: Symbol::namespaced("host", "cleanup"),
         });
     }
+    if mixed {
+        options
+            .imports
+            .push(("mark".into(), Symbol::namespaced("host", "mark")));
+    }
     let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
     artifact(
-        if grouped {
+        if mixed {
+            "mixed-receipt-original-validated"
+        } else if grouped {
             "group-receipt-original-validated"
         } else {
             "receipt-original-validated"
@@ -136,11 +156,19 @@ fn returned_receipt_retirement(grouped: bool) {
         };
         let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&base));
         assert!(observed.starts_with(&base));
-        let label = match (grouped, hooked) {
-            (true, true) => "group-receipt-race",
-            (true, false) => "group-receipt-control",
-            (false, true) => "receipt-race",
-            (false, false) => "receipt-control",
+        let label = if mixed {
+            if hooked {
+                "mixed-receipt-race"
+            } else {
+                "mixed-receipt-control"
+            }
+        } else {
+            match (grouped, hooked) {
+                (true, true) => "group-receipt-race",
+                (true, false) => "group-receipt-control",
+                (false, true) => "receipt-race",
+                (false, false) => "receipt-control",
+            }
         };
         artifact(&format!("{label}-base"), &base);
         artifact(&format!("{label}-observed"), &observed);
@@ -163,7 +191,9 @@ fn returned_receipt_retirement(grouped: bool) {
                 .imports(&engine)
                 .map(|(name, _)| name)
                 .collect::<Vec<_>>(),
-            if grouped {
+            if mixed {
+                vec!["exchange", "cleanup", "mark"]
+            } else if grouped {
                 vec!["exchange", "cleanup"]
             } else {
                 vec!["exchange"]
@@ -233,18 +263,52 @@ fn returned_receipt_retirement(grouped: bool) {
             .unwrap();
         let cleanup_starts = Arc::new(AtomicUsize::new(0));
         let cleanup_drops = Arc::new(AtomicUsize::new(0));
+        let sync_calls = Arc::new(AtomicUsize::new(0));
+        let cleanup_order = Arc::new(Mutex::new(Vec::<&'static str>::new()));
+        if mixed {
+            let (expected, calls, starts, drops, order) = (
+                expected.clone(),
+                sync_calls.clone(),
+                cleanup_starts.clone(),
+                cleanup_drops.clone(),
+                cleanup_order.clone(),
+            );
+            linker
+                .root()
+                .func_new("mark", move |mut store, _, params, results| {
+                    let input = expected.lock().unwrap().clone().unwrap();
+                    let call = calls.fetch_add(1, Ordering::SeqCst);
+                    let stage = (call % 2) as u32;
+                    assert_eq!(params, &[Val::String(input.clone()), Val::U32(stage)]);
+                    let completed = call / 2 + usize::from(stage == 1);
+                    assert_eq!(starts.load(Ordering::SeqCst), completed);
+                    assert_eq!(drops.load(Ordering::SeqCst), completed);
+                    order.lock().unwrap().push(if stage == 0 {
+                        "sync-before"
+                    } else {
+                        "sync-after"
+                    });
+                    store.gc(None)?;
+                    results[0] = Val::String(format!("{input}|mark{stage}"));
+                    Ok(())
+                })
+                .unwrap();
+        }
         if grouped {
             let (expected, starts, drops) = (
                 expected.clone(),
                 cleanup_starts.clone(),
                 cleanup_drops.clone(),
             );
+            let order = cleanup_order.clone();
             linker
                 .root()
                 .func_new_concurrent("cleanup", move |accessor, _, params, results| {
                     let input = expected.lock().unwrap().clone().unwrap();
                     assert_eq!(params, &[Val::String(input.clone())]);
                     starts.fetch_add(1, Ordering::SeqCst);
+                    order.lock().unwrap().push("async-start");
+                    let order = order.clone();
                     let operation = Operation(drops.clone());
                     Box::pin(async move {
                         let _operation = operation;
@@ -265,6 +329,7 @@ fn returned_receipt_retirement(grouped: bool) {
                                 access.as_context_mut().gc(None)
                             })
                             .unwrap();
+                        order.lock().unwrap().push("async-return");
                         results[0] = Val::String(format!("{input}|cleanup"));
                         Ok(())
                     })
@@ -334,6 +399,13 @@ fn returned_receipt_retirement(grouped: bool) {
                 assert_eq!(cleanup_starts.load(Ordering::SeqCst), round + 1);
                 assert_eq!(cleanup_drops.load(Ordering::SeqCst), round + 1);
             }
+            if mixed {
+                assert_eq!(sync_calls.load(Ordering::SeqCst), 2 * (round + 1));
+                assert_eq!(
+                    *cleanup_order.lock().unwrap(),
+                    ["sync-before", "async-start", "async-return", "sync-after"].repeat(round + 1)
+                );
+            }
             store.gc(None).unwrap();
             assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
             assert_eq!(
@@ -362,11 +434,15 @@ fn returned_receipt_retirement(grouped: bool) {
 }
 #[test]
 fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins() {
-    returned_receipt_retirement(false);
+    returned_receipt_retirement(false, false);
 }
 #[test]
 fn returned_dynamic_receipt_source_cancellation_drains_another_provider() {
-    returned_receipt_retirement(true);
+    returned_receipt_retirement(true, false);
+}
+#[test]
+fn mixed_returned_receipt_source_cancellation_runs_sync_around_async_cleanup() {
+    returned_receipt_retirement(true, true);
 }
 fn artifact(name: &str, bytes: &[u8]) {
     use sha2::{Digest, Sha256};
