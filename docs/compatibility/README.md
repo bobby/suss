@@ -97,6 +97,24 @@ commands and qualifications are under
 This focused command retains no new component blobs and remains separate from
 complete new-head workspace verification.
 
+The expanded interface/public-source command passes 13 tests across two whole
+targets at `046e5a7b` in 207.402s, with all 15,475 inputs/HEAD/prerequisites
+unchanged. Four packet layouts and a zero-argument/void import with a distinct
+string export execute 108 native calls, including 24 pending cancellations and
+54 collections with live continuations. Alias `implements` metadata and canonical
+package/version paths are checked through actual Rust calls. Ten new executing
+artifacts and five prefix proofs are retained in `async-interface-metadata-lifetime/`.
+At `be724ba0`, three focused authority tests pass (7.338s, 15,497 unchanged inputs):
+16 valid selected-schema/path/core/source-ownership negatives reject before source
+macros, with a positive throwing-Macro control; Runtime imports remain unavailable
+to Macro code and source overwrites reject independently. Five positive fixtures
+are filtered in this command. The named-variant follow-up passes at `4baf2404`
+(36.331s, 15,500 unchanged inputs), executing empty/payload cases, exact u64 and
+Unicode tuple payloads through both pending and immediate calls, source vector
+operations and live GC. Two actual artifacts and their prefix proof are retained
+in `async-interface-named-variant/`; eight other tests are filtered. Broader
+regressions and complete workspace verification remain separate.
+
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent
 Rust-host fixture validates and executes two exported member interfaces, a named
