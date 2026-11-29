@@ -7,6 +7,8 @@ pub(super) fn module(count: u32) -> Vec<u8> {
     use Instruction::*;
     let signatures = [
         ("install", 0, false),
+        ("begin-initialization", 0, false),
+        ("finish-initialization", 0, false),
         ("complete-event", 3, true),
         ("pending-invocation", 1, true),
         ("poll-invocation", 1, true),
@@ -48,7 +50,8 @@ pub(super) fn module(count: u32) -> Vec<u8> {
             EntityType::Function(initialize_ty),
         );
     }
-    let imported = 9 * count;
+    let bridge_functions = signatures.len() as u32;
+    let imported = (bridge_functions + 2) * count;
     let mut functions = FunctionSection::new();
     let mut exports = ExportSection::new();
     let mut code = CodeSection::new();
@@ -87,20 +90,28 @@ pub(super) fn module(count: u32) -> Vec<u8> {
     // Each journal's packed capacity/root count is bounded independently. The
     // assembler bounds their sum, so addition cannot carry between the words.
     functions.function(stats_ty);
-    exports.export("suss.async.ownership-stats", ExportKind::Func, imported + 7);
+    exports.export(
+        "suss.async.ownership-stats",
+        ExportKind::Func,
+        imported + bridge_functions,
+    );
     let mut body = Function::new([]);
     body.instruction(&I64Const(0));
     for index in 0..count {
-        body.instruction(&Call(7 * count + index));
+        body.instruction(&Call(bridge_functions * count + index));
         body.instruction(&I64Add);
     }
     body.instruction(&End);
     code.function(&body);
     functions.function(initialize_ty);
-    exports.export("initialize-codecs", ExportKind::Func, imported + 8);
+    exports.export(
+        "initialize-codecs",
+        ExportKind::Func,
+        imported + bridge_functions + 1,
+    );
     let mut body = Function::new([]);
     for index in 0..count {
-        body.instruction(&Call(8 * count + index));
+        body.instruction(&Call((bridge_functions + 1) * count + index));
     }
     body.instruction(&End);
     code.function(&body);

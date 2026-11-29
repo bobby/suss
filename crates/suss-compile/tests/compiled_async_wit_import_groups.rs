@@ -70,9 +70,19 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
  (:require-macros [suss.async :refer [future await]]))
 (defonce initialized 0)
 (def marker (do (set! initialized (+ initialized 1)) initialized))
+(defn replace-label [] (set! host/label nil))
+(def step-guarded
+ (try (do (set! host/step nil) false)
+  (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
+(def label-guarded
+ (try (do (replace-label) false)
+  (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
 (defn run [value text]
  (future
   (if (and (== marker 1) (== initialized 1)) nil (throw "initializer replay"))
+  (if (and step-guarded label-guarded) nil (throw "mapped initializer replacement accepted"))
+  (with-redefs [host/step nil host/label nil]
+   (if (and (nil? host/step) (nil? host/label)) nil (throw "invocation rebinding failed")))
   (let [number (host/step value) label (host/label text)]
     (conj [(await number)] (await label)))))"#;
 
@@ -1308,7 +1318,7 @@ fn group_runtime_authority_rejects_second_cell_macros_overwrites_and_aliases() {
         WIT,
         &mappings,
         false,
-        "(ns second) (def label (fn [x] x)) (ns app) (defn run [n s] (suss.async/future* [n s]))",
+        "(ns second) (def label (fn [x] x)) (ns app) (defmacro explode [] (throw \"macro-must-not-run\")) (explode) (defn run [n s] (suss.async/future* [n s]))",
     );
     assert!(
         error.contains("import cell must not have a source definition"),
