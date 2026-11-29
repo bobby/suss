@@ -14,7 +14,7 @@ use suss_reader::Symbol;
 
 mod resource_contexts;
 
-/// One resolved world import exposed as a phase-qualified source var.
+/// One resolved world or interface import path exposed as a Runtime source var.
 #[derive(Debug, Clone)]
 pub struct AsyncImportMapping {
     pub wit_name: String,
@@ -354,49 +354,28 @@ pub(crate) fn compile_inputs_with_options(
         ));
     }
     // Validate the entire selected transport scope before Macro-session effects.
-    let selected = &resolve.worlds[world];
-    if options.async_imports.len() != 1
-        || options.exports.len() != 1
-        || selected.imports.values().filter(|item| matches!(item, wit_parser::WorldItem::Function(_))).count() != 1
-        || selected.exports.values().filter(|item| matches!(item, wit_parser::WorldItem::Function(_))).count() != 1
-        || selected.imports.values().chain(selected.exports.values()).any(|item| matches!(item, wit_parser::WorldItem::Interface { .. }))
-    {
+    if options.async_imports.len() != 1 || options.exports.len() != 1 {
         return Err(CompileError::Unsupported(
-            "Serial async AOT requires one explicit world function import and export".into(),
+            "Serial async AOT requires one explicit callable import and export".into(),
         ));
     }
+    let selected = portable::aot::async_world::selected(&resolve, world)
+        .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     portable::aot::async_data::check_declarations(&resolve, world)
         .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     let import_mapping = &options.async_imports[0];
     let (export_name, export_symbol) = &options.exports[0];
-    let import = selected
-        .imports
-        .values()
-        .find_map(|item| match item {
-            wit_parser::WorldItem::Function(function)
-                if function.name == import_mapping.wit_name =>
-            {
-                Some(function)
-            }
-            _ => None,
-        })
-        .ok_or_else(|| {
-            CompileError::Wit("Async import mapping does not name a selected world function".into())
-        })?;
-    let export = selected
-        .exports
-        .values()
-        .find_map(|item| match item {
-            wit_parser::WorldItem::Function(function) if function.name == *export_name => {
-                Some(function)
-            }
-            _ => None,
-        })
-        .ok_or_else(|| {
-            CompileError::ExportMismatch(
-                "Async export mapping does not name a selected world function".into(),
-            )
-        })?;
+    if import_mapping.wit_name != selected.import.path {
+        return Err(CompileError::Semantic(
+            "Async import mapping does not name the selected callable path".into(),
+        ));
+    }
+    if *export_name != selected.export.path {
+        return Err(CompileError::ExportMismatch(
+            "Async export mapping does not name the selected callable path".into(),
+        ));
+    }
+    let (import, export) = (selected.import.wit, selected.export.wit);
     for function in [import, export] {
         if function.external_id.is_some() {
             return Err(CompileError::Unsupported(

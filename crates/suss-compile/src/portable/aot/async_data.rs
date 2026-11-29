@@ -96,13 +96,20 @@ pub(crate) fn check_declarations(
         .values()
         .chain(resolve.worlds[world].exports.values())
     {
-        if let wit_parser::WorldItem::Type { id, .. } = item {
-            if matches!(resolve.types[*id].kind, wit_parser::TypeDefKind::Resource) {
+        let declarations = match item {
+            wit_parser::WorldItem::Type { id, .. } => vec![*id],
+            wit_parser::WorldItem::Interface { id, .. } => {
+                resolve.interfaces[*id].types.values().copied().collect()
+            }
+            wit_parser::WorldItem::Function(_) => vec![],
+        };
+        for id in declarations {
+            if matches!(resolve.types[id].kind, wit_parser::TypeDefKind::Resource) {
                 return Err(error(
                     "Async resource declarations need their ownership adapter",
                 ));
             }
-            registry.add(wit_parser::Type::Id(*id))?;
+            registry.add(wit_parser::Type::Id(id))?;
         }
     }
     Ok(())
