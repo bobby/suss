@@ -19,6 +19,8 @@ use wasmtime::{
 mod async_ownership_stats;
 #[path = "support/canonical_stats.rs"]
 mod canonical_stats;
+#[path = "support/mixed_scopes.rs"]
+mod mixed_scopes;
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
