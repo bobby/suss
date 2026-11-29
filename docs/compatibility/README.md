@@ -2680,3 +2680,17 @@ proofs and four byte-identical-original-core-module proofs are preserved in
 observations; complete workspace verification and remaining async resource/endpoint
 transport retain their separate acceptance requirements. Supported mappings and
 serial limits are in [the async-data guide](../runtime/wit-async-data.md).
+
+
+Per-import real allocator-entry counters check first/later/nested/arity/startup
+rejection, source evaluation order and positive pending calls on both providers.
+Unexpected native faults and actual VM traps after recursive result FREE in each
+journal consume failed Stores without source recovery, observer reentry or replay.
+The retained instrumentation proofs identify exactly two counter-modified codecs
+or one fault-modified codec, with every other core module byte-identical. See
+`async-import-group-allocation-faults/` and `async-import-group-alias-authority/`
+for actual commands, nine executing artifacts/three prefix proofs, focused filters
+and the retained overly specific alias-diagnostic expectation failure. The fixed
+authority control confirms the earlier ambiguous-namespace rejection; Macro calls
+and overwrites of the second selected cell remain rejected. These focused checks
+do not substitute for complete workspace verification.
