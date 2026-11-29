@@ -90,6 +90,8 @@ fn engine() -> &'static Engine {
             .wasm_tail_call(true)
             .wasm_exceptions(true)
             .wasm_component_model_async(true)
+            .wasm_component_model_map(true)
+            .wasm_component_model_fixed_length_lists(true)
             .wasm_component_model_async_stackful(false)
             .wasm_component_model_more_async_builtins(true)
             .consume_fuel(true)
@@ -148,58 +150,7 @@ fn data_calls<T>(
         + Sync
         + 'static,
 {
-    let directory = tempfile::tempdir().unwrap();
-    let source = directory.path().join("app.sus");
-    let wit = directory.path().join("api.wit");
-    std::fs::write(&source, source_text).unwrap();
-    std::fs::write(&wit, wit_source).unwrap();
-    let options = AotOptions {
-        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
-        async_imports: vec![AsyncImportMapping {
-            wit_name: "exchange".into(),
-            source: Symbol::namespaced("host", "exchange"),
-        }],
-        ..Default::default()
-    };
-    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
-    // Runtime import iteration excludes schema-only types. Preserve/check both
-    // the actual selected binary imports and the runtime provider contract.
-    let mut depth = 0;
-    let mut selected_imports = Vec::new();
-    for payload in wasmparser::Parser::new(0).parse_all(&original) {
-        match payload.unwrap() {
-            wasmparser::Payload::Version { .. } => depth += 1,
-            wasmparser::Payload::End(_) => depth -= 1,
-            wasmparser::Payload::ComponentImportSection(section) if depth == 1 => {
-                for item in section {
-                    let item = item.unwrap();
-                    selected_imports.push((item.name.name.to_owned(), item.ty.kind()));
-                }
-            }
-            _ => {}
-        }
-    }
-    let mut expected_imports = schema_imports
-        .iter()
-        .map(|name| ((*name).to_owned(), wasmparser::ComponentExternalKind::Type))
-        .collect::<Vec<_>>();
-    expected_imports.push(("exchange".into(), wasmparser::ComponentExternalKind::Func));
-    assert_eq!(selected_imports, expected_imports);
-    let observed = canonical_stats::instrument(&original);
-    assert!(observed.starts_with(&original));
-    for (name, bytes) in [("original", &original), ("observed", &observed)] {
-        use sha2::{Digest, Sha256};
-        println!(
-            "artifact={label}-{name} bytes={} sha256={:x}",
-            bytes.len(),
-            Sha256::digest(bytes)
-        );
-        if let Some(path) = std::env::var_os("SUSS_ASYNC_DATA_ARTIFACT_DIR") {
-            let directory = std::path::PathBuf::from(path);
-            std::fs::create_dir_all(&directory).unwrap();
-            std::fs::write(directory.join(format!("{label}-{name}.wasm")), bytes).unwrap();
-        }
-    }
+    let (original, observed) = data_components(wit_source, source_text, schema_imports, label);
     let engine = engine();
     for (artifact, bytes) in [("original", &original), ("observed", &observed)] {
         let component = Component::new(engine, bytes).unwrap();
@@ -469,4 +420,426 @@ fn pending_public_data_calls_use_indirect_parameters_and_task_return() {
         envelope_value,
         cases,
     );
+}
+
+fn data_components(
+    wit_source: &str,
+    source_text: &str,
+    schema_imports: &[&str],
+    label: &str,
+) -> (Vec<u8>, Vec<u8>) {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&source, source_text).unwrap();
+    std::fs::write(&wit, wit_source).unwrap();
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![AsyncImportMapping {
+            wit_name: "exchange".into(),
+            source: Symbol::namespaced("host", "exchange"),
+        }],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    // Runtime import iteration excludes schema-only types. Preserve/check both
+    // the actual selected binary imports and the runtime provider contract.
+    let mut depth = 0;
+    let mut selected_imports = Vec::new();
+    for payload in wasmparser::Parser::new(0).parse_all(&original) {
+        match payload.unwrap() {
+            wasmparser::Payload::Version { .. } => depth += 1,
+            wasmparser::Payload::End(_) => depth -= 1,
+            wasmparser::Payload::ComponentImportSection(section) if depth == 1 => {
+                for item in section {
+                    let item = item.unwrap();
+                    selected_imports.push((item.name.name.to_owned(), item.ty.kind()));
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut expected_imports = schema_imports
+        .iter()
+        .map(|name| ((*name).to_owned(), wasmparser::ComponentExternalKind::Type))
+        .collect::<Vec<_>>();
+    expected_imports.push(("exchange".into(), wasmparser::ComponentExternalKind::Func));
+    assert_eq!(selected_imports, expected_imports);
+    let observed = canonical_stats::instrument(&original);
+    assert!(observed.starts_with(&original));
+    for (name, bytes) in [("original", &original), ("observed", &observed)] {
+        use sha2::{Digest, Sha256};
+        println!(
+            "artifact={label}-{name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_DATA_ARTIFACT_DIR") {
+            let directory = std::path::PathBuf::from(path);
+            std::fs::create_dir_all(&directory).unwrap();
+            std::fs::write(directory.join(format!("{label}-{name}.wasm")), bytes).unwrap();
+        }
+    }
+    (original, observed)
+}
+
+#[derive(Clone)]
+struct DynamicCall {
+    input: Vec<Val>,
+    request: Vec<Val>,
+    reply: Vec<Val>,
+    result: Vec<Val>,
+    pending: bool,
+}
+
+// Compare unordered maps without hiding float/negative-zero representation or
+// option/result/variant distinctions in the rest of the native value graph.
+fn assert_native(actual: &Val, expected: &Val) {
+    match (actual, expected) {
+        (Val::Float32(a), Val::Float32(e)) => {
+            if e.is_nan() {
+                assert!(a.is_nan());
+            } else {
+                assert_eq!(a.to_bits(), e.to_bits());
+            }
+        }
+        (Val::Float64(a), Val::Float64(e)) => {
+            if e.is_nan() {
+                assert!(a.is_nan());
+            } else {
+                assert_eq!(a.to_bits(), e.to_bits());
+            }
+        }
+        (Val::Record(a), Val::Record(e)) => {
+            assert_eq!(a.len(), e.len());
+            for ((ak, av), (ek, ev)) in a.iter().zip(e) {
+                assert_eq!(ak, ek);
+                assert_native(av, ev);
+            }
+        }
+        (Val::Tuple(a), Val::Tuple(e))
+        | (Val::List(a), Val::List(e))
+        | (Val::FixedLengthList(a), Val::FixedLengthList(e)) => assert_native_list(a, e),
+        (Val::Map(a), Val::Map(e)) => {
+            let mut a = a.iter().collect::<Vec<_>>();
+            let mut e = e.iter().collect::<Vec<_>>();
+            a.sort_by_key(|(key, _)| format!("{key:?}"));
+            e.sort_by_key(|(key, _)| format!("{key:?}"));
+            assert_eq!(a.len(), e.len());
+            for ((ak, av), (ek, ev)) in a.into_iter().zip(e) {
+                assert_native(ak, ek);
+                assert_native(av, ev);
+            }
+        }
+        (Val::Variant(ak, a), Val::Variant(ek, e)) => {
+            assert_eq!(ak, ek);
+            assert_native_option(a, e);
+        }
+        (Val::Option(a), Val::Option(e)) => assert_native_option(a, e),
+        (Val::Result(Ok(a)), Val::Result(Ok(e))) | (Val::Result(Err(a)), Val::Result(Err(e))) => {
+            assert_native_option(a, e)
+        }
+        (Val::Flags(a), Val::Flags(e)) => {
+            let mut a = a.clone();
+            let mut e = e.clone();
+            a.sort();
+            e.sort();
+            assert_eq!(a, e);
+        }
+        _ => assert_eq!(actual, expected),
+    }
+}
+fn assert_native_list(actual: &[Val], expected: &[Val]) {
+    assert_eq!(actual.len(), expected.len());
+    for (a, e) in actual.iter().zip(expected) {
+        assert_native(a, e);
+    }
+}
+fn assert_native_option(actual: &Option<Box<Val>>, expected: &Option<Box<Val>>) {
+    match (actual, expected) {
+        (Some(a), Some(e)) => assert_native(a, e),
+        (None, None) => (),
+        _ => panic!("native case changed: {actual:?} != {expected:?}"),
+    }
+}
+
+fn dynamic_data_calls(
+    wit: &str,
+    source: &str,
+    schemas: &[&str],
+    label: &str,
+    cases: Vec<DynamicCall>,
+) {
+    let (original, observed) = data_components(wit, source, schemas, label);
+    for (artifact, bytes) in [("original", &original), ("observed", &observed)] {
+        let component = Component::new(engine(), bytes).unwrap();
+        let expected = Arc::new(Mutex::new(None::<DynamicCall>));
+        let calls = Arc::new(AtomicUsize::new(0));
+        let polls = Arc::new(AtomicUsize::new(0));
+        let mut linker = Linker::new(engine());
+        let (host_expected, host_calls, host_polls) =
+            (expected.clone(), calls.clone(), polls.clone());
+        linker
+            .root()
+            .func_new_concurrent("exchange", move |_, _, params, results| {
+                let case = host_expected.lock().unwrap().clone().unwrap();
+                let (calls, polls) = (host_calls.clone(), host_polls.clone());
+                Box::pin(async move {
+                    assert_native_list(params, &case.request);
+                    if case.pending {
+                        let mut first = true;
+                        std::future::poll_fn(|cx| {
+                            polls.fetch_add(1, Ordering::SeqCst);
+                            if first {
+                                first = false;
+                                cx.waker().wake_by_ref();
+                                Poll::Pending
+                            } else {
+                                Poll::Ready(())
+                            }
+                        })
+                        .await;
+                    }
+                    calls.fetch_add(1, Ordering::SeqCst);
+                    assert_eq!(results.len(), case.reply.len());
+                    results.clone_from_slice(&case.reply);
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = instance.get_func(&mut store, "run").unwrap();
+        let stats = (artifact == "observed").then(|| {
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                .unwrap()
+        });
+        for (index, case) in cases.iter().enumerate() {
+            *expected.lock().unwrap() = Some(case.clone());
+            let mut output = vec![Val::Bool(false); case.result.len()];
+            store.set_fuel(100_000_000).unwrap();
+            drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, &case.input, &mut output)
+                    .await
+            }))
+            .unwrap()
+            .unwrap();
+            assert_native_list(&output, &case.result);
+            store.gc(None).unwrap();
+            if let Some(stats) = stats {
+                assert_eq!(
+                    drive(stats.call_async(&mut store, ())).unwrap().0,
+                    0,
+                    "{label}/{artifact} canonical memory after call{index}"
+                );
+            }
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), cases.len());
+        assert!(
+            polls.load(Ordering::SeqCst) >= 2 * cases.iter().filter(|case| case.pending).count()
+        );
+    }
+}
+
+fn ordinary_packet(index: usize, text: &str) -> Val {
+    let n = index % 3;
+    let wide = [u64::MAX, 9_007_199_254_740_993, 0][n];
+    Val::Record(vec![
+        ("truth".into(), Val::Bool(n % 2 == 0)),
+        ("tiny-s".into(), Val::S8([i8::MIN, i8::MAX, 0][n])),
+        ("tiny-u".into(), Val::U8([0, u8::MAX, 1][n])),
+        ("short-s".into(), Val::S16([i16::MIN, i16::MAX, 0][n])),
+        ("short-u".into(), Val::U16([0, u16::MAX, 1][n])),
+        ("int-s".into(), Val::S32([i32::MIN, i32::MAX, 0][n])),
+        ("int-u".into(), Val::U32([0, u32::MAX, 1][n])),
+        (
+            "long-s".into(),
+            Val::S64([i64::MIN, i64::MAX, 9_007_199_254_740_993][n]),
+        ),
+        ("long-u".into(), Val::U64(wide)),
+        (
+            "small".into(),
+            Val::Float32([-0.0, f32::MAX, f32::NEG_INFINITY][n]),
+        ),
+        (
+            "wide".into(),
+            Val::Float64([f64::MAX, -0.0, f64::INFINITY][n]),
+        ),
+        ("scalar".into(), Val::Char(['\0', 'λ', '🦀'][n])),
+        ("text".into(), Val::String(text.into())),
+        (
+            "rights".into(),
+            Val::Flags(if n == 0 {
+                vec![]
+            } else {
+                vec!["read".into(), "execute".into()]
+            }),
+        ),
+        (
+            "category".into(),
+            Val::Enum(["first", "middle", "last"][n].into()),
+        ),
+        (
+            "selected".into(),
+            if index % 2 == 0 {
+                Val::Variant("empty".into(), None)
+            } else {
+                Val::Variant(
+                    "data".into(),
+                    Some(Box::new(Val::Tuple(vec![
+                        Val::String("λ\0🦀".into()),
+                        Val::List(vec![Val::U8(0), Val::U8(255)]),
+                    ]))),
+                )
+            },
+        ),
+        (
+            "nested".into(),
+            Val::List(vec![
+                Val::Option(None),
+                Val::Option(Some(Box::new(Val::Result(Ok(Some(Box::new(Val::Tuple(
+                    vec![Val::U64(wide), Val::String("nested𝄞".into())],
+                )))))))),
+                Val::Option(Some(Box::new(Val::Result(Err(Some(Box::new(
+                    Val::String("typed-error".into()),
+                ))))))),
+            ]),
+        ),
+        (
+            "lookup".into(),
+            Val::Map(vec![
+                (
+                    Val::String("λ🦀".into()),
+                    Val::List(vec![
+                        Val::Option(None),
+                        Val::Option(Some(Box::new(Val::U64(wide)))),
+                    ]),
+                ),
+                (Val::String("".into()), Val::List(vec![])),
+            ]),
+        ),
+        (
+            "fixed".into(),
+            Val::FixedLengthList(vec![Val::U16(0), Val::U16(255), Val::U16(u16::MAX)]),
+        ),
+        (
+            "maybe".into(),
+            match index % 4 {
+                0 => Val::Option(None),
+                1 => Val::Option(Some(Box::new(Val::Option(None)))),
+                _ => Val::Option(Some(Box::new(Val::Option(Some(Box::new(Val::Bool(
+                    index % 4 == 3,
+                ))))))),
+            },
+        ),
+        (
+            "empty".into(),
+            if index % 2 == 0 {
+                Val::Result(Ok(None))
+            } else {
+                Val::Result(Err(None))
+            },
+        ),
+    ])
+}
+
+#[test]
+fn pending_data_preserves_every_ordinary_shape_and_nested_case() {
+    let wit = r#"package test:async-shapes;
+    world api {
+      flags rights { read, write, execute }
+      enum category { first, middle, last }
+      variant selected { empty, data(tuple<string,list<u8>>) }
+      record packet {
+        truth:bool, tiny-s:s8, tiny-u:u8, short-s:s16, short-u:u16,
+        int-s:s32, int-u:u32, long-s:s64, long-u:u64, small:f32, wide:f64,
+        scalar:char, text:string, rights:rights, category:category, selected:selected,
+        nested:list<option<result<tuple<u64,string>,string>>>,
+        lookup:map<string,list<option<u64>>>, fixed:list<u16,3>,
+        maybe:option<option<bool>>, empty:result,
+      }
+      import exchange: async func(value:packet, sequence:u32)->packet;
+      export run: async func(value:packet, sequence:u32)->packet;
+    }"#;
+    let source = r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+    (defn run [packet sequence]
+      (future
+        (let [request (assoc packet :text (str (:text packet) "|request"))
+              reply (await (host/exchange request sequence))]
+          (assoc reply :text (str (:text reply) "|source")))))"#;
+    let cases = (0..24)
+        .map(|index| DynamicCall {
+            input: vec![ordinary_packet(index, "λ𝄞\0"), Val::U32(index as u32)],
+            request: vec![
+                ordinary_packet(index, "λ𝄞\0|request"),
+                Val::U32(index as u32),
+            ],
+            reply: vec![ordinary_packet(index, "λ𝄞\0|request|host")],
+            result: vec![ordinary_packet(index, "λ𝄞\0|request|host|source")],
+            pending: index % 5 != 0,
+        })
+        .collect();
+    dynamic_data_calls(
+        wit,
+        source,
+        &["rights", "category", "selected", "packet"],
+        "ordinary",
+        cases,
+    );
+}
+
+#[test]
+fn zero_arguments_void_results_and_distinct_async_signatures_execute() {
+    let imports = "(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))";
+    let fixtures = [
+        (
+            "zero-import",
+            "import exchange: async func()->string; export run: async func(value:u32)->tuple<u32,string>;",
+            "(defn run [value] (future [value (await (host/exchange))]))",
+            DynamicCall {
+                input: vec![Val::U32(u32::MAX)],
+                request: vec![],
+                reply: vec![Val::String("λ\0🦀".into())],
+                result: vec![Val::Tuple(vec![
+                    Val::U32(u32::MAX),
+                    Val::String("λ\0🦀".into()),
+                ])],
+                pending: true,
+            },
+        ),
+        (
+            "void-import",
+            "import exchange: async func(text:string,wide:u64); export run: async func()->string;",
+            "(defn run [] (future (await (host/exchange \"λ🦀\" 18446744073709551615N)) \"done𝄞\"))",
+            DynamicCall {
+                input: vec![],
+                request: vec![Val::String("λ🦀".into()), Val::U64(u64::MAX)],
+                reply: vec![],
+                result: vec![Val::String("done𝄞".into())],
+                pending: true,
+            },
+        ),
+        (
+            "void-export",
+            "import exchange: async func()->u32; export run: async func();",
+            "(defn run [] (future (await (host/exchange)) nil))",
+            DynamicCall {
+                input: vec![],
+                request: vec![],
+                reply: vec![Val::U32(u32::MAX)],
+                result: vec![],
+                pending: true,
+            },
+        ),
+    ];
+    for (label, functions, source, case) in fixtures {
+        let wit = format!("package test:async-signatures; world api {{ {functions} }}");
+        let source = format!("{imports} {source}");
+        let mut immediate = case.clone();
+        immediate.pending = false;
+        dynamic_data_calls(&wit, &source, &[], label, vec![case, immediate]);
+    }
 }
