@@ -81,8 +81,14 @@ completion orders. Native-host GC controls retain both continuations and exact
 data. A rejected later argument, invalid nested value or wrong arity never enters
 the import-frame allocator or provider; source argument effects retain their
 normal order. Calling an async import from an initializer raises a catchable
-source authority error before allocation or provider effects. Initializers are
-not replayed by subsequent invocations. Typed host errors remain normal values
+source authority error before allocation or provider effects. Mapped import roots cannot be replaced while Runtime initializers run. A direct
+`set!`, a helper performing the write, or a Var root setter raises the catchable
+language error `Mapped host import cannot be replaced during initialization`;
+the native callable stays installed. Literal definitions of mapped import Vars
+reject during source preparation, before their initializer or later user Macro
+expansion. After successful initialization, ordinary invocation-time `set!` and
+`with-redefs` use normal Var behavior, including scope restoration. Initializers
+are not replayed by subsequent invocations. Typed host errors remain normal values
 and execute source `finally`; unexpected provider faults escape source handlers
 and require consuming their failed Store without retry.
 

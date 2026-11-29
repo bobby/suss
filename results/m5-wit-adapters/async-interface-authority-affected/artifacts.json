@@ -1,0 +1,544 @@
+{
+  "source": "55e213d66551cf044a341298ac3483c28640f9d0",
+  "rust_tests": 48,
+  "whole_targets": 8,
+  "artifacts": [
+    {
+      "name": "receipt-original-validated",
+      "bytes": 3952197,
+      "sha256": "656411b7f5831a4b9ffc711ef21d956c350f42d66175d5411a4866bf5959c721",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "receipt-control-base",
+      "bytes": 3952197,
+      "sha256": "656411b7f5831a4b9ffc711ef21d956c350f42d66175d5411a4866bf5959c721",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "receipt-control-observed",
+      "bytes": 3952638,
+      "sha256": "9a3aaa2e055206ca6fdfe34af6edee5a4815a32dce89fab895112f3c6313f29b",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-original-validated",
+      "bytes": 3895276,
+      "sha256": "f651f574107ec87791362b5e2fdf268ae7dd36c9adb14de2d54e8171e6027b76",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "external-witnessed-validated",
+      "bytes": 3895468,
+      "sha256": "5f0216ed4001d60e01e257bc89b334d4662aa498811d5b4e8f3083b79856ce94",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "external-observed-callee",
+      "bytes": 3895909,
+      "sha256": "985aef1b34592563e48211b480cd78e07f0e735ddb6932fd9f8a676a6c8f2e81",
+      "qualification": "actually executed nested callee of retained external caller"
+    },
+    {
+      "name": "external-caller",
+      "bytes": 3897224,
+      "sha256": "1d5056937e4bba84acd3e850cf5c24a2c7ef2a7c1513e43fe81b7ac73d44d69e",
+      "qualification": "actually executed canonical caller; real event6/subtask cancellation and acknowledgment"
+    },
+    {
+      "name": "receipt-race-base",
+      "bytes": 3952792,
+      "sha256": "66959d983cc5402af59c23eb570f8ff4bdc11a72b1dd6596eaf69d0684013765",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "receipt-race-observed",
+      "bytes": 3953233,
+      "sha256": "33960d27c291238b484ddbc2452a5eb7fdc0c3814cf5d52bf1480658747d5735",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "release-interruption-original",
+      "bytes": 3964826,
+      "sha256": "07378d788275a79507a981f691d3d88a29fd889f672ee3cf66d5a9e3c3184ce4",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "release-interruption-observed",
+      "bytes": 3965267,
+      "sha256": "a71f28e2fb86a08b1913d00b67add0cb0e551d8680041620568f3737c4e74446",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "guards-original",
+      "bytes": 4005306,
+      "sha256": "6838853f386d822141187440639c061bf7cfaa3f2f5a680411545d4911b78bde",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "guards-observed",
+      "bytes": 4005747,
+      "sha256": "c5721f47825bd319ef36e28a877b65d513cd5b4ab5f1703baa7ab303030cc329",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "release-interruption-faulted",
+      "bytes": 3965268,
+      "sha256": "33e067276ebba023c521c58811c69d6e863a2d357857fa80f1d311b2bbcdc8a6",
+      "qualification": "actually executed real VM trap after recursive returned-data FREE; failed Store consumed without Wasm reentry"
+    },
+    {
+      "name": "guards-counted",
+      "bytes": 4005892,
+      "sha256": "277dd4f8c7e6c29f6febcc0ec65a5632f1bac6aa4bfa973d9f55a9c0e84f92ef",
+      "qualification": "actually executed test-only real allocator-entry counter; original target instructions retained after four-op prefix"
+    },
+    {
+      "name": "packet-original",
+      "bytes": 3981397,
+      "sha256": "a968fd9d3a4d67f69864fb4ff94182003bf53752ed5de4637d00d10c0aef937a",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "packet-observed",
+      "bytes": 3981838,
+      "sha256": "505d76da9ac0701b13c03fc9720d1e0b2de254454dba8b3a130f27d0d1169f62",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "ordinary-original",
+      "bytes": 4067942,
+      "sha256": "734c9c09fb891b5260795fff953e25dfe1288d6b20c84ea12f31d8305a1af3dd",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "ordinary-observed",
+      "bytes": 4068383,
+      "sha256": "0359d030246870d3c8d05eff96821dc6482c09c9598fd6624c91ae1cf0240e78",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "indirect-original",
+      "bytes": 4005033,
+      "sha256": "7cc372ec02ceccc98b9b1aa9afbb253bcb7984dae61eee16145305438d217057",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "indirect-observed",
+      "bytes": 4005474,
+      "sha256": "376774b6a15424b8b81eb73e561db0aec7b6f88aa5beab36d614c0fe78fcf70a",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "multi-pending-original",
+      "bytes": 3991912,
+      "sha256": "458c91b9132dd3b955a7d26d190fea34bf0f618ee10d28ff81b2829299ef9615",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "multi-pending-observed",
+      "bytes": 3992353,
+      "sha256": "096ba6622efb1f83ef481c3daa81a2806bce1d6562fb5e53dd6de77fe2a9df65",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "fault-retirement-original",
+      "bytes": 3964826,
+      "sha256": "75835d3b6a2c4905a71e4a27b00dcb096556324373a68b574df63ebf22b08437",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "fault-retirement-observed",
+      "bytes": 3965267,
+      "sha256": "253cd5081b992d7a04eff04ea30bb4e8b47271ea881ac2cd1250da09ee05e65a",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "retirement-original",
+      "bytes": 3971682,
+      "sha256": "22d91cf92ddb42cb2216510c2e004fdcd678be952f3c06a0565a6cd41972153a",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "retirement-observed",
+      "bytes": 3972123,
+      "sha256": "82458badf159eebc21f67d4da0a3738f1740bf1973f7d0b2acfa8a3ab138343a",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "zero-import-original",
+      "bytes": 3908267,
+      "sha256": "9b5bedcf8c837fbe3131244c08992e212b8a57c7cd52a035b6ef9aabb9b7b027",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "zero-import-observed",
+      "bytes": 3908708,
+      "sha256": "65725cb2700444df88396d34c3721dd14ef62ba68c3f4215465d6a82bb0598a4",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "void-import-original",
+      "bytes": 3873516,
+      "sha256": "ee19471505b8a86135912dfc67158f52db8693d3c586119bbf2527248c84f5a0",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "void-import-observed",
+      "bytes": 3873957,
+      "sha256": "15d37b4e47a770a1409ee7d55aca4644cb1042c84de3f529a21245ca80cfd903",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "void-export-original",
+      "bytes": 3868929,
+      "sha256": "c0ffcec235c4d819231dc5751601f045340d97c72181a91a327220d7fa553e2d",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "void-export-observed",
+      "bytes": 3869370,
+      "sha256": "2f97044e3996c437bbb2d2a2226bd8add435e98d1bb27edc0d4ad1ed67d1b5f8",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-both-original",
+      "bytes": 3872232,
+      "sha256": "81029b578ece4271031ec69933374447fe017f459271e86a773208b71c90a64a",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-world-export-original",
+      "bytes": 3872184,
+      "sha256": "cacda88626243c3a46deb02ef6ba74bbab06b76e8ad7ae2d6598e041f7096af8",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-both-observed",
+      "bytes": 3872673,
+      "sha256": "b6920fe2e86a8a87a0115c443eab51d5f74fa0e6c60012263309979648b42f5a",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-world-export-observed",
+      "bytes": 3872625,
+      "sha256": "1398efdc093e0aa4298b090e86ba028fda15d5972ae365f089a85f8e8d1e3567",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-world-import-original",
+      "bytes": 3872158,
+      "sha256": "6950a6ff2c715828a3b2efd05848f2ff0f3b0c8b99481884062b0fec7195b54e",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-world-both-original",
+      "bytes": 3872113,
+      "sha256": "e913d3535675ae5db024ff39e304bc6a5227ab73b1c870be1b2e4bb5ad9edf5b",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-world-import-observed",
+      "bytes": 3872599,
+      "sha256": "ac3f9017270f8689ef8b66a5222e96d5959af3da13c5befb90ecbe51ce6703c0",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-world-both-observed",
+      "bytes": 3872554,
+      "sha256": "97d1f4fb23b1c39de3505085f2954b8e26ff468abe22c980118b01b80f59bc56",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-signatures-original",
+      "bytes": 3884754,
+      "sha256": "86a3d053b44c4d0df79cc4e83b2a3cb505a2c815bf478ed6d9249ffec868098e",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-export-original",
+      "bytes": 4013337,
+      "sha256": "7ee9855380c54acb0a48d25d9b8452f95bec6deb2f235a9b83e14cfff6fab11a",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-signatures-observed",
+      "bytes": 3885195,
+      "sha256": "3b279d2b13f60a5d4be5fbcae89f909f259300391b0c33a0d18cd01408c365ce",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-export-observed",
+      "bytes": 4013778,
+      "sha256": "bff46c0573eb9c9bd936b3e55064022fb0f5f9b99063f7ab733aff654156ea0d",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "initializer-binding-set",
+      "bytes": 3878080,
+      "sha256": "a44d9a731a19c3c83eb6e130fb8a502ed296e7693a8be736231b400a1943b436",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "invocation-rebinding-original",
+      "bytes": 3895721,
+      "sha256": "2fd7d2e990ca8269f403d1c0591b1356c40347ec3b9b2cb1f441256dafa9e3bb",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "invocation-rebinding-observed",
+      "bytes": 3896162,
+      "sha256": "cc16d843f04968e8059ac92689fedb7dce8911d3ca75aab2cf4cfff5164545af",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "initializer-binding-function",
+      "bytes": 3889620,
+      "sha256": "ee6fe5cb43d627f6c81fff817459a10c2fcd9e494641b2cb500efe87864335af",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-canonical-original",
+      "bytes": 4013432,
+      "sha256": "2eb5582c202322cddbea5638ec50981dbe4ae0e3b98f58d889fe7a851909342e",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-both-original",
+      "bytes": 4013449,
+      "sha256": "30c9496b6253bc4f3c89362d878d169430974575891a775567dd246e23b8f565",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-both-observed",
+      "bytes": 4013890,
+      "sha256": "bd73c634be8234643b42655461db808c1bfc8b20fe2eb75509781ce6badd22d6",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-canonical-observed",
+      "bytes": 4013873,
+      "sha256": "135a6357cfd348bf8ff3c576bb5399e19db306bc89cb121e04f5667295e6cbcd",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-variant-original",
+      "bytes": 3932757,
+      "sha256": "b72dacb20c57aa6ac4f98a2251ac0af33f9895a636de3d604208e7735c2ca6bb",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-import-original",
+      "bytes": 4013407,
+      "sha256": "2235489ad001375b055ddf439fac85c8803acd1f08d0786acebff88a4fec3e72",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-variant-observed",
+      "bytes": 3933198,
+      "sha256": "a67817bbe27f2c0206993cde6d348935edb8c064274ac2f426162044d56e9700",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-import-observed",
+      "bytes": 4013848,
+      "sha256": "7814171158501e3823eb3b94acbbc1ed9b1c66775ed7e70cd46fbe818e519258",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "receipt-control-base",
+      "observed": "receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "receipt-race-base",
+      "observed": "receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-witnessed-validated",
+      "observed": "external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "base": "release-interruption-original",
+      "observed": "release-interruption-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "guards-original",
+      "observed": "guards-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "packet-original",
+      "observed": "packet-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "ordinary-original",
+      "observed": "ordinary-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "indirect-original",
+      "observed": "indirect-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "multi-pending-original",
+      "observed": "multi-pending-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "fault-retirement-original",
+      "observed": "fault-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "retirement-original",
+      "observed": "retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "zero-import-original",
+      "observed": "zero-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "void-import-original",
+      "observed": "void-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "void-export-original",
+      "observed": "void-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-both-original",
+      "observed": "external-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-export-original",
+      "observed": "external-world-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-import-original",
+      "observed": "external-world-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-both-original",
+      "observed": "external-world-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-signatures-original",
+      "observed": "interface-signatures-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-export-original",
+      "observed": "interface-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "invocation-rebinding-original",
+      "observed": "invocation-rebinding-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-canonical-original",
+      "observed": "interface-canonical-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-both-original",
+      "observed": "interface-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-variant-original",
+      "observed": "interface-variant-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-import-original",
+      "observed": "interface-import-observed",
+      "exact_prefix": true
+    }
+  ],
+  "core_module_proofs": [
+    {
+      "original": "receipt-original-validated",
+      "wrapped": "receipt-race-base",
+      "unchanged_original_modules": 16,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "971a5537cb6eaadfbea3d78502a629ef83ab615c97d9ac0b8bee010c7f4c849a",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "5a30b5e384b13ada8933eaff8d2d2e6e45c42cfe8849cd0c6ad696fab12780a4",
+        "443de3cc98f38d513a09aa4bf37acf2201f70704146f74ecdd397d70a145c156",
+        "8deabba0b0bc46cb10bd497e0a5118f646eb7a9e493e2c2cabdd2d9f1f9cce46",
+        "4cb70bf6534c625b05e923be840f012674c5b1e5157bdc007077300f22e1ebd5",
+        "18af86c20002d935e56dfbe5efd0c00842810e75446613a0cabb8e915575a47c",
+        "51e723ad54f6043a8d0c241aeba173aa68c20a22f9a19a02a65d0d1521c42d8d",
+        "af1d442fdbb67c6e3bad7482efb6282284cfb7f3ee6c46f02036d07a12250563",
+        "48ec81ee7f4f4ad0063fdd6a1b1ceefeb228fd8e01c1fe4750d7acc902cb9f42",
+        "6fd27db7cca1e43f09a00a512b8fcf422c902a085201ac4e229dbb8931db9880",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "eeb6290f48dec5a1b97e746d1f32886079e9fdc0ade3b0422d38add368c3c1aa",
+        "b69b69b96662bca44c2810d0309d4d932835fa0213f78f1764e8d02a48b59454",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "89ea7103bfba0fc5f13cec65b89a0349836348c5a2f1238be06c880da118c752"
+      ]
+    },
+    {
+      "original": "external-original-validated",
+      "wrapped": "external-witnessed-validated",
+      "unchanged_original_modules": 14,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "971a5537cb6eaadfbea3d78502a629ef83ab615c97d9ac0b8bee010c7f4c849a",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "41e347245b6d8988d13afbe03982acf7a8d8a59d94462d8815f2ceb32411d64e",
+        "443de3cc98f38d513a09aa4bf37acf2201f70704146f74ecdd397d70a145c156",
+        "8deabba0b0bc46cb10bd497e0a5118f646eb7a9e493e2c2cabdd2d9f1f9cce46",
+        "996a41da17b353bd59995208183cfc9960342ac0208da3fdf598ea3efe17afaa",
+        "ec41e176f653987f7bd7053985ca2f998429146c65686182142a1557ef1cbcc4",
+        "bf28dfd66d3927d0dbf03c0fc5866561533e5e20f4240855bc5e8a44c05fa20c",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "b59c97efee023b5f2b9fd1a7f5b196299c36e41c2654ab278b9314ae79f27ab1",
+        "c6bd8f2ef43e00492bcd028b7b1e0845f0ef9f01e828f009aa58bc4b2f9463d7",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "5a38419199ef3fd5239c8cf87ce4e780ceb489175d7a3f964bbfcce5f541672c"
+      ]
+    }
+  ],
+  "instrumentation_module_proofs": [
+    {
+      "base": "guards-observed",
+      "modified": "guards-counted",
+      "changed_codec_modules": [
+        16
+      ],
+      "all_other_core_modules_byte_identical": true
+    },
+    {
+      "base": "release-interruption-observed",
+      "modified": "release-interruption-faulted",
+      "changed_codec_modules": [
+        11
+      ],
+      "all_other_core_modules_byte_identical": true
+    }
+  ],
+  "log_only_artifacts": [],
+  "qualification": "Complete eight-target affected command passes48Rusttests with no ignored/filtered tests. It covers all16interface tests, public-source authority, ordinary-data/cancellation, core binding cells, dynamic binding analysis, journal and nonpending async exports. Fresh data/cancellation/interface bytes are retained; other identities remain log-only. Validated-only predecessors, nested callee/caller, allocator counter and real VM trap are qualified individually; original cancellation core-module conservation is verified. No historical artifact substitutes for current bytes. This full checkout has all recorded inputs unchanged. Complete final-head workspace CI and independent review remain separate."
+}
