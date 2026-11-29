@@ -14,6 +14,22 @@ The existing guard is shared by both root-writing paths; normal Var behavior
 continues after initialization. Complete-workspace verification is separate from
 this focused receipt.
 
+The mixed composite retirement corpus passes at `6a7c5a43` in529.684s, with
+all3,610sparse-checkout inputs/HEAD/prerequisites unchanged (one focused test,
+seven others filtered). Original and observed components each execute10,000varied
+scopes plus a final source-finally-count probe. Independent5/7/11/13/6cycles cover
+payloads, signed extrema, nested-list lengths, option presence and outcomes:
+normal/typed async error/pending cancellation/settled-cancel no-op/typed sync
+error/source throw. Native callbacks check complete records and arguments;
+source assoc/conj, awaited async cleanup followed by synchronous cleanup,
+once-only initialization, actual native drops and per-stage counts pass.
+Observed scopes retire with zero canonical allocations/operation roots/driver
+state and bounded128journal slots. Two actual artifacts and their prefix proof
+are retained in `mixed-imports-composite-retirement/`, with loop-derived native
+call/GC totals explicitly qualified. This does not establish Returned-receipt or
+event6 races, native/VM faults, all ordinary shapes/signatures/WASI, complete
+authority/affected checks or full workspace acceptance.
+
 All seven mixed-path tests pass at `bf045569` in282.204s, with all3,586
 sparse-checkout inputs/HEAD/prerequisites unchanged and no ignored/filtered cases.
 Eight native fixtures execute both original and observed components: root/shared
