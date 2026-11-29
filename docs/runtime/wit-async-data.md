@@ -58,6 +58,16 @@ terminal acknowledgment; a cancelled, unwritten result frame is not read as
 returned data. A typed `result::err` is an ordinary source value. Cancelling an
 already resolved completion leaves its result unchanged.
 
+Two operations may be pending inside one exported invocation, including opposite
+completion orders. Native-host GC controls retain both continuations and exact
+data. A rejected later argument, invalid nested value or wrong arity never enters
+the import-frame allocator or provider; source argument effects retain their
+normal order. Calling an async import from an initializer raises a catchable
+source authority error before allocation or provider effects. Initializers are
+not replayed by subsequent invocations. Typed host errors remain normal values
+and execute source `finally`; unexpected provider faults escape source handlers
+and require consuming their failed Store without retry.
+
 The route is serial and rejects reentry. Interface/multiple-provider mappings,
 resource ownership, typed future/stream/error-context transport and optimization
 need separate adapters. Source pending cancellation has executing retirement

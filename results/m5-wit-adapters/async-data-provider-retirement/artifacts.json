@@ -1,0 +1,20 @@
+{
+  "source": "c117e6d10ebd30cecbeec9eb6eabb7516978603d",
+  "artifacts": [
+    {
+      "name": "fault-retirement-original",
+      "bytes": 3963650,
+      "sha256": "49d0978aee490e73e80c489ba790f2f16c8cbf4e306eaa321176b6d363ea2187",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "fault-retirement-observed",
+      "bytes": 3964091,
+      "sha256": "b8a80f1ea5a12b0acaa5928654a475ec981f6648f91b65875d7ab6cac447c516",
+      "qualification": "actually executed"
+    }
+  ],
+  "original_is_exact_prefix_of_observed": true,
+  "focused_filtered_tests": 7,
+  "qualification": "Each original/observed artifact executes three typed-error controls with finally plus three unexpected-native-error controls using fresh Stores. Errors preserve native cause, bypass source catch/finally and trigger immediate Storeconsumption, no retry; only independent native trace is inspected afterwards. All18nativeguardsdrop; typed-error observed retirements memory/roots/driver0. No observation or reentry of failedcomponent claimed."
+}
