@@ -1,0 +1,63 @@
+{
+  "source": "df69056fead844390f1cba7138fef3c9685dcb2f",
+  "artifacts": [
+    {
+      "name": "interface-both-observed",
+      "bytes": 4012717,
+      "sha256": "533d9f1df7836f55ac4edc3e4404b9cda624e72e2250c1d1383e70e60daa56b8",
+      "qualification": "actually executed:12nativecalls"
+    },
+    {
+      "name": "interface-both-original",
+      "bytes": 4012276,
+      "sha256": "94fc9bd7eae1a4ffd5b8e2fc9f1615d62e4677e58d4b2c3ffc6b101cdf725528",
+      "qualification": "actually executed:12nativecalls"
+    },
+    {
+      "name": "interface-export-observed",
+      "bytes": 4012606,
+      "sha256": "86b13ab7f470b235850b4d363c088c9bc573ba3443f9979fbdb41261c6456a81",
+      "qualification": "actually executed:12nativecalls"
+    },
+    {
+      "name": "interface-export-original",
+      "bytes": 4012165,
+      "sha256": "45dc582ae9f8691ec1b4a70cc0302f8d97e2bb844408b9e4d808944db0b7feb3",
+      "qualification": "actually executed:12nativecalls"
+    },
+    {
+      "name": "interface-import-observed",
+      "bytes": 4012679,
+      "sha256": "f7d99a9d20c89d23909125ab40e7a69e9d3c31375b58495509a35f99d1541bb1",
+      "qualification": "actually executed:12nativecalls"
+    },
+    {
+      "name": "interface-import-original",
+      "bytes": 4012238,
+      "sha256": "44b578c1a5c337e2e2325120fc4387c010ec5a48b077745b81ef3c35c2a2ec28",
+      "qualification": "actually executed:12nativecalls"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "interface-both-original",
+      "observed": "interface-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-export-original",
+      "observed": "interface-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-import-original",
+      "observed": "interface-import-observed",
+      "exact_prefix": true
+    }
+  ],
+  "calls": 72,
+  "native_returns": 54,
+  "pending_cancellations": 18,
+  "gc_with_live_continuations": 36,
+  "qualification": "Three entire Rust tests pass, no ignored/filtered cases, all15451inputs/HEAD/prerequisites unchanged. Original+observed each12calls per interface-import/world-export, world-import/interface-export and both-interface/canonical-data-dependency case.3payloads x4independentoutcomes cover exactu64/s64,Unicode,list/option,sourceupdates,pending/immediate,typederr,cancel,onceinit,actualguarddropbeforeeachreturn,canonical/root/driver0. Six actual executing blobs, no validated-only substitution. Generatorbuild.rs timestamp refreshed before capture solely to rebind stale worktree cache; all source bytes and identity guard preserved. Additional canonical-path/zero-void/metadata/authority/schema/affected/fullworkspace evidence remain separate."
+}
