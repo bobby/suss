@@ -458,7 +458,8 @@ fn artifact(name: &str, bytes: &[u8]) {
     }
 }
 
-fn event6_retirement(grouped: bool) {
+fn event6_retirement(grouped: bool, mixed: bool) {
+    assert!(!mixed || grouped);
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
@@ -499,6 +500,18 @@ fn event6_retirement(grouped: bool) {
             .replace("host/increment 30", "host/cleanup 30");
         std::fs::write(&source, text).unwrap();
     }
+    if mixed {
+        let text = std::fs::read_to_string(&wit).unwrap().replace(
+            "import increment:",
+            "import mark: func(value:u32,label:string)->string; import increment:",
+        );
+        std::fs::write(&wit, text).unwrap();
+        let text = std::fs::read_to_string(&source).unwrap()
+            .replace("(set! trace (+ trace 1))", "(if (= (host/mark 0 label) (str label \"|mark0\")) nil (throw \"wrong sync-before\")) (set! trace (+ trace 1))")
+            .replace("(set! trace (+ trace 10))", "(if (= (host/mark 1 label) (str label \"|mark1\")) nil (throw \"wrong sync-after\")) (set! trace (+ trace 10))");
+        assert!(text.contains("host/mark 0 label") && text.contains("host/mark 1 label"));
+        std::fs::write(&source, text).unwrap();
+    }
     let mut options = AotOptions {
         exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
         async_imports: vec![AsyncImportMapping {
@@ -513,13 +526,20 @@ fn event6_retirement(grouped: bool) {
             source: Symbol::namespaced("host", "cleanup"),
         });
     }
+    if mixed {
+        options
+            .imports
+            .push(("mark".into(), Symbol::namespaced("host", "mark")));
+    }
     let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
     // Wrap the production callback before appending observers: the wrapper
     // preserves all original core modules and makes event6 delivery explicit.
     let witnessed = async_cancellation::event6_witness_component(&original);
     let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&witnessed));
     assert!(observed.starts_with(&witnessed));
-    let outer = if grouped {
+    let outer = if mixed {
+        async_cancellation::dynamic_mixed_cancellation_caller(&observed)
+    } else if grouped {
         async_cancellation::dynamic_group_cancellation_caller(&observed)
     } else {
         async_cancellation::dynamic_cancellation_caller(&observed)
@@ -527,26 +547,53 @@ fn event6_retirement(grouped: bool) {
     artifact(
         &format!(
             "{}external-original-validated",
-            if grouped { "group-" } else { "" }
+            if mixed {
+                "mixed-"
+            } else if grouped {
+                "group-"
+            } else {
+                ""
+            }
         ),
         &original,
     );
     artifact(
         &format!(
             "{}external-witnessed-validated",
-            if grouped { "group-" } else { "" }
+            if mixed {
+                "mixed-"
+            } else if grouped {
+                "group-"
+            } else {
+                ""
+            }
         ),
         &witnessed,
     );
     artifact(
         &format!(
             "{}external-observed-callee",
-            if grouped { "group-" } else { "" }
+            if mixed {
+                "mixed-"
+            } else if grouped {
+                "group-"
+            } else {
+                ""
+            }
         ),
         &observed,
     );
     artifact(
-        &format!("{}external-caller", if grouped { "group-" } else { "" }),
+        &format!(
+            "{}external-caller",
+            if mixed {
+                "mixed-"
+            } else if grouped {
+                "group-"
+            } else {
+                ""
+            }
+        ),
         &outer,
     );
     let mut config = Config::new();
@@ -569,6 +616,7 @@ fn event6_retirement(grouped: bool) {
         completions: Vec<u32>,
         drops: Vec<u32>,
         acknowledgments: usize,
+        sync_stages: Vec<(usize, u32)>,
     }
     struct Operation(u32, Arc<Mutex<Evidence>>);
     impl Drop for Operation {
@@ -665,6 +713,32 @@ fn event6_retirement(grouped: bool) {
             })
             .unwrap();
     }
+    if mixed {
+        let (observed, current_mode) = (evidence.clone(), mode.clone());
+        linker
+            .root()
+            .func_new("mark", move |mut store, _, params, results| {
+                let [Val::U32(stage), Val::String(label)] = params else {
+                    panic!("native sync stage and Unicode label")
+                };
+                let mode = current_mode.load(Ordering::SeqCst);
+                assert_eq!(*label, format!("λ\0𝄞:{mode}"));
+                let mut evidence = observed.lock().unwrap();
+                let round = evidence.acknowledgments;
+                assert_eq!(*stage, (evidence.sync_stages.len() % 2) as u32);
+                assert_eq!(
+                    evidence.completions.len(),
+                    2 * (round + usize::from(*stage == 1)),
+                    "sync cleanup straddles awaited async cleanup"
+                );
+                evidence.sync_stages.push((mode, *stage));
+                drop(evidence);
+                store.gc(None)?;
+                results[0] = Val::String(format!("{label}|mark{stage}"));
+                Ok(())
+            })
+            .unwrap();
+    }
     let collections = Arc::new(AtomicUsize::new(0));
     let (polled, gc_count) = (ready.clone(), collections.clone());
     linker
@@ -731,6 +805,13 @@ fn event6_retirement(grouped: bool) {
                 2 * (evidence.acknowledgments + 1),
                 "both dynamic cleanup replies precede ack"
             );
+            if mixed {
+                assert_eq!(
+                    evidence.sync_stages.len(),
+                    2 * (evidence.acknowledgments + 1),
+                    "both synchronous cleanup calls precede canonical ack"
+                );
+            }
             evidence.acknowledgments += 1;
             Ok(())
         })
@@ -801,13 +882,24 @@ fn event6_retirement(grouped: bool) {
         "all operations really suspended"
     );
     assert_eq!(evidence.completions, [20, 30, 20, 30, 20, 30]);
+    if mixed {
+        assert_eq!(
+            evidence.sync_stages,
+            [(1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (3, 1)]
+        );
+    }
 }
 
 #[test]
 fn canonical_event6_retires_dynamic_body_and_awaited_cleanup_before_ack() {
-    event6_retirement(false);
+    event6_retirement(false, false);
 }
 #[test]
 fn canonical_event6_drains_cleanup_in_a_different_import_journal_before_ack() {
-    event6_retirement(true);
+    event6_retirement(true, false);
+}
+
+#[test]
+fn mixed_canonical_event6_drains_sync_and_async_cleanup_before_ack() {
+    event6_retirement(true, true);
 }

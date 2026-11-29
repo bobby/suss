@@ -178,19 +178,24 @@ pub fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
 }
 
 pub fn cancellation_caller(callee: &[u8]) -> Vec<u8> {
-    cancellation_caller_impl(callee, false, false)
+    cancellation_caller_impl(callee, false, false, false)
 }
 pub fn dynamic_cancellation_caller(callee: &[u8]) -> Vec<u8> {
-    cancellation_caller_impl(callee, true, false)
+    cancellation_caller_impl(callee, true, false, false)
 }
 pub fn dynamic_group_cancellation_caller(callee: &[u8]) -> Vec<u8> {
-    cancellation_caller_impl(callee, true, true)
+    cancellation_caller_impl(callee, true, true, false)
 }
-fn cancellation_caller_impl(callee: &[u8], dynamic: bool, grouped: bool) -> Vec<u8> {
+pub fn dynamic_mixed_cancellation_caller(callee: &[u8]) -> Vec<u8> {
+    cancellation_caller_impl(callee, true, true, true)
+}
+fn cancellation_caller_impl(callee: &[u8], dynamic: bool, grouped: bool, mixed: bool) -> Vec<u8> {
     use wasm_encoder::*;
     // Parsed from the adjacent WAT source with wasm-tools; an empty component
     // occupies the callee index without embedding binary bytes in text syntax.
-    let outer: &[u8] = if grouped {
+    let outer: &[u8] = if mixed {
+        include_bytes!("../fixtures/canonical_event6_mixed_caller.wasm")
+    } else if grouped {
         include_bytes!("../fixtures/canonical_event6_group_caller.wasm")
     } else {
         include_bytes!("../fixtures/canonical_event6_caller.wasm")
