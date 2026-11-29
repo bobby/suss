@@ -564,3 +564,264 @@ fn async_interfaces_keep_zero_argument_void_import_and_distinct_export_signature
         assert_eq!(collections.load(Ordering::SeqCst), 3);
     }
 }
+
+const GUARD_WIT: &str = "package test:async-interface-guards; interface operations { step: async func() -> u32; } interface public { run: async func() -> u32; } world api { import wire: operations; export service: public; }";
+const GUARD_SOURCE: &str = "(ns app) (defmacro explode [] (throw \"macro-must-not-run\")) (explode) (defn run [] (suss.async/future* 1))";
+
+fn rejected_interface_source(
+    wit_text: &str,
+    import_path: &str,
+    export_path: &str,
+    source_var: &str,
+    owned_namespace: bool,
+    source_text: &str,
+) -> String {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&source, source_text).unwrap();
+    std::fs::write(&wit, wit_text).unwrap();
+    let mut resolve = wit_parser::Resolve::default();
+    let (package, _) = resolve.push_path(&wit).unwrap();
+    resolve.select_world(&[package], Some("api")).unwrap();
+    if owned_namespace {
+        std::fs::write(
+            directory.path().join("host.sus"),
+            "(ns host) (def step (fn [] 1))",
+        )
+        .unwrap();
+    }
+    let options = AotOptions {
+        exports: vec![(export_path.into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![AsyncImportMapping {
+            wit_name: import_path.into(),
+            source: Symbol::parse(source_var),
+        }],
+        ..Default::default()
+    };
+    compile_file_with_options(
+        &source,
+        &wit,
+        Some("api"),
+        &[directory.path().to_owned()],
+        &options,
+    )
+    .unwrap_err()
+}
+
+#[test]
+fn interface_authority_checks_schema_and_mappings_before_source_macros() {
+    // Positive control: with valid selection, the same throwing Macro executes.
+    let error = rejected_interface_source(
+        GUARD_WIT,
+        "wire#step",
+        "service#run",
+        "host/step",
+        false,
+        GUARD_SOURCE,
+    );
+    assert!(error.contains("Compiled macro expansion failed"), "{error}");
+    for (label, wit, import, export, source, owned, expected) in [
+        (
+            "unqualified import path",
+            GUARD_WIT.to_owned(),
+            "step",
+            "service#run",
+            "host/step",
+            false,
+            "import mapping does not name the selected callable path",
+        ),
+        (
+            "absent member",
+            GUARD_WIT.to_owned(),
+            "wire#missing",
+            "service#run",
+            "host/step",
+            false,
+            "import mapping does not name the selected callable path",
+        ),
+        (
+            "unqualified export path",
+            GUARD_WIT.to_owned(),
+            "wire#step",
+            "run",
+            "host/step",
+            false,
+            "export mapping does not name the selected callable path",
+        ),
+        (
+            "unmapped import",
+            GUARD_WIT.replace(
+                "step: async func() -> u32;",
+                "step: async func() -> u32; extra: async func();",
+            ),
+            "wire#step",
+            "service#run",
+            "host/step",
+            false,
+            "one explicit callable import and export",
+        ),
+        (
+            "unmapped export",
+            GUARD_WIT.replace(
+                "run: async func() -> u32;",
+                "run: async func() -> u32; extra: async func();",
+            ),
+            "wire#step",
+            "service#run",
+            "host/step",
+            false,
+            "one explicit callable import and export",
+        ),
+        (
+            "unused future",
+            GUARD_WIT.replace(
+                "interface operations {",
+                "interface operations { type unused = future<string>;",
+            ),
+            "wire#step",
+            "service#run",
+            "host/step",
+            false,
+            "Portable AOT future boundary adapters remain unimplemented",
+        ),
+        (
+            "unused stream",
+            GUARD_WIT.replace(
+                "interface public {",
+                "interface public { type unused = stream<string>;",
+            ),
+            "wire#step",
+            "service#run",
+            "host/step",
+            false,
+            "Portable AOT stream boundary adapters remain unimplemented",
+        ),
+        (
+            "unused error context",
+            GUARD_WIT.replace(
+                "interface public {",
+                "interface public { type unused = error-context;",
+            ),
+            "wire#step",
+            "service#run",
+            "host/step",
+            false,
+            "Unsupported WIT value ErrorContext",
+        ),
+        (
+            "resource declarations",
+            GUARD_WIT.replace(
+                "interface operations {",
+                "interface operations { resource item;",
+            ),
+            "wire#step",
+            "service#run",
+            "host/step",
+            false,
+            "Asynchronous resource function lifetimes remain unimplemented",
+        ),
+        (
+            "synchronous function",
+            GUARD_WIT.replace("step: async func()", "step: func()"),
+            "wire#step",
+            "service#run",
+            "host/step",
+            false,
+            "requires an asynchronous freestanding function",
+        ),
+        (
+            "Suss core",
+            GUARD_WIT.to_owned(),
+            "wire#step",
+            "service#run",
+            "suss.core/step",
+            false,
+            "outside core imports",
+        ),
+        (
+            "CLJS core",
+            GUARD_WIT.to_owned(),
+            "wire#step",
+            "service#run",
+            "cljs.core/step",
+            false,
+            "outside core imports",
+        ),
+        (
+            "Clojure core",
+            GUARD_WIT.to_owned(),
+            "wire#step",
+            "service#run",
+            "clojure.core/step",
+            false,
+            "outside core imports",
+        ),
+        (
+            "unqualified source",
+            GUARD_WIT.to_owned(),
+            "wire#step",
+            "service#run",
+            "step",
+            false,
+            "namespace-qualified",
+        ),
+        (
+            "same source var",
+            GUARD_WIT.to_owned(),
+            "wire#step",
+            "service#run",
+            "app/run",
+            false,
+            "distinct qualified source vars",
+        ),
+        (
+            "source-owned provider",
+            GUARD_WIT.to_owned(),
+            "wire#step",
+            "service#run",
+            "host/step",
+            true,
+            "owned by a source module",
+        ),
+    ] {
+        let error = rejected_interface_source(&wit, import, export, source, owned, GUARD_SOURCE);
+        assert!(
+            error.contains(expected),
+            "{label}: expected {expected}: {error}"
+        );
+        assert!(
+            !error.contains("Compiled macro expansion failed"),
+            "{label}: user Macro ran: {error}"
+        );
+        println!("rejected valid selected WIT {label}: {error}");
+    }
+}
+
+#[test]
+fn interface_authority_keeps_runtime_phase_and_rejects_source_overwrite() {
+    let error = rejected_interface_source(
+        GUARD_WIT,
+        "wire#step",
+        "service#run",
+        "host/step",
+        false,
+        "(ns app (:require [host])) (defmacro bad [] (host/step)) (bad) (defn run [] (suss.async/future* 1))",
+    );
+    assert!(
+        error.contains("Macro") && error.contains("host/step"),
+        "{error}"
+    );
+    let error = rejected_interface_source(
+        GUARD_WIT,
+        "wire#step",
+        "service#run",
+        "host/step",
+        false,
+        "(ns host) (def step (fn [] 1)) (ns app) (defn run [] (suss.async/future* 1))",
+    );
+    assert!(
+        error.contains("import cell must not have a source definition"),
+        "{error}"
+    );
+}
