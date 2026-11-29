@@ -914,7 +914,53 @@ fn build(
     body.pop();
     body.push(End);
     emit(&mut code, [(2, ValType::I32), (1, VALUE)], body);
+    // Private read-only ownership observation. The high word records the fixed
+    // slot capacity; the low word counts actual rooted operation records.
+    // Component assembly does not expose this as a selected-world function.
+    let ownership_stats = n + functions.len();
+    types.ty().function([], [ValType::I64]);
+    functions.function(next_type + 1);
+    let mut body = vec![
+        I32Const(0),
+        LocalSet(0),
+        I32Const(0),
+        LocalSet(1),
+        Block(BlockType::Empty),
+        Loop(BlockType::Empty),
+        LocalGet(0),
+        I32Const(CAPACITY),
+        I32GeU,
+        BrIf(1),
+    ];
+    root(&mut body);
+    body.extend([
+        LocalGet(0),
+        ArrayGet(runtime_abi::ARGS),
+        RefIsNull,
+        I32Eqz,
+        LocalGet(1),
+        I32Add,
+        LocalSet(1),
+        LocalGet(0),
+        I32Const(1),
+        I32Add,
+        LocalSet(0),
+        Br(0),
+        End,
+        End,
+        I64Const(i64::from(CAPACITY) << 32),
+        LocalGet(1),
+        I64ExtendI32U,
+        I64Or,
+        End,
+    ]);
+    emit(&mut code, [(2, ValType::I32)], body);
     let mut exports = ExportSection::new();
+    exports.export(
+        "suss.async.ownership-stats",
+        ExportKind::Func,
+        ownership_stats,
+    );
     for (name, index) in [
         ("install", install),
         ("complete-event", complete),
