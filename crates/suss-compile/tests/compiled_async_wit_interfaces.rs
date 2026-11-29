@@ -1006,3 +1006,249 @@ fn named_async_interface_variant_preserves_cases_and_exact_nested_data() {
         assert_eq!(collections.load(Ordering::SeqCst), 3);
     }
 }
+
+fn external_ids(import_interface: bool, export_interface: bool, label: &str) {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    let import = if import_interface {
+        r#"@external-id("urn:suss:async:host:interface") import wire: interface { @external-id("urn:suss:async:host:exchange") exchange: async func(value:string)->string; }"#
+    } else {
+        r#"@external-id("urn:suss:async:host:exchange") import exchange: async func(value:string)->string;"#
+    };
+    let export = if export_interface {
+        r#"@external-id("urn:suss:async:guest:interface") export service: interface { @external-id("urn:suss:async:guest:run") run: async func(value:string)->string; }"#
+    } else {
+        r#"@external-id("urn:suss:async:guest:run") export run: async func(value:string)->string;"#
+    };
+    std::fs::write(
+        &wit,
+        format!("package test:async-external-ids; world api {{ {import} {export} }}"),
+    )
+    .unwrap();
+    std::fs::write(
+        &source,
+        r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+    (defn run [value] (future (str (await (host/exchange value)) "|source")))"#,
+    )
+    .unwrap();
+    let options = AotOptions {
+        exports: vec![(
+            if export_interface {
+                "service#run"
+            } else {
+                "run"
+            }
+            .into(),
+            Symbol::namespaced("app", "run"),
+        )],
+        async_imports: vec![AsyncImportMapping {
+            wit_name: if import_interface {
+                "wire#exchange"
+            } else {
+                "exchange"
+            }
+            .into(),
+            source: Symbol::namespaced("host", "exchange"),
+        }],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    for (kind, bytes) in [("original", original), ("observed", observed)] {
+        use sha2::{Digest, Sha256};
+        let name = format!("{label}-{kind}");
+        println!(
+            "artifact={name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_INTERFACE_ARTIFACT_DIR") {
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(
+                std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                &bytes,
+            )
+            .unwrap();
+        }
+        let component = Component::new(engine(), bytes).unwrap();
+        let component_type = component.component_type();
+        let imported = component_type.imports(engine()).collect::<Vec<_>>();
+        assert_eq!(imported.len(), 1);
+        assert_eq!(
+            imported[0].0,
+            if import_interface { "wire" } else { "exchange" }
+        );
+        assert_eq!(
+            imported[0].1.external_id,
+            Some(if import_interface {
+                "urn:suss:async:host:interface"
+            } else {
+                "urn:suss:async:host:exchange"
+            })
+        );
+        if import_interface {
+            let wasmtime::component::types::ComponentItem::ComponentInstance(provider) =
+                &imported[0].1.ty
+            else {
+                panic!("actual imported interface")
+            };
+            let ids = provider
+                .exports(engine())
+                .map(|(name, item)| (name.to_owned(), item.external_id.map(str::to_owned)))
+                .collect::<Vec<_>>();
+            assert_eq!(
+                ids,
+                [(
+                    "exchange".into(),
+                    Some("urn:suss:async:host:exchange".into())
+                )]
+            );
+        }
+        let exported = component_type
+            .exports(engine())
+            .find(|(name, _)| *name == if export_interface { "service" } else { "run" })
+            .unwrap()
+            .1;
+        assert_eq!(
+            exported.external_id,
+            Some(if export_interface {
+                "urn:suss:async:guest:interface"
+            } else {
+                "urn:suss:async:guest:run"
+            })
+        );
+        if export_interface {
+            let wasmtime::component::types::ComponentItem::ComponentInstance(public) = exported.ty
+            else {
+                panic!("actual exported interface")
+            };
+            let ids = public
+                .exports(engine())
+                .map(|(name, item)| (name.to_owned(), item.external_id.map(str::to_owned)))
+                .collect::<Vec<_>>();
+            assert_eq!(
+                ids,
+                [("run".into(), Some("urn:suss:async:guest:run".into()))]
+            );
+        }
+        let expected = Arc::new(Mutex::new(None::<(String, bool)>));
+        let drops = Arc::new(AtomicUsize::new(0));
+        let collections = Arc::new(AtomicUsize::new(0));
+        let mut linker = Linker::new(engine());
+        let mut provider = if import_interface {
+            linker.instance("wire").unwrap()
+        } else {
+            linker.root()
+        };
+        let (host_expected, host_drops, host_gc) =
+            (expected.clone(), drops.clone(), collections.clone());
+        provider
+            .func_new_concurrent("exchange", move |accessor, _, params, results| {
+                let (input, pending) = host_expected.lock().unwrap().clone().unwrap();
+                assert_eq!(params, &[Val::String(input.clone())]);
+                struct Operation(Arc<AtomicUsize>);
+                impl Drop for Operation {
+                    fn drop(&mut self) {
+                        self.0.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+                let operation = Operation(host_drops.clone());
+                let gc = host_gc.clone();
+                Box::pin(async move {
+                    let _operation = operation;
+                    if pending {
+                        let mut first = true;
+                        std::future::poll_fn(|cx| {
+                            if first {
+                                first = false;
+                                cx.waker().wake_by_ref();
+                                Poll::Pending
+                            } else {
+                                Poll::Ready(())
+                            }
+                        })
+                        .await;
+                        accessor
+                            .with(|mut access| access.as_context_mut().gc(None))
+                            .unwrap();
+                        gc.fetch_add(1, Ordering::SeqCst);
+                    }
+                    results[0] = Val::String(format!("{input}|host"));
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = if export_interface {
+            let (_, public) = instance.get_export(&mut store, None, "service").unwrap();
+            let (_, member) = instance
+                .get_export(&mut store, Some(&public), "run")
+                .unwrap();
+            instance
+                .get_typed_func::<(String,), (String,)>(&mut store, member)
+                .unwrap()
+        } else {
+            instance
+                .get_typed_func::<(String,), (String,)>(&mut store, "run")
+                .unwrap()
+        };
+        for (index, input) in ["", "λ\0𝄞", "different payload"]
+            .into_iter()
+            .flat_map(|value| [value, value])
+            .enumerate()
+        {
+            *expected.lock().unwrap() = Some((input.into(), index % 2 == 0));
+            store.set_fuel(10_000_000).unwrap();
+            assert_eq!(
+                drive(store.run_concurrent(async |accessor| {
+                    run.call_concurrent(accessor, (input.to_owned(),)).await
+                }))
+                .unwrap()
+                .unwrap()
+                .0,
+                format!("{input}|host|source")
+            );
+            assert_eq!(drops.load(Ordering::SeqCst), index + 1);
+            store.gc(None).unwrap();
+            if kind == "observed" {
+                let stats = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                    .unwrap();
+                assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
+                let roots = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+                    .unwrap();
+                assert_eq!(
+                    drive(roots.call_async(&mut store, ())).unwrap().0,
+                    64u64 << 32
+                );
+                let driver = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap();
+                assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
+            }
+        }
+        assert_eq!(collections.load(Ordering::SeqCst), 3);
+    }
+}
+#[test]
+fn async_external_ids_on_both_interfaces_and_members() {
+    external_ids(true, true, "external-both");
+}
+#[test]
+fn async_external_ids_on_world_import_and_interface_export() {
+    external_ids(false, true, "external-world-import");
+}
+#[test]
+fn async_external_ids_on_interface_import_and_world_export() {
+    external_ids(true, false, "external-world-export");
+}
+#[test]
+fn async_external_ids_on_world_import_and_export() {
+    external_ids(false, false, "external-world-both");
+}
