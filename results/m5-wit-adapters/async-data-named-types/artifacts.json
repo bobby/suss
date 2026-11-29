@@ -1,0 +1,17 @@
+{
+  "artifacts": [
+    {
+      "file": "artifacts/observed.wasm.gz",
+      "bytes": 3987333,
+      "sha256": "a9a1402f03f5d08d9322a3d0679a8ba2024c60ef4f28cb4d122e30952a2c735c",
+      "qualification": "Validated only; harness import-list assertion failed before instantiation. No runtime execution."
+    },
+    {
+      "file": "artifacts/original.wasm.gz",
+      "bytes": 3987038,
+      "sha256": "dd579871f8d024c91dc069d812b6fef6dd9902609e7ee61e70dc3bd5533301cc",
+      "qualification": "Validated only; harness import-list assertion failed before instantiation. No runtime execution."
+    }
+  ],
+  "qualification": "Failed pre-execution harness capture. Runtime import iterator excludes schema-only type imports; exact binary imports must be checked separately."
+}
