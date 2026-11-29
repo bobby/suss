@@ -142,6 +142,19 @@ Macro control. Twelve other interface tests are filtered. The raw receipt is in
 13-test capture. Affected regressions and full workspace verification remain
 separate.
 
+The affected command passes all 50 existing Rust regressions across 13 whole
+targets at `61cbbaee` in 789.441s, with all 15,550 inputs/HEAD/prerequisites
+unchanged and no failures, ignores or filters. It includes ordinary async data,
+actual external/Returned-race cancellation, public-source guards, scalar journals,
+I/O/order, synchronous interface/type/resource dependencies, async exports and
+the independent generated Rust data guest. The original and observed data stress
+components each execute 10,000 varied scopes. Thirty-three newly emitted data and
+cancellation components, validated-only/nested-execution qualifiers and exact
+prefix proofs are retained in `async-interface-affected/`; other regression
+identities are log-only. Together with the separately passing 13-test interface
+corpus, these are 63 distinct focused/affected test bodies. Complete workspace
+CI and independent review remain separate.
+
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent
 Rust-host fixture validates and executes two exported member interfaces, a named
