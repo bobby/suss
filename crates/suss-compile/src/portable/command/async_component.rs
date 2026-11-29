@@ -50,14 +50,20 @@ pub fn component(
 }
 
 pub(crate) fn component_in_world(
-    fragments: &[PreparedFragment], resolve: &Resolve, world: wit_parser::WorldId,
-    import: ImportMapping<'_>, export: ExportMapping<'_>,
+    fragments: &[PreparedFragment],
+    resolve: &Resolve,
+    world: wit_parser::WorldId,
+    import: ImportMapping<'_>,
+    export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
     component_impl(fragments, resolve, Some(world), import, export)
 }
 fn component_impl(
-    fragments: &[PreparedFragment], resolve: &Resolve, world: Option<wit_parser::WorldId>,
-    import: ImportMapping<'_>, export: ExportMapping<'_>,
+    fragments: &[PreparedFragment],
+    resolve: &Resolve,
+    world: Option<wit_parser::WorldId>,
+    import: ImportMapping<'_>,
+    export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
     if fragments.is_empty() {
         return Err(diagnostic(
@@ -120,7 +126,9 @@ fn component_impl(
     cells.sort();
     cells.dedup();
     let schema = crate::portable::prepare_privileged_fragment(
-        &data.schema_source(), &fragments[0].environment, Phase::Runtime,
+        &data.schema_source(),
+        &fragments[0].environment,
+        Phase::Runtime,
     )?;
     cells.extend(schema.cells.iter().cloned());
     cells.sort();
@@ -140,7 +148,14 @@ fn component_impl(
     let driver_instance = shim + 5;
     let mut component = wasm_encoder::Component::new();
     let mut types = super::shape::Types::new(resolve);
-    crate::portable::aot::encode_root_types(resolve, world, &[import.function], &[export.function], &mut component, &mut types)?;
+    crate::portable::aot::encode_root_types(
+        resolve,
+        world,
+        &[import.function],
+        &[export.function],
+        &mut component,
+        &mut types,
+    )?;
     let import_type = types.resolved_function(import.function)?;
     let export_type = types.resolved_function(export.function)?;
     let returned_type = export
@@ -285,7 +300,10 @@ fn component_impl(
             "suss.bridge".to_owned(),
             ModuleArg::Instance(bridge_instance),
         ),
-        ("suss.canonical".to_owned(), ModuleArg::Instance(canonical_instance)),
+        (
+            "suss.canonical".to_owned(),
+            ModuleArg::Instance(canonical_instance),
+        ),
         (
             "suss.context".to_owned(),
             ModuleArg::Instance(context_instance),
@@ -586,7 +604,11 @@ fn driver_with_data(
         initialization.extend([Call(eval), Drop]);
         // Match synchronous AOT: capture private projections after Runtime core,
         // before source modules can redefine public constructors/functions.
-        if ordinal == 0 { if let Some(initialize) = codec_init { initialization.push(Call(initialize)); } }
+        if ordinal == 0 {
+            if let Some(initialize) = codec_init {
+                initialization.push(Call(initialize));
+            }
+        }
     }
     initialization.push(End);
     emit(&mut code, initialization);
@@ -980,6 +1002,35 @@ fn driver_with_data(
         ],
     );
     let mut exports = ExportSection::new();
+    // Private read-only retirement observation: a task root or any active,
+    // interrupted-entry, quarantine or cancellation latch makes this nonzero.
+    // This is a core export only, absent from the selected WIT world.
+    let retirement_stats = index + functions.len();
+    types.ty().function([], [ValType::I32]);
+    functions.function(next_type + 1);
+    emit(
+        &mut code,
+        vec![
+            GlobalGet(1),
+            runtime_abi::sentinel_value(runtime_abi::NIL),
+            RefEq,
+            I32Eqz,
+            GlobalGet(4),
+            I32Or,
+            GlobalGet(6),
+            I32Or,
+            GlobalGet(7),
+            I32Or,
+            GlobalGet(8),
+            I32Or,
+            End,
+        ],
+    );
+    exports.export(
+        "suss.async.retirement-stats",
+        ExportKind::Func,
+        retirement_stats,
+    );
     exports
         .export("quarantine", ExportKind::Func, quarantine)
         .export("entry", ExportKind::Func, entry)

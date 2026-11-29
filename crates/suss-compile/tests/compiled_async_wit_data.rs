@@ -13,9 +13,11 @@ use suss_compile::portable_aot::{AotOptions, AsyncImportMapping, compile_file_wi
 use suss_reader::Symbol;
 use wasmtime::{
     Config, Engine, Store,
-    component::{Component, Linker, Val},
+    component::{Component, Instance, Linker, TypedFunc, Val},
 };
 
+#[path = "support/async_ownership_stats.rs"]
+mod async_ownership_stats;
 #[path = "support/canonical_stats.rs"]
 mod canonical_stats;
 
@@ -121,6 +123,39 @@ fn drive<F: Future>(future: F) -> F::Output {
                 std::thread::park_timeout(std::time::Duration::from_millis(2));
             }
         }
+    }
+}
+
+struct OwnershipStats {
+    operations: TypedFunc<(), (u64,)>,
+    invocation: TypedFunc<(), (u32,)>,
+}
+impl OwnershipStats {
+    fn new(instance: Instance, store: &mut Store<()>) -> Self {
+        Self {
+            operations: instance
+                .get_typed_func(&mut *store, "async-ownership-stats")
+                .unwrap(),
+            invocation: instance
+                .get_typed_func(&mut *store, "async-retirement-stats")
+                .unwrap(),
+        }
+    }
+    fn assert_retired(&self, store: &mut Store<()>) {
+        assert_eq!(
+            drive(self.operations.call_async(&mut *store, ()))
+                .unwrap()
+                .0,
+            64u64 << 32,
+            "fixed 64 reusable slots, zero rooted operations"
+        );
+        assert_eq!(
+            drive(self.invocation.call_async(&mut *store, ()))
+                .unwrap()
+                .0,
+            0,
+            "no invocation future or active/interrupted/quarantined/cancelled state"
+        );
     }
 }
 
@@ -243,6 +278,7 @@ fn data_calls<T>(
                 .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
                 .unwrap()
         });
+        let ownership = (artifact == "observed").then(|| OwnershipStats::new(instance, &mut store));
         for (index, case) in cases.iter().enumerate() {
             let fail = case.result.is_err();
             *expected.lock().unwrap() =
@@ -263,6 +299,9 @@ fn data_calls<T>(
                     0,
                     "{label}/{artifact} live canonical blocks/bytes after call{index}"
                 );
+            }
+            if let Some(stats) = &ownership {
+                stats.assert_retired(&mut store);
             }
         }
         assert_eq!(received.load(Ordering::SeqCst), cases.len());
@@ -465,7 +504,7 @@ fn data_components(
         .collect::<Vec<_>>();
     expected_imports.push(("exchange".into(), wasmparser::ComponentExternalKind::Func));
     assert_eq!(selected_imports, expected_imports);
-    let observed = canonical_stats::instrument(&original);
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
     assert!(observed.starts_with(&original));
     for (name, bytes) in [("original", &original), ("observed", &observed)] {
         use sha2::{Digest, Sha256};
@@ -616,6 +655,7 @@ fn dynamic_data_calls(
                 .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
                 .unwrap()
         });
+        let ownership = (artifact == "observed").then(|| OwnershipStats::new(instance, &mut store));
         for (index, case) in cases.iter().enumerate() {
             *expected.lock().unwrap() = Some(case.clone());
             let mut output = vec![Val::Bool(false); case.result.len()];
@@ -634,6 +674,9 @@ fn dynamic_data_calls(
                     0,
                     "{label}/{artifact} canonical memory after call{index}"
                 );
+            }
+            if let Some(stats) = &ownership {
+                stats.assert_retired(&mut store);
             }
         }
         assert_eq!(calls.load(Ordering::SeqCst), cases.len());
@@ -841,5 +884,173 @@ fn zero_arguments_void_results_and_distinct_async_signatures_execute() {
         let mut immediate = case.clone();
         immediate.pending = false;
         dynamic_data_calls(&wit, &source, &[], label, vec![case, immediate]);
+    }
+}
+
+#[test]
+fn varied_data_success_errors_and_cancellation_retire_ten_thousand_scopes() {
+    const SCOPES: usize = 10_000;
+    let wit = WIT.replace("fail:bool", "mode:u32");
+    let source = r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+    (def trace 0)
+    (defn run [packet mode]
+      (future
+        (if (== mode 4)
+          [:ok (assoc packet :wide trace)]
+          (do
+            (if (not= trace (:signed packet)) (throw "cleanup count changed") nil)
+            (let [dependency (host/exchange packet mode)]
+              (if (>= mode 2) (suss.async/cancel! dependency) nil)
+              (try (await dependency)
+                (catch :default error [:err "cancelled"])
+                (finally (set! trace (+ trace 1)))))))))"#;
+    let (original, observed) = data_components(&wit, source, &["packet"], "retirement");
+    for (artifact, bytes) in [("original", &original), ("observed", &observed)] {
+        let component = Component::new(engine(), bytes).unwrap();
+        struct Operation(Arc<AtomicUsize>);
+        impl Drop for Operation {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        let starts = Arc::new(AtomicUsize::new(0));
+        let drops = Arc::new(AtomicUsize::new(0));
+        let returns = Arc::new(AtomicUsize::new(0));
+        let expected = Arc::new(Mutex::new(None::<(Packet, u32)>));
+        let mut linker = Linker::new(engine());
+        let (host_starts, host_drops, host_returns, host_expected) = (
+            starts.clone(),
+            drops.clone(),
+            returns.clone(),
+            expected.clone(),
+        );
+        linker
+            .root()
+            .func_new_concurrent("exchange", move |_, _, params, results| {
+                let (mut packet, mode) = host_expected.lock().unwrap().clone().unwrap();
+                assert_eq!(params, &[value(&packet), Val::U32(mode)]);
+                host_starts.fetch_add(1, Ordering::SeqCst);
+                // Own the operation before its first poll, including cancellation
+                // that wins before polling. Mode2 can never produce a result frame.
+                let operation = Operation(host_drops.clone());
+                let returns = host_returns.clone();
+                Box::pin(async move {
+                    let _operation = operation;
+                    if mode == 2 {
+                        std::future::pending::<()>().await;
+                        unreachable!();
+                    }
+                    // Mode3 returns dynamic data immediately, before source can
+                    // cancel the completion. Its successful receipt still owns data.
+                    if mode != 3 {
+                        let mut first = true;
+                        std::future::poll_fn(|cx| {
+                            if first {
+                                first = false;
+                                cx.waker().wake_by_ref();
+                                Poll::Pending
+                            } else {
+                                Poll::Ready(())
+                            }
+                        })
+                        .await;
+                    }
+                    packet.wide += 1;
+                    packet.label.push_str("|host");
+                    results[0] = if mode == 1 {
+                        Val::Result(Err(Some(Box::new(Val::String("host-error".into())))))
+                    } else {
+                        Val::Result(Ok(Some(Box::new(value(&packet)))))
+                    };
+                    returns.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = instance
+            .get_typed_func::<(Packet, u32), (Result<Packet, String>,)>(&mut store, "run")
+            .unwrap();
+        let canonical = (artifact == "observed").then(|| {
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                .unwrap()
+        });
+        let ownership = (artifact == "observed").then(|| OwnershipStats::new(instance, &mut store));
+        for index in 0..SCOPES {
+            // Payload(3), outcome(4) and nested length(7) vary independently.
+            let mut input = packet_call(index).input;
+            input.signed = index as i64;
+            input.points = (0..index % 7).map(|n| u64::MAX - n as u64).collect();
+            input.maybe = (index % 3 != 0).then(|| (input.wide, format!("nested{index}𝄞")));
+            let mode = (index % 4) as u32;
+            *expected.lock().unwrap() = Some((input.clone(), mode));
+            let want = match mode {
+                0 => {
+                    let mut reply = input.clone();
+                    reply.wide += 1;
+                    reply.label.push_str("|host");
+                    Ok(reply)
+                }
+                1 => Err("host-error".into()),
+                _ => Err("cancelled".into()),
+            };
+            store.set_fuel(10_000_000).unwrap();
+            let result = drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, (input, mode)).await
+            }))
+            .unwrap()
+            .unwrap()
+            .0;
+            assert_eq!(result, want, "{artifact} retirement{index} mode{mode}");
+            assert_eq!(starts.load(Ordering::SeqCst), index + 1);
+            assert_eq!(
+                drops.load(Ordering::SeqCst),
+                index + 1,
+                "host operation dropped before task.return"
+            );
+            store.gc(None).unwrap();
+            if let Some(stats) = canonical {
+                assert_eq!(
+                    drive(stats.call_async(&mut store, ())).unwrap().0,
+                    0,
+                    "{artifact} canonical memory after retirement{index}"
+                );
+            }
+            if let Some(stats) = &ownership {
+                stats.assert_retired(&mut store);
+            }
+            if (index + 1) % 1000 == 0 {
+                println!("retired={artifact} scopes={}", index + 1);
+            }
+        }
+        assert_eq!(
+            returns.load(Ordering::SeqCst),
+            SCOPES * 3 / 4,
+            "all immediate returned-data cancellation races really returned data"
+        );
+        let mut probe = packet_call(0).input;
+        probe.wide = SCOPES as u64;
+        store.set_fuel(10_000_000).unwrap();
+        let result = drive(store.run_concurrent(async |accessor| {
+            run.call_concurrent(accessor, (probe.clone(), 4)).await
+        }))
+        .unwrap()
+        .unwrap()
+        .0;
+        assert_eq!(
+            result,
+            Ok(probe),
+            "source finally ran exactly once per scope"
+        );
+        if let Some(stats) = canonical {
+            assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
+        }
+        if let Some(stats) = &ownership {
+            stats.assert_retired(&mut store);
+        }
     }
 }
