@@ -987,6 +987,7 @@ fn driver_with_data(
     // Host recovery is explicit after a core trap; it never replays entry.
     let recovery = index + 4;
     let ty = next_type;
+    next_type += 1;
     types.ty().function([], []);
     functions.function(ty);
     emit(
@@ -1010,6 +1011,7 @@ fn driver_with_data(
     );
     let quarantine = index + 5;
     let ty = next_type;
+    next_type += 1;
     types.ty().function([], []);
     functions.function(ty);
     emit(
@@ -1031,7 +1033,7 @@ fn driver_with_data(
     // This is a core export only, absent from the selected WIT world.
     let retirement_stats = index + functions.len();
     types.ty().function([], [ValType::I32]);
-    functions.function(next_type + 1);
+    functions.function(next_type);
     emit(
         &mut code,
         vec![
