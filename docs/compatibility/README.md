@@ -115,6 +115,24 @@ operations and live GC. Two actual artifacts and their prefix proof are retained
 in `async-interface-named-variant/`; eight other tests are filtered. Broader
 regressions and complete workspace verification remain separate.
 
+Async external IDs execute across all four world/interface import/export
+combinations at `aec87f1e`: four focused tests pass in 244.286s, with all 15,510
+inputs/HEAD/prerequisites unchanged and nine other tests filtered. Eight actual
+artifacts and four prefix proofs are retained in `async-interface-external-id-execution/`;
+the four-case unsupported baseline remains in `async-interface-external-id-before/`.
+The shared name encoder preserves both outer/member IDs and public names.
+
+The complete 13-test interface target then passes at `23429030` in 301.079s,
+with all 15,522 inputs/HEAD/prerequisites unchanged and no ignored/filtered cases.
+Ten native fixtures execute 168 calls across original/observed components,
+including 24 pending cancellations, 168 actual operation drops and 84 collections
+with live continuations. Exact selected Runtime exports, export kinds and
+interface members/types are checked alongside metadata, values and zero retired
+memory/roots/driver state. Twenty new executing artifacts and ten exact-prefix
+proofs are retained in `async-interface-complete-surface/`. This remains separate
+from the additional ambiguity control, affected regressions and full workspace
+verification.
+
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent
 Rust-host fixture validates and executes two exported member interfaces, a named

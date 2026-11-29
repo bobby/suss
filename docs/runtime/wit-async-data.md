@@ -62,7 +62,11 @@ those actual instances, including declared named data types and canonical `use`
 dependencies; it does not flatten their functions into root exports. Schema-only
 interfaces can accompany the single callable pair. Every selected callable must
 still have its explicit mapping, and unsupported selected declarations reject
-before source macros run.
+before source macros run. `@external-id` metadata on world functions, imported or
+exported interfaces and their members is preserved. Public names remain the
+selected WIT names, so source mappings and native name lookups retain the same
+paths; an external ID supplies host-defined metadata rather than another source
+mapping authority.
 
 The two signatures may differ, including zero arguments and void results.
 Canonical parameter and `task.return` layouts use the pinned resolver's flat

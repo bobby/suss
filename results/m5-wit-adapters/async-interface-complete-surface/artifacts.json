@@ -1,0 +1,184 @@
+{
+  "source": "23429030f881113940b91f31108e1dc571ffd8de",
+  "tests": 13,
+  "artifacts": [
+    {
+      "name": "external-both-observed",
+      "bytes": 3871500,
+      "sha256": "1e2f9406ee5de17c499094f805f4f8a97c029a9a59ca30a4033dcd718752a190",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "external-both-original",
+      "bytes": 3871059,
+      "sha256": "acadfdb6d3d5f3bc2c672e46b978b74a77c3df9ff449432bc62d9efdab3b9899",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "external-world-both-observed",
+      "bytes": 3871381,
+      "sha256": "a903121565e65b6fcc71769f3172a3737c4e325f72dff7507a7e930ddb9d6803",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "external-world-both-original",
+      "bytes": 3870940,
+      "sha256": "86a393c804e50c6e7987dd08e4463a4655ded7fe017269756b028b6c2cf8bf8a",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "external-world-export-observed",
+      "bytes": 3871452,
+      "sha256": "3062f70953526fa272a8b4a28eb5c7493cb15c0481277c7dc229503517360eba",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "external-world-export-original",
+      "bytes": 3871011,
+      "sha256": "bf60bf4f835c50becef4c625aa95778e950e502df7540af0f3f00de63bad13fa",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "external-world-import-observed",
+      "bytes": 3871426,
+      "sha256": "002a20c5ba83ce49fde5dd74bfbe63571f6d862324b45fe953f83c4bcb133c0a",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "external-world-import-original",
+      "bytes": 3870985,
+      "sha256": "37b8be7e23fa18abd8380be98e71c493fdde4ac93e4e5e685d3c02c74b556aee",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-both-observed",
+      "bytes": 4012718,
+      "sha256": "5e348de054f3f967914f9bd9627ec0313378289a8096a63ec0c4a6eea85b6e9d",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-both-original",
+      "bytes": 4012277,
+      "sha256": "d1fca4af89b1689ebaece4035a9f1787622d0b6379bc8ade72387378bea4687d",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-canonical-observed",
+      "bytes": 4012700,
+      "sha256": "59cafd3fa872cda18cb313af7d43994659a545fd3337f92c6472559c427e25d7",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-canonical-original",
+      "bytes": 4012259,
+      "sha256": "c5eab5469bfca6675b9d2bde685c55165193a3dbd5158e628a1a0e7a7bca34ce",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-export-observed",
+      "bytes": 4012606,
+      "sha256": "7405f3b45a78925ad9b42a2f6cf7c4ede108c8425005466c32b859af1ea7e729",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-export-original",
+      "bytes": 4012165,
+      "sha256": "c04d6d6919a0027171e9a40916713563e446e99c0e8d7ba45e1bb44bd1b9d3f4",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-import-observed",
+      "bytes": 4012678,
+      "sha256": "98bc612fddfd7100bec96dd84e840a3e997a307601ae3181feb304a3371640ae",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-import-original",
+      "bytes": 4012237,
+      "sha256": "271fc9a912cdbe80d18a1c0ffbe86f546ed43dcd8ef988d35e93d0b9f3c8c269",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-signatures-observed",
+      "bytes": 3884024,
+      "sha256": "c85a746fed1a53b22c6a830ffe59adac5c60047194e6247ccb2109191a0e61c9",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-signatures-original",
+      "bytes": 3883583,
+      "sha256": "79ddb7acc476aaa6484d61400b255b11cefd188b0b61f4406eba0934b7c157fe",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-variant-observed",
+      "bytes": 3932026,
+      "sha256": "f6decafc612371af4546850a242f60dc018a6133b9d75340472b6c040809774f",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-variant-original",
+      "bytes": 3931585,
+      "sha256": "bf0523cc837fa620d79046cb153ac1d51bd90482f33d3ffa6bf817884d10f94d",
+      "qualification": "actually executed"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "external-both-original",
+      "observed": "external-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-both-original",
+      "observed": "external-world-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-export-original",
+      "observed": "external-world-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-import-original",
+      "observed": "external-world-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-both-original",
+      "observed": "interface-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-canonical-original",
+      "observed": "interface-canonical-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-export-original",
+      "observed": "interface-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-import-original",
+      "observed": "interface-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-signatures-original",
+      "observed": "interface-signatures-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-variant-original",
+      "observed": "interface-variant-observed",
+      "exact_prefix": true
+    }
+  ],
+  "native_calls": 168,
+  "native_returns": 144,
+  "pending_cancellations": 24,
+  "native_operation_drops": 168,
+  "gc_with_live_continuations": 84,
+  "qualification": "Entire13-testinterface target passes301.079s15522inputs/HEAD/prerequisitesunchanged, no ignored/filtered tests. Ten native fixtures (4packet,void/distinct,variant,4external-ID) eachoriginal+observed execute pending/immediate data. ExactRuntimeexports/kinds and selectedinterface member/type names asserted; only declaredstructuralschemaoutput-packet type and explicittestobservers allowed. Actualmetadata/publicnames,canonicalpaths,sourceupdates,typederr/cancel,onceinit,zeroobservedmemory/roots/driver. Threeauthoritytests include16validWIT negatives andpositiveMacro witness/directMacrodenial/sourceoverwrite. Twenty actual newly emitted blobs,10exactprefix proofs. Separate subsequent ambiguitycase andaffected/fullworkspaceverificationrequired."
+}
