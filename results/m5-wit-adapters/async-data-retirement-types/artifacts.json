@@ -1,0 +1,19 @@
+{
+  "source": "1d9dd0fb32b599adf577fd2c035d599768094e64",
+  "artifacts": [
+    {
+      "name": "retirement-original",
+      "bytes": 3970508,
+      "sha256": "0c00c7262a2411a65c00177a0c4f5de6007be96984ad5c90995359d52c3426e6",
+      "qualification": "actually executed first four calls; assertion failed on fourth immediate completion"
+    },
+    {
+      "name": "retirement-observed",
+      "bytes": 3970949,
+      "sha256": "ec7730021f468bceaf0ae3896447659153de920d252c030a219fdf2f50606095",
+      "qualification": "validated/retained only; not executed in this failed run"
+    }
+  ],
+  "exact_prefix": true,
+  "qualification": "Failed source-qualified regression; no 10000-scope or observed memory/root success claim. Immediate completed future correctly ignores later cancellation; pending returned-receipt race still requires separate execution evidence."
+}
