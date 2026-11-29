@@ -1998,8 +1998,9 @@ fn build_module() -> Vec<u8> {
         ReturnCall(b.names["native-value-operation"]), End,
     ];
     root_set.extend(numeric::error("Var has no native root binding", 3));
+    root_set.push(End);
+    root_set.extend(dynamic::import_initialization_guard(3, 1));
     root_set.extend([
-        End,
         // Var.alterRoot preserves macro metadata, unlike Var.bindRoot.
         LocalGet(3), RefCastNonNull(HeapType::Concrete(BINDING)), LocalGet(1),
         StructSet { struct_type_index: BINDING, field_index: 0 },

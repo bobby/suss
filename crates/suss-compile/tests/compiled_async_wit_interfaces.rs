@@ -1475,7 +1475,8 @@ fn binding_initialization_releases_seal_for_ordinary_invocation_rebinding() {
     .unwrap();
     std::fs::write(
         &source,
-        r#"(ns app (:require [host] [suss.async])
+        r#"(ns host)
+      (ns app (:require [host] [suss.async])
       (:require-macros [suss.async :refer [future await]]))
       (def counter 0)
       (def marker (do (set! counter 1) counter))
@@ -1487,7 +1488,9 @@ fn binding_initialization_releases_seal_for_ordinary_invocation_rebinding() {
             (with-redefs [host/step (fn [] (future 41))] (await (host/step)))
             (if (== mode 2)
               (do (set! host/step (fn [] (future 43))) (await (host/step)))
-              (do (if (== mode 3) (set! host/step saved) nil) (await (host/step)))))))"#,
+              (if (== mode 4)
+                (do (alter-var-root #'host/step (fn [_] (fn [] (future 47)))) (await (host/step)))
+                (do (if (== mode 3) (alter-var-root #'host/step (fn [_] saved)) nil) (await (host/step))))))))"#,
     )
     .unwrap();
     let options = AotOptions {
@@ -1565,6 +1568,10 @@ fn binding_initialization_releases_seal_for_ordinary_invocation_rebinding() {
             (0, 43, 2),
             (3, 7, 3),
             (0, 7, 4),
+            (4, 47, 4),
+            (0, 47, 4),
+            (3, 7, 5),
+            (0, 7, 6),
         ] {
             store.set_fuel(10_000_000).unwrap();
             assert_eq!(
