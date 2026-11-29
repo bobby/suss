@@ -236,7 +236,7 @@ fn every_ordinary_shape_survives_mixed_sync_async_indirect_transfers() {
         let wit_parser::WorldItem::Function(function) = item else {
             continue;
         };
-        let abi = match (function.name.as_str(), function.kind) {
+        let abi = match (function.name.as_str(), &function.kind) {
             ("tick", _) => continue,
             ("run", _) => wit_parser::abi::AbiVariant::GuestExportAsync,
             (_, wit_parser::FunctionKind::AsyncFreestanding) => {
