@@ -186,10 +186,10 @@ fn component_impl(
         data.module(),
         schema.wasm,
     ]);
-    for bytes in modules {
+    for bytes in &modules {
         component.section(&RawSection {
             id: ComponentSectionId::CoreModule.into(),
-            data: &bytes,
+            data: bytes,
         });
     }
     let mut instances = InstanceSection::new();
@@ -367,9 +367,25 @@ fn component_impl(
     );
     component.section(&exports);
     let bytes = component.finish();
-    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+    if let Err(error) = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&bytes)
-        .map_err(|error| diagnostic(format!("Invalid generated async component: {error}")))?;
+    {
+        // Include the module and body offset for core-code failures. Component
+        // validation may report these only after checking instantiation links.
+        for (index, module) in modules.iter().enumerate() {
+            if let Err(core_error) =
+                wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+                    .validate_all(module)
+            {
+                return Err(diagnostic(format!(
+                    "Invalid generated async core module {index}: {core_error}"
+                )));
+            }
+        }
+        return Err(diagnostic(format!(
+            "Invalid generated async component: {error}"
+        )));
+    }
     Ok(bytes)
 }
 fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
