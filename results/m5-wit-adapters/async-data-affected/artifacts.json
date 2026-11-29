@@ -1,0 +1,130 @@
+{
+  "source": "9a3913747851437c77c68f3521746ba043043168",
+  "rust_tests_passed": 88,
+  "complete_targets": 17,
+  "all_source_head_prerequisites_unchanged": true,
+  "artifacts": [
+    {
+      "name": "packet-original",
+      "bytes": 3980222,
+      "sha256": "ef421fd2734ff86f7d5322da1bf6daf338b7845bd6f4f595fb7658f54f64adca",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "packet-observed",
+      "bytes": 3980663,
+      "sha256": "12098000a0bf263566594a69c019f958e20326eb6a55c5da5c4d9f237331f058",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "ordinary-original",
+      "bytes": 4066766,
+      "sha256": "0d84f47e35ee3cb6a3c820550cd5d3cf3b8700036600ec293bf1e80bf3f9336e",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "ordinary-observed",
+      "bytes": 4067207,
+      "sha256": "12aac0f49c9628947f4f1d8ae09175dd070365a83a8d5a5382b5dfe00be83d99",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "retirement-original",
+      "bytes": 3970508,
+      "sha256": "452b7cdb4ab45caac8528a920695b84054ba9c5e093d44a140dbfdc40612dea7",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "retirement-observed",
+      "bytes": 3970949,
+      "sha256": "af6ce7d869bf9f09f23b191e92b7b6fccf0137085e77ff1be01972ddccd7efc1",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "indirect-original",
+      "bytes": 4003859,
+      "sha256": "dacf5e4a469e0d22cfe121b1be1a0a10e520702bc800e2f107c0d11316d52613",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "indirect-observed",
+      "bytes": 4004300,
+      "sha256": "0fb7accb7f450215f50251c587e285ff232b64de745f60a76f0daf3f00442369",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "zero-import-original",
+      "bytes": 3907089,
+      "sha256": "62907a4177754d25db812e7638eeb7ce6e6a0dc7e898c61837eb5f1f1355ed90",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "zero-import-observed",
+      "bytes": 3907530,
+      "sha256": "1c4ca326f4585531613217fb4894bdde4393b88a9b2e80aa0136c95bc6c11af3",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-import-original",
+      "bytes": 3872342,
+      "sha256": "5794bf8df5c66cdadb378331d7c071238140c7ac5e143df51f67e8b5c14f25d4",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-import-observed",
+      "bytes": 3872783,
+      "sha256": "81ec0002cb84bdb6781b8e69b86a3a10f8103a1ea673f8aa98aa8acdd7aad6f1",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-export-original",
+      "bytes": 3867753,
+      "sha256": "8b2b598d8311bf54f2f8204ab18bf64b31cf18edc8cf8875ff740478f0d5a0ba",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-export-observed",
+      "bytes": 3868194,
+      "sha256": "e67173aa1fd3c7ed0c0b1c9ed0116f0900b461d7cd00e3f03736a9325b15579c",
+      "qualification": "actually executed"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "fixture": "packet",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    },
+    {
+      "fixture": "indirect",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    },
+    {
+      "fixture": "ordinary",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    },
+    {
+      "fixture": "zero-import",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    },
+    {
+      "fixture": "void-import",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    },
+    {
+      "fixture": "void-export",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    },
+    {
+      "fixture": "retirement",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    }
+  ],
+  "qualification": "All seven new fixtures execute original and observed artifacts. Retirement fixture executes10000scopes perartifact withzero canonicalmemory/operationroots/driverstate andhostdropsbeforetaskreturn. Other regressions retain log identities only; no older artifact substituted. Not fullworkspace verification; pending returned-receipt race/external dynamiccancellation remain unproved."
+}
