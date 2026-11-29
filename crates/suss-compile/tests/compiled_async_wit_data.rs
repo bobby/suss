@@ -12,7 +12,7 @@ use std::{
 use suss_compile::portable_aot::{AotOptions, AsyncImportMapping, compile_file_with_options};
 use suss_reader::Symbol;
 use wasmtime::{
-    Config, Engine, Store,
+    AsContextMut, Config, Engine, Store,
     component::{Component, Instance, Linker, TypedFunc, Val},
 };
 
@@ -1052,6 +1052,158 @@ fn varied_data_success_errors_and_cancellation_retire_ten_thousand_scopes() {
         }
         if let Some(stats) = &ownership {
             stats.assert_retired(&mut store);
+        }
+    }
+}
+
+#[test]
+fn simultaneous_data_operations_keep_independent_frames_across_gc_and_both_completion_orders() {
+    let source = r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+    (defonce initialized 0)
+    (def marker (do (set! initialized (+ initialized 1)) initialized))
+    (defn run [packet order]
+      (future
+        (if (and (== marker 1) (== initialized 1)) nil (throw "initializer replay"))
+        (let [one (host/exchange packet false)
+              two (host/exchange (assoc packet :wide (+' (:wide packet) 1)
+                                              :label (str (:label packet) "|second")) true)
+              second (await two)
+              first (await one)]
+          (if (= second [:err "second-error"])
+            [:ok (assoc (nth first 1) :label (str (:label (nth first 1)) "|both"))]
+            (throw "typed error changed")))))"#;
+    let (original, observed) = data_components(WIT, source, &["packet"], "multi-pending");
+    for (artifact, bytes) in [("original", &original), ("observed", &observed)] {
+        let component = Component::new(engine(), bytes).unwrap();
+        let expected = Arc::new(Mutex::new(None::<(Packet, bool)>));
+        let starts = Arc::new(AtomicUsize::new(0));
+        let finished = Arc::new(Mutex::new(Vec::<bool>::new()));
+        let preferred_finished = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let wake = Arc::new(Mutex::new(None::<Waker>));
+        let collections = Arc::new(AtomicUsize::new(0));
+        let mut linker = Linker::new(engine());
+        let (requests, started, completed, preferred_done, wake_other, gc_count) = (
+            expected.clone(),
+            starts.clone(),
+            finished.clone(),
+            preferred_finished.clone(),
+            wake.clone(),
+            collections.clone(),
+        );
+        linker
+            .root()
+            .func_new_concurrent("exchange", move |accessor, _, params, results| {
+                let [_, Val::Bool(fail)] = params else {
+                    panic!("declared packet/bool arguments")
+                };
+                let fail = *fail;
+                let (mut packet, first_finishes_first) = requests.lock().unwrap().clone().unwrap();
+                if fail {
+                    packet.wide += 1;
+                    packet.label.push_str("|second");
+                }
+                assert_eq!(params, &[value(&packet), Val::Bool(fail)]);
+                let starting = started.fetch_add(1, Ordering::SeqCst) + 1;
+                assert!(starting <= 2, "exactly two host operations per call");
+                let (started, completed, preferred_done, wake_other, gc_count) = (
+                    started.clone(),
+                    completed.clone(),
+                    preferred_done.clone(),
+                    wake_other.clone(),
+                    gc_count.clone(),
+                );
+                Box::pin(async move {
+                    let preferred = fail != first_finishes_first;
+                    let mut first = true;
+                    std::future::poll_fn(|cx| {
+                        if first {
+                            first = false;
+                            cx.waker().wake_by_ref();
+                            return Poll::<()>::Pending;
+                        }
+                        if started.load(Ordering::SeqCst) != 2
+                            || (!preferred && !preferred_done.load(Ordering::SeqCst))
+                        {
+                            *wake_other.lock().unwrap() = Some(cx.waker().clone());
+                            return Poll::Pending;
+                        }
+                        Poll::Ready(())
+                    })
+                    .await;
+                    // Both operations were created and neither has been projected
+                    // into source yet; collect while their continuations are live.
+                    accessor
+                        .with(|mut access| access.as_context_mut().gc(None))
+                        .unwrap();
+                    gc_count.fetch_add(1, Ordering::SeqCst);
+                    if fail {
+                        results[0] =
+                            Val::Result(Err(Some(Box::new(Val::String("second-error".into())))));
+                    } else {
+                        packet.wide += 2;
+                        packet.label.push_str("|host");
+                        results[0] = Val::Result(Ok(Some(Box::new(value(&packet)))));
+                    }
+                    completed.lock().unwrap().push(fail);
+                    if preferred {
+                        preferred_done.store(true, Ordering::SeqCst);
+                        if let Some(waker) = wake_other.lock().unwrap().take() {
+                            waker.wake();
+                        }
+                    }
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = instance
+            .get_typed_func::<(Packet, bool), (Result<Packet, String>,)>(&mut store, "run")
+            .unwrap();
+        let canonical = (artifact == "observed").then(|| {
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                .unwrap()
+        });
+        let ownership = (artifact == "observed").then(|| OwnershipStats::new(instance, &mut store));
+        for round in 0..6 {
+            let input = packet_call(round).input;
+            let first_finishes_first = round % 2 == 1;
+            *expected.lock().unwrap() = Some((input.clone(), first_finishes_first));
+            starts.store(0, Ordering::SeqCst);
+            preferred_finished.store(false, Ordering::SeqCst);
+            finished.lock().unwrap().clear();
+            store.set_fuel(100_000_000).unwrap();
+            let actual = drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, (input.clone(), first_finishes_first))
+                    .await
+            }))
+            .unwrap()
+            .unwrap()
+            .0;
+            let mut wanted = input;
+            wanted.wide += 2;
+            wanted.label.push_str("|host|both");
+            assert_eq!(actual, Ok(wanted));
+            assert_eq!(
+                *finished.lock().unwrap(),
+                if first_finishes_first {
+                    vec![false, true]
+                } else {
+                    vec![true, false]
+                }
+            );
+            assert_eq!(starts.load(Ordering::SeqCst), 2);
+            assert_eq!(collections.load(Ordering::SeqCst), (round + 1) * 2);
+            store.gc(None).unwrap();
+            if let Some(stats) = canonical {
+                assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
+            }
+            if let Some(stats) = &ownership {
+                stats.assert_retired(&mut store);
+            }
         }
     }
 }
