@@ -1,0 +1,33 @@
+{
+  "source": "fac7a1167c9dd20a43e1fe099815248923a93736",
+  "artifacts": [
+    {
+      "name": "external-original-validated",
+      "bytes": 3894101,
+      "sha256": "de3dcf122ca331635bdda095017873356b185fca9edb448d472eb53f0e625637",
+      "qualification": "validated only; this exact artifact was not independently instantiated"
+    },
+    {
+      "name": "external-witnessed-validated",
+      "bytes": 3894293,
+      "sha256": "a63ed4b28be2933ac212aa126886127d4ce5eca5d986383e5b2e56d6396a6f34",
+      "qualification": "validated only; this exact artifact was not independently instantiated"
+    },
+    {
+      "name": "external-observed-callee",
+      "bytes": 3894734,
+      "sha256": "946268aa716e68d9661420fb9dd23070f9c029ef20a34b43d234e2e0490d05ac",
+      "qualification": "actual nested executing callee"
+    },
+    {
+      "name": "external-caller",
+      "bytes": 3896049,
+      "sha256": "fc9e07b1695a78c92df7b39fb1da287e839e429c7f3fc65a64784fce8a4e4a2e",
+      "qualification": "actual executing outer component"
+    }
+  ],
+  "witnessed_is_exact_prefix_of_observed": true,
+  "focused_tests_passed": 3,
+  "legacy_tests_filtered": 6,
+  "scope": "Three actual event6 deliveries/acks: bodypending, nestedfinallypending, finallythrows. Sevenhostoperations genuinelypending, sixcleanupreturns, allguardsdroppedbeforeAck; GCwhilepending andevent6; eachreturnedcancellationcanonicalmemory0,operationroots0/cap64,driver0; sourcefinallytraceonce/catchbypassed. Original/witnessed standalone artifacts validated-only; actualobservedcalleeexecutesnestedinoutercaller. Pending-returned-receipt sourcecancellation race remains separate."
+}

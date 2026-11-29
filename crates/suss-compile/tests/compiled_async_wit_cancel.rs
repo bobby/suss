@@ -19,6 +19,8 @@ use wasmtime::{
 mod async_cancellation;
 #[path = "support/async_ownership_stats.rs"]
 mod async_ownership_stats;
+#[path = "support/async_receipt_race.rs"]
+mod async_receipt_race;
 #[path = "support/canonical_stats.rs"]
 mod canonical_stats;
 
@@ -29,6 +31,9 @@ impl Wake for WakeThread {
     }
 }
 fn drive<F: Future>(future: F) -> F::Output {
+    drive_hook(future, || {})
+}
+fn drive_hook<F: Future>(future: F, mut on_pending: impl FnMut()) -> F::Output {
     let mut future = pin!(future);
     let waker = Waker::from(Arc::new(WakeThread(std::thread::current())));
     let mut cx = Context::from_waker(&waker);
@@ -37,12 +42,239 @@ fn drive<F: Future>(future: F) -> F::Output {
         match future.as_mut().poll(&mut cx) {
             Poll::Ready(value) => return value,
             Poll::Pending => {
+                on_pending();
                 assert!(
                     std::time::Instant::now() < deadline,
                     "external data cancellation stalled"
                 );
                 std::thread::park_timeout(std::time::Duration::from_millis(2));
             }
+        }
+    }
+}
+
+#[test]
+fn returned_dynamic_receipt_retires_data_when_pending_source_cancellation_wins() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(
+        &wit,
+        r#"package test:receipt-race; world api {
+      import exchange: async func(value:string)->string;
+      export run: async func(value:string)->result<string,string>;
+    }"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &source,
+        r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+    (def active (atom nil))
+    (def cancellations (atom 0))
+    (defn cancel-saved []
+      (if (suss.async/cancel! @active)
+        (swap! cancellations inc)
+        (throw "completion was not pending at the Returned callback")))
+    (defn run [value]
+      (future
+        (if (= value "probe") [:ok (str @cancellations)]
+          (let [operation (host/exchange value)]
+            (reset! active operation)
+            (try [:ok (await operation)]
+              (catch :default error [:err "cancelled"]))))))"#,
+    )
+    .unwrap();
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![AsyncImportMapping {
+            wit_name: "exchange".into(),
+            source: Symbol::namespaced("host", "exchange"),
+        }],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    artifact("receipt-original-validated", &original);
+    for hooked in [false, true] {
+        let base = if hooked {
+            async_receipt_race::cancel_before_returned_callback(&original)
+        } else {
+            original.clone()
+        };
+        let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&base));
+        assert!(observed.starts_with(&base));
+        let label = if hooked {
+            "receipt-race"
+        } else {
+            "receipt-control"
+        };
+        artifact(&format!("{label}-base"), &base);
+        artifact(&format!("{label}-observed"), &observed);
+        let mut config = Config::new();
+        config
+            .wasm_gc(true)
+            .wasm_function_references(true)
+            .wasm_tail_call(true)
+            .wasm_exceptions(true)
+            .wasm_component_model_async(true)
+            .wasm_component_model_async_stackful(false)
+            .wasm_component_model_more_async_builtins(true)
+            .consume_fuel(true)
+            .cranelift_opt_level(wasmtime::OptLevel::None);
+        let engine = Engine::new(&config).unwrap();
+        let component = Component::new(&engine, &observed).unwrap();
+        assert_eq!(
+            component
+                .component_type()
+                .imports(&engine)
+                .map(|(name, _)| name)
+                .collect::<Vec<_>>(),
+            ["exchange"]
+        );
+        let expected = Arc::new(Mutex::new(None::<String>));
+        let pending = Arc::new(AtomicBool::new(false));
+        let gate = Arc::new(AtomicBool::new(false));
+        let wake = Arc::new(Mutex::new(None::<Waker>));
+        let starts = Arc::new(AtomicUsize::new(0));
+        let returned = Arc::new(AtomicUsize::new(0));
+        let drops = Arc::new(AtomicUsize::new(0));
+        struct Operation(Arc<AtomicUsize>);
+        impl Drop for Operation {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        let mut linker = Linker::new(&engine);
+        let (
+            host_expected,
+            host_pending,
+            host_gate,
+            host_wake,
+            host_starts,
+            host_returned,
+            host_drops,
+        ) = (
+            expected.clone(),
+            pending.clone(),
+            gate.clone(),
+            wake.clone(),
+            starts.clone(),
+            returned.clone(),
+            drops.clone(),
+        );
+        linker
+            .root()
+            .func_new_concurrent("exchange", move |_, _, params, results| {
+                let input = host_expected.lock().unwrap().clone().unwrap();
+                assert_eq!(params, &[Val::String(input.clone())]);
+                host_starts.fetch_add(1, Ordering::SeqCst);
+                let operation = Operation(host_drops.clone());
+                let (pending, gate, wake, returned) = (
+                    host_pending.clone(),
+                    host_gate.clone(),
+                    host_wake.clone(),
+                    host_returned.clone(),
+                );
+                Box::pin(async move {
+                    let _operation = operation;
+                    std::future::poll_fn(|cx| {
+                        if gate.load(Ordering::SeqCst) {
+                            Poll::Ready(())
+                        } else {
+                            *wake.lock().unwrap() = Some(cx.waker().clone());
+                            pending.store(true, Ordering::SeqCst);
+                            Poll::Pending
+                        }
+                    })
+                    .await;
+                    results[0] = Val::String(format!("{input}|returned λ\0𝄞"));
+                    returned.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(&engine, ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = instance
+            .get_typed_func::<(String,), (Result<String, String>,)>(&mut store, "run")
+            .unwrap();
+        let canonical = instance
+            .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+            .unwrap();
+        let ownership = instance
+            .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+            .unwrap();
+        let retirement = instance
+            .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+            .unwrap();
+        for round in 0..12 {
+            let input = match round % 3 {
+                0 => String::new(),
+                1 => "λ\0𝄞".repeat(128),
+                _ => format!("payload{round}\0🦀"),
+            };
+            *expected.lock().unwrap() = Some(input.clone());
+            pending.store(false, Ordering::SeqCst);
+            gate.store(false, Ordering::SeqCst);
+            store.set_fuel(100_000_000).unwrap();
+            let result = drive_hook(
+                store.run_concurrent(async |accessor| {
+                    run.call_concurrent(accessor, (input.clone(),)).await
+                }),
+                || {
+                    // Release only after the outer caller itself returns Pending:
+                    // initial lower has finished and source saved the pending future.
+                    if pending.load(Ordering::SeqCst) && !gate.swap(true, Ordering::SeqCst) {
+                        if let Some(waker) = wake.lock().unwrap().take() {
+                            waker.wake();
+                        }
+                    }
+                },
+            )
+            .unwrap()
+            .unwrap()
+            .0;
+            assert!(pending.load(Ordering::SeqCst));
+            assert_eq!(
+                result,
+                if hooked {
+                    Err("cancelled".into())
+                } else {
+                    Ok(format!("{input}|returned λ\0𝄞"))
+                },
+                "{label} round{round}"
+            );
+            for count in [&starts, &returned, &drops] {
+                assert_eq!(
+                    count.load(Ordering::SeqCst),
+                    round + 1,
+                    "native operation really returned dynamic data and dropped"
+                );
+            }
+            store.gc(None).unwrap();
+            assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
+            assert_eq!(
+                drive(ownership.call_async(&mut store, ())).unwrap().0,
+                64u64 << 32
+            );
+            assert_eq!(drive(retirement.call_async(&mut store, ())).unwrap().0, 0);
+            let probe = drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, ("probe".into(),)).await
+            }))
+            .unwrap()
+            .unwrap()
+            .0;
+            assert_eq!(
+                probe,
+                Ok(if hooked {
+                    (round + 1).to_string()
+                } else {
+                    "0".into()
+                }),
+                "actual compiled source cancellation ran once per real Returned event"
+            );
+            assert_eq!(starts.load(Ordering::SeqCst), round + 1);
         }
     }
 }
