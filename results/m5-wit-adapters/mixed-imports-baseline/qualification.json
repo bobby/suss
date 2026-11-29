@@ -1,0 +1,4 @@
+{
+  "source": "2ee4ce897eaedb4a553f63f3cccfc108db33f586",
+  "qualification": "Actual valid mixed-world fixture compiled and executed its public AOT compile call. It failed the previous synchronous/import-mapping unsupported diagnostic (exit101), before any component was emitted or native provider instantiated. All3580 sparse-checkout inputs/HEAD/prerequisites stayed unchanged;136.790746s includes build. This is the unsupported-feature baseline, distinct from the earlier harness-only missing fingerprint input. The recorded test source predates the later initializer/rebinding assertions, so it does not prove their before-fix behavior. No generated artifact or successful mixed behavior is claimed."
+}

@@ -9,6 +9,7 @@ pub use wit_parser::{Resolve, WorldId};
 
 pub(crate) mod async_data;
 pub(crate) mod async_world;
+pub(crate) mod sync_imports;
 mod characters;
 mod composite;
 mod imports;
@@ -1034,6 +1035,7 @@ pub fn component_with_imports(
         &import_globals,
         resource_plan.as_ref(),
         &resource_bindings,
+        AdapterInitialization::Source,
     )?;
     let asynchronous = exports
         .iter()
@@ -1867,6 +1869,8 @@ fn async_adapter(
     module.finish()
 }
 
+#[derive(Clone, Copy)]
+enum AdapterInitialization { Source, Bindings }
 fn adapter(
     exports: &[Export],
     initializers: &[String],
@@ -1877,6 +1881,7 @@ fn adapter(
     import_globals: &[super::resolve::Global],
     resource_plan: Option<&resources::Plan>,
     resource_bindings: &[super::resolve::Global],
+    initialization: AdapterInitialization,
 ) -> Result<Vec<u8>, Diagnostic> {
     let resolve = registry.resolve;
     let generic_schema = !registry.nodes.is_empty();
@@ -2066,6 +2071,13 @@ fn adapter(
         + resource_wiring
             .as_ref()
             .map_or(0, |wiring| wiring.import_count);
+    let initialization_guard = matches!(initialization, AdapterInitialization::Bindings).then(|| {
+        let ty = types.len() + runtime_abi::TYPE_COUNT - 1;
+        types.ty().function([VALUE, ValType::I32], []);
+        imports.import("suss.runtime", "binding-import-initialization", EntityType::Function(ty));
+        imported
+    });
+    let imported = imported + u32::from(initialization_guard.is_some());
     let posts = exports
         .iter()
         .filter(|export| export.result.is_some_and(|ty| ty.needs_post(resolve)))
@@ -2625,6 +2637,24 @@ fn adapter(
     let mut start = Function::new([(1, VALUE)]);
     let schema_count =
         usize::from(option_schema) + usize::from(list_schema) + usize::from(generic_schema);
+    if matches!(initialization, AdapterInitialization::Bindings) {
+        debug_assert!(!option_schema && !list_schema && resource_plan.is_none());
+        debug_assert_eq!(fragment_count, usize::from(generic_schema));
+        if generic_schema {
+            start.instruction(&Instruction::Call(helpers)).instruction(&Instruction::GlobalSet(generic_root));
+        }
+        if let Some(wiring) = &host_wiring {
+            imports::install(&mut start, host_imports, import_globals, &global_indices, wiring,
+                composite::function(generic_base, registry.nodes.len(), 0));
+        }
+        // Synchronous closures become available after Runtime core initialization;
+        // seal them immediately, before any user initializer can run.
+        for global in import_globals {
+            start.instruction(&Instruction::GlobalGet(global_indices[global]))
+                .instruction(&Instruction::I32Const(1))
+                .instruction(&Instruction::Call(initialization_guard.unwrap()));
+        }
+    } else {
     for index in 0..fragment_count - schema_count {
         start
             .instruction(&Instruction::Call(helpers + index as u32))
@@ -2688,6 +2718,7 @@ fn adapter(
                 );
             }
         }
+    }
     }
     start.instruction(&Instruction::End);
     code.function(&start);
@@ -2837,6 +2868,19 @@ fn adapter(
             );
         }
     }
+    if let Some(guard) = initialization_guard {
+        let index = imported + functions.len();
+        functions.function(start_type);
+        public.export("finish-initialization", ExportKind::Func, index);
+        let mut body = Function::new([]);
+        for global in import_globals {
+            body.instruction(&Instruction::GlobalGet(global_indices[global]))
+                .instruction(&Instruction::I32Const(0))
+                .instruction(&Instruction::Call(guard));
+        }
+        body.instruction(&Instruction::End);
+        code.function(&body);
+    }
     let mut module = Module::new();
     module
         .section(&runtime_abi::Manifest::default().section())
@@ -2880,9 +2924,13 @@ fn adapter(
         }
         module.section(&globals);
     }
-    module.section(&public).section(&StartSection {
-        function_index: imported + exports.len() as u32,
-    });
+    if matches!(initialization, AdapterInitialization::Bindings) {
+        public.export("initialize", ExportKind::Func, imported + exports.len() as u32);
+    }
+    module.section(&public);
+    if matches!(initialization, AdapterInitialization::Source) {
+        module.section(&StartSection { function_index: imported + exports.len() as u32 });
+    }
     if host_wiring.is_some() {
         let first = composite::function(generic_base, registry.nodes.len(), 0);
         let mut elements = ElementSection::new();
