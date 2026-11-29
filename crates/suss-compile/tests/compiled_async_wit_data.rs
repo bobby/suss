@@ -16,6 +16,8 @@ use wasmtime::{
     component::{Component, Instance, Linker, TypedFunc, Val},
 };
 
+#[path = "support/async_allocation_attempts.rs"]
+mod async_allocation_attempts;
 #[path = "support/async_ownership_stats.rs"]
 mod async_ownership_stats;
 #[path = "support/canonical_stats.rs"]
@@ -1197,6 +1199,153 @@ fn simultaneous_data_operations_keep_independent_frames_across_gc_and_both_compl
             );
             assert_eq!(starts.load(Ordering::SeqCst), 2);
             assert_eq!(collections.load(Ordering::SeqCst), (round + 1) * 2);
+            store.gc(None).unwrap();
+            if let Some(stats) = canonical {
+                assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
+            }
+            if let Some(stats) = &ownership {
+                stats.assert_retired(&mut store);
+            }
+        }
+    }
+}
+
+#[test]
+fn invalid_data_arguments_and_initializer_calls_reject_before_import_frame_allocation() {
+    let source = r#"(ns app (:require [host] [suss.async])
+      (:require-macros [suss.async :refer [future await]]))
+    (defonce initialized 0)
+    (def marker (do (set! initialized (+ initialized 1)) initialized))
+    (def startup-guard
+      (try
+        (host/exchange {:wide 0 :signed 0 :label "startupλ𝄞" :points [1] :maybe [:none]} false)
+        false
+        (catch :default error true)))
+    (def trace "")
+    (defn rejected? [thunk] (try (thunk) false (catch :default error true)))
+    (defn run [packet valid]
+      (future
+        (set! trace "")
+        (let [later (rejected? (fn [] (host/exchange
+                        (do (set! trace (str trace "a")) packet)
+                        (do (set! trace (str trace "b")) :bad))))
+              earlier (rejected? (fn [] (host/exchange
+                        (do (set! trace (str trace "c")) (assoc packet :wide -1))
+                        (do (set! trace (str trace "d")) false))))
+              arity (rejected? (fn [] (host/exchange packet)))
+              nested (rejected? (fn [] (host/exchange
+                        (do (set! trace (str trace "e")) (assoc packet :maybe [:some [0]]))
+                        (do (set! trace (str trace "f")) false))))]
+          (if (and startup-guard (== initialized 1) (== marker 1)
+                   later earlier arity nested (= trace "abcdef"))
+            (if valid (await (host/exchange packet false))
+              [:ok (assoc packet :signed marker :label trace)])
+            (throw "argument/startup guard or evaluation order changed")))))"#;
+    let (original, observed) = data_components(WIT, source, &["packet"], "guards");
+    let counted = async_allocation_attempts::instrument(&observed);
+    {
+        use sha2::{Digest, Sha256};
+        println!(
+            "artifact=guards-counted bytes={} sha256={:x}",
+            counted.len(),
+            Sha256::digest(&counted)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_DATA_ARTIFACT_DIR") {
+            std::fs::write(
+                std::path::PathBuf::from(path).join("guards-counted.wasm"),
+                &counted,
+            )
+            .unwrap();
+        }
+    }
+    for (artifact, bytes) in [
+        ("original", &original),
+        ("observed", &observed),
+        ("counted", &counted),
+    ] {
+        let component = Component::new(engine(), bytes).unwrap();
+        let expected = Arc::new(Mutex::new(None::<Packet>));
+        let calls = Arc::new(AtomicUsize::new(0));
+        let (requests, called) = (expected.clone(), calls.clone());
+        let mut linker = Linker::new(engine());
+        linker
+            .root()
+            .func_new_concurrent("exchange", move |_, _, params, results| {
+                let packet = requests
+                    .lock()
+                    .unwrap()
+                    .clone()
+                    .expect("initializer and rejected calls must never reach provider");
+                assert_eq!(params, &[value(&packet), Val::Bool(false)]);
+                called.fetch_add(1, Ordering::SeqCst);
+                Box::pin(async move {
+                    let mut first = true;
+                    std::future::poll_fn(|cx| {
+                        if first {
+                            first = false;
+                            cx.waker().wake_by_ref();
+                            Poll::Pending
+                        } else {
+                            Poll::Ready(())
+                        }
+                    })
+                    .await;
+                    results[0] = Val::Result(Ok(Some(Box::new(value(&packet)))));
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = instance
+            .get_typed_func::<(Packet, bool), (Result<Packet, String>,)>(&mut store, "run")
+            .unwrap();
+        let canonical = (artifact != "original").then(|| {
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                .unwrap()
+        });
+        let ownership = (artifact != "original").then(|| OwnershipStats::new(instance, &mut store));
+        let attempts = (artifact == "counted").then(|| {
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, "import-allocation-attempts")
+                .unwrap()
+        });
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        if let Some(attempts) = attempts {
+            assert_eq!(
+                drive(attempts.call_async(&mut store, ())).unwrap().0,
+                0,
+                "startup guard precedes import-frame allocation"
+            );
+        }
+        for round in 0..6 {
+            let input = packet_call(round).input;
+            let valid = round % 2 == 1;
+            *expected.lock().unwrap() = valid.then(|| input.clone());
+            store.set_fuel(100_000_000).unwrap();
+            let result = drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, (input.clone(), valid)).await
+            }))
+            .unwrap()
+            .unwrap()
+            .0;
+            let mut wanted = input;
+            if !valid {
+                wanted.signed = 1;
+                wanted.label = "abcdef".into();
+            }
+            assert_eq!(result, Ok(wanted), "{artifact} round{round}");
+            let completed = (round + 1) / 2;
+            assert_eq!(calls.load(Ordering::SeqCst), completed);
+            if let Some(attempts) = attempts {
+                assert_eq!(
+                    drive(attempts.call_async(&mut store, ())).unwrap().0,
+                    completed as u64,
+                    "rejected arguments allocate no import frame, even one later freed"
+                );
+            }
             store.gc(None).unwrap();
             if let Some(stats) = canonical {
                 assert_eq!(drive(stats.call_async(&mut store, ())).unwrap().0, 0);
