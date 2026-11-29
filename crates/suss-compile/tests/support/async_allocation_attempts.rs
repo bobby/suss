@@ -243,3 +243,152 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
         .unwrap();
     bytes
 }
+
+/// Test-only real VM trap after recursive returned-data FREE completes, while
+/// argument buffers/frame remain owned. All original instructions are retained.
+pub fn trap_after_returned_data_free(bytes: &[u8]) -> (Vec<u8>, u32) {
+    fn patch(module: &[u8]) -> (Vec<u8>, u32) {
+        let (mut imports, mut release) = (0, None);
+        let mut bodies = Vec::new();
+        for payload in Parser::new(0).parse_all(module) {
+            match payload.unwrap() {
+                Payload::ImportSection(section) => {
+                    for import in section.into_imports() {
+                        if matches!(
+                            import.unwrap().ty,
+                            wasmparser::TypeRef::Func(_) | wasmparser::TypeRef::FuncExact(_)
+                        ) {
+                            imports += 1;
+                        }
+                    }
+                }
+                Payload::ExportSection(section) => {
+                    for export in section {
+                        let export = export.unwrap();
+                        if export.name == "release" {
+                            assert_eq!(export.kind, wasmparser::ExternalKind::Func);
+                            release = Some(export.index);
+                        }
+                    }
+                }
+                Payload::CodeSectionEntry(body) => {
+                    let range = body.range();
+                    let mut operators = body.get_operators_reader().unwrap();
+                    let mut first_call_end = None;
+                    let mut old_traps = 0;
+                    while !operators.eof() {
+                        match operators.read().unwrap() {
+                            wasmparser::Operator::Call { function_index }
+                                if first_call_end.is_none() =>
+                            {
+                                first_call_end = Some((
+                                    usize::try_from(operators.original_position() - range.start)
+                                        .unwrap(),
+                                    function_index,
+                                ));
+                            }
+                            wasmparser::Operator::Unreachable => old_traps += 1,
+                            _ => (),
+                        }
+                    }
+                    bodies.push((
+                        module[range.start as usize..range.end as usize].to_vec(),
+                        first_call_end,
+                        old_traps,
+                    ));
+                }
+                _ => (),
+            }
+        }
+        let release = release.unwrap();
+        let target = (release - imports) as usize;
+        assert_eq!(
+            bodies[target].2, 0,
+            "unmodified data release has no direct VM trap"
+        );
+        let (after_free, free_function) = bodies[target].1.unwrap();
+        assert!(
+            free_function >= imports,
+            "first call recursively frees the returned value, not an imported builtin"
+        );
+        let mut code = Vec::new();
+        write_u32(bodies.len() as u32, &mut code);
+        for (index, (body, _, _)) in bodies.iter().enumerate() {
+            if index == target {
+                write_u32(body.len() as u32 + 1, &mut code);
+                code.extend_from_slice(&body[..after_free]);
+                code.push(0x00);
+                code.extend_from_slice(&body[after_free..]);
+            } else {
+                write_u32(body.len() as u32, &mut code);
+                code.extend_from_slice(body);
+            }
+        }
+        let mut result = Module::new();
+        let mut offset = 8;
+        while offset < module.len() {
+            let id = module[offset];
+            offset += 1;
+            let length = read_u32(module, &mut offset) as usize;
+            let payload = &module[offset..offset + length];
+            offset += length;
+            result.section(&RawSection {
+                id,
+                data: if id == 10 { &code } else { payload },
+            });
+        }
+        let bytes = result.finish();
+        wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+            .validate_all(&bytes)
+            .unwrap();
+        (bytes, release)
+    }
+    let mut depth = 0;
+    let mut selected = None;
+    let mut component = Component::new();
+    for payload in Parser::new(0).parse_all(bytes) {
+        let payload = payload.unwrap();
+        if depth == 0 {
+            let mut replacement = None;
+            if let Payload::ModuleSection {
+                unchecked_range, ..
+            } = &payload
+            {
+                let module = &bytes[unchecked_range.start as usize..unchecked_range.end as usize];
+                let mut codec = false;
+                for payload in Parser::new(0).parse_all(module) {
+                    if let Payload::ExportSection(exports) = payload.unwrap() {
+                        for export in exports {
+                            if export.unwrap().name == "allocate-arguments" {
+                                codec = true;
+                            }
+                        }
+                    }
+                }
+                if codec {
+                    let (patched, function) = patch(module);
+                    assert!(selected.replace(function).is_none());
+                    replacement = Some(patched);
+                }
+            }
+            if let Some((id, range)) = payload.as_section() {
+                component.section(&RawSection {
+                    id,
+                    data: replacement
+                        .as_deref()
+                        .unwrap_or(&bytes[range.start as usize..range.end as usize]),
+                });
+            }
+        }
+        match payload {
+            Payload::ModuleSection { .. } | Payload::ComponentSection { .. } => depth += 1,
+            Payload::End(_) if depth > 0 => depth -= 1,
+            _ => (),
+        }
+    }
+    let bytes = component.finish();
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&bytes)
+        .unwrap();
+    (bytes, selected.unwrap())
+}
