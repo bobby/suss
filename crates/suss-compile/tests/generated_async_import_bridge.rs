@@ -600,11 +600,28 @@ fn public_component_host_abandoned_pending_call_retains_quarantine() {
 // while import 20 is still gated. A cancellation request alone is not a witness.
 fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
     use wasm_encoder::*;
+    let validated = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(generated)
+        .unwrap();
+    let counts = validated.as_ref();
+    let mut lifted = None;
     let mut sections = Vec::new();
     let mut depth = 0;
     for payload in wasmparser::Parser::new(0).parse_all(generated) {
         let payload = payload.unwrap();
         if depth == 0 {
+            if let wasmparser::Payload::ComponentCanonicalSection(section) = &payload {
+                for function in section.clone() {
+                    if let wasmparser::CanonicalFunction::Lift {
+                        core_func_index,
+                        type_index,
+                        options,
+                    } = function.unwrap()
+                    {
+                        lifted = Some((core_func_index, type_index, options));
+                    }
+                }
+            }
             if let Some((id, range)) = payload.as_section() {
                 sections.push((id, range));
             }
@@ -616,14 +633,14 @@ fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
             _ => {}
         }
     }
-    // This fixture has exactly three fragments: shipped core, async, app.
-    assert_eq!(
-        sections
-            .iter()
-            .filter(|(id, _)| *id == u8::from(ComponentSectionId::CoreModule))
-            .count(),
-        9
-    );
+    let (entry, function_type, options) = lifted.expect("generated async lift");
+    let callback = options
+        .iter()
+        .find_map(|option| match option {
+            wasmparser::CanonicalOption::Callback(index) => Some(*index),
+            _ => None,
+        })
+        .expect("generated callback");
     let lift = sections
         .iter()
         .rposition(|(id, _)| *id == u8::from(ComponentSectionId::CanonicalFunction))
@@ -638,10 +655,13 @@ fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
                 .result(None);
             component.section(&types);
             let mut imports = ComponentImportSection::new();
-            imports.import("event6-witness", ComponentTypeRef::Func(2));
+            imports.import(
+                "event6-witness",
+                ComponentTypeRef::Func(counts.component_type_count()),
+            );
             component.section(&imports);
             let mut canonical = CanonicalFunctionSection::new();
-            canonical.lower(1, []);
+            canonical.lower(counts.component_function_count() - 1, []);
             component.section(&canonical);
             let mut wrapper = Module::new();
             let mut types = TypeSection::new();
@@ -687,28 +707,50 @@ fn event6_witness_component(generated: &[u8]) -> Vec<u8> {
             });
             let mut instances = InstanceSection::new();
             instances.export_items([
-                ("callback", ExportKind::Func, 13),
-                ("witness", ExportKind::Func, 14),
+                ("callback", ExportKind::Func, callback),
+                ("witness", ExportKind::Func, counts.function_count()),
             ]);
-            instances.instantiate(9, [("host", ModuleArg::Instance(10))]);
+            instances.instantiate(
+                counts.module_count(),
+                [("host", ModuleArg::Instance(counts.core_instance_count()))],
+            );
             component.section(&instances);
             let mut aliases = ComponentAliasSection::new();
             aliases.alias(Alias::CoreInstanceExport {
-                instance: 11,
+                instance: counts.core_instance_count() + 1,
                 kind: ExportKind::Func,
                 name: "callback",
             });
             component.section(&aliases);
             let mut canonical = CanonicalFunctionSection::new();
-            canonical.lift(
-                12,
-                1,
-                [CanonicalOption::Async, CanonicalOption::Callback(15)],
-            );
+            let options = options
+                .iter()
+                .map(|option| match option {
+                    wasmparser::CanonicalOption::UTF8 => CanonicalOption::UTF8,
+                    wasmparser::CanonicalOption::UTF16 => CanonicalOption::UTF16,
+                    wasmparser::CanonicalOption::CompactUTF16 => CanonicalOption::CompactUTF16,
+                    wasmparser::CanonicalOption::Memory(index) => CanonicalOption::Memory(*index),
+                    wasmparser::CanonicalOption::Realloc(index) => CanonicalOption::Realloc(*index),
+                    wasmparser::CanonicalOption::PostReturn(index) => {
+                        CanonicalOption::PostReturn(*index)
+                    }
+                    wasmparser::CanonicalOption::Async => CanonicalOption::Async,
+                    wasmparser::CanonicalOption::Callback(_) => {
+                        CanonicalOption::Callback(counts.function_count() + 1)
+                    }
+                    other => panic!("unhandled canonical option {other:?}"),
+                })
+                .collect::<Vec<_>>();
+            canonical.lift(entry, function_type, options);
             component.section(&canonical);
         } else if id == u8::from(ComponentSectionId::Export) {
             let mut exports = ComponentExportSection::new();
-            exports.export("run", ComponentExportKind::Func, 2, None);
+            exports.export(
+                "run",
+                ComponentExportKind::Func,
+                counts.component_function_count(),
+                None,
+            );
             component.section(&exports);
         } else {
             component.section(&RawSection {

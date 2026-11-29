@@ -86,12 +86,21 @@ pub(crate) fn check(resolve: &Resolve, function: &wit_parser::Function) -> Resul
     Ok(())
 }
 /// Validate schema-only world declarations before any user Macro preparation.
-pub(crate) fn check_declarations(resolve: &Resolve, world: wit_parser::WorldId) -> Result<(), Diagnostic> {
+pub(crate) fn check_declarations(
+    resolve: &Resolve,
+    world: wit_parser::WorldId,
+) -> Result<(), Diagnostic> {
     let mut registry = composite::Registry::new(resolve);
-    for item in resolve.worlds[world].imports.values().chain(resolve.worlds[world].exports.values()) {
+    for item in resolve.worlds[world]
+        .imports
+        .values()
+        .chain(resolve.worlds[world].exports.values())
+    {
         if let wit_parser::WorldItem::Type { id, .. } = item {
             if matches!(resolve.types[*id].kind, wit_parser::TypeDefKind::Resource) {
-                return Err(error("Async resource declarations need their ownership adapter"));
+                return Err(error(
+                    "Async resource declarations need their ownership adapter",
+                ));
             }
             registry.add(wit_parser::Type::Id(*id))?;
         }
@@ -147,8 +156,22 @@ impl<'a> Plan<'a> {
             return_indirect,
         })
     }
+    fn projection(&self, node: usize) -> bool {
+        self.registry.nodes[node].symbols.is_some()
+            || !matches!(
+                self.registry.nodes[node].shape,
+                composite::Shape::Scalar(_) | composite::Shape::String
+            )
+    }
+    fn needs_schema(&self) -> bool {
+        (0..self.registry.nodes.len()).any(|node| self.projection(node))
+    }
     pub fn schema_source(&self) -> String {
-        self.registry.source()
+        if self.needs_schema() {
+            self.registry.source()
+        } else {
+            "nil".into()
+        }
     }
     pub fn export_core_params(&self) -> Vec<ValType> {
         self.export_signature
@@ -310,18 +333,20 @@ impl<'a> Plan<'a> {
             exports.export(name, ExportKind::Func, IMPORTS + index as u32);
         }
         let mut f = Function::new([]);
-        emit(
-            &mut f,
-            &[
-                GlobalGet(ROOT),
-                RefIsNull,
-                If(BlockType::Empty),
-                Call(SCHEMA),
-                GlobalSet(ROOT),
-                End,
-                End,
-            ],
-        );
+        if self.needs_schema() {
+            emit(
+                &mut f,
+                &[
+                    GlobalGet(ROOT),
+                    RefIsNull,
+                    If(BlockType::Empty),
+                    Call(SCHEMA),
+                    GlobalSet(ROOT),
+                    End,
+                ],
+            );
+        }
+        f.instruction(&End);
         code.function(&f);
 
         let mut f = Function::new([(self.import_params.len() as u32 + 1, VALUE)]);
@@ -355,7 +380,11 @@ impl<'a> Plan<'a> {
                     LocalSet(local),
                 ],
             );
-            composite::schema_call(&mut f, ROOT, *node, true, local);
+            if self.projection(*node) {
+                composite::schema_call(&mut f, ROOT, *node, true, local);
+            } else {
+                f.instruction(&LocalGet(local));
+            }
             emit(
                 &mut f,
                 &[LocalTee(local), Call(codec(*node, composite::VALIDATE))],
@@ -494,7 +523,11 @@ impl<'a> Plan<'a> {
 
         let mut f = Function::new([(1, VALUE)]);
         if let Some(node) = self.export_result {
-            composite::schema_call(&mut f, ROOT, node, true, 0);
+            if self.projection(node) {
+                composite::schema_call(&mut f, ROOT, node, true, 0);
+            } else {
+                f.instruction(&LocalGet(0));
+            }
             emit(
                 &mut f,
                 &[
