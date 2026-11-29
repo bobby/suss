@@ -128,7 +128,9 @@ world api {
   import label: async func(value:string)->string;
   export run: async func(value:u64,text:string)->tuple<u64,string>;
 }"#;
-const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
+const SOURCE: &str = r#"(ns host)
+(ns unused)
+(ns app (:require [host] [suss.async])
  (:require-macros [suss.async :refer [future await]]))
 (defonce initialized 0)
 (def marker (do (set! initialized (+ initialized 1)) (host/decorate 0 "startup")))
@@ -139,10 +141,16 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
 (def async-guarded
  (try (do (set! host/label nil) false)
   (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
+(def sync-var-guarded
+ (try (do (alter-var-root #'host/decorate (fn [_] nil)) false)
+  (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
+(def async-var-guarded
+ (try (do (alter-var-root #'host/step (fn [_] nil)) false)
+  (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
 (defn run [value text]
  (future
   (if (and (== initialized 1) (= marker [2 "startup|sync"])) nil (throw "initializer replay or sync binding unavailable"))
-  (if (and sync-guarded async-guarded) nil (throw "mapped initializer replacement accepted"))
+  (if (and sync-guarded async-guarded sync-var-guarded async-var-guarded) nil (throw "mapped initializer replacement accepted"))
   (with-redefs [host/decorate nil host/step nil host/label nil]
     (if (and (nil? host/decorate) (nil? host/step) (nil? host/label)) nil (throw "invocation rebinding failed")))
   (let [input (host/decorate value text)
@@ -174,7 +182,10 @@ fn execute_pair(case: &str, wit_text: &str, paths: [&str; 3], export_path: &str,
         guards += &format!(
             "(def unused-guard{index} (try (do (set! unused/operation{index} nil) false) (catch :default error (= (ex-message error) \"Mapped host import cannot be replaced during initialization\"))))\n"
         );
-        guard_names += &format!("unused-guard{index} ");
+        guards += &format!(
+            "(def unused-var-guard{index} (try (do (alter-var-root #'unused/operation{index} (fn [_] nil)) false) (catch :default error (= (ex-message error) \"Mapped host import cannot be replaced during initialization\"))))\n"
+        );
+        guard_names += &format!("unused-guard{index} unused-var-guard{index} ");
         binding_pairs += &format!("unused/operation{index} nil ");
         nil_checks += &format!("(nil? unused/operation{index}) ");
     }
