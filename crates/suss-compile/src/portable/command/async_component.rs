@@ -15,7 +15,7 @@
 use super::{async_bridge, diagnostic};
 #[path = "async_import_group.rs"]
 mod async_import_group;
-use crate::portable::aot::{async_data, async_world};
+use crate::portable::aot::{async_data, async_world, sync_imports};
 use crate::{
     portable::{
         Diagnostic, PreparedFragment, artifact_identity, core_bindings,
@@ -72,12 +72,68 @@ fn component_impl(
             "Serial async assembly requires prepared fragments and imports",
         ));
     }
-    let n = u32::try_from(imports.len()).map_err(|_| diagnostic("Too many async imports"))?;
+    let selected = world
+        .map(|world| async_world::selected_group(resolve, world))
+        .transpose()?;
+    if let Some(selected) = &selected {
+        if selected.imports.len() != imports.len()
+            || selected
+                .imports
+                .iter()
+                .zip(imports)
+                .any(|(selected, mapped)| !std::ptr::eq(selected.wit, mapped.function))
+            || !std::ptr::eq(selected.export.wit, export.function)
+        {
+            return Err(diagnostic(
+                "Async mappings must retain their selected resolved function identities",
+            ));
+        }
+    }
+    let async_indices = imports
+        .iter()
+        .enumerate()
+        .filter(|(_, import)| import.function.kind == FunctionKind::AsyncFreestanding)
+        .map(|(index, _)| index)
+        .collect::<Vec<_>>();
+    let sync_indices = imports
+        .iter()
+        .enumerate()
+        .filter(|(_, import)| import.function.kind == FunctionKind::Freestanding)
+        .map(|(index, _)| index)
+        .collect::<Vec<_>>();
+    if async_indices.is_empty() || async_indices.len() + sync_indices.len() != imports.len() {
+        return Err(diagnostic(
+            "Serial async assembly requires async imports and ordinary freestanding functions",
+        ));
+    }
+    let synchronous = !sync_indices.is_empty();
+    let sync_bindings = sync_indices
+        .iter()
+        .map(|index| {
+            let selected = selected
+                .as_ref()
+                .ok_or_else(|| diagnostic("Mixed imports require a selected WIT world"))?;
+            Ok(sync_imports::Binding {
+                path: selected.imports[*index].path.clone(),
+                function: imports[*index].function,
+                global: imports[*index].global,
+            })
+        })
+        .collect::<Result<Vec<_>, Diagnostic>>()?;
+    let sync = synchronous
+        .then(|| sync_imports::Plan::new(resolve, &sync_bindings))
+        .transpose()?;
+    let async_imports = async_indices
+        .iter()
+        .map(|index| &imports[*index])
+        .collect::<Vec<_>>();
+    let total_imports = u32::try_from(imports.len()).map_err(|_| diagnostic("Too many imports"))?;
+    let n = u32::try_from(async_imports.len()).map_err(|_| diagnostic("Too many async imports"))?;
     n.checked_mul(64)
         .filter(|capacity| *capacity <= i32::MAX as u32)
         .ok_or_else(|| diagnostic("Async import journal capacity exceeds memory32"))?;
-    let grouped = n > 1;
-    let data = imports
+    let grouped = n > 1 || synchronous;
+    let data = async_imports
         .iter()
         .map(|import| async_data::Plan::new(resolve, import.function, export.function))
         .collect::<Result<Vec<_>, _>>()?;
@@ -133,7 +189,7 @@ fn component_impl(
     }
     cells.extend(imports.iter().map(|import| import.global.clone()));
     cells.push(export.global.clone());
-    let schemas = data
+    let mut schemas = data
         .iter()
         .map(|plan| {
             crate::portable::prepare_privileged_fragment(
@@ -143,13 +199,21 @@ fn component_impl(
             )
         })
         .collect::<Result<Vec<_>, _>>()?;
+    if let Some(source) = sync.as_ref().and_then(|plan| plan.schema_source()) {
+        schemas.push(crate::portable::prepare_privileged_fragment(
+            &source,
+            &fragments[0].environment,
+            Phase::Runtime,
+        )?);
+    }
+    let schema_count = schemas.len() as u32;
     for schema in &schemas {
         cells.extend(schema.cells.iter().cloned());
     }
     cells.sort();
     cells.dedup();
     let bindings = core_bindings::compile_with_cells(Phase::Runtime, &cells)?;
-    let bridges = imports
+    let bridges = async_imports
         .iter()
         .map(|import| {
             async_bridge::data_module_with_observer(
@@ -181,33 +245,18 @@ fn component_impl(
     let driver_module = bridge_module + n;
     let codec_module = driver_module + 1;
     let schema_module = codec_module + n;
-    let group_module = schema_module + n;
+    let group_module = schema_module + schema_count;
+    let sync_module = group_module + u32::from(grouped);
     let schema_instance = 3 + count + load_count;
-    let canonical_instance = schema_instance + n;
-    let codec_instance = canonical_instance + n;
+    let canonical_instance = schema_instance + schema_count;
+    let codec_instance = canonical_instance + n + u32::from(synchronous);
     let context_instance = codec_instance + n;
     let bridge_instance = context_instance + 1;
-    let group_instance = bridge_instance + n;
+    let sync_instance = bridge_instance + n;
+    let group_instance = sync_instance + u32::from(synchronous);
     let driver_instance = group_instance + u32::from(grouped);
     let mut component = wasm_encoder::Component::new();
     let mut types = super::shape::Types::new(resolve);
-    let selected = world
-        .map(|world| async_world::selected_group(resolve, world))
-        .transpose()?;
-    if let Some(selected) = &selected {
-        if selected.imports.len() != imports.len()
-            || selected
-                .imports
-                .iter()
-                .zip(imports)
-                .any(|(selected, mapped)| !std::ptr::eq(selected.wit, mapped.function))
-            || !std::ptr::eq(selected.export.wit, export.function)
-        {
-            return Err(diagnostic(
-                "Async mappings must retain their selected resolved function identities",
-            ));
-        }
-    }
     let (imported_instances, mut functions, mut next_function) =
         if let (Some(world), Some(selected)) = (world, &selected) {
             async_world::encode_imports(
@@ -287,7 +336,10 @@ fn component_impl(
     modules.extend(data.iter().map(|plan| plan.module()));
     modules.extend(schemas.iter().map(|schema| schema.wasm.clone()));
     if grouped {
-        modules.push(async_import_group::module(n));
+        modules.push(async_import_group::module(n, synchronous));
+    }
+    if let Some(sync) = &sync {
+        modules.push(sync.module()?);
     }
     for bytes in &modules {
         component.section(&RawSection {
@@ -314,7 +366,7 @@ fn component_impl(
     if load_count != 0 {
         instances.instantiate(3 + count, initialization.arguments(0, 2, 3));
     }
-    for index in 0..n {
+    for index in 0..schema_count {
         let mut args = vec![
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
             ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
@@ -344,16 +396,18 @@ fn component_impl(
     }
     component.section(&aliases);
     let mut canonical = CanonicalFunctionSection::new();
-    for function in functions {
-        canonical.lower(
-            function.expect("published import"),
-            [
-                CanonicalOption::Async,
-                CanonicalOption::Memory(0),
-                CanonicalOption::Realloc(0),
-                CanonicalOption::UTF16,
-            ],
-        );
+    // Keep all pending calls first; ordinary synchronous imports follow them.
+    // Both use the same selected component identities and canonical memory.
+    for index in async_indices.iter().chain(&sync_indices) {
+        let mut options = vec![
+            CanonicalOption::Memory(0),
+            CanonicalOption::Realloc(0),
+            CanonicalOption::UTF16,
+        ];
+        if imports[*index].function.kind == FunctionKind::AsyncFreestanding {
+            options.insert(0, CanonicalOption::Async);
+        }
+        canonical.lower(functions[*index].expect("published import"), options);
     }
     canonical
         .context_get(ValType::I32, 0)
@@ -388,9 +442,18 @@ fn component_impl(
             ]
             .into_iter()
             .enumerate()
-            .map(|(offset, name)| (name, ExportKind::Func, 2 + n + offset as u32)),
+            .map(|(offset, name)| (name, ExportKind::Func, 2 + total_imports + offset as u32)),
         );
         instances.export_items(items);
+    }
+    if synchronous {
+        instances.export_items(sync_bindings.iter().enumerate().map(|(index, binding)| {
+            (
+                binding.path.as_str(),
+                ExportKind::Func,
+                2 + n + index as u32,
+            )
+        }));
     }
     component.section(&instances);
     let mut instances = InstanceSection::new();
@@ -431,6 +494,21 @@ fn component_impl(
             ],
         );
     }
+    if synchronous {
+        let mut args = vec![
+            ("suss.runtime", ModuleArg::Instance(0)),
+            ("suss.memory", ModuleArg::Instance(1)),
+            ("suss.bindings.runtime", ModuleArg::Instance(2)),
+            ("suss.host", ModuleArg::Instance(canonical_instance + n)),
+        ];
+        if schema_count > n {
+            args.push((
+                sync_imports::SCHEMA_MODULE,
+                ModuleArg::Instance(schema_instance + n),
+            ));
+        }
+        instances.instantiate(sync_module, args);
+    }
     if grouped {
         let mut args = Vec::new();
         for index in 0..n {
@@ -442,6 +520,9 @@ fn component_impl(
                 format!("suss.codecs.{index}"),
                 ModuleArg::Instance(codec_instance + index),
             ));
+        }
+        if synchronous {
+            args.push(("suss.sync".to_owned(), ModuleArg::Instance(sync_instance)));
         }
         instances.instantiate(group_module, args);
     }
@@ -494,11 +575,11 @@ fn component_impl(
     component.section(&aliases);
     let mut canonical = CanonicalFunctionSection::new();
     canonical.lift(
-        n + 11,
+        total_imports + 11,
         export_type,
         [
             CanonicalOption::Async,
-            CanonicalOption::Callback(n + 12),
+            CanonicalOption::Callback(total_imports + 12),
             CanonicalOption::Memory(0),
             CanonicalOption::Realloc(0),
             CanonicalOption::UTF16,

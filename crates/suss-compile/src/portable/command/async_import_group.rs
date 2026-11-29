@@ -3,7 +3,7 @@
 //! current invocation and live canonical subtask. Stop at the first owner.
 use wasm_encoder::*;
 
-pub(super) fn module(count: u32) -> Vec<u8> {
+pub(super) fn module(count: u32, synchronous: bool) -> Vec<u8> {
     use Instruction::*;
     let signatures = [
         ("install", 0, false),
@@ -51,7 +51,20 @@ pub(super) fn module(count: u32) -> Vec<u8> {
         );
     }
     let bridge_functions = signatures.len() as u32;
-    let imported = (bridge_functions + 2) * count;
+    if synchronous {
+        imports.import(
+            "suss.sync",
+            "initialize",
+            EntityType::Function(initialize_ty),
+        );
+        imports.import(
+            "suss.sync",
+            "finish-initialization",
+            EntityType::Function(initialize_ty),
+        );
+    }
+    let synchronous_initialize = (bridge_functions + 2) * count;
+    let imported = synchronous_initialize + 2 * u32::from(synchronous);
     let mut functions = FunctionSection::new();
     let mut exports = ExportSection::new();
     let mut code = CodeSection::new();
@@ -84,6 +97,9 @@ pub(super) fn module(count: u32) -> Vec<u8> {
         if name == "complete-event" {
             body.instruction(&I32Const(0));
         }
+        if synchronous && name == "finish-initialization" {
+            body.instruction(&Call(synchronous_initialize + 1));
+        }
         body.instruction(&End);
         code.function(&body);
     }
@@ -112,6 +128,9 @@ pub(super) fn module(count: u32) -> Vec<u8> {
     let mut body = Function::new([]);
     for index in 0..count {
         body.instruction(&Call((bridge_functions + 1) * count + index));
+    }
+    if synchronous {
+        body.instruction(&Call(synchronous_initialize));
     }
     body.instruction(&End);
     code.function(&body);
