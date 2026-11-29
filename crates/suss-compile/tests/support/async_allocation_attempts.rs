@@ -38,7 +38,7 @@ fn append_entry(original: &[u8], entry: &[u8]) -> Vec<u8> {
     result
 }
 
-fn counted_module(bytes: &[u8]) -> Vec<u8> {
+fn counted_module(bytes: &[u8], entry: &str) -> Vec<u8> {
     let (mut type_count, mut imports, mut imported_globals, mut functions, mut globals) =
         (0, 0, 0, 0, 0);
     let mut allocate = None;
@@ -66,7 +66,7 @@ fn counted_module(bytes: &[u8]) -> Vec<u8> {
             Payload::ExportSection(section) => {
                 for export in section {
                     let export = export.unwrap();
-                    if export.name == "allocate-arguments" {
+                    if export.name == entry {
                         assert_eq!(export.kind, wasmparser::ExternalKind::Func);
                         assert!(allocate.replace(export.index).is_none());
                     }
@@ -154,14 +154,24 @@ fn counted_module(bytes: &[u8]) -> Vec<u8> {
 }
 
 pub fn instrument(bytes: &[u8]) -> Vec<u8> {
-    instrument_impl(bytes, None, "import-allocation-attempts")
+    instrument_impl(
+        bytes,
+        None,
+        "import-allocation-attempts",
+        "allocate-arguments",
+    )
 }
 /// Select one actual codec module by its WIT callable ordinal. Separate named
 /// getters distinguish per-provider allocation attempts from aggregate memory.
 pub fn instrument_import(bytes: &[u8], ordinal: usize, export: &str) -> Vec<u8> {
-    instrument_impl(bytes, Some(ordinal), export)
+    instrument_impl(bytes, Some(ordinal), export, "allocate-arguments")
 }
-fn instrument_impl(bytes: &[u8], ordinal: Option<usize>, export: &str) -> Vec<u8> {
+/// Count actual calls to the shared canonical allocator, including synchronous
+/// transfer allocations. This is not an invoker-entry or net-memory counter.
+pub fn instrument_canonical_allocator(bytes: &[u8]) -> Vec<u8> {
+    instrument_impl(bytes, None, "canonical-allocation-attempts", "cabi_realloc")
+}
+fn instrument_impl(bytes: &[u8], ordinal: Option<usize>, export: &str, entry: &str) -> Vec<u8> {
     let validated = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(bytes)
         .unwrap();
@@ -183,7 +193,7 @@ fn instrument_impl(bytes: &[u8], ordinal: Option<usize>, export: &str) -> Vec<u8
                 for payload in Parser::new(0).parse_all(module) {
                     if let Payload::ExportSection(section) = payload.unwrap() {
                         for export in section {
-                            if export.unwrap().name == "allocate-arguments" {
+                            if export.unwrap().name == entry {
                                 selected = true;
                             }
                         }
@@ -192,7 +202,7 @@ fn instrument_impl(bytes: &[u8], ordinal: Option<usize>, export: &str) -> Vec<u8
                 if selected {
                     if matching_modules == ordinal.unwrap_or(0) {
                         assert!(target_module.replace(modules).is_none());
-                        replacement = Some(counted_module(module));
+                        replacement = Some(counted_module(module, entry));
                     }
                     matching_modules += 1;
                 }
@@ -226,7 +236,7 @@ fn instrument_impl(bytes: &[u8], ordinal: Option<usize>, export: &str) -> Vec<u8
     if ordinal.is_none() {
         assert_eq!(
             matching_modules, 1,
-            "legacy allocator observer requires one import"
+            "allocator observer requires exactly one selected module"
         );
     }
     assert_eq!(modules, counts.module_count());
