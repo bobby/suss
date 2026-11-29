@@ -14,18 +14,17 @@ The existing guard is shared by both root-writing paths; normal Var behavior
 continues after initialization. Complete-workspace verification is separate from
 this focused receipt.
 
-All ordinary mixed-boundary shapes pass at `7dbf4ae5` in59.776s, with all
-3,632sparse-checkout inputs/HEAD/prerequisites unchanged (one focus, nine filtered).
-Original and exact-prefix observed components each execute24native cases covering
-all scalar widths, signed zero/infinity, Unicode/NUL characters/strings, flags,
-enums/variants, maps/fixed lists, tuples/records and nested option/result values.
-Independent native comparisons check arguments and results around synchronous
-prepare/finish and async work; resolver assertions require indirect parameter
-and return layouts. Zero-argument/void sync initialization runs once. Each
-component checks73sync calls,24async operations/drops,97native collections and24
-post-call collections, with genuine pending/immediate results and zero observed
-retired allocations/roots/driver state at64bounded slots. Two actual artifacts
-and one prefix proof are retained in `mixed-imports-all-shapes-abi-kind-fixed/`.
-The preceding RustE0507 fixture compilation failure remains compile-only evidence.
-Authority/allocator, cancellation-race/fault, affected and full workspace gates
-remain separate from this focused shape corpus.
+Mixed Returned-receipt cancellation passes at `c2665272` in135.437s, with all
+3,645inputs/HEAD/prerequisites unchanged (one focus, four filtered). Normal and
+raced controls each execute12dynamic Unicode payloads and12source probes. Actual
+compiled source cancellation runs before the unchanged production Returned
+callback; the returned payload is retired while source stays cancelled. Both
+controls verify synchronous cleanup before and after genuinely pending async
+cleanup, native routing/results/drops, live GC and zero retired canonical
+allocations/operation roots/driver state at128bounded slots. Five actual blobs,
+two exact-prefix proofs and unchanged original core-module proof are retained in
+`mixed-imports-returned-receipt-order-fixed/`; validated-only predecessors are
+qualified separately from executing observed components. The earlier fixture
+import-order assertion failure remains retained before any native execution.
+Canonical event6, native/VM faults and full authority/affected/workspace gates
+remain separate.

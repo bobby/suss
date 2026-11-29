@@ -131,8 +131,14 @@ including floats, characters, flags, variants, maps, fixed lists and nested
 options/results. Pinned-resolver assertions require indirect argument and return
 layouts. Zero-argument/void synchronous initialization runs once; pending and
 immediate async results retire all observed state. The capture is
-`mixed-imports-all-shapes-abi-kind-fixed/`. Returned-receipt/event6 cancellation,
-faults and full authority/affected/workspace acceptance remain separate work.
+`mixed-imports-all-shapes-abi-kind-fixed/`. Mixed cleanup also has an executing
+Returned/source-cancellation ordering control: synchronous calls run before and
+after awaited async cleanup, while the real returned payload retires and source
+remains cancelled. Its source-qualified capture is
+`mixed-imports-returned-receipt-order-fixed/`; validated predecessors and the
+test-only compiled-source ordering wrapper are separately qualified. Canonical
+event6, faults and full authority/affected/workspace acceptance remain separate
+work.
 
 The route is serial and rejects reentry. Multiple callable exports, resource
 ownership, typed future/stream/error-context transport and optimization need
