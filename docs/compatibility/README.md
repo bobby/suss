@@ -26,6 +26,16 @@ hook invokes source cancellation before the unchanged production callback; no
 canonical operation is mocked. Generalized async/resource interoperability retains
 its separate acceptance criteria.
 
+The ordinary-data follow-ups retain executing original/observed artifacts for
+two simultaneous operations and both completion orders (`26549d91`,39.005s),
+argument/startup authority guards with a positive import-allocation-attempt
+counter (`453e1367`,54.888s), and typed-error versus unexpected-provider-fault
+Store retirement (`c117e6d1`,42.385s). All captured inputs/HEAD stayed unchanged.
+The private test counter distinguishes no allocation from allocate-then-free;
+failed Stores are consumed without retry or diagnostic reentry. Exact commands,
+filtered focused-test counts and seven executing artifacts are qualified under
+`results/m5-wit-adapters/async-data-{multiple-pending,allocation-positions,provider-retirement}/`.
+
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent
 Rust-host fixture validates and executes two exported member interfaces, a named
