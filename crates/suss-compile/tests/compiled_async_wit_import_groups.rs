@@ -192,6 +192,69 @@ fn execute_pair(case: &str, selected_wit: &str, step_path: &str, label_path: &st
         required.sort();
         required.dedup();
         assert_eq!(names, required);
+        let component_type = component.component_type();
+        let mut exports = component_type
+            .exports(engine())
+            .map(|(name, item)| {
+                assert!(matches!(
+                    item.ty,
+                    wasmtime::component::types::ComponentItem::ComponentFunc(_)
+                ));
+                name.to_owned()
+            })
+            .collect::<Vec<_>>();
+        exports.sort();
+        assert_eq!(
+            exports,
+            if kind == "observed" {
+                vec![
+                    "async-ownership-stats",
+                    "async-retirement-stats",
+                    "canonical-stats",
+                    "run",
+                ]
+            } else {
+                vec!["run"]
+            }
+        );
+        if case == "external-metadata" {
+            let metadata = component_type
+                .imports(engine())
+                .find(|(name, _)| *name == "wire")
+                .unwrap()
+                .1;
+            assert_eq!(metadata.external_id, Some("urn:suss:group:wire"));
+            assert_eq!(
+                metadata.implements,
+                Some("test:async-import-group/operations@1.0.0")
+            );
+            let wasmtime::component::types::ComponentItem::ComponentInstance(provider) =
+                metadata.ty
+            else {
+                panic!("selected interface")
+            };
+            let ids = provider
+                .exports(engine())
+                .map(|(name, item)| (name.to_owned(), item.external_id.map(str::to_owned)))
+                .collect::<std::collections::BTreeMap<_, _>>();
+            assert_eq!(
+                ids,
+                std::collections::BTreeMap::from([
+                    ("step".into(), Some("urn:suss:group:step".into())),
+                    ("label".into(), Some("urn:suss:group:label".into()))
+                ])
+            );
+            assert_eq!(
+                component_type
+                    .exports(engine())
+                    .find(|(name, _)| *name == "run")
+                    .unwrap()
+                    .1
+                    .external_id,
+                Some("urn:suss:group:run")
+            );
+        }
+
         let order = Arc::new(Order::default());
         let expected = Arc::new(Mutex::new(None::<(u64, String)>));
         let mut linker = Linker::new(engine());
@@ -821,5 +884,223 @@ fn multiple_providers_retire_ten_thousand_varied_scopes_and_awaited_cleanup() {
             );
             assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
         }
+    }
+}
+
+#[test]
+fn group_interface_and_member_external_ids_preserve_implements_metadata() {
+    execute_pair(
+        "external-metadata",
+        r#"package test:async-import-group@1.0.0;
+    interface operations {
+      @external-id("urn:suss:group:step") step: async func(value:u64)->u64;
+      @external-id("urn:suss:group:label") label: async func(value:string)->string;
+    }
+    world api {
+      @external-id("urn:suss:group:wire") import wire:operations;
+      @external-id("urn:suss:group:run") export run: async func(value:u64,text:string)->tuple<u64,string>;
+    }"#,
+        "wire#step",
+        "wire#label",
+        &[],
+    );
+}
+#[test]
+fn zero_argument_void_import_and_indirect_data_import_share_the_serial_driver() {
+    let fields = (0..17)
+        .map(|i| format!("field{i}:u64,"))
+        .collect::<String>();
+    let wit_text = format!(
+        "package test:async-group-indirect; world api {{ record packet {{ {fields} label:string, }} import tick: async func(); import exchange: async func(value:packet,step:u32)->packet; export run: async func(value:packet)->packet; }}"
+    );
+    let source_text = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+    (defn run [packet]
+      (future
+        (let [tick (host/tick)
+              output (host/exchange (assoc packet :field0 (+' (:field0 packet) 1)) 7)]
+          (if (nil? (await tick)) nil (throw "void import must yield nil"))
+          (let [reply (await output)] (assoc reply :label (str (:label reply) "|source"))))))"#;
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&source, source_text).unwrap();
+    std::fs::write(&wit, &wit_text).unwrap();
+    let mut resolve = wit_parser::Resolve::default();
+    let (package, _) = resolve.push_path(&wit).unwrap();
+    let world = resolve.select_world(&[package], Some("api")).unwrap();
+    let functions = resolve.worlds[world]
+        .imports
+        .values()
+        .filter_map(|item| {
+            if let wit_parser::WorldItem::Function(f) = item {
+                Some(f)
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    let exchange = functions.iter().find(|f| f.name == "exchange").unwrap();
+    assert!(
+        resolve
+            .wasm_signature(wit_parser::abi::AbiVariant::GuestImportAsync, exchange)
+            .indirect_params
+    );
+    let export = resolve.worlds[world]
+        .exports
+        .values()
+        .find_map(|item| {
+            if let wit_parser::WorldItem::Function(f) = item {
+                Some(f)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    assert!(
+        resolve
+            .wasm_signature(wit_parser::abi::AbiVariant::GuestExportAsync, export)
+            .indirect_params
+    );
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![
+            AsyncImportMapping {
+                wit_name: "exchange".into(),
+                source: Symbol::namespaced("host", "exchange"),
+            },
+            AsyncImportMapping {
+                wit_name: "tick".into(),
+                source: Symbol::namespaced("host", "tick"),
+            },
+        ],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    for (kind, bytes) in [("original", original), ("observed", observed)] {
+        use sha2::{Digest, Sha256};
+        let name = format!("group-indirect-void-{kind}");
+        println!(
+            "artifact={name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_GROUP_ARTIFACT_DIR") {
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(
+                std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                &bytes,
+            )
+            .unwrap();
+        }
+        let component = Component::new(engine(), bytes).unwrap();
+        let order = Arc::new(Order::default());
+        let expected = Arc::new(Mutex::new(None::<(Val, Val)>));
+        let mut linker = Linker::new(engine());
+        let state = order.clone();
+        linker
+            .root()
+            .func_new_concurrent("tick", move |accessor, _, params, results| {
+                assert!(params.is_empty() && results.is_empty());
+                state.starts.fetch_add(1, Ordering::SeqCst);
+                state.wake();
+                let operation = Operation(state.clone());
+                let state = state.clone();
+                Box::pin(async move {
+                    let _operation = operation;
+                    ready(&state, false).await;
+                    accessor
+                        .with(|mut access| access.as_context_mut().gc(None))
+                        .unwrap();
+                    state.collections.fetch_add(1, Ordering::SeqCst);
+                    finish(&state, false);
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let (state, input) = (order.clone(), expected.clone());
+        linker
+            .root()
+            .func_new_concurrent("exchange", move |accessor, _, params, results| {
+                let (request, reply) = input.lock().unwrap().clone().unwrap();
+                assert_eq!(params, &[request, Val::U32(7)]);
+                state.starts.fetch_add(1, Ordering::SeqCst);
+                state.wake();
+                let operation = Operation(state.clone());
+                let state = state.clone();
+                Box::pin(async move {
+                    let _operation = operation;
+                    ready(&state, true).await;
+                    accessor
+                        .with(|mut access| access.as_context_mut().gc(None))
+                        .unwrap();
+                    state.collections.fetch_add(1, Ordering::SeqCst);
+                    results[0] = reply;
+                    finish(&state, true);
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = instance.get_func(&mut store, "run").unwrap();
+        for round in 0..6 {
+            let mut input = (0..17)
+                .map(|i| {
+                    (
+                        format!("field{i}"),
+                        Val::U64([9007199254740993, u64::MAX - 1, round as u64][i % 3]),
+                    )
+                })
+                .collect::<Vec<_>>();
+            input.push(("label".into(), Val::String(format!("indirect{round}λ\0𝄞"))));
+            let mut request = input.clone();
+            let Val::U64(first) = request[0].1 else {
+                unreachable!()
+            };
+            request[0].1 = Val::U64(first + 1);
+            let mut reply = request.clone();
+            reply[17].1 = Val::String(format!("indirect{round}λ\0𝄞|host"));
+            let mut want = reply.clone();
+            want[17].1 = Val::String(format!("indirect{round}λ\0𝄞|host|source"));
+            *expected.lock().unwrap() = Some((Val::Record(request), Val::Record(reply)));
+            let preferred = round % 2 == 1;
+            order.starts.store(0, Ordering::SeqCst);
+            order.label_first.store(preferred, Ordering::SeqCst);
+            order.preferred_done.store(false, Ordering::SeqCst);
+            order.finished.lock().unwrap().clear();
+            let mut output = [Val::Bool(false)];
+            let params = [Val::Record(input)];
+            store.set_fuel(10_000_000).unwrap();
+            drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, &params, &mut output).await
+            }))
+            .unwrap()
+            .unwrap();
+            assert_eq!(output, [Val::Record(want)]);
+            assert_eq!(*order.finished.lock().unwrap(), [preferred, !preferred]);
+            assert_eq!(order.drops.load(Ordering::SeqCst), 2 * (round + 1));
+            store.gc(None).unwrap();
+            if kind == "observed" {
+                let canonical = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                    .unwrap();
+                let roots = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+                    .unwrap();
+                let driver = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap();
+                assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
+                assert_eq!(
+                    drive(roots.call_async(&mut store, ())).unwrap().0,
+                    128u64 << 32
+                );
+                assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
+            }
+        }
+        assert_eq!(order.collections.load(Ordering::SeqCst), 12);
     }
 }

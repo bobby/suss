@@ -1,0 +1,249 @@
+{
+  "source": "8601f24785baa82f865ef2c053e51ba424f1449e",
+  "artifacts": [
+    {
+      "name": "external-original-validated",
+      "bytes": 3894108,
+      "sha256": "95d23bfe7f28ca6cc0b931ea67b71749eb4a3e1409eb7371fa880427709c8a49",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "external-witnessed-validated",
+      "bytes": 3894300,
+      "sha256": "f4c0ffc16b5f3742837a3bed2ad36e5ead253e2bb46b7c431b120a54b129ae26",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "external-observed-callee",
+      "bytes": 3894741,
+      "sha256": "1b13c7cdc38f3a680f45973426f2722cedba6f0b6931a6e2d3391180811230a9",
+      "qualification": "actually executed nested callee of retained external caller"
+    },
+    {
+      "name": "external-caller",
+      "bytes": 3896056,
+      "sha256": "a1327c1d476eb45eb32e0d6cd5497872691d69dd84e405e5559eeec01bde3488",
+      "qualification": "actually executed canonical caller; real event6/subtask cancellation and acknowledgment"
+    },
+    {
+      "name": "group-external-original-validated",
+      "bytes": 3909093,
+      "sha256": "f0bc32f8d234d15e9a9aa1d8b74c3f753fbef3be479447f16a4b6d8fa12be952",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-external-witnessed-validated",
+      "bytes": 3909285,
+      "sha256": "591915831ce8e4aa4f2ef065119d7566af7ece3657756ac5566e06f49e093a71",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-external-observed-callee",
+      "bytes": 3909726,
+      "sha256": "50e2e322fa1c13eda7e8edb9f3b26c5cd97203af3546e6c1abead920b1f8bcd0",
+      "qualification": "actually executed nested callee of retained external caller"
+    },
+    {
+      "name": "group-external-caller",
+      "bytes": 3911095,
+      "sha256": "f2e51063eefc5ced647ce6000dbc64dc869ff591977229fd55c1d07714e3ae1d",
+      "qualification": "actually executed canonical caller; real event6/subtask cancellation and acknowledgment"
+    },
+    {
+      "name": "receipt-original-validated",
+      "bytes": 3951028,
+      "sha256": "2f7e1e5e090e3a25e2d821db6a4c249cfc3aee9e171668bf3834a578425b1d30",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-receipt-original-validated",
+      "bytes": 4017625,
+      "sha256": "adda6445a2478962a0e80b53fbd8e2286f3536c02fa26042dacd3a44d1adc177",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "receipt-control-base",
+      "bytes": 3951028,
+      "sha256": "2f7e1e5e090e3a25e2d821db6a4c249cfc3aee9e171668bf3834a578425b1d30",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "receipt-control-observed",
+      "bytes": 3951469,
+      "sha256": "516273a4e4c470499b556ac7c7135dbcc7f6b156215aff3f6c7076e9d60f8efd",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "group-receipt-control-base",
+      "bytes": 4017625,
+      "sha256": "adda6445a2478962a0e80b53fbd8e2286f3536c02fa26042dacd3a44d1adc177",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-receipt-control-observed",
+      "bytes": 4018066,
+      "sha256": "953b919870d9914c24b41e5202927c549d979d10b460e90d977875a13f122890",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "receipt-race-base",
+      "bytes": 3951623,
+      "sha256": "6806ed1e1e9598d89664ac6c7be9c1588a7cc766018ea762f5a5d970aaddd361",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "receipt-race-observed",
+      "bytes": 3952064,
+      "sha256": "64242f0cd904b237506927f34732858cc6d59a04524d798e1d6063afbf126d4d",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "group-receipt-race-base",
+      "bytes": 4018220,
+      "sha256": "80be7012dcb340e75437b74f90c720b6e1e6481445ba63b7a290c611c95443be",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-receipt-race-observed",
+      "bytes": 4018661,
+      "sha256": "2d8b17e82675e2ca1751786e5112799078b671fe67ca342cf2d6a48ef394e66f",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "receipt-control-base",
+      "observed": "receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "receipt-race-base",
+      "observed": "receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-witnessed-validated",
+      "observed": "external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-receipt-control-base",
+      "observed": "group-receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-receipt-race-base",
+      "observed": "group-receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-external-witnessed-validated",
+      "observed": "group-external-observed-callee",
+      "exact_prefix": true
+    }
+  ],
+  "core_module_proofs": [
+    {
+      "original": "receipt-original-validated",
+      "wrapped": "receipt-race-base",
+      "unchanged_original_modules": 16,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "fb4a74c5ec31c6da980b27de1091964337cad4288f3024a33b2ba9aba0f40d89",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "6a5dd87001427e86f0ac64628e8533d206b26068491cb8124c4dfa0682b34723",
+        "4df78f2bc3b23d1bea6b9888024252bb0d97f9a601f05eb09c1da3bf1032de3e",
+        "dbd463f313b6fd04603c1f4ce8e5bf3e25747dadd64b68d0142a18de1b5c0b06",
+        "313b4a5e6caed9544b466b9d6490f9027bcd626e697063a629ce56500263c663",
+        "d4503cc1236e647b1adc1213b531d44b29fdcea0dd21cbca9166697bb92f87f7",
+        "56be3a681e1127c72ce4b29e5c54832bb2c9abc930185688b5e2433c7300634b",
+        "5df5b605b38ecc6b359b34550671eb6c63c85a153032afe1a464c88494d6f7d3",
+        "4b288bdc5b9bdf13f753c92983672fcbc53eecb9ac371877553dc7408e98b4e8",
+        "6fd27db7cca1e43f09a00a512b8fcf422c902a085201ac4e229dbb8931db9880",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "b963b6410f44723ea8bbeab51b536384578eb77cfe2d780562663b88d029e1ad",
+        "57acac553aec87f108e35d98bae65ce44188c153493dc249bd9b6280487bdbe7",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "6f902d5fe43cb52046bb0f27f28fedfea7bebda7ce9fd0938e9a1a9d056b7cf1"
+      ]
+    },
+    {
+      "original": "external-original-validated",
+      "wrapped": "external-witnessed-validated",
+      "unchanged_original_modules": 14,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "fb4a74c5ec31c6da980b27de1091964337cad4288f3024a33b2ba9aba0f40d89",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "a415c91c1cc322b2fe0112f542bc73ffe80a3326a9556ee988c8d70b5e24c29e",
+        "4df78f2bc3b23d1bea6b9888024252bb0d97f9a601f05eb09c1da3bf1032de3e",
+        "dbd463f313b6fd04603c1f4ce8e5bf3e25747dadd64b68d0142a18de1b5c0b06",
+        "c5cc76f3d7d8fe5f9413aa6cf63e46751cffc3c3ab8294293e72aac9d9729ea9",
+        "d5d89b616352f560a9243ee67c24ca03f59521bce62fa8649beed539920a4ece",
+        "fddeca0fb5e7f463a964d9c776409dddcc70efe64733594ca9e8857e2f0bea3b",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "38c75fb5d8ecbfb1c914a8adbfd46342905ce32cae68f5d986534dab8fc93c11",
+        "cecf50df67c216473906c60e33c9f717c30e8e90702e928d68c1108e6a182fac",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "d26b9e0a8f049e9aa301d0e3d1f42a39e69c268dbd5457e99a517ec099d48c25"
+      ]
+    },
+    {
+      "original": "group-receipt-original-validated",
+      "wrapped": "group-receipt-race-base",
+      "unchanged_original_modules": 21,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "fb4a74c5ec31c6da980b27de1091964337cad4288f3024a33b2ba9aba0f40d89",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "54c8b0d650ef24120ccbc42adc592dc3fbcbe980e1c299b8b0805c0487cfad67",
+        "4df78f2bc3b23d1bea6b9888024252bb0d97f9a601f05eb09c1da3bf1032de3e",
+        "dbd463f313b6fd04603c1f4ce8e5bf3e25747dadd64b68d0142a18de1b5c0b06",
+        "12db0455d4b7bbc42e1ecb75b9ef934a56c0cb111de10178fe4e61367d0b7faf",
+        "e9f50fd65ce0954eaa46f6cb04a640f2938b055f7989e0789308e2cdf9aba6d2",
+        "596b790c6e0d0cb91f4a71a87a5924f0eccdc9aa5e4031510a9d7eb98a449524",
+        "c5a28bdc93cbb6450d74ff8d79f7701a4f546a997d4e569be8c96a4b30fb97bd",
+        "9af6a96143075f4112055f7ad20312abe53406e9e5a3f8747c06db9057651df9",
+        "b2407208d6928f290808ea9a67dca393b2ba003dc9a1dac676b64a12b99597ef",
+        "35d15628a2f69a5c6e113f8b522bcd0b9deee18327bb219b71bd72b2a39b9a8f",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "16ae59f049cc839dc5f0c20d58248a47e3ce5d7fc32944c9b2bee1df56fae361",
+        "c1c7db862174b35acd5740ece5dfe12d763a5bde9fec2855c97e8386da6c5f37",
+        "ec46b132181611423134e49aef44377e92ee93df42e30d4fd19acd5f97e711c3",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "6f902d5fe43cb52046bb0f27f28fedfea7bebda7ce9fd0938e9a1a9d056b7cf1",
+        "6f902d5fe43cb52046bb0f27f28fedfea7bebda7ce9fd0938e9a1a9d056b7cf1",
+        "f63c5817553213c484eea411c6a2bc18b0bf8fb3ec127999d4ffa0673598aa6c"
+      ]
+    },
+    {
+      "original": "group-external-original-validated",
+      "wrapped": "group-external-witnessed-validated",
+      "unchanged_original_modules": 18,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "fb4a74c5ec31c6da980b27de1091964337cad4288f3024a33b2ba9aba0f40d89",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "1558bf1b7530cce89fce106633e11d5f42dfda50b49dbb0f139b9fe982bcfd42",
+        "4df78f2bc3b23d1bea6b9888024252bb0d97f9a601f05eb09c1da3bf1032de3e",
+        "dbd463f313b6fd04603c1f4ce8e5bf3e25747dadd64b68d0142a18de1b5c0b06",
+        "b69b92f41b53e68cca204d090a56bd62540a3f2906b2635b024a8285702de783",
+        "35f8439877da3c84d049000db34e6f56ca4a81549ef1858594941fc76cee85d4",
+        "60fbcb3a0cd4fa999c1854abfdf20064f609ac05419801be4cfb7d850e343852",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "192a0f02250f3f6b35efdc1b0bbc9693f5db9c0557bb55f8c19f405b38819ae8",
+        "0342a764c3159fcbcaee72936e119d040a40cec8d924bcc1b6666707b4e0be8e",
+        "6c1ca6b69e0b530ab9a0df3b2a01a6a83cbc273f6e7a69867a224485cb8b6501",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "d26b9e0a8f049e9aa301d0e3d1f42a39e69c268dbd5457e99a517ec099d48c25",
+        "d26b9e0a8f049e9aa301d0e3d1f42a39e69c268dbd5457e99a517ec099d48c25",
+        "f63c5817553213c484eea411c6a2bc18b0bf8fb3ec127999d4ffa0673598aa6c"
+      ]
+    }
+  ],
+  "qualification": "4 whole tests pass: old/new group canonical event6 and Returned/source-cancel controls. Validated-only predecessors remain explicit; actual executing successors/callers retained. All original compiled core modules are byte-identical in ordering/witness successors; added wrappers call real production callback and compiled cancel-saved, with no canonical operation mocked. Event6 callee is byte-identical inside actual outer caller. Group cleanup uses a distinct native provider. Fixture WAT parsed with Cargo.lock wat1.263.0 via cached development parser; source and generated binary retained. Focused verification, not full workspace acceptance."
+}
