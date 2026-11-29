@@ -117,7 +117,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
         (if (= (nth reply 0) :ok)
           [:ok (assoc (nth reply 1) :points (conj (:points (nth reply 1)) 9007199254740993))]
           reply))
-      (catch :default error [:err "cancelled"]))))"#;
+      (catch :default error [:err "cancelled"])))))"#;
 
 fn fixture(import_interface: bool, export_interface: bool, label: &str) {
     let import = if import_interface {
