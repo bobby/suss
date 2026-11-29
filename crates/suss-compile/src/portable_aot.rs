@@ -36,7 +36,7 @@ pub struct AotOptions {
 }
 
 /// Compile through the normal staged source pipeline with canonical imports.
-/// The current transport supports one world-level scalar async import/export;
+/// The pending transport supports one world-level ordinary-data async import/export;
 /// all source/dependency fragments still initialize in their prepared order.
 pub fn compile_file_with_options(
     source_path: &Path,

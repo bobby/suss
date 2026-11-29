@@ -1,6 +1,23 @@
 Numeric behavior, criterion-mapped tests and current source-qualified command
 results are documented in [numeric acceptance](../runtime/numeric-acceptance.md).
 
+[Pending ordinary WIT data](../runtime/wit-async-data.md) uses the shared
+native-data codecs in the public file AOT API. Four controls at `59ba7b86` pass
+180 native Rust calls across scalar/composite/maps/fixed-list shapes, indirect
+parameters/task.return and zero/void/distinct signatures. Twelve executing
+original/observed artifacts are retained in
+`results/m5-wit-adapters/async-data-shapes/`. The later `a4cf4c75` source snapshot
+passes 10,000 varied scopes in each original and observed component (88.374s):
+exact native values, typed errors, pending cancellation, settled-cancellation
+no-ops, host-operation drops and source finally effects. Every observed scope
+has zero canonical live allocations and operation roots, bounded 64 slots and
+cleared driver state. The raw receipt includes one rustfmt-only source-snapshot
+difference, explicitly retained and qualified in
+`results/m5-wit-adapters/async-data-retirement-scopes/artifacts.json`.
+This evidence does not prove a successful pending returned-receipt cancellation
+race or external dynamic-data cancellation; those and generalized async/resource
+interoperability retain their separate acceptance criteria.
+
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent
 Rust-host fixture validates and executes two exported member interfaces, a named

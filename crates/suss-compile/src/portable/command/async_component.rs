@@ -1,7 +1,7 @@
-//! Generated serial scalar canonical async component assembly.
+//! Generated serial ordinary-data canonical async component assembly.
 //!
 //! This extracts the executing transport fixture into production generation,
-//! without claiming concurrent invocation, arbitrary WIT shapes or full async
+//! without claiming concurrent invocation, handle/endpoint transport or full async
 //! acceptance. Ordered prepared Runtime fragments, one import and one export are
 //! supported. The entry rejects reentry before changing invocation roots.
 //! Source initialization runs once at instantiation; callbacks pump bounded

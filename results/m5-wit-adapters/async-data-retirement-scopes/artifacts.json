@@ -1,0 +1,28 @@
+{
+  "source": "a4cf4c751c17a033a46123d65978d80bc12c09a2",
+  "snapshot_qualification": "Raw source snapshot includes an uncommitted rustfmt-only seven-line layout change in portable/aot/composite.rs, now retained with these results. All actual crate-source bytes match the receipt; no source/HEAD/prerequisite changes occurred during execution. Git HEAD alone does not describe that one formatting difference.",
+  "actual_crate_source_hashes_match_receipt": true,
+  "artifacts": [
+    {
+      "name": "retirement-original",
+      "bytes": 3970508,
+      "sha256": "e7f3a4b9f4eeeb55c13bb1de4998144f5c6ea64551868a210a60bfaaa07b3b42",
+      "qualification": "actually executed 10000 varied scopes plus final source-finally count probe"
+    },
+    {
+      "name": "retirement-observed",
+      "bytes": 3970949,
+      "sha256": "2338001bfc7ae45d4f5da151674c85ef6a7ba35acaa438b9e4fe369ddefd1169",
+      "qualification": "actually executed 10000 varied scopes plus final source-finally count probe"
+    }
+  ],
+  "exact_prefix": true,
+  "host_operations": 20000,
+  "export_calls_including_probes": 20002,
+  "successful_calls": 10000,
+  "typed_error_calls": 5000,
+  "pending_cancellation_calls": 5000,
+  "settled_cancellation_noop_calls_included_in_successes": 5000,
+  "verified": "Every observed scope: canonical blocks/bytes0, operation roots0/fixed capacity64, driver retirement0. All scopes: exact native values, hostdrops beforereturn, once-only sourcefinally. Payload/outcome/length cycles3/4/7.",
+  "remaining": "Cancellation winning before a successful pending returned receipt; external dynamic-data cancellation; multi-pending/validation/initializer guards; affected/full CI/review. Immediate resolved completion correctly ignores cancellation."
+}
