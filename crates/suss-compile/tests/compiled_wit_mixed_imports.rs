@@ -23,6 +23,8 @@ mod canonical_stats;
 mod mixed_scopes;
 #[path = "support/mixed_wasi.rs"]
 mod mixed_wasi;
+#[path = "support/mixed_shapes.rs"]
+mod mixed_shapes;
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
