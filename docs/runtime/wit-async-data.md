@@ -1,7 +1,8 @@
 # Pending ordinary WIT data
 
 The Rust `portable_aot::compile_file_with_options` API compiles a source file
-with one explicitly mapped asynchronous world import and export. A host
+with one explicitly mapped asynchronous callable import and export, selected as
+world functions or interface members. A host
 operation may suspend; source `await` resumes through compiled continuations.
 Arguments and results use the [native WIT mappings](wit-values.md), including
 exact integers, Unicode strings, vectors/maps, enums/flags, nested tagged
@@ -52,6 +53,17 @@ module. Import mappings using `suss.core`, `cljs.core` or `clojure.core` are
 rejected before user Macro preparation. Initializers run once, in prepared source
 order.
 
+Interface paths use the same explicit `instance#function` spelling as synchronous
+imports. For `import wire: operations` and `export service: public`, map
+`wire#exchange` to `host/exchange` and `service#run` to `app/run`. A canonical
+package/interface key retains its version, for example
+`example:api/operations@1.0.0#exchange`. The generated component imports/exports
+those actual instances, including declared named data types and canonical `use`
+dependencies; it does not flatten their functions into root exports. Schema-only
+interfaces can accompany the single callable pair. Every selected callable must
+still have its explicit mapping, and unsupported selected declarations reject
+before source macros run.
+
 The two signatures may differ, including zero arguments and void results.
 Canonical parameter and `task.return` layouts use the pinned resolver's flat
 limits and indirect records. Arguments are projected and validated before
@@ -70,8 +82,9 @@ not replayed by subsequent invocations. Typed host errors remain normal values
 and execute source `finally`; unexpected provider faults escape source handlers
 and require consuming their failed Store without retry.
 
-The route is serial and rejects reentry. Interface/multiple-provider mappings,
-resource ownership, typed future/stream/error-context transport and optimization
+The route is serial and rejects reentry. Multiple callable providers, mixed
+synchronous/asynchronous imports, resource ownership, typed future/stream/error-context
+transport and optimization
 need separate adapters. Source pending cancellation has executing retirement
 coverage. A controlled Returned-receipt race invokes compiled source cancellation
 before the production callback: the source completion stays cancelled while the
@@ -92,6 +105,12 @@ Run the executing Rust-host controls with:
 
 ```sh
 cargo +stable test -p suss-compile --locked --test compiled_async_wit_data -- --test-threads=2
+```
+
+Run the selected-interface native Rust fixtures with:
+
+```sh
+cargo +stable test -p suss-compile --locked --test compiled_async_wit_interfaces -- --test-threads=2
 ```
 
 Source-qualified commands, original failures and actual executing artifacts live
