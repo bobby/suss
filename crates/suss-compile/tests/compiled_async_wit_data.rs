@@ -301,7 +301,7 @@ fn pending_public_data_calls_preserve_native_values_and_retire_owned_memory() {
         assert_eq!(result, want);
         store.gc(None).unwrap();
         assert_eq!(
-            stats.call(&mut store, ()).unwrap().0,
+            drive(stats.call_async(&mut store, ())).unwrap().0,
             0,
             "live canonical blocks/bytes after call{index}"
         );

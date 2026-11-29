@@ -1,0 +1,17 @@
+{
+  "artifacts": [
+    {
+      "file": "artifacts/observed.wasm.gz",
+      "bytes": 3980377,
+      "sha256": "c9a1d16ff1815bff4159ffe96cc7a965cf29bbf12fa929647d5d66d2f4eaff49",
+      "qualification": "Instantiated; first native packet result assertion passed. Failed at synchronous observer invocation in async-configured Store. Partial execution, not a passing test."
+    },
+    {
+      "file": "artifacts/original.wasm.gz",
+      "bytes": 3980082,
+      "sha256": "1d7060709514e8cca52c6b71f896ef5d0f566e0d8af246ed2bf7d0e24dd0ecb1",
+      "qualification": "Validated original only."
+    }
+  ],
+  "qualification": "Failed harness capture after first result, not complete interoperability evidence."
+}
