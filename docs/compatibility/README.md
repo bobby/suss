@@ -14,6 +14,23 @@ The existing guard is shared by both root-writing paths; normal Var behavior
 continues after initialization. Complete-workspace verification is separate from
 this focused receipt.
 
+All seven mixed-path tests pass at `bf045569` in282.204s, with all3,586
+sparse-checkout inputs/HEAD/prerequisites unchanged and no ignored/filtered cases.
+Eight native fixtures execute both original and observed components: root/shared
+interface and root/interface calls, canonical versioned providers, both alias
+routing directions, exact external-ID/implements metadata and an interface
+export. Every selected callable is supplied; unexpected unused-provider calls
+would fail. All mapped cells, including unused alias members, reject initializer
+writes and permit ordinary invocation rebinding. Exact public names/kinds and
+zero observed retired memory/operation-root/driver state pass with128/256bounded
+journal slots. Sixteen actual blobs and eight prefix relations are retained in
+`mixed-imports-selected-paths/`; the preceding same-interface focus passes in
+186.022s including build (3,583unchanged inputs, six filtered, two blobs/one prefix).
+The whole target executes96export calls,208synchronous native calls,192async
+operations with actual drops,400native-callback collections and96post-call
+collections. Broader composites/signatures/WASI,20kstress,cancellation/faults,
+complete authority, affected checks and full workspace acceptance remain separate.
+
 The initial mixed sync/async root-function fixture passes at `4306f611` in
 184.068s including build, with all3,577sparse-checkout inputs/HEAD/prerequisites
 unchanged (one whole-target test, no ignored/filtered cases). Original and

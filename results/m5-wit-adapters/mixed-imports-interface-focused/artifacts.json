@@ -1,0 +1,25 @@
+{
+  "source": "bf045569296f3694f92d1f7bc59f98567ac91645",
+  "artifacts": [
+    {
+      "name": "mixed-interface-original",
+      "bytes": 4053499,
+      "sha256": "70f14613b738fe6658d212bb96d65f693f6112d796ae1979837214cfb4a313fa",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-interface-observed",
+      "bytes": 4053940,
+      "sha256": "5139fc70498983d85102ed138fd4472c7cbd40db9d1d6dca3f322791ccf2d296",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-interface-original",
+      "observed": "mixed-interface-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Focused same-interface native fixture passes atbf045 in186.022s including build,3583unchanged sparse-checkout inputs/HEAD/prerequisites,6others filtered. Two executing artifacts and their exact-prefix relation are retained; observed read-only canonical/operation-root/driver counters retire tozero. Full selected-path execution and broader/full-workspace acceptance are separate."
+}

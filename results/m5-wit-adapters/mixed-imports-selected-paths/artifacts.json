@@ -1,0 +1,144 @@
+{
+  "source": "bf045569296f3694f92d1f7bc59f98567ac91645",
+  "artifacts": [
+    {
+      "name": "mixed-interface-original",
+      "bytes": 4053499,
+      "sha256": "bc5e4c9f91886b95c729ae144764d69b471a65f6281fe5c515b25c2908878db5",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-external-original",
+      "bytes": 4053611,
+      "sha256": "a4fe27c97e5b5aecd8647f0e2809a24b1e3466d2a1b48dc56185d6b030d4ba7d",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-external-observed",
+      "bytes": 4054052,
+      "sha256": "05cca023d15041dbc5bb5785de266ba431ca6fc0785d8fad02a5d800efa5c74d",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-interface-observed",
+      "bytes": 4053940,
+      "sha256": "6905ba1e7b16f34ac9ec27ca7e1075dbcf1a1c43d1031b98671e851db16b8dd7",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-export-interface-original",
+      "bytes": 4053399,
+      "sha256": "14f7e360bec3f965ff18893b793888b23fdef4c94fbbdd74f904f1dbb985b7f5",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-root-interface-original",
+      "bytes": 4053447,
+      "sha256": "30149e013130f50f10cd47d92d8a06a2fc063554452c3a326397fe119cf7616c",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-root-interface-observed",
+      "bytes": 4053888,
+      "sha256": "23294b61fe849345256145330c7046f3d2d88e2f15c1b368f57f8af3f097ee9e",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-export-interface-observed",
+      "bytes": 4053840,
+      "sha256": "9f56427bb5ce9a6ab9fb97d3b875c88d81b5be4cde473ca0edb58fa8364106ad",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-canonical-original",
+      "bytes": 4053597,
+      "sha256": "7e8b253b414d257556a1c4c136ef07d21b356edd97422da18f698d0205b830e9",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-alias-left-original",
+      "bytes": 4177627,
+      "sha256": "ca903e002d16516d118044b713e6c4dacd5fc13808e6bc24e2658a4eedc4702f",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-canonical-observed",
+      "bytes": 4054038,
+      "sha256": "439969d9017feb31806528febfa9ee6f4feb2e20ce75e4362db96a51c7e99bda",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-alias-left-observed",
+      "bytes": 4178068,
+      "sha256": "b57b234cf858e8be82e580085c32731a55648fd636725ebf92ab9f2bb2e57b86",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-basic-original",
+      "bytes": 4053356,
+      "sha256": "0fa4ffb8fa70bf6538a14895e6362140641f098d3630953e4143fa660604483e",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-alias-right-original",
+      "bytes": 4177627,
+      "sha256": "e4c8e3a86747360955351341097402a1de7ee8dc3862c80986675bab699d3ef7",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-basic-observed",
+      "bytes": 4053797,
+      "sha256": "a51b8e27e2b3ed9475458270d8570222e159ea8a003d59f250bf0115bfcdaf98",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-alias-right-observed",
+      "bytes": 4178068,
+      "sha256": "9659b89783dae496abca9ea61a0efeeb934e88aec822bb1c07964c13b41bd5cc",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-interface-original",
+      "observed": "mixed-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-external-original",
+      "observed": "mixed-external-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-export-interface-original",
+      "observed": "mixed-export-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-root-interface-original",
+      "observed": "mixed-root-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-canonical-original",
+      "observed": "mixed-canonical-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-alias-left-original",
+      "observed": "mixed-alias-left-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-basic-original",
+      "observed": "mixed-basic-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-alias-right-original",
+      "observed": "mixed-alias-right-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "All7Rusttests pass atbf045 in282.204s,3586unchanged sparse-checkout inputs/HEAD/prerequisites,noignored/filtered. Eight native fixtures execute original and exact-prefix observed components over root/shared-interface/mixed-root-interface/canonical-versioned providers,aliasesbothdirections,externalIDs/implements,andinterfaceexport. Every selected member is mapped and supplied; unused native functions error if routed to, unused cells also reject initializer writes and permit invocation nil scopes. Observed canonical-memory/operation roots/driver retire tozero; capacity128 or256 follows actual async callable count. All16actualblobs/8prefixes are retained. No production module/canonical call replaced. Ordinary scalar/tuple/exactu64/Unicode/NUL data,96exportedcalls,208Syncnativecalls/192Asyncnativeopsandactualdrops,400nativeGC+96postcallGCpass; this does not establish broader composites/signatures/WASI,20kstress,cancel/fault,fullauthority/affected/workspaceacceptance."
+}
