@@ -2653,3 +2653,30 @@ seconds, including authority-before-macro checks, nominal dependencies, exact
 provider indices, external annotations and nested return values. The raw receipt
 is `results/m5-wit-adapters/malformed-responses-import-regressions/`; all 15,089
 inputs, HEAD and prerequisites stayed unchanged during execution.
+
+
+Multiple explicitly mapped async imports retain their selected root/interface
+paths, canonical versions, provider aliases, named-data dependencies and distinct
+Runtime cells. Nine Rust-host controls at `d6158803` pass in378.558s with all3,811
+captured inputs/HEAD/prerequisites unchanged. Original/observed components execute
+both completion orders, live-continuation GC, zero/void and indirect signatures,
+exact export surfaces and external-ID/implements metadata; nine invalid mappings
+and schemas reject before a throwing Macro. The mixed-provider data fixture also
+executes10,000varied scopes in each component: exact native u64/s64/Unicode/nested
+data, independent3/4/7cycles, typed errors, pending cancellation, actual drops and
+awaited cleanup through another provider. Observed scopes retire canonical memory,
+operation roots and driver state to zero, with64bounded reusable slots per import.
+The two- and four-function controls measure128/256aggregate capacity explicitly.
+Eighteen executing blobs and nine exact observer-prefix proofs are retained in
+`results/m5-wit-adapters/async-import-group-surface/`.
+
+Four cancellation controls at `8601f247` pass in87.017s with all3,789inputs unchanged:
+new multi-import and existing single-import real Returned/source-cancellation
+races and canonical event6 cleanup-before-acknowledgment. The group controls drain
+a distinct native cleanup provider. The eighteen retained artifacts distinguish
+validated-only predecessors from executing observed callees/callers; six prefix
+proofs and four byte-identical-original-core-module proofs are preserved in
+`results/m5-wit-adapters/async-import-group-cancellation/`. These are focused
+observations; complete workspace verification and remaining async resource/endpoint
+transport retain their separate acceptance requirements. Supported mappings and
+serial limits are in [the async-data guide](../runtime/wit-async-data.md).
