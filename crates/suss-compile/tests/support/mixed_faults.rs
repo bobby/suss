@@ -52,7 +52,7 @@ pub fn run() {
     let source_text = r#"(ns app (:require [host] [sync] [suss.async]) (:require-macros [suss.async :refer [future await]]))
     (defn run [packet]
       (future
-        (try (await (host/work packet true))
+        (try (do (sync/mark 3) (await (host/work packet true)))
           (catch :default error (sync/mark 2) (await (host/cleanup (assoc packet :label (str (:label packet) "|caught")) false)))
           (finally (sync/mark 0) (await (host/cleanup (assoc packet :label (str (:label packet) "|finally")) false)) (sync/mark 1)))))"#;
     let directory = tempfile::tempdir().unwrap();
@@ -108,7 +108,7 @@ pub fn run() {
             for native_fault in if release.is_some() {
                 vec![0u8]
             } else {
-                vec![0, 1, 2, 3]
+                vec![0, 1, 2, 3, 4]
             } {
                 let packet = Packet {
                     wide: [9007199254740993, u64::MAX - 1, 0][payload],
@@ -180,8 +180,13 @@ pub fn run() {
                         };
                         assert!(results.is_empty());
                         trace.lock().unwrap().push(format!("sync:{stage}"));
-                        assert!(*stage <= 1, "unexpected source catch recovery");
-                        if (*stage == 0 && native_fault == 2) || (*stage == 1 && native_fault == 3)
+                        assert!(
+                            *stage <= 1 || *stage == 3,
+                            "unexpected source catch recovery"
+                        );
+                        if (*stage == 0 && native_fault == 2)
+                            || (*stage == 1 && native_fault == 3)
+                            || (*stage == 3 && native_fault == 4)
                         {
                             trace.lock().unwrap().push("fault:sync".into());
                             wasmtime::bail!("mixed-sync-provider-fault");
@@ -263,12 +268,20 @@ pub fn run() {
                             "drop:cleanup",
                         ]
                     };
+                    let expected = if native_fault == 4 {
+                        vec!["sync:3", "fault:sync"]
+                    } else {
+                        let mut with_prefix = vec!["sync:3"];
+                        with_prefix.extend(expected);
+                        with_prefix
+                    };
                     assert_eq!(*events.lock().unwrap(), expected);
                 } else {
                     assert_eq!(result.unwrap().unwrap().0, Err("typed-errorλ\0𝄞".into()));
                     assert_eq!(
                         *events.lock().unwrap(),
                         [
+                            "sync:3",
                             "start:work",
                             "return:work",
                             "drop:work",
