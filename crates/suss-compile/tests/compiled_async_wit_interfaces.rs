@@ -740,6 +740,18 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "one explicit callable import and export",
         ),
         (
+            "ambiguous selected provider aliases",
+            GUARD_WIT.replace(
+                "import wire: operations;",
+                "import wire: operations; import other: operations;",
+            ),
+            "wire#step",
+            "service#run",
+            "host/step",
+            false,
+            "one explicit callable import and export",
+        ),
+        (
             "unused future",
             GUARD_WIT.replace(
                 "interface operations {",
