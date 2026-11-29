@@ -1344,3 +1344,116 @@ fn async_external_ids_on_interface_import_and_world_export() {
 fn async_external_ids_on_world_import_and_export() {
     external_ids(false, false, "external-world-both");
 }
+
+#[test]
+fn binding_initialization_rejects_root_replacement_through_direct_and_indirect_writes() {
+    let mut violations = Vec::new();
+    for (label, declarations, write) in [
+        ("set", "", "(set! host/step (fn [] (future 41)))"),
+        (
+            "function",
+            "(defn replace-host [] (set! host/step (fn [] (future 41))))",
+            "(replace-host)",
+        ),
+        (
+            "alter-root",
+            "",
+            "(alter-var-root #'host/step (fn [old] (fn [] (future 41))))",
+        ),
+    ] {
+        let directory = tempfile::tempdir().unwrap();
+        let source = directory.path().join("app.sus");
+        let wit = directory.path().join("api.wit");
+        std::fs::write(&wit, GUARD_WIT).unwrap();
+        std::fs::write(&source, format!(r#"(ns app (:require [host] [suss.async])
+          (:require-macros [suss.async :refer [future await]]))
+          {declarations}
+          (def guarded (try (do {write} false)
+            (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
+          (defn run [] (future (let [result (await (host/step))] (if guarded result (+ result 1000)))))"#)).unwrap();
+        let options = AotOptions {
+            exports: vec![("service#run".into(), Symbol::namespaced("app", "run"))],
+            async_imports: vec![AsyncImportMapping {
+                wit_name: "wire#step".into(),
+                source: Symbol::namespaced("host", "step"),
+            }],
+            ..Default::default()
+        };
+        let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+        use sha2::{Digest, Sha256};
+        let name = format!("initializer-binding-{label}");
+        println!(
+            "artifact={name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_INTERFACE_ARTIFACT_DIR") {
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(
+                std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                &bytes,
+            )
+            .unwrap();
+        }
+        let component = Component::new(engine(), bytes).unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let invoked = calls.clone();
+        let mut linker = Linker::new(engine());
+        linker
+            .instance("wire")
+            .unwrap()
+            .func_new_concurrent("step", move |_, _, params, results| {
+                assert!(params.is_empty());
+                invoked.fetch_add(1, Ordering::SeqCst);
+                Box::pin(async move {
+                    results[0] = Val::U32(7);
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let (_, public) = instance.get_export(&mut store, None, "service").unwrap();
+        let (_, function) = instance
+            .get_export(&mut store, Some(&public), "run")
+            .unwrap();
+        let run = instance
+            .get_typed_func::<(), (u32,)>(&mut store, function)
+            .unwrap();
+        let result =
+            drive(store.run_concurrent(async |accessor| run.call_concurrent(accessor, ()).await))
+                .unwrap()
+                .unwrap()
+                .0;
+        let calls = calls.load(Ordering::SeqCst);
+        println!("initializer={label} result={result} native_provider_calls={calls}");
+        if result != 7 || calls != 1 {
+            violations.push((label, result, calls));
+        }
+    }
+    assert!(
+        violations.is_empty(),
+        "initializer replaced mapped host bindings: {violations:?}"
+    );
+}
+
+#[test]
+fn binding_initialization_rejects_literal_definition_before_later_user_macros() {
+    let error = rejected_interface_source(
+        GUARD_WIT,
+        "wire#step",
+        "service#run",
+        "host/step",
+        false,
+        "(ns host) (def step (fn [] (suss.async/future* 1))) (ns app) (defmacro explode [] (throw \"macro-must-not-run\")) (explode) (defn run [] (suss.async/future* 1))",
+    );
+    assert!(
+        error.contains("import cell must not have a source definition"),
+        "{error}"
+    );
+    assert!(
+        !error.contains("Compiled macro expansion failed"),
+        "premature Macro effects: {error}"
+    );
+}
