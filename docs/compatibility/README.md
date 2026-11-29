@@ -2694,3 +2694,18 @@ and the retained overly specific alias-diagnostic expectation failure. The fixed
 authority control confirms the earlier ambiguous-namespace rejection; Macro calls
 and overwrites of the second selected cell remain rejected. These focused checks
 do not substitute for complete workspace verification.
+
+
+All65affected regressions pass across14whole targets at `76e0b642` in1141.723s,
+with all3,850captured inputs/HEAD/prerequisites unchanged and no ignored/filtered
+cases. The command executes existing world/interface data and cancellation,
+source authority, scalar journal/bridge/I/O/order, synchronous interfaces,
+type/resource dependencies, nonpending async and independent Rust-guest controls.
+Original/observed data components each execute10,000varied scopes. Sixty-two fresh
+data/cancellation/interface artifacts, twenty-seven exact-prefix proofs and four
+unchanged-original-core-module proofs are retained in
+`results/m5-wit-adapters/async-import-group-affected/`; validated-only predecessors,
+nested callees/callers, counters and real-VM injections remain explicitly qualified.
+Other regression artifact identities remain log-only; no old blob substitutes for
+the current command. These affected results complement the twelve group controls;
+complete final-head workspace verification remains a separate gate.
