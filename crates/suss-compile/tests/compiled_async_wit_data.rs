@@ -138,6 +138,30 @@ fn pending_public_data_calls_preserve_native_values_and_retire_owned_memory() {
         ..Default::default()
     };
     let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    // Runtime import iteration excludes schema-only types. Preserve/check both
+    // the actual selected binary imports and the runtime provider contract.
+    let mut depth = 0;
+    let mut selected_imports = Vec::new();
+    for payload in wasmparser::Parser::new(0).parse_all(&original) {
+        match payload.unwrap() {
+            wasmparser::Payload::Version { .. } => depth += 1,
+            wasmparser::Payload::End(_) => depth -= 1,
+            wasmparser::Payload::ComponentImportSection(section) if depth == 1 => {
+                for item in section {
+                    let item = item.unwrap();
+                    selected_imports.push((item.name.name.to_owned(), item.ty.kind()));
+                }
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(
+        selected_imports,
+        vec![
+            ("packet".into(), wasmparser::ComponentExternalKind::Type),
+            ("exchange".into(), wasmparser::ComponentExternalKind::Func),
+        ]
+    );
     let observed = canonical_stats::instrument(&original);
     assert!(observed.starts_with(&original));
     for (name, bytes) in [("original", &original), ("observed", &observed)] {
@@ -161,7 +185,7 @@ fn pending_public_data_calls_preserve_native_values_and_retire_owned_memory() {
             .imports(engine)
             .map(|(n, _)| n)
             .collect::<Vec<_>>(),
-        ["packet", "exchange"]
+        ["exchange"]
     );
     let expected = Arc::new(Mutex::new(None::<(Packet, bool)>));
     let polls = Arc::new(AtomicUsize::new(0));
