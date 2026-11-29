@@ -1,0 +1,25 @@
+{
+  "source": "b5708fea5a538c45977d51829cfbeddedeeb0032",
+  "artifacts": [
+    {
+      "name": "release-interruption-faulted",
+      "bytes": 3964092,
+      "sha256": "321e2d9edb6a4a57591fc2726f4847d18032ed38ba6a35f6edf55fcf53593efb",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "release-interruption-observed",
+      "bytes": 3964091,
+      "sha256": "9302d1a9680620e0bcb6171189a2a3cfc15bdebb95759634a6d80692b4510608",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "release-interruption-original",
+      "bytes": 3963650,
+      "sha256": "58d1d2af4fbdd5a29d0c3d1a34cde2c09ddf364ef5bccd58173e20b5ccabde44",
+      "qualification": "actually executed"
+    }
+  ],
+  "original_is_exact_prefix_of_observed": true,
+  "qualification": "Two focused Rust tests pass;8data and7file controls filtered. Original/observed/fault-injected each execute three native payloads in fresh Stores. The fault injection retains all original instructions and inserts exactly one unreachable after the actual recursive result FREE returns in the real generated release function. VM trap identity/backtrace is checked, then Store consumed; only independent native trace is inspected afterwards. No source catch/finally/replay or failed-instance observer. Normal controls complete finally and zero memory/roots/driver. Unused future/stream/error-context schemas reject before a throwing source macro."
+}

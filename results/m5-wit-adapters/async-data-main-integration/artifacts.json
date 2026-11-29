@@ -1,0 +1,255 @@
+{
+  "source": "b8e4d9a6f780cb1492a01705c9876381c0b76273",
+  "tests": 36,
+  "targets": 9,
+  "artifacts": [
+    {
+      "name": "external-caller",
+      "bytes": 3896048,
+      "sha256": "0a21108b3c2cca41ea0ce6a5b388a31ce352fb95bf0ffc31f49ce67dcdf5daa1",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "external-observed-callee",
+      "bytes": 3894733,
+      "sha256": "81231c70683e00ad08ca255161b01a422dbf37f26b691238f20b9d0b095af3ef",
+      "qualification": "actual nested executing callee"
+    },
+    {
+      "name": "external-original-validated",
+      "bytes": 3894100,
+      "sha256": "f475316c81c981631d9b424c4646bfc7f184fe6dcf56299ebf814f91748e391d",
+      "qualification": "validated-only"
+    },
+    {
+      "name": "external-witnessed-validated",
+      "bytes": 3894292,
+      "sha256": "73977173e409b331e5a0486cddb7942fadb204090875a11f7f262883378cbc7f",
+      "qualification": "validated-only"
+    },
+    {
+      "name": "fault-retirement-observed",
+      "bytes": 3964093,
+      "sha256": "62c3ea35627bb59bd577d7edc3a50d1a48e62fe3e73ca9a96e84d0f020ff3016",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "fault-retirement-original",
+      "bytes": 3963652,
+      "sha256": "8def5c72acb6f4882f1cce6aeeb6f5c80144957268bb6b39d6a8c11fb41fe488",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "guards-counted",
+      "bytes": 4004711,
+      "sha256": "331784c6acbaa16a08587db300cbc7d08933389461a0f3ebe55f5ee0eae7d32c",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "guards-observed",
+      "bytes": 4004566,
+      "sha256": "3526455f85936cf84677f2d417affef13db29ae541b576386f297b092c41b11f",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "guards-original",
+      "bytes": 4004125,
+      "sha256": "bfd849590b82b303d842cc20499d98e10c413c59e4e42d180b5eb0b28cd6c951",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "indirect-observed",
+      "bytes": 4004300,
+      "sha256": "3002b442799ee08e0cc34c348dc5dbdd67a6ee340bdd5796b3ec7531b76b781a",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "indirect-original",
+      "bytes": 4003859,
+      "sha256": "d15f50953447d77fb2b1d14cffc680e1002c0131680472305f6f45407c96f12f",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "multi-pending-observed",
+      "bytes": 3991178,
+      "sha256": "f77c3aa0e43fff05f36bf36e2b30dcbd580dc91e746c02533b42b5e9cfecfee1",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "multi-pending-original",
+      "bytes": 3990737,
+      "sha256": "1cd1558a02c90cce7e07465b503f99c030c7434b86e316c45302a57fd91dfabc",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "ordinary-observed",
+      "bytes": 4067207,
+      "sha256": "f6823a10591f1fbec66eb7b691680773d44f354323e4ad30a51391e48d0f6289",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "ordinary-original",
+      "bytes": 4066766,
+      "sha256": "3c493bd7cbd1ffef482d6d5269517630944d551bfdad66a879c4909e94c2f749",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "packet-observed",
+      "bytes": 3980662,
+      "sha256": "8f334eeaea9a12d52d88cb33c85343f8034859e306b0ab1e3f36d280ab2424ff",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "packet-original",
+      "bytes": 3980221,
+      "sha256": "76a4b99eaba2a0260492c5f1c91072dca3739c99bece95e10d905f4d7f3060a6",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "receipt-control-base",
+      "bytes": 3951020,
+      "sha256": "8264ae4afb22ed9b25191b39b042e09cbfd0a3e93431017b491d7324a375398e",
+      "qualification": "validated-only"
+    },
+    {
+      "name": "receipt-control-observed",
+      "bytes": 3951461,
+      "sha256": "ca1639b1c2c4d373cf2a7175e5e34d01424444d049897d8eea2897dfc436033b",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "receipt-original-validated",
+      "bytes": 3951020,
+      "sha256": "8264ae4afb22ed9b25191b39b042e09cbfd0a3e93431017b491d7324a375398e",
+      "qualification": "validated-only"
+    },
+    {
+      "name": "receipt-race-base",
+      "bytes": 3951615,
+      "sha256": "eb9803edb5fe9c39a3dc47043ca24ce4c8a2aa6ff2f06e8bf084e244bc3675f9",
+      "qualification": "validated-only"
+    },
+    {
+      "name": "receipt-race-observed",
+      "bytes": 3952056,
+      "sha256": "c6bee99821c95fb46160806730727378a78486c1b8d78c3b5a6b26a8f197320e",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "retirement-observed",
+      "bytes": 3970948,
+      "sha256": "c98a6a870960bfb0521633d8eb053dafb6fb0b29440186cc57e014302dc7a3e9",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "retirement-original",
+      "bytes": 3970507,
+      "sha256": "4203ef54c3a4be0c3a88b0591bdc6e0e139906488999be57eb22fc55e34da29c",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "void-export-observed",
+      "bytes": 3868193,
+      "sha256": "b82e232426d86bfc26c4829bba8c259997978d7ce8bcbca71ad2f6bca4eb5a5a",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "void-export-original",
+      "bytes": 3867752,
+      "sha256": "d83a1c841dd645127ea8f4f98e58bc0d8a3cc855e5e0650da204e774680a4a6c",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "void-import-observed",
+      "bytes": 3872783,
+      "sha256": "19f86098a7ebbec163204df92c4c3522b4f503af9c18b2842b963b0db429af4a",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "void-import-original",
+      "bytes": 3872342,
+      "sha256": "69e4efdd4bbe010bf072950c91c4a25f755f1368fa068db5c969c656310fb414",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "zero-import-observed",
+      "bytes": 3907533,
+      "sha256": "41dd871ae8d36fb908477a870aab0bc20383338f4fd20c12ac5727eb68b48299",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "zero-import-original",
+      "bytes": 3907092,
+      "sha256": "3c73b867894cd66c63bdc142cee496ce00f510df34fea38950b50e681671f632",
+      "qualification": "actual executing component"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "fault-retirement-original",
+      "observed": "fault-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "guards-original",
+      "observed": "guards-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "indirect-original",
+      "observed": "indirect-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "multi-pending-original",
+      "observed": "multi-pending-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "ordinary-original",
+      "observed": "ordinary-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "packet-original",
+      "observed": "packet-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "retirement-original",
+      "observed": "retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "void-export-original",
+      "observed": "void-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "void-import-original",
+      "observed": "void-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "zero-import-original",
+      "observed": "zero-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-witnessed-validated",
+      "observed": "external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "base": "receipt-control-base",
+      "observed": "receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "receipt-race-base",
+      "observed": "receipt-race-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "All36 tests pass at unchanged captured inputs/HEAD. Retained actual newly emitted async data and cancellation bytes; validated-only bases explicitly identified. Counts observer preserves original prefix; allocation counter and receipt hook are qualified test transformations. Local-resource and legacy regression artifact identities are log-only: no blobs from other runs substituted."
+}

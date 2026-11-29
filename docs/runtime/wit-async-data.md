@@ -1,0 +1,101 @@
+# Pending ordinary WIT data
+
+The Rust `portable_aot::compile_file_with_options` API compiles a source file
+with one explicitly mapped asynchronous world import and export. A host
+operation may suspend; source `await` resumes through compiled continuations.
+Arguments and results use the [native WIT mappings](wit-values.md), including
+exact integers, Unicode strings, vectors/maps, enums/flags, nested tagged
+variants/options/results, maps and fixed lists.
+
+For example, the executing packet fixture selects:
+
+```wit
+package test:async-data;
+world api {
+  record packet {
+    wide: u64,
+    signed: s64,
+    label: string,
+    points: list<u64>,
+    maybe: option<tuple<u64,string>>,
+  }
+  import exchange: async func(value:packet, fail:bool)->result<packet,string>;
+  export run: async func(value:packet, fail:bool)->result<packet,string>;
+}
+```
+
+Source can use ordinary collection operations before and after suspension:
+
+```clojure
+(ns app (:require [host] [suss.async])
+  (:require-macros [suss.async :refer [future await]]))
+(defn run [packet fail]
+  (future
+    (let [request (assoc packet :wide (+' (:wide packet) 1)
+                               :signed (+' (:signed packet) 1))
+          result (await (host/exchange request fail))]
+      (if (= (nth result 0) :ok)
+        (let [reply (nth result 1)]
+          [:ok (assoc reply :label (str (:label reply) "|source")
+                            :points (conj (:points reply) 9007199254740993))])
+        result))))
+```
+
+Use `AotOptions` with
+`exports: vec![("run".into(), Symbol::namespaced("app", "run"))]` and
+`async_imports: vec![AsyncImportMapping { wit_name: "exchange".into(), source:
+Symbol::namespaced("host", "exchange") }]`. Pass the source path, WIT path,
+`Some("api")`, source paths and these options to `compile_file_with_options`.
+The host supplies the selected `exchange` function. The mapping does not grant
+host authority to Macro code or allow a mapped namespace to hide a source
+module. Import mappings using `suss.core`, `cljs.core` or `clojure.core` are
+rejected before user Macro preparation. Initializers run once, in prepared source
+order.
+
+The two signatures may differ, including zero arguments and void results.
+Canonical parameter and `task.return` layouts use the pinned resolver's flat
+limits and indirect records. Arguments are projected and validated before
+canonical transfer allocation. Transfer storage stays owned until the canonical
+terminal acknowledgment; a cancelled, unwritten result frame is not read as
+returned data. A typed `result::err` is an ordinary source value. Cancelling an
+already resolved completion leaves its result unchanged.
+
+Two operations may be pending inside one exported invocation, including opposite
+completion orders. Native-host GC controls retain both continuations and exact
+data. A rejected later argument, invalid nested value or wrong arity never enters
+the import-frame allocator or provider; source argument effects retain their
+normal order. Calling an async import from an initializer raises a catchable
+source authority error before allocation or provider effects. Initializers are
+not replayed by subsequent invocations. Typed host errors remain normal values
+and execute source `finally`; unexpected provider faults escape source handlers
+and require consuming their failed Store without retry.
+
+The route is serial and rejects reentry. Interface/multiple-provider mappings,
+resource ownership, typed future/stream/error-context transport and optimization
+need separate adapters. Source pending cancellation has executing retirement
+coverage. A controlled Returned-receipt race invokes compiled source cancellation
+before the production callback: the source completion stays cancelled while the
+returned dynamic payload is freed. Its normal-callback control returns the data.
+A canonical event-6 caller also exercises dynamic body/finally data, pending-child
+cleanup, GC and operation disposal before cancellation acknowledgment. These
+controls retain the original source/runtime/codec/bridge core modules unchanged.
+Unexpected engine/canonical faults quarantine the invocation and require Store
+retirement; they are not catchable source errors and must not trigger replay of
+uncertain calls or frees. An executing fault-injection control traps immediately
+after recursive returned-data cleanup, verifies the VM fault in the generated
+codec, and consumes the Store without entering source catch/finally or retrying
+cleanup. Its original and observation-only controls complete normally. Unused
+future/stream/error-context declarations are also rejected before source macros
+run; ordinary function signatures do not make those declarations supported.
+
+Run the executing Rust-host controls with:
+
+```sh
+cargo +stable test -p suss-compile --locked --test compiled_async_wit_data -- --test-threads=2
+```
+
+Source-qualified commands, original failures and actual executing artifacts live
+under `results/m5-wit-adapters/async-data-*/`. The original and observed stress
+components each execute 10,000 scopes; only the observed component exposes
+read-only canonical-memory and async-root counters. These test observations do
+not add imports or exports to the original selected WIT world.

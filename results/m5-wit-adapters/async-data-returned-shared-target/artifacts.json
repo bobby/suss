@@ -1,0 +1,101 @@
+{
+  "source": "639bcf3885e13e74b7e7e43ed0200a27771162d0",
+  "artifacts": [
+    {
+      "name": "receipt-original-validated",
+      "bytes": 3951020,
+      "sha256": "ac600af4c6748a1d780fb3aa8cef0793abcb3b9cb498d43d347931b6553624aa",
+      "qualification": "validated-only; exact artifact not independently instantiated"
+    },
+    {
+      "name": "receipt-control-base",
+      "bytes": 3951020,
+      "sha256": "ac600af4c6748a1d780fb3aa8cef0793abcb3b9cb498d43d347931b6553624aa",
+      "qualification": "validated-only; exact artifact not independently instantiated"
+    },
+    {
+      "name": "receipt-control-observed",
+      "bytes": 3951461,
+      "sha256": "39ebe7234224d2e80fc6af05133199bf982d9bdfbc8afb88dd439378b0549180",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "external-original-validated",
+      "bytes": 3894102,
+      "sha256": "d4ff49d5c99113f0d98424c89b6f44703ce34dbcb9f2b1cf2f5f0020b995aa53",
+      "qualification": "validated-only; exact artifact not independently instantiated"
+    },
+    {
+      "name": "external-witnessed-validated",
+      "bytes": 3894294,
+      "sha256": "519a053ca840905fe686dd83537b044e11521c1cc5a908d5727846ed9ef01d59",
+      "qualification": "validated-only; exact artifact not independently instantiated"
+    },
+    {
+      "name": "external-observed-callee",
+      "bytes": 3894735,
+      "sha256": "678aae7753ce976a85e8af8f38980b31ceae7ac7d43cef2f236c4e30b750b3a6",
+      "qualification": "actual nested executing callee"
+    },
+    {
+      "name": "external-caller",
+      "bytes": 3896050,
+      "sha256": "eb3e3908e3ae85af97ab16b65c090d06b3b6de412bfc77439a1c410cf7748ca7",
+      "qualification": "actual executing component"
+    },
+    {
+      "name": "receipt-race-base",
+      "bytes": 3951615,
+      "sha256": "71d7a9c7ba2d2f26a996eb8cfd7186d58eb827eed0770f419a2d111f2d685723",
+      "qualification": "validated-only; exact artifact not independently instantiated"
+    },
+    {
+      "name": "receipt-race-observed",
+      "bytes": 3952056,
+      "sha256": "efa6cf9cbfe674c8ce08bc76d0f8d13eed33edf8d4c24e6d7aa47e389fcb6aaf",
+      "qualification": "actual executing component"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "receipt-control-base",
+      "observed": "receipt-control-observed",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    },
+    {
+      "base": "receipt-race-base",
+      "observed": "receipt-race-observed",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    },
+    {
+      "base": "external-witnessed-validated",
+      "observed": "external-observed-callee",
+      "exact_prefix": true,
+      "appended_bytes": 441
+    }
+  ],
+  "unchanged_original_core_modules": 16,
+  "core_module_sha256": [
+    "fb4a74c5ec31c6da980b27de1091964337cad4288f3024a33b2ba9aba0f40d89",
+    "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+    "f3f2a191f75b1537e006c1a7e57b2df98b4dde60b5f00a33ecba971dc0c575af",
+    "c08ced6abe167c0f7024c2dd11d3aba3454925dc399179299df969348f9c9ce1",
+    "c3a5eb46cd46d08c692324db3b8f2a18e7b7d2cf9dcf50bc84e3660c5a716a72",
+    "edfac97cfc6792392a425e2c89b3c6db1821f3fa9ad417d820c7d466d083e64c",
+    "b2bbcf13085bb68496b59ca81e319aff48b0e6f56c67386a0098f4907dd6d611",
+    "408d7249b26090cdee3d142e32cd2fe4533bc8898b5d1257782e8469f71e6966",
+    "f8169442a1efca3c62be7ba7b53cdfd8c6a4f1ada289ced2a441ee6c0473fb5d",
+    "102c0825c5a2db097e1849e1324b9cffad7738a93e0fa3a4411624fd84aa88c0",
+    "6fd27db7cca1e43f09a00a512b8fcf422c902a085201ac4e229dbb8931db9880",
+    "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+    "b963b6410f44723ea8bbeab51b536384578eb77cfe2d780562663b88d029e1ad",
+    "57acac553aec87f108e35d98bae65ce44188c153493dc249bd9b6280487bdbe7",
+    "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+    "aceaad7ffd8317f20a8c834c43a418a2d8ca77672703fdc473999e9280ddaaf8"
+  ],
+  "race_hook": "Test-only wrapper invokes actual compiled source cancel-saved on actual event1/Returned2 before unchanged production callback. Native producer remains pending until outer Rust caller returns Pending, then returns real dynamically allocated Unicode data. No canonical builtins mocked; all original source/runtime/codec/bridge core modules byte-identical.",
+  "calls": "12 normal and12 cancellation-winning Returned receipts, each followed by source counter probe. All24 hostoperations return actual data/drop; cancel-saved source checks pending cancellation success and increments once per raced receipt. Original control reports0 cancellations. Every call canonicalmemory0,operationroots0/cap64,driver0. External test repeats3event6/acks/7operations with6cleanupreturns andpendingGC, guardsdropbeforeAck.",
+  "qualification": "Three base artifacts plus original/witnessed raw artifacts validated-only. Only indicated observed components/outer caller executed. Earlier exact-type attempt interrupted with -2 before tests; initial hook mismatch receipt retained."
+}

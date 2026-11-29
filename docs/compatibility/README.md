@@ -24,6 +24,64 @@ establish full workspace verification or remaining async/cancellation transport.
 Numeric behavior, criterion-mapped tests and current source-qualified command
 results are documented in [numeric acceptance](../runtime/numeric-acceptance.md).
 
+[Pending ordinary WIT data](../runtime/wit-async-data.md) uses the shared
+native-data codecs in the public file AOT API. Four controls at `59ba7b86` pass
+180 native Rust calls across scalar/composite/maps/fixed-list shapes, indirect
+parameters/task.return and zero/void/distinct signatures. Twelve executing
+original/observed artifacts are retained in
+`results/m5-wit-adapters/async-data-shapes/`. The later `a4cf4c75` source snapshot
+passes 10,000 varied scopes in each original and observed component (88.374s):
+exact native values, typed errors, pending cancellation, settled-cancellation
+no-ops, host-operation drops and source finally effects. Every observed scope
+has zero canonical live allocations and operation roots, bounded 64 slots and
+cleared driver state. The raw receipt includes one rustfmt-only source-snapshot
+difference, explicitly retained and qualified in
+`results/m5-wit-adapters/async-data-retirement-scopes/artifacts.json`.
+At `639bcf38`, both cancellation controls pass in47.046s with all15,248inputs
+unchanged: three canonical event-6 calls drain dynamic awaited cleanup before
+acknowledgment, and a controlled actual Returned receipt loses to compiled source
+cancellation while freeing its returned payload. Twelve normal controls and twelve
+raced receipts preserve exact Unicode data or the cancelled source outcome, with
+memory/operation roots/driver state zero after retirement. Nine qualified artifacts,
+three prefix proofs and unchanged-original-core-module evidence are retained in
+`results/m5-wit-adapters/async-data-returned-shared-target/`. The test-only ordering
+hook invokes source cancellation before the unchanged production callback; no
+canonical operation is mocked. Generalized async/resource interoperability retains
+its separate acceptance criteria.
+
+The ordinary-data follow-ups retain executing original/observed artifacts for
+two simultaneous operations and both completion orders (`26549d91`,39.005s),
+argument/startup authority guards with a positive import-allocation-attempt
+counter (`453e1367`,54.888s), and typed-error versus unexpected-provider-fault
+Store retirement (`c117e6d1`,42.385s). All captured inputs/HEAD stayed unchanged.
+The private test counter distinguishes no allocation from allocate-then-free;
+failed Stores are consumed without retry or diagnostic reentry. Exact commands,
+filtered focused-test counts and seven executing artifacts are qualified under
+`results/m5-wit-adapters/async-data-{multiple-pending,allocation-positions,provider-retirement}/`.
+
+After integration with merged resource-state work, all 36 async/source/journal
+and local-resource controls pass across nine targets at `b8e4d9a6` in973.530s,
+with all15,369inputs/HEAD/prerequisites unchanged. Thirty emitted artifacts and
+thirteen prefix proofs are retained in `async-data-main-integration/`; legacy and
+local-resource identities are log-only. Subsequent integration with export
+contexts preserves that history. At `b5708fea`, two focused controls pass in
+193.624s with all15,428inputs unchanged: unused future/stream/error-context types
+reject before source Macro effects, and a real VM trap immediately after recursive
+result FREE consumes the Store without source recovery or replay. Three executing
+artifacts and precise injection/filtered-test qualifications are retained in
+`async-data-release-interruption/`. These focused passes remain separate from
+complete workspace verification.
+
+Canonical Clojure core aliases are rejected before async mapping preparation.
+The original `clojure.core` omission reaches Runtime source analysis at `0f3c123e`
+and invokes a throwing source Macro at `991d536c`; both failures are retained.
+After the early guard, all eight public-source async controls pass at `5a789961`
+in147.707s with all15,444inputs/HEAD/prerequisites unchanged. Raw before/after
+commands and qualifications are under
+`results/m5-wit-adapters/async-data-clojure-{core-before,macro-before,core-authority}/`.
+This focused command retains no new component blobs and remains separate from
+complete new-head workspace verification.
+
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent
 Rust-host fixture validates and executes two exported member interfaces, a named

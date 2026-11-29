@@ -1,0 +1,26 @@
+{
+  "source": "453e13675cb01e38f30fcc18f35ec4b1b192fa13",
+  "artifacts": [
+    {
+      "name": "guards-original",
+      "bytes": 4004131,
+      "sha256": "328ada8d89b432f5006342d8fa71a87f7a4029e12b0f314abedac271965d6c74",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "guards-observed",
+      "bytes": 4004572,
+      "sha256": "1ef22b0fdba9793ac36d395026618a8da256b28cb5d8bb7639442e428cb270c8",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "guards-counted",
+      "bytes": 4004717,
+      "sha256": "97a13914f5fd0d4aebe8ada2f72fb50a3c081a5fdd2333011b0246dbd2408a97",
+      "qualification": "actually executed"
+    }
+  ],
+  "original_is_exact_prefix_of_observed": true,
+  "focused_filtered_tests": 6,
+  "qualification": "Original, observed and counted components each execute six source calls. Four invalid attempts percall preserve abcdef evaluation effects, allocate no import frame and call no provider. Startup valid-data hostcall rejects before allocation/effects; initializers runonce. Valid controls prove the attempt counterincrements to3 and nativecalls3; observedretirements memory/root/driver0. Counted artifact modifies only codec allocation-entry instructions plus appended private counter/getter; it is not an original-prefix observer."
+}

@@ -1,0 +1,20 @@
+{
+  "source": "26549d9100d90b7053838c8fb44b7719c5198bd4",
+  "artifacts": [
+    {
+      "name": "multi-pending-original",
+      "bytes": 3990736,
+      "sha256": "8223928d72a6fa3efc4d48dcbd0808820365476f1e59c87b70c695a902c37756",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "multi-pending-observed",
+      "bytes": 3991177,
+      "sha256": "1e3435ab138d8e43718542f4b78f556956683fa6b5a0306d92e194f641db616f",
+      "qualification": "actually executed"
+    }
+  ],
+  "original_is_exact_prefix_of_observed": true,
+  "focused_filtered_tests": 5,
+  "qualification": "Original and observed each execute six calls with two simultaneous native operations, both completion orders, GC during live continuations and initializer count1. Every observed retirement canonical0,roots0/cap64,driver0."
+}

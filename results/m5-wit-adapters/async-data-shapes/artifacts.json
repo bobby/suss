@@ -1,0 +1,113 @@
+{
+  "source": "59ba7b865936a91fa2612764ea6defc9fa2faa99",
+  "artifacts": [
+    {
+      "name": "packet-original",
+      "bytes": 3980066,
+      "sha256": "d9d6e6aff9e69bb09540b8e6cf4ea461c1bf5ad3083f88c9e0a93255f0397baf",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "packet-observed",
+      "bytes": 3980361,
+      "sha256": "9f0c361f84a30470f279123d30a15de96b56f05d761d550f42ccbf76e3c08f34",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "ordinary-original",
+      "bytes": 4066614,
+      "sha256": "d1b3c823098c517e4e7829ddf8a2bbc8369b9feb033298adfc6ac4905ea6f8e4",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "ordinary-observed",
+      "bytes": 4066909,
+      "sha256": "147d2935d09d03e37b04b567d21c3097977ab19aa2954393ce8eeac8a38e4531",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "zero-import-original",
+      "bytes": 3906938,
+      "sha256": "0da55b448a770c1c22a8e0b9cf44b5cc7d88913d461ed682ad3388eed3a78764",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "zero-import-observed",
+      "bytes": 3907233,
+      "sha256": "22d709975e524b36482c745e98f40de196a21363c7cb506deee357a660013d1b",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "indirect-original",
+      "bytes": 4003703,
+      "sha256": "d8ff33012860d259819ae7c04be5aec1a516bf0e60c15d74832c59d7ab60f872",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "indirect-observed",
+      "bytes": 4003998,
+      "sha256": "77ab2b176bc4387737003d485c4303d2bcf2d1b1e916e514ff6ed6e2eefddb87",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-import-original",
+      "bytes": 3872187,
+      "sha256": "e5a471600eda6097a31a6dc498c6cfbdee52e8bf73db8ce3639553ac7bc15941",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-import-observed",
+      "bytes": 3872482,
+      "sha256": "fcf7ba6eaab2795ffffcd29fddcba238e2efc4b1745447ca09f7a1dad52f0d8e",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-export-original",
+      "bytes": 3867600,
+      "sha256": "51d327ef5424d2b35d6c9559516c7069f631cd547d4e6232e66558485b315073",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-export-observed",
+      "bytes": 3867895,
+      "sha256": "7a2900f02de390b2b31d5c16319bc6f3aa72ff0ab734cf6d4a4e34f6c732f61f",
+      "qualification": "actually executed"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "fixture": "packet",
+      "exact_prefix": true,
+      "appended_bytes": 295
+    },
+    {
+      "fixture": "indirect",
+      "exact_prefix": true,
+      "appended_bytes": 295
+    },
+    {
+      "fixture": "ordinary",
+      "exact_prefix": true,
+      "appended_bytes": 295
+    },
+    {
+      "fixture": "zero-import",
+      "exact_prefix": true,
+      "appended_bytes": 295
+    },
+    {
+      "fixture": "void-import",
+      "exact_prefix": true,
+      "appended_bytes": 295
+    },
+    {
+      "fixture": "void-export",
+      "exact_prefix": true,
+      "appended_bytes": 295
+    }
+  ],
+  "native_calls": 180,
+  "genuinely_pending": 140,
+  "immediate": 40,
+  "qualification": "All original and observed artifacts execute. Canonical live memory checked after every observed call. Native maps/flags compared without ordering claims; float bits and nested cases checked recursively. No dynamic cancellation/bridge-root/full-workspace claim."
+}

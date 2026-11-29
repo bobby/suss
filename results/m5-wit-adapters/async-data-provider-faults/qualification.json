@@ -1,0 +1,3 @@
+{
+  "qualification": "Compile-only failed attempt from an uncommitted test edit at recorded HEAD453e1367: a missing space in the new fault test caused a Rust parse error. No test or runtime artifact executed. The complete raw input hashes preserve the dirty snapshot; not a failure of previously passing source."
+}

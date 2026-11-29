@@ -160,10 +160,11 @@ fn mapping_fixture(
 
 #[test]
 fn file_async_mappings_reject_core_spellings_before_macro_analysis() {
-    for namespace in ["suss.core", "cljs.core"] {
-        // Unresolved source would fail if preparation preceded mapping validation.
-        let (root, source, wit, mut options) =
-            mapping_fixture("(ns app) (unresolved-before-macro)");
+    for namespace in ["suss.core", "cljs.core", "clojure.core"] {
+        // A throwing source macro exposes preparation before authority validation.
+        let (root, source, wit, mut options) = mapping_fixture(
+            "(ns app) (defmacro explode [] (throw \"core-mapping-macro-ran\")) (explode)",
+        );
         options.async_imports[0].source = Symbol::namespaced(namespace, "increment");
         let error = compile_file_with_options(
             &source,
@@ -295,4 +296,48 @@ fn file_async_broken_host_source_link_is_not_treated_as_absent_source() {
     )
     .unwrap_err();
     assert!(error.contains("Cannot resolve namespace source"), "{error}");
+}
+
+#[test]
+fn unsupported_schema_only_async_types_reject_before_effectful_source_macros() {
+    for (declaration, diagnostic) in [
+        (
+            "type unused = future<string>;",
+            "Portable AOT future boundary adapters remain unimplemented",
+        ),
+        (
+            "type unused = stream<string>;",
+            "Portable AOT stream boundary adapters remain unimplemented",
+        ),
+        (
+            "type unused = error-context;",
+            "Unsupported WIT value ErrorContext",
+        ),
+    ] {
+        let directory = tempfile::tempdir().unwrap();
+        let source = directory.path().join("app.sus");
+        let wit = directory.path().join("api.wit");
+        std::fs::write(&source, "(ns app) (defmacro explode [] (throw \"source-macro-must-not-run\")) (explode) (defn run [x] x)").unwrap();
+        std::fs::write(&wit, format!("package test:declared-async; world api {{ {declaration} import increment: async func(value:u32)->u32; export run: async func(value:u32)->u32; }}")).unwrap();
+        let options = AotOptions {
+            exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+            async_imports: vec![AsyncImportMapping {
+                wit_name: "increment".into(),
+                source: Symbol::namespaced("host", "increment"),
+            }],
+            ..Default::default()
+        };
+        // Valid selected WIT: a syntax/resolve failure cannot satisfy this guard.
+        let mut resolve = wit_parser::Resolve::default();
+        let (package, _) = resolve.push_path(&wit).unwrap();
+        resolve.select_world(&[package], Some("api")).unwrap();
+        let error =
+            compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap_err();
+        println!("rejected valid WIT {declaration}: {error}");
+        assert!(
+            !error.contains("source-macro-must-not-run"),
+            "{declaration}: {error}"
+        );
+        assert!(error.contains(diagnostic), "{declaration}: {error}");
+    }
 }
