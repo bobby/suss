@@ -52,8 +52,10 @@ and result transfer buffers are released. Signatures above the canonical flat
 limit use upstream indirect records; imported multi-flat results receive a
 return-pointer parameter.
 
-A typed WIT `result::err` is an ordinary value. A canonical host trap poisons the
-instance and requires Store retirement. Resource handles and error-context,
+A typed WIT `result::err` is an ordinary value. Retire the Store after an error
+escapes a component call or resource drop. Canonical traps poison the instance;
+the pinned runtime's Rust resource-type lowering errors can also leave an
+instance unenterable (see [resource handles](wit-resources.md)). Resource handles and error-context,
 future and stream lifetimes need their own adapters. The current route accepts synchronous freestanding world and interface
 functions. Mixed automatic randomness, optimization and generalized async
 imports have separate integration work.

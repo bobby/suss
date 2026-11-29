@@ -1,0 +1,6 @@
+{
+  "file": "executed-component.wasm",
+  "bytes": 3916980,
+  "sha256": "99de565ce4befd46bf87dc69dc42f40d3517266f79f8849fb94bdcb224368816",
+  "qualification": "Actual compiler output validated and instantiated by the passing Rust-host test; unmodified component."
+}

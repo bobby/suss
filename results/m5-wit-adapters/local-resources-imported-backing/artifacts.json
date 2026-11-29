@@ -1,0 +1,14 @@
+[
+  {
+    "file": "artifacts/observed.wasm",
+    "bytes": 3950036,
+    "sha256": "8185ce466ec1f710121059e9da6105d90c18a38fecb0909784dc212ce0c4964a",
+    "qualification": "Executed observed component through initialization, type/identity controls and host type mismatch; harness incorrectly reused failed Store and hit CannotEnterComponent before final cleanup/roundtrip controls."
+  },
+  {
+    "file": "artifacts/original.wasm",
+    "bytes": 3949851,
+    "sha256": "f2afef4ff373609de67cccd3a2fcf3fcd5f7036ca1066eaf18226389e589a6b1",
+    "qualification": "Validated original, not instantiated."
+  }
+]
