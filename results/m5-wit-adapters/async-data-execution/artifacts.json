@@ -1,0 +1,17 @@
+{
+  "artifacts": [
+    {
+      "file": "artifacts/observed.wasm.gz",
+      "bytes": 3987332,
+      "sha256": "0ffc66e54968fd8b6678278e45cfc42c4c230b1d839e7420796f958385504e06",
+      "qualification": "Validated; instantiation attempted and failed with uncaught exception. No exported call executed."
+    },
+    {
+      "file": "artifacts/original.wasm.gz",
+      "bytes": 3987037,
+      "sha256": "a1336ea87af883a995c55ec61644787f9b3242040b4866065d12b89ee77a2cb4",
+      "qualification": "Validated original only."
+    }
+  ],
+  "qualification": "Failed instantiation capture, not a runtime interoperability pass."
+}
