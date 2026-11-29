@@ -1104,3 +1104,441 @@ fn zero_argument_void_import_and_indirect_data_import_share_the_serial_driver() 
         assert_eq!(order.collections.load(Ordering::SeqCst), 12);
     }
 }
+#[path = "support/async_allocation_attempts.rs"]
+mod async_allocation_attempts;
+#[test]
+fn every_group_import_validates_arguments_before_its_frame_allocation() {
+    let wit_text = r#"package test:async-group-guards;
+    world api {
+      record packet { wide:u64,signed:s64,label:string,points:list<u64>,maybe:option<tuple<u64,string>>, }
+      import work:async func(value:packet,fail:bool)->result<packet,string>;
+      import other:async func(value:packet,fail:bool)->result<packet,string>;
+      export run:async func(value:packet,valid:bool)->result<packet,string>;
+    }"#;
+    let source_text = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+    (def startup-work (try (host/work {:wide 0 :signed 0 :label "startup" :points [] :maybe [:none]} false) false (catch :default error true)))
+    (def startup-other (try (host/other {:wide 0 :signed 0 :label "startup" :points [] :maybe [:none]} false) false (catch :default error true)))
+    (def trace "")
+    (defn rejected? [thunk] (try (thunk) false (catch :default error true)))
+    (defn run [packet valid]
+      (future
+        (set! trace "")
+        (let [later (rejected? (fn [] (host/work (do (set! trace (str trace "a")) packet) (do (set! trace (str trace "b")) :bad))))
+              earlier (rejected? (fn [] (host/other (do (set! trace (str trace "c")) (assoc packet :wide -1)) (do (set! trace (str trace "d")) false))))
+              arity-work (rejected? (fn [] (host/work packet)))
+              arity-other (rejected? (fn [] (host/other)))
+              nested (rejected? (fn [] (host/other (do (set! trace (str trace "e")) (assoc packet :maybe [:some [0]])) (do (set! trace (str trace "f")) false))))]
+          (if (and startup-work startup-other later earlier arity-work arity-other nested (= trace "abcdef"))
+            (if valid (let [first (host/work packet false) second (host/other packet false)] (await first) (await second))
+              [:ok (assoc packet :label trace)])
+            (throw "group argument validation or source order changed")))))"#;
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&source, source_text).unwrap();
+    std::fs::write(&wit, wit_text).unwrap();
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![
+            AsyncImportMapping {
+                wit_name: "other".into(),
+                source: Symbol::namespaced("host", "other"),
+            },
+            AsyncImportMapping {
+                wit_name: "work".into(),
+                source: Symbol::namespaced("host", "work"),
+            },
+        ],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    let counted = async_allocation_attempts::instrument_import(
+        &async_allocation_attempts::instrument_import(&observed, 0, "work-allocation-attempts"),
+        1,
+        "other-allocation-attempts",
+    );
+    for (kind, bytes) in [
+        ("original", original),
+        ("observed", observed),
+        ("counted", counted),
+    ] {
+        use sha2::{Digest, Sha256};
+        let name = format!("group-argument-guards-{kind}");
+        println!(
+            "artifact={name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_GROUP_ARTIFACT_DIR") {
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(
+                std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                &bytes,
+            )
+            .unwrap();
+        }
+        let component = Component::new(engine(), bytes).unwrap();
+        let state = Arc::new(Retirement::default());
+        let expected = Arc::new(Mutex::new(None::<Packet>));
+        let mut linker = Linker::new(engine());
+        for (provider, name) in ["work", "other"].into_iter().enumerate() {
+            let (host, input) = (state.clone(), expected.clone());
+            linker
+                .root()
+                .func_new_concurrent(name, move |accessor, _, params, results| {
+                    let packet =
+                        input.lock().unwrap().clone().expect(
+                            "startup and rejected arguments must not reach either provider",
+                        );
+                    assert_eq!(params, &[packet_value(&packet), Val::Bool(false)]);
+                    host.starts[provider].fetch_add(1, Ordering::SeqCst);
+                    let operation = RetirementOperation(host.clone(), provider);
+                    let host = host.clone();
+                    Box::pin(async move {
+                        let _operation = operation;
+                        suspend_once(&host, provider).await;
+                        accessor
+                            .with(|mut access| access.as_context_mut().gc(None))
+                            .unwrap();
+                        results[0] = Val::Result(Ok(Some(Box::new(packet_value(&packet)))));
+                        host.returns[provider].fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    })
+                })
+                .unwrap();
+        }
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = instance
+            .get_typed_func::<(Packet, bool), (Result<Packet, String>,)>(&mut store, "run")
+            .unwrap();
+        let counters = if kind == "counted" {
+            ["work-allocation-attempts", "other-allocation-attempts"]
+                .into_iter()
+                .map(|name| {
+                    instance
+                        .get_typed_func::<(), (u64,)>(&mut store, name)
+                        .unwrap()
+                })
+                .collect::<Vec<_>>()
+        } else {
+            vec![]
+        };
+        for counter in &counters {
+            assert_eq!(
+                drive(counter.call_async(&mut store, ())).unwrap().0,
+                0,
+                "startup rejected before allocation"
+            );
+        }
+        for round in 0..6 {
+            let packet = Packet {
+                wide: [9007199254740993, u64::MAX - 1, 0][round % 3],
+                signed: -(round as i64),
+                label: format!("guard{round}λ\0𝄞"),
+                points: vec![u64::MAX, 9007199254740993],
+                maybe: Some((u64::MAX, "nested𝄞".into())),
+            };
+            let valid = round % 2 == 1;
+            *expected.lock().unwrap() = valid.then_some(packet.clone());
+            let mut want = packet.clone();
+            if !valid {
+                want.label = "abcdef".into();
+            }
+            store.set_fuel(10_000_000).unwrap();
+            assert_eq!(
+                drive(store.run_concurrent(async |accessor| {
+                    run.call_concurrent(accessor, (packet, valid)).await
+                }))
+                .unwrap()
+                .unwrap()
+                .0,
+                Ok(want)
+            );
+            let completed = (round + 1) / 2;
+            for provider in 0..2 {
+                assert_eq!(state.starts[provider].load(Ordering::SeqCst), completed);
+                assert_eq!(state.drops[provider].load(Ordering::SeqCst), completed);
+            }
+            for counter in &counters {
+                assert_eq!(
+                    drive(counter.call_async(&mut store, ())).unwrap().0,
+                    completed as u64,
+                    "each rejected call causes zero allocator entries, even allocate-then-free"
+                );
+            }
+            store.gc(None).unwrap();
+            if kind != "original" {
+                let canonical = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                    .unwrap();
+                let roots = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+                    .unwrap();
+                let driver = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap();
+                assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
+                assert_eq!(
+                    drive(roots.call_async(&mut store, ())).unwrap().0,
+                    128u64 << 32
+                );
+                assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
+            }
+        }
+    }
+}
+#[test]
+fn group_runtime_authority_rejects_second_cell_macros_overwrites_and_aliases() {
+    let mappings = [("step", "host/step"), ("label", "second/label")];
+    let error = reject_group(
+        WIT,
+        &mappings,
+        false,
+        "(ns app) (defmacro bad [] (second/label \"x\")) (bad) (defn run [n s] (suss.async/future* [n s]))",
+    );
+    assert!(
+        error.contains("Macro") && error.contains("second/label"),
+        "{error}"
+    );
+    let error = reject_group(
+        WIT,
+        &mappings,
+        false,
+        "(ns second) (def label (fn [x] x)) (ns app) (defn run [n s] (suss.async/future* [n s]))",
+    );
+    assert!(
+        error.contains("import cell must not have a source definition"),
+        "{error}"
+    );
+    let error = reject_group(
+        WIT,
+        &[("step", "host/step"), ("label", "alias/label")],
+        true,
+        "(ns app (:require [second :as alias])) (defn run [n s] (suss.async/future* [n s]))",
+    );
+    assert!(
+        error.contains("does not resolve to its source cell"),
+        "{error}"
+    );
+}
+#[test]
+fn native_and_recursive_release_faults_retire_group_store_without_source_recovery() {
+    let wit_text = r#"package test:async-group-fault;
+    world api {
+      record packet { wide:u64,signed:s64,label:string,points:list<u64>,maybe:option<tuple<u64,string>>, }
+      import work:async func(value:packet,fail:bool)->result<packet,string>;
+      import cleanup:async func(value:packet,fail:bool)->result<packet,string>;
+      export run:async func(value:packet)->result<packet,string>;
+    }"#;
+    let source_text = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+    (defn run [packet]
+      (future
+        (try (await (host/work packet true))
+          (catch :default error (await (host/cleanup (assoc packet :label (str (:label packet) "|caught")) false)))
+          (finally (await (host/cleanup (assoc packet :label (str (:label packet) "|finally")) false))))))"#;
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&source, source_text).unwrap();
+    std::fs::write(&wit, wit_text).unwrap();
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![
+            AsyncImportMapping {
+                wit_name: "cleanup".into(),
+                source: Symbol::namespaced("host", "cleanup"),
+            },
+            AsyncImportMapping {
+                wit_name: "work".into(),
+                source: Symbol::namespaced("host", "work"),
+            },
+        ],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    let (first_fault, first_release) =
+        async_allocation_attempts::trap_import_returned_data_free(&observed, 0);
+    let (second_fault, second_release) =
+        async_allocation_attempts::trap_import_returned_data_free(&observed, 1);
+    for (kind, bytes, release, retired_providers) in [
+        ("original", original, None, 0),
+        ("observed", observed, None, 0),
+        ("first-fault", first_fault, Some(first_release), 1),
+        ("second-fault", second_fault, Some(second_release), 2),
+    ] {
+        use sha2::{Digest, Sha256};
+        let name = format!("group-fault-{kind}");
+        println!(
+            "artifact={name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_GROUP_ARTIFACT_DIR") {
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(
+                std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                &bytes,
+            )
+            .unwrap();
+        }
+        let component = Component::new(engine(), bytes).unwrap();
+        for payload in 0..3 {
+            for native_fault in if release.is_some() {
+                vec![false]
+            } else {
+                vec![false, true]
+            } {
+                let packet = Packet {
+                    wide: [9007199254740993, u64::MAX - 1, 0][payload],
+                    signed: -9007199254740993,
+                    label: format!("fault{payload}λ\0𝄞"),
+                    points: vec![u64::MAX, 9007199254740993],
+                    maybe: Some((u64::MAX, "nested𝄞".into())),
+                };
+                let events = Arc::new(Mutex::new(Vec::<String>::new()));
+                struct Operation(&'static str, Arc<Mutex<Vec<String>>>);
+                impl Drop for Operation {
+                    fn drop(&mut self) {
+                        self.1.lock().unwrap().push(format!("drop:{}", self.0));
+                    }
+                }
+                let mut linker = Linker::new(engine());
+                for name in ["work", "cleanup"] {
+                    let (trace, input) = (events.clone(), packet.clone());
+                    linker
+                        .root()
+                        .func_new_concurrent(name, move |_, _, params, results| {
+                            let mut request = input.clone();
+                            if name == "cleanup" {
+                                request.label.push_str("|finally");
+                            }
+                            assert_eq!(
+                                params,
+                                &[packet_value(&request), Val::Bool(name == "work")]
+                            );
+                            trace.lock().unwrap().push(format!("start:{name}"));
+                            let operation = Operation(name, trace.clone());
+                            let trace = trace.clone();
+                            Box::pin(async move {
+                                let _operation = operation;
+                                let mut first = true;
+                                std::future::poll_fn(|cx| {
+                                    if first {
+                                        first = false;
+                                        cx.waker().wake_by_ref();
+                                        Poll::Pending
+                                    } else {
+                                        Poll::Ready(())
+                                    }
+                                })
+                                .await;
+                                if name == "work" && native_fault {
+                                    trace.lock().unwrap().push("fault:work".into());
+                                    wasmtime::bail!("group-provider-fault-after-start");
+                                }
+                                results[0] = if name == "work" {
+                                    Val::Result(Err(Some(Box::new(Val::String(
+                                        "typed-errorλ\0𝄞".into(),
+                                    )))))
+                                } else {
+                                    Val::Result(Ok(Some(Box::new(packet_value(&request)))))
+                                };
+                                trace.lock().unwrap().push(format!("return:{name}"));
+                                Ok(())
+                            })
+                        })
+                        .unwrap();
+                }
+                let mut store = Store::new(engine(), ());
+                store.set_fuel(100_000_000).unwrap();
+                let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+                let run = instance
+                    .get_typed_func::<(Packet,), (Result<Packet, String>,)>(&mut store, "run")
+                    .unwrap();
+                let result = drive(store.run_concurrent(async |accessor| {
+                    run.call_concurrent(accessor, (packet,)).await
+                }));
+                if native_fault || release.is_some() {
+                    let error = match result {
+                        Err(error) | Ok(Err(error)) => error,
+                        Ok(Ok(value)) => panic!("fault recovered as {value:?}"),
+                    };
+                    if let Some(function) = release {
+                        assert_eq!(
+                            error.downcast_ref::<wasmtime::Trap>(),
+                            Some(&wasmtime::Trap::UnreachableCodeReached)
+                        );
+                        let backtrace = error
+                            .downcast_ref::<wasmtime::WasmBacktrace>()
+                            .expect("actual VM trap");
+                        let frame = &backtrace.frames()[0];
+                        assert_eq!(frame.func_index(), function);
+                        assert!(
+                            frame
+                                .module()
+                                .exports()
+                                .any(|export| export.name() == "allocate-arguments")
+                        );
+                    } else {
+                        assert!(format!("{error:#}").contains("group-provider-fault-after-start"));
+                    }
+                    // Never reenter failed Wasm, even for observers. Inspect only native
+                    // traces after consuming the Store; no source cleanup or retry.
+                    drop(store);
+                    let expected = if native_fault {
+                        vec!["start:work", "fault:work", "drop:work"]
+                    } else if retired_providers == 1 {
+                        vec!["start:work", "return:work", "drop:work"]
+                    } else {
+                        vec![
+                            "start:work",
+                            "return:work",
+                            "drop:work",
+                            "start:cleanup",
+                            "return:cleanup",
+                            "drop:cleanup",
+                        ]
+                    };
+                    assert_eq!(*events.lock().unwrap(), expected);
+                } else {
+                    assert_eq!(result.unwrap().unwrap().0, Err("typed-errorλ\0𝄞".into()));
+                    assert_eq!(
+                        *events.lock().unwrap(),
+                        [
+                            "start:work",
+                            "return:work",
+                            "drop:work",
+                            "start:cleanup",
+                            "return:cleanup",
+                            "drop:cleanup"
+                        ]
+                    );
+                    store.gc(None).unwrap();
+                    if kind == "observed" {
+                        let canonical = instance
+                            .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                            .unwrap();
+                        let roots = instance
+                            .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+                            .unwrap();
+                        let driver = instance
+                            .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                            .unwrap();
+                        assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
+                        assert_eq!(
+                            drive(roots.call_async(&mut store, ())).unwrap().0,
+                            128u64 << 32
+                        );
+                        assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
+                    }
+                }
+            }
+        }
+    }
+}

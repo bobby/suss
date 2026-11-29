@@ -1,8 +1,10 @@
 # Pending ordinary WIT data
 
 The Rust `portable_aot::compile_file_with_options` API compiles a source file
-with one explicitly mapped asynchronous callable import and export, selected as
-world functions or interface members. A host
+with explicitly mapped asynchronous callable imports and one export, selected as
+world functions or interface members. Map every selected callable import to a
+distinct qualified Runtime source var. Multiple members, provider instances and
+aliases of one provider retain separate bindings. A host
 operation may suspend; source `await` resumes through compiled continuations.
 Arguments and results use the [native WIT mappings](wit-values.md), including
 exact integers, Unicode strings, vectors/maps, enums/flags, nested tagged
@@ -60,7 +62,7 @@ package/interface key retains its version, for example
 `example:api/operations@1.0.0#exchange`. The generated component imports/exports
 those actual instances, including declared named data types and canonical `use`
 dependencies; it does not flatten their functions into root exports. Schema-only
-interfaces can accompany the single callable pair. Every selected callable must
+interfaces can accompany the callable imports and serial export. Every selected callable must
 still have its explicit mapping, and unsupported selected declarations reject
 before source macros run. `@external-id` metadata on world functions, imported or
 exported interfaces and their members is preserved. Public names remain the
@@ -68,7 +70,7 @@ selected WIT names, so source mappings and native name lookups retain the same
 paths. External IDs carry host-defined metadata; explicit mappings select the
 resolved WIT names.
 
-The two signatures may differ, including zero arguments and void results.
+Import and export signatures may differ, including zero arguments and void results.
 Canonical parameter and `task.return` layouts use the pinned resolver's flat
 limits and indirect records. Arguments are projected and validated before
 canonical transfer allocation. Transfer storage stays owned until the canonical
@@ -76,8 +78,9 @@ terminal acknowledgment; a cancelled, unwritten result frame is not read as
 returned data. A typed `result::err` is an ordinary source value. Cancelling an
 already resolved completion leaves its result unchanged.
 
-Two operations may be pending inside one exported invocation, including opposite
-completion orders. Native-host GC controls retain both continuations and exact
+Operations on different imported functions or providers may be pending inside one
+exported invocation, including opposite completion orders. The current transport
+bounds outstanding operations to 64 per callable import. Native-host GC controls retain both continuations and exact
 data. A rejected later argument, invalid nested value or wrong arity never enters
 the import-frame allocator or provider; source argument effects retain their
 normal order. Calling an async import from an initializer raises a catchable
@@ -92,7 +95,7 @@ are not replayed by subsequent invocations. Typed host errors remain normal valu
 and execute source `finally`; unexpected provider faults escape source handlers
 and require consuming their failed Store without retry.
 
-The route is serial and rejects reentry. Multiple callable providers, mixed
+The route is serial and rejects reentry. Multiple callable exports, mixed
 synchronous/asynchronous imports, resource ownership, typed future/stream/error-context
 transport and optimization
 need separate adapters. Source pending cancellation has executing retirement
