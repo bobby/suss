@@ -36,7 +36,7 @@ pub struct AotOptions {
 }
 
 /// Compile through the normal staged source pipeline with canonical imports.
-/// The current transport supports one world-level scalar async import/export;
+/// The pending transport supports one world-level ordinary-data async import/export;
 /// all source/dependency fragments still initialize in their prepared order.
 pub fn compile_file_with_options(
     source_path: &Path,
@@ -357,13 +357,16 @@ pub(crate) fn compile_inputs_with_options(
     let selected = &resolve.worlds[world];
     if options.async_imports.len() != 1
         || options.exports.len() != 1
-        || selected.imports.len() != 1
-        || selected.exports.len() != 1
+        || selected.imports.values().filter(|item| matches!(item, wit_parser::WorldItem::Function(_))).count() != 1
+        || selected.exports.values().filter(|item| matches!(item, wit_parser::WorldItem::Function(_))).count() != 1
+        || selected.imports.values().chain(selected.exports.values()).any(|item| matches!(item, wit_parser::WorldItem::Interface { .. }))
     {
         return Err(CompileError::Unsupported(
-            "Serial scalar async AOT requires one explicit world import and export".into(),
+            "Serial async AOT requires one explicit world function import and export".into(),
         ));
     }
+    portable::aot::async_data::check_declarations(&resolve, world)
+        .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     let import_mapping = &options.async_imports[0];
     let (export_name, export_symbol) = &options.exports[0];
     let import = selected
@@ -400,7 +403,7 @@ pub(crate) fn compile_inputs_with_options(
                 "Async external-id adapters are unsupported".into(),
             ));
         }
-        portable::command::async_component::check_scalar(&resolve, function)
+        portable::aot::async_data::check(&resolve, function)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     }
     let namespace = import_mapping
@@ -414,7 +417,7 @@ pub(crate) fn compile_inputs_with_options(
     if export_symbol.namespace.is_none()
         || import_mapping.source.name.is_empty()
         || import_mapping.source == *export_symbol
-        || matches!(namespace, "suss.core" | "cljs.core")
+        || matches!(namespace, "suss.core" | "cljs.core" | "clojure.core")
     {
         return Err(CompileError::Semantic(
             "Async mappings require distinct qualified source vars outside core imports".into(),
@@ -465,9 +468,10 @@ pub(crate) fn compile_inputs_with_options(
                 "Async export requires a literal source namespace definition".into(),
             )
         })?;
-    portable::command::async_component::component(
+    portable::command::async_component::component_in_world(
         &fragments,
         &resolve,
+        world,
         portable::command::async_component::ImportMapping {
             function: import,
             global: import_global,

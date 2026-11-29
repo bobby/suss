@@ -1,7 +1,7 @@
-//! Generated serial scalar canonical async component assembly.
+//! Generated serial ordinary-data canonical async component assembly.
 //!
 //! This extracts the executing transport fixture into production generation,
-//! without claiming concurrent invocation, arbitrary WIT shapes or full async
+//! without claiming concurrent invocation, handle/endpoint transport or full async
 //! acceptance. Ordered prepared Runtime fragments, one import and one export are
 //! supported. The entry rejects reentry before changing invocation roots.
 //! Source initialization runs once at instantiation; callbacks pump bounded
@@ -13,6 +13,7 @@
 //! must quarantine the invocation/retire its Store. Canonical calls are not
 //! replayed by this driver, and native traps cannot be caught as language errors.
 use super::{async_bridge, diagnostic};
+use crate::portable::aot::async_data;
 use crate::{
     portable::{
         Diagnostic, PreparedFragment, artifact_identity, core_bindings,
@@ -23,14 +24,14 @@ use crate::{
 use wasm_encoder::*;
 use wit_parser::{FunctionKind, Resolve, Type, TypeDefKind};
 
-/// A resolved world-level async import and its predeclared Runtime binding cell.
+/// A resolved async import and its predeclared Runtime binding cell.
 /// Declare this cell in the source environment before preparing the fragment.
 pub struct ImportMapping<'a> {
     pub function: &'a wit_parser::Function,
     pub global: &'a Global,
 }
-/// A resolved world-level async export and the compiled source function cell.
-/// The source function must return a task future containing a u32 result.
+/// A resolved async export and the compiled source function cell.
+/// The source function returns a task future with the declared result value.
 pub struct ExportMapping<'a> {
     pub function: &'a wit_parser::Function,
     pub global: &'a Global,
@@ -45,13 +46,31 @@ pub fn component(
     import: ImportMapping<'_>,
     export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
+    component_impl(fragments, resolve, None, import, export)
+}
+
+pub(crate) fn component_in_world(
+    fragments: &[PreparedFragment],
+    resolve: &Resolve,
+    world: wit_parser::WorldId,
+    import: ImportMapping<'_>,
+    export: ExportMapping<'_>,
+) -> Result<Vec<u8>, Diagnostic> {
+    component_impl(fragments, resolve, Some(world), import, export)
+}
+fn component_impl(
+    fragments: &[PreparedFragment],
+    resolve: &Resolve,
+    world: Option<wit_parser::WorldId>,
+    import: ImportMapping<'_>,
+    export: ExportMapping<'_>,
+) -> Result<Vec<u8>, Diagnostic> {
     if fragments.is_empty() {
         return Err(diagnostic(
-            "Serial scalar async assembly requires prepared fragments",
+            "Serial async assembly requires prepared fragments",
         ));
     }
-    check_scalar(resolve, import.function)?;
-    check_scalar(resolve, export.function)?;
+    let data = async_data::Plan::new(resolve, import.function, export.function)?;
     if import.global.phase() != Phase::Runtime || export.global.phase() != Phase::Runtime {
         return Err(diagnostic("Async component mappings require Runtime cells"));
     }
@@ -106,30 +125,53 @@ pub fn component(
     cells.extend([import.global.clone(), export.global.clone()]);
     cells.sort();
     cells.dedup();
+    let schema = crate::portable::prepare_privileged_fragment(
+        &data.schema_source(),
+        &fragments[0].environment,
+        Phase::Runtime,
+    )?;
+    cells.extend(schema.cells.iter().cloned());
+    cells.sort();
+    cells.dedup();
     let bindings = core_bindings::compile_with_cells(Phase::Runtime, &cells)?;
-    let bridge = async_bridge::module(resolve, import.function, import.global)?;
+    let bridge = async_bridge::data_module(resolve, import.function, import.global)?;
     let initialization = crate::portable::initialization::Plan::new(fragments, 0)?;
     let load_count = u32::from(initialization.module.is_some());
-    let driver = driver(export.global, &initialization.names);
+    let driver = driver_with_data(export.global, &initialization.names, Some(&data));
     let count =
         u32::try_from(fragments.len()).map_err(|_| diagnostic("Too many async fragments"))?;
     let shim = 3 + count + load_count;
-    let context_instance = shim + 1;
-    let bridge_instance = shim + 2;
-    let driver_instance = shim + 3;
+    let canonical_instance = shim + 1;
+    let codec_instance = shim + 2;
+    let context_instance = shim + 3;
+    let bridge_instance = shim + 4;
+    let driver_instance = shim + 5;
     let mut component = wasm_encoder::Component::new();
-    let mut types = ComponentTypeSection::new();
-    for function in [import.function, export.function] {
-        types
-            .function()
-            .async_(true)
-            .params([(function.params[0].name.as_str(), PrimitiveValType::U32)])
-            .result(Some(PrimitiveValType::U32.into()));
-    }
-    component.section(&types);
+    let mut types = super::shape::Types::new(resolve);
+    crate::portable::aot::encode_root_types(
+        resolve,
+        world,
+        &[import.function],
+        &[export.function],
+        &mut component,
+        &mut types,
+    )?;
+    let import_type = types.resolved_function(import.function)?;
+    let export_type = types.resolved_function(export.function)?;
+    let returned_type = export
+        .function
+        .result
+        .map(|ty| types.value(ty))
+        .transpose()?;
+    types.flush(&mut component);
     let mut imports = ComponentImportSection::new();
-    imports.import(import.function.name.as_str(), ComponentTypeRef::Func(0));
+    imports.import(
+        import.function.name.as_str(),
+        ComponentTypeRef::Func(import_type),
+    );
     component.section(&imports);
+    let links =
+        crate::portable::aot::fragment_links(fragments.iter().chain(std::iter::once(&schema)))?;
     let mut modules = vec![
         runtime_abi::module(),
         super::memory::module(),
@@ -137,29 +179,48 @@ pub fn component(
     ];
     modules.extend(fragments.iter().map(|fragment| fragment.wasm.clone()));
     modules.extend(initialization.module.iter().cloned());
-    modules.extend([async_bridge::context_module(), bridge, driver]);
-    for bytes in modules {
+    modules.extend([
+        async_bridge::context_module(),
+        bridge,
+        driver,
+        data.module(),
+        schema.wasm,
+    ]);
+    for bytes in &modules {
         component.section(&RawSection {
             id: ComponentSectionId::CoreModule.into(),
-            data: &bytes,
+            data: bytes,
         });
     }
     let mut instances = InstanceSection::new();
     instances.instantiate(0, [] as [(&str, ModuleArg); 0]);
     instances.instantiate(1, [] as [(&str, ModuleArg); 0]);
     instances.instantiate(2, [("suss.runtime", ModuleArg::Instance(0))]);
-    for index in 0..count {
-        instances.instantiate(
-            3 + index,
-            [
-                ("suss.runtime", ModuleArg::Instance(0)),
-                ("suss.bindings.runtime", ModuleArg::Instance(2)),
-            ],
+    for (index, links) in links.iter().take(count as usize).enumerate() {
+        let mut args = vec![
+            ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
+            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+        ];
+        args.extend(
+            links.iter().map(|(module, definer)| {
+                (module.clone(), ModuleArg::Instance(3 + *definer as u32))
+            }),
         );
+        instances.instantiate(3 + index as u32, args);
     }
     if load_count != 0 {
         instances.instantiate(3 + count, initialization.arguments(0, 2, 3));
     }
+    let mut schema_args = vec![
+        ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
+        ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+    ];
+    schema_args.extend(
+        links[count as usize]
+            .iter()
+            .map(|(module, definer)| (module.clone(), ModuleArg::Instance(3 + *definer as u32))),
+    );
+    instances.instantiate(shim + 4, schema_args);
     component.section(&instances);
     let mut aliases = ComponentAliasSection::new();
     aliases.alias(Alias::CoreInstanceExport {
@@ -176,7 +237,15 @@ pub fn component(
     }
     component.section(&aliases);
     let mut canonical = CanonicalFunctionSection::new();
-    canonical.lower(0, [CanonicalOption::Async, CanonicalOption::Memory(0)]);
+    canonical.lower(
+        0,
+        [
+            CanonicalOption::Async,
+            CanonicalOption::Memory(0),
+            CanonicalOption::Realloc(0),
+            CanonicalOption::UTF16,
+        ],
+    );
     canonical
         .context_get(ValType::I32, 0)
         .waitable_join()
@@ -185,7 +254,10 @@ pub fn component(
         .waitable_set_new()
         .waitable_set_drop()
         .context_set(ValType::I32, 0)
-        .task_return(Some(PrimitiveValType::U32.into()), [])
+        .task_return(
+            returned_type,
+            [CanonicalOption::Memory(0), CanonicalOption::UTF16],
+        )
         .task_cancel();
     component.section(&canonical);
     let mut instances = InstanceSection::new();
@@ -201,25 +273,45 @@ pub fn component(
         ("return", ExportKind::Func, 10),
         ("task-cancel", ExportKind::Func, 11),
     ]);
-    instances.instantiate(shim, [("suss.canonical", ModuleArg::Instance(shim))]);
+    instances.instantiate(
+        shim + 3,
+        [
+            ("suss.runtime", ModuleArg::Instance(0)),
+            ("suss.memory", ModuleArg::Instance(1)),
+            ("suss.async.schema", ModuleArg::Instance(shim)),
+            ("suss.canonical", ModuleArg::Instance(canonical_instance)),
+        ],
+    );
+    instances.instantiate(
+        shim,
+        [("suss.canonical", ModuleArg::Instance(canonical_instance))],
+    );
     instances.instantiate(
         shim + 1,
         [
             ("suss.runtime", ModuleArg::Instance(0)),
             ("suss.bindings.runtime", ModuleArg::Instance(2)),
             ("suss.memory", ModuleArg::Instance(1)),
-            ("suss.canonical", ModuleArg::Instance(shim)),
+            ("suss.canonical", ModuleArg::Instance(canonical_instance)),
             ("suss.context", ModuleArg::Instance(context_instance)),
+            ("suss.codecs", ModuleArg::Instance(codec_instance)),
         ],
     );
     let mut driver_args = vec![
+        (
+            "suss.codecs".to_owned(),
+            ModuleArg::Instance(codec_instance),
+        ),
         ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
         ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
         (
             "suss.bridge".to_owned(),
             ModuleArg::Instance(bridge_instance),
         ),
-        ("suss.canonical".to_owned(), ModuleArg::Instance(shim)),
+        (
+            "suss.canonical".to_owned(),
+            ModuleArg::Instance(canonical_instance),
+        ),
         (
             "suss.context".to_owned(),
             ModuleArg::Instance(context_instance),
@@ -232,7 +324,10 @@ pub fn component(
         ));
     }
     if load_count != 0 {
-        driver_args.push((crate::portable::initialization::MODULE.to_owned(), ModuleArg::Instance(3 + count)));
+        driver_args.push((
+            crate::portable::initialization::MODULE.to_owned(),
+            ModuleArg::Instance(3 + count),
+        ));
     }
     instances.instantiate(
         shim + 2,
@@ -253,8 +348,14 @@ pub fn component(
     let mut canonical = CanonicalFunctionSection::new();
     canonical.lift(
         12,
-        1,
-        [CanonicalOption::Async, CanonicalOption::Callback(13)],
+        export_type,
+        [
+            CanonicalOption::Async,
+            CanonicalOption::Callback(13),
+            CanonicalOption::Memory(0),
+            CanonicalOption::Realloc(0),
+            CanonicalOption::UTF16,
+        ],
     );
     component.section(&canonical);
     let mut exports = ComponentExportSection::new();
@@ -266,12 +367,35 @@ pub fn component(
     );
     component.section(&exports);
     let bytes = component.finish();
-    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+    if let Err(error) = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&bytes)
-        .map_err(|error| diagnostic(format!("Invalid generated async component: {error}")))?;
+    {
+        // Include the module and body offset for core-code failures. Component
+        // validation may report these only after checking instantiation links.
+        for (index, module) in modules.iter().enumerate() {
+            if let Err(core_error) =
+                wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+                    .validate_all(module)
+            {
+                return Err(diagnostic(format!(
+                    "Invalid generated async core module {index}: {core_error}"
+                )));
+            }
+        }
+        return Err(diagnostic(format!(
+            "Invalid generated async component: {error}"
+        )));
+    }
     Ok(bytes)
 }
 fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
+    driver_with_data(main, initializers, None)
+}
+fn driver_with_data(
+    main: &Global,
+    initializers: &[String],
+    data: Option<&async_data::Plan<'_>>,
+) -> Vec<u8> {
     use Instruction::*;
     let value = ValType::Ref(RefType::EQREF);
     let mut types = runtime_abi::prelude();
@@ -364,22 +488,29 @@ fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
         vec![ValType::I32],
         vec![],
     );
-    let initializers: Vec<_> = initializers.iter()
-        .map(|name| {
-            add(
-                name,
-                "eval",
-                vec![],
-                vec![value],
-            )
-        })
+    let initializers: Vec<_> = initializers
+        .iter()
+        .map(|name| add(name, "eval", vec![], vec![value]))
         .collect();
     let set_new = add("suss.canonical", "set-new", vec![], vec![ValType::I32]);
     let set_drop = add("suss.canonical", "set-drop", vec![ValType::I32], vec![]);
     let context_set = add("suss.canonical", "context-set", vec![ValType::I32], vec![]);
     let register_context = add("suss.context", "register", vec![ValType::I32; 2], vec![]);
     let retire_context = add("suss.context", "retire", vec![ValType::I32], vec![]);
-    let ret = add("suss.canonical", "return", vec![ValType::I32], vec![]);
+    let ret = add(
+        if data.is_some() {
+            "suss.codecs"
+        } else {
+            "suss.canonical"
+        },
+        if data.is_some() {
+            "return-result"
+        } else {
+            "return"
+        },
+        vec![if data.is_some() { value } else { ValType::I32 }],
+        vec![],
+    );
     let task_cancel = add("suss.canonical", "task-cancel", vec![], vec![]);
     let cancel_root = add(
         "suss.runtime",
@@ -387,6 +518,17 @@ fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
         vec![value],
         vec![ValType::I32],
     );
+    let codec_init = data.map(|_| add("suss.codecs", "initialize", vec![], vec![]));
+    let lift = data.map(|p| {
+        add(
+            "suss.codecs",
+            "lift-parameters",
+            p.export_core_params(),
+            vec![value],
+        )
+    });
+    let project_result =
+        data.map(|_| add("suss.codecs", "project-result", vec![value], vec![value]));
     drop(add);
     let language_tag_type = next_type;
     next_type += 1;
@@ -482,8 +624,15 @@ fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
     types.ty().function([], []);
     functions.function(ty);
     let mut initialization = vec![Call(install)];
-    for eval in initializers {
+    for (ordinal, eval) in initializers.into_iter().enumerate() {
         initialization.extend([Call(eval), Drop]);
+        // Match synchronous AOT: capture private projections after Runtime core,
+        // before source modules can redefine public constructors/functions.
+        if ordinal == 0 {
+            if let Some(initialize) = codec_init {
+                initialization.push(Call(initialize));
+            }
+        }
     }
     initialization.push(End);
     emit(&mut code, initialization);
@@ -494,148 +643,151 @@ fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
     functions.function(ty);
     // The result is a long or a double; check it as a double below.
     let mut body = vec![
-            GlobalGet(1),
-            Call(status),
-            I32Eqz,
-            I32Eqz,
-            GlobalGet(3),
-            Call(retiring_count),
-            I32Eqz,
-            GlobalGet(3),
-            Call(scope_counts),
-            Drop,
-            Drop,
-            I32Eqz,
-            I32Eqz,
-            I32And,
-            I32And,
-            If(BlockType::Empty),
-            GlobalGet(3),
-            Call(cancel_scope),
-            Drop,
-            End,
-            GlobalGet(3),
-            Call(poll_invocation),
-            Drop,
-            GlobalGet(3),
-            Call(resume_invocation),
-            Drop,
-            GlobalGet(3),
-            Call(pump),
-            Drop,
-            GlobalGet(3),
-            Call(poll_invocation),
-            Drop,
-            GlobalGet(3),
-            Call(resume_invocation),
-            Drop,
-            GlobalGet(1),
-            Call(status),
-            I32Eqz,
-            If(BlockType::Empty),
-            GlobalGet(3),
-            Call(pump),
-            LocalSet(1),
-            GlobalGet(3),
-            Call(poll_invocation),
-            Drop,
-            GlobalGet(3),
-            Call(resume_invocation),
-            Drop,
-            LocalGet(1),
-            If(BlockType::Empty),
-            I32Const(1),
-            Return,
-            End,
-            GlobalGet(2),
-            I32Const(4),
-            I32Shl,
-            I32Const(2),
-            I32Or,
-            Return,
-            End,
-            // Retain the parent's terminal outcome while descendants unwind.
-            // Each wave waits for all cancellation-latched owners to retire.
-            // This protects awaited cleanup children, then cancels unawaited
-            // descendants left behind by completed cleanup. Retry after a trap
-            // relies on the runtime's idempotent owner cancellation requests.
-            GlobalGet(3),
-            Call(retiring_count),
-            I32Eqz,
-            GlobalGet(3),
-            Call(scope_counts),
-            Drop,
-            Drop,
-            I32Eqz,
-            I32Eqz,
-            I32And,
-            If(BlockType::Empty),
-            GlobalGet(3),
-            Call(cancel_scope),
-            Drop,
-            End,
-            GlobalGet(3),
-            Call(scope_counts),
-            LocalSet(4),
-            LocalSet(3),
-            LocalSet(2),
-            LocalGet(2),
-            LocalGet(3),
-            I32Or,
-            LocalGet(4),
-            I32Or,
-            If(BlockType::Empty),
-            LocalGet(3),
-            LocalGet(4),
-            I32Or,
-            If(BlockType::Empty),
-            I32Const(1),
-            Return,
-            End,
-            GlobalGet(2),
-            I32Const(4),
-            I32Shl,
-            I32Const(2),
-            I32Or,
-            Return,
-            End,
-            // Only now cancel leftover canonical imports and drain receipts.
-            GlobalGet(3),
-            Call(cancel_invocation),
-            Drop,
-            GlobalGet(3),
-            Call(resume_invocation),
-            Drop,
-            GlobalGet(3),
-            Call(pending),
-            If(BlockType::Empty),
-            GlobalGet(2),
-            I32Const(4),
-            I32Shl,
-            I32Const(2),
-            I32Or,
-            Return,
-            End,
-            // Preserve intent locally while retiring the driver. A cancelled
-            // root's payload is not a normal result, including failed cleanup.
-            GlobalGet(8),
-            LocalSet(5),
-            LocalGet(5),
-            I32Eqz,
-            If(BlockType::Empty),
-            GlobalGet(1),
-            Call(status),
-            I32Const(1),
-            I32Ne,
-            If(BlockType::Empty),
-            Unreachable,
-            End,
-            GlobalGet(1),
-            Call(result),
+        GlobalGet(1),
+        Call(status),
+        I32Eqz,
+        I32Eqz,
+        GlobalGet(3),
+        Call(retiring_count),
+        I32Eqz,
+        GlobalGet(3),
+        Call(scope_counts),
+        Drop,
+        Drop,
+        I32Eqz,
+        I32Eqz,
+        I32And,
+        I32And,
+        If(BlockType::Empty),
+        GlobalGet(3),
+        Call(cancel_scope),
+        Drop,
+        End,
+        GlobalGet(3),
+        Call(poll_invocation),
+        Drop,
+        GlobalGet(3),
+        Call(resume_invocation),
+        Drop,
+        GlobalGet(3),
+        Call(pump),
+        Drop,
+        GlobalGet(3),
+        Call(poll_invocation),
+        Drop,
+        GlobalGet(3),
+        Call(resume_invocation),
+        Drop,
+        GlobalGet(1),
+        Call(status),
+        I32Eqz,
+        If(BlockType::Empty),
+        GlobalGet(3),
+        Call(pump),
+        LocalSet(1),
+        GlobalGet(3),
+        Call(poll_invocation),
+        Drop,
+        GlobalGet(3),
+        Call(resume_invocation),
+        Drop,
+        LocalGet(1),
+        If(BlockType::Empty),
+        I32Const(1),
+        Return,
+        End,
+        GlobalGet(2),
+        I32Const(4),
+        I32Shl,
+        I32Const(2),
+        I32Or,
+        Return,
+        End,
+        // Retain the parent's terminal outcome while descendants unwind.
+        // Each wave waits for all cancellation-latched owners to retire.
+        // This protects awaited cleanup children, then cancels unawaited
+        // descendants left behind by completed cleanup. Retry after a trap
+        // relies on the runtime's idempotent owner cancellation requests.
+        GlobalGet(3),
+        Call(retiring_count),
+        I32Eqz,
+        GlobalGet(3),
+        Call(scope_counts),
+        Drop,
+        Drop,
+        I32Eqz,
+        I32Eqz,
+        I32And,
+        If(BlockType::Empty),
+        GlobalGet(3),
+        Call(cancel_scope),
+        Drop,
+        End,
+        GlobalGet(3),
+        Call(scope_counts),
+        LocalSet(4),
+        LocalSet(3),
+        LocalSet(2),
+        LocalGet(2),
+        LocalGet(3),
+        I32Or,
+        LocalGet(4),
+        I32Or,
+        If(BlockType::Empty),
+        LocalGet(3),
+        LocalGet(4),
+        I32Or,
+        If(BlockType::Empty),
+        I32Const(1),
+        Return,
+        End,
+        GlobalGet(2),
+        I32Const(4),
+        I32Shl,
+        I32Const(2),
+        I32Or,
+        Return,
+        End,
+        // Only now cancel leftover canonical imports and drain receipts.
+        GlobalGet(3),
+        Call(cancel_invocation),
+        Drop,
+        GlobalGet(3),
+        Call(resume_invocation),
+        Drop,
+        GlobalGet(3),
+        Call(pending),
+        If(BlockType::Empty),
+        GlobalGet(2),
+        I32Const(4),
+        I32Shl,
+        I32Const(2),
+        I32Or,
+        Return,
+        End,
+        // Preserve intent locally while retiring the driver. A cancelled
+        // root's payload is not a normal result, including failed cleanup.
+        GlobalGet(8),
+        LocalSet(5),
+        LocalGet(5),
+        I32Eqz,
+        If(BlockType::Empty),
+        GlobalGet(1),
+        Call(status),
+        I32Const(1),
+        I32Ne,
+        If(BlockType::Empty),
+        Unreachable,
+        End,
+        GlobalGet(1),
+        Call(result),
     ];
     body.extend([LocalSet(6)]);
-    body.extend(runtime_abi::number_to_f64(6));
-    body.extend([
+    if let Some(project) = project_result {
+        body.extend([LocalGet(6), Call(project), LocalSet(6), End]);
+    } else {
+        body.extend(runtime_abi::number_to_f64(6));
+        body.extend([
             LocalSet(0),
             LocalGet(0),
             F64Const(0.0.into()),
@@ -657,73 +809,90 @@ fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
             I32TruncF64U,
             LocalSet(1),
             End,
-            // All fallible resource retirement precedes the canonical receipt.
-            // A retirement trap retains invocation roots for quarantine, and
-            // cannot acknowledge twice on a subsequent recovery attempt.
-            GlobalGet(2),
-            Call(set_drop),
-            GlobalGet(3),
-            Call(retire_context),
-            runtime_abi::sentinel_value(runtime_abi::NIL),
-            GlobalSet(1),
-            I32Const(0),
-            GlobalSet(4),
-            I32Const(0),
-            GlobalSet(8),
-            LocalGet(5),
-            If(BlockType::Empty),
-            Call(task_cancel),
-            Else,
-            LocalGet(1),
-            Call(ret),
-            End,
-            I32Const(0),
-            End,
+        ]);
+    }
+    body.extend([
+        // All fallible resource retirement precedes the canonical receipt.
+        // A retirement trap retains invocation roots for quarantine, and
+        // cannot acknowledge twice on a subsequent recovery attempt.
+        GlobalGet(2),
+        Call(set_drop),
+        GlobalGet(3),
+        Call(retire_context),
+        runtime_abi::sentinel_value(runtime_abi::NIL),
+        GlobalSet(1),
+        I32Const(0),
+        GlobalSet(4),
+        I32Const(0),
+        GlobalSet(8),
+        LocalGet(5),
+        If(BlockType::Empty),
+        Call(task_cancel),
+        Else,
     ]);
-    emit_with_locals(&mut code, [(1, ValType::F64), (5, ValType::I32), (1, ValType::Ref(RefType::EQREF))], body);
+    body.push(LocalGet(if data.is_some() { 6 } else { 1 }));
+    body.extend([Call(ret), End, I32Const(0), End]);
+    emit_with_locals(
+        &mut code,
+        [
+            (1, ValType::F64),
+            (5, ValType::I32),
+            (1, ValType::Ref(RefType::EQREF)),
+        ],
+        body,
+    );
     let entry = index + 2;
     let ty = next_type;
     next_type += 1;
-    types.ty().function([ValType::I32], [ValType::I32]);
+    let entry_params = data
+        .map(|p| p.export_core_params())
+        .unwrap_or_else(|| vec![ValType::I32]);
+    let caught = entry_params.len() as u32;
+    types.ty().function(entry_params, [ValType::I32]);
     functions.function(ty);
-    emit_with_locals(
-        &mut code,
-        [(1, value)],
-        vec![
-            GlobalGet(7),
-            If(BlockType::Empty),
-            Unreachable,
-            End,
-            GlobalGet(4),
-            If(BlockType::Empty),
-            Unreachable,
-            End,
-            I32Const(1),
-            GlobalSet(4),
-            GlobalGet(3),
-            I32Const(1),
-            I32Add,
-            GlobalSet(3),
-            GlobalGet(3),
-            Call(context_set),
-            Call(set_new),
-            GlobalSet(2),
-            GlobalGet(3),
-            GlobalGet(2),
-            Call(register_context),
-            GlobalGet(3),
-            Call(enter_scope),
-            GlobalSet(5),
-            I32Const(1),
-            GlobalSet(6),
-            Block(BlockType::Empty),
-            Block(BlockType::Result(value)),
-            TryTable(
-                BlockType::Empty,
-                std::borrow::Cow::Owned(vec![wasm_encoder::Catch::One { tag: 0, label: 0 }]),
-            ),
-            GlobalGet(0),
-            Call(get),
+    let mut entry_body = vec![
+        GlobalGet(7),
+        If(BlockType::Empty),
+        Unreachable,
+        End,
+        GlobalGet(4),
+        If(BlockType::Empty),
+        Unreachable,
+        End,
+        I32Const(1),
+        GlobalSet(4),
+        GlobalGet(3),
+        I32Const(1),
+        I32Add,
+        GlobalSet(3),
+        GlobalGet(3),
+        Call(context_set),
+        Call(set_new),
+        GlobalSet(2),
+        GlobalGet(3),
+        GlobalGet(2),
+        Call(register_context),
+        GlobalGet(3),
+        Call(enter_scope),
+        GlobalSet(5),
+        I32Const(1),
+        GlobalSet(6),
+        Block(BlockType::Empty),
+        Block(BlockType::Result(value)),
+        TryTable(
+            BlockType::Empty,
+            std::borrow::Cow::Owned(vec![wasm_encoder::Catch::One { tag: 0, label: 0 }]),
+        ),
+        GlobalGet(0),
+        Call(get),
+    ];
+    if let Some(lift) = lift {
+        for argument in 0..caught {
+            entry_body.push(LocalGet(argument));
+        }
+        entry_body.push(Call(lift));
+    } else {
+        entry_body.extend([
             // The u32 argument as a long.
             LocalGet(0),
             I32Const(1 << 30),
@@ -740,30 +909,33 @@ fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
                 array_type_index: runtime_abi::ARGS,
                 array_size: 1,
             },
-            Call(invoke),
-            GlobalSet(1),
-            GlobalGet(5),
-            Call(enter_scope),
-            Drop,
-            I32Const(0),
-            GlobalSet(6),
-            Br(2),
-            End,
-            Unreachable,
-            End,
-            LocalSet(1),
-            GlobalGet(5),
-            Call(enter_scope),
-            Drop,
-            I32Const(0),
-            GlobalSet(6),
-            LocalGet(1),
-            Throw(0),
-            End,
-            Call(step),
-            End,
-        ],
-    );
+        ]);
+    }
+    entry_body.extend([
+        Call(invoke),
+        GlobalSet(1),
+        GlobalGet(5),
+        Call(enter_scope),
+        Drop,
+        I32Const(0),
+        GlobalSet(6),
+        Br(2),
+        End,
+        Unreachable,
+        End,
+        LocalSet(caught),
+        GlobalGet(5),
+        Call(enter_scope),
+        Drop,
+        I32Const(0),
+        GlobalSet(6),
+        LocalGet(caught),
+        Throw(0),
+        End,
+        Call(step),
+        End,
+    ]);
+    emit_with_locals(&mut code, [(1, value)], entry_body);
     let callback = index + 3;
     let ty = next_type;
     next_type += 1;
@@ -815,6 +987,7 @@ fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
     // Host recovery is explicit after a core trap; it never replays entry.
     let recovery = index + 4;
     let ty = next_type;
+    next_type += 1;
     types.ty().function([], []);
     functions.function(ty);
     emit(
@@ -838,6 +1011,7 @@ fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
     );
     let quarantine = index + 5;
     let ty = next_type;
+    next_type += 1;
     types.ty().function([], []);
     functions.function(ty);
     emit(
@@ -854,6 +1028,35 @@ fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
         ],
     );
     let mut exports = ExportSection::new();
+    // Private read-only retirement observation: a task root or any active,
+    // interrupted-entry, quarantine or cancellation latch makes this nonzero.
+    // This is a core export only, absent from the selected WIT world.
+    let retirement_stats = index + functions.len();
+    types.ty().function([], [ValType::I32]);
+    functions.function(next_type);
+    emit(
+        &mut code,
+        vec![
+            GlobalGet(1),
+            runtime_abi::sentinel_value(runtime_abi::NIL),
+            RefEq,
+            I32Eqz,
+            GlobalGet(4),
+            I32Or,
+            GlobalGet(6),
+            I32Or,
+            GlobalGet(7),
+            I32Or,
+            GlobalGet(8),
+            I32Or,
+            End,
+        ],
+    );
+    exports.export(
+        "suss.async.retirement-stats",
+        ExportKind::Func,
+        retirement_stats,
+    );
     exports
         .export("quarantine", ExportKind::Func, quarantine)
         .export("entry", ExportKind::Func, entry)

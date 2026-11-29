@@ -1,0 +1,47 @@
+{
+  "source": "9f1cca10aaee0ba4c16e36ff4cbe3552b0c2275d",
+  "artifacts": [
+    {
+      "name": "packet-original",
+      "bytes": 3980065,
+      "sha256": "b087509b8d996c0d6cf4bf13a5e1c837c1b3c442061507eb173ea90b31ffa0f6",
+      "qualification": "actual compiled and executed; 30 calls per artifact"
+    },
+    {
+      "name": "packet-observed",
+      "bytes": 3980360,
+      "sha256": "8c6c95a57154d1b79eba87dfb6b55a096e2fa8b93bc8ba5e19eaa193754b3142",
+      "qualification": "actual compiled and executed; 30 calls per artifact"
+    },
+    {
+      "name": "indirect-original",
+      "bytes": 4003704,
+      "sha256": "a70ce7d68cc5db5986f126a0fc9c103a6f1fead1d46d5cdfcaa5b8cc7e4d204f",
+      "qualification": "actual compiled and executed; 30 calls per artifact"
+    },
+    {
+      "name": "indirect-observed",
+      "bytes": 4003999,
+      "sha256": "af854c10da715cca6e1f230c8d0636ee3c9784ffb2106dd1e77f931a3be34aad",
+      "qualification": "actual compiled and executed; 30 calls per artifact"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "fixture": "packet",
+      "original_bytes": 3980065,
+      "observer_appended_bytes": 295,
+      "exact_prefix": true
+    },
+    {
+      "fixture": "indirect",
+      "original_bytes": 4003704,
+      "observer_appended_bytes": 295,
+      "exact_prefix": true
+    }
+  ],
+  "calls": 120,
+  "pending_calls": 96,
+  "immediate_calls": 24,
+  "qualification": "Independent exact native Rust record/tuple/u64 checks through original and observed components. Canonical live blocks/bytes checked after each observed call; original has no observer. Import/export and task.return indirect layout asserted against pinned resolver. No dynamic cancellation, bridge-root or 10000-call claim."
+}

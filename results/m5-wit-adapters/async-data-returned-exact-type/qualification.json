@@ -1,0 +1,3 @@
+{
+  "qualification": "Explicitly interrupted Cargo (SIGINT) after observing the command used the alternate root target directory, to reuse the existing shared target and avoid duplicate compilation. Recorder captured terminal -2 with unchanged source. No tests executed and no passing evidence claimed. Correct-target rerun follows separately."
+}

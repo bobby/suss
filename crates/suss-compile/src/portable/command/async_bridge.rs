@@ -1,4 +1,4 @@
-//! Original scalar canonical async-import transport for compiled source closures.
+//! Canonical async-import transport for compiled source closures.
 //!
 //! Assembly supplies the resolved canonical functions; this module neither polls
 //! host Rust futures nor treats native Session completion as canonical transport.
@@ -53,22 +53,41 @@ pub fn module(
     import: &wit_parser::Function,
     cell: &Global,
 ) -> Result<Vec<u8>, Diagnostic> {
-    if import.kind != FunctionKind::AsyncFreestanding
-        || import.params.len() != 1
-        || scalar(resolve, import.params[0].ty)? != Type::U32
-        || scalar(
-            resolve,
-            import
-                .result
-                .ok_or_else(|| diagnostic("Async scalar import requires a result"))?,
-        )? != Type::U32
+    build(resolve, import, cell, false)
+}
+
+pub(crate) fn data_module(
+    resolve: &Resolve,
+    import: &wit_parser::Function,
+    cell: &Global,
+) -> Result<Vec<u8>, Diagnostic> {
+    super::super::aot::async_data::check(resolve, import)?;
+    build(resolve, import, cell, true)
+}
+fn build(
+    resolve: &Resolve,
+    import: &wit_parser::Function,
+    cell: &Global,
+    data: bool,
+) -> Result<Vec<u8>, Diagnostic> {
+    if !data
+        && (import.kind != FunctionKind::AsyncFreestanding
+            || import.params.len() != 1
+            || scalar(resolve, import.params[0].ty)? != Type::U32
+            || scalar(
+                resolve,
+                import
+                    .result
+                    .ok_or_else(|| diagnostic("Async scalar import requires a result"))?,
+            )? != Type::U32)
     {
         return Err(diagnostic(
             "Async bridge currently requires resolved async func(u32) -> u32",
         ));
     }
     let abi = resolve.wasm_signature(AbiVariant::GuestImportAsync, import);
-    if abi.params != [WasmType::I32, WasmType::Pointer] || abi.results != [WasmType::I32] {
+    if !data && (abi.params != [WasmType::I32, WasmType::Pointer] || abi.results != [WasmType::I32])
+    {
         return Err(diagnostic(format!(
             "Unsupported resolved scalar async ABI: {abi:?}"
         )));
@@ -128,9 +147,13 @@ pub fn module(
         vec![VALUE],
     );
     let host = add_import(
-        "suss.canonical",
+        if data {
+            "suss.codecs"
+        } else {
+            "suss.canonical"
+        },
         "call",
-        vec![ValType::I32; 2],
+        vec![ValType::I32; if data { 1 } else { 2 }],
         vec![ValType::I32],
     );
     let context = add_import("suss.canonical", "context", vec![], vec![ValType::I32]);
@@ -144,12 +167,35 @@ pub fn module(
         vec![ValType::I32],
     );
     let realloc = add_import(
-        "suss.memory",
-        "cabi_realloc",
-        vec![ValType::I32; 4],
+        if data { "suss.codecs" } else { "suss.memory" },
+        if data {
+            "allocate-arguments"
+        } else {
+            "cabi_realloc"
+        },
+        if data {
+            vec![VALUE]
+        } else {
+            vec![ValType::I32; 4]
+        },
         vec![ValType::I32],
     );
-    let release = add_import("suss.memory", "release", vec![ValType::I32; 2], vec![]);
+    let release = add_import(
+        if data { "suss.codecs" } else { "suss.memory" },
+        "release",
+        vec![ValType::I32; 2],
+        vec![],
+    );
+    let project =
+        data.then(|| add_import("suss.codecs", "project-arguments", vec![VALUE], vec![VALUE]));
+    let read = data.then(|| {
+        add_import(
+            "suss.codecs",
+            "read-result",
+            vec![ValType::I32],
+            vec![VALUE],
+        )
+    });
     drop(add_import);
     let tag = next_type;
     next_type += 1;
@@ -213,48 +259,52 @@ pub fn module(
     body.extend([
         LocalGet(1),
         ArrayLen,
-        I32Const(1),
+        I32Const(import.params.len() as i32),
         I32Ne,
         If(BlockType::Empty),
     ]);
     fail(&mut body);
     body.push(End);
-    body.extend([
-        LocalGet(1),
-        I32Const(0),
-        ArrayGet(runtime_abi::ARGS),
-        LocalSet(11),
-    ]);
-    body.extend(runtime_abi::number_test(11));
-    body.extend([I32Eqz, If(BlockType::Empty)]);
-    fail(&mut body);
-    body.push(End);
-    body.extend([
-        LocalGet(1),
-        I32Const(0),
-        ArrayGet(runtime_abi::ARGS),
-        LocalSet(11),
-    ]);
-    body.extend(runtime_abi::number_to_f64(11));
-    body.extend([
-        LocalSet(10),
-        LocalGet(10),
-        F64Const(0.0.into()),
-        F64Ge,
-        LocalGet(10),
-        F64Const(4294967295.0.into()),
-        F64Le,
-        I32And,
-        LocalGet(10),
-        LocalGet(10),
-        F64Trunc,
-        F64Eq,
-        I32And,
-        I32Eqz,
-        If(BlockType::Empty),
-    ]);
-    fail(&mut body);
-    body.push(End);
+    if let Some(project) = project {
+        body.extend([LocalGet(1), Call(project), LocalSet(11)]);
+    } else {
+        body.extend([
+            LocalGet(1),
+            I32Const(0),
+            ArrayGet(runtime_abi::ARGS),
+            LocalSet(11),
+        ]);
+        body.extend(runtime_abi::number_test(11));
+        body.extend([I32Eqz, If(BlockType::Empty)]);
+        fail(&mut body);
+        body.push(End);
+        body.extend([
+            LocalGet(1),
+            I32Const(0),
+            ArrayGet(runtime_abi::ARGS),
+            LocalSet(11),
+        ]);
+        body.extend(runtime_abi::number_to_f64(11));
+        body.extend([
+            LocalSet(10),
+            LocalGet(10),
+            F64Const(0.0.into()),
+            F64Ge,
+            LocalGet(10),
+            F64Const(4294967295.0.into()),
+            F64Le,
+            I32And,
+            LocalGet(10),
+            LocalGet(10),
+            F64Trunc,
+            F64Eq,
+            I32And,
+            I32Eqz,
+            If(BlockType::Empty),
+        ]);
+        fail(&mut body);
+        body.push(End);
+    }
     body.extend([Call(context), LocalTee(3), I32Eqz, If(BlockType::Empty)]);
     fail(&mut body);
     body.push(End);
@@ -323,10 +373,13 @@ pub fn module(
         GlobalSet(GENERATION),
         LocalGet(8),
         RefCastNonNull(HeapType::Concrete(RECORD)),
-        I32Const(0),
-        I32Const(0),
-        I32Const(4),
-        I32Const(4),
+    ]);
+    if data {
+        body.push(LocalGet(11));
+    } else {
+        body.extend([I32Const(0), I32Const(0), I32Const(4), I32Const(4)]);
+    }
+    body.extend([
         Call(realloc),
         LocalTee(4),
         StructSet {
@@ -335,11 +388,11 @@ pub fn module(
         },
     ]);
     field_set(&mut body, 8, 8, &[I32Const(0)]);
+    body.extend([LocalGet(8), RefCastNonNull(HeapType::Concrete(RECORD))]);
+    if !data {
+        body.extend([LocalGet(10), I32TruncF64U]);
+    }
     body.extend([
-        LocalGet(8),
-        RefCastNonNull(HeapType::Concrete(RECORD)),
-        LocalGet(10),
-        I32TruncF64U,
         LocalGet(4),
         Call(host),
         LocalTee(5),
@@ -359,10 +412,12 @@ pub fn module(
     // No handle exists for immediate RETURNED. Journal before allocating payload.
     field_set(&mut body, 8, 7, &[I32Const(1)]);
     field_set(&mut body, 8, 9, &[I32Const(2)]);
-    body.extend([
-        LocalGet(9),
-    ]);
-    body.extend(u32_long(&[LocalGet(4), I32Load(mem())]));
+    body.extend([LocalGet(9)]);
+    if let Some(read) = read {
+        body.extend([LocalGet(4), Call(read)]);
+    } else {
+        body.extend(u32_long(&[LocalGet(4), I32Load(mem())]));
+    }
     body.extend([
         Call(resolve_future),
         Drop,
@@ -424,8 +479,8 @@ pub fn module(
             GlobalGet(0),
             runtime_abi::sentinel_value(runtime_abi::NIL),
             RefFunc(invoke),
-            I32Const(1),
-            I32Const(1),
+            I32Const(import.params.len() as i32),
+            I32Const(import.params.len() as i32),
             Call(closure),
             Call(set_binding),
             End,
@@ -512,10 +567,15 @@ pub fn module(
     field(&mut body, 5, 2);
     body.extend([Call(status), I32Eqz, If(BlockType::Empty)]);
     field(&mut body, 5, 2);
-    let mut word = Vec::new();
-    field(&mut word, 5, 4);
-    word.push(I32Load(mem()));
-    body.extend(u32_long(&word));
+    if let Some(read) = read {
+        field(&mut body, 5, 4);
+        body.push(Call(read));
+    } else {
+        let mut word = Vec::new();
+        field(&mut word, 5, 4);
+        word.push(I32Load(mem()));
+        body.extend(u32_long(&word));
+    }
     body.extend([
         Call(resolve_future),
         Drop,
@@ -673,22 +733,20 @@ pub fn module(
     body.push(End);
     field(&mut body, 0, 8);
     body.extend([I32Eqz, If(BlockType::Empty)]);
-    progress_call(
-        &mut body,
-        0,
-        8,
-        1,
-        &[
-            LocalGet(0),
-            RefCastNonNull(HeapType::Concrete(RECORD)),
-            StructGet {
-                struct_type_index: RECORD,
-                field_index: 4,
-            },
-            I32Const(4),
-            Call(release),
-        ],
-    );
+    // Recursive data retirement has multiple fallible frees. Its outcome is
+    // uncertain after interruption: retain roots and prohibit replay.
+    if data {
+        field_set(&mut body, 0, 5, &[I32Const(9)]);
+    }
+    let mut release_action = Vec::new();
+    field(&mut release_action, 0, 4);
+    if data {
+        field(&mut release_action, 0, 9);
+    } else {
+        release_action.push(I32Const(4));
+    }
+    release_action.push(Call(release));
+    progress_call(&mut body, 0, 8, 1, &release_action);
     body.push(End);
     root(&mut body);
     body.extend([
@@ -856,7 +914,53 @@ pub fn module(
     body.pop();
     body.push(End);
     emit(&mut code, [(2, ValType::I32), (1, VALUE)], body);
+    // Private read-only ownership observation. The high word records the fixed
+    // slot capacity; the low word counts actual rooted operation records.
+    // Component assembly does not expose this as a selected-world function.
+    let ownership_stats = n + functions.len();
+    types.ty().function([], [ValType::I64]);
+    functions.function(next_type + 1);
+    let mut body = vec![
+        I32Const(0),
+        LocalSet(0),
+        I32Const(0),
+        LocalSet(1),
+        Block(BlockType::Empty),
+        Loop(BlockType::Empty),
+        LocalGet(0),
+        I32Const(CAPACITY),
+        I32GeU,
+        BrIf(1),
+    ];
+    root(&mut body);
+    body.extend([
+        LocalGet(0),
+        ArrayGet(runtime_abi::ARGS),
+        RefIsNull,
+        I32Eqz,
+        LocalGet(1),
+        I32Add,
+        LocalSet(1),
+        LocalGet(0),
+        I32Const(1),
+        I32Add,
+        LocalSet(0),
+        Br(0),
+        End,
+        End,
+        I64Const(i64::from(CAPACITY) << 32),
+        LocalGet(1),
+        I64ExtendI32U,
+        I64Or,
+        End,
+    ]);
+    emit(&mut code, [(2, ValType::I32)], body);
     let mut exports = ExportSection::new();
+    exports.export(
+        "suss.async.ownership-stats",
+        ExportKind::Func,
+        ownership_stats,
+    );
     for (name, index) in [
         ("install", install),
         ("complete-event", complete),

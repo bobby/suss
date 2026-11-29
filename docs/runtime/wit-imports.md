@@ -58,7 +58,8 @@ the pinned runtime's Rust resource-type lowering errors can also leave an
 instance unenterable (see [resource handles](wit-resources.md)). Resource handles and error-context,
 future and stream lifetimes need their own adapters. The current route accepts synchronous freestanding world and interface
 functions. Mixed automatic randomness, optimization and generalized async
-imports have separate integration work.
+imports have separate integration work. The public Rust file AOT API also has a
+[serial pending ordinary-data route](wit-async-data.md).
 
 The [malformed-response corpus](../../tests/fixtures/wit-malformed-responses/README.md)
 executes raw provider faults through compiled Suss. It pairs valid controls with

@@ -1,0 +1,24 @@
+{
+  "artifacts": [
+    {
+      "file": "artifacts/observed.wasm.gz",
+      "bytes": 3980376,
+      "sha256": "2118747bbf572448e49ee3e325dc9cb4e30d283ae7faa9392a76f3897e8b2ee6",
+      "qualification": "Validated and executed:6 genuine pending calls, all3 numeric payloads in both typed outcomes, exact decoded values and zero canonical live allocations after each."
+    },
+    {
+      "file": "artifacts/original.wasm.gz",
+      "bytes": 3980081,
+      "sha256": "dbb4f1a7ba37da48b714c8b45c88fe5ffc9895ab96410843f658d9f6466ab35b",
+      "qualification": "Validated original only; its exact-prefix observed successor executed."
+    }
+  ],
+  "exact_prefix": true,
+  "rust_passes": 1,
+  "source_head": "420f333a8a80a9f8b35b0349294b59f1ff68877f",
+  "pending_calls": 6,
+  "payloads": 3,
+  "outcomes_per_payload": 2,
+  "canonical_live_blocks_and_bytes_after_each_call": 0,
+  "qualification": "Focused packet execution only. All557 acceptance, source/external cancellation and full workspace verification remain unestablished."
+}
