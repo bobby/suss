@@ -14,18 +14,18 @@ The existing guard is shared by both root-writing paths; normal Var behavior
 continues after initialization. Complete-workspace verification is separate from
 this focused receipt.
 
-Explicit generic WASI mixed bindings pass at `2bb49330` in50.246s, with all
-3,621sparse-checkout inputs/HEAD/prerequisites unchanged (one focus, eight others
-filtered). The full selected monotonic-clock and random interfaces come from the
-unmodified vendored WASI0.3.1 snapshot, checked against its lock hashes. All four
-synchronous/two asynchronous members and duration/mark aliases remain present;
-canonical/version/use identities and exact outer/member surfaces pass without
-hidden imports or interface pruning. Native virtual-clock waits genuinely
-suspend in both orders; randomness uses getrandom and native captured values
-round-trip with source vector operations. Sync initialization, async startup
-denial before provider effects, live GC and zero observed retirement counters
-pass with128bounded journal slots. Two actual artifacts/one prefix are retained
-in `mixed-imports-wasi-counter-capture-fixed/`. The preceding RustE0382 fixture
-compile failure remains compile-only evidence, not an unsupported/runtime result.
-This does not establish full WASI product support or remaining mixed indirect,
-authority/allocator, cancellation-race/fault, affected and full workspace gates.
+All ordinary mixed-boundary shapes pass at `7dbf4ae5` in59.776s, with all
+3,632sparse-checkout inputs/HEAD/prerequisites unchanged (one focus, nine filtered).
+Original and exact-prefix observed components each execute24native cases covering
+all scalar widths, signed zero/infinity, Unicode/NUL characters/strings, flags,
+enums/variants, maps/fixed lists, tuples/records and nested option/result values.
+Independent native comparisons check arguments and results around synchronous
+prepare/finish and async work; resolver assertions require indirect parameter
+and return layouts. Zero-argument/void sync initialization runs once. Each
+component checks73sync calls,24async operations/drops,97native collections and24
+post-call collections, with genuine pending/immediate results and zero observed
+retired allocations/roots/driver state at64bounded slots. Two actual artifacts
+and one prefix proof are retained in `mixed-imports-all-shapes-abi-kind-fixed/`.
+The preceding RustE0507 fixture compilation failure remains compile-only evidence.
+Authority/allocator, cancellation-race/fault, affected and full workspace gates
+remain separate from this focused shape corpus.

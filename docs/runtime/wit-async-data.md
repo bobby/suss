@@ -125,9 +125,14 @@ aliases retained. This exercises four synchronous and two pending asynchronous
 members, zero arguments/void results, canonical version/use identities and both
 completion orders. The native fixture uses a monotonic virtual clock and OS
 randomness; no automatic capability-name route supplies these calls. Its
-source-qualified capture is `mixed-imports-wasi-counter-capture-fixed/`. Other
-ordinary shapes/indirect signatures, Returned-receipt/event6 cancellation, faults
-and full authority/affected/workspace acceptance remain separate work.
+source-qualified capture is `mixed-imports-wasi-counter-capture-fixed/`. All ordinary scalar and composite shapes also execute through mixed synchronous
+and asynchronous calls with independently checked native arguments/results,
+including floats, characters, flags, variants, maps, fixed lists and nested
+options/results. Pinned-resolver assertions require indirect argument and return
+layouts. Zero-argument/void synchronous initialization runs once; pending and
+immediate async results retire all observed state. The capture is
+`mixed-imports-all-shapes-abi-kind-fixed/`. Returned-receipt/event6 cancellation,
+faults and full authority/affected/workspace acceptance remain separate work.
 
 The route is serial and rejects reentry. Multiple callable exports, resource
 ownership, typed future/stream/error-context transport and optimization need
