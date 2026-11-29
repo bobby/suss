@@ -127,32 +127,40 @@ fn finish(order: &Order, label: bool) {
 }
 
 #[test]
-fn distinct_async_import_functions_keep_native_types_and_both_completion_orders() {
+fn execute_pair(case: &str, selected_wit: &str, step_path: &str, label_path: &str, extra: &[&str]) {
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
     std::fs::write(&source, SOURCE).unwrap();
-    std::fs::write(&wit, WIT).unwrap();
-    let options = AotOptions {
+    std::fs::write(&wit, selected_wit).unwrap();
+    let mut options = AotOptions {
         exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
         async_imports: vec![
             AsyncImportMapping {
-                wit_name: "step".into(),
+                wit_name: step_path.into(),
                 source: Symbol::namespaced("host", "step"),
             },
             AsyncImportMapping {
-                wit_name: "label".into(),
+                wit_name: label_path.into(),
                 source: Symbol::namespaced("host", "label"),
             },
         ],
         ..Default::default()
     };
+    for (index, path) in extra.iter().enumerate() {
+        options.async_imports.push(AsyncImportMapping {
+            wit_name: (*path).into(),
+            source: Symbol::namespaced("unused", &format!("operation{index}")),
+        });
+    }
+    // Mapping order is configuration order, not WIT declaration/alias order.
+    options.async_imports.reverse();
     let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
     let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
     assert!(observed.starts_with(&original));
     for (kind, bytes) in [("original", original), ("observed", observed)] {
         use sha2::{Digest, Sha256};
-        let name = format!("two-functions-{kind}");
+        let name = format!("{case}-{kind}");
         println!(
             "artifact={name} bytes={} sha256={:x}",
             bytes.len(),
@@ -173,56 +181,98 @@ fn distinct_async_import_functions_keep_native_types_and_both_completion_orders(
             .map(|(name, _)| name.to_owned())
             .collect::<Vec<_>>();
         names.sort();
-        assert_eq!(names, ["label", "step"]);
+        let mut required = [step_path, label_path]
+            .into_iter()
+            .chain(extra.iter().copied())
+            .map(|path| {
+                path.split_once('#')
+                    .map_or(path, |(instance, _)| instance)
+                    .to_owned()
+            })
+            .collect::<Vec<_>>();
+        required.sort();
+        required.dedup();
+        assert_eq!(names, required);
         let order = Arc::new(Order::default());
         let expected = Arc::new(Mutex::new(None::<(u64, String)>));
         let mut linker = Linker::new(engine());
         let (state, input) = (order.clone(), expected.clone());
-        linker
-            .root()
-            .func_new_concurrent("step", move |accessor, _, params, results| {
-                let (number, _) = input.lock().unwrap().clone().unwrap();
-                assert_eq!(params, &[Val::U64(number)]);
-                state.starts.fetch_add(1, Ordering::SeqCst);
-                state.wake();
-                let operation = Operation(state.clone());
-                let state = state.clone();
-                Box::pin(async move {
-                    let _operation = operation;
-                    ready(&state, false).await;
-                    accessor
-                        .with(|mut access| access.as_context_mut().gc(None))
-                        .unwrap();
-                    state.collections.fetch_add(1, Ordering::SeqCst);
-                    results[0] = Val::U64(number + 1);
-                    finish(&state, false);
-                    Ok(())
-                })
-            })
+        let mut provider = if let Some((instance, _)) = step_path.split_once('#') {
+            linker.instance(instance).unwrap()
+        } else {
+            linker.root()
+        };
+        provider
+            .func_new_concurrent(
+                step_path
+                    .split_once('#')
+                    .map_or(step_path, |(_, name)| name),
+                move |accessor, _, params, results| {
+                    let (number, _) = input.lock().unwrap().clone().unwrap();
+                    assert_eq!(params, &[Val::U64(number)]);
+                    state.starts.fetch_add(1, Ordering::SeqCst);
+                    state.wake();
+                    let operation = Operation(state.clone());
+                    let state = state.clone();
+                    Box::pin(async move {
+                        let _operation = operation;
+                        ready(&state, false).await;
+                        accessor
+                            .with(|mut access| access.as_context_mut().gc(None))
+                            .unwrap();
+                        state.collections.fetch_add(1, Ordering::SeqCst);
+                        results[0] = Val::U64(number + 1);
+                        finish(&state, false);
+                        Ok(())
+                    })
+                },
+            )
             .unwrap();
         let (state, input) = (order.clone(), expected.clone());
-        linker
-            .root()
-            .func_new_concurrent("label", move |accessor, _, params, results| {
-                let (_, text) = input.lock().unwrap().clone().unwrap();
-                assert_eq!(params, &[Val::String(text.clone())]);
-                state.starts.fetch_add(1, Ordering::SeqCst);
-                state.wake();
-                let operation = Operation(state.clone());
-                let state = state.clone();
-                Box::pin(async move {
-                    let _operation = operation;
-                    ready(&state, true).await;
-                    accessor
-                        .with(|mut access| access.as_context_mut().gc(None))
-                        .unwrap();
-                    state.collections.fetch_add(1, Ordering::SeqCst);
-                    results[0] = Val::String(format!("{text}|label"));
-                    finish(&state, true);
-                    Ok(())
-                })
-            })
+        let mut provider = if let Some((instance, _)) = label_path.split_once('#') {
+            linker.instance(instance).unwrap()
+        } else {
+            linker.root()
+        };
+        provider
+            .func_new_concurrent(
+                label_path
+                    .split_once('#')
+                    .map_or(label_path, |(_, name)| name),
+                move |accessor, _, params, results| {
+                    let (_, text) = input.lock().unwrap().clone().unwrap();
+                    assert_eq!(params, &[Val::String(text.clone())]);
+                    state.starts.fetch_add(1, Ordering::SeqCst);
+                    state.wake();
+                    let operation = Operation(state.clone());
+                    let state = state.clone();
+                    Box::pin(async move {
+                        let _operation = operation;
+                        ready(&state, true).await;
+                        accessor
+                            .with(|mut access| access.as_context_mut().gc(None))
+                            .unwrap();
+                        state.collections.fetch_add(1, Ordering::SeqCst);
+                        results[0] = Val::String(format!("{text}|label"));
+                        finish(&state, true);
+                        Ok(())
+                    })
+                },
+            )
             .unwrap();
+        for path in extra {
+            let mut binding = if let Some((instance, _)) = path.split_once('#') {
+                linker.instance(instance).unwrap()
+            } else {
+                linker.root()
+            };
+            binding
+                .func_new_concurrent(
+                    path.split_once('#').map_or(*path, |(_, name)| name),
+                    |_, _, _, _| panic!("uncalled selected binding invoked"),
+                )
+                .unwrap();
+        }
         let mut store = Store::new(engine(), ());
         store.set_fuel(100_000_000).unwrap();
         let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
@@ -258,8 +308,8 @@ fn distinct_async_import_functions_keep_native_types_and_both_completion_orders(
                     .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
                     .unwrap();
                 assert_eq!(
-                    drive(roots.call_async(&mut store, ())).unwrap().0 & 0xffff_ffff,
-                    0
+                    drive(roots.call_async(&mut store, ())).unwrap().0,
+                    ((2 + extra.len()) as u64 * 64) << 32
                 );
                 let driver = instance
                     .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
@@ -268,5 +318,185 @@ fn distinct_async_import_functions_keep_native_types_and_both_completion_orders(
             }
         }
         assert_eq!(order.collections.load(Ordering::SeqCst), 12);
+    }
+}
+
+#[test]
+fn distinct_async_import_functions_keep_native_types_and_both_completion_orders() {
+    execute_pair("two-functions", WIT, "step", "label", &[]);
+}
+#[test]
+fn members_of_one_interface_keep_their_distinct_native_signatures() {
+    execute_pair(
+        "same-interface",
+        "package test:async-import-group; interface operations { step: async func(value:u64)->u64; label: async func(value:string)->string; } world api { import wire: operations; export run: async func(value:u64,text:string)->tuple<u64,string>; }",
+        "wire#step",
+        "wire#label",
+        &[],
+    );
+}
+#[test]
+fn mixed_world_and_interface_imports_keep_their_selected_paths() {
+    execute_pair(
+        "mixed-imports",
+        "package test:async-import-group; interface strings { label: async func(value:string)->string; } world api { import step: async func(value:u64)->u64; import wire: strings; export run: async func(value:u64,text:string)->tuple<u64,string>; }",
+        "step",
+        "wire#label",
+        &[],
+    );
+}
+#[test]
+fn separate_providers_keep_canonical_version_paths() {
+    execute_pair(
+        "canonical-providers",
+        "package test:async-import-group@1.0.0; interface numbers { step: async func(value:u64)->u64; } interface strings { label: async func(value:string)->string; } world api { import numbers; import strings; export run: async func(value:u64,text:string)->tuple<u64,string>; }",
+        "test:async-import-group/numbers@1.0.0#step",
+        "test:async-import-group/strings@1.0.0#label",
+        &[],
+    );
+}
+#[test]
+fn aliases_of_one_provider_have_distinct_callable_bindings() {
+    let wit = "package test:async-import-group; interface operations { step: async func(value:u64)->u64; label: async func(value:string)->string; } world api { import left: operations; import right: operations; export run: async func(value:u64,text:string)->tuple<u64,string>; }";
+    execute_pair(
+        "aliases-left-right",
+        wit,
+        "left#step",
+        "right#label",
+        &["left#label", "right#step"],
+    );
+    execute_pair(
+        "aliases-right-left",
+        wit,
+        "right#step",
+        "left#label",
+        &["right#label", "left#step"],
+    );
+}
+const THROWING_MACRO: &str = "(ns app) (defmacro explode [] (throw \"macro-must-not-run\")) (explode) (defn run [n s] (suss.async/future* [n s]))";
+fn reject_group(
+    wit_text: &str,
+    mappings: &[(&str, &str)],
+    owned: bool,
+    source_text: &str,
+) -> String {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&source, source_text).unwrap();
+    std::fs::write(&wit, wit_text).unwrap();
+    let mut resolve = wit_parser::Resolve::default();
+    let (package, _) = resolve.push_path(&wit).unwrap();
+    resolve.select_world(&[package], Some("api")).unwrap();
+    if owned {
+        std::fs::write(
+            directory.path().join("second.sus"),
+            "(ns second) (def label identity)",
+        )
+        .unwrap();
+    }
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: mappings
+            .iter()
+            .map(|(path, source)| AsyncImportMapping {
+                wit_name: (*path).into(),
+                source: Symbol::parse(source),
+            })
+            .collect(),
+        ..Default::default()
+    };
+    compile_file_with_options(
+        &source,
+        &wit,
+        Some("api"),
+        &[directory.path().to_owned()],
+        &options,
+    )
+    .unwrap_err()
+}
+#[test]
+fn group_mappings_and_all_selected_schemas_reject_before_user_macros() {
+    let valid = [("step", "host/step"), ("label", "second/label")];
+    let error = reject_group(WIT, &valid, false, THROWING_MACRO);
+    assert!(
+        error.contains("Compiled macro expansion failed"),
+        "positive Macro control: {error}"
+    );
+    for (label, wit, mappings, owned, expected) in [
+        (
+            "missing",
+            WIT.to_owned(),
+            vec![("step", "host/step")],
+            false,
+            "every selected callable path exactly once",
+        ),
+        (
+            "duplicate path",
+            WIT.to_owned(),
+            vec![("step", "host/step"), ("step", "second/label")],
+            false,
+            "selected callable path exactly once",
+        ),
+        (
+            "unknown path",
+            WIT.to_owned(),
+            vec![("step", "host/step"), ("missing", "second/label")],
+            false,
+            "selected callable path exactly once",
+        ),
+        (
+            "duplicate cell",
+            WIT.to_owned(),
+            vec![("step", "host/step"), ("label", "host/step")],
+            false,
+            "distinct qualified source vars",
+        ),
+        (
+            "unqualified second",
+            WIT.to_owned(),
+            vec![("step", "host/step"), ("label", "label")],
+            false,
+            "namespace-qualified",
+        ),
+        (
+            "core second",
+            WIT.to_owned(),
+            vec![("step", "host/step"), ("label", "clojure.core/label")],
+            false,
+            "outside core imports",
+        ),
+        (
+            "source-owned second",
+            WIT.to_owned(),
+            valid.to_vec(),
+            true,
+            "owned by a source module",
+        ),
+        (
+            "synchronous second",
+            WIT.replace("label: async func", "label: func"),
+            valid.to_vec(),
+            false,
+            "requires an asynchronous freestanding function",
+        ),
+        (
+            "unsupported second",
+            WIT.replace(
+                "label: async func(value:string)->string",
+                "label: async func(value:future<string>)->string",
+            ),
+            valid.to_vec(),
+            false,
+            "future boundary adapters remain unimplemented",
+        ),
+    ] {
+        let error = reject_group(&wit, &mappings, owned, THROWING_MACRO);
+        assert!(error.contains(expected), "{label}: {error}");
+        assert!(
+            !error.contains("Compiled macro expansion failed"),
+            "{label}: premature Macro effects: {error}"
+        );
+        println!("negative={label} diagnostic={error}");
     }
 }
