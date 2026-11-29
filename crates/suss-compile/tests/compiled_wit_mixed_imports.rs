@@ -21,6 +21,8 @@ mod async_ownership_stats;
 mod canonical_stats;
 #[path = "support/mixed_scopes.rs"]
 mod mixed_scopes;
+#[path = "support/mixed_wasi.rs"]
+mod mixed_wasi;
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
