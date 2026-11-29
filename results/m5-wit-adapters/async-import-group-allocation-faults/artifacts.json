@@ -1,0 +1,107 @@
+{
+  "source": "9144f45ac392873f7bd7d16b601aa50028a3e692",
+  "artifacts": [
+    {
+      "name": "external-metadata-original",
+      "bytes": 3972028,
+      "sha256": "7b617170df0e8dc8c458c83f1df891d31e8fee047ddcb3a8a9600baf2917f9e9",
+      "qualification": "actually executed original or append-only observed component in one of the four passing tests"
+    },
+    {
+      "name": "group-argument-guards-original",
+      "bytes": 4080928,
+      "sha256": "cd3abe868ec907ce4dbc07dda78c75cdea137c2de28cac8afe6bd6cc7f8af069",
+      "qualification": "actually executed original or append-only observed component in one of the four passing tests"
+    },
+    {
+      "name": "group-argument-guards-observed",
+      "bytes": 4081369,
+      "sha256": "1ae8bda41849fd4d996f930f776504c6f946f212ed5b7aab4f4b13b5a62c4830",
+      "qualification": "actually executed original or append-only observed component in one of the four passing tests"
+    },
+    {
+      "name": "external-metadata-observed",
+      "bytes": 3972469,
+      "sha256": "ed898948d3b3d34ea07d9ef83bac935e95d369a17105f0e6b1313a7dde14b49c",
+      "qualification": "actually executed original or append-only observed component in one of the four passing tests"
+    },
+    {
+      "name": "group-argument-guards-counted",
+      "bytes": 4081656,
+      "sha256": "1b1daf0cee0dc4d8cd5c5ab7d54c87dec6fa365794979330210618884e0dc260",
+      "qualification": "actually executed; test-only real allocator-entry counter prefixes in both codec modules, not an untouched original"
+    },
+    {
+      "name": "group-fault-original",
+      "bytes": 4042677,
+      "sha256": "098ca4b86a7d3ad538164e9247abb33b3d24d55e026d9d07b6ba31370e8ef686",
+      "qualification": "actually executed original or append-only observed component in one of the four passing tests"
+    },
+    {
+      "name": "group-fault-observed",
+      "bytes": 4043118,
+      "sha256": "af7138c35ac5955d4bb7d7547f76a88baa03136946206d55e4132fad5d26cc73",
+      "qualification": "actually executed original or append-only observed component in one of the four passing tests"
+    },
+    {
+      "name": "group-fault-first-fault",
+      "bytes": 4043119,
+      "sha256": "cb7ca161254bf4b3f1ceace86ec3e2ddf0727d1e44f73f201bdfa91bbcbef1c9",
+      "qualification": "actually executed VM fault injection in exactly one selected codec after real recursive returned-data FREE; failed Store consumed; no diagnostic Wasm reentry"
+    },
+    {
+      "name": "group-fault-second-fault",
+      "bytes": 4043119,
+      "sha256": "1a004c47b27c8c25728a0e974a61ebe9dceee3a13b5f605f6b42e3f6915ddb14",
+      "qualification": "actually executed VM fault injection in exactly one selected codec after real recursive returned-data FREE; failed Store consumed; no diagnostic Wasm reentry"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "external-metadata-original",
+      "observed": "external-metadata-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-argument-guards-original",
+      "observed": "group-argument-guards-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-fault-original",
+      "observed": "group-fault-observed",
+      "exact_prefix": true
+    }
+  ],
+  "instrumentation_module_proofs": [
+    {
+      "base": "group-argument-guards-observed",
+      "modified": "group-argument-guards-counted",
+      "total_core_modules": 22,
+      "changed_codec_modules": [
+        16,
+        17
+      ],
+      "all_other_core_modules_byte_identical": true
+    },
+    {
+      "base": "group-fault-observed",
+      "modified": "group-fault-first-fault",
+      "total_core_modules": 18,
+      "changed_codec_modules": [
+        12
+      ],
+      "all_other_core_modules_byte_identical": true
+    },
+    {
+      "base": "group-fault-observed",
+      "modified": "group-fault-second-fault",
+      "total_core_modules": 18,
+      "changed_codec_modules": [
+        13
+      ],
+      "all_other_core_modules_byte_identical": true
+    }
+  ],
+  "qualification": "Capture exits101: 4 tests pass, 1 authority negative has an over-specific diagnostic expectation (actual earlier Ambiguous namespace alias alias guard),7filtered. This is not a passing whole capture. All nine emitted artifacts actually execute in the four individually passing tests. Per-import counter prefixes and one-codec VM injections are explicit. Native/VM fault Stores are consumed with only independent traces inspected. The negative expectation is corrected in a subsequent recorded capture; original failure retained."
+}

@@ -1321,7 +1321,7 @@ fn group_runtime_authority_rejects_second_cell_macros_overwrites_and_aliases() {
         "(ns app (:require [second :as alias])) (defn run [n s] (suss.async/future* [n s]))",
     );
     assert!(
-        error.contains("does not resolve to its source cell"),
+        error.contains("Ambiguous namespace alias alias"),
         "{error}"
     );
 }
