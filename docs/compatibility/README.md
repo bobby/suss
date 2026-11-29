@@ -59,6 +59,19 @@ failed Stores are consumed without retry or diagnostic reentry. Exact commands,
 filtered focused-test counts and seven executing artifacts are qualified under
 `results/m5-wit-adapters/async-data-{multiple-pending,allocation-positions,provider-retirement}/`.
 
+After integration with merged resource-state work, all 36 async/source/journal
+and local-resource controls pass across nine targets at `b8e4d9a6` in973.530s,
+with all15,369inputs/HEAD/prerequisites unchanged. Thirty emitted artifacts and
+thirteen prefix proofs are retained in `async-data-main-integration/`; legacy and
+local-resource identities are log-only. Subsequent integration with export
+contexts preserves that history. At `b5708fea`, two focused controls pass in
+193.624s with all15,428inputs unchanged: unused future/stream/error-context types
+reject before source Macro effects, and a real VM trap immediately after recursive
+result FREE consumes the Store without source recovery or replay. Three executing
+artifacts and precise injection/filtered-test qualifications are retained in
+`async-data-release-interruption/`. These focused passes remain separate from
+complete workspace verification.
+
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent
 Rust-host fixture validates and executes two exported member interfaces, a named

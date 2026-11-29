@@ -299,10 +299,19 @@ fn file_async_broken_host_source_link_is_not_treated_as_absent_source() {
 
 #[test]
 fn unsupported_schema_only_async_types_reject_before_effectful_source_macros() {
-    for declaration in [
-        "type unused = future<string>;",
-        "type unused = stream<string>;",
-        "type unused = error-context;",
+    for (declaration, diagnostic) in [
+        (
+            "type unused = future<string>;",
+            "Portable AOT future boundary adapters remain unimplemented",
+        ),
+        (
+            "type unused = stream<string>;",
+            "Portable AOT stream boundary adapters remain unimplemented",
+        ),
+        (
+            "type unused = error-context;",
+            "Unsupported WIT value ErrorContext",
+        ),
     ] {
         let directory = tempfile::tempdir().unwrap();
         let source = directory.path().join("app.sus");
@@ -317,19 +326,17 @@ fn unsupported_schema_only_async_types_reject_before_effectful_source_macros() {
             }],
             ..Default::default()
         };
+        // Valid selected WIT: a syntax/resolve failure cannot satisfy this guard.
+        let mut resolve = wit_parser::Resolve::default();
+        let (package, _) = resolve.push_path(&wit).unwrap();
+        resolve.select_world(&[package], Some("api")).unwrap();
         let error =
             compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap_err();
-        let lower = error.to_lowercase();
+        println!("rejected valid WIT {declaration}: {error}");
         assert!(
             !error.contains("source-macro-must-not-run"),
             "{declaration}: {error}"
         );
-        assert!(
-            lower.contains("future")
-                || lower.contains("stream")
-                || lower.contains("errorcontext")
-                || lower.contains("error-context"),
-            "{declaration}: {error}"
-        );
+        assert!(error.contains(diagnostic), "{declaration}: {error}");
     }
 }
