@@ -160,7 +160,7 @@ fn mapping_fixture(
 
 #[test]
 fn file_async_mappings_reject_core_spellings_before_macro_analysis() {
-    for namespace in ["suss.core", "cljs.core"] {
+    for namespace in ["suss.core", "cljs.core", "clojure.core"] {
         // Unresolved source would fail if preparation preceded mapping validation.
         let (root, source, wit, mut options) =
             mapping_fixture("(ns app) (unresolved-before-macro)");
