@@ -66,7 +66,8 @@ fn drive<F: Future>(future: F) -> F::Output {
 }
 
 const WIT: &str = "package test:async-import-group; world api { import step: async func(value:u64)->u64; import label: async func(value:string)->string; export run: async func(value:u64,text:string)->tuple<u64,string>; }";
-const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
+const SOURCE: &str = r#"(ns host)
+(ns app (:require [host] [suss.async])
  (:require-macros [suss.async :refer [future await]]))
 (defonce initialized 0)
 (def marker (do (set! initialized (+ initialized 1)) initialized))
@@ -77,10 +78,16 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
 (def label-guarded
  (try (do (replace-label) false)
   (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
+(def step-var-guarded
+ (try (do (alter-var-root #'host/step (fn [_] nil)) false)
+  (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
+(def label-var-guarded
+ (try (do (alter-var-root #'host/label (fn [_] nil)) false)
+  (catch :default error (= (ex-message error) "Mapped host import cannot be replaced during initialization"))))
 (defn run [value text]
  (future
   (if (and (== marker 1) (== initialized 1)) nil (throw "initializer replay"))
-  (if (and step-guarded label-guarded) nil (throw "mapped initializer replacement accepted"))
+  (if (and step-guarded label-guarded step-var-guarded label-var-guarded) nil (throw "mapped initializer replacement accepted"))
   (with-redefs [host/step nil host/label nil]
    (if (and (nil? host/step) (nil? host/label)) nil (throw "invocation rebinding failed")))
   (let [number (host/step value) label (host/label text)]
