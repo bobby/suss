@@ -160,22 +160,22 @@ fn explicit_generic_wasi_clocks_and_random_preserve_all_selected_members() {
         let current = Arc::new(Mutex::new(None::<(u64, u64, usize)>));
         let seed = Arc::new(Mutex::new(None::<u64>));
         let returned_bytes = Arc::new(Mutex::new(Vec::<u8>::new()));
-        let calls = Arc::new([
+        let counts = Arc::new([
             AtomicUsize::new(0),
             AtomicUsize::new(0),
             AtomicUsize::new(0),
             AtomicUsize::new(0),
         ]);
         let sync_gc = Arc::new(AtomicUsize::new(0));
-        let trace = Arc::new(Mutex::new(Vec::new()));
+        let sync_trace = Arc::new(Mutex::new(Vec::new()));
         let mut linker = Linker::new(engine());
         linker.instance(CLOCK_TYPES).unwrap();
         let (host, shared_clock, calls, collections, trace) = (
             order.clone(),
             clock.clone(),
-            calls.clone(),
+            counts.clone(),
             sync_gc.clone(),
-            trace.clone(),
+            sync_trace.clone(),
         );
         linker
             .instance(MONOTONIC)
@@ -191,7 +191,7 @@ fn explicit_generic_wasi_clocks_and_random_preserve_all_selected_members() {
                 Ok(())
             })
             .unwrap();
-        let (calls, collections, trace) = (calls.clone(), sync_gc.clone(), trace.clone());
+        let (calls, collections, trace) = (counts.clone(), sync_gc.clone(), sync_trace.clone());
         linker
             .instance(MONOTONIC)
             .unwrap()
@@ -205,7 +205,7 @@ fn explicit_generic_wasi_clocks_and_random_preserve_all_selected_members() {
                 Ok(())
             })
             .unwrap();
-        let (calls, collections, result) = (calls.clone(), sync_gc.clone(), seed.clone());
+        let (calls, collections, result) = (counts.clone(), sync_gc.clone(), seed.clone());
         linker
             .instance(RANDOM_PROVIDER)
             .unwrap()
@@ -225,11 +225,11 @@ fn explicit_generic_wasi_clocks_and_random_preserve_all_selected_members() {
             })
             .unwrap();
         let (calls, collections, input, output, trace) = (
-            calls.clone(),
+            counts.clone(),
             sync_gc.clone(),
             current.clone(),
             returned_bytes.clone(),
-            trace.clone(),
+            sync_trace.clone(),
         );
         linker
             .instance(RANDOM_PROVIDER)
@@ -292,7 +292,7 @@ fn explicit_generic_wasi_clocks_and_random_preserve_all_selected_members() {
             "async startup denial before provider effects"
         );
         assert_eq!(
-            calls
+            counts
                 .iter()
                 .map(|count| count.load(Ordering::SeqCst))
                 .collect::<Vec<_>>(),
@@ -314,7 +314,7 @@ fn explicit_generic_wasi_clocks_and_random_preserve_all_selected_members() {
             order.label_first.store(until_first, Ordering::SeqCst);
             order.preferred_done.store(false, Ordering::SeqCst);
             order.finished.lock().unwrap().clear();
-            trace.lock().unwrap().clear();
+            sync_trace.lock().unwrap().clear();
             store.set_fuel(10_000_000).unwrap();
             let output = drive(store.run_concurrent(async |accessor| {
                 run.call_concurrent(accessor, (seed, when, duration, count as u32))
@@ -330,10 +330,10 @@ fn explicit_generic_wasi_clocks_and_random_preserve_all_selected_members() {
                 (when + if until_first { duration } else { 0 }, seed, bytes)
             );
             assert_eq!(*order.finished.lock().unwrap(), [until_first, !until_first]);
-            assert_eq!(*trace.lock().unwrap(), ["now", "bytes", "resolution"]);
+            assert_eq!(*sync_trace.lock().unwrap(), ["now", "bytes", "resolution"]);
             assert_eq!(order.drops.load(Ordering::SeqCst), 2 * (scope + 1));
             assert_eq!(
-                calls
+                counts
                     .iter()
                     .map(|count| count.load(Ordering::SeqCst))
                     .collect::<Vec<_>>(),
