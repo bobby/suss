@@ -87,7 +87,7 @@ normal order. Calling an async import from an initializer raises a catchable
 source authority error before allocation or provider effects. Mapped import roots cannot be replaced while Runtime initializers run. A direct
 `set!`, a helper performing the write, or public `alter-var-root` raises the catchable
 language error `Mapped host import cannot be replaced during initialization`;
-the native callable stays installed. Literal definitions of mapped import Vars
+each native callable stays installed, including imports from other provider instances. Literal definitions of mapped import Vars
 reject during source preparation, before their initializer or later user Macro
 expansion. After successful initialization, ordinary invocation-time `set!` and
 `with-redefs` use normal Var behavior, including scope restoration. Initializers
