@@ -118,7 +118,7 @@ cargo +stable test -p suss-compile --locked --test compiled_async_wit_interfaces
 ```
 
 Source-qualified commands, original failures and actual executing artifacts live
-under `results/m5-wit-adapters/async-data-*/`. The original and observed stress
+under `results/m5-wit-adapters/async-{data,interface}-*/`. The original and observed stress
 components each execute 10,000 scopes; only the observed component exposes
 read-only canonical-memory and async-root counters. These test observations do
 not add imports or exports to the original selected WIT world.
