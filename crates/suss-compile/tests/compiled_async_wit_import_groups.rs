@@ -126,7 +126,6 @@ fn finish(order: &Order, label: bool) {
     }
 }
 
-#[test]
 fn execute_pair(case: &str, selected_wit: &str, step_path: &str, label_path: &str, extra: &[&str]) {
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
@@ -498,5 +497,329 @@ fn group_mappings_and_all_selected_schemas_reject_before_user_macros() {
             "{label}: premature Macro effects: {error}"
         );
         println!("negative={label} diagnostic={error}");
+    }
+}
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    wasmtime::component::ComponentType,
+    wasmtime::component::Lift,
+    wasmtime::component::Lower,
+)]
+#[component(record)]
+struct Packet {
+    wide: u64,
+    signed: i64,
+    label: String,
+    points: Vec<u64>,
+    maybe: Option<(u64, String)>,
+}
+fn packet_value(packet: &Packet) -> Val {
+    Val::Record(vec![
+        ("wide".into(), Val::U64(packet.wide)),
+        ("signed".into(), Val::S64(packet.signed)),
+        ("label".into(), Val::String(packet.label.clone())),
+        (
+            "points".into(),
+            Val::List(packet.points.iter().copied().map(Val::U64).collect()),
+        ),
+        (
+            "maybe".into(),
+            Val::Option(
+                packet
+                    .maybe
+                    .as_ref()
+                    .map(|(n, s)| Box::new(Val::Tuple(vec![Val::U64(*n), Val::String(s.clone())]))),
+            ),
+        ),
+    ])
+}
+const RETIRE_WIT: &str = r#"package test:async-group-retirement@1.0.0;
+interface data { record packet { wide:u64, signed:s64, label:string, points:list<u64>, maybe:option<tuple<u64,string>>, } }
+interface operations { use data.{packet}; work: async func(value:packet,mode:u32)->result<packet,string>; }
+world api {
+ import data; import wire:operations; use data.{packet};
+ import stamp: async func(text:string)->string;
+ export run: async func(value:packet,mode:u32,scope:u32)->result<packet,string>;
+}"#;
+const RETIRE_SOURCE: &str = r#"(ns app (:require [host] [suss.async])
+ (:require-macros [suss.async :refer [future await]]))
+(def trace 0)
+(defonce initialized 0)
+(def marker (do (set! initialized (+ initialized 1)) initialized))
+(defn run [packet mode scope]
+ (future
+  (if (and (== initialized 1) (== marker 1)) nil (throw "initializer replay"))
+  (if (== mode 4)
+   [:ok (assoc packet :wide trace)]
+   (do
+    (if (== trace scope) nil (throw "finally count changed"))
+    (let [dependency (host/work packet mode)
+          cleanup (host/stamp (str "cleanup|" (:label packet)))]
+     (if (>= mode 2) (suss.async/cancel! dependency) nil)
+     (try
+      (let [result (await dependency)]
+       (if (= (nth result 0) :ok)
+        [:ok (assoc (nth result 1) :points (conj (:points (nth result 1)) scope))]
+        result))
+      (catch :default error [:err "cancelled"])
+      (finally
+       (if (= (await cleanup) (str "returned|" (:label packet))) nil (throw "cleanup provider routing"))
+       (set! trace (+ trace 1)))))))))"#;
+#[derive(Default)]
+struct Retirement {
+    starts: [AtomicUsize; 2],
+    drops: [AtomicUsize; 2],
+    returns: [AtomicUsize; 2],
+    collections: AtomicUsize,
+    pending_polls: [AtomicUsize; 2],
+}
+struct RetirementOperation(Arc<Retirement>, usize);
+impl Drop for RetirementOperation {
+    fn drop(&mut self) {
+        self.0.drops[self.1].fetch_add(1, Ordering::SeqCst);
+    }
+}
+async fn suspend_once(state: &Retirement, provider: usize) {
+    let mut first = true;
+    std::future::poll_fn(|cx| {
+        state.pending_polls[provider].fetch_add(1, Ordering::SeqCst);
+        if first {
+            first = false;
+            cx.waker().wake_by_ref();
+            Poll::Pending
+        } else {
+            Poll::Ready(())
+        }
+    })
+    .await;
+}
+#[test]
+fn multiple_providers_retire_ten_thousand_varied_scopes_and_awaited_cleanup() {
+    const SCOPES: usize = 10_000;
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&source, RETIRE_SOURCE).unwrap();
+    std::fs::write(&wit, RETIRE_WIT).unwrap();
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![
+            AsyncImportMapping {
+                wit_name: "stamp".into(),
+                source: Symbol::namespaced("host", "stamp"),
+            },
+            AsyncImportMapping {
+                wit_name: "wire#work".into(),
+                source: Symbol::namespaced("host", "work"),
+            },
+        ],
+        ..Default::default()
+    };
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    for (kind, bytes) in [("original", original), ("observed", observed)] {
+        use sha2::{Digest, Sha256};
+        let name = format!("group-retirement-{kind}");
+        println!(
+            "artifact={name} bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
+        if let Some(path) = std::env::var_os("SUSS_ASYNC_GROUP_ARTIFACT_DIR") {
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(
+                std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                &bytes,
+            )
+            .unwrap();
+        }
+        let component = Component::new(engine(), bytes).unwrap();
+        let mut names = component
+            .component_type()
+            .imports(engine())
+            .map(|(name, _)| name.to_owned())
+            .collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(
+            names,
+            ["stamp", "test:async-group-retirement/data@1.0.0", "wire"]
+        );
+        let state = Arc::new(Retirement::default());
+        let expected = Arc::new(Mutex::new(None::<(Packet, u32, usize)>));
+        let mut linker = Linker::new(engine());
+        linker
+            .instance("test:async-group-retirement/data@1.0.0")
+            .unwrap();
+        let (host, input) = (state.clone(), expected.clone());
+        linker
+            .instance("wire")
+            .unwrap()
+            .func_new_concurrent("work", move |accessor, _, params, results| {
+                let (mut packet, mode, _) = input.lock().unwrap().clone().unwrap();
+                assert_eq!(params, &[packet_value(&packet), Val::U32(mode)]);
+                host.starts[0].fetch_add(1, Ordering::SeqCst);
+                let operation = RetirementOperation(host.clone(), 0);
+                let host = host.clone();
+                Box::pin(async move {
+                    let _operation = operation;
+                    if mode == 2 {
+                        std::future::pending::<()>().await;
+                        unreachable!();
+                    }
+                    if mode != 3 {
+                        suspend_once(&host, 0).await;
+                    }
+                    accessor
+                        .with(|mut access| access.as_context_mut().gc(None))
+                        .unwrap();
+                    host.collections.fetch_add(1, Ordering::SeqCst);
+                    packet.wide += 1;
+                    packet.signed -= 1;
+                    packet.label.push_str("|host");
+                    results[0] = if mode == 1 {
+                        Val::Result(Err(Some(Box::new(Val::String("host-error".into())))))
+                    } else {
+                        Val::Result(Ok(Some(Box::new(packet_value(&packet)))))
+                    };
+                    host.returns[0].fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let (host, input) = (state.clone(), expected.clone());
+        linker
+            .root()
+            .func_new_concurrent("stamp", move |accessor, _, params, results| {
+                let (packet, _, scope) = input.lock().unwrap().clone().unwrap();
+                assert_eq!(params, &[Val::String(format!("cleanup|{}", packet.label))]);
+                host.starts[1].fetch_add(1, Ordering::SeqCst);
+                let operation = RetirementOperation(host.clone(), 1);
+                let host = host.clone();
+                Box::pin(async move {
+                    let _operation = operation;
+                    if scope % 3 != 0 {
+                        suspend_once(&host, 1).await;
+                    }
+                    accessor
+                        .with(|mut access| access.as_context_mut().gc(None))
+                        .unwrap();
+                    host.collections.fetch_add(1, Ordering::SeqCst);
+                    results[0] = Val::String(format!("returned|{}", packet.label));
+                    host.returns[1].fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = instance
+            .get_typed_func::<(Packet, u32, u32), (Result<Packet, String>,)>(&mut store, "run")
+            .unwrap();
+        let stats = (kind == "observed").then(|| {
+            (
+                instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+                    .unwrap(),
+                instance
+                    .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+                    .unwrap(),
+                instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap(),
+            )
+        });
+        for scope in 0..SCOPES {
+            // Payload(3), outcome(4), nested length(7) vary independently.
+            let input = Packet {
+                wide: [9007199254740993, u64::MAX - 1, scope as u64][scope % 3],
+                signed: -(scope as i64) * 17,
+                label: format!("scope{scope}λ\0𝄞"),
+                points: (0..scope % 7).map(|n| u64::MAX - n as u64).collect(),
+                maybe: (scope % 3 != 0).then(|| (u64::MAX, format!("nested{scope}𝄞"))),
+            };
+            let mode = (scope % 4) as u32;
+            *expected.lock().unwrap() = Some((input.clone(), mode, scope));
+            let want = match mode {
+                0 | 3 => {
+                    let mut reply = input.clone();
+                    reply.wide += 1;
+                    reply.signed -= 1;
+                    reply.label.push_str("|host");
+                    reply.points.push(scope as u64);
+                    Ok(reply)
+                }
+                1 => Err("host-error".into()),
+                _ => Err("cancelled".into()),
+            };
+            store.set_fuel(10_000_000).unwrap();
+            let result = drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, (input, mode, scope as u32))
+                    .await
+            }))
+            .unwrap()
+            .unwrap()
+            .0;
+            assert_eq!(result, want, "{kind} scope{scope}");
+            for provider in 0..2 {
+                assert_eq!(state.starts[provider].load(Ordering::SeqCst), scope + 1);
+                assert_eq!(
+                    state.drops[provider].load(Ordering::SeqCst),
+                    scope + 1,
+                    "native operation disposal before acknowledgement"
+                );
+            }
+            store.gc(None).unwrap();
+            if let Some((canonical, roots, driver)) = stats {
+                assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
+                assert_eq!(
+                    drive(roots.call_async(&mut store, ())).unwrap().0,
+                    128u64 << 32,
+                    "both bounded journals empty"
+                );
+                assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
+            }
+            if (scope + 1) % 1000 == 0 {
+                println!("group-retired={kind} scopes={}", scope + 1);
+            }
+        }
+        assert_eq!(state.returns[0].load(Ordering::SeqCst), SCOPES * 3 / 4);
+        assert_eq!(state.returns[1].load(Ordering::SeqCst), SCOPES);
+        assert_eq!(state.collections.load(Ordering::SeqCst), SCOPES * 7 / 4);
+        assert!(
+            state
+                .pending_polls
+                .iter()
+                .all(|count| count.load(Ordering::SeqCst) > 0)
+        );
+        let probe = Packet {
+            wide: SCOPES as u64,
+            signed: 0,
+            label: "finally-count".into(),
+            points: vec![],
+            maybe: None,
+        };
+        store.set_fuel(10_000_000).unwrap();
+        assert_eq!(
+            drive(store.run_concurrent(async |accessor| {
+                run.call_concurrent(accessor, (probe.clone(), 4, SCOPES as u32))
+                    .await
+            }))
+            .unwrap()
+            .unwrap()
+            .0,
+            Ok(probe)
+        );
+        if let Some((canonical, roots, driver)) = stats {
+            assert_eq!(drive(canonical.call_async(&mut store, ())).unwrap().0, 0);
+            assert_eq!(
+                drive(roots.call_async(&mut store, ())).unwrap().0,
+                128u64 << 32
+            );
+            assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
+        }
     }
 }

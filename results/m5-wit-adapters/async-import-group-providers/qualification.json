@@ -1,0 +1,1 @@
+{"qualification":"Compile-only fixture failure: the extracted execute_pair helper retained a test attribute despite taking arguments. No provider fixture executed and no artifacts emitted. Removed the helper attribute; failure retained."}
