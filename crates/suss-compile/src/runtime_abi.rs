@@ -226,6 +226,9 @@ pub(crate) const CELL_STAGED_ROOT: i32 = 64;
 /// Independently owned declaration metadata. Every actual language metadata
 /// write clears this bit, including a write of the identical map object.
 pub(crate) const CELL_STAGED_METADATA: i32 = 128;
+/// An explicitly mapped import root is sealed only while AOT initializers run.
+/// Clear before user invocations so ordinary Var rebinding remains available.
+pub(crate) const CELL_IMPORT_INITIALIZING: i32 = 256;
 pub(crate) const DESCRIPTOR: u32 = 6;
 /// A source object: `{descriptor, fields, prototype cell, uid}`.
 pub(crate) const OBJECT: u32 = 7;

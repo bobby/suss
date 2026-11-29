@@ -502,6 +502,8 @@ fn driver_with_data(
     );
     let recover_runtime = add("suss.runtime", "async-scheduler-recover", vec![], vec![]);
     let install = add("suss.bridge", "install", vec![], vec![]);
+    let binding_begin = data.map(|_| add("suss.bridge", "begin-initialization", vec![], vec![]));
+    let binding_finish = data.map(|_| add("suss.bridge", "finish-initialization", vec![], vec![]));
     let event = add(
         "suss.bridge",
         "complete-event",
@@ -674,6 +676,9 @@ fn driver_with_data(
     types.ty().function([], []);
     functions.function(ty);
     let mut initialization = vec![Call(install)];
+    if let Some(begin) = binding_begin {
+        initialization.push(Call(begin));
+    }
     for (ordinal, eval) in initializers.into_iter().enumerate() {
         initialization.extend([Call(eval), Drop]);
         // Match synchronous AOT: capture private projections after Runtime core,
@@ -683,6 +688,9 @@ fn driver_with_data(
                 initialization.push(Call(initialize));
             }
         }
+    }
+    if let Some(finish) = binding_finish {
+        initialization.push(Call(finish));
     }
     initialization.push(End);
     emit(&mut code, initialization);
