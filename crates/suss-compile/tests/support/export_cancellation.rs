@@ -41,9 +41,13 @@ pub(super) const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async])
 (defn run [ticket mode] (invoke-pair ticket mode 100))
 (defn run-alt [ticket mode] (invoke-pair ticket mode 200))"#;
 
-fn caller(callee: &[u8]) -> Vec<u8> {
+fn caller(callee: &[u8], source_cancel: bool) -> Vec<u8> {
     use wasm_encoder::*;
-    let template = include_bytes!("../fixtures/canonical_event6_export_pair.wasm");
+    let template: &[u8] = if source_cancel {
+        include_bytes!("../fixtures/canonical_source_cancel_export_pair.wasm")
+    } else {
+        include_bytes!("../fixtures/canonical_event6_export_pair.wasm")
+    };
     let mut result = Component::new();
     let mut depth = 0;
     let mut inserted = false;
@@ -81,6 +85,7 @@ fn caller(callee: &[u8]) -> Vec<u8> {
 #[derive(Default)]
 struct Trace {
     mode: u32,
+    source_cancel: bool,
     starts: Vec<(String, u32)>,
     polled: Vec<(String, u32)>,
     returned: Vec<(String, u32)>,
@@ -114,12 +119,35 @@ fn member(instance: Instance, store: &mut Store<()>, name: &str) -> ComponentExp
 }
 #[test]
 fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_export_runs() {
+    pair_cancellation(false)
+}
+#[test]
+fn source_root_cancellation_acknowledges_only_its_export_and_preserves_the_sibling() {
+    pair_cancellation(true)
+}
+fn pair_cancellation(source_cancel: bool) {
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
-    std::fs::write(&source, SOURCE).unwrap();
-    std::fs::write(&wit, WIT).unwrap();
-    let options = AotOptions {
+    let text = if source_cancel {
+        SOURCE.replace("(defn run [ticket mode] (invoke-pair ticket mode 100))\n(defn run-alt [ticket mode] (invoke-pair ticket mode 200))", r#"(defn wrap [ticket mode offset]
+ (let [root (invoke-pair ticket mode offset)]
+  (if (== ticket 1)
+   (future
+    (let [label (str "request-λ𝄞-" ticket "-" mode "|control")]
+     (if (= (await (host/control ticket mode label)) (str label "|reply")) nil
+      (throw "wrong source cancellation control"))
+     (if (suss.async/cancel! root) nil (throw "root was not pending"))
+     (sync/latch))) nil)
+  root))
+(defn run [ticket mode] (wrap ticket mode 100))
+(defn run-alt [ticket mode] (wrap ticket mode 200))"#)
+    } else {
+        SOURCE.into()
+    };
+    std::fs::write(&source, text).unwrap();
+    std::fs::write(&wit, if source_cancel { WIT.replace(" import done:", " import control:async func(ticket:u32,mode:u32,label:string)->string;\n import latch:func();\n import done:") } else { WIT.into() }).unwrap();
+    let mut options = AotOptions {
         exports: vec![
             ("run".into(), Symbol::namespaced("app", "run")),
             ("run-alt".into(), Symbol::namespaced("app", "run-alt")),
@@ -137,21 +165,40 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
         ],
         ..Default::default()
     };
+    if source_cancel {
+        options.async_imports.push(AsyncImportMapping {
+            wit_name: "control".into(),
+            source: Symbol::namespaced("host", "control"),
+        });
+        options
+            .imports
+            .push(("latch".into(), Symbol::namespaced("sync", "latch")));
+    }
+    let capacity = if source_cancel { 192u64 } else { 128 };
+    let prefix = if source_cancel {
+        "export-source-root-cancel"
+    } else {
+        "export-cancel"
+    };
     let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
-    artifact("export-cancel-original-validated", &original);
+    artifact(&format!("{prefix}-original-validated"), &original);
     wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&original)
         .unwrap();
     let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
     for (kind, callee, observe) in [("original", original, false), ("observed", observed, true)] {
-        artifact(&format!("export-cancel-{kind}-callee"), &callee);
-        let bytes = caller(&callee);
-        artifact(&format!("export-cancel-{kind}-caller"), &bytes);
+        artifact(&format!("{prefix}-{kind}-callee"), &callee);
+        let bytes = caller(&callee, source_cancel);
+        artifact(&format!("{prefix}-{kind}-caller"), &bytes);
         let component = Component::new(engine(), bytes).unwrap();
         let trace = Arc::new(Mutex::new(Trace::default()));
         let mut observations = None::<Observations>;
         let mut linker = Linker::new(engine());
-        for phase in ["work", "cleanup"] {
+        for phase in if source_cancel {
+            vec!["work", "cleanup", "control"]
+        } else {
+            vec!["work", "cleanup"]
+        } {
             let native = trace.clone();
             linker
                 .root()
@@ -168,7 +215,11 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                         label,
                         format!(
                             "request-λ𝄞-{ticket}-{mode}{}",
-                            if phase == "cleanup" { "|finally" } else { "" }
+                            match phase {
+                                "cleanup" => "|finally",
+                                "control" => "|control",
+                                _ => "",
+                            }
                         )
                     );
                     {
@@ -202,6 +253,17 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                                 ("work", 2) => s.released,
                                 ("cleanup", 1) => s.ready,
                                 ("cleanup", 2) => s.released,
+                                ("control", 1) => {
+                                    s.polled.contains(&("work".into(), 2))
+                                        && s.polled.contains(&(
+                                            if mode == 0 {
+                                                "work".into()
+                                            } else {
+                                                "cleanup".into()
+                                            },
+                                            1,
+                                        ))
+                                }
                                 _ => unreachable!(),
                             };
                             if complete {
@@ -243,18 +305,47 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                 Ok(())
             })
             .unwrap();
+        if source_cancel {
+            let native = trace.clone();
+            linker
+                .root()
+                .func_new("latch", move |_, _, params, results| {
+                    assert!(params.is_empty() && results.is_empty());
+                    let mut s = native.lock().unwrap();
+                    assert!(!s.ready && !s.released);
+                    assert!(
+                        s.returned.contains(&("control".into(), 1))
+                            && s.drops.contains(&("control".into(), 1))
+                    );
+                    assert!(
+                        s.polled.contains(&("work".into(), 2))
+                            && !s.returned.contains(&("work".into(), 2))
+                    );
+                    assert!(!s.returned.contains(&("cleanup".into(), 1)));
+                    s.ready = true;
+                    for w in s.wakers.drain(..) {
+                        w.wake();
+                    }
+                    Ok(())
+                })
+                .unwrap();
+        }
         let native = trace.clone();
         linker
             .root()
             .func_new("ready", move |_, _, params, results| {
                 assert!(params.is_empty());
                 let mut s = native.lock().unwrap();
-                let ready = s.polled.contains(&("work".into(), 2))
-                    && if s.mode == 0 {
-                        s.polled.contains(&("work".into(), 1))
-                    } else {
-                        s.polled.contains(&("cleanup".into(), 1))
-                    };
+                let ready = if s.source_cancel {
+                    s.ready
+                } else {
+                    s.polled.contains(&("work".into(), 2))
+                        && if s.mode == 0 {
+                            s.polled.contains(&("work".into(), 1))
+                        } else {
+                            s.polled.contains(&("cleanup".into(), 1))
+                        }
+                };
                 if ready {
                     s.ready = true;
                     for w in s.wakers.drain(..) {
@@ -281,6 +372,12 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                     assert!(!s.returned.contains(&("work".into(), 2)));
                     assert!(!s.drops.contains(&("work".into(), 2)));
                     assert!(!s.starts.contains(&("cleanup".into(), 2)));
+                    if s.source_cancel {
+                        assert!(
+                            s.returned.contains(&("control".into(), 1))
+                                && s.drops.contains(&("control".into(), 1))
+                        );
+                    }
                 }
                 store.gc(None)?;
                 let mut s = native.lock().unwrap();
@@ -324,6 +421,7 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
             for mode in [0, 1] {
                 *trace.lock().unwrap() = Trace {
                     mode,
+                    source_cancel,
                     ..Default::default()
                 };
                 store.set_fuel(100_000_000).unwrap();
@@ -355,7 +453,7 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                                 .await
                                 .unwrap()
                                 .0,
-                            (128u64 << 32) | 1
+                            (capacity << 32) | 1
                         );
                         for (i, driver) in obs.drivers.iter().enumerate() {
                             assert_eq!(
@@ -394,15 +492,17 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                     let mut drops = s.drops.clone();
                     starts.sort();
                     drops.sort();
-                    assert_eq!(
-                        starts,
-                        vec![
-                            ("cleanup".into(), 1),
-                            ("cleanup".into(), 2),
-                            ("work".into(), 1),
-                            ("work".into(), 2)
-                        ]
-                    );
+                    let mut expected = vec![
+                        ("cleanup".into(), 1),
+                        ("cleanup".into(), 2),
+                        ("work".into(), 1),
+                        ("work".into(), 2),
+                    ];
+                    if source_cancel {
+                        expected.push(("control".into(), 1));
+                    }
+                    expected.sort();
+                    assert_eq!(starts, expected);
                     assert_eq!(drops, starts);
                     assert_eq!(s.returned.contains(&("work".into(), 1)), mode == 1);
                 }
@@ -410,14 +510,20 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                     assert_eq!(drive(obs.memory.call_async(&mut store, ())).unwrap().0, 0);
                     assert_eq!(
                         drive(obs.operations.call_async(&mut store, ())).unwrap().0,
-                        128u64 << 32
+                        capacity << 32
                     );
                     for driver in obs.drivers {
                         assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
                     }
                 }
+                let report = if source_cancel {
+                    "source-root-export-pair"
+                } else {
+                    "canonical-export-pair"
+                };
+                let drops = if source_cancel { 5 } else { 4 };
                 println!(
-                    "canonical-export-pair kind={kind} distinct={distinct} mode={mode} canceled-target=1 survivor=2 exact-result={result} cleanup-before-ack=true native-drops=4 retired=true"
+                    "{report} kind={kind} distinct={distinct} mode={mode} canceled-target=1 survivor=2 exact-result={result} cleanup-before-ack=true native-drops={drops} retired=true"
                 );
             }
         }
