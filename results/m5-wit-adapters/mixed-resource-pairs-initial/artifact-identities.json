@@ -1,0 +1,16 @@
+{
+  "source_head": "6264a7e9a30961a2e198c992266c8c696e3ed76e",
+  "scopes_per_variant": 16,
+  "qualification": "Two fresh validated and actually executed Suss components. Observed component adds only read-only allocator/operation/driver observers and preserves the entire original as an exact prefix. Native backing/destructor/IO counters execute in both variants. Canonical allocation and journal/driver-root observations are measured ONLY in the observed variant; the original terminal log canonical-live=0 is an inaccurate unconditional label, not an original allocator measurement. The source log label is corrected after these immutable captures.",
+  "blobs": {
+    "mixed-resource-pairs-original": {
+      "bytes": 4199748,
+      "sha256": "df1f85f22bdd7b09afb069258be38e9a0f3a1a26b91f1299f521848359b3e788"
+    },
+    "mixed-resource-pairs-observed": {
+      "bytes": 4200259,
+      "sha256": "2bef4d842b1f7e6d97ce7a12a1169e5b5d1e2086275b4de8d8bee93a6d96110c"
+    }
+  },
+  "exact_prefix_bytes": 4199748
+}
