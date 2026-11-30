@@ -2765,6 +2765,22 @@ terminal allocator label is explicitly qualified in the capture. Cancellation,
 complete-argument atomicity, broader provider shapes and fault retirement remain
 separate from this corpus.
 
+
+Actual canonical event6 cancellation executes eight original/observed,
+same/different-export body/already-awaited-cleanup pair cases in
+`mixed-resource-canonical-cancel-initial/`. Independent generated Rust counters
+show the target owner destroyed before acknowledgment while its sibling stays
+live; the sibling closes after release. The caller's Core modules are identical
+to the existing event6 fixture. `mixed-resource-source-cancel-stress/` separately
+executes caught child cancellation for 10,000 scopes per original/observed
+variant: 40,000 resource destructions and 100,000 native-operation drops. Source
+cleanup finishes before the parent's declared error result while its sibling
+remains pending. Observed canonical allocations, operation and driver roots
+retire after every scope at 192 bounded slots. Exact executing Rust/Suss/caller
+bytes, observer prefixes and nested-component proofs are retained. These
+commands do not certify malformed argument atomicity, broader provider shapes
+or failed-Store retirement.
+
 The [generated Rust resource oracle](../../tests/fixtures/wit-resource-rust/README.md)
 exercises canonical guest resource tables and destructors through direct Rust
 calls and compiled Suss. Independent guest counters check identity, ownership,
