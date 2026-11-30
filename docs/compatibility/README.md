@@ -2800,6 +2800,23 @@ provider effects. Two calls finish in opposite order, all eight backing owners
 and four native operations retire, and observed healthy allocations/roots
 return to baseline. This does not provide a task-spanning scope API.
 
+
+`mixed-resource-arguments-initial/` checks complete synchronous resource calls
+while a sibling export retains an owner through pending ordinary I/O. Twenty
+invalid argument cases per original/observed/counted component leave independent
+Rust provider counters and earlier owners unchanged. Wrong resource types,
+closed/moved aliases, own/borrow conflicts, duplicate owners and malformed
+later/nested arguments reject atomically with source evaluation order preserved.
+Only the counted variant measures actual allocator attempts: invalid calls match
+the exported no-op control, while a valid nested transfer adds allocations. Its
+single changed allocator body retains every original instruction after a
+four-instruction counter prefix; all other modules remain byte-identical.
+Successful nested transfers consume three owners; typed result errors also
+commit ownership. All 21 Rust resources and three native operations retire.
+Actual executing components/provider/compositions and precise counter proofs
+are retained. The original/observed terminal allocation label is qualified as
+unmeasured; neither has an allocator-attempt counter.
+
 The [generated Rust resource oracle](../../tests/fixtures/wit-resource-rust/README.md)
 exercises canonical guest resource tables and destructors through direct Rust
 calls and compiled Suss. Independent guest counters check identity, ownership,

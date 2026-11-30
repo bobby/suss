@@ -25,6 +25,8 @@ mod mixed_resource_arguments;
 mod mixed_resource_authority;
 #[path = "support/mixed_resource_cancellation.rs"]
 mod mixed_resource_cancellation;
+#[path = "support/mixed_resource_contexts.rs"]
+mod mixed_resource_contexts;
 #[path = "support/mixed_resource_faults.rs"]
 mod mixed_resource_faults;
 #[path = "support/mixed_resource_pairs.rs"]
