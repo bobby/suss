@@ -1,0 +1,18 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-type-only-observed-false",
+      "bytes": 4052240,
+      "sha256": "1f90d95fe63dd6dcc4d2d1bbbba61967de65882148efdb246c5792f09c506c50",
+      "archive": "artifacts/async-owned-type-only-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-type-only-observed-true",
+      "bytes": 4052759,
+      "sha256": "41d3571f87dcf5896dffbc21140e2d4bb75e1d1e36722c9abd6997056b62a5e7",
+      "archive": "artifacts/async-owned-type-only-observed-true.wasm.gz"
+    }
+  ],
+  "source_observer_prefix": true,
+  "qualification": "Actual named maker with explicit canonical type-only provider; zero synchronous mappings;16scopes EACHoriginal/observed, physicalBoxidentity acrossmake/relay, explicitSourceclose orNativeconsume, moved/closedaliasrejection, initializerauthorityandmappedrootseal, exactpublicimports/types-maker andrunexport, healthyalloc/journal/driver/lease/nativeone-slot. Does not prove implicit dependency-only elaboration or cross-provider/type rejection."
+}

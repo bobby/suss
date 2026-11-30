@@ -615,3 +615,27 @@ fault/full-workspace acceptance stay separate. Use
 `SUSS_ASYNC_OWNED_RUST_SCOPES=16` with the focused generated fixture test for the
 small control; omit that override for its10,000 default. The independent fixture
 README documents fresh build overrides and `scripts/test-wit-interop.sh`.
+
+
+The [full native and Rust nested stress](../../results/m5-wit-adapters/async-owned-nested-native-rust-default-stress/README.md)
+executes the unmodified10,000 native nested and10,000 generated-Rust scopes EACH
+original/observed variant, plus the complete argument control. All three tests
+pass in840.697s with4,598 unchanged inputs/HEAD/tools at frozen fadcc12f. Across
+the two large corpora53,344 physical backing drops and80,000 native-operation
+drops are checked, with actual observed healthy roots/bounded slots. All11
+executed artifacts, three exact Source prefixes and six exact nested component
+relationships are retained. This does not supply the remaining context/type/
+authority/fault/workspace acceptance.
+
+Owned asynchronous transport also executes with a canonical type-only resource
+provider and a named async factory, with no synchronous callable mappings.
+The [explicit/implicit dependency control](../../results/m5-wit-adapters/async-owned-type-only-dependency-controls/README.md)
+checks both an explicit provider import and the resolver's automatic canonical
+dependency. Public surfaces retain only the selected types/maker imports and run
+export. Physical identity and exact wide values survive make/relay, followed by
+explicit Source close or native consume; moved/closed aliases reject before
+provider effects. Initializer async authority and mapped-root seals remain
+active, with healthy adapter retirement and one reused native slot. Four
+explicit/implicit x original/observed variants each execute16 scopes. These are
+positive dependency controls; wrong-provider/type rejection and remaining
+pre-Macro/fault/full-workspace checks stay separate.

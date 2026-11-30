@@ -1,0 +1,228 @@
+{
+  "corpora": [
+    {
+      "profile": "nested",
+      "observed": false,
+      "scopes": 10000,
+      "backing_drops": 13336,
+      "native_io_drops": 20000
+    },
+    {
+      "profile": "generated",
+      "observed": false,
+      "scopes": 10000,
+      "backing_drops": 13336,
+      "native_io_drops": 20000
+    },
+    {
+      "profile": "nested",
+      "observed": true,
+      "scopes": 10000,
+      "backing_drops": 13336,
+      "native_io_drops": 20000
+    },
+    {
+      "profile": "generated",
+      "observed": true,
+      "scopes": 10000,
+      "backing_drops": 13336,
+      "native_io_drops": 20000
+    }
+  ],
+  "large_corpora_backing_drops": 53344,
+  "large_corpora_native_io_drops": 80000,
+  "allocation_positive_baseline": 24,
+  "allocation_observations_counted_only": [
+    {
+      "case": 0,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 1,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 2,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 3,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 4,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 5,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 6,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 7,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 8,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 9,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 10,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 11,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 12,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    },
+    {
+      "case": 13,
+      "noop_delta": 2,
+      "invalid_delta": 2
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "async-owned-arguments-counted",
+      "bytes": 4422790,
+      "sha256": "ceafb3a9bf8d5957a080af69cd4f2d4fbf13bee85babf4e8ecb534c168431aeb",
+      "archive": "artifacts/async-owned-arguments-counted.wasm.gz",
+      "qualification": "Actual canonical allocator-entry counter changes one core module; not an append-only production/source prefix."
+    },
+    {
+      "name": "async-owned-arguments-observed",
+      "bytes": 4422643,
+      "sha256": "eae661dabe241a4f1443909a10d4f153dd970f02ca1d282af37e771116bc8846",
+      "archive": "artifacts/async-owned-arguments-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-arguments-original",
+      "bytes": 4422054,
+      "sha256": "a961e90c941bbdffd286fb69a7215f4675aa29d608378b9030d96bb70c64ff39",
+      "archive": "artifacts/async-owned-arguments-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-composed-observed-false",
+      "bytes": 4749687,
+      "sha256": "8a8a6293c4df3c0e491877b0896d15e3fd2df67d707212a666272d068bbdd0ed",
+      "archive": "artifacts/async-owned-generated-composed-observed-false.wasm.gz",
+      "qualification": "Outer composition is not an append-only observer prefix. Its three unchanged nested components are independently asserted in the executing harness."
+    },
+    {
+      "name": "async-owned-generated-composed-observed-true",
+      "bytes": 4750206,
+      "sha256": "540f773ef17e3936d17776b5d246aab4e2780ce97772ca343413df07d4c6e909",
+      "archive": "artifacts/async-owned-generated-composed-observed-true.wasm.gz",
+      "qualification": "Outer composition is not an append-only observer prefix. Its three unchanged nested components are independently asserted in the executing harness."
+    },
+    {
+      "name": "async-owned-generated-consumer",
+      "bytes": 245667,
+      "sha256": "b65ead944d8741438c06b81aba889517fdbce9f70072fa26441cc6d645e6cb34",
+      "archive": "artifacts/async-owned-generated-consumer.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-provider",
+      "bytes": 249216,
+      "sha256": "9697c1ac8ab6264beadfeeaea04b3ce1c63a2badff96df94f99d65639a207cd5",
+      "archive": "artifacts/async-owned-generated-provider.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-source-observed-false",
+      "bytes": 4254520,
+      "sha256": "578916f0fbb74d0d36a9811280bfb6d7a2e3d07d938245831bcdf9e5f58cd9f9",
+      "archive": "artifacts/async-owned-generated-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-source-observed-true",
+      "bytes": 4255039,
+      "sha256": "2a89f25ec6f0d13cb7119bd2ee0808818f646d801653713693086c6a7949b9b0",
+      "archive": "artifacts/async-owned-generated-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-observed-false",
+      "bytes": 4254530,
+      "sha256": "dc9138cad5913d968dfd03b067d2d0895f3c5335ddcd208e1ae13389f5d20faa",
+      "archive": "artifacts/async-owned-nested-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-observed-true",
+      "bytes": 4255049,
+      "sha256": "e8b35e447e3228d38a921623dd212723b1a6a67fec32cebda3266503cd8ea91f",
+      "archive": "artifacts/async-owned-nested-observed-true.wasm.gz"
+    }
+  ],
+  "source_observer_prefixes": [
+    {
+      "original": "async-owned-arguments-original",
+      "observed": "async-owned-arguments-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-generated-source-observed-false",
+      "observed": "async-owned-generated-source-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-nested-observed-false",
+      "observed": "async-owned-nested-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "exact_nested_components": [
+    {
+      "composed": "async-owned-generated-composed-observed-false",
+      "exact_nested": "async-owned-generated-provider",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-false",
+      "exact_nested": "async-owned-generated-source-observed-false",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-false",
+      "exact_nested": "async-owned-generated-consumer",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-true",
+      "exact_nested": "async-owned-generated-provider",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-true",
+      "exact_nested": "async-owned-generated-source-observed-true",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-true",
+      "exact_nested": "async-owned-generated-consumer",
+      "occurrences": 1
+    }
+  ],
+  "qualification": "Actual full default nested/native/generated-Rust stress; original and observed variants are distinct executed artifacts. Argument control has its separately asserted native backing/I/O counts. Not proof of remaining contextual/wrong-provider/type/authority/native-VM-fault/full-workspace acceptance or completion of M5."
+}
