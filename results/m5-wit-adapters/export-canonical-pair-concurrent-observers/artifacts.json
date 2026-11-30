@@ -1,0 +1,54 @@
+{
+  "source": "a24f11e5789e57191fe9fdcd5fc5d591aada9b3d",
+  "rust_tests": 1,
+  "filtered_tests": 8,
+  "pair_scopes": 8,
+  "native_owners_dropped": 32,
+  "artifacts": [
+    {
+      "name": "export-cancel-original-validated",
+      "bytes": 4007532,
+      "sha256": "c972a75f761282e66927bf88f0a8b2b9df97e7a073bbb3e4ff97f68a3bbd1144",
+      "qualification": "Actual original/observed generated callee or exact nested canonical caller executed in all4same/different-export and body/awaited-cleanup modes per variant. The original-validated blob also matches the executing original callee exactly."
+    },
+    {
+      "name": "export-cancel-original-callee",
+      "bytes": 4007532,
+      "sha256": "c972a75f761282e66927bf88f0a8b2b9df97e7a073bbb3e4ff97f68a3bbd1144",
+      "qualification": "Actual original/observed generated callee or exact nested canonical caller executed in all4same/different-export and body/awaited-cleanup modes per variant. The original-validated blob also matches the executing original callee exactly."
+    },
+    {
+      "name": "export-cancel-original-caller",
+      "bytes": 4009043,
+      "sha256": "9abe3d051bee2aba5172941d1d80b8820a9b27c9b36c1c5a43bbfe24f6f39d47",
+      "qualification": "Actual original/observed generated callee or exact nested canonical caller executed in all4same/different-export and body/awaited-cleanup modes per variant. The original-validated blob also matches the executing original callee exactly."
+    },
+    {
+      "name": "export-cancel-observed-callee",
+      "bytes": 4008043,
+      "sha256": "c49ae531a7d66dbc6f0801279f792c9ada7fbd8ec764210c017ee90c23e4fed6",
+      "qualification": "Actual original/observed generated callee or exact nested canonical caller executed in all4same/different-export and body/awaited-cleanup modes per variant. The original-validated blob also matches the executing original callee exactly."
+    },
+    {
+      "name": "export-cancel-observed-caller",
+      "bytes": 4009554,
+      "sha256": "3dd39a038c19d4e7eb4361966d9b1017d2de56bebdc7645c6cfae01e132cefd7",
+      "qualification": "Actual original/observed generated callee or exact nested canonical caller executed in all4same/different-export and body/awaited-cleanup modes per variant. The original-validated blob also matches the executing original callee exactly."
+    }
+  ],
+  "exact_nested_callers": [
+    {
+      "caller": "export-cancel-original-caller",
+      "callee": "export-cancel-original-callee",
+      "exact_nested_component": true
+    },
+    {
+      "caller": "export-cancel-observed-caller",
+      "callee": "export-cancel-observed-callee",
+      "exact_nested_component": true
+    }
+  ],
+  "original_validated_equals_executed_original_callee": true,
+  "observed_callee_exact_original_prefix": true,
+  "qualification": "Actual public file AOT and real canonical subtask.cancel async, canceled status4, cleanup-before-ack, exact source payload/binding/init checks, exact surviving result, all4nativeDrops per scope. Observers queue via concurrent API after target acknowledgment while sibling is additionally gated: canonical memory positive,128journalSlots/1liveOperation, only survivor driver rooted (same [1,0],distinct [0,1]); after sibling completes, canonical allocations/operation roots/both drivers0. No synchronous callback reentry or added event6-witness wrapper. Test-only caller replaces exactly one nested callee component and leaves its bytes intact. This one focused Rust test is not source-cancellation isolation, fairness, all signatures/metadata, generated Rust consumer, whole target/workspace or M5 completion."
+}

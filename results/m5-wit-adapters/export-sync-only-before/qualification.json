@@ -1,0 +1,5 @@
+{
+  "source": "2f7e90aab92822178fadb6725b5a6751fbdc47a1",
+  "result": "Actual public AOT rejection before any component/native execution",
+  "qualification": "One failing synchronous-only-export regression, seven filtered; exact raw diagnostic. No Wasm or native-operation/initialization success claim. Inputs/HEAD/prerequisites unchanged."
+}

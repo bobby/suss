@@ -1,0 +1,44 @@
+{
+  "source": "2af3ca05c80343e3e8aa106f22e5f3acd8ddc772",
+  "artifacts": [
+    {
+      "name": "export-cancel-original-validated",
+      "bytes": 4007529,
+      "sha256": "a5fe48bacef1346e5de979578373897fbd81598f3c0dcc3a9dd10f233bbbc50f"
+    },
+    {
+      "name": "export-cancel-original-callee",
+      "bytes": 4007529,
+      "sha256": "a5fe48bacef1346e5de979578373897fbd81598f3c0dcc3a9dd10f233bbbc50f"
+    },
+    {
+      "name": "export-cancel-original-caller",
+      "bytes": 4009040,
+      "sha256": "b9da49d9db5434f1b870351752e25a4b11ec6ae5ed4f3b86e420a54ee5a2dc6b"
+    },
+    {
+      "name": "export-cancel-observed-callee",
+      "bytes": 4008040,
+      "sha256": "ac5f6ea2f21818cb2ea0f459fdbcbad312bd26a032fe1f9dfecf49c3ab2c203d"
+    },
+    {
+      "name": "export-cancel-observed-caller",
+      "bytes": 4009551,
+      "sha256": "5a6c13389e8afe499c596ec6bfd07628893b58c9467cddc5401dd941cbbf745e"
+    }
+  ],
+  "exact_nested_callers": [
+    {
+      "caller": "export-cancel-original-caller",
+      "callee": "export-cancel-original-callee",
+      "exact_nested_component": true
+    },
+    {
+      "caller": "export-cancel-observed-caller",
+      "callee": "export-cancel-observed-callee",
+      "exact_nested_component": true
+    }
+  ],
+  "observed_callee_exact_original_prefix": true,
+  "qualification": "Actual complete command FAIL: 0Rust tests pass,1fails,8filtered. Original callee executes all4canonical cancellation scopes (same/different export x body/awaitedcleanup), exact survivor results and4nativeDrops each. Observed first scope executes through target cleanup and native acknowledgment checks, then fixture attempts disallowed synchronous observer call from async host callback; pinned runtime rejects before any observer result. Remaining observed scopes and final all-zero retirement are UNREACHED. No complete cancellation acceptance; source/compiler unchanged."
+}

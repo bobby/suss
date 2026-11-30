@@ -1,0 +1,8 @@
+package fixture:export-consumer;
+world rust-consumer {
+ import run:async func(value:u32)->u32;
+ import run-alt:async func(value:u32)->u32;
+ import peek:func()->u32;
+ import gate:func()->bool;
+ export exercise:async func(distinct:bool)->tuple<u32,u32,u32>;
+}

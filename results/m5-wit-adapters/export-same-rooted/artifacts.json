@@ -1,0 +1,12 @@
+{
+  "source": "f3e4debb9e65af66408bf7ea355e6f046c000b16",
+  "artifacts": [
+    {
+      "name": "same-export-public-original",
+      "bytes": 3870120,
+      "sha256": "cf3ad982683bef4d24e73b8363c86cfa5abc3911582a4d8e03696284b88bded0",
+      "qualification": "Actual generated public AOT component, eight native calls in two rounds of four overlapping same-export invocations; exact results, both completion orders, GC and native drops."
+    }
+  ],
+  "qualification": "One focused test passes, three filtered. This does not establish mixed exports, stress/cancellation/failure isolation or complete affected/workspace acceptance. Source, HEAD and prerequisite checks unchanged."
+}

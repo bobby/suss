@@ -122,7 +122,10 @@ impl<'a> Plan<'a> {
         export: &wit_parser::Function,
     ) -> Result<Self, Diagnostic> {
         check(resolve, import)?;
-        check(resolve, export)?;
+        // For synchronous-only public exports this signature supplies the
+        // import codec's shared value layout; its export helpers stay unused.
+        // Selected-world assembly validates function kinds independently.
+        check_values(resolve, export)?;
         let mut registry = composite::Registry::new(resolve);
         let mut add =
             |function: &wit_parser::Function| -> Result<(Vec<usize>, Option<usize>), Diagnostic> {

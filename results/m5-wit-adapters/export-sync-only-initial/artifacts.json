@@ -1,0 +1,25 @@
+{
+  "source": "0865a79757240048fd1d34eafadcc3eb56d99e64",
+  "artifacts": [
+    {
+      "name": "sync-only-exports-original",
+      "bytes": 3890791,
+      "sha256": "ac4e71ca2902fa64be9b81ca9bd3bdaaddc756985bb0b5916715ece95dba48db",
+      "qualification": "Actual public AOT synchronous-only export component; one sync initializer, eight source calls, exact u32/Unicode values, no async provider effect. Observed variant reads zero retired canonical allocations after calls/GC."
+    },
+    {
+      "name": "sync-only-exports-observed",
+      "bytes": 3891086,
+      "sha256": "d153d864058865cf3772b4de9ea70425bbd3068a2a8e76423610bb260eddb67f",
+      "qualification": "Actual public AOT synchronous-only export component; one sync initializer, eight source calls, exact u32/Unicode values, no async provider effect. Observed variant reads zero retired canonical allocations after calls/GC."
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "original": "sync-only-exports-original",
+      "observed": "sync-only-exports-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "One focused test passes, seven filtered. No async public export or source task fabricated. Pending imports retain their real declarations/bindings; direct calls from synchronous exports reject before provider effects. Not new composite/stress/fault/mapping or whole-workspace acceptance."
+}

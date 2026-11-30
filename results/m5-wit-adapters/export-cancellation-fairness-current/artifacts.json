@@ -1,0 +1,214 @@
+{
+  "source": "732cd8b4d9004327410fd55079abb86de8b828a8",
+  "whole_target": true,
+  "rust_tests_pass": 11,
+  "rust_tests_fail": 1,
+  "filtered_tests": 0,
+  "artifacts": [
+    {
+      "name": "context-zero-reference",
+      "bytes": 1047,
+      "sha256": "13d1c7d43b92b0dc76177e751a5cb5f91a6e4a800e64118f4acc7d10e2a1e19a",
+      "qualification": "Actually executed public AOT scalar/sync-only/context fixture; context slot1 is a separate pinned-runtime preexecution rejection."
+    },
+    {
+      "name": "export-cancel-original-validated",
+      "bytes": 4007532,
+      "sha256": "2e1742f1526237920ece03d7c51003d8699bcc122f137925bd8eca40a19e7a90",
+      "qualification": "Actually executed4canonicalcancelpairScopesEACHorig/obs;realcanonicalcancel/status4,exactnestedgeneratedcallee,body/awaitedcleanup,same/differentexports,all4Drops,onlysibling1operation/rootpendingat128slots,finallyall0."
+    },
+    {
+      "name": "export-source-root-cancel-original-validated",
+      "bytes": 4048140,
+      "sha256": "7c9c269bfb38201cfc65c6381c28d42032ed974686fce105ce0f00d38e777ff7",
+      "qualification": "Onlyoriginalsame-exportbody-cancellationfatalnegativeexecuted. No caller cancellationrequest,thereforenoordinaryu32payload/canonicalcancelack;sourcecleanup1,StoreconsumedbeforeRust-onlytrace4acceptednativeDropsincludingpendingB. Noobserver/retry/reentry. NotpositiveSourceRootisolation;noobserved/laterRootcases."
+    },
+    {
+      "name": "export-cancel-original-callee",
+      "bytes": 4007532,
+      "sha256": "2e1742f1526237920ece03d7c51003d8699bcc122f137925bd8eca40a19e7a90",
+      "qualification": "Actually executed4canonicalcancelpairScopesEACHorig/obs;realcanonicalcancel/status4,exactnestedgeneratedcallee,body/awaitedcleanup,same/differentexports,all4Drops,onlysibling1operation/rootpendingat128slots,finallyall0."
+    },
+    {
+      "name": "export-source-root-cancel-original-callee",
+      "bytes": 4048140,
+      "sha256": "7c9c269bfb38201cfc65c6381c28d42032ed974686fce105ce0f00d38e777ff7",
+      "qualification": "Onlyoriginalsame-exportbody-cancellationfatalnegativeexecuted. No caller cancellationrequest,thereforenoordinaryu32payload/canonicalcancelack;sourcecleanup1,StoreconsumedbeforeRust-onlytrace4acceptednativeDropsincludingpendingB. Noobserver/retry/reentry. NotpositiveSourceRootisolation;noobserved/laterRootcases."
+    },
+    {
+      "name": "export-cancel-original-caller",
+      "bytes": 4009043,
+      "sha256": "df4b19209d4ee56349b15c3e29d11f2265fb12337f5601f7ee73e5b2d54b6089",
+      "qualification": "Actually executed4canonicalcancelpairScopesEACHorig/obs;realcanonicalcancel/status4,exactnestedgeneratedcallee,body/awaitedcleanup,same/differentexports,all4Drops,onlysibling1operation/rootpendingat128slots,finallyall0."
+    },
+    {
+      "name": "export-source-root-cancel-original-caller",
+      "bytes": 4049694,
+      "sha256": "97bdd3b21cb2b42470ad0b35c68a57ffa42af2eda847d2946a51b90ea328c91a",
+      "qualification": "Onlyoriginalsame-exportbody-cancellationfatalnegativeexecuted. No caller cancellationrequest,thereforenoordinaryu32payload/canonicalcancelack;sourcecleanup1,StoreconsumedbeforeRust-onlytrace4acceptednativeDropsincludingpendingB. Noobserver/retry/reentry. NotpositiveSourceRootisolation;noobserved/laterRootcases."
+    },
+    {
+      "name": "export-cancel-observed-callee",
+      "bytes": 4008043,
+      "sha256": "3a5b372dff354605259396b0933b580331da297b90419abf7bedd6f797e8a8fa",
+      "qualification": "Actually executed4canonicalcancelpairScopesEACHorig/obs;realcanonicalcancel/status4,exactnestedgeneratedcallee,body/awaitedcleanup,same/differentexports,all4Drops,onlysibling1operation/rootpendingat128slots,finallyall0."
+    },
+    {
+      "name": "export-cancel-observed-caller",
+      "bytes": 4009554,
+      "sha256": "dbbd941b31ddbcb4b9f87c7c9b06774c9ad4fbf8617f839b25903edd7ffc378f",
+      "qualification": "Actually executed4canonicalcancelpairScopesEACHorig/obs;realcanonicalcancel/status4,exactnestedgeneratedcallee,body/awaitedcleanup,same/differentexports,all4Drops,onlysibling1operation/rootpendingat128slots,finallyall0."
+    },
+    {
+      "name": "export-fairness-original",
+      "bytes": 3996714,
+      "sha256": "d40ef749bdc74c309d22d571292ca9b8c0d520c26d74ce1bdb8a567c9b6ac7cc",
+      "qualification": "Original64and257immediateReadyburstscomplete,IOresumesafteroneReadycall,rejectedSyncAPIreentrynoSourcepeekeffects,allretired. Original4096hitsfixed100Mfuelbudgetbeforecompletion;observervariantUNREACHED. WholefairnessRusttestFAILandwhole12targetFAIL;notcompletefairnessacceptance."
+    },
+    {
+      "name": "export-source-cancel-original",
+      "bytes": 4231012,
+      "sha256": "90a6b881455da825528ce47a77a4596a7dc704cd356e956e598a9fcebb3c4076",
+      "qualification": "Actually executed8sourcechild-cancellationpairsEACHorig/obs;5ownersdropperpair,typedcatchincaller,exactunicode/perTaskbinding/cleanup/init;observedonlysurvivor1op/rootat192slots,thenallcanonical/operation/driverroots0."
+    },
+    {
+      "name": "sync-only-exports-original",
+      "bytes": 3890787,
+      "sha256": "4878904c4c3c90d64f448c3fbf54806b27b70258b3baf4354d87d555e6fec6ff",
+      "qualification": "Actually executed public AOT scalar/sync-only/context fixture; context slot1 is a separate pinned-runtime preexecution rejection."
+    },
+    {
+      "name": "sync-only-exports-observed",
+      "bytes": 3891082,
+      "sha256": "8ac1bd63ddd1fa2d567608b6791552a35937e772508ac7d42bd0372b5f4e8cd9",
+      "qualification": "Actually executed public AOT scalar/sync-only/context fixture; context slot1 is a separate pinned-runtime preexecution rejection."
+    },
+    {
+      "name": "export-source-cancel-observed",
+      "bytes": 4231523,
+      "sha256": "34f674e1e5dde2668cee80908993ac141012a3d0103bfe9dc327103211360de5",
+      "qualification": "Actually executed8sourcechild-cancellationpairsEACHorig/obs;5ownersdropperpair,typedcatchincaller,exactunicode/perTaskbinding/cleanup/init;observedonlysurvivor1op/rootat192slots,thenallcanonical/operation/driverroots0."
+    },
+    {
+      "name": "export-values-original",
+      "bytes": 4631233,
+      "sha256": "ab533df2ba74398b23ac8eb4921ec004cb984ef06164031497d3010ec5b80b12",
+      "qualification": "Actually executed16richScopesEACHoriginal/observed; no10000scopeclaimfromthiscommand."
+    },
+    {
+      "name": "export-error-original",
+      "bytes": 4631243,
+      "sha256": "e085fcf50ebe9cd1379e89ddc02fe1ca09b08ef1fbbf83b231e927e0b5166cea",
+      "qualification": "Actually executed3freshfailedStorespervariant,4pendingnativeownersallDrop,6native/3actualreleaseVMfaults;consumeStorebeforeRust-onlytraces,noSourceprobes/replay/diagnosticguestcalls."
+    },
+    {
+      "name": "export-error-observed",
+      "bytes": 4631896,
+      "sha256": "c8466d0ae1d143feeb82b82ec01e2dd8453b1825fd9ee76b48c30ec9575e7dc8",
+      "qualification": "Actually executed3freshfailedStorespervariant,4pendingnativeownersallDrop,6native/3actualreleaseVMfaults;consumeStorebeforeRust-onlytraces,noSourceprobes/replay/diagnosticguestcalls."
+    },
+    {
+      "name": "export-values-observed",
+      "bytes": 4631886,
+      "sha256": "ddd05145e485b84de628aa01eaf8ce5d359ff0eacc0e223f898579055dc51d54",
+      "qualification": "Actually executed16richScopesEACHoriginal/observed; no10000scopeclaimfromthiscommand."
+    },
+    {
+      "name": "export-error-vm",
+      "bytes": 4631897,
+      "sha256": "5ab8e60f1d8d0f0ea82ecb8946f21daae50024e9f768026fb97ea354014d9eb4",
+      "qualification": "Actually executed3freshfailedStorespervariant,4pendingnativeownersallDrop,6native/3actualreleaseVMfaults;consumeStorebeforeRust-onlytraces,noSourceprobes/replay/diagnosticguestcalls."
+    },
+    {
+      "name": "export-groups-public-original",
+      "bytes": 3927796,
+      "sha256": "444e171b2910c7c26de4ca2af242e4c287e72d1533f37bc797199938a983dc37",
+      "qualification": "Actually executed public AOT scalar/sync-only/context fixture; context slot1 is a separate pinned-runtime preexecution rejection."
+    },
+    {
+      "name": "export-groups-public-observed",
+      "bytes": 3928307,
+      "sha256": "4da4feab73a9173e309f425c8631e5c8598bd63e36c447e1f41ed5014b24eb3e",
+      "qualification": "Actually executed public AOT scalar/sync-only/context fixture; context slot1 is a separate pinned-runtime preexecution rejection."
+    },
+    {
+      "name": "same-export-public-original",
+      "bytes": 3870165,
+      "sha256": "26f894c36e25147b38784376afe1b0082cc03ebcb5976c01bfcee4cfef568f19",
+      "qualification": "Actually executed public AOT scalar/sync-only/context fixture; context slot1 is a separate pinned-runtime preexecution rejection."
+    },
+    {
+      "name": "same-export-public-observed",
+      "bytes": 3870606,
+      "sha256": "cbc70a9906bf3fdec79b856a0d29ac45423a44d7c9d8723bc790f42f4a9aab16",
+      "qualification": "Actually executed public AOT scalar/sync-only/context fixture; context slot1 is a separate pinned-runtime preexecution rejection."
+    },
+    {
+      "name": "context-one-rejected",
+      "bytes": 1114,
+      "sha256": "81283cb3330096a397ee65a74ad135b69316185cb58ca5f14a63b86724ca39bc",
+      "qualification": "Actually executed public AOT scalar/sync-only/context fixture; context slot1 is a separate pinned-runtime preexecution rejection."
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "original": "same-export-public-original",
+      "observed": "same-export-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-groups-public-original",
+      "observed": "export-groups-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "sync-only-exports-original",
+      "observed": "sync-only-exports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-values-original",
+      "observed": "export-values-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-error-original",
+      "observed": "export-error-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-source-cancel-original",
+      "observed": "export-source-cancel-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-cancel-original-callee",
+      "observed": "export-cancel-observed-callee",
+      "exact_prefix": true
+    }
+  ],
+  "exact_nested_callers": [
+    {
+      "caller": "export-cancel-original-caller",
+      "callee": "export-cancel-original-callee",
+      "exact_nested_component": true
+    },
+    {
+      "caller": "export-cancel-observed-caller",
+      "callee": "export-cancel-observed-callee",
+      "exact_nested_component": true
+    },
+    {
+      "caller": "export-source-root-cancel-original-caller",
+      "callee": "export-source-root-cancel-original-callee",
+      "exact_nested_component": true
+    }
+  ],
+  "precise_vm_modification": {
+    "changed_module": 24,
+    "extra_instruction": "unreachable after actual returned-data free",
+    "all_other_modules_byte_identical": true,
+    "all_non_code_sections_of_changed_module_byte_identical": true
+  },
+  "qualification": "Complete12testtargetFAILbecausefairness4096exhaustsfixedfuelbudget;allother11PASS.Nofairnessobserverexecutionorcompletefairnessclaim.Explicitrich16andSourcechild8scopeoverrides,currentcommanddoesnotrepeatprior10000eachstress.SourceRootnegativeusesofficialcanonicalABI Task.cancel requiresCANCEL_DELIVERED andpinnedWasmtime51rc1requirescancel_request_delivered:initialexpectationofunsolicitedcanonicalcancellationwaswrong,notproductionbug. Sourcecaughtchildcancellationandcaller-requestedcanonicalcancellationhavedistinctpositiveevidence. No workspace/finalCI/promotion/M5claim."
+}

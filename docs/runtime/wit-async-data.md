@@ -1,7 +1,7 @@
 # Pending ordinary WIT data
 
 The Rust `portable_aot::compile_file_with_options` API compiles a source file
-with explicitly mapped asynchronous callable imports and one export, selected as
+with explicitly mapped asynchronous callable imports and callable exports, selected as
 world functions or interface members. Map every selected callable import to a
 distinct qualified Runtime source var. Multiple members, provider instances and
 aliases of one provider retain separate bindings. A host
@@ -62,7 +62,7 @@ package/interface key retains its version, for example
 `example:api/operations@1.0.0#exchange`. The generated component imports/exports
 those actual instances, including declared named data types and canonical `use`
 dependencies; it does not flatten their functions into root exports. Schema-only
-interfaces can accompany the callable imports and serial export. Every selected callable must
+interfaces can accompany the callable imports and exports. Every selected callable must
 still have its explicit mapping, and unsupported selected declarations reject
 before source macros run. `@external-id` metadata on world functions, imported or
 exported interfaces and their members is preserved. Public names remain the
@@ -149,9 +149,96 @@ and consume failed Stores in `mixed-imports-native-vm-errors/`; an error during 
 already running finally preserves its earlier legitimate effects. Full affected
 and workspace verification remain separate gates.
 
-The route is serial and rejects reentry. Multiple callable exports, resource
-ownership, typed future/stream/error-context transport and optimization need
-separate adapters. Source pending cancellation has executing retirement
+Multiple async exports and
+ordinary synchronous exports share the same source environment and initialization.
+Calls to the same or different async exports may overlap after suspension; a sync
+export may run between those suspensions. The executing scalar fixture checks
+both completion orders, shared source globals, live GC and native operation drops
+(`export-groups-initial/`). Rich interface/use/alias exports also execute exact
+u64/s64/Unicode/nested values, per-task bindings, typed errors, source-caught
+exceptions and once-only finally effects, with synchronous rich-data exports
+between suspensions. `export-groups-rich-runtime-configured/` retains the complete
+eight-test target with an explicit 16-scope override per rich variant. The separate
+`export-groups-rich-stress/` capture executes 10,000 varied overlapping scopes in
+each original/observed variant (80,000 native primary calls total), with canonical
+allocations, operation roots and invocation roots returning to baseline after
+every observed scope. That command selects only the two rich tests. Its nine
+fresh failed Stores release four pending native owners each after an unexpected
+native or actual returned-data-free VM error, without source recovery, replay or
+diagnostic Wasm reentry. Compiled immutable components may be reused, while every
+fatal case uses a fresh Store. The current context registry and each import
+journal have 64 slots; exhausted capacity and invocation-key exhaustion trap.
+Actual canonical event6 cancellation also isolates one of two pending exports,
+including cancellation during already-awaited cleanup. Original and observed
+variants execute same/different export calls, require target cleanup/drop before
+acknowledgment and keep the sibling pending until observation; its later exact
+result retires all observed state. That focused capture is
+`export-canonical-pair-concurrent-observers/`; its test-only canonical callers
+contain the exact generated callees. Observation uses the concurrent API after
+suspension rather than reentry from a synchronous native callback. Source
+cancellation of an owned child may be caught by its source caller and returned
+as a typed result; it cancels only that call's work and drains awaited cleanup
+while its sibling export remains pending. `export-source-cancel-stress/` executes
+10,000 varied pair scopes per original/observed variant, with 100,000 native
+owner drops and zero retired allocations/operation/driver roots at 192 slots.
+The fairness fixture uses native futures that are Ready on their first poll:
+completed sibling I/O resumes after one call during bursts of 64, 257 and 4,096
+calls in both variants. It also diagnoses synchronous API reentry before guest
+entry, preserves successful source reentry calls and retires all observed state.
+The executing capture is `export-fairness-scaled-fuel/`; a prior too-small fixed
+fuel budget remains recorded as a failure, separately from the successful repair.
+
+An uncaught failed or cancelled exported root cannot supply an ordinary WIT
+payload. Its fatal boundary consumes the entire Store, including unrelated
+pending native operations; do not reenter that Store to retry or inspect guest
+state. Catch source cancellation and return a declared typed result when the
+caller needs an ordinary value. [Canonical task.cancel](https://github.com/WebAssembly/component-model/blob/main/design/mvp/canonical-abi/definitions.py)
+is an acknowledgment of a delivered caller cancellation request, not a way for
+an ordinary u32 export to send unsolicited cancellation. The source-root negative
+fixture retains cleanup/drop and failed-Store evidence; its initially incorrect
+positive expectation remains recorded.
+
+An independent pinned wit-bindgen Rust consumer executes the mixed export
+surface through generated asynchronous bindings: two calls to the same or
+different Suss exports remain pending while an ordinary synchronous export reads
+shared source state. Both genuine native completion orders, once-only
+initialization, exact results, live GC, native disposal and observed retirement
+execute in original/observed compositions. Each composition contains the exact
+Rust consumer and exact generated Suss component; the native test gate belongs
+only to the caller world. The capture is `export-rust-consumer-execution-initial/`.
+The checked component and source manifest are exercised by the normal integration
+target, with no rebuild of the Rust Wasm guest required. Rebuild instructions are
+in [the fixture README](../../tests/fixtures/wit-export-consumer-rust/README.md).
+All ordinary boundary value kinds also execute through concurrent exports,
+including maps, fixed lists, nested options/results, exact wide integers and
+Unicode. Mixed export worlds support indirect record arguments/results, zero
+arguments, void asynchronous results and distinct multi-argument signatures;
+a synchronous indirect export can run while asynchronous calls remain pending.
+The capture is `export-shapes-initial/`.
+
+Root functions may coexist with multiple exported instances of a versioned
+interface. External IDs, `implements` identities and member Sync/Async kinds
+remain attached to their selected public paths. Source mapping option order does
+not change those paths. Rebinding a source function Var affects later calls
+through either alias; suspended continuations retain their original captures,
+and restoration affects subsequent calls. `export-metadata-initial/` executes
+these cases with five calls pending simultaneously.
+
+Source import arguments are evaluated once in order and checked completely
+before transfer allocations or provider effects. Earlier/later, nested and arity
+failures remain catchable source errors while a sibling export keeps real native
+I/O pending. Actual allocator/import-frame counters compare invalid calls with
+identical export-only controls and valid transfers, with source order and final
+retirement checked. The capture is `export-argument-guards-initial/`; its counted
+variant modifies only the real allocator and selected import codec, leaving all
+original instructions unchanged except four counter instructions at entry.
+These allocation counts qualify the fixture rather than an API allocation or
+zero-copy guarantee. Broader bidirectional Rust lifetime/memory obligations
+retain separate acceptance criteria. Worlds whose exports are all synchronous also initialize
+once and retain selected pending imports; a direct pending-import call from a
+synchronous export rejects before provider effects. The executing capture is
+`export-sync-only-initial/`. Resource ownership, typed future/stream/error-context
+transport and optimization need further adapters. Source pending cancellation has executing retirement
 coverage. A controlled Returned-receipt race invokes compiled source cancellation
 before the production callback: the source completion stays cancelled while the
 returned dynamic payload is freed. Its normal-callback control returns the data.
@@ -166,6 +253,13 @@ codec, and consumes the Store without entering source catch/finally or retrying
 cleanup. Its original and observation-only controls complete normally. Unused
 future/stream/error-context declarations are also rejected before source macros
 run; ordinary function signatures do not make those declarations supported.
+
+Run the complete mixed-export controls (including both 10,000-scope original/
+observed data and source-cancellation corpora) with:
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_export_groups -- --test-threads=2
+```
 
 Run the executing Rust-host controls with:
 

@@ -1,0 +1,22 @@
+{
+  "source": "dff53128607263e6351288ae17137c3363a4bfbf",
+  "rust_tests": 1,
+  "filtered_tests": 14,
+  "scopes_each_variant": 3,
+  "concurrent_invocations_each_scope": 5,
+  "native_owner_drops": 30,
+  "artifacts": [
+    {
+      "name": "export-metadata-original",
+      "bytes": 4207587,
+      "sha256": "71fb099fdf9fb9609e3f01cd5615efd745515cf6d2968ba0cb9f64ee31eb0340"
+    },
+    {
+      "name": "export-metadata-observed",
+      "bytes": 4208310,
+      "sha256": "8a65c49bc1b5b5c59cef967154f890e49ba2b2efa699b72a2efecc6c1f9a509f"
+    }
+  ],
+  "exact_observer_prefix": true,
+  "qualification": "Actual public AOT ordinary root/interface combination, two aliases of versionedpublicinterface with exact selected imports/exports,root/interface/member external IDs,implements=test:export-meta/public@2.3.4,andactualSync/Async kinds. All5async andall4sync selectedcallables execute eachscope, reversedmappingoptionorder independentofdeclarationorder. ThreegenuineNativecompletionorders;exactu64max-margin/above2^53/highbit andUnicodeNUL preserved. SourceVar app/run reboundtooffset40whileold5callsPending:oldcontinuationsretainoffset10,nextcallsthroughbothaliasesreadnewVar,thenrestoreoffset10onlastscope;sharedSourcecounts5/10/15andonceinit. NativeGC/all30Drops andobserved5operations/5driverrootsbefore release,allcanonicalallocations/operation/driverroots0at64slotsafterack. Onefocusedtest14othersfiltered,notworkspaceorM5acceptance."
+}

@@ -1,0 +1,12 @@
+{
+  "source": "686dd1463da9b2fc491cf8ec9fa83998d94db706",
+  "artifacts": [
+    {
+      "name": "same-export-public-original",
+      "bytes": 3869730,
+      "sha256": "bf4bfaae019f652bb8136bb4a303d1e9689354151b73541072812f204fb6506a",
+      "qualification": "Actual generated component instantiated and invoked through concurrent native calls; trapped before completion."
+    }
+  ],
+  "qualification": "Actual same-export reentry baseline fails by Wasm unreachable. One failed test, three filtered. Retains original bytes, not a successful overlap claim."
+}

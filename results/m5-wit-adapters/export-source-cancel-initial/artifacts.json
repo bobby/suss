@@ -1,0 +1,24 @@
+{
+  "source": "560d9c02725471b84f4e2971c2246ba9bd515930",
+  "rust_tests": 1,
+  "filtered_tests": 9,
+  "scopes_each_variant": 8,
+  "total_pair_scopes": 16,
+  "native_owner_drops": 80,
+  "artifacts": [
+    {
+      "name": "export-source-cancel-original",
+      "bytes": 4231012,
+      "sha256": "a4c0cee0e76e2712c17e9999159c5198fa82ccb6e6d5558a0392d2950f769045",
+      "qualification": "Actually executed original/observed public AOT source child-task cancellation and independent sibling export in same Store. No wrapper or VM modification."
+    },
+    {
+      "name": "export-source-cancel-observed",
+      "bytes": 4231523,
+      "sha256": "052c4871eca0c6c9d40dfa2cb6464739423cef32debf9da2febb9e0a1d4f1634",
+      "qualification": "Actually executed original/observed public AOT source child-task cancellation and independent sibling export in same Store. No wrapper or VM modification."
+    }
+  ],
+  "observer_prefix": true,
+  "qualification": "Source cancels an owned child task after a native control has witnessed two real pending export invocations; its outer source future catches cancellation as a typed result. Same/different export selection uses mode%3; body/awaited-cleanup cancellation uses mode%2, with mode also varying exact Unicode labels. A native synchronous latch runs only after source cancel! returns true, releases only target cleanup and verifies control disposal and sibling still pending. After target typed-error acknowledgment, observations check one sibling operation, only sibling driver live and positive canonical memory at192bounded slots. Exact sibling completion drops all5nativeowners, preserves source init/binding/body/cleanup checks, and returns canonical allocations/operation/driver roots0. Focused test, nine other Rust tests filtered. Not cancellation initiated from a separate synchronous export, fairness, complete export signatures/metadata, generated Rust consumer, workspace or M5 acceptance."
+}

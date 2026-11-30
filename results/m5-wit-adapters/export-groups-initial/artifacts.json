@@ -1,0 +1,30 @@
+{
+  "source": "a1088eb636a2123c196c4f002d4643c0f9e3dc2b",
+  "artifacts": [
+    {
+      "name": "context-zero-reference",
+      "bytes": 1047,
+      "sha256": "13d1c7d43b92b0dc76177e751a5cb5f91a6e4a800e64118f4acc7d10e2a1e19a",
+      "qualification": "Executing ABI reference, not Suss-generated; eight overlapping native calls."
+    },
+    {
+      "name": "same-export-public-original",
+      "bytes": 3870163,
+      "sha256": "851d2aac8210415866380c89ded29be07955348ee3a1d3f3457c17afed1914b7",
+      "qualification": "Actual public AOT generated component; eight overlapping native calls, exact results, both orders, GC and operation drops."
+    },
+    {
+      "name": "export-groups-public-original",
+      "bytes": 3927793,
+      "sha256": "229cd5152673a6beb0ec0bf3f9ec10b527670343552c2f559dde04e96aa2370d",
+      "qualification": "Actual public AOT generated component; eight overlapping native calls, exact results, both orders, GC and operation drops. Three calls to one export and one to another; sync count reads shared state while all four remain pending; source asserts init marker is one."
+    },
+    {
+      "name": "context-one-rejected",
+      "bytes": 1114,
+      "sha256": "81283cb3330096a397ee65a74ad135b69316185cb58ca5f14a63b86724ca39bc",
+      "qualification": "Rejected by pinned Component::new; no native execution."
+    }
+  ],
+  "qualification": "All four tests pass, zero failures/ignores/filters; exact source/HEAD/prerequisite integrity. Generated scalar overlap and independent context reference, not rich-value/stress/cancellation/whole-workspace acceptance."
+}
