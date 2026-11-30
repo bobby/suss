@@ -1,0 +1,17 @@
+{
+  "source_head": "ab4602e3f365fac4bcc513d434bbbf6f94e4dca0",
+  "qualification": "One selected test, nine filtered. Original/observed each instantiate exactly7selected public imports:2independent named aliases,canonical counters/view, type-onlymarker/factory and ordinarywait. NativeRust types independently enforce4resourceidentities. Two synchronous checks while a canonical owner and nativeI/O remainpending verify wrongcontext/alias/laterargument calls have zero provider effects, moves retainphysicalrows, type-onlyfactory works and exactwidevalues reach rightproviders. Reversecloses retire8temporary resources thenrelease/closespendingowner;18resources and2nativeoperations total. Observed healthy canonical/operation/driver roots retire. Original hasnoallocatorobserver. Earlier helpercompilefailure preserved; no fulltarget/workspace orcompleteM5claim.",
+  "blobs": {
+    "mixed-resource-contexts-original": {
+      "bytes": 3974392,
+      "sha256": "b6a5d9b18b16ba61334631a377d133634b2741d16144e43a6ca45db152965664",
+      "qualification": "fresh actual validated and executed component"
+    },
+    "mixed-resource-contexts-observed": {
+      "bytes": 3974833,
+      "sha256": "0c2d3070410869bb3b11b64c27d4ccd1f3709f555d96e4013d0682cba1bb1bd8",
+      "qualification": "fresh actual validated and executed component"
+    }
+  },
+  "exact_observer_prefix_bytes": 3974392
+}
