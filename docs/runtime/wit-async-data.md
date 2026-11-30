@@ -136,9 +136,18 @@ Returned/source-cancellation ordering control: synchronous calls run before and
 after awaited async cleanup, while the real returned payload retires and source
 remains cancelled. Its source-qualified capture is
 `mixed-imports-returned-receipt-order-fixed/`; validated predecessors and the
-test-only compiled-source ordering wrapper are separately qualified. Canonical
-event6, faults and full authority/affected/workspace acceptance remain separate
-work.
+test-only compiled-source ordering wrapper are separately qualified. An actual canonical event6 caller also drains synchronous calls around awaited
+async cleanup before cancellation acknowledgment, with dynamic data, GC and
+native operation disposal. Its capture is `mixed-imports-canonical-event6/`;
+validated predecessors, the explicit test-only witness and nested execution are
+qualified separately. Complete source mapping/phase checks are retained in
+`mixed-imports-current-authority-diagnostic-fixed/`. Real shared allocator and
+async-frame counters compare invalid calls against identical export controls in
+`mixed-imports-allocation-export-control/`. Native/VM error controls, including
+synchronous errors in the source body and cleanup, retain exact call/drop prefixes
+and consume failed Stores in `mixed-imports-native-vm-errors/`; an error during an
+already running finally preserves its earlier legitimate effects. Full affected
+and workspace verification remain separate gates.
 
 The route is serial and rejects reentry. Multiple callable exports, resource
 ownership, typed future/stream/error-context transport and optimization need

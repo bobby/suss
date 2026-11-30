@@ -1,3 +1,16 @@
+Mixed canonical event6 cleanup passes at `979586bc` in21.465s, with all3,615
+inputs/HEAD/prerequisites unchanged (one focus, five filtered). The actual
+canonical caller cancels pending body or awaited cleanup in three modes,
+including a final source throw. Both synchronous cleanup calls and both awaited
+async replies precede each acknowledgment; all seven native operations drop.
+Unicode arguments/results, provider routing, suspended/stage GC, source trace
+11/22/33 and zero retired canonical memory/roots/driver state pass at128bounded
+slots. Four actual blobs, one observer prefix, unchanged generated modules and
+byte-identical canonical caller core code are retained in
+`mixed-imports-canonical-event6/`. Only caller/nested observed callee execute;
+validated predecessors and the explicit test-only event6 witness remain qualified.
+Complete mixed, affected and workspace verification remain separate.
+
 Mixed native/VM error controls pass at `dd669f34` in67.018s, with all3,607
 inputs/HEAD/prerequisites unchanged (one focus,13filtered). Original/observed
 components and two selected-codec VM variants cover36fresh Stores over three
