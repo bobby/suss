@@ -1,0 +1,24 @@
+{
+  "source": "62b3cc9e0e003f3311af67fd7a42af282cf2b705",
+  "artifacts": [
+    {
+      "name": "initializer-binding-set",
+      "bytes": 3922079,
+      "sha256": "296a1ea9f9b96adf828b0bf6bf0a547a49314e1a751a60c39681a11e3a4e31fa",
+      "qualification": "actually executed diagnostic control; whole Rust test failed"
+    },
+    {
+      "name": "initializer-binding-function",
+      "bytes": 3933617,
+      "sha256": "fb94ec027a42953423c326753cb28c0198d398fbe4442cb5a4b03d0bfff0b4fb",
+      "qualification": "actually executed diagnostic control; whole Rust test failed"
+    },
+    {
+      "name": "initializer-binding-getter-root-set",
+      "bytes": 3922963,
+      "sha256": "f102b79be34787dab72b0d4bd35699c9fbdcf26bb939e4afc8a02bb0bb1225a9",
+      "qualification": "actually executed diagnostic control; whole Rust test failed"
+    }
+  ],
+  "qualification": "Zero Rust tests passed. Direct/helper paths report the expected initialization message, result7/native1. The direct getter candidate reports No namespace: host found and result1007/native1: constructing the Var fails before its setter runs. This is not evidence of replacement or evidence that the setter checks initialization. The next control must publish host using ordinary (ns host), without defining its mapped Var."
+}

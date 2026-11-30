@@ -2541,6 +2541,9 @@ impl Analyzer<'_> {
                 error.span = args[0].span.clone();
                 error
             })?;
+        self.environment.check_import_definition(&global).map_err(|mut error| {
+            error.span = args[0].span.clone(); error
+        })?;
         let constant = Self::constant_metadata(&args[0])?;
         let prior_constant = self.constant_definitions.get(&global)
             .map(|info| Self::constant_metadata(&info.declaration))

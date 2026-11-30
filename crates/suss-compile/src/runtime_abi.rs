@@ -226,6 +226,9 @@ pub(crate) const CELL_STAGED_ROOT: i32 = 64;
 /// Independently owned declaration metadata. Every actual language metadata
 /// write clears this bit, including a write of the identical map object.
 pub(crate) const CELL_STAGED_METADATA: i32 = 128;
+/// An explicitly mapped import root is sealed only while AOT initializers run.
+/// Clear before user invocations so ordinary Var rebinding remains available.
+pub(crate) const CELL_IMPORT_INITIALIZING: i32 = 256;
 pub(crate) const DESCRIPTOR: u32 = 6;
 /// A source object: `{descriptor, fields, prototype cell, uid}`.
 pub(crate) const OBJECT: u32 = 7;
@@ -1995,8 +1998,9 @@ fn build_module() -> Vec<u8> {
         ReturnCall(b.names["native-value-operation"]), End,
     ];
     root_set.extend(numeric::error("Var has no native root binding", 3));
+    root_set.push(End);
+    root_set.extend(dynamic::import_initialization_guard(3, 1));
     root_set.extend([
-        End,
         // Var.alterRoot preserves macro metadata, unlike Var.bindRoot.
         LocalGet(3), RefCastNonNull(HeapType::Concrete(BINDING)), LocalGet(1),
         StructSet { struct_type_index: BINDING, field_index: 0 },

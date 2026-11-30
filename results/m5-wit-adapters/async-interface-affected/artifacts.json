@@ -1,0 +1,278 @@
+{
+  "source": "61cbbaee60e8c5ad5a775c3397a55d4c6a5eed8a",
+  "tests_passed": 50,
+  "complete_targets": 13,
+  "artifacts": [
+    {
+      "name": "external-caller",
+      "bytes": 3896052,
+      "sha256": "99453fe329af1d569853fa370f0fcc73015c6cf60e3829b2cce6a56301007b6c",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "external-observed-callee",
+      "bytes": 3894737,
+      "sha256": "bf7837277dc8cf2afb2536a165db853e3b73e01312bc6f6093ccadb0ca5321be",
+      "qualification": "actual nested executing callee"
+    },
+    {
+      "name": "external-original-validated",
+      "bytes": 3894104,
+      "sha256": "7b190a9ee35874a55965587a3586c376e8603934fa1fd629e9cc5d91f6f7843e",
+      "qualification": "validated-only; exact raw artifact not independently instantiated"
+    },
+    {
+      "name": "external-witnessed-validated",
+      "bytes": 3894296,
+      "sha256": "aae4656223cc487dafe75604d64c6066b795c564f63feb681f108dfe35eb1fa3",
+      "qualification": "validated-only; exact witnessed raw artifact not independently instantiated"
+    },
+    {
+      "name": "fault-retirement-observed",
+      "bytes": 3964095,
+      "sha256": "b2174867a1d4cf99207c41025c21467a24560f80cb50f010887b2ab971d33801",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "fault-retirement-original",
+      "bytes": 3963654,
+      "sha256": "be58bbfa557443311249b61f145b727ca5d29ca22c1bd257f341c29dadca8d43",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "guards-counted",
+      "bytes": 4004722,
+      "sha256": "7e47a29b793b79db6cea4da3f4d64072f1a800997ec194717dd49bd3fdfc07d0",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "guards-observed",
+      "bytes": 4004577,
+      "sha256": "6b63d38166c0f6b9d87f986e7bb556984f14e4025cf48d3357b4a5bb341e2951",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "guards-original",
+      "bytes": 4004136,
+      "sha256": "fd67d8abfdf7942402ada3c0aeccaefe5784e6a18bf53c871e159f98281ebcf1",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "indirect-observed",
+      "bytes": 4004301,
+      "sha256": "ffeb688b2b5e851ef0547542e07efd55cfe9907f128a38ea64bc6d6b9b91493e",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "indirect-original",
+      "bytes": 4003860,
+      "sha256": "573da706c258f4430e6406a893f742b4d550a5dbb7918429c05e0ac6163e9010",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "multi-pending-observed",
+      "bytes": 3991179,
+      "sha256": "0aafee6b5bf54e3d2f88aa02aa0244a311e713cb2d51799244d9f7dae5e74ee3",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "multi-pending-original",
+      "bytes": 3990738,
+      "sha256": "e0661f30975f5947f1ad6825f3828234ac6ab9106f25c9e4bf2e497c6810222d",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "ordinary-observed",
+      "bytes": 4067212,
+      "sha256": "68487c2a6fd388844b896c30f84bed5fd52b4a2e4999c0ea5af8d86efd93cd5b",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "ordinary-original",
+      "bytes": 4066771,
+      "sha256": "7b2cddc7b8fece079858165d50207fcdc544de7d6e387dafc48c0b9c919c80af",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "packet-observed",
+      "bytes": 3980664,
+      "sha256": "fd5fe2df962ac71cfd6a02b9c9cdb3fc341f599864762a0cb8d79469f3435dc6",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "packet-original",
+      "bytes": 3980223,
+      "sha256": "53c178b66bfd6356592f29285d05aa6d9fd6ab7f9536916b000e77c0580c5058",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "receipt-control-base",
+      "bytes": 3951027,
+      "sha256": "3875a354ec32869a77fa82eb10065885169327328f0a59524d251fe347687102",
+      "qualification": "validated-only; exact raw artifact not independently instantiated"
+    },
+    {
+      "name": "receipt-control-observed",
+      "bytes": 3951468,
+      "sha256": "bbc5ed4150d485073aeb8fc5e6fd666b020f6bd5068f9b2111fa5bc13620a8bf",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "receipt-original-validated",
+      "bytes": 3951027,
+      "sha256": "3875a354ec32869a77fa82eb10065885169327328f0a59524d251fe347687102",
+      "qualification": "validated-only; exact raw artifact not independently instantiated"
+    },
+    {
+      "name": "receipt-race-base",
+      "bytes": 3951622,
+      "sha256": "2b28ddd8cd4a7c26812508c5eab70e87384ffc109e83030b8f945c93cfc5aa42",
+      "qualification": "validated-only; exact hooked base not independently instantiated"
+    },
+    {
+      "name": "receipt-race-observed",
+      "bytes": 3952063,
+      "sha256": "572c93130eae279767d3c25198d167c8e0312d910bc826ce1d5625048cf55c62",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "release-interruption-faulted",
+      "bytes": 3964097,
+      "sha256": "24432cdc50ce569dbe736c4f26103bf18b634a34829947e567d38309ad19e170",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "release-interruption-observed",
+      "bytes": 3964096,
+      "sha256": "aae94c4fa326a7538b8cbe3577689db28a78e95e8ceac10c4ea3c922dd29e371",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "release-interruption-original",
+      "bytes": 3963655,
+      "sha256": "195c7c3f2fa7466712cee1badfc43341b9f3033cc99d644b88ba9039b5af70ab",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "retirement-observed",
+      "bytes": 3970952,
+      "sha256": "77eaefb3ccbdbf1f87503d5304544ece4cde835ce6f9488a70c9755d9f261f2b",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "retirement-original",
+      "bytes": 3970511,
+      "sha256": "e643e9903c4eb60966d697714116e7ad154f1224ddc2366644269a87fa879c52",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-export-observed",
+      "bytes": 3868198,
+      "sha256": "dc9b66204e670475bb0c12524e4d6eb166f4587892cdbb16eda322e3ece5cb8a",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-export-original",
+      "bytes": 3867757,
+      "sha256": "170d270aed63bf39d4f46b45506f62073a47ff1b4d2286240ec5b7c4dceeb8ae",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-import-observed",
+      "bytes": 3872786,
+      "sha256": "995e561abbee1c61929579c7d9e6491f90df757092d049fd90b6ea9a55dd0c2b",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "void-import-original",
+      "bytes": 3872345,
+      "sha256": "996d507c783ca9e90364fbbdccb9459022a6a466114c542db81ec034c99c9858",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "zero-import-observed",
+      "bytes": 3907535,
+      "sha256": "7f7fbbbd7612a31285cfc733c51ca31695b9e28d8fbd48b0897b5d1b9107ada8",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "zero-import-original",
+      "bytes": 3907094,
+      "sha256": "59c71781180f25b1bbb9e873bb5a1d4c36df9a9f65131bd36ed2e707ce3dcee3",
+      "qualification": "actually executed"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "fault-retirement-original",
+      "observed": "fault-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "guards-original",
+      "observed": "guards-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "indirect-original",
+      "observed": "indirect-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "multi-pending-original",
+      "observed": "multi-pending-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "ordinary-original",
+      "observed": "ordinary-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "packet-original",
+      "observed": "packet-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "release-interruption-original",
+      "observed": "release-interruption-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "retirement-original",
+      "observed": "retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "void-export-original",
+      "observed": "void-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "void-import-original",
+      "observed": "void-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "zero-import-original",
+      "observed": "zero-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-witnessed-validated",
+      "observed": "external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "base": "receipt-control-base",
+      "observed": "receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "receipt-race-base",
+      "observed": "receipt-race-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "All50affectedRusttests across13whole targets pass789.441s15550inputs/HEAD/prerequisitesunchanged; no failures/ignored/filtered cases. New13interface target deliberately omitted because separately passes234withunchangedproductioncode;combined63distincttestbodies. Retained33actualnewlyemitteddata/cancelcomponents,validated-onlybasesandnestedcalleeexplicit. Allocationcounter/Returnedreceiptordering/partialFREEtrap arequalifiedtesttransformations,notunchangedproductionprefixclaims. Otherlegacy/synchronous/interface/type/dependency/generatedRustguestartifactidentitieslog-only:noolderblobs substituted. Parentdataoriginal+observed each10000variedscopespass,actualexternalcancel+Returnedrace+providerfault/partialreleaseVMfaultguards and old scalarjournal/I/O/order pass. CompleteworkspaceCI/independentreview/promotionremainseparate."
+}

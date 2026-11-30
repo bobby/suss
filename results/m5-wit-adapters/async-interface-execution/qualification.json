@@ -1,0 +1,3 @@
+{
+  "qualification": "Build-script identity guard rejected a stale bootstrap-generator cache (old badd55d4 vs current465fd4db). No tests or artifacts generated/executed. Source/HEAD remained unchanged. Next capture refreshes generator build-script timestamp before starting, preserving all source bytes and the identity guard."
+}

@@ -1,0 +1,19 @@
+{
+  "source": "4baf2404e21ea3c7b180b572cb2b6a1baf31b053",
+  "artifacts": [
+    {
+      "name": "interface-variant-observed",
+      "bytes": 3932024,
+      "sha256": "ececa0e4ecefd17e0c029ba0f41aa54a7c200350858ec5bccef904a34e254f12",
+      "qualification": "actually executed:6nativecalls"
+    },
+    {
+      "name": "interface-variant-original",
+      "bytes": 3931583,
+      "sha256": "3bb9994da33d811eafcce15315baa394fff0e5792fc918cf9fd28bebc52d74be",
+      "qualification": "actually executed:6nativecalls"
+    }
+  ],
+  "exact_prefix": true,
+  "qualification": "One focused native variant test passes36.331s15500inputs/HEAD/prerequisitesunchanged;8other interface tests filtered. Each original/observed executes6calls: empty/payload cases, exactu64MAX and9007199254740993, Unicode/NUL tuplepayloads, pending+immediate nativefuture, liveGC3perartifact, source nth/string updates, nativeguarddrop6perartifact, observedcanonical/root/driver0. Actual selected data+wire imported instances and named exported variant schema validate and execute; no older artifact substitution."
+}

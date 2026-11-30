@@ -268,13 +268,30 @@ fn set_binding(lookup: u32, restore: bool, check: u32) -> Vec<Instruction<'stati
 fn root_set() -> Vec<Instruction<'static>> {
     root_store(!(CELL_MACRO | CELL_STAGED_ROOT))
 }
+pub(super) fn import_initialization_guard(cell: u32, value: u32) -> Vec<Instruction<'static>> {
+    use Instruction::*;
+    let mut body = vec![LocalGet(cell)];
+    body.extend(flags());
+    body.extend([I32Const(CELL_IMPORT_INITIALIZING), I32And, If(BlockType::Empty),
+        LocalGet(cell), RefCastNonNull(HeapType::Concrete(BINDING)),
+        StructGet { struct_type_index: BINDING, field_index: 0 },
+        LocalGet(value), RefEq, I32Eqz, If(BlockType::Empty)]);
+    let text = "Mapped host import cannot be replaced during initialization".encode_utf16().collect::<Vec<_>>();
+    body.push(GlobalGet(nominal::ERROR_GLOBAL));
+    body.extend(text.iter().map(|unit| I32Const(*unit as i32)));
+    body.extend([ArrayNewFixed { array_type_index: STRING, array_size: text.len() as u32 },
+        sentinel_value(NIL), sentinel_value(NIL), I32Const(0), RefI31,
+        StructNew(LANGUAGE_ERROR), Throw(0), End, End]);
+    body
+}
 fn root_store(mask: i32) -> Vec<Instruction<'static>> {
     use Instruction::*;
-    let mut body = vec![
+    let mut body = import_initialization_guard(0, 1);
+    body.extend([
         LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)), LocalGet(1),
         StructSet { struct_type_index: BINDING, field_index: 0 },
         LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)), LocalGet(0),
-    ];
+    ]);
     body.extend(flags());
     body.extend([
         I32Const(mask), I32And, I32Const(CELL_BOUND), I32Or,
@@ -293,6 +310,18 @@ pub(super) fn binding_set(b: &mut Builder, lookup: u32) -> u32 {
     let mut define = root_store(!CELL_MACRO);
     define.push(LocalGet(1));
     b.function("binding-root-define", &[VALUE, VALUE], &[VALUE], &define);
+    b.function("binding-import-initialization", &[VALUE, ValType::I32], &[], &[
+        LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),
+        LocalGet(1), If(BlockType::Result(ValType::I32)),
+        LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),
+        StructGet { struct_type_index: BINDING, field_index: 1 },
+        I32Const(CELL_IMPORT_INITIALIZING), I32Or,
+        Else,
+        LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),
+        StructGet { struct_type_index: BINDING, field_index: 1 },
+        I32Const(!CELL_IMPORT_INITIALIZING), I32And, End,
+        StructSet { struct_type_index: BINDING, field_index: 1 },
+    ]);
     let set_in = b.function_with_locals(
         "binding-set-in",
         &[VALUE, VALUE, VALUE],

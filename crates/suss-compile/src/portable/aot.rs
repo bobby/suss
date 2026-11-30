@@ -8,6 +8,7 @@ use wit_parser::{FunctionKind, Type, WorldItem};
 pub use wit_parser::{Resolve, WorldId};
 
 pub(crate) mod async_data;
+pub(crate) mod async_world;
 mod characters;
 mod composite;
 mod imports;
@@ -81,7 +82,7 @@ enum PublicExport {
 }
 
 /// WIT annotations are host-defined metadata; public paths remain unchanged.
-fn component_name<'a>(
+pub(crate) fn component_name<'a>(
     name: &'a str,
     implements: Option<&'a str>,
     external_id: Option<&'a str>,

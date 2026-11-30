@@ -1,3 +1,19 @@
+Mapped import initialization now checks public `alter-var-root` as well as
+direct/helper assignment. All three focused controls pass at `00a5b849` in
+225.178s including rebuild, with all15,694inputs/HEAD/prerequisites unchanged
+(13other tests filtered). Direct/helper/public-root writes report the exact
+initialization error and preserve native result7/provider1. Original/observed
+invocation controls preserve scoped rebinding, persistent assignment, public
+root replacement and native restoration after initialization, including GC and
+zero retired counters. Five actual blobs/one prefix proof are retained in
+`async-interface-public-alter-root-fixed/`. The real public-root regression at
+`d0502cce` returned1041/native0 after ordinary host namespace publication; its
+failed capture is retained separately. Earlier getter probes stopped at missing
+namespace or built-in-field privacy and are explicitly not replacement evidence.
+The existing guard is shared by both root-writing paths; normal Var behavior
+continues after initialization. Complete-workspace verification is separate from
+this focused receipt.
+
 The combined-source affected resource/import/export, generated Rust and malformed
 boundary command passes 69 tests across thirteen targets at `8748c304` in
 1290.092 seconds, with zero failures, ignores or filters and all 15,220 inputs,
@@ -72,6 +88,49 @@ artifacts and precise injection/filtered-test qualifications are retained in
 `async-data-release-interruption/`. These focused passes remain separate from
 complete workspace verification.
 
+Selected serial async interface paths execute in three independent Rust-host
+controls at `df69056f` (236.740s), with all15,451inputs/HEAD/prerequisites unchanged.
+Import-interface/world-export, world-import/export-interface and both-interface
+cases retain a canonical shared-data dependency. Original and observed components
+each execute12calls per case:72native calls,54returns,18pending cancellations,
+72host-operation drops and36collections with live continuations. Exact u64/s64,
+Unicode/list/option data, source updates, typed errors and once-only initialization
+are checked, with observed canonical memory/operation roots/driver state zero after
+every retirement. Six actual executing artifacts and three exact-prefix proofs
+are retained in `results/m5-wit-adapters/async-interface-rebuilt/`. The corrected
+unsupported baseline and earlier source-parse/stale-generator failures remain
+separately qualified. This bounded corpus does not establish multiple callable
+providers, resource/endpoint transport, concurrent exported entry, broader affected
+regressions or complete workspace verification.
+
+Mapped async imports are protected during Runtime initialization while ordinary
+invocation-time Var rebinding remains available. The actual before-fix capture at
+`111236c1` records direct/helper replacement bypasses and a literal source
+conflict reaching a later Macro (`async-interface-initializer-authority-before/`,
+0 passed/2 failed); its alter-var-root probe is explicitly not bypass evidence.
+At `55e213d6`, all three focused repairs pass in198.125s with all15,594inputs,
+HEAD and prerequisites unchanged (13other tests filtered). Two executing native
+controls retain the provider after rejected initializer writes; the third checks
+invocation-time `with-redefs`, persistent direct replacement/restoration, GC and
+zero retired canonical memory/operation roots/driver state. Four actual artifacts
+and one exact-prefix observation proof are retained in
+`async-interface-initializer-authority-fixed/`. Broader affected and complete
+workspace verification remain separately source-qualified.
+
+The broader repair-source capture at `55e213d6` passes all48Rusttests across
+eight whole targets in827.519s, with all15,597inputs/HEAD/prerequisites unchanged
+and no failures, ignores or filters. It includes the complete16-case interface
+suite, ordinary-data/cancellation, public-source authority, binding cells,
+dynamic-binding analysis, journal cleanup and async exports. Its57fresh retained
+artifacts and25prefix relations remain individually qualified in
+`async-interface-authority-affected/`; validated-only predecessors, nested
+execution, allocator counters and deliberate VM traps are distinguished. The
+separate CLI dynamic-binding target passes all11tests in178.684s (including a
+fresh build), with all15,600inputs unchanged. Exception/GC/fuel restoration and
+ordinary `with-redefs` remain intact. These59distinct test bodies across nine
+targets are affected verification; full final-head CI and independent review are
+separate gates.
+
 Canonical Clojure core aliases are rejected before async mapping preparation.
 The original `clojure.core` omission reaches Runtime source analysis at `0f3c123e`
 and invokes a throwing source Macro at `991d536c`; both failures are retained.
@@ -81,6 +140,64 @@ commands and qualifications are under
 `results/m5-wit-adapters/async-data-clojure-{core-before,macro-before,core-authority}/`.
 This focused command retains no new component blobs and remains separate from
 complete new-head workspace verification.
+
+The expanded interface/public-source command passes 13 tests across two whole
+targets at `046e5a7b` in 207.402s, with all 15,475 inputs/HEAD/prerequisites
+unchanged. Four packet layouts and a zero-argument/void import with a distinct
+string export execute 108 native calls, including 24 pending cancellations and
+54 collections with live continuations. Alias `implements` metadata and canonical
+package/version paths are checked through actual Rust calls. Ten new executing
+artifacts and five prefix proofs are retained in `async-interface-metadata-lifetime/`.
+At `be724ba0`, three focused authority tests pass (7.338s, 15,497 unchanged inputs):
+16 valid selected-schema/path/core/source-ownership negatives reject before source
+macros, with a positive throwing-Macro control; Runtime imports remain unavailable
+to Macro code and source overwrites reject independently. Five positive fixtures
+are filtered in this command. The named-variant follow-up passes at `4baf2404`
+(36.331s, 15,500 unchanged inputs), executing empty/payload cases, exact u64 and
+Unicode tuple payloads through both pending and immediate calls, source vector
+operations and live GC. Two actual artifacts and their prefix proof are retained
+in `async-interface-named-variant/`; eight other tests are filtered. Broader
+regressions and complete workspace verification remain separate.
+
+Async external IDs execute across all four world/interface import/export
+combinations at `aec87f1e`: four focused tests pass in 244.286s, with all 15,510
+inputs/HEAD/prerequisites unchanged and nine other tests filtered. Eight actual
+artifacts and four prefix proofs are retained in `async-interface-external-id-execution/`;
+the four-case unsupported baseline remains in `async-interface-external-id-before/`.
+The shared name encoder preserves both outer/member IDs and public names.
+
+The complete 13-test interface target then passes at `23429030` in 301.079s,
+with all 15,522 inputs/HEAD/prerequisites unchanged and no ignored/filtered cases.
+Ten native fixtures execute 168 calls across original/observed components,
+including 24 pending cancellations, 168 actual operation drops and 84 collections
+with live continuations. Exact selected Runtime exports, export kinds and
+interface members/types are checked alongside metadata, values and zero retired
+memory/roots/driver state. Twenty new executing artifacts and ten exact-prefix
+proofs are retained in `async-interface-complete-surface/`. This remains separate
+from the additional ambiguity control, affected regressions and full workspace
+verification.
+
+The additional ambiguous-provider control passes at `c47cf74a` in 7.505s, with
+all 15,546 inputs/HEAD/prerequisites unchanged. It covers two named aliases of one
+callable interface alongside the existing negatives: 17 independently resolved
+valid-WIT cases reject before source Macro preparation, with a positive throwing
+Macro control. Twelve other interface tests are filtered. The raw receipt is in
+`async-interface-ambiguous-provider/`; compiler/runtime code matches the complete
+13-test capture. Affected regressions and full workspace verification remain
+separate.
+
+The affected command passes all 50 existing Rust regressions across 13 whole
+targets at `61cbbaee` in 789.441s, with all 15,550 inputs/HEAD/prerequisites
+unchanged and no failures, ignores or filters. It includes ordinary async data,
+actual external/Returned-race cancellation, public-source guards, scalar journals,
+I/O/order, synchronous interface/type/resource dependencies, async exports and
+the independent generated Rust data guest. The original and observed data stress
+components each execute 10,000 varied scopes. Thirty-three newly emitted data and
+cancellation components, validated-only/nested-execution qualifiers and exact
+prefix proofs are retained in `async-interface-affected/`; other regression
+identities are log-only. Together with the separately passing 13-test interface
+corpus, these are 63 distinct focused/affected test bodies. Complete workspace
+CI and independent review remain separate.
 
 Synchronous exported resource constructors, methods and statics can implement
 source logic over a selected imported provider's resource type. The independent

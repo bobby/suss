@@ -1,0 +1,3 @@
+{
+  "qualification": "Operator target-directory typo selected alternate ROOT/target/probe/cargo, not the shared m5-malformed-canonical-responses target. Explicit SIGINT sent only to this capture Cargo PID3752084 after confirming its parent recorder3752010; recorder completed -2 with unchanged source/HEAD/prerequisites. No Rust tests ran and no artifact execution claimed. Separate correctly targeted rerun follows; no cache/source guard bypass."
+}
