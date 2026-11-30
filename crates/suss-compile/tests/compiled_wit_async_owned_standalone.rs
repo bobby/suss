@@ -340,3 +340,214 @@ fn supported_standalone_schema_reaches_user_macro_after_authority_validation() {
         "standalone-owned supported-schema=true effectful-macro-witness=reached phase-only-no-component-claim"
     );
 }
+
+#[test]
+fn synchronous_resource_provider_preserves_identity_moves_and_explicit_close_without_async_imports()
+{
+    const API: &str = r#"package test:standalone-sync-owned@1.0.0;
+interface storage { resource counter { constructor(value:u64); read:func()->u64; } }
+world api { import storage;use storage.{counter};
+ export make:async func(value:u64)->own<counter>;
+ export relay:async func(value:own<counter>)->own<counter>;
+ export close:async func(value:own<counter>)->u64;
+ export stale:func()->bool;
+}"#;
+    const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(def saved (atom nil))
+(defn make [value]
+ (future (let [owner (host/open value)]
+  (if (== value (host/read owner)) nil (throw "constructor changed exact u64"))
+  (reset! saved owner) owner)))
+(defn relay [owner] (future (host/read owner) (reset! saved owner) (await (future owner))))
+(defn close [owner] (future (let [value (host/read owner)] (reset! saved owner) (suss.resource/close! owner) value)))
+(defn stale [] (try (do (suss.resource/close! @saved) false) (catch :default error true)))"#;
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("app.sus");
+    let wit = directory.path().join("api.wit");
+    std::fs::write(&source, SOURCE).unwrap();
+    std::fs::write(&wit, API).unwrap();
+    let options = AotOptions {
+        imports: [
+            ("[constructor]counter", "open"),
+            ("[method]counter.read", "read"),
+        ]
+        .into_iter()
+        .map(|(path, name)| {
+            (
+                format!("test:standalone-sync-owned/storage@1.0.0#{path}"),
+                Symbol::namespaced("host", name),
+            )
+        })
+        .collect(),
+        exports: ["make", "relay", "close", "stale"]
+            .into_iter()
+            .map(|name| (name.into(), Symbol::namespaced("app", name)))
+            .collect(),
+        ..Default::default()
+    };
+    assert!(options.async_imports.is_empty());
+    println!(
+        "public-file-aot standalone-sync-owned compiler-source-sha256={} sync-mappings=2 async-mappings=0",
+        suss_compile::compiler_source_sha256()
+    );
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&original)
+        .unwrap();
+    artifact("standalone-sync-owned-production", &original);
+    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
+    assert!(observed.starts_with(&original));
+    let mut config = Config::new();
+    config
+        .wasm_gc(true)
+        .wasm_function_references(true)
+        .wasm_tail_call(true)
+        .wasm_exceptions(true)
+        .wasm_component_model_async(true)
+        .wasm_component_model_implements(true)
+        .wasm_component_model_async_stackful(false)
+        .wasm_component_model_more_async_builtins(true)
+        .consume_fuel(true)
+        .cranelift_opt_level(wasmtime::OptLevel::None);
+    let engine = Engine::new(&config).unwrap();
+    for (observe, bytes) in [(false, original), (true, observed)] {
+        artifact(&format!("standalone-sync-owned-observed-{observe}"), &bytes);
+        let component = Component::new(&engine, &bytes).unwrap();
+        assert_eq!(
+            component
+                .component_type()
+                .imports(&engine)
+                .map(|(name, _)| name)
+                .collect::<Vec<_>>(),
+            ["test:standalone-sync-owned/storage@1.0.0"]
+        );
+        let drops = Arc::new(AtomicUsize::new(0));
+        let attempts = Arc::new(AtomicUsize::new(0));
+        let reads = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let mut linker = Linker::<ResourceTable>::new(&engine);
+        let mut provider = linker
+            .instance("test:standalone-sync-owned/storage@1.0.0")
+            .unwrap();
+        let trace = attempts.clone();
+        provider
+            .resource(
+                "counter",
+                ResourceType::host::<Box<Counter>>(),
+                move |mut store: StoreContextMut<'_, ResourceTable>, rep| {
+                    trace.fetch_add(1, Ordering::SeqCst);
+                    drop(
+                        store
+                            .data_mut()
+                            .delete(Resource::<Box<Counter>>::new_own(rep))?,
+                    );
+                    Ok(())
+                },
+            )
+            .unwrap();
+        let trace = drops.clone();
+        provider
+            .func_wrap(
+                "[constructor]counter",
+                move |mut store: StoreContextMut<'_, ResourceTable>, (value,): (u64,)| {
+                    let owner = store.data_mut().push(Box::new(Counter {
+                        value,
+                        drops: trace.clone(),
+                    }))?;
+                    Ok((owner,))
+                },
+            )
+            .unwrap();
+        let trace = reads.clone();
+        provider
+            .func_wrap(
+                "[method]counter.read",
+                move |store: StoreContextMut<'_, ResourceTable>,
+                      (owner,): (Resource<Box<Counter>>,)| {
+                    assert!(!owner.owned());
+                    let backing = store.data().get(&owner)?;
+                    trace
+                        .lock()
+                        .unwrap()
+                        .push((backing.value, (&**backing as *const Counter) as usize));
+                    Ok((backing.value,))
+                },
+            )
+            .unwrap();
+        let mut store = Store::new(&engine, ResourceTable::new());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let make = instance
+            .get_typed_func::<(u64,), (Resource<Box<Counter>>,)>(&mut store, "make")
+            .unwrap();
+        let relay = instance
+            .get_typed_func::<(Resource<Box<Counter>>,), (Resource<Box<Counter>>,)>(
+                &mut store, "relay",
+            )
+            .unwrap();
+        let close = instance
+            .get_typed_func::<(Resource<Box<Counter>>,), (u64,)>(&mut store, "close")
+            .unwrap();
+        let stale = instance
+            .get_typed_func::<(), (bool,)>(&mut store, "stale")
+            .unwrap();
+        for scope in 0..16usize {
+            store.set_fuel(100_000_000).unwrap();
+            reads.lock().unwrap().clear();
+            let value = [u64::MAX, (1u64 << 63) + 11, 9_007_199_254_740_993, 0, 73][scope % 5];
+            let owner = drive(make.call_async(&mut store, (value,))).unwrap().0;
+            let address = {
+                let backing = store.data().get(&owner).unwrap();
+                assert_eq!(backing.value, value);
+                (&**backing as *const Counter) as usize
+            };
+            assert_eq!(owner.rep(), 0);
+            assert!(drive(stale.call_async(&mut store, ())).unwrap().0);
+            assert_eq!(attempts.load(Ordering::SeqCst), scope);
+            assert_eq!(drops.load(Ordering::SeqCst), scope);
+            let owner = drive(relay.call_async(&mut store, (owner,))).unwrap().0;
+            {
+                let backing = store.data().get(&owner).unwrap();
+                assert_eq!(backing.value, value);
+                assert_eq!((&**backing as *const Counter) as usize, address);
+            }
+            assert!(drive(stale.call_async(&mut store, ())).unwrap().0);
+            assert_eq!(
+                drive(close.call_async(&mut store, (owner,))).unwrap().0,
+                value
+            );
+            assert!(drive(stale.call_async(&mut store, ())).unwrap().0);
+            assert_eq!(*reads.lock().unwrap(), vec![(value, address); 3]);
+            assert_eq!(attempts.load(Ordering::SeqCst), scope + 1);
+            assert_eq!(drops.load(Ordering::SeqCst), scope + 1);
+            store.gc(None).unwrap();
+            assert!(store.data().is_empty());
+            if observe {
+                for name in [
+                    "canonical-stats",
+                    "async-ownership-stats",
+                    "owned-result-stats",
+                ] {
+                    let f = instance
+                        .get_typed_func::<(), (u64,)>(&mut store, name)
+                        .unwrap();
+                    assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+                }
+                for name in [
+                    "async-retirement-stats",
+                    "async-retirement-stats-1",
+                    "async-retirement-stats-2",
+                ] {
+                    let f = instance
+                        .get_typed_func::<(), (u32,)>(&mut store, name)
+                        .unwrap();
+                    assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+                }
+            }
+        }
+        println!(
+            "standalone-sync-owned observed={observe} scopes=16 exact-u64-physical-identity=true old-moved-and-closed-aliases-rejected=48 canonical-drop-attempts=16 backing-drops=16 native-reads=48 native-slots<=1 observed-alloc-journal-driver-lease-roots=0-if-observed"
+        );
+    }
+}

@@ -1,0 +1,24 @@
+{
+  "artifacts": [
+    {
+      "name": "standalone-owned-production",
+      "bytes": 3999014,
+      "sha256": "3873d0608daff40e5acafdbc1d5cd55dd67d5cbbf171a42d7e0670d6ea9e13bb",
+      "file": "artifacts/standalone-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-false",
+      "bytes": 3999014,
+      "sha256": "3873d0608daff40e5acafdbc1d5cd55dd67d5cbbf171a42d7e0670d6ea9e13bb",
+      "file": "artifacts/standalone-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-true",
+      "bytes": 3999603,
+      "sha256": "689a3aa03934587fb0827c456e763ab39cf48017a4482bd94bb2bfda7abcd544",
+      "file": "artifacts/standalone-owned-observed-true.wasm.gz"
+    }
+  ],
+  "exact_observer_prefix": true,
+  "qualification": "Actual default-stress artifacts; production/observed-false identical bytes stored once."
+}
