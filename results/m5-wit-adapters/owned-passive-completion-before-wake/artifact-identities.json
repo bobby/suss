@@ -1,0 +1,10 @@
+{
+  "head": "635df029e8720ea11c5ebaa64cbc29881c187e1c",
+  "exit_code": 101,
+  "seconds": 131.4854467920959,
+  "inputs": 4722,
+  "compiler_identities": [],
+  "actual_artifacts": [],
+  "source_observer_prefix": false,
+  "qualification": "Original/observed and run/direct outcomes must be read from the raw log; artifact presence or a compiled driver is not a runtime success. Unexpected failed Stores are consumed before Rust-only error formatting, without guest diagnostics/replay."
+}
