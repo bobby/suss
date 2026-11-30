@@ -338,11 +338,14 @@ fn component_impl(
     let sync_module = group_module + u32::from(grouped);
     let schema_instance = 3 + count + load_count;
     let canonical_instance = schema_instance + schema_count;
-    let codec_instance = canonical_instance + c + u32::from(synchronous_imports);
+    // Resource-aware async codecs import the installed synchronous carrier.
+    // Its initialization depends only on runtime/bindings/schema/canonical
+    // imports, so instantiate it before codecs instead of making a second API.
+    let sync_instance = canonical_instance + c + u32::from(synchronous_imports);
+    let codec_instance = sync_instance + u32::from(synchronous);
     let context_instance = codec_instance + c;
     let bridge_instance = context_instance + 1;
-    let sync_instance = bridge_instance + n;
-    let group_instance = sync_instance + u32::from(synchronous);
+    let group_instance = bridge_instance + n;
     let driver_instance = group_instance + u32::from(grouped);
     let initializer_module = sync_module + u32::from(synchronous);
     let mut component = wasm_encoder::Component::new();
@@ -587,6 +590,23 @@ fn component_impl(
     }
     component.section(&instances);
     let mut instances = InstanceSection::new();
+    if synchronous {
+        let mut args = vec![
+            ("suss.runtime", ModuleArg::Instance(0)),
+            ("suss.memory", ModuleArg::Instance(1)),
+            ("suss.bindings.runtime", ModuleArg::Instance(2)),
+        ];
+        if synchronous_imports {
+            args.push(("suss.host", ModuleArg::Instance(canonical_instance + c)));
+        }
+        if schema_count > c {
+            args.push((
+                sync_imports::SCHEMA_MODULE,
+                ModuleArg::Instance(schema_instance + c),
+            ));
+        }
+        instances.instantiate(sync_module, args);
+    }
     for index in 0..c {
         instances.instantiate(
             codec_module + index,
@@ -623,23 +643,6 @@ fn component_impl(
                 ("suss.codecs", ModuleArg::Instance(codec_instance + index)),
             ],
         );
-    }
-    if synchronous {
-        let mut args = vec![
-            ("suss.runtime", ModuleArg::Instance(0)),
-            ("suss.memory", ModuleArg::Instance(1)),
-            ("suss.bindings.runtime", ModuleArg::Instance(2)),
-        ];
-        if synchronous_imports {
-            args.push(("suss.host", ModuleArg::Instance(canonical_instance + c)));
-        }
-        if schema_count > c {
-            args.push((
-                sync_imports::SCHEMA_MODULE,
-                ModuleArg::Instance(schema_instance + c),
-            ));
-        }
-        instances.instantiate(sync_module, args);
     }
     if grouped {
         let mut args = Vec::new();
