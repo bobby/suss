@@ -394,3 +394,6 @@ fn public_aot_same_export_keeps_overlapping_invocations_separate() {
     artifact("same-export-public-observed", &observed);
     exercise(&observed, false, true);
 }
+
+#[path = "support/export_values.rs"]
+mod export_values;
