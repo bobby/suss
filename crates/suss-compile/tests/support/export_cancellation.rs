@@ -1,6 +1,8 @@
 //! A real canonical caller cancels one invocation while another stays pending.
 use super::{artifact, async_ownership_stats, canonical_stats, drive, engine};
 use std::{
+    future::Future,
+    pin::pin,
     sync::{Arc, Mutex},
     task::{Poll, Waker},
 };
@@ -79,7 +81,6 @@ fn caller(callee: &[u8]) -> Vec<u8> {
 #[derive(Default)]
 struct Trace {
     mode: u32,
-    distinct: bool,
     starts: Vec<(String, u32)>,
     polled: Vec<(String, u32)>,
     returned: Vec<(String, u32)>,
@@ -87,6 +88,7 @@ struct Trace {
     done: Vec<u32>,
     ready: bool,
     ack: bool,
+    released: bool,
     wakers: Vec<Waker>,
 }
 struct Operation(String, u32, Arc<Mutex<Trace>>);
@@ -147,7 +149,7 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
         artifact(&format!("export-cancel-{kind}-caller"), &bytes);
         let component = Component::new(engine(), bytes).unwrap();
         let trace = Arc::new(Mutex::new(Trace::default()));
-        let observations = Arc::new(Mutex::new(None::<Observations>));
+        let mut observations = None::<Observations>;
         let mut linker = Linker::new(engine());
         for phase in ["work", "cleanup"] {
             let native = trace.clone();
@@ -197,9 +199,9 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                             }
                             let complete = match (phase, ticket) {
                                 ("work", 1) => mode == 1 && s.polled.contains(&("work".into(), 2)),
-                                ("work", 2) => s.ack,
+                                ("work", 2) => s.released,
                                 ("cleanup", 1) => s.ready,
-                                ("cleanup", 2) => s.ack,
+                                ("cleanup", 2) => s.released,
                                 _ => unreachable!(),
                             };
                             if complete {
@@ -264,15 +266,14 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
             })
             .unwrap();
         let native = trace.clone();
-        let obs = observations.clone();
         linker
             .root()
             .func_new("ack", move |mut store, _, params, results| {
                 assert!(params.is_empty() && results.is_empty());
-                let distinct = {
+                {
                     let s = native.lock().unwrap();
                     assert!(s.ready);
-                    assert!(!s.ack);
+                    assert!(!s.ack && !s.released);
                     assert_eq!(s.done, [1]);
                     assert!(s.returned.contains(&("cleanup".into(), 1)));
                     assert!(s.drops.contains(&("cleanup".into(), 1)));
@@ -280,24 +281,8 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                     assert!(!s.returned.contains(&("work".into(), 2)));
                     assert!(!s.drops.contains(&("work".into(), 2)));
                     assert!(!s.starts.contains(&("cleanup".into(), 2)));
-                    s.distinct
-                };
-                store.gc(None)?;
-                if let Some(obs) = obs.lock().unwrap().clone() {
-                    assert_ne!(obs.memory.call(&mut store, ())?.0, 0);
-                    assert_eq!(obs.operations.call(&mut store, ())?.0, (128u64 << 32) | 1);
-                    for (i, driver) in obs.drivers.iter().enumerate() {
-                        assert_eq!(
-                            driver.call(&mut store, ())?.0,
-                            if distinct {
-                                u32::from(i == 1)
-                            } else {
-                                u32::from(i == 0)
-                            },
-                            "target retires while the other invocation stays rooted"
-                        );
-                    }
                 }
+                store.gc(None)?;
                 let mut s = native.lock().unwrap();
                 s.ack = true;
                 for w in s.wakers.drain(..) {
@@ -317,7 +302,7 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                 let index = member(instance, &mut store, name);
                 drivers.push(instance.get_typed_func(&mut store, index).unwrap());
             }
-            *observations.lock().unwrap() = Some(Observations {
+            observations = Some(Observations {
                 memory: instance.get_typed_func(&mut store, memory_index).unwrap(),
                 operations: instance
                     .get_typed_func(&mut store, operations_index)
@@ -339,17 +324,66 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
             for mode in [0, 1] {
                 *trace.lock().unwrap() = Trace {
                     mode,
-                    distinct,
                     ..Default::default()
                 };
                 store.set_fuel(100_000_000).unwrap();
-                let result =
-                    drive(store.run_concurrent(async |accessor| {
-                        run.call_concurrent(accessor, (mode,)).await
-                    }))
-                    .unwrap()
-                    .unwrap()
-                    .0;
+                let result = drive(store.run_concurrent(async |accessor| {
+                    let mut pending = pin!(run.call_concurrent(accessor, (mode,)));
+                    std::future::poll_fn(|cx| {
+                        assert!(
+                            pending.as_mut().poll(cx).is_pending(),
+                            "survivor must remain pending through target acknowledgment"
+                        );
+                        let mut s = trace.lock().unwrap();
+                        if s.ack {
+                            Poll::Ready(())
+                        } else {
+                            s.wakers.push(cx.waker().clone());
+                            Poll::Pending
+                        }
+                    })
+                    .await;
+                    // The native acknowledgment has checked real cleanup and
+                    // disposal. The survivor is still gated. Queue ordinary
+                    // observation calls after suspension, outside a host sync
+                    // callback, using the pinned runtime's concurrent API.
+                    if let Some(obs) = &observations {
+                        assert_ne!(obs.memory.call_concurrent(accessor, ()).await.unwrap().0, 0);
+                        assert_eq!(
+                            obs.operations
+                                .call_concurrent(accessor, ())
+                                .await
+                                .unwrap()
+                                .0,
+                            (128u64 << 32) | 1
+                        );
+                        for (i, driver) in obs.drivers.iter().enumerate() {
+                            assert_eq!(
+                                driver.call_concurrent(accessor, ()).await.unwrap().0,
+                                if distinct {
+                                    u32::from(i == 1)
+                                } else {
+                                    u32::from(i == 0)
+                                },
+                                "target retires while the other invocation stays rooted"
+                            );
+                        }
+                    }
+                    {
+                        let mut s = trace.lock().unwrap();
+                        assert!(s.ack && !s.released);
+                        assert!(!s.returned.contains(&("work".into(), 2)));
+                        assert!(!s.drops.contains(&("work".into(), 2)));
+                        s.released = true;
+                        for w in s.wakers.drain(..) {
+                            w.wake();
+                        }
+                    }
+                    pending.await
+                }))
+                .unwrap()
+                .unwrap()
+                .0;
                 assert_eq!(result, if distinct { 202 } else { 102 });
                 store.gc(None).unwrap();
                 {
@@ -372,7 +406,7 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
                     assert_eq!(drops, starts);
                     assert_eq!(s.returned.contains(&("work".into(), 1)), mode == 1);
                 }
-                if let Some(obs) = observations.lock().unwrap().clone() {
+                if let Some(obs) = observations.clone() {
                     assert_eq!(drive(obs.memory.call_async(&mut store, ())).unwrap().0, 0);
                     assert_eq!(
                         drive(obs.operations.call_async(&mut store, ())).unwrap().0,
