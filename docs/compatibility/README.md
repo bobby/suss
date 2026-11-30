@@ -1,3 +1,22 @@
+The [full nested native/Rust default stress](../../results/m5-wit-adapters/async-owned-nested-native-rust-default-stress/README.md)
+passes all three focused tests at frozen fadcc12f/compiler27840529 in840.697s,
+with4,598 unchanged inputs/HEAD/tools and no scope overrides. Native nested and
+generated Rust compositions each execute10,000 scopes per original/observed
+variant, checking53,344 physical backing drops and80,000 native-operation drops.
+All11 actual artifacts, three Source prefixes and six exact nested relationships
+are retained; counted instrumentation and outer compositions are not prefixes.
+The14-case argument control retains its positive24-call allocator baseline and
+equal2-call no-op/invalid deltas, with0 extra allocations for rejection.
+
+The [zero-sync type-only controls](../../results/m5-wit-adapters/async-owned-type-only-dependency-controls/README.md)
+execute16 scopes in each explicit/implicit provider x original/observed variant.
+A named async factory preserves a canonical type-only marker's physical identity,
+wide values and move/close/consume lifetime without synchronous mappings. The
+implicit variant omits the provider import and executes the elaborated dependency;
+both actual public surfaces, initialization authority/root seals, healthy roots
+and one native slot are checked. Wrong-provider/type, pre-Macro/fault and complete
+workspace acceptance remain separate.
+
 The [generated Rust async ownership control](../../results/m5-wit-adapters/async-owned-generated-root-type-control/README.md)
 executes pinned wit-bindgen0.61.1 caller/provider components around exact Suss
 bytes,16 scopes EACH original/observed. Independent state-address/value/identity

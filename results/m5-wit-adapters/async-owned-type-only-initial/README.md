@@ -1,0 +1,3 @@
+# Named async maker with a type-only provider
+
+Actual PASS53.576s, all4615inputs/HEAD/tools unchanged at compiler27840529. Sixteen scopes EACH original/observed use zero synchronous mappings. A canonical type-only marker is created and moved by the named async factory, preserving the exact physical Box and wide value across make/relay before explicit Source close or native consume. Moved/closed aliases reject before provider effects. Initializer async authority and mapped-root seals remain effective. Exact public imports/exports, healthy allocation/journal/driver/lease retirement and one reusable native slot are asserted. Two actual artifacts and their exact Source prefix are retained. Implicit dependency-only and wrong-provider/type/context coverage remains separate.
