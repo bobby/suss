@@ -1,0 +1,25 @@
+{
+  "qualification": "Original generated Rust consumer and original Suss provider fixture; this manifest records construction and source identity, not runtime acceptance. Rust code generation consumes Cargo.toml/Cargo.lock/api.wit/src/lib.rs; app.sus/suss.wit belong to the separate Suss compiler invocation. Explicit gate is part of the test caller world only.",
+  "source_hashes": {
+    "Cargo.toml": "39ddc13593eed590dead901aaf5030a35a4ce68bb7688005b70989169ac59dc9",
+    "Cargo.lock": "cf5d4f4582f1ec23d83caaedd9b23a68a8c7806ee5d612eacb7971123d53c03a",
+    "api.wit": "31067b65c46fcf8dc08da35f8e405da27b5d7ed0f4024de44a188d2d576abc4c",
+    "src/lib.rs": "12ea349a84939d37d6ecb2c243f126969501ebabb5b5a3ceb8ec38b4536f2365",
+    "suss.wit": "927cb4ce612ba33e6c1f933a5d9a5525b18903fc3579812f578db5b35cab1d19",
+    "app.sus": "82ef06f0af67ec790673c31c5a0f1098e9edb6f5e41c31a4e04c0e9a39a02404"
+  },
+  "component_sha256": "1562df6a3c3fd2096d3f489dbe17d243c9612e9bce3c5b3394630aafa0bfe911",
+  "component_bytes": 170186,
+  "core_sha256": "6a282bba636795f6c158255230d3ff162eea978c05a429f77f669c1d6d2aa4f1",
+  "versions": {
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "wit-bindgen": "0.61.1",
+    "wit-component": "0.258.0",
+    "wasmparser": "0.258.0"
+  },
+  "target": "wasm32-unknown-unknown",
+  "profile": "dev; debug0/incrementalfalse",
+  "build_evidence": "results/m5-wit-adapters/export-rust-consumer-build-initial/",
+  "componentization_evidence": "results/m5-wit-adapters/export-rust-consumer-componentize-initial/",
+  "license": "Original fixture MIT OR Apache-2.0; upstream license texts retained under licenses/."
+}

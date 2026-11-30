@@ -1,0 +1,7 @@
+package fixture:suss-export-provider;
+world api {
+ import work:async func(value:u32)->u32;
+ export run:async func(value:u32)->u32;
+ export run-alt:async func(value:u32)->u32;
+ export peek:func()->u32;
+}
