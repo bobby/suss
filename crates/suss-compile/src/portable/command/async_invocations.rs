@@ -9,9 +9,8 @@ const VALUE: ValType = ValType::Ref(RefType::EQREF);
 const ROW: u32 = runtime_abi::TYPE_COUNT;
 const CAPACITY: i32 = 64;
 const ROWS: u32 = 9;
-const NEXT: u32 = 10;
-const SLOT: u32 = 11;
-const LIVE: u32 = 12;
+const SLOT: u32 = 10;
+const LIVE: u32 = 11;
 
 pub(super) fn types(types: &mut TypeSection) {
     types.ty().struct_((0..4).map(|i| FieldType {
@@ -31,7 +30,7 @@ pub(super) fn globals(globals: &mut GlobalSection) {
             Instruction::ArrayNewDefault(runtime_abi::ARGS),
         ]),
     );
-    for initial in [i32::MAX, -1, 0] {
+    for initial in [-1, 0] {
         globals.global(
             GlobalType {
                 val_type: ValType::I32,
@@ -78,6 +77,7 @@ pub(super) fn functions(
     next_type: &mut u32,
     context: u32,
     context_set: u32,
+    next_key: u32,
 ) {
     use Instruction::*;
     let ty = *next_type;
@@ -117,16 +117,7 @@ pub(super) fn functions(
         End,
         LocalGet(0),
         GlobalSet(SLOT),
-        GlobalGet(NEXT),
-        I32Const(1),
-        I32Add,
-        GlobalSet(NEXT),
-        GlobalGet(NEXT),
-        I32Eqz,
-        If(BlockType::Empty),
-        Unreachable,
-        End,
-        GlobalGet(NEXT),
+        Call(next_key),
         GlobalSet(3),
     ]);
     rows(&mut body);

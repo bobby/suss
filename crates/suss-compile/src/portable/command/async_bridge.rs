@@ -1133,7 +1133,8 @@ pub fn context_module() -> Vec<u8> {
     functions
         .function(runtime_abi::TYPE_COUNT + 2)
         .function(runtime_abi::TYPE_COUNT + 1)
-        .function(runtime_abi::TYPE_COUNT + 3);
+        .function(runtime_abi::TYPE_COUNT + 3)
+        .function(runtime_abi::TYPE_COUNT + 1);
     let mut globals = GlobalSection::new();
     globals.global(
         GlobalType {
@@ -1142,6 +1143,14 @@ pub fn context_module() -> Vec<u8> {
             shared: false,
         },
         &ConstExpr::extended([I32Const(CAPACITY), ArrayNewDefault(runtime_abi::ARGS)]),
+    );
+    globals.global(
+        GlobalType {
+            val_type: ValType::I32,
+            mutable: true,
+            shared: false,
+        },
+        &ConstExpr::i32_const(i32::MAX),
     );
     let mut code = CodeSection::new();
     let registry = |body: &mut Vec<Instruction<'static>>| {
@@ -1293,11 +1302,29 @@ pub fn context_module() -> Vec<u8> {
         End,
     ]);
     emit(&mut code, [(1, ValType::I32), (1, VALUE)], body);
+    emit(
+        &mut code,
+        [],
+        vec![
+            GlobalGet(1),
+            I32Const(1),
+            I32Add,
+            GlobalSet(1),
+            GlobalGet(1),
+            I32Eqz,
+            If(BlockType::Empty),
+            Unreachable,
+            End,
+            GlobalGet(1),
+            End,
+        ],
+    );
     let mut exports = ExportSection::new();
     exports
         .export("register", ExportKind::Func, 1)
         .export("waitable-set", ExportKind::Func, 2)
-        .export("retire", ExportKind::Func, 3);
+        .export("retire", ExportKind::Func, 3)
+        .export("next-key", ExportKind::Func, 4);
     let mut module = Module::new();
     module
         .section(&types)

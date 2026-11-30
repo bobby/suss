@@ -13,20 +13,17 @@ pub(crate) struct Function<'a> {
 }
 pub(crate) struct Group<'a> {
     pub imports: Vec<Function<'a>>,
-    pub export: Function<'a>,
+    pub exports: Vec<Function<'a>>,
 }
 pub(crate) fn selected_group(resolve: &Resolve, world: WorldId) -> Result<Group<'_>, Diagnostic> {
     let imports = functions(resolve, world, true);
-    let mut exports = functions(resolve, world, false);
-    if imports.is_empty() || exports.len() != 1 {
+    let exports = functions(resolve, world, false);
+    if imports.is_empty() || exports.is_empty() {
         return Err(error(
-            "Serial async AOT requires explicit callable imports and one export",
+            "Async AOT requires explicit callable imports and exports",
         ));
     }
-    Ok(Group {
-        imports,
-        export: exports.remove(0),
-    })
+    Ok(Group { imports, exports })
 }
 pub(crate) fn encode_imports(
     resolve: &Resolve,
@@ -103,7 +100,7 @@ pub(crate) fn export_types(
 pub(crate) fn encode_exports(
     resolve: &Resolve,
     world: WorldId,
-    function: u32,
+    functions: &BTreeMap<String, u32>,
     imported_instances: u32,
     types: &BTreeMap<TypeId, u32>,
     component: &mut Component,
@@ -117,7 +114,7 @@ pub(crate) fn encode_exports(
                 exports.export(
                     component_name(&name, None, wit.external_id.as_deref()),
                     ComponentExportKind::Func,
-                    function,
+                    functions[&name],
                     None,
                 );
             }
@@ -137,11 +134,11 @@ pub(crate) fn encode_exports(
                                 types[id],
                             )
                         })
-                        .chain(interface.functions.iter().map(|(name, wit)| {
+                        .chain(interface.functions.iter().map(|(name_member, wit)| {
                             (
-                                component_name(name, None, wit.external_id.as_deref()),
+                                component_name(name_member, None, wit.external_id.as_deref()),
                                 ComponentExportKind::Func,
-                                function,
+                                functions[&format!("{name}#{name_member}")],
                             )
                         }))
                         .collect::<Vec<_>>(),

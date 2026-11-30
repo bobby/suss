@@ -50,7 +50,7 @@ pub fn component(
     import: ImportMapping<'_>,
     export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    component_impl(fragments, resolve, None, &[import], export)
+    component_impl(fragments, resolve, None, &[import], &[export])
 }
 
 pub(crate) fn component_in_world(
@@ -58,16 +58,16 @@ pub(crate) fn component_in_world(
     resolve: &Resolve,
     world: wit_parser::WorldId,
     imports: &[ImportMapping<'_>],
-    export: ExportMapping<'_>,
+    exports: &[ExportMapping<'_>],
 ) -> Result<Vec<u8>, Diagnostic> {
-    component_impl(fragments, resolve, Some(world), imports, export)
+    component_impl(fragments, resolve, Some(world), imports, exports)
 }
 fn component_impl(
     fragments: &[PreparedFragment],
     resolve: &Resolve,
     world: Option<wit_parser::WorldId>,
     imports: &[ImportMapping<'_>],
-    export: ExportMapping<'_>,
+    exports: &[ExportMapping<'_>],
 ) -> Result<Vec<u8>, Diagnostic> {
     if fragments.is_empty() || imports.is_empty() {
         return Err(diagnostic(
@@ -84,7 +84,12 @@ fn component_impl(
                 .iter()
                 .zip(imports)
                 .any(|(selected, mapped)| !std::ptr::eq(selected.wit, mapped.function))
-            || !std::ptr::eq(selected.export.wit, export.function)
+            || selected.exports.len() != exports.len()
+            || selected
+                .exports
+                .iter()
+                .zip(exports)
+                .any(|(selected, mapped)| !std::ptr::eq(selected.wit, mapped.function))
         {
             return Err(diagnostic(
                 "Async mappings must retain their selected resolved function identities",
@@ -108,7 +113,38 @@ fn component_impl(
             "Serial async assembly requires async imports and ordinary freestanding functions",
         ));
     }
-    let synchronous = !sync_indices.is_empty();
+    let async_exports = exports
+        .iter()
+        .enumerate()
+        .filter(|(_, export)| export.function.kind == FunctionKind::AsyncFreestanding)
+        .collect::<Vec<_>>();
+    let sync_exports = exports
+        .iter()
+        .enumerate()
+        .filter(|(_, export)| export.function.kind == FunctionKind::Freestanding)
+        .collect::<Vec<_>>();
+    if async_exports.is_empty() || async_exports.len() + sync_exports.len() != exports.len() {
+        return Err(diagnostic(
+            "Pending import worlds currently require an asynchronous callable export",
+        ));
+    }
+    let m = async_exports.len() as u32;
+    let synchronous = !sync_indices.is_empty() || !sync_exports.is_empty();
+    let synchronous_imports = !sync_indices.is_empty();
+    let sync_export_bindings = sync_exports
+        .iter()
+        .map(|(index, export)| {
+            let path = selected
+                .as_ref()
+                .map(|s| s.exports[*index].path.clone())
+                .unwrap_or_else(|| export.function.name.clone());
+            sync_imports::Binding {
+                path,
+                function: export.function,
+                global: export.global,
+            }
+        })
+        .collect::<Vec<_>>();
     let sync_bindings = sync_indices
         .iter()
         .map(|index| {
@@ -123,7 +159,7 @@ fn component_impl(
         })
         .collect::<Result<Vec<_>, Diagnostic>>()?;
     let sync = synchronous
-        .then(|| sync_imports::Plan::new(resolve, &sync_bindings))
+        .then(|| sync_imports::Plan::new(resolve, &sync_bindings, &sync_export_bindings))
         .transpose()?;
     let async_imports = async_indices
         .iter()
@@ -135,17 +171,20 @@ fn component_impl(
         .filter(|capacity| *capacity <= i32::MAX as u32)
         .ok_or_else(|| diagnostic("Async import journal capacity exceeds memory32"))?;
     let grouped = n > 1 || synchronous;
+    // Imports retain one journal/codec each. Additional export codecs never
+    // duplicate import journals or source binding installation.
     let data = async_imports
         .iter()
-        .map(|import| async_data::Plan::new(resolve, import.function, export.function))
+        .map(|import| async_data::Plan::new(resolve, import.function, async_exports[0].1.function))
+        .chain(async_exports.iter().skip(1).map(|(_, export)| {
+            async_data::Plan::new(resolve, async_imports[0].function, export.function)
+        }))
         .collect::<Result<Vec<_>, _>>()?;
+    let c = data.len() as u32;
+    let export_codecs = std::iter::once(0).chain(n..c).collect::<Vec<_>>();
     let environment = &fragments.last().expect("nonempty fragments").environment;
     let mut mapped = std::collections::BTreeSet::new();
-    for global in imports
-        .iter()
-        .map(|import| import.global)
-        .chain([export.global])
-    {
+    for global in imports.iter().map(|import| import.global) {
         if global.phase() != Phase::Runtime || !mapped.insert(global) {
             return Err(diagnostic("Async mappings require distinct Runtime cells"));
         }
@@ -154,6 +193,20 @@ fn component_impl(
         if binding.global() != global {
             return Err(diagnostic(
                 "Async mapping does not resolve to its source cell",
+            ));
+        }
+    }
+    for export in exports {
+        if export.global.phase() != Phase::Runtime || mapped.contains(export.global) {
+            return Err(diagnostic(
+                "Async export must use a Runtime cell distinct from imports",
+            ));
+        }
+        let symbol =
+            suss_reader::Symbol::namespaced(export.global.namespace(), export.global.name());
+        if environment.resolve(Phase::Runtime, &symbol, 0..0)?.global() != export.global {
+            return Err(diagnostic(
+                "Async export does not resolve to its source cell",
             ));
         }
     }
@@ -169,13 +222,15 @@ fn component_impl(
             ));
         }
     }
-    let definition = environment
-        .definition_info(export.global)
-        .ok_or_else(|| diagnostic("Async export requires a source definition"))?;
-    if !definition.analysis_completed || definition.initializer.is_none() {
-        return Err(diagnostic(
-            "Async export requires a completed source initializer",
-        ));
+    for export in exports {
+        let definition = environment
+            .definition_info(export.global)
+            .ok_or_else(|| diagnostic("Async export requires a source definition"))?;
+        if !definition.analysis_completed || definition.initializer.is_none() {
+            return Err(diagnostic(
+                "Async export requires a completed source initializer",
+            ));
+        }
     }
     let mut cells = Vec::new();
     for fragment in fragments {
@@ -190,7 +245,7 @@ fn component_impl(
         cells.extend(fragment.cells.iter().cloned());
     }
     cells.extend(imports.iter().map(|import| import.global.clone()));
-    cells.push(export.global.clone());
+    cells.extend(exports.iter().map(|export| export.global.clone()));
     let mut schemas = data
         .iter()
         .map(|plan| {
@@ -232,12 +287,30 @@ fn component_impl(
         .collect::<Result<Vec<_>, _>>()?;
     let initialization = crate::portable::initialization::Plan::new(fragments, 0)?;
     let load_count = u32::from(initialization.module.is_some());
-    let driver = driver_with_data(
-        export.global,
-        &initialization.names,
-        Some(&data[0]),
-        grouped,
-    );
+    let drivers = async_exports
+        .iter()
+        .enumerate()
+        .map(|(index, (_, export))| {
+            driver_with_data_initialization(
+                export.global,
+                if index == 0 {
+                    &initialization.names
+                } else {
+                    &[]
+                },
+                Some(&data[export_codecs[index] as usize]),
+                grouped,
+                index == 0,
+                &if index == 0 {
+                    (1..m)
+                        .map(|i| format!("suss.export.codec.{i}"))
+                        .collect::<Vec<_>>()
+                } else {
+                    vec![]
+                },
+            )
+        })
+        .collect::<Vec<_>>();
     let count =
         u32::try_from(fragments.len()).map_err(|_| diagnostic("Too many async fragments"))?;
     // Keep the single-import module ordering; journals and codecs are generated
@@ -245,14 +318,14 @@ fn component_impl(
     let context_module = 3 + count + load_count;
     let bridge_module = context_module + 1;
     let driver_module = bridge_module + n;
-    let codec_module = driver_module + 1;
-    let schema_module = codec_module + n;
+    let codec_module = driver_module + m;
+    let schema_module = codec_module + c;
     let group_module = schema_module + schema_count;
     let sync_module = group_module + u32::from(grouped);
     let schema_instance = 3 + count + load_count;
     let canonical_instance = schema_instance + schema_count;
-    let codec_instance = canonical_instance + n + u32::from(synchronous);
-    let context_instance = codec_instance + n;
+    let codec_instance = canonical_instance + c + u32::from(synchronous_imports);
+    let context_instance = codec_instance + c;
     let bridge_instance = context_instance + 1;
     let sync_instance = bridge_instance + n;
     let group_instance = sync_instance + u32::from(synchronous);
@@ -287,7 +360,10 @@ fn component_impl(
             .iter()
             .map(|import| import.function)
             .collect::<Vec<_>>(),
-        &[export.function],
+        &exports
+            .iter()
+            .map(|export| export.function)
+            .collect::<Vec<_>>(),
         &mut component,
         &mut types,
     )?;
@@ -299,12 +375,14 @@ fn component_impl(
         .iter()
         .map(|import| types.resolved_function(import.function))
         .collect::<Result<Vec<_>, _>>()?;
-    let export_type = types.resolved_function(export.function)?;
-    let returned_type = export
-        .function
-        .result
-        .map(|ty| types.value(ty))
-        .transpose()?;
+    let export_types = exports
+        .iter()
+        .map(|export| types.resolved_function(export.function))
+        .collect::<Result<Vec<_>, _>>()?;
+    let returned_types = async_exports
+        .iter()
+        .map(|(_, export)| export.function.result.map(|ty| types.value(ty)).transpose())
+        .collect::<Result<Vec<_>, _>>()?;
     types.flush(&mut component);
     let mut section = ComponentImportSection::new();
     for (index, import) in imports.iter().enumerate() {
@@ -334,7 +412,7 @@ fn component_impl(
     modules.extend(initialization.module.iter().cloned());
     modules.push(async_bridge::context_module());
     modules.extend(bridges);
-    modules.push(driver);
+    modules.extend(drivers);
     modules.extend(data.iter().map(|plan| plan.module()));
     modules.extend(schemas.iter().map(|schema| schema.wasm.clone()));
     if grouped {
@@ -418,18 +496,24 @@ fn component_impl(
         .subtask_cancel(true)
         .waitable_set_new()
         .waitable_set_drop()
-        .context_set(ValType::I32, 0)
-        .task_return(
+        .context_set(ValType::I32, 0);
+    for returned_type in returned_types {
+        canonical.task_return(
             returned_type,
             [CanonicalOption::Memory(0), CanonicalOption::UTF16],
-        )
-        .task_cancel();
+        );
+    }
+    canonical.task_cancel();
     component.section(&canonical);
     let mut instances = InstanceSection::new();
     // Every codec/bridge sees its own lowered call, while invocation builtins
     // and the canonical waitable set are shared across the complete group.
-    for index in 0..n {
-        let mut items = vec![("call", ExportKind::Func, 2 + index)];
+    for index in 0..c {
+        let mut items = vec![(
+            "call",
+            ExportKind::Func,
+            2 + if index < n { index } else { 0 },
+        )];
         items.extend(
             [
                 "context",
@@ -439,16 +523,20 @@ fn component_impl(
                 "set-new",
                 "set-drop",
                 "context-set",
-                "return",
-                "task-cancel",
             ]
             .into_iter()
             .enumerate()
             .map(|(offset, name)| (name, ExportKind::Func, 2 + total_imports + offset as u32)),
         );
+        items.push((
+            "return",
+            ExportKind::Func,
+            2 + total_imports + 7 + if index < n { 0 } else { 1 + index - n },
+        ));
+        items.push(("task-cancel", ExportKind::Func, 2 + total_imports + 7 + m));
         instances.export_items(items);
     }
-    if synchronous {
+    if synchronous_imports {
         instances.export_items(sync_bindings.iter().enumerate().map(|(index, binding)| {
             (
                 binding.path.as_str(),
@@ -459,7 +547,7 @@ fn component_impl(
     }
     component.section(&instances);
     let mut instances = InstanceSection::new();
-    for index in 0..n {
+    for index in 0..c {
         instances.instantiate(
             codec_module + index,
             [
@@ -501,12 +589,14 @@ fn component_impl(
             ("suss.runtime", ModuleArg::Instance(0)),
             ("suss.memory", ModuleArg::Instance(1)),
             ("suss.bindings.runtime", ModuleArg::Instance(2)),
-            ("suss.host", ModuleArg::Instance(canonical_instance + n)),
         ];
-        if schema_count > n {
+        if synchronous_imports {
+            args.push(("suss.host", ModuleArg::Instance(canonical_instance + c)));
+        }
+        if schema_count > c {
             args.push((
                 sync_imports::SCHEMA_MODULE,
-                ModuleArg::Instance(schema_instance + n),
+                ModuleArg::Instance(schema_instance + c),
             ));
         }
         instances.instantiate(sync_module, args);
@@ -528,88 +618,151 @@ fn component_impl(
         }
         instances.instantiate(group_module, args);
     }
-    let mut args = vec![
-        (
-            "suss.codecs".to_owned(),
-            ModuleArg::Instance(codec_instance),
-        ),
-        ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-        ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
-        (
-            "suss.bridge".to_owned(),
-            ModuleArg::Instance(if grouped {
-                group_instance
-            } else {
-                bridge_instance
-            }),
-        ),
-        (
-            "suss.canonical".to_owned(),
-            ModuleArg::Instance(canonical_instance),
-        ),
-        (
-            "suss.context".to_owned(),
-            ModuleArg::Instance(context_instance),
-        ),
-    ];
-    for index in 0..count {
-        args.push((
-            format!("suss.fragment.{index}"),
-            ModuleArg::Instance(3 + index),
-        ));
+    for (ordinal, codec) in export_codecs.iter().enumerate() {
+        let mut args = vec![
+            (
+                "suss.codecs".to_owned(),
+                ModuleArg::Instance(codec_instance + *codec),
+            ),
+            ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
+            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+            (
+                "suss.bridge".to_owned(),
+                ModuleArg::Instance(if grouped {
+                    group_instance
+                } else {
+                    bridge_instance
+                }),
+            ),
+            (
+                "suss.canonical".to_owned(),
+                ModuleArg::Instance(canonical_instance + *codec),
+            ),
+            (
+                "suss.context".to_owned(),
+                ModuleArg::Instance(context_instance),
+            ),
+        ];
+        if ordinal == 0 {
+            for index in 0..count {
+                args.push((
+                    format!("suss.fragment.{index}"),
+                    ModuleArg::Instance(3 + index),
+                ));
+            }
+            if load_count != 0 {
+                args.push((
+                    crate::portable::initialization::MODULE.to_owned(),
+                    ModuleArg::Instance(3 + count),
+                ));
+            }
+            for index in 1..m {
+                args.push((
+                    format!("suss.export.codec.{index}"),
+                    ModuleArg::Instance(codec_instance + export_codecs[index as usize]),
+                ));
+            }
+        }
+        instances.instantiate(driver_module + ordinal as u32, args);
     }
-    if load_count != 0 {
-        args.push((
-            crate::portable::initialization::MODULE.to_owned(),
-            ModuleArg::Instance(3 + count),
-        ));
-    }
-    instances.instantiate(driver_module, args);
     component.section(&instances);
     let mut aliases = ComponentAliasSection::new();
-    for name in ["entry", "callback"] {
+    for ordinal in 0..m {
+        for name in ["entry", "callback"] {
+            aliases.alias(Alias::CoreInstanceExport {
+                instance: driver_instance + ordinal,
+                kind: ExportKind::Func,
+                name,
+            });
+        }
+    }
+    let mut next_core = total_imports + 10 + m + 2 * m;
+    let mut sync_cores = Vec::new();
+    for (index, binding) in sync_export_bindings.iter().enumerate() {
         aliases.alias(Alias::CoreInstanceExport {
-            instance: driver_instance,
+            instance: sync_instance,
             kind: ExportKind::Func,
-            name,
+            name: &binding.path,
         });
+        let function = next_core;
+        next_core += 1;
+        let post = if sync.as_ref().unwrap().needs_post(index) {
+            aliases.alias(Alias::CoreInstanceExport {
+                instance: sync_instance,
+                kind: ExportKind::Func,
+                name: &format!("post.{}", binding.path),
+            });
+            let post = next_core;
+            next_core += 1;
+            Some(post)
+        } else {
+            None
+        };
+        sync_cores.push((function, post));
     }
     component.section(&aliases);
     let mut canonical = CanonicalFunctionSection::new();
-    canonical.lift(
-        total_imports + 11,
-        export_type,
-        [
-            CanonicalOption::Async,
-            CanonicalOption::Callback(total_imports + 12),
+    let mut public_functions = std::collections::BTreeMap::new();
+    let path = |index: usize| {
+        selected
+            .as_ref()
+            .map(|s| s.exports[index].path.clone())
+            .unwrap_or_else(|| exports[index].function.name.clone())
+    };
+    for (ordinal, (index, _)) in async_exports.iter().enumerate() {
+        let entry = total_imports + 10 + m + 2 * ordinal as u32;
+        canonical.lift(
+            entry,
+            export_types[*index],
+            [
+                CanonicalOption::Async,
+                CanonicalOption::Callback(entry + 1),
+                CanonicalOption::Memory(0),
+                CanonicalOption::Realloc(0),
+                CanonicalOption::UTF16,
+            ],
+        );
+        public_functions.insert(path(*index), next_function);
+        next_function += 1;
+    }
+    for ((index, _), (function, post)) in sync_exports.iter().zip(sync_cores) {
+        let mut options = vec![
             CanonicalOption::Memory(0),
             CanonicalOption::Realloc(0),
             CanonicalOption::UTF16,
-        ],
-    );
+        ];
+        if let Some(post) = post {
+            options.push(CanonicalOption::PostReturn(post));
+        }
+        canonical.lift(function, export_types[*index], options);
+        public_functions.insert(path(*index), next_function);
+        next_function += 1;
+    }
     component.section(&canonical);
     if let Some(world) = world {
         async_world::encode_exports(
             resolve,
             world,
-            next_function,
+            &public_functions,
             imported_instances,
             &public_types,
             &mut component,
         );
     } else {
-        let mut exports = ComponentExportSection::new();
-        exports.export(
-            crate::portable::aot::component_name(
-                export.function.name.as_str(),
+        let mut published = ComponentExportSection::new();
+        for export in exports {
+            published.export(
+                crate::portable::aot::component_name(
+                    &export.function.name,
+                    None,
+                    export.function.external_id.as_deref(),
+                ),
+                ComponentExportKind::Func,
+                public_functions[&export.function.name],
                 None,
-                export.function.external_id.as_deref(),
-            ),
-            ComponentExportKind::Func,
-            next_function,
-            None,
-        );
-        component.section(&exports);
+            );
+        }
+        component.section(&published);
     }
     let bytes = component.finish();
     if let Err(error) = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
@@ -639,6 +792,16 @@ fn driver_with_data(
     initializers: &[String],
     data: Option<&async_data::Plan<'_>>,
     grouped: bool,
+) -> Vec<u8> {
+    driver_with_data_initialization(main, initializers, data, grouped, true, &[])
+}
+fn driver_with_data_initialization(
+    main: &Global,
+    initializers: &[String],
+    data: Option<&async_data::Plan<'_>>,
+    grouped: bool,
+    initialize: bool,
+    extra_codecs: &[String],
 ) -> Vec<u8> {
     use Instruction::*;
     let value = ValType::Ref(RefType::EQREF);
@@ -747,6 +910,7 @@ fn driver_with_data(
     let context_set = add("suss.canonical", "context-set", vec![ValType::I32], vec![]);
     let context_get =
         concurrent.then(|| add("suss.canonical", "context", vec![], vec![ValType::I32]));
+    let next_key = concurrent.then(|| add("suss.context", "next-key", vec![], vec![ValType::I32]));
     let register_context = add("suss.context", "register", vec![ValType::I32; 2], vec![]);
     let retire_context = add("suss.context", "retire", vec![ValType::I32], vec![]);
     let ret = add(
@@ -796,6 +960,10 @@ fn driver_with_data(
     });
     let project_result =
         data.map(|_| add("suss.codecs", "project-result", vec![value], vec![value]));
+    let extra_initializers = extra_codecs
+        .iter()
+        .map(|module| add(module, "initialize", vec![], vec![]))
+        .collect::<Vec<_>>();
     drop(add);
     let language_tag_type = next_type;
     next_type += 1;
@@ -897,8 +1065,12 @@ fn driver_with_data(
     next_type += 1;
     types.ty().function([], []);
     functions.function(ty);
-    let mut initialization = vec![Call(install)];
-    if let Some(begin) = binding_begin {
+    let mut initialization = if initialize {
+        vec![Call(install)]
+    } else {
+        vec![]
+    };
+    if let Some(begin) = binding_begin.filter(|_| initialize) {
         initialization.push(Call(begin));
     }
     for (ordinal, eval) in initializers.into_iter().enumerate() {
@@ -909,9 +1081,10 @@ fn driver_with_data(
             if let Some(initialize) = codec_init {
                 initialization.push(Call(initialize));
             }
+            initialization.extend(extra_initializers.iter().map(|function| Call(*function)));
         }
     }
-    if let Some(finish) = binding_finish {
+    if let Some(finish) = binding_finish.filter(|_| initialize) {
         initialization.push(Call(finish));
     }
     initialization.push(End);
@@ -1353,6 +1526,7 @@ fn driver_with_data(
             &mut next_type,
             context,
             context_set,
+            next_key.expect("concurrent invocation key allocator"),
         );
     }
     exports.export(
