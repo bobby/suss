@@ -1,0 +1,54 @@
+{
+  "source": "9f40b90e173c79a9e74093ce277b2a11b9e7d92a",
+  "artifacts": [
+    {
+      "name": "context-zero-reference",
+      "bytes": 1047,
+      "sha256": "13d1c7d43b92b0dc76177e751a5cb5f91a6e4a800e64118f4acc7d10e2a1e19a",
+      "qualification": "Executing ABI reference only; not Suss-generated."
+    },
+    {
+      "name": "same-export-public-original",
+      "bytes": 3870165,
+      "sha256": "639b23701ca80e81905496c88332f69fa98292fec2764224bd5d00619f4fbc37",
+      "qualification": "Actually executed public AOT component: eight overlapping calls, exact results, both orders, GC and native drops."
+    },
+    {
+      "name": "export-groups-public-original",
+      "bytes": 3927799,
+      "sha256": "063f62bebe9fa81efa1e6f898702f3d475c1c28a364f3ccbe73c01d3727bc7d5",
+      "qualification": "Actually executed public AOT component: eight overlapping calls, exact results, both orders, GC and native drops."
+    },
+    {
+      "name": "export-groups-public-observed",
+      "bytes": 3928310,
+      "sha256": "a5eed606ccc96bf4a74d63ed2e5d296d62e72fd9222b0b6237c64173b8f7be56",
+      "qualification": "Actually executed public AOT component: eight overlapping calls, exact results, both orders, GC and native drops. Append-only observations see all four live operations, per-driver roots and nonzero canonical memory while pending; all return to zero after retirement at 64 operation slots."
+    },
+    {
+      "name": "same-export-public-observed",
+      "bytes": 3870606,
+      "sha256": "27e94a5aa75244dfedfdbe1a9c824db19550f4a7af976374f2364876033f7b9d",
+      "qualification": "Actually executed public AOT component: eight overlapping calls, exact results, both orders, GC and native drops. Append-only observations see all four live operations, per-driver roots and nonzero canonical memory while pending; all return to zero after retirement at 64 operation slots."
+    },
+    {
+      "name": "context-one-rejected",
+      "bytes": 1114,
+      "sha256": "81283cb3330096a397ee65a74ad135b69316185cb58ca5f14a63b86724ca39bc",
+      "qualification": "Pinned runtime rejects slot 1 before native execution."
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "original": "same-export-public-original",
+      "observed": "same-export-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-groups-public-original",
+      "observed": "export-groups-public-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "All four complete target tests pass with no failures/ignores/filters. Original and observed same/different-export calls execute both completion orders. Mixed sync reads share source state and once-only initialization. This is not rich-value/stress/cancellation/error-isolation or workspace acceptance."
+}
