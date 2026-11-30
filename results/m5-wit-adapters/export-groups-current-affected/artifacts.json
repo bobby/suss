@@ -1,0 +1,1530 @@
+{
+  "source": "9f40b90e173c79a9e74093ce277b2a11b9e7d92a",
+  "rust_tests": 61,
+  "whole_targets": 6,
+  "artifacts": [
+    {
+      "name": "group-external-original-validated",
+      "bytes": 3911258,
+      "sha256": "0cbc3b84437512c77aacdb6f0024cedde0bacc1a56d647856906d5b50b8f0af5",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "external-original-validated",
+      "bytes": 3895934,
+      "sha256": "f3d9e7055c56350172c1f3702f94d5cfb44496509032ed445f505563856a4d19",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "external-witnessed-validated",
+      "bytes": 3896126,
+      "sha256": "1ab6503fe6a0cccf5bb6b837f764ea7a53f3ef94c604bea2a8bdf94b25e27b4c",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "group-external-witnessed-validated",
+      "bytes": 3911450,
+      "sha256": "dde740d76dfef8b037543335d79ed1770985c76be10cbb9237ec75d3987ec86f",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "external-observed-callee",
+      "bytes": 3896567,
+      "sha256": "0a169090c37cd2cfc5ac43334ef8d99d09e4347833aa8f3ec9b325d3fec05d6b",
+      "qualification": "actually executed nested observed callee of retained canonical caller"
+    },
+    {
+      "name": "group-external-observed-callee",
+      "bytes": 3911891,
+      "sha256": "fe9fa610a33fdee533e043277e9838f01cf5e52d540b1ff3cf0699b1ed104e1f",
+      "qualification": "actually executed nested observed callee of retained canonical caller"
+    },
+    {
+      "name": "group-external-caller",
+      "bytes": 3913260,
+      "sha256": "1e1f730dabe2e65657bf0bc596c69ee392b3be38317a33df97bb056d178d311b",
+      "qualification": "actually executed canonical cancellation caller with exact retained nested callee"
+    },
+    {
+      "name": "external-caller",
+      "bytes": 3897882,
+      "sha256": "90448204a64383406d4b36d4a346623653771dc218c8d56ee0f14c0ee7516f44",
+      "qualification": "actually executed canonical cancellation caller with exact retained nested callee"
+    },
+    {
+      "name": "mixed-receipt-original-validated",
+      "bytes": 4071846,
+      "sha256": "17e3ef466e30e86383963dec595a634b25756ae8261c61ec3d8eb46fbc58a53e",
+      "qualification": "validated artifact emitted before native calls; fixture exact-surface assertion failed"
+    },
+    {
+      "name": "mixed-receipt-control-base",
+      "bytes": 4071846,
+      "sha256": "17e3ef466e30e86383963dec595a634b25756ae8261c61ec3d8eb46fbc58a53e",
+      "qualification": "validated artifact emitted before native calls; fixture exact-surface assertion failed"
+    },
+    {
+      "name": "mixed-receipt-control-observed",
+      "bytes": 4072287,
+      "sha256": "ce76b83768db4c9f6cdaf637eb523ccd5740a26e50f4e8f54d55ed52cf31517e",
+      "qualification": "validated artifact emitted before native calls; fixture exact-surface assertion failed"
+    },
+    {
+      "name": "mixed-external-original-validated",
+      "bytes": 3963874,
+      "sha256": "00c5adde0e49f6afec5b21ff229cafc8720dcc204a0c1e9471cb50502b8c7850",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-external-witnessed-validated",
+      "bytes": 3964066,
+      "sha256": "15fbf68c62466d35b2695eccc13efa0065b9ae5ab343e7dd43436d1a395e1384",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-external-observed-callee",
+      "bytes": 3964507,
+      "sha256": "7083cf4f12f5ef1b36ab8370781b7aefd7aac5cecd005784128e8ae5647a26f6",
+      "qualification": "actually executed nested observed callee of retained canonical caller"
+    },
+    {
+      "name": "mixed-external-caller",
+      "bytes": 3965921,
+      "sha256": "08bfae4a5a943b3ff8293fbd73853b7a71d75abaa811c1c96984596f715e0163",
+      "qualification": "actually executed canonical cancellation caller with exact retained nested callee"
+    },
+    {
+      "name": "receipt-original-validated",
+      "bytes": 3952857,
+      "sha256": "d7a2325a007a0169e7b81b305189d392c95f9bd33ec0f05ccf3a6da3254e57f1",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-receipt-race-base",
+      "bytes": 4072441,
+      "sha256": "0f198fe84426a3e8c10693924ebe59ed0444bfc8e99fa6c1364fec381a73672e",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-receipt-race-observed",
+      "bytes": 4072882,
+      "sha256": "23d3c005ac2ca05921ba4a06aefdc8854e049742928e9fa1dc8dfa75a08f8ab4",
+      "qualification": "actually executed append-only observed component"
+    },
+    {
+      "name": "receipt-control-base",
+      "bytes": 3952857,
+      "sha256": "d7a2325a007a0169e7b81b305189d392c95f9bd33ec0f05ccf3a6da3254e57f1",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "receipt-control-observed",
+      "bytes": 3953298,
+      "sha256": "9d3c7006e91369b2554204774104b6d152118d8ca19681b60d12c835df3b8cdf",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "group-receipt-original-validated",
+      "bytes": 4019793,
+      "sha256": "00bf3a536eab966c3cf3197c834cd0e03e82e462f80000a7836221c4f28f5926",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "receipt-race-base",
+      "bytes": 3953452,
+      "sha256": "2c3ba8a9cfa398c641e2457898c0550cd75cb38aa9e7d3f79ac81aa05776a5b7",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "receipt-race-observed",
+      "bytes": 3953893,
+      "sha256": "7748771c9cfe2a4d5677aaf5457b31f4fcc295415626ff91377013512cecd63b",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "group-receipt-control-base",
+      "bytes": 4019793,
+      "sha256": "00bf3a536eab966c3cf3197c834cd0e03e82e462f80000a7836221c4f28f5926",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "group-receipt-control-observed",
+      "bytes": 4020234,
+      "sha256": "a5dcbb98d112dc71b3512f436e32433562e7e0ee9a391b2c458e021df50dcb8b",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "group-receipt-race-base",
+      "bytes": 4020388,
+      "sha256": "be21b9049add9f81a601fb53d706b98ea3996387a65152c6acc53e8fa5e68e80",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "group-receipt-race-observed",
+      "bytes": 4020829,
+      "sha256": "183b3f51dcac535ca53fc6d1995870f6c61d7536c81a2d62cbff5e15957f769a",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "release-interruption-original",
+      "bytes": 3965485,
+      "sha256": "d0d2354dfbfa9bfd59b55ceb11cb50324238fd96c05b895ddb59b758561de37d",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "release-interruption-observed",
+      "bytes": 3965926,
+      "sha256": "96d72f8dce7869ac73dc43703142480cb7de6d38292e22704109e27e92a6f135",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "guards-original",
+      "bytes": 4005966,
+      "sha256": "0fee0e9346e94e00bddc32764d1cc977c6f33f612ac89b1f367ad06663b5e07f",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "guards-observed",
+      "bytes": 4006407,
+      "sha256": "eca5c592ace007edd6c53a01d37c989bfbcfdf09ae815100272725c2a7054c51",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "release-interruption-faulted",
+      "bytes": 3965927,
+      "sha256": "bee6a45ac9b6d58c85f6283c5bbe9f8c247377bc37a6709470ecc18f7b71ebd0",
+      "qualification": "actually executed real VM trap after recursive returned-data FREE; failed Store consumed without Wasm reentry"
+    },
+    {
+      "name": "guards-counted",
+      "bytes": 4006552,
+      "sha256": "31f400ea924454938c78218c19ba52096f3e2faa7b9f23f3b17b702216f92629",
+      "qualification": "actually executed test-only real allocator-entry counter; original target instructions retained after four-op prefix"
+    },
+    {
+      "name": "ordinary-original",
+      "bytes": 4068600,
+      "sha256": "eee9691e1bdeb898b19a241bd79d1a3eafb0032bada10993b0ef184f1f7519b6",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "ordinary-observed",
+      "bytes": 4069041,
+      "sha256": "0b7681e9475d380fb6a407dc8818b95ae20d777097b582f7245ce792061918a6",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "packet-original",
+      "bytes": 3982053,
+      "sha256": "933bf0e68dd6f4350331c7ea466b9e2fd8418e2b5956584eddc04f0c3b25fcf2",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "packet-observed",
+      "bytes": 3982494,
+      "sha256": "82dfc8e5fbc84a756a4630159d51b56298d6656e0d15208bb9bc0b6d04160597",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "multi-pending-original",
+      "bytes": 3992569,
+      "sha256": "16957a40f257465407ea4658c6eaed08cb2fb17e7511b256c6ab9b1c922d39fc",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "multi-pending-observed",
+      "bytes": 3993010,
+      "sha256": "fb5dc20ce46e81852c16a0415aa53260799496755f96d28cf746edfdf4248b79",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "indirect-original",
+      "bytes": 4005692,
+      "sha256": "30dbfa6e699c9e724afd37bdbd2ca5f6368f5effd1d16610fcfaf0b793b5bb10",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "indirect-observed",
+      "bytes": 4006133,
+      "sha256": "71ace87ee2453c14f3c4823648406168ec01356d4a4ff79834c7ea7a54cd73c5",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "fault-retirement-original",
+      "bytes": 3965485,
+      "sha256": "efe5d8d2dc4205925de6ea038f7c331a93a7393fe50ffa7387c6acfde97cfa80",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "fault-retirement-observed",
+      "bytes": 3965926,
+      "sha256": "a32cdebd7019d31f78d2ef6570cc148d8d8be33ae97e0d44082c439e230833ee",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "retirement-original",
+      "bytes": 3972339,
+      "sha256": "f4a095b17a28e142adc7078de58a37a5f2976b5db2c766ef7880e58c9c86bfaa",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "retirement-observed",
+      "bytes": 3972780,
+      "sha256": "0891975d1c8c9b9bad561a3a3976b3f4f0d6d744f395e78c756e19805453e475",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "zero-import-original",
+      "bytes": 3908925,
+      "sha256": "41fb60f1493fed5f0132abd777355f04e18c9def083440981ffe170104fa659f",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "zero-import-observed",
+      "bytes": 3909366,
+      "sha256": "922aaafc8e08615c1a093dd705847676b36f954df85c60ceaf5daecb5ecc13de",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "void-import-original",
+      "bytes": 3874172,
+      "sha256": "aea10ed0917eb336400945a4026b492db1d40ad56e16c4094a98b2193288a008",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "void-import-observed",
+      "bytes": 3874613,
+      "sha256": "739df287e27d2d05af31562f1f88284bdc02ff855229821529c9e4d25df2f587",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "void-export-original",
+      "bytes": 3869584,
+      "sha256": "8a39292f653f130ac8bbd0a95a2cf8605a1ec1b59c059737137418c7ad950258",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "void-export-observed",
+      "bytes": 3870025,
+      "sha256": "4f17a37fc784d6427e9ff111845e58b0d5025904b0925822bdd5199bca0a5df9",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "two-functions-original",
+      "bytes": 4023189,
+      "sha256": "7e2ad1437531289a44e86e428415e8ff4af7a755d211dc708243b8c6734e17cd",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "aliases-left-right-original",
+      "bytes": 4122073,
+      "sha256": "8976a8c586d33258c88abe60be86ad875110f1188be5d75e3bd5dfb2e7acbe28",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "two-functions-observed",
+      "bytes": 4023630,
+      "sha256": "91f9c8f180d6fdeccdb090074223633dfe6326dfb8c12f4fa08d88c4468d447d",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "aliases-left-right-observed",
+      "bytes": 4122514,
+      "sha256": "97edbf1e1c811c4c7663b008d5e9bff6e34c4179f9ad7be47275357fc040ba92",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "aliases-right-left-original",
+      "bytes": 4122071,
+      "sha256": "e657e8ae2119b6499d5c8b4498660aac48e2af819636cf61d2fd0e2542ec5959",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "group-argument-guards-original",
+      "bytes": 4083096,
+      "sha256": "b2c9b8e3756bb93b3b266fe75aa84050d9b9151cc2739b9c0f0fe6dcc1ceb788",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "group-argument-guards-observed",
+      "bytes": 4083537,
+      "sha256": "fac61d40227f3a36dd67e2d9e00e2a6918facb3ab2bd58d697b639d410066679",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "aliases-right-left-observed",
+      "bytes": 4122512,
+      "sha256": "7383c58421b813116e4a5f7b4d1250549069db063ae96af6a2a2a8d7833362a8",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "group-argument-guards-counted",
+      "bytes": 4083824,
+      "sha256": "c081fa4af070d12b344d0a24fed848e3830ddacbce0bddb4315ab24068e41f80",
+      "qualification": "actually executed test-only real allocator-entry counter prefixes in both selected codec modules; original instructions retained after prefixes"
+    },
+    {
+      "name": "external-metadata-original",
+      "bytes": 4023384,
+      "sha256": "8d5bced1222fa586c30944d63b29a2b164b6a96b919367aaccbc485efda35860",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-metadata-observed",
+      "bytes": 4023825,
+      "sha256": "fa4982d16c40e3b47176da0616e9d76355e8cb050e631cb0dd54b6c4fc2485a0",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "same-interface-original",
+      "bytes": 4023289,
+      "sha256": "7ad66d00b9c561e6013f5a3c94d75ea8cb9154483c3606883a3a1ee469f577cc",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "same-interface-observed",
+      "bytes": 4023730,
+      "sha256": "176c7e386e39a33d70019dc002897cd86683cc428c06215e5405443d306612df",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "mixed-imports-original",
+      "bytes": 4023266,
+      "sha256": "c37a039a842a78747dd5f7b7fe759276b00af5f3da95db745782938f9e662a5a",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "mixed-imports-observed",
+      "bytes": 4023707,
+      "sha256": "900551c535bbedd65e1bcbd22e746bdfea6aff5f3238f5e6ce6a53079ccdec9e",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "group-retirement-original",
+      "bytes": 4112525,
+      "sha256": "7c35cdd6579debd59de1c399082cb36b5d2c8eb4951ab3dc8a41ac4f7e953f42",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "group-fault-original",
+      "bytes": 4044842,
+      "sha256": "1b051d52f417b1f3b2b2e569825a1766edee62122f979eee2e88a907b97c1152",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "group-fault-observed",
+      "bytes": 4045283,
+      "sha256": "7c2573c2dd0d163289f37296098c07ea4479d8cb2801ef0dbac0f477de5a9e26",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "group-fault-first-fault",
+      "bytes": 4045284,
+      "sha256": "b8d85867428a35ede54842f03cf718748a38c4d380ff06bc9238ed8e8a5208da",
+      "qualification": "actually executed real VM trap in exactly one selected codec after recursive returned-data FREE; failed Store consumed without diagnostic Wasm reentry"
+    },
+    {
+      "name": "group-fault-second-fault",
+      "bytes": 4045284,
+      "sha256": "6ab517dce67fcbf65f4e998fd76e95c7b6894891d8363998b13bd34d5d878378",
+      "qualification": "actually executed real VM trap in exactly one selected codec after recursive returned-data FREE; failed Store consumed without diagnostic Wasm reentry"
+    },
+    {
+      "name": "canonical-providers-original",
+      "bytes": 4023339,
+      "sha256": "3f795a9722702889f65d593b2817d1314fc1946372fa73c070aa2a80b37e1a28",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "group-retirement-observed",
+      "bytes": 4112966,
+      "sha256": "aeb1241e9086bb7307dd35c7603d7408b9c1176cc4d339f4cfceed9c71fe6186",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "canonical-providers-observed",
+      "bytes": 4023780,
+      "sha256": "f2e20599f87f93430b76d9097c842eec6cd85a41eee6dac54eeb3a3d0b436940",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "group-indirect-void-original",
+      "bytes": 4020973,
+      "sha256": "10b0869ba6f4ba36b599373827425ffa617dd8473f0bc472aac3f5b355c0e957",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "group-indirect-void-observed",
+      "bytes": 4021414,
+      "sha256": "82bbe5a88195636c453cbee3609b407a8f1dcd14ea7682b7c149e9ed1887b18e",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-both-original",
+      "bytes": 3872888,
+      "sha256": "3245341f8de01c92eadf84d04070130d48132e87d9cee9e14547df99eef25297",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-world-export-original",
+      "bytes": 3872842,
+      "sha256": "225df4376c35195ae7453ed4804333d2e3fd9b9cb5aa6ff7efdbd4458ea6ed70",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-both-observed",
+      "bytes": 3873329,
+      "sha256": "99e26405383dbf480c68a6970803b24088974e44fd7427d95150670fbc4b1add",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-world-export-observed",
+      "bytes": 3873283,
+      "sha256": "f43481066be1e2e273804ba45ae48517972250183f209c08413f15edbffe32e6",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-world-both-original",
+      "bytes": 3872769,
+      "sha256": "ec2487fec9abcefc95ecdffc2c33c907fb936bc82a85837ceea94ba30eb25628",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-world-import-original",
+      "bytes": 3872815,
+      "sha256": "6fa901935a85ffcd519d00c59ce0fb894940306b559af38478bf16d3e6673f02",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-world-import-observed",
+      "bytes": 3873256,
+      "sha256": "7bd97edb36b0acab7e1997f7cd447f50ed0a26cf58acfba0e4d1dfdaeb0a1287",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-world-both-observed",
+      "bytes": 3873210,
+      "sha256": "086a4ad0e7cd913d7360f350b611bea71731a046f3a34fb90b6bb456a5f47b97",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-signatures-original",
+      "bytes": 3885412,
+      "sha256": "8948cce0d522f3184692f353c49a7f6c5987c457e8d1347c5c26935b68e93987",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-export-original",
+      "bytes": 4013995,
+      "sha256": "51545351ff62eecbccb41a59d054f93d74ef95cddb8b985465a189e9a1802309",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-signatures-observed",
+      "bytes": 3885853,
+      "sha256": "d9381f598c1600482da5fca735c69c33b791182e85c4ec4c0fb3f97e009005f0",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-export-observed",
+      "bytes": 4014436,
+      "sha256": "8b9e99b41bb6b17ba1f41bfba180063f1b1f71350d5c7758409dab505b3de218",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "initializer-binding-set",
+      "bytes": 3926869,
+      "sha256": "06add6c8bea256d722d81fbbba38c027b023a78feffc6cccf4e6f6499912338a",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "invocation-rebinding-original",
+      "bytes": 3911888,
+      "sha256": "1f651b416f4ddc22f3a08d2f2cdbd806a4701b2a2278d1dc329ccf69ddf7ca35",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "invocation-rebinding-observed",
+      "bytes": 3912329,
+      "sha256": "bc66b87c032bd90ed0e757d4ac63c6276eef4384ca1ca0427ea6ab1fb52dc20e",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "initializer-binding-function",
+      "bytes": 3938405,
+      "sha256": "f2008ea4b5c52b9dcd8831028194fb928be5db9eb5b899ea1821a2d4d542761b",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "initializer-binding-alter-var-root",
+      "bytes": 3927730,
+      "sha256": "d4b5ea2bdaefbbf3015c5138e60f22a66fbbe8c1e17041f00b3fe56593d81bd7",
+      "qualification": "actually executed public Var-root initialization control"
+    },
+    {
+      "name": "interface-canonical-original",
+      "bytes": 4014090,
+      "sha256": "fb3ed21315fbcfa0abca9367bdec4dbfefed8d8c3df0de430a24bc836c678fca",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-canonical-observed",
+      "bytes": 4014531,
+      "sha256": "b71f42f4f29d28c0f86299aecc42bc01ba43431a84cb75d74861b1d2a6a08dea",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-both-original",
+      "bytes": 4014106,
+      "sha256": "c546bc9ea4b41b994036ef4b5de7d239a651b1484c2bff05cf3a24994104735d",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-both-observed",
+      "bytes": 4014547,
+      "sha256": "1459f39ed199fabfd3ea2c8dc06b4bac489a218c8b8448a0aed3bcb7beefcee7",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-import-original",
+      "bytes": 4014063,
+      "sha256": "bfed59c5d06e08bf6e36db74f624537ff19bda897751b62e7cd901924f63be25",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-import-observed",
+      "bytes": 4014504,
+      "sha256": "a73ad24f1a230f4f3700f70066e2624667275b596b921d50a2b259e251ec2085",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-variant-original",
+      "bytes": 3933415,
+      "sha256": "cdc1aa9e236d0ca1ef8a5ee98d1f7cf5e70d41cee8a18852ac39e4102118eb9a",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-variant-observed",
+      "bytes": 3933856,
+      "sha256": "1f67b555f8e828a5d573d06546f4bbfa137e25f12f00242d0d3e25782d85b98c",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "context-zero-reference",
+      "bytes": 1047,
+      "sha256": "13d1c7d43b92b0dc76177e751a5cb5f91a6e4a800e64118f4acc7d10e2a1e19a",
+      "qualification": "Executing ABI reference only; not Suss-generated."
+    },
+    {
+      "name": "same-export-public-original",
+      "bytes": 3870164,
+      "sha256": "1c72a4a44a3d1a5a110a9487b0c60defc6c619c8223c4ed487cd5478e378be5f",
+      "qualification": "Actually executed public AOT component: eight overlapping calls, exact results, both orders, GC and native drops."
+    },
+    {
+      "name": "export-groups-public-original",
+      "bytes": 3927796,
+      "sha256": "24f7b75cd4253750347edbac74b31980079025dd0eed08f126d563b1edb17487",
+      "qualification": "Actually executed public AOT component: eight overlapping calls, exact results, both orders, GC and native drops."
+    },
+    {
+      "name": "same-export-public-observed",
+      "bytes": 3870605,
+      "sha256": "7dc726d6ff23626a53d6c5cf9c304888b81d09f119833b7edb6fec106361c3e7",
+      "qualification": "Actually executed public AOT component: eight overlapping calls, exact results, both orders, GC and native drops. Append-only observations see all four live operations, per-driver roots and nonzero canonical memory while pending; all return to zero after retirement at 64 operation slots."
+    },
+    {
+      "name": "export-groups-public-observed",
+      "bytes": 3928307,
+      "sha256": "e549e478765804f9e65c2af23fc037f337a8daca6d4b4d4a100b56e3e1f30461",
+      "qualification": "Actually executed public AOT component: eight overlapping calls, exact results, both orders, GC and native drops. Append-only observations see all four live operations, per-driver roots and nonzero canonical memory while pending; all return to zero after retirement at 64 operation slots."
+    },
+    {
+      "name": "context-one-rejected",
+      "bytes": 1114,
+      "sha256": "81283cb3330096a397ee65a74ad135b69316185cb58ca5f14a63b86724ca39bc",
+      "qualification": "Pinned runtime rejects slot 1 before native execution."
+    },
+    {
+      "name": "mixed-external-original",
+      "bytes": 4078582,
+      "sha256": "f47446e22996f165ed8ed242ee8730fed3cae7312fea2fa3ae894f670dab214d",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-argument-guards-original",
+      "bytes": 4058781,
+      "sha256": "256e5f2f6539e5e69d165211408ef73df2ca6f3dccadc340b2115217583743e8",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-argument-guards-observed",
+      "bytes": 4059222,
+      "sha256": "77b7fb5e82cab3e51fe91b6f973b43f97a9d3a6cf5f733fe401efd3c9fe9413e",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-external-observed",
+      "bytes": 4079023,
+      "sha256": "ee4028e0702ac4769af111af0e6dee4341d9113bbd63c272f56aaeefc448a1fc",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-argument-guards-counted",
+      "bytes": 4059513,
+      "sha256": "9e56a7a9bdfc02c7398ddb59bbdc37c22d1bbb1e3aacfcd24d96c89afd7b531a",
+      "qualification": "actually executed test-only prefixes at actual canonical allocator and async import-frame entries"
+    },
+    {
+      "name": "mixed-interface-original",
+      "bytes": 4078472,
+      "sha256": "65e1cf003ea7d43dddf59871f3ca2af5403beb481d73a6cf8a777d1624607192",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-interface-observed",
+      "bytes": 4078913,
+      "sha256": "a452fc2cc4f61c941d4a958999be0c38cdd2de2a9637ad97acc1ad77b69a7968",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-fault-original",
+      "bytes": 4086224,
+      "sha256": "8ba02a7ddf5133c8834507d30d73cbad5497feb25a3f62d42707d76e058d44ad",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-fault-observed",
+      "bytes": 4086665,
+      "sha256": "6a3da6b901437e7e93df8db8126cfe57518828e14104191187681b6c866566c8",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-root-interface-original",
+      "bytes": 4078422,
+      "sha256": "33001003e2eb9dce856a5ff06f16d5c8393fd6243a54cbe0e8bacbaf6ff2763d",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-root-interface-observed",
+      "bytes": 4078863,
+      "sha256": "2ce18bbc5e4f6c8cba2fbfe090bf0ae9689bdf30cff0d986c739a161c91f8852",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-fault-first-fault",
+      "bytes": 4086666,
+      "sha256": "365d3c5f21ca4bdd0c9a3a2be5d52e33450cbbd81ccc71a5cfd4c82af81312de",
+      "qualification": "actually executed real VM-error component in three fresh Stores, all consumed without diagnostic Wasm reentry"
+    },
+    {
+      "name": "mixed-fault-second-fault",
+      "bytes": 4086666,
+      "sha256": "2e700248554c2ad5cc53822fddc598ca32892daad5767e6f2df75ba9b32d4120",
+      "qualification": "actually executed real VM-error component in three fresh Stores, all consumed without diagnostic Wasm reentry"
+    },
+    {
+      "name": "mixed-export-interface-original",
+      "bytes": 4078368,
+      "sha256": "3f6d402b92892d71435a6c6bca7c4324b48e2744e444303626af1a57507439ef",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-export-interface-observed",
+      "bytes": 4078809,
+      "sha256": "c3145beee57cfa887f056c3e849ac875700703886e49deb6c287847d0a054be5",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-retirement-original",
+      "bytes": 4254266,
+      "sha256": "092c96777de09bb97b2300a67e8b71ccbed33995a74e270f0e4c16d36b7e273a",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-shapes-original",
+      "bytes": 4263629,
+      "sha256": "7e9e77fdf5efb423e84cbe4840f87724572c43f8563e75c0d93a1a9e792b6604",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-shapes-observed",
+      "bytes": 4264070,
+      "sha256": "9a264ccee96ccb881e1af935bd4c2daba85940a3f0d0e218d18944874b964f7e",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-wasi-original",
+      "bytes": 4035074,
+      "sha256": "e197138a8da9bfd16d1cf1a175b09089bdf332beca6391c9b84a4d51f6aa8227",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-wasi-observed",
+      "bytes": 4035515,
+      "sha256": "7cde559fd28195a9df3f3624b0c5b2f5814c49078c92f6c222f69ed6a9d5363f",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-alias-left-original",
+      "bytes": 4228174,
+      "sha256": "8b504f2de8924f932a9d5066e2d0c82b44da02101d9f4fe0ddf40914bf0d24e2",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-alias-left-observed",
+      "bytes": 4228615,
+      "sha256": "8d8d3b7fb2f5210e65a0accbc186e5ba663179ceb7d1ad78193a653e33756dae",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-alias-right-original",
+      "bytes": 4228174,
+      "sha256": "d0e1f28140f3ab60a78e12b13e8b1e75c2e1231dccffd27bad40cd659a5fb840",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-alias-right-observed",
+      "bytes": 4228615,
+      "sha256": "fd82e963f50a5579a07482a0c6188d71c79c0f7265fa86bb502777828fee4066",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-canonical-original",
+      "bytes": 4078566,
+      "sha256": "8008aa35da7b158ef725f2bc064aeeaccfde40074bd23c1862647df8e5ec810f",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-canonical-observed",
+      "bytes": 4079007,
+      "sha256": "143928304c696d6a76a314a22453ca5f01071239ebaf1e2654b6309f437bc2f8",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-basic-original",
+      "bytes": 4078325,
+      "sha256": "9a405a368e23f4c6037c131b364925aff9bf6c6381334eb949cb7f0ef11f624d",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-basic-observed",
+      "bytes": 4078766,
+      "sha256": "24df1fb7b487d309867a8dfcd990e9a3c6e000e83622eaab68cd27c12cdd68a5",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-retirement-observed",
+      "bytes": 4254707,
+      "sha256": "8da323b15791312c2377d562552f42404ba75d5ee688f00ae39a7ab0fa28f249",
+      "qualification": "actually executed native-host original or observed component"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "original": "release-interruption-original",
+      "observed": "release-interruption-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "guards-original",
+      "observed": "guards-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "ordinary-original",
+      "observed": "ordinary-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "packet-original",
+      "observed": "packet-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "multi-pending-original",
+      "observed": "multi-pending-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "indirect-original",
+      "observed": "indirect-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "fault-retirement-original",
+      "observed": "fault-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "retirement-original",
+      "observed": "retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "zero-import-original",
+      "observed": "zero-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "void-import-original",
+      "observed": "void-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "void-export-original",
+      "observed": "void-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "two-functions-original",
+      "observed": "two-functions-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "aliases-left-right-original",
+      "observed": "aliases-left-right-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "aliases-right-left-original",
+      "observed": "aliases-right-left-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "group-argument-guards-original",
+      "observed": "group-argument-guards-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "external-metadata-original",
+      "observed": "external-metadata-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "same-interface-original",
+      "observed": "same-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-imports-original",
+      "observed": "mixed-imports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "group-retirement-original",
+      "observed": "group-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "group-fault-original",
+      "observed": "group-fault-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "canonical-providers-original",
+      "observed": "canonical-providers-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "group-indirect-void-original",
+      "observed": "group-indirect-void-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "external-both-original",
+      "observed": "external-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "external-world-export-original",
+      "observed": "external-world-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "external-world-both-original",
+      "observed": "external-world-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "external-world-import-original",
+      "observed": "external-world-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "interface-signatures-original",
+      "observed": "interface-signatures-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "interface-export-original",
+      "observed": "interface-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "invocation-rebinding-original",
+      "observed": "invocation-rebinding-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "interface-canonical-original",
+      "observed": "interface-canonical-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "interface-both-original",
+      "observed": "interface-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "interface-import-original",
+      "observed": "interface-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "interface-variant-original",
+      "observed": "interface-variant-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "same-export-public-original",
+      "observed": "same-export-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-groups-public-original",
+      "observed": "export-groups-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-external-original",
+      "observed": "mixed-external-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-argument-guards-original",
+      "observed": "mixed-argument-guards-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-interface-original",
+      "observed": "mixed-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-fault-original",
+      "observed": "mixed-fault-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-root-interface-original",
+      "observed": "mixed-root-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-export-interface-original",
+      "observed": "mixed-export-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-retirement-original",
+      "observed": "mixed-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-shapes-original",
+      "observed": "mixed-shapes-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-wasi-original",
+      "observed": "mixed-wasi-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-alias-left-original",
+      "observed": "mixed-alias-left-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-alias-right-original",
+      "observed": "mixed-alias-right-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-canonical-original",
+      "observed": "mixed-canonical-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-basic-original",
+      "observed": "mixed-basic-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "receipt-control-base",
+      "observed": "receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "receipt-race-base",
+      "observed": "receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "external-witnessed-validated",
+      "observed": "external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "original": "group-receipt-control-base",
+      "observed": "group-receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "group-receipt-race-base",
+      "observed": "group-receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "group-external-witnessed-validated",
+      "observed": "group-external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-receipt-control-base",
+      "observed": "mixed-receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-receipt-race-base",
+      "observed": "mixed-receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "mixed-external-witnessed-validated",
+      "observed": "mixed-external-observed-callee",
+      "exact_prefix": true
+    }
+  ],
+  "core_module_proofs": [
+    {
+      "original": "receipt-original-validated",
+      "wrapped": "receipt-race-base",
+      "unchanged_original_modules": 16,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "915406528edce3d69eb1d6da16f852c4863d5e366d4fc2d8f9f5a8ccb047ddc1",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "d640e0feacf5327ac10dbb00a928b32330978696eb41fb664aa0770bce744f90",
+        "4bc56880c45413302cd1339ea0f9776e1f45a9ee9f2b9b7ce6344aed979c04f6",
+        "6f3be925d3fde25d86d469573d96ce102e8e6f3588d70a2c001fda2e9820c82f",
+        "71d70ab89b63919e48bded375f7345507268b61b6f63f31a51d6721ac07ec142",
+        "9b8d0538bfe59d6ec5b3d132721f93504576011c23c7e89b5ffb31f06aa22ae7",
+        "6fd27db7cca1e43f09a00a512b8fcf422c902a085201ac4e229dbb8931db9880",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "eeb6290f48dec5a1b97e746d1f32886079e9fdc0ade3b0422d38add368c3c1aa",
+        "c4fcaa78883969008b60b53ea25324ba7517bd86d7f12ee270ae511d8babce70",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "02040efdc5d548e52cf9ba14341c195dc9f95605deb798fcb03bd114044bb8ad"
+      ]
+    },
+    {
+      "original": "external-original-validated",
+      "wrapped": "external-witnessed-validated",
+      "unchanged_original_modules": 14,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "f1cc3920275e6a11770f5f418e76f6dda01220876273f95a3e469a16f07d0990",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "bdd4a4ebba1066f4e2b2dbd57c9ea677e3ba8fb4c223e440ee27d5e4341f5dbe",
+        "490e9a47ef224a4bfbe33098631c23ffafa3936f2e894c4479279281f16e516a",
+        "9584abd4c2d681cd612e0b2d9340af00a54d80e375c58be195d1fc93086fd0e5",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "b59c97efee023b5f2b9fd1a7f5b196299c36e41c2654ab278b9314ae79f27ab1",
+        "80ea2f78fdbd3bbd578e567528a77270a725221b14c80c00399bf7c70b91792d",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "4d8d752b8fd8d5a2270db02de58f566868c08fa5b1c2c127123a02bd627cac41"
+      ]
+    },
+    {
+      "original": "group-receipt-original-validated",
+      "wrapped": "group-receipt-race-base",
+      "unchanged_original_modules": 21,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "58c14f8564ab6feec300bce72b35b128545e61affee04b401d38cf048d5e7bb0",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "0a354f88d120801b0fabed94def1c78cd963dc6027870dbfac4fe3910feeea6e",
+        "7ff74c496a7baa0aa45dcf427175918e054fae6f6a444013c87d9371dba61f22",
+        "d3484c88f9bae8a585629b586fc86f3353c950dd7390608d1e4a5a7da0583668",
+        "f1e8bf670b9d7b24e6ada0ae42b4cb2d431ab779cfaa00064ab9995e46cae1bc",
+        "6aaa3d603bfd15d8ab70842d1750cc0c98e40f69074da66ff848607ae2fb047b",
+        "4f6dd17f0bd3edd9480b79569f825ee40cbe37e8ef8a2051011b114fbaef7258",
+        "35d15628a2f69a5c6e113f8b522bcd0b9deee18327bb219b71bd72b2a39b9a8f",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "0dc191c8ba3c6df5b9644830c1978e6efd795469ded6581d26503f0384e29cee",
+        "204063469adae1a367ff43c63c8cf1911aeed98d0d76236d1e8a1391541caab1",
+        "789f0a6c0acca853fc9d7f224f1326642d4cca2eeb030323983b94be32440ecd",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "02040efdc5d548e52cf9ba14341c195dc9f95605deb798fcb03bd114044bb8ad",
+        "02040efdc5d548e52cf9ba14341c195dc9f95605deb798fcb03bd114044bb8ad",
+        "a8d531f98803561564a054e794b14ff6d3f33af9a38d4945d4ef3bbf1258a565"
+      ]
+    },
+    {
+      "original": "group-external-original-validated",
+      "wrapped": "group-external-witnessed-validated",
+      "unchanged_original_modules": 18,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "e6c9127100e20cc11f73b3015608ca0e0fb528d67d3b035f3a325edb28050c14",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "638f495ad7692e3d38f90413185a3e6340d18f8cac10898a0bad8766d054f1ab",
+        "b45c792c4d26261284f1ff5e434288fe45cf53c2b15d40463a7d401ced42c82d",
+        "d4f999b42f3374a208da4885d1bbcf40c66a060f51f07e4120a6861cc0dacadd",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "10c9c60335ae53526ce3f8213ad827498dcf3e375b28b8f53427556b4906bfa2",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "7b78c4ef2b0c4587901b28d4a2e3b04e4e915fdeeaa3fd7985f3414b47e9b72d",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "4d8d752b8fd8d5a2270db02de58f566868c08fa5b1c2c127123a02bd627cac41",
+        "4d8d752b8fd8d5a2270db02de58f566868c08fa5b1c2c127123a02bd627cac41",
+        "a8d531f98803561564a054e794b14ff6d3f33af9a38d4945d4ef3bbf1258a565"
+      ]
+    },
+    {
+      "original": "mixed-receipt-original-validated",
+      "wrapped": "mixed-receipt-race-base",
+      "unchanged_original_modules": 23,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "093e22cde7736ca8c42116e50690e39afa2f33b741857e131a9dea063ef128c0",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "694f86410af78ad2bb3541094dd859368b06d4f7924cc11f0251a9dda679650c",
+        "c33fff3eef10de9572cb8399ee8da168a6ba2d7bf78102bb4745f172a9b2e25e",
+        "38cc96984ea85855b2953b65a29e686e099df428fd045347d97736548604008d",
+        "d3e50547f7e5e9682bd69591fc11645aa79939ca6172671598904d0fe8a697dc",
+        "04be8b1e657c7f9262d60631f1d90b9a88c9acdf2f3c6df4e1649fc8feed2568",
+        "fc431177d596dae1947cfc8fb79183802dfba87a60b51f18cc382a61006bbcec",
+        "35d15628a2f69a5c6e113f8b522bcd0b9deee18327bb219b71bd72b2a39b9a8f",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "0dc191c8ba3c6df5b9644830c1978e6efd795469ded6581d26503f0384e29cee",
+        "204063469adae1a367ff43c63c8cf1911aeed98d0d76236d1e8a1391541caab1",
+        "789f0a6c0acca853fc9d7f224f1326642d4cca2eeb030323983b94be32440ecd",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "02040efdc5d548e52cf9ba14341c195dc9f95605deb798fcb03bd114044bb8ad",
+        "02040efdc5d548e52cf9ba14341c195dc9f95605deb798fcb03bd114044bb8ad",
+        "09362ca51816036b51f143ad1d6522b7d103f6c3e4403a47956357a998672835",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "a7f6dd2e2c7f3a887622255b3cb2f9b7c622e7cdab116718eb26458f287cdbee"
+      ]
+    },
+    {
+      "original": "mixed-external-original-validated",
+      "wrapped": "mixed-external-witnessed-validated",
+      "unchanged_original_modules": 20,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "d5d257d8d01be30d05fe7d8738d84420776ab9146a7db5f32d5de922e6c287b7",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "9603991609150747df99f88b4f5c2488cd97defdacd59f94b2f2efe46209a40e",
+        "7a7916633c2b3d6065dc7d0ffa35845665e3820eb107a8a67a80f7b8f45dfc38",
+        "401481f704c9fb998515dab97058faf1a67dff34253a430f81855bef5134415f",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "10c9c60335ae53526ce3f8213ad827498dcf3e375b28b8f53427556b4906bfa2",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "7b78c4ef2b0c4587901b28d4a2e3b04e4e915fdeeaa3fd7985f3414b47e9b72d",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "4d8d752b8fd8d5a2270db02de58f566868c08fa5b1c2c127123a02bd627cac41",
+        "4d8d752b8fd8d5a2270db02de58f566868c08fa5b1c2c127123a02bd627cac41",
+        "09362ca51816036b51f143ad1d6522b7d103f6c3e4403a47956357a998672835",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "9984649664c3b5b6fca1c65d041db52cc43f6419e6633e3f09fe0497b297e200"
+      ]
+    }
+  ],
+  "nested_caller_proofs": [
+    {
+      "caller": "external-caller",
+      "exact_nested_callee": "external-observed-callee",
+      "template": "canonical_event6_caller.wasm",
+      "caller_core_modules_byte_identical": true
+    },
+    {
+      "caller": "group-external-caller",
+      "exact_nested_callee": "group-external-observed-callee",
+      "template": "canonical_event6_group_caller.wasm",
+      "caller_core_modules_byte_identical": true
+    },
+    {
+      "caller": "mixed-external-caller",
+      "exact_nested_callee": "mixed-external-observed-callee",
+      "template": "canonical_event6_mixed_caller.wasm",
+      "caller_core_modules_byte_identical": true
+    }
+  ],
+  "instrumentation_module_proofs": [
+    {
+      "base": "guards-observed",
+      "modified": "guards-counted",
+      "changed_modules": [
+        16
+      ],
+      "all_other_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "623294fff026e72721dcfef8b053665cf8f5430792c3f146a329f76c6713dc2f",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "0e6819b0580c24149baf105bf7bc34aebf5841278a7429e126be399f0dbba835",
+        "b1bdac85364ad114deffc8a65e2afb148fa6352e2247de18a2b7a80022781eaf",
+        "104ffa46c6644d3b0517146df777671a2be912a777dd958be9819d0e18cf3f9c",
+        "bb2ac8b3b47841e2507d741bb5540b986a241e3c93c8af4cab0eeff50baa9bc8",
+        "e93710d33e204cb5c8664aae399d1cf91637ff54e02a8f7e55972f8c5a27d6b4",
+        "5c7e6957aa136cffb76f9e674d450548ba72394c2b7c177844805df228154002",
+        "65172ea7315592eb461d614de164155cdd2ecf90dea1cdba0354eae7ea4a2c1f",
+        "9ae84fb4b1829698ba00cf12b553380d00c105cfe15a467cb34b69fe2547a15a",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "badd42a5f09179e38c2b0f8876d5c8569eaff601aa587860a039e018a7e097e4",
+        "37cb4204a0bc93fa4bb084aff91678b2900442f3e4f1162e555b08b19c91e0bc",
+        "780e686413d70bcc9834263adad24fe6ab35bb13aa2fe9262fff0743918a3bfa",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    },
+    {
+      "base": "release-interruption-observed",
+      "modified": "release-interruption-faulted",
+      "changed_modules": [
+        11
+      ],
+      "all_other_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "b430b6d0bb2f57132fe41acde82583ce9f11caf7323949000f0857e4780f6349",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "10b579ca4a5d5d54c9034d4c425c17925aba354474c60f6aac531303bba406ce",
+        "aa7b776b6eafdc520e2e4290d496cb58a315999a59a507df75b53817af4b5e6a",
+        "00ad773bbc4402cfa75f11cadb515bc029e04175a422a61bc549492c1053e828",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "badd42a5f09179e38c2b0f8876d5c8569eaff601aa587860a039e018a7e097e4",
+        "37cb4204a0bc93fa4bb084aff91678b2900442f3e4f1162e555b08b19c91e0bc",
+        "780e686413d70bcc9834263adad24fe6ab35bb13aa2fe9262fff0743918a3bfa",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    },
+    {
+      "base": "group-argument-guards-observed",
+      "modified": "group-argument-guards-counted",
+      "changed_modules": [
+        16,
+        17
+      ],
+      "all_other_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "495cd5e24d485b551cc6f7ea8442de109ea9f7c020fc10f7e2459dc767cf64c0",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "1847dac98da990a68a57396c3c038e798eeca69cd2a9ad3caaf8f51c273ad7aa",
+        "df0d47a37374768ca11c4e84eb72a9b1a8eb8031c3e679cf4971ce80c227b947",
+        "c05c9321790e14c6fa3a527d9cbc4d322b0158e1745bdeca5cff4d72096e3edc",
+        "b0979a3b2cf3732fe747b33439c5d410222cf1da58851a732e303a2f01fd49e3",
+        "bea54c87cd4553930cd53f6cfda7b9f002ad5dea2ee93c551f4d13282eb5433d",
+        "801e75ffaa88453661ae11ba6a07ae9cb01a8decc7092be29074b999237e1304",
+        "35d15628a2f69a5c6e113f8b522bcd0b9deee18327bb219b71bd72b2a39b9a8f",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "a5f8405942cb42946635c5cbc47941b038eb3a6600bf5556723befe01b8b7a39",
+        "3cee84d3c171a04e806ed12c7ba3099c5cee64f84a0e88073c57d214d2cd7aa3",
+        "780e686413d70bcc9834263adad24fe6ab35bb13aa2fe9262fff0743918a3bfa",
+        "780e686413d70bcc9834263adad24fe6ab35bb13aa2fe9262fff0743918a3bfa",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "a8d531f98803561564a054e794b14ff6d3f33af9a38d4945d4ef3bbf1258a565",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    },
+    {
+      "base": "group-fault-observed",
+      "modified": "group-fault-first-fault",
+      "changed_modules": [
+        12
+      ],
+      "all_other_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "bf942f69eccb088252228e24cd2e07b2c3a886a9161c9d896b9b9a3b535fb66a",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "11fdd3f33cc292075ed2762d7079cf9323b3ed5fa33e9d7a09a585095f0e3b25",
+        "0e23aeab0d097b5588e78d5cc41fc834a2beefaaf4ed684f8702349bef90e01e",
+        "00ad773bbc4402cfa75f11cadb515bc029e04175a422a61bc549492c1053e828",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "3dc8b73fa59e676fd231937c74207af71c7c4e4981341243cbe8900b2e01ce41",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "a8d531f98803561564a054e794b14ff6d3f33af9a38d4945d4ef3bbf1258a565",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    },
+    {
+      "base": "group-fault-observed",
+      "modified": "group-fault-second-fault",
+      "changed_modules": [
+        13
+      ],
+      "all_other_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "bf942f69eccb088252228e24cd2e07b2c3a886a9161c9d896b9b9a3b535fb66a",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "11fdd3f33cc292075ed2762d7079cf9323b3ed5fa33e9d7a09a585095f0e3b25",
+        "0e23aeab0d097b5588e78d5cc41fc834a2beefaaf4ed684f8702349bef90e01e",
+        "00ad773bbc4402cfa75f11cadb515bc029e04175a422a61bc549492c1053e828",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "3dc8b73fa59e676fd231937c74207af71c7c4e4981341243cbe8900b2e01ce41",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "a8d531f98803561564a054e794b14ff6d3f33af9a38d4945d4ef3bbf1258a565",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    },
+    {
+      "base": "mixed-argument-guards-observed",
+      "modified": "mixed-argument-guards-counted",
+      "changed_modules": [
+        1,
+        16
+      ],
+      "all_other_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "5b8902ab27c88ac411ad7fcd13896d1b402dd6d5c80d98631ef8b84e10b2dd6f",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "8750ce125f15209570afbc71d6523417bced7e95fe42aefe95494946f0347243",
+        "bdef6cd5185e576f0da9e560b1fc4561a200ccfa34f32c23241f2f0e13f45fee",
+        "18b147d87715a62b88f6cf3ab7e5a2e47b3f7e7778c2c2c6d06b9cbcefa927ca",
+        "176ddd8c66190381c80b05817a765de9beafd6fb9ebc9ee948c8ec2b449d7f80",
+        "a170eac007a95cd4eade38f81c4f1fe34e71cceced9127d97ffa76cf39b203a2",
+        "9f758adf6249ecbb260187fbf9c0b9cd010aabc66b9511e02f082b507b68107c",
+        "b8ea3d16e5b7581ca752f7647975cb79d3891552999e9d94dd6193c8a890b635",
+        "9ae84fb4b1829698ba00cf12b553380d00c105cfe15a467cb34b69fe2547a15a",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "7b78c4ef2b0c4587901b28d4a2e3b04e4e915fdeeaa3fd7985f3414b47e9b72d",
+        "f2f99528d3a12fc29acccf668160c4d5a83c93b442b4d2d9d4d1cf3aec0880e9",
+        "ef7cd432b378df8a2c6acf13757a7e3eb130d183c98a0d660d1d0ab25336d616",
+        "8194b78c1b1cd668f1a7fca8be985e296b2c417429cbff7e9a06066b8f450bb7",
+        "b829323a984ec5c17db565890b044733c0705fd1a4a14796b68f0572a5a26216",
+        "a9c42e203489c16ef52c04af5461d9d3a88967310d150d4432346887bd235743",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    },
+    {
+      "base": "mixed-fault-observed",
+      "modified": "mixed-fault-first-fault",
+      "changed_modules": [
+        12
+      ],
+      "all_other_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "5776fa6022fa2a35f247ea148c6517168948aa5887b268dd28851cc257a11ae9",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "08fc9c74dcb32bcb02bdca584e97d3682c7474936ccff9e54d21b352158e3675",
+        "ee2ac98de1de92e5a8dc46575cf9ff059bc80682957a5328674ed2e80d3f7bbb",
+        "00ad773bbc4402cfa75f11cadb515bc029e04175a422a61bc549492c1053e828",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "3dc8b73fa59e676fd231937c74207af71c7c4e4981341243cbe8900b2e01ce41",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "7e8b75ab5278142a353352cbce0d0bbd097546c790753891052bfe3141905941",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "ff3a5cb5ecf6945103baba2f2553c15ee0da0e0161f69878d8db2aa916420666",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    },
+    {
+      "base": "mixed-fault-observed",
+      "modified": "mixed-fault-second-fault",
+      "changed_modules": [
+        13
+      ],
+      "all_other_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "5776fa6022fa2a35f247ea148c6517168948aa5887b268dd28851cc257a11ae9",
+        "fe5b4021b61054fa9315a750676784dfdda144bf5ec64fda525dc08519caead8",
+        "eb8add10ccb48669d18202d61c0fc8c2daaddda4dd3f7cd9202cf0cee4721ef3",
+        "08fc9c74dcb32bcb02bdca584e97d3682c7474936ccff9e54d21b352158e3675",
+        "ee2ac98de1de92e5a8dc46575cf9ff059bc80682957a5328674ed2e80d3f7bbb",
+        "00ad773bbc4402cfa75f11cadb515bc029e04175a422a61bc549492c1053e828",
+        "7e58146f810d1afa3d9e5bd0dec73468375b6684ba7888a624195bc72bb024a0",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "3dc8b73fa59e676fd231937c74207af71c7c4e4981341243cbe8900b2e01ce41",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "8196ae53d2d3a4a59d296d5b3dc6f2d2ba6874e7f7d048bba5d942c3a3095015",
+        "7e8b75ab5278142a353352cbce0d0bbd097546c790753891052bfe3141905941",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "ff3a5cb5ecf6945103baba2f2553c15ee0da0e0161f69878d8db2aa916420666",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    }
+  ],
+  "qualification": "Complete six-target affected command passes61tests with no failures/ignores/filters;4098sparse-checkout inputs/HEAD/prerequisites unchanged. All workspace code/tests/runtime/scripts/docs and pinned ClojureScript present; historical archived results omitted. Fresh actual136blob bytes match every stdout size/hash; no old bytes substitute. Descriptions reused only for unchanged case classification. Includes old data/group/interface/mixed/cancellation routes and the four scalar/context export tests at9f40b90e; NOT new rich-value/mapping/fatal-error/synchronous-only fixtures added later, whole-workspace verification, independent review, promotion or M5 completion. Validated predecessors, nested callers/callees, deliberately rejected slot1 reference and actual counter/VM changes retain separate qualifications."
+}
