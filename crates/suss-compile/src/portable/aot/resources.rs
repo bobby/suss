@@ -579,6 +579,76 @@ mod tests;
 mod plan;
 pub(super) use plan::Plan;
 
+/// Private core-module interface to the one installed source carrier. Async
+/// codecs must share its descriptor and scopes instead of constructing another
+/// nominal class for the same selected canonical resource.
+pub(super) const SHARED_MODULE: &str = "suss.resource.adapter";
+fn shared_name(name: &str) -> String {
+    format!("{}suss.resource.adapter.{name}", char::from(0_u8))
+}
+pub(super) struct Shared {
+    pub types: Types,
+    pub make: u32,
+    pub make_borrow: u32,
+    pub check: u32,
+    pub close: u32,
+    pub reserve: u32,
+    pub commit: u32,
+    pub drop_calls: Vec<u32>,
+    pub import_count: u32,
+}
+impl Shared {
+    pub fn wire(
+        types: &mut TypeSection,
+        imports: &mut ImportSection,
+        first: u32,
+        resources: usize,
+    ) -> Self {
+        let shared = Types::declare(types);
+        for (name, ty) in [
+            ("make-owned", shared.make),
+            ("make-borrowed", shared.make),
+            ("check", shared.check),
+            ("close", shared.close),
+            ("reserve", shared.reserve),
+            ("commit", shared.commit),
+        ] {
+            imports.import(SHARED_MODULE, &shared_name(name), EntityType::Function(ty));
+        }
+        let mut drop_calls = Vec::new();
+        for index in 0..resources {
+            imports.import(SHARED_MODULE, &drop_name(index), EntityType::Function(shared.drop));
+            drop_calls.push(first + 6 + index as u32);
+        }
+        Self {
+            types: shared,
+            make: first,
+            make_borrow: first + 1,
+            check: first + 2,
+            close: first + 3,
+            reserve: first + 4,
+            commit: first + 5,
+            drop_calls,
+            import_count: 6 + resources as u32,
+        }
+    }
+    pub fn export(exports: &mut ExportSection, base: u32, drop_calls: &[u32]) {
+        for (name, offset) in [
+            ("make-owned", 0),
+            ("make-borrowed", 9),
+            ("check", 1),
+            ("close", 2),
+            ("reserve", 4),
+            ("commit", 5),
+        ] {
+            exports.export(&shared_name(name), ExportKind::Func, base + offset);
+        }
+        for (index, function) in drop_calls.iter().enumerate() {
+            exports.export(&drop_name(index), ExportKind::Func, *function);
+        }
+    }
+}
+
 /// Data codecs validate handles and write raw indices without changing state.
 /// The enclosing invoker commits complete ownership transfers before handoff.
 pub(super) struct Codec<'a> {

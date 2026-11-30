@@ -2826,6 +2826,11 @@ fn adapter(
     }
     if let Some(carrier) = &resource_carrier {
         debug_assert_eq!(imported + functions.len(), resource_base);
+        resources::Shared::export(
+            &mut public,
+            resource_base,
+            &resource_wiring.as_ref().unwrap().drop_calls,
+        );
         for (ty, body) in [
             (carrier.types.make, carrier.make()),
             (carrier.types.check, carrier.check()),
