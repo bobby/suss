@@ -436,3 +436,22 @@ roots/canonical allocations. A separately retired wrong-instance Store verifies
 rejection before source effects. Source-qualified commands and seven actual
 artifacts are retained in `results/m5-wit-adapters/local-export-contexts-expanded/`;
 canonical-dependency and mixed-import originals are explicitly validated-only.
+
+
+Asynchronous freestanding owned-handle transport has an experimental adapter in
+worlds with selected pending imports. It uses the same imported-resource carrier:
+old aliases become moved before the host call can remain pending, returned owners
+require explicit source close, and an owner returned through an async export
+belongs to its caller. A private task lease retires an imported owned result if
+its source task is cancelled before claiming the Ready payload. It does not
+change ordinary future settlement or make resource carriers source-constructible.
+
+`async-owned-validated-bridge/` and `async-owned-result-leases-null-type/` retain
+executing direct import/export and Ready/unclaimed source-child controls. These
+small original/observed runs are not complete owned-async conformance evidence:
+nested/authority/atomicity coverage, canonical caller and cleanup races, private
+lease capacity,10000scope stress, generated Rust/fault and complete affected/
+workspace verification remain required. Borrowed asynchronous handles, async
+resource members/local definitions and task-spanning lexical scopes still require
+their separate adapters. An async export without selected async imports also
+retains the synchronous route's unsupported boundary diagnostic.

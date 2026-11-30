@@ -1103,6 +1103,58 @@ impl Registry<'_> {
         }
     }
 
+    /// Retire fresh opaque carriers held by an unclaimed imported result.
+    /// Input is the existing recursively projected private value tree.
+    pub fn emit_source_owned_cleanup(
+        &self,
+        functions: &mut FunctionSection,
+        code: &mut CodeSection,
+        ty: u32,
+        base: u32,
+        close: u32,
+    ) {
+        use Instruction::*;
+        for (id, node) in self.nodes.iter().enumerate() {
+            functions.function(ty);
+            let locals = Locals::new(1);
+            let mut body = Function::new(Locals::declarations());
+            if self.contains_owned(id) {
+                match &node.shape {
+                    Shape::Resource { owned: true, .. } => { emit(&mut body, &[LocalGet(0), Call(close)]); }
+                    Shape::Product { fields, .. } => {
+                        for (index, (_, _, child)) in fields.iter().enumerate() {
+                            if self.contains_owned(*child) {
+                                get(&mut body, 0, index as u32);
+                                body.instruction(&Call(base + *child as u32));
+                            }
+                        }
+                    }
+                    Shape::Variant { cases, .. } => {
+                        self.tree_tag(&mut body, &locals);
+                        for (index, (_, child)) in cases.iter().enumerate() {
+                            emit(&mut body, &[LocalGet(locals.integer), I32Const(index as i32), I32Eq, If(BlockType::Empty)]);
+                            if let Some(child) = child.filter(|child| self.contains_owned(*child)) {
+                                get(&mut body, 0, 1);
+                                body.instruction(&Call(base + child as u32));
+                            }
+                            body.instruction(&End);
+                        }
+                    }
+                    Shape::List { element, .. } => {
+                        array_length(&mut body, 0, &locals);
+                        begin_loop(&mut body, &locals);
+                        dynamic_get(&mut body, 0, locals.index, locals.wide);
+                        body.instruction(&Call(base + *element as u32));
+                        end_loop(&mut body, &locals);
+                    }
+                    _ => unreachable!("owned resource shape"),
+                }
+            }
+            body.instruction(&End);
+            code.function(&body);
+        }
+    }
+
     fn copy(
         &self,
         body: &mut Function,

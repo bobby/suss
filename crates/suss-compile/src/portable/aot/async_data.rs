@@ -12,7 +12,8 @@ pub(crate) const RESOURCE_MODULE: &str = resources::SHARED_MODULE;
 const SCHEMA: u32 = 18;
 const HOST: u32 = 19;
 const RETURN: u32 = 20;
-const IMPORTS: u32 = 21;
+const CLOSURE: u32 = 21;
+const IMPORTS: u32 = 22;
 const FUNCTIONS: u32 = 9;
 const ROOT: u32 = runtime_abi::SENTINEL_EXPORTS.len() as u32;
 
@@ -350,12 +351,16 @@ impl<'a> Plan<'a> {
             self.return_params.clone(),
             vec![],
         );
+        import(&mut types, &mut imports, "suss.runtime", "closure-new",
+            vec![VALUE, ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::INVOKE) }), ValType::I32, ValType::I32], vec![VALUE]);
         let shared = self.resources.as_ref().map(|plan|
             resources::Shared::wire(&mut types, &mut imports, IMPORTS, plan.resources.len()));
         let first = IMPORTS + shared.as_ref().map_or(0, |shared| shared.import_count);
         let generic = first + FUNCTIONS;
         let codec = |node, operation| composite::function(generic, node, operation);
         let gather = composite::function(generic, self.registry.nodes.len(), 0);
+        let source_cleanup = gather + 2 * self.registry.nodes.len() as u32;
+        let result_cleanup = source_cleanup + self.registry.nodes.len() as u32;
         let resource_codec = self.resources.as_ref().zip(shared.as_ref()).map(|(plan, shared)| resources::Codec {
             plan, resolve: self.registry.resolve, drop_calls: &shared.drop_calls,
             make_function: shared.make, make_borrow_function: shared.make_borrow,
@@ -552,7 +557,9 @@ impl<'a> Plan<'a> {
             if let Some(offset) = self.import_frame.copied_offset {
                 f.instruction(&LocalSet(1));
                 pointer(&mut f, 0, offset);
-                emit(&mut f, &[I32Const(1), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 }), LocalGet(1)]);
+                emit(&mut f, &[I32Const(1), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 }),
+                    LocalGet(1), LocalGet(1), RefFunc(result_cleanup), I32Const(0), I32Const(0), Call(CLOSURE),
+                    ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: 2 }]);
             }
         } else {
             f.instruction(&runtime_abi::sentinel_value(runtime_abi::NIL));
@@ -715,9 +722,24 @@ impl<'a> Plan<'a> {
                 shared.types.drop, gather + self.registry.nodes.len() as u32,
                 resource_codec.as_ref().unwrap());
         }
+        if let Some(shared) = &shared {
+            self.registry.emit_source_owned_cleanup(&mut functions, &mut code,
+                shared.types.close, source_cleanup, shared.close);
+            if let Some(node) = self.import_result.filter(|_| self.owned_import_result()) {
+                functions.function(runtime_abi::INVOKE);
+                let mut f = Function::new([]);
+                if self.projection(node) { composite::schema_call(&mut f, ROOT, node, true, 0); }
+                else { f.instruction(&LocalGet(0)); }
+                emit(&mut f, &[Call(source_cleanup + node as u32), runtime_abi::sentinel_value(runtime_abi::NIL), End]);
+                code.function(&f);
+            }
+        }
         let mut elements = ElementSection::new();
         if let Some(shared) = &shared {
             elements.declared(Elements::Functions(std::borrow::Cow::Borrowed(&shared.drop_calls)));
+            if self.owned_import_result() {
+                elements.declared(Elements::Functions(std::borrow::Cow::Borrowed(&[result_cleanup])));
+            }
         }
         let mut module = Module::new();
         module

@@ -10,6 +10,7 @@ mod apply;
 mod arrays;
 mod r#async;
 mod async_library;
+mod owned_results;
 mod bitwise;
 mod callable_properties;
 mod closure_calls;

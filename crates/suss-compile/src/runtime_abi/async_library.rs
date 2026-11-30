@@ -46,8 +46,8 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
             // Task results and private stream-operation completions are owned
             // by their respective unwind/transfer paths. Refuse both before
             // calling raw settlement; guards do not evaluate source arguments.
-            for guard in ["async-future-task-owned", "stream-operation-owned"] {
-                if name == "cancel!" && guard == "async-future-task-owned" {
+            for guard in ["async-future-task-owned", "stream-operation-owned", "async-owned-result-owned"] {
+                if name == "cancel!" && guard != "stream-operation-owned" {
                     continue;
                 }
                 callback

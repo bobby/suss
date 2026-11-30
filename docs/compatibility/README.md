@@ -1,3 +1,17 @@
+Experimental asynchronous freestanding owned-resource transport executes direct
+import/export handoffs using the shared opaque carrier. In
+`async-owned-result-leases-null-type/`, all three tests pass with16overlapping
+import pair scopes and one caller export round-trip per original/observed variant.
+A guest-probed Ready but unclaimed result is also destroyed once on source-child
+cancellation while its sibling remains pending. Actual six artifacts, three exact
+observer prefixes and source/input receipts are retained. The preceding clean
+leak failure remains in `async-owned-unclaimed-clean-failure/`; controller,
+parse, destructor-unwinding and initial Rust compile experiments stay separately
+qualified. This focused corpus does not establish10000scope stress, private lease
+capacity, complete nested/authority/atomicity, canonical event6/cleanup races,
+Rust/fault/affected/workspace acceptance or independent review/final-head CI.
+See [resource behavior and limits](../runtime/wit-resources.md).
+
 Complete b2 mixed-resource source CI executes all407integration targets with
 2590passes, one obsolete authority-guard failure,14existing ignores and no filters.
 The complete11test mixed-resource target and foundation/static/bootstrap pass.
