@@ -154,10 +154,18 @@ ordinary synchronous exports share the same source environment and initializatio
 Calls to the same or different async exports may overlap after suspension; a sync
 export may run between those suspensions. The executing scalar fixture checks
 both completion orders, shared source globals, live GC and native operation drops
-(`export-groups-initial/`). The current context registry and each import journal
-have 64 slots; exhausted capacity and invocation-key exhaustion trap. Broader
-value, cancellation and failure-isolation acceptance remains separate from this
-initial overlap fixture. Worlds whose exports are all synchronous also initialize
+(`export-groups-initial/`). Rich interface/use/alias exports also execute exact
+u64/s64/Unicode/nested values, per-task bindings, typed errors, source-caught
+exceptions and once-only finally effects, with synchronous rich-data exports
+between suspensions. `export-groups-rich-runtime-configured/` retains the complete
+eight-test target with an explicit 16-scope override per rich variant. Its nine
+fresh failed Stores release four pending native owners each after an unexpected
+native or actual returned-data-free VM error, without source recovery, replay or
+diagnostic Wasm reentry. Compiled immutable components may be reused, while every
+fatal case uses a fresh Store. The current context registry and each import
+journal have 64 slots; exhausted capacity and invocation-key exhaustion trap.
+Cross-invocation source/canonical cancellation, fairness, the complete signature
+and metadata surface, and generated Rust consumer acceptance remain separate. Worlds whose exports are all synchronous also initialize
 once and retain selected pending imports; a direct pending-import call from a
 synchronous export rejects before provider effects. The executing capture is
 `export-sync-only-initial/`. Resource ownership, typed future/stream/error-context
