@@ -1,0 +1,76 @@
+{
+  "source": "0e4a7394198f6f4ad91ff4f2ad9dbb278d66944d",
+  "rust_tests": 1,
+  "filtered_tests": 11,
+  "cases": [
+    {
+      "variant": "original",
+      "burst": 64,
+      "immediate_calls_at_io": 1,
+      "source_peeks": 1,
+      "native_drops": 65,
+      "fuel_used": 1846010,
+      "fuel_budget": 164000000
+    },
+    {
+      "variant": "original",
+      "burst": 257,
+      "immediate_calls_at_io": 1,
+      "source_peeks": 2,
+      "native_drops": 258,
+      "fuel_used": 7085038,
+      "fuel_budget": 357000000
+    },
+    {
+      "variant": "original",
+      "burst": 4096,
+      "immediate_calls_at_io": 1,
+      "source_peeks": 3,
+      "native_drops": 4097,
+      "fuel_used": 111425219,
+      "fuel_budget": 4196000000
+    },
+    {
+      "variant": "observed",
+      "burst": 64,
+      "immediate_calls_at_io": 1,
+      "source_peeks": 1,
+      "native_drops": 65,
+      "fuel_used": 1848595,
+      "fuel_budget": 164000000
+    },
+    {
+      "variant": "observed",
+      "burst": 257,
+      "immediate_calls_at_io": 1,
+      "source_peeks": 2,
+      "native_drops": 258,
+      "fuel_used": 7087623,
+      "fuel_budget": 357000000
+    },
+    {
+      "variant": "observed",
+      "burst": 4096,
+      "immediate_calls_at_io": 1,
+      "source_peeks": 3,
+      "native_drops": 4097,
+      "fuel_used": 111427804,
+      "fuel_budget": 4196000000
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "export-fairness-original",
+      "bytes": 3996717,
+      "sha256": "8e53a17a9b65307d9fff6f9aa65f10d5d3093ff8da65f7eb3aa23423eccdbfe4"
+    },
+    {
+      "name": "export-fairness-observed",
+      "bytes": 3997228,
+      "sha256": "fda6fdffeb4ef2bfb015c13bae7bc2e193956d4be4d49c6651ed49e4f8edc09e"
+    }
+  ],
+  "exact_observer_prefix": true,
+  "total_native_drops": 8840,
+  "qualification": "Both actual original/observed public AOT components execute all3immediateReadybursts (64,257,4096), with no forced Pending in native fast futures. Sibling native IO first genuinely polls Pending, becomes Ready on first immediate call, and source resumes after exactly1immediatecallbeforeburstcompletion. ExactUnicode/NUL reply, ordered source/native results, onceinit, sixsyncAPIrejectionsbeforeGuestentry withnoSourcepeekeffects; these handled configuration errors are not VM-trap recovery. Allnativeownersdrop andobservedcanonicalallocations/operation/driverroots0at128slots. Fixed100Mbudgetfailure preserved in full12targetcapture;4096actuallyuses~111.43Mfuel, scaledbudgetand60sdeadlineboundwork. This focusedcommanddoesnotrerun11othertests, completeexportshape/metadata/Rustconsumer/workspaceacceptanceorM5."
+}

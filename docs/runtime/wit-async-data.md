@@ -176,7 +176,27 @@ result retires all observed state. That focused capture is
 `export-canonical-pair-concurrent-observers/`; its test-only canonical callers
 contain the exact generated callees. Observation uses the concurrent API after
 suspension rather than reentry from a synchronous native callback. Source
-cancellation isolation, fairness, the complete signature and metadata surface,
+cancellation of an owned child may be caught by its source caller and returned
+as a typed result; it cancels only that call's work and drains awaited cleanup
+while its sibling export remains pending. `export-source-cancel-stress/` executes
+10,000 varied pair scopes per original/observed variant, with 100,000 native
+owner drops and zero retired allocations/operation/driver roots at 192 slots.
+The fairness fixture uses native futures that are Ready on their first poll:
+completed sibling I/O resumes after one call during bursts of 64, 257 and 4,096
+calls in both variants. It also diagnoses synchronous API reentry before guest
+entry, preserves successful source reentry calls and retires all observed state.
+The executing capture is `export-fairness-scaled-fuel/`; a prior too-small fixed
+fuel budget remains recorded as a failure, separately from the successful repair.
+
+An uncaught failed or cancelled exported root cannot supply an ordinary WIT
+payload. Its fatal boundary consumes the entire Store, including unrelated
+pending native operations; do not reenter that Store to retry or inspect guest
+state. Catch source cancellation and return a declared typed result when the
+caller needs an ordinary value. [Canonical task.cancel](https://github.com/WebAssembly/component-model/blob/main/design/mvp/canonical-abi/definitions.py)
+is an acknowledgment of a delivered caller cancellation request, not a way for
+an ordinary u32 export to send unsolicited cancellation. The source-root negative
+fixture retains cleanup/drop and failed-Store evidence; its initially incorrect
+positive expectation remains recorded. The complete signature/metadata surface
 and generated Rust consumer acceptance remain separate. Worlds whose exports are all synchronous also initialize
 once and retain selected pending imports; a direct pending-import call from a
 synchronous export rejects before provider effects. The executing capture is
