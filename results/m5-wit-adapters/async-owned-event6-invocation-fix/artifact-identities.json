@@ -1,0 +1,36 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-event6-caller-observed-false",
+      "bytes": 4110279,
+      "sha256": "21aa8bf7b835d8358c4b20e353eb47e8b5e2cc2e381e36ef99f3c3d87184385e",
+      "archive": "artifacts/async-owned-event6-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-caller-observed-true",
+      "bytes": 4110868,
+      "sha256": "4e614f21f39e0cd732d828bd03c21ade967274cb91317eac604720db6db77aab",
+      "archive": "artifacts/async-owned-event6-caller-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-false",
+      "bytes": 4108616,
+      "sha256": "702035d5f17a9959b3ef4ff40c6a9a1310f8d428a9afbb8b265d77fc146b793b",
+      "archive": "artifacts/async-owned-event6-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-true",
+      "bytes": 4109205,
+      "sha256": "c0ddafb71330a1b3bf96d14387242afdfc65257bafca08b4219e84836b6164a0",
+      "archive": "artifacts/async-owned-event6-source-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-event6-source-observed-false",
+      "observed": "async-owned-event6-source-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Actual canonical event6 original/observed same/different-export cases PASS178.175s, all4292 inputs/HEAD/prerequisites unchanged; compilera94a9ecf. External cancellation retires unclaimed invocation-owned results after source cleanup. Guest Ready probe; target drop before ACK; sibling remains pending; exact final backing/I/O4, canonical drops2; actual allocation/journal/lease stats retire. Four artifacts and one source observer prefix. Outer observed caller is NOT an append-only prefix; exact nested Suss and unchanged caller core protocol asserted."
+}

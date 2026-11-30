@@ -1,0 +1,5 @@
+{
+  "artifacts": [],
+  "observer_prefixes": [],
+  "qualification": "Whole2test resource exports target after correcting the exact expected standalone-owned diagnostic from actual2735 CI failure. Macro effect remains forbidden; companion synchronous resource-member identity/lifetime execution passes. Compiler-source identity printed. This is not complete workspace CI."
+}

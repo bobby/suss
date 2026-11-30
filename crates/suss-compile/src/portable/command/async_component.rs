@@ -928,6 +928,12 @@ fn driver_with_data_initialization(
         vec![ValType::I32],
         vec![ValType::I32],
     );
+    let cancel_owned_results = add(
+        "suss.runtime",
+        "async-owned-result-cancel-invocation",
+        vec![ValType::I32],
+        vec![ValType::I32],
+    );
     let scope_counts = add(
         "suss.runtime",
         "async-invocation-counts",
@@ -1271,6 +1277,16 @@ fn driver_with_data_initialization(
         I32Const(2),
         I32Or,
         Return,
+        End,
+        // Source cleanup is now terminal. External cancellation must also
+        // retire unclaimed owned results created outside source tasks: no
+        // pending descendant means the ordinary task-cancellation waves did
+        // not visit their invocation. Keep normal retained futures unchanged.
+        GlobalGet(8),
+        If(BlockType::Empty),
+        GlobalGet(3),
+        Call(cancel_owned_results),
+        Drop,
         End,
         // Only now cancel leftover canonical imports and drain receipts.
         GlobalGet(3),

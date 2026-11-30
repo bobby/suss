@@ -1,0 +1,36 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-event6-caller-observed-false",
+      "bytes": 4132238,
+      "sha256": "1eadacffb663ee731b72500f65cfcce6ed3e591fc15e9040619d20b5c9a9b939",
+      "archive": "artifacts/async-owned-event6-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-caller-observed-true",
+      "bytes": 4132827,
+      "sha256": "ea7b7d5966bed9d1109041afbf34e379ee3e253cbb5ac1c1a93ec887f52ebb37",
+      "archive": "artifacts/async-owned-event6-caller-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-false",
+      "bytes": 4130477,
+      "sha256": "cfd371f12ed8ff3e257efa390b82ad332e31e4c9e3b7bad8452e9cc935e513a4",
+      "archive": "artifacts/async-owned-event6-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-true",
+      "bytes": 4131066,
+      "sha256": "08aa3070b817e9342edeaeae527716ade4ab5881bc6b06b2da29ee3e372b7e8d",
+      "archive": "artifacts/async-owned-event6-source-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-event6-source-observed-false",
+      "observed": "async-owned-event6-source-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Actual canonical caller matrix after protecting owned completions awaited by active finally. Inspect terminal log for reached modes and exact pass totals. Modes0body,1cancellation-created-owned-finally,2already-awaited-owned-finally; same/differentexport andoriginal/observed12cases. CalleraddsoneNativeaftercancelorderingobservation; sourcepureReadyprobe; generatedSourcecoreexactnested. Sourceobserverprefixonly, outercallerNOTprefix. Failedexperimentsunreachedqualified."
+}

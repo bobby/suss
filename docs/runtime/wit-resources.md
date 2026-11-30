@@ -516,3 +516,29 @@ unlifted result drops once, the unrelated sibling stays pending, and all observe
 canonical allocations, journal/driver roots and leases retire to baseline.
 This is not an actual canonical event6 caller cancellation test. Five executed
 artifacts, two exact observer prefixes and the earlier setup failure are retained.
+
+
+Canonical cancellation retires unclaimed owned import results associated with the
+cancelled invocation after its source cleanup is terminal and before ACK, even
+when those results were created outside a source task. Deferred cancellation of
+an already-running `finally` preserves its awaited owned completion, using the
+actual continuation cleanup state. A sibling invocation retains its owners.
+
+The actual [canonical event6 matrix and affected suites](../../results/m5-wit-adapters/async-owned-event6-affected/README.md)
+execute twelve same/different-export, original/observed body/cleanup cases and
+all 73 tests across eight whole targets at compiler `27840529`. A pure guest
+status probe proves Ready; a native observation follows actual subtask.cancel.
+Both cancellation-created and already-awaited cleanup read and close the exact
+native resource before ACK. The matrix checks 56 backing/I/O drops, 32 canonical
+destructor attempts, pending sibling isolation and zero final allocation,
+journal, driver and live-lease counts, with three reusable lease slots and at
+most four native resource table slots. The source observer is append-only;
+the composed observed caller is not. Exact nested source bytes and the checked
+WAT/binary correspondence are verified. Failed before/fix captures remain
+separate, and failed Stores are consumed before Rust-only trace inspection.
+
+The [standalone diagnostic guard control](../../results/m5-wit-adapters/async-owned-standalone-legacy-ci-guard/README.md)
+passes both resource-export tests, retaining pre-Macro rejection and the positive
+resource-member execution. The [older complete CI](../../results/m5-wit-adapters/async-owned-source-ci-2735/README.md)
+genuinely fails its obsolete expected diagnostic; its successful companion and
+other partitions do not turn that run into a passing workspace claim.

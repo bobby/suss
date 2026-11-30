@@ -316,7 +316,7 @@ pub(super) fn intrinsics(b: &mut Builder, root: u32, invocation: u32) {
         Return,
         End,
         LocalGet(1),
-        Call(b.names["async-task-cancel-requested"]),
+        Call(b.names["async-task-cancel-aborts-owned-result"]),
     ]);
     field(&mut v, 0, 4);
     v.extend([

@@ -1,3 +1,11 @@
+The [canonical owned cancellation corpus](../../results/m5-wit-adapters/async-owned-event6-affected/README.md)
+executes actual event6, Ready/unclaimed disposal and cancellation-created or
+already-awaited owned cleanup while a sibling stays pending. All 73 tests across
+eight whole targets pass with source-qualified native/core artifacts, exact
+nested caller checks and observed allocation/journal/driver/lease retirement.
+Earlier failures and the old CI diagnostic mismatch remain separately retained;
+these checks do not establish the complete async-owned acceptance contract.
+
 The [owned-completion finally evidence](../../results/m5-wit-adapters/async-owned-finally-consolidated-restored/README.md)
 executes 41 tests across four whole suites with source-qualified native and raw
 Runtime artifacts. Cleanup-created owned results remain attached through

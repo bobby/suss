@@ -364,6 +364,7 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
 
 #[test]
 fn unsupported_resource_export_domains_reject_before_source_macros() {
+    println!("resource-export-guard compiler-source-sha256={}", suss_compile::compiler_source_sha256());
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
@@ -381,7 +382,7 @@ fn unsupported_resource_export_domains_reject_before_source_macros() {
         (
             "package test:resource-export-guards; interface counters { resource counter; } world api { import counters; use counters.{counter}; export run: async func(value: own<counter>); }",
             "run",
-            "Exported resource handles require call-scope ownership adapters",
+            "Async owned resource exports without selected async imports require their standalone adapter",
         ),
     ] {
         std::fs::write(&wit, schema).unwrap();

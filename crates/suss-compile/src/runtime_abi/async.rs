@@ -1597,60 +1597,75 @@ fn cancellation_exports(b: &mut Builder) {
     // consumed request whose owner is still Pending while finally suspends.
     // Do not reuse async-owner-cancellation-pending: that terminal arbitration
     // helper deliberately excludes consumed phase-2 rows.
-    let mut body = vec![
-        LocalGet(0),
-        Call(status),
-        I32Eqz,
-        I32Eqz,
-        If(BlockType::Empty),
-        I32Const(0),
-        Return,
-        End,
-        GlobalGet(SCHEDULER_GLOBAL),
-        LocalSet(1),
-    ];
-    item(&mut body, 1, 0);
-    body.extend([
-        LocalSet(1),
-        I32Const(0),
-        LocalSet(4),
-        Block(BlockType::Empty),
-        Loop(BlockType::Empty),
-        LocalGet(4),
-    ]);
-    arr(&mut body, 1);
-    body.extend([ArrayLen, I32GeU, BrIf(1)]);
-    arr(&mut body, 1);
-    body.extend([LocalGet(4), ArrayGet(ARGS), LocalSet(2)]);
-    item(&mut body, 2, 0);
-    body.push(LocalSet(3));
-    registration_item(&mut body, 3, 4);
-    body.extend([RefCastNonNull(HeapType::I31), I31GetU, I32Const(2), I32Eq]);
-    producer(&mut body, 3, read);
-    body.extend([
-        LocalGet(0),
-        RefEq,
-        I32And,
-        If(BlockType::Empty),
-        I32Const(1),
-        Return,
-        End,
-        LocalGet(4),
-        I32Const(1),
-        I32Add,
-        LocalSet(4),
-        Br(0),
-        End,
-        End,
-        I32Const(0),
-    ]);
-    b.function_with_locals(
-        "async-task-cancel-requested",
-        &[VALUE],
-        &[ValType::I32],
-        &[(3, VALUE), (1, ValType::I32)],
-        &body,
-    );
+    for protect_cleanup in [false, true] {
+        let mut body = vec![
+            LocalGet(0),
+            Call(status),
+            I32Eqz,
+            I32Eqz,
+            If(BlockType::Empty),
+            I32Const(0),
+            Return,
+            End,
+            GlobalGet(SCHEDULER_GLOBAL),
+            LocalSet(1),
+        ];
+        item(&mut body, 1, 0);
+        body.extend([
+            LocalSet(1),
+            I32Const(0),
+            LocalSet(4),
+            Block(BlockType::Empty),
+            Loop(BlockType::Empty),
+            LocalGet(4),
+        ]);
+        arr(&mut body, 1);
+        body.extend([ArrayLen, I32GeU, BrIf(1)]);
+        arr(&mut body, 1);
+        body.extend([LocalGet(4), ArrayGet(ARGS), LocalSet(2)]);
+        item(&mut body, 2, 0);
+        body.push(LocalSet(3));
+        registration_item(&mut body, 3, 4);
+        body.extend([RefCastNonNull(HeapType::I31), I31GetU, I32Const(2), I32Eq]);
+        producer(&mut body, 3, read);
+        body.extend([
+            LocalGet(0),
+            RefEq,
+            I32And,
+        ]);
+        if protect_cleanup {
+            // A deferred cancellation must not abort an owned completion already
+            // awaited by finally. Use the actual continuation unwind state, not
+            // whether cancellation happened before or after the operation began.
+            registration_item(&mut body, 3, 0);
+            body.extend([
+                Call(b.names["async-continuation-cleanup-active"]),
+                I32Eqz,
+                I32And,
+            ]);
+        }
+        body.extend([
+            If(BlockType::Empty),
+            I32Const(1),
+            Return,
+            End,
+            LocalGet(4),
+            I32Const(1),
+            I32Add,
+            LocalSet(4),
+            Br(0),
+            End,
+            End,
+            I32Const(0),
+        ]);
+        b.function_with_locals(
+            if protect_cleanup { "async-task-cancel-aborts-owned-result" } else { "async-task-cancel-requested" },
+            &[VALUE],
+            &[ValType::I32],
+            &[(3, VALUE), (1, ValType::I32)],
+            &body,
+        );
+    }
     // Active roots already commit before dispatch; reading ownership executes
     // no source and does not switch frames or invocation selection.
     let mut body = vec![GlobalGet(SCHEDULER_GLOBAL), LocalSet(0)];
