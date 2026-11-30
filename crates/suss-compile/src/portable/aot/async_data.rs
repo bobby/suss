@@ -1,6 +1,6 @@
 //! Owned ordinary-data transfers for the canonical asynchronous journal.
 //! The source projection and recursive codecs are shared with synchronous AOT.
-use super::{Diagnostic, HELPERS, Resolve, VALUE, composite, error, parameters};
+use super::{Diagnostic, HELPERS, Resolve, VALUE, composite, error, parameters, resources};
 use crate::runtime_abi;
 use wasm_encoder::*;
 use wit_parser::{
@@ -14,7 +14,6 @@ const RETURN: u32 = 20;
 const IMPORTS: u32 = 21;
 const FUNCTIONS: u32 = 9;
 const ROOT: u32 = runtime_abi::SENTINEL_EXPORTS.len() as u32;
-const GENERIC: u32 = IMPORTS + FUNCTIONS;
 
 struct Frame {
     parameters: parameters::Layout,
@@ -62,6 +61,7 @@ impl Frame {
 }
 pub(crate) struct Plan<'a> {
     registry: composite::Registry<'a>,
+    resources: Option<resources::Plan>,
     import_params: Vec<usize>,
     import_result: Option<usize>,
     export_params: Vec<usize>,
@@ -131,12 +131,28 @@ impl<'a> Plan<'a> {
         import: &wit_parser::Function,
         export: &wit_parser::Function,
     ) -> Result<Self, Diagnostic> {
-        check(resolve, import)?;
+        Self::with_resources(resolve, import, export, None)
+    }
+    /// Shared-carrier codec preparation. The public profile remains gated until
+    /// journal ownership and cancellation cleanup are connected by the caller.
+    pub fn with_resources(
+        resolve: &'a Resolve,
+        import: &wit_parser::Function,
+        export: &wit_parser::Function,
+        resources: Option<resources::Plan>,
+    ) -> Result<Self, Diagnostic> {
+        if import.kind != FunctionKind::AsyncFreestanding {
+            return Err(error("Pending async data transport requires an asynchronous freestanding function"));
+        }
+        if resources.as_ref().is_some_and(|plan|
+            plan.borrowed_parameters(resolve, import) || plan.borrowed_parameters(resolve, export)) {
+            return Err(error("Asynchronous borrowed resource lifetimes need their scoped adapter"));
+        }
         // For synchronous-only public exports this signature supplies the
         // import codec's shared value layout; its export helpers stay unused.
         // Selected-world assembly validates function kinds independently.
-        check_values(resolve, export)?;
         let mut registry = composite::Registry::new(resolve);
+        if resources.is_some() { registry = registry.permit_resources(); }
         let mut add =
             |function: &wit_parser::Function| -> Result<(Vec<usize>, Option<usize>), Diagnostic> {
                 let params = function
@@ -149,6 +165,15 @@ impl<'a> Plan<'a> {
             };
         let (import_params, import_result) = add(import)?;
         let (export_params, export_result) = add(export)?;
+        for node in &registry.nodes {
+            if let composite::Shape::Resource { id, .. } = node.shape {
+                if !resources.as_ref().is_some_and(|plan| plan.ordinal(resolve, id).is_some()) {
+                    return Err(error("Async resource value has no selected canonical provider"));
+                }
+            }
+        }
+        let resources = resources.filter(|_| registry.nodes.iter()
+            .any(|node| matches!(node.shape, composite::Shape::Resource { .. })));
         let import_frame = Frame::new(&registry, import, true)?;
         let export_frame = Frame::new(&registry, export, false)?;
         // task.return is the synchronous canonical lowering of one parameter
@@ -165,6 +190,7 @@ impl<'a> Plan<'a> {
         };
         Ok(Self {
             registry,
+            resources,
             import_params,
             import_result,
             export_params,
@@ -295,6 +321,18 @@ impl<'a> Plan<'a> {
             self.return_params.clone(),
             vec![],
         );
+        let shared = self.resources.as_ref().map(|plan|
+            resources::Shared::wire(&mut types, &mut imports, IMPORTS, plan.resources.len()));
+        let first = IMPORTS + shared.as_ref().map_or(0, |shared| shared.import_count);
+        let generic = first + FUNCTIONS;
+        let codec = |node, operation| composite::function(generic, node, operation);
+        let gather = composite::function(generic, self.registry.nodes.len(), 0);
+        let resource_codec = self.resources.as_ref().zip(shared.as_ref()).map(|(plan, shared)| resources::Codec {
+            plan, resolve: self.registry.resolve, drop_calls: &shared.drop_calls,
+            make_function: shared.make, make_borrow_function: shared.make_borrow,
+            check_function: shared.check, state_type: shared.types.state,
+            local_borrow_drop: None,
+        });
         let tag = signature(&mut types, vec![VALUE], vec![]);
         imports.import(
             "suss.runtime",
@@ -351,7 +389,7 @@ impl<'a> Plan<'a> {
         ];
         for (index, (name, params, results)) in declarations.into_iter().enumerate() {
             functions.function(signature(&mut types, params, results));
-            exports.export(name, ExportKind::Func, IMPORTS + index as u32);
+            exports.export(name, ExportKind::Func, first + index as u32);
         }
         let mut f = Function::new([]);
         if self.needs_schema() {
@@ -371,7 +409,7 @@ impl<'a> Plan<'a> {
         code.function(&f);
 
         let mut f = Function::new([(self.import_params.len() as u32 + 1, VALUE)]);
-        f.instruction(&Call(IMPORTS));
+        f.instruction(&Call(first));
         emit(
             &mut f,
             &[
@@ -411,15 +449,24 @@ impl<'a> Plan<'a> {
                 &[LocalTee(local), Call(codec(*node, composite::VALIDATE))],
             );
         }
+        if shared.is_some() {
+            let queue = self.import_params.len() as u32 + 1;
+            emit(&mut f, &[runtime_abi::sentinel_value(runtime_abi::NIL), LocalSet(queue)]);
+            for (index, node) in self.import_params.iter().enumerate() {
+                emit(&mut f, &[LocalGet(index as u32 + 1), LocalGet(queue),
+                    Call(gather + *node as u32), LocalSet(queue)]);
+            }
+        }
         for index in 0..self.import_params.len() {
             f.instruction(&LocalGet(index as u32 + 1));
         }
+        if shared.is_some() { f.instruction(&LocalGet(self.import_params.len() as u32 + 1)); }
         emit(
             &mut f,
             &[
                 ArrayNewFixed {
                     array_type_index: runtime_abi::ARGS,
-                    array_size: self.import_params.len() as u32,
+                    array_size: self.import_params.len() as u32 + u32::from(shared.is_some()),
                 },
                 End,
             ],
@@ -440,6 +487,12 @@ impl<'a> Plan<'a> {
             );
             pointer(&mut f, 1, self.import_frame.parameters.offset(index));
             f.instruction(&Call(codec(*node, composite::WRITE)));
+        }
+        if let Some(shared) = &shared {
+            // Serialization is complete. The carrier checks every reservation
+            // again, then commits the entire move queue before canonical call.
+            emit(&mut f, &[LocalGet(0), RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
+                I32Const(self.import_params.len() as i32), ArrayGet(runtime_abi::ARGS), Call(shared.commit)]);
         }
         emit(&mut f, &[LocalGet(1), End]);
         code.function(&f);
@@ -598,19 +651,28 @@ impl<'a> Plan<'a> {
             &mut types,
             &mut functions,
             &mut code,
-            GENERIC,
+            generic,
             ROOT,
             0,
-            None,
+            resource_codec.as_ref(),
         );
+        if let Some(shared) = &shared {
+            self.registry.emit_resource_arguments(&mut functions, &mut code,
+                shared.types.gather, gather, shared.reserve, resource_codec.as_ref().unwrap());
+        }
+        let mut elements = ElementSection::new();
+        if let Some(shared) = &shared {
+            elements.declared(Elements::Functions(std::borrow::Cow::Borrowed(&shared.drop_calls)));
+        }
         let mut module = Module::new();
         module
             .section(&types)
             .section(&imports)
             .section(&functions)
             .section(&globals)
-            .section(&exports)
-            .section(&code);
+            .section(&exports);
+        if !elements.is_empty() { module.section(&elements); }
+        module.section(&code);
         module.finish()
     }
 }
@@ -637,9 +699,6 @@ fn import(
 ) {
     let ty = signature(types, params, results);
     imports.import(module, name, EntityType::Function(ty));
-}
-fn codec(node: usize, operation: u32) -> u32 {
-    composite::function(GENERIC, node, operation)
 }
 fn emit(body: &mut Function, instructions: &[Instruction<'_>]) {
     for op in instructions {
