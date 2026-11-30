@@ -406,3 +406,6 @@ mod export_mapping_checks;
 
 #[path = "support/export_sync_only.rs"]
 mod export_sync_only;
+
+#[path = "support/export_cancellation.rs"]
+mod export_cancellation;
