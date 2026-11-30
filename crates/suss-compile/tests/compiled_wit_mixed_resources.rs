@@ -15,16 +15,19 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store, StoreContextMut,
     component::{Component, Linker, Resource, ResourceTable, ResourceType, Val},
 };
+#[path = "support/mixed_resource_authority.rs"]
+mod mixed_resource_authority;
 const WIT: &str = r#"package test:mixed-resource-await@1.0.0;
-world api {
- import storage:interface {
+interface storage {
   resource counter {
    constructor(value:u64);
    read:func()->u64;
    identity:func()->u32;
    echo:static func(value:u64)->u64;
   }
- }
+}
+world api {
+ import storage;
  import wait:async func(value:u64)->u64;
  export run:async func(value:u64)->tuple<u32,u32,u64,u64,u64>;
 }"#;
