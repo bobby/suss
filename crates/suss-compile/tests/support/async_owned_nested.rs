@@ -665,3 +665,345 @@ fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation
         );
     }
 }
+
+// Execute exact generated Rust caller/provider components around Suss.
+// Both generated Rust components and exact Suss bytes are nested unchanged.
+fn generated_compose(provider: &[u8], source: &[u8], consumer: &[u8]) -> Vec<u8> {
+    use wasm_encoder::*;
+    let mut outer = wasm_encoder::Component::new();
+    let mut types = ComponentTypeSection::new();
+    types
+        .function()
+        .async_(true)
+        .params([("ticket", PrimitiveValType::U32)])
+        .result(Some(PrimitiveValType::Bool.into()));
+    types
+        .function()
+        .params([] as [(&str, ComponentValType); 0])
+        .result(Some(PrimitiveValType::Bool.into()));
+    outer.section(&types);
+    let mut imports = ComponentImportSection::new();
+    imports.import("wait", ComponentTypeRef::Func(0));
+    imports.import("gate", ComponentTypeRef::Func(1));
+    outer.section(&imports);
+    for bytes in [provider, source, consumer] {
+        outer.section(&RawSection {
+            id: ComponentSectionId::Component.into(),
+            data: bytes,
+        });
+    }
+    let mut instances = ComponentInstanceSection::new();
+    instances.instantiate(0, [("wait", ComponentExportKind::Func, 0)]);
+    outer.section(&instances);
+    let mut aliases = ComponentAliasSection::new();
+    aliases.alias(Alias::InstanceExport {
+        instance: 0,
+        kind: ComponentExportKind::Instance,
+        name: PROVIDER,
+    });
+    outer.section(&aliases);
+    let mut instances = ComponentInstanceSection::new();
+    instances.instantiate(1, [(PROVIDER, ComponentExportKind::Instance, 1)]);
+    outer.section(&instances);
+    let mut aliases = ComponentAliasSection::new();
+    aliases.alias(Alias::InstanceExport {
+        instance: 2,
+        kind: ComponentExportKind::Func,
+        name: "run",
+    });
+    // wit-bindgen preserves the world-level `use storage.{parcel}` as a root
+    // named type import. Supply that exact alias from the shared provider.
+    aliases.alias(Alias::InstanceExport {
+        instance: 1,
+        kind: ComponentExportKind::Type,
+        name: "parcel",
+    });
+    outer.section(&aliases);
+    let mut instances = ComponentInstanceSection::new();
+    instances.instantiate(
+        2,
+        [
+            (PROVIDER, ComponentExportKind::Instance, 1),
+            ("parcel", ComponentExportKind::Type, 2),
+            ("run", ComponentExportKind::Func, 2),
+            ("gate", ComponentExportKind::Func, 1),
+        ],
+    );
+    outer.section(&instances);
+    let mut exports = ComponentExportSection::new();
+    exports.export("provider-view", ComponentExportKind::Instance, 0, None);
+    exports.export("source-view", ComponentExportKind::Instance, 2, None);
+    exports.export("consumer-view", ComponentExportKind::Instance, 3, None);
+    outer.section(&exports);
+    let bytes = outer.finish();
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&bytes)
+        .unwrap();
+    let (mut depth, mut nested) = (0, vec![]);
+    for payload in wasmparser::Parser::new(0).parse_all(&bytes) {
+        match payload.unwrap() {
+            wasmparser::Payload::ComponentSection {
+                unchecked_range, ..
+            } => {
+                if depth == 0 {
+                    nested
+                        .push(&bytes[unchecked_range.start as usize..unchecked_range.end as usize]);
+                }
+                depth += 1;
+            }
+            wasmparser::Payload::ModuleSection { .. } => depth += 1,
+            wasmparser::Payload::End(_) if depth > 0 => depth -= 1,
+            _ => (),
+        }
+    }
+    assert_eq!(nested, vec![provider, source, consumer]);
+    bytes
+}
+fn generated_fixtures() -> (Vec<u8>, Vec<u8>) {
+    use sha2::{Digest, Sha256};
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/wit-async-owned-rust");
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(fixture.join("manifest.json")).unwrap()).unwrap();
+    let hashes = manifest["source_hashes"].as_object().unwrap();
+    assert_eq!(hashes.len(), 7);
+    for name in [
+        "Cargo.toml",
+        "Cargo.lock",
+        "api.wit",
+        "provider/Cargo.toml",
+        "provider/src/lib.rs",
+        "consumer/Cargo.toml",
+        "consumer/src/lib.rs",
+    ] {
+        assert_eq!(
+            format!(
+                "{:x}",
+                Sha256::digest(std::fs::read(fixture.join(name)).unwrap())
+            ),
+            hashes[name].as_str().unwrap(),
+            "unrecorded Rust fixture source change: {name}"
+        );
+    }
+    let mut selected = vec![];
+    for (name, variable) in [
+        ("provider", "SUSS_ASYNC_OWNED_RUST_PROVIDER"),
+        ("consumer", "SUSS_ASYNC_OWNED_RUST_CONSUMER"),
+    ] {
+        let checked = std::fs::read(fixture.join(format!("{name}.wasm"))).unwrap();
+        assert_eq!(
+            checked.len() as u64,
+            manifest[name]["component_bytes"].as_u64().unwrap()
+        );
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&checked)),
+            manifest[name]["component_sha256"].as_str().unwrap()
+        );
+        let bytes = std::env::var_os(variable).map_or(checked, |path| std::fs::read(path).unwrap());
+        wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+            .validate_all(&bytes)
+            .unwrap();
+        artifact(&format!("async-owned-generated-{name}"), &bytes);
+        selected.push(bytes);
+    }
+    let consumer = selected.pop().unwrap();
+    (selected.pop().unwrap(), consumer)
+}
+#[derive(Debug, Default)]
+struct RustGate {
+    first: u32,
+    started: BTreeSet<u32>,
+    polled: BTreeSet<u32>,
+    released: BTreeSet<u32>,
+    returned: Vec<u32>,
+    dropped: Vec<u32>,
+    acknowledgments: u32,
+    wakers: Vec<Waker>,
+}
+struct RustIo {
+    ticket: u32,
+    trace: Arc<Mutex<RustGate>>,
+}
+impl Drop for RustIo {
+    fn drop(&mut self) {
+        self.trace
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .dropped
+            .push(self.ticket);
+    }
+}
+fn generated_linker() -> Linker<Arc<Mutex<RustGate>>> {
+    let mut linker = Linker::<Arc<Mutex<RustGate>>>::new(engine());
+    linker
+        .root()
+        .func_wrap_concurrent("wait", |accessor, (ticket,): (u32,)| {
+            let (trace, gc) = accessor.with(|mut access| {
+                let mut ctx = access.as_context_mut();
+                (ctx.data().clone(), ctx.gc(None))
+            });
+            assert!(trace.lock().unwrap().started.insert(ticket));
+            let operation = RustIo {
+                ticket,
+                trace: trace.clone(),
+            };
+            Box::pin(async move {
+                gc?;
+                std::future::poll_fn(|cx| {
+                    let mut s = trace.lock().unwrap();
+                    s.polled.insert(ticket);
+                    if s.released.contains(&ticket) {
+                        Poll::Ready(())
+                    } else {
+                        s.wakers.push(cx.waker().clone());
+                        Poll::Pending
+                    }
+                })
+                .await;
+                trace.lock().unwrap().returned.push(ticket);
+                drop(operation);
+                Ok((true,))
+            })
+        })
+        .unwrap();
+    linker
+        .root()
+        .func_wrap(
+            "gate",
+            |ctx: StoreContextMut<'_, Arc<Mutex<RustGate>>>, (): ()| {
+                let mut s = ctx.data().lock().unwrap();
+                if s.acknowledgments == 0 {
+                    if s.polled.len() != 2 {
+                        return Ok((false,));
+                    }
+                    assert!(s.returned.is_empty() && s.dropped.is_empty());
+                    let first = s.first;
+                    s.released.insert(first);
+                } else {
+                    assert_eq!(s.acknowledgments, 1);
+                    assert_eq!(s.returned, vec![s.first]);
+                    assert_eq!(s.dropped, vec![s.first]);
+                    let last = 30 - s.first;
+                    s.released.insert(last);
+                }
+                s.acknowledgments += 1;
+                for w in s.wakers.drain(..) {
+                    w.wake();
+                }
+                Ok((true,))
+            },
+        )
+        .unwrap();
+    linker
+}
+#[test]
+fn generated_rust_caller_and_provider_preserve_nested_owners_through_suss() {
+    let (provider, consumer) = generated_fixtures();
+    let original = compile();
+    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
+    assert!(observed.starts_with(&original));
+    let scopes = std::env::var("SUSS_ASYNC_OWNED_RUST_SCOPES")
+        .map_or(10_000, |value| value.parse::<u32>().unwrap());
+    assert!(scopes >= 16);
+    for (observe, source) in [(false, original), (true, observed)] {
+        artifact(
+            &format!("async-owned-generated-source-observed-{observe}"),
+            &source,
+        );
+        let bytes = generated_compose(&provider, &source, &consumer);
+        artifact(
+            &format!("async-owned-generated-composed-observed-{observe}"),
+            &bytes,
+        );
+        let component = Component::new(engine(), &bytes).unwrap();
+        let trace = Arc::new(Mutex::new(RustGate::default()));
+        let mut store = Store::new(engine(), trace.clone());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(generated_linker().instantiate_async(&mut store, &component)).unwrap();
+        let ci = instance
+            .get_export_index(&mut store, None, "consumer-view")
+            .unwrap();
+        let ei = instance
+            .get_export_index(&mut store, Some(&ci), "exercise")
+            .unwrap();
+        let exercise = instance
+            .get_typed_func::<(u32,), ((u32, u32),)>(&mut store, ei)
+            .unwrap();
+        let si = instance
+            .get_export_index(&mut store, None, "source-view")
+            .unwrap();
+        let mut owners = 0;
+        for scope in 0..scopes {
+            *trace.lock().unwrap() = RustGate {
+                first: if scope % 2 == 0 { 10 } else { 20 },
+                ..Default::default()
+            };
+            store.set_fuel(100_000_000).unwrap();
+            let result = drive(exercise.call_async(&mut store, (scope,)));
+            let (count, io) = match result {
+                Ok((reply,)) => reply,
+                Err(error) => {
+                    drop(store);
+                    eprintln!(
+                        "generated-owned-failed-store-consumed native={:?}",
+                        trace.lock().unwrap()
+                    );
+                    panic!("generated async ownership failed: {error:#}");
+                }
+            };
+            assert_eq!(
+                count,
+                2 * u32::from(scope % 3 == 0) + 2 * u32::from((scope / 3) % 3 == 0)
+            );
+            assert_eq!(io, 2);
+            owners += count;
+            store.gc(None).unwrap();
+            {
+                let s = trace.lock().unwrap();
+                assert_eq!(s.acknowledgments, 2);
+                assert_eq!(s.returned, vec![s.first, 30 - s.first]);
+                assert_eq!(s.dropped, s.returned);
+                assert_eq!(s.started.len(), 2);
+            }
+            if observe {
+                for name in [
+                    "canonical-stats",
+                    "async-ownership-stats",
+                    "owned-result-stats",
+                ] {
+                    let i = instance
+                        .get_export_index(&mut store, Some(&si), name)
+                        .unwrap();
+                    let f = instance
+                        .get_typed_func::<(), (u64,)>(&mut store, i)
+                        .unwrap();
+                    let n = drive(f.call_async(&mut store, ())).unwrap().0;
+                    if name == "canonical-stats" {
+                        assert_eq!(n, 0)
+                    } else {
+                        assert_eq!(n & 0xffff_ffff, 0);
+                        assert!(n >> 32 <= if name == "owned-result-stats" { 2 } else { 256 });
+                    }
+                }
+                let i = instance
+                    .get_export_index(&mut store, Some(&si), "async-retirement-stats")
+                    .unwrap();
+                let f = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, i)
+                    .unwrap();
+                assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+            }
+            if scope < 4 || (scope + 1) % 1000 == 0 {
+                println!(
+                    "async-owned-generated observed={observe} scope={scope} physical-rust-backing={count} native-io=2 pending-owned-sibling-isolated=true exact-nested-values=true live=0"
+                );
+            }
+        }
+        println!(
+            "async-owned-generated observed={observe} scopes={scopes} physical-rust-backing={owners} native-io={} both-generated-rust-components=true both-async-directions=true",
+            scopes * 2
+        );
+    }
+}
