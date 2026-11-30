@@ -1,0 +1,74 @@
+{
+  "artifacts": [
+    {
+      "name": "standalone-rust-provider",
+      "bytes": 45113,
+      "sha256": "1140bf48a949f5d3b38194a4707e1ae738971f04767069ffed45cadc77d39689"
+    },
+    {
+      "name": "standalone-rust-consumer",
+      "bytes": 266604,
+      "sha256": "f7d35b469d97d4c8856ed6a552835089842f3cedaee447f80ad13e1c443c9ec9"
+    },
+    {
+      "name": "standalone-rust-source-observed-false",
+      "bytes": 4109834,
+      "sha256": "4a3f505b34180db1c23ce7cd76fb888353c8a9ff9f52089133214af9bbcdd494"
+    },
+    {
+      "name": "standalone-rust-composed-observed-false",
+      "bytes": 4421862,
+      "sha256": "543836b2007b8db642ff1df66296d87e535ecde6bdccf7fcea2ad0ea2bcd7b28"
+    },
+    {
+      "name": "standalone-rust-source-observed-true",
+      "bytes": 4110423,
+      "sha256": "8f739528cefe6ea004158cf7c90e0867e187a0dfb06d92357df7f7d2cc72d62e"
+    },
+    {
+      "name": "standalone-rust-composed-observed-true",
+      "bytes": 4422451,
+      "sha256": "176411dcc9caf463ba9343294142d4a2bd8b5c22791bccbfc02f3f43d5bd8a4f"
+    }
+  ],
+  "source_observer_exact_prefix": true,
+  "exact_nested": [
+    {
+      "outer": "standalone-rust-composed-observed-false",
+      "exact_nested": "standalone-rust-provider",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-false",
+      "exact_nested": "standalone-rust-source-observed-false",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-false",
+      "exact_nested": "standalone-rust-consumer",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-true",
+      "exact_nested": "standalone-rust-provider",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-true",
+      "exact_nested": "standalone-rust-source-observed-true",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-true",
+      "exact_nested": "standalone-rust-consumer",
+      "occurrences": 1
+    }
+  ],
+  "outer_compositions_are_not_prefixes": true,
+  "expected_outcomes_per_variant_from_executed_caller": {
+    "typed_error_scopes": 910,
+    "observed_catch_increments": 700,
+    "caught_two_owner_packet_scopes": 233
+  },
+  "qualification": "Outcome totals derive from the frozen executed caller cycles; actual Rust assertions check catch deltas and lifetime counters after every scope. They are not separately printed aggregate guest counters."
+}

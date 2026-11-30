@@ -1,0 +1,17 @@
+[
+  {
+    "name": "standalone-source-cancel-source-observed-false",
+    "bytes": 4095530,
+    "sha256": "8cdda1c428f2a6ac2a2bffdd80f2956f9123a5bb20d55b6a884093409eb107f8"
+  },
+  {
+    "name": "standalone-source-cancel-template",
+    "bytes": 2054,
+    "sha256": "f8f2f62d827540e3990d84de89fd47995029ef75dbaae2986be7329920a2f861"
+  },
+  {
+    "name": "standalone-source-cancel-caller-observed-false",
+    "bytes": 4097553,
+    "sha256": "3e7a52bdbb34a5bee6acb7cbfa67181e07e953c4bcb47b1589d4b8fe4daaeb74"
+  }
+]

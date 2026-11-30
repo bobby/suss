@@ -1,0 +1,26 @@
+{
+  "command": [
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wat-parse",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-owned-standalone/crates/suss-compile/tests/fixtures/canonical_standalone_owned_cancel.wat",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-owned-standalone/crates/suss-compile/tests/fixtures/canonical_standalone_owned_cancel.wasm"
+  ],
+  "tool_sha256": "852ea4def9c2d0bf335ffacbe6db7e49c4c5c6e50b32daf861f7fb98586613fb",
+  "tool_source_sha256": "b0f3721977ff68c475e86d9fd0ca9a5bbfce10f19b563d898b2b28271a011fa4",
+  "embedded_parser_source_versions": [
+    [
+      "wast",
+      "263.0.0"
+    ],
+    [
+      "wat",
+      "1.263.0"
+    ]
+  ],
+  "wat_sha256": "efc2953ce9af7c8487e962dd6b0c7b99e89aed9d3f29a6f6a9402f4ddde253c8",
+  "qualification": "Encoding a template with an empty callee placeholder only; complete composed validation and actual event6 execution are separate gates.",
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "",
+  "wasm_bytes": 2054,
+  "wasm_sha256": "f8f2f62d827540e3990d84de89fd47995029ef75dbaae2986be7329920a2f861"
+}
