@@ -1,0 +1,3 @@
+# Resource guard alignment
+
+Two selected before-source-Macro tests pass at b2b562c7 in14.869seconds, all4333inputs/HEAD/prerequisites unchanged. Fifteen interface and twelve synchronous resource tests are filtered, not claimed executed. The synchronous-mapping case still rejects an async callable before Macros with the correct function-kind diagnostic. The interface negative now carries an unsupported borrowed async parameter; valid type-only resource declarations are covered positively in separate captures. All selected schema/path/namespace/phase negative cases still reject before the throwing user Macro. No component/native fixture is emitted by these diagnostic cases.

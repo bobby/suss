@@ -1,0 +1,372 @@
+{
+  "source_head": "e4bf9be7b955a6929f6b3d7a46ad602c47600e12",
+  "qualification": "Whole ten-test mixed-resource target PASS1677.36s with normal10kdefaults and nofailureignorefilter; enclosing9targetcommand intentionallyinterruptedexit101afterknownobsoleteCIguardfailures, notcompleteaffected/workspacepass. Six whole completedtargets total36tests; active resourceexports partial, laterresources/Rustunreached. Actualnewmixedtarget29unique blobs retained, includingcheckedRustprovider; legacyhasheswithoutpersistedbyteslogonly. Canonical/operation/driver measurements onlyobserved variants; allocator-attempt measurements onlycountedargument variant. No priorblobs substituted. Currentdata precedes subsequentguardtestalignment andnewtypeonly0syncpositive.",
+  "blobs": {
+    "mixed-resource-rust-provider": {
+      "bytes": 101511,
+      "sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+      "qualification": "checked unchanged independently generated Rust provider"
+    },
+    "mixed-resource-arguments-original": {
+      "bytes": 4118568,
+      "sha256": "e92a50854db7d3c827488062bb81db661b02e83a31c885936633fe61ffafe22f",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-cancel-original": {
+      "bytes": 4070673,
+      "sha256": "61a7786a78a02cec8f314fc198e70d5f7e90056f64283198259102de7f4f49a6",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-arguments-composed-original": {
+      "bytes": 4220245,
+      "sha256": "5a2aa4a644ea582ef1e358fb5017a0b7460ff50185c80b687b0122623535e306",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-cancel-caller-original": {
+      "bytes": 4173855,
+      "sha256": "1422c7da98bb749f33d4e125661da69da2f79165885b27c1f730ca291cc9a8e9",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-arguments-observed": {
+      "bytes": 4119009,
+      "sha256": "7c898a5902008a92b1ea9b69a4de261830f7acdf2e3c686b858d83b379f974ad",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-cancel-observed": {
+      "bytes": 4071184,
+      "sha256": "a4b97c15456c8ddd67d3c295f12f7dca429a02dd2cb93d9cf5b1b42ef6bee178",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-arguments-composed-observed": {
+      "bytes": 4220686,
+      "sha256": "ad3ba3216058a1c86c6d4bb3c1356a461a79da229ee9408bab4c1de81a6d6c16",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-cancel-caller-observed": {
+      "bytes": 4174366,
+      "sha256": "fa53f6d8be2823cedd6a036e5c7c7c5aaecb2d00067245e830237ad0424cfae0",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-arguments-counted": {
+      "bytes": 4119156,
+      "sha256": "8ed9890b0fbdee56ce029c11b57074130b17a480463adb5876fb024d0a9b127f",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-arguments-composed-counted": {
+      "bytes": 4220833,
+      "sha256": "b8c54ea98133774fe53dfd56c8b4b3bf5abac3994e3da10332d7c12547e2d4e8",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-source-cancel-original": {
+      "bytes": 4294084,
+      "sha256": "bfa7ae07243fe1113ff99aee2caac13ea179de63a648528d96cdfedfb9584e86",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-source-cancel-caller-original": {
+      "bytes": 4396055,
+      "sha256": "0ea25cabeb76c2d143bce14cedc9e66d90031fc230aeb478f9f57e51669f2da7",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-contexts-original": {
+      "bytes": 3974404,
+      "sha256": "115f8fdd8b88f9922d5e5c1f548475b099220f5e7b6f26e5ff528457cb9630ce",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-contexts-observed": {
+      "bytes": 3974845,
+      "sha256": "f7944065cb16dbf282af0409dfc6d3a29a71b0422082514b8a60a88e73f1304b",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-fault-core-unreachable": {
+      "bytes": 36,
+      "sha256": "f9fe3a70228af24d587b1785a404ace699ac75ad5bcf7f5478e126318ef12bf1",
+      "qualification": "actual core unreachable module executed in four VM-fault cases"
+    },
+    "mixed-resource-faults-original": {
+      "bytes": 3988243,
+      "sha256": "df83c7b948f13b3fb252f886af737ed5c72da6a0b87c41fea15dfe719afb2798",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-faults-observed": {
+      "bytes": 3988754,
+      "sha256": "2363a3c679ecd6c59f69cd51f29c205bf12fc5dbe484261d7c4407af28fdea57",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-pairs-original": {
+      "bytes": 4199744,
+      "sha256": "b3b1e69cbab051bda7b34d4163f87c4f4ff5e5cbbba5c77d3e5180c0e8709c0e",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-source-cancel-observed": {
+      "bytes": 4294595,
+      "sha256": "748ac3e19a18e7c781ad321dfecd3b2705f8a74303f04efe6296e924f28d4f1f",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-source-cancel-caller-observed": {
+      "bytes": 4396566,
+      "sha256": "0a23f8e0a1c2bf32b8b7af08933e205aea7f656556514dcab0d591ba5d9ef5b6",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-pairs-observed": {
+      "bytes": 4200255,
+      "sha256": "71ad7684ff12d5ae51ffc7beaf72aed237becedc6fbfc210846405cad02ed082",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-rust-original": {
+      "bytes": 4016109,
+      "sha256": "a81df57a35160910e0d35fcc8bfdb9a013ff1028eabf2b88daf4fdb7a4b2d400",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-rust-observed": {
+      "bytes": 4016404,
+      "sha256": "c8e9a7e8704b7b9f0dc71c66b83d6a85a28ea36033aee321c659660edac3f5b5",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-rust-composed-original": {
+      "bytes": 4117786,
+      "sha256": "5577fe8d812ef0ac6a2a44712db46825309a4973f3a08a3b7ac4659867579558",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-rust-composed-observed": {
+      "bytes": 4118081,
+      "sha256": "0d1e3e2b9f4c698c7bf04539e194a58b48e0df8bf08bb41e72575a2beb2cbafc",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-scopes-original": {
+      "bytes": 3968163,
+      "sha256": "a48f6acf0f60c2b0637f5786ead7ed64bf830710a05414878c9c0f849ff0e7da",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-scopes-observed": {
+      "bytes": 3968604,
+      "sha256": "2b9230f1835a91be00039160c4a8b1b09763cf5264cafc9157ea9808d59c8064",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    },
+    "mixed-resource-await-original": {
+      "bytes": 3966733,
+      "sha256": "cc474fce3da6be481d3196b8cbd45eb1a58c21d65bbdc577b5fb9ee6c24c9f40",
+      "qualification": "fresh actual validated/executed mixed-resource artifact"
+    }
+  },
+  "legacy_log_only_artifacts": [
+    {
+      "name": "canonical-original-validated",
+      "bytes": 3914468,
+      "sha256": "2d1e15d117664997f0df630ab9a57748b9768589cee1405a75cbd223d3c2dced",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "canonical-observed",
+      "bytes": 3914653,
+      "sha256": "17413b988fea7c6dc15dd8e833e91d8a28832db9558c59b469886b5377261b13",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "mixed-original-validated",
+      "bytes": 3929667,
+      "sha256": "a48cf14bad2b5d4f34347d12438570e9bd9d2ffc29811df2cc8ba18a4bac3c17",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "mixed-observed",
+      "bytes": 3929852,
+      "sha256": "16747ef06a586db1a3d461faac5d452eb945f084f643609be6d04c38ef01969a",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "resource-only",
+      "bytes": 3827050,
+      "sha256": "d5cdcf97b8d77942618599db6ce68222503b27d2ca9ba3bcd5295a224434a435",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "original",
+      "bytes": 4051355,
+      "sha256": "281dc6641ff5426a5d3e8c71fbacf39a9360bc277f445dffcfdb74f28db15b0a",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "observed",
+      "bytes": 4051835,
+      "sha256": "cb01fe05d5a5b50fc2671d749edad694cf449df2e8f55ebb4d00e626d7749f98",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "backing-original-validated",
+      "bytes": 3980135,
+      "sha256": "ec7c593be6255726f3d0a361b467a3b0334f3ae3de06b87ab36a621956cd1a07",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "backing-observed",
+      "bytes": 3980320,
+      "sha256": "e1086f6da9787d7a82ea9262ae0a74053e2fc6ee3d4159e0e640295329fd66be",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "pure",
+      "bytes": 3859110,
+      "sha256": "08f7955413463a4a34d052edbfc4a6c84977ad2c387ee74f4d7386b91c37b177",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "consumer-original-validated",
+      "bytes": 3878270,
+      "sha256": "c82f2daaf80325fef70ba7a4209f51c55b0ae42a9ed5a5b50faf4ced97516e37",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "consumer-observed",
+      "bytes": 3878455,
+      "sha256": "e7a8b0b41b7bd473b3cfe523fcc952727dd3c52eda9e30a6d6f980e8cd52cd50",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "simple",
+      "bytes": 3918172,
+      "sha256": "683c36655eedd556bc65f6a8038045e492375038a2396d71c94a62ecf5e7e229",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "scope-original",
+      "bytes": 3986205,
+      "sha256": "e3e9ca7e4ef5f9d51faddaf173ac6f554160ba8e524c46eceff87fb8a5152e0a",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    },
+    {
+      "name": "scope-observed",
+      "bytes": 3986685,
+      "sha256": "9be4365d470e93ace7b112666060bb117a0cd04658db6a9c17b7835ce016eb0a",
+      "qualification": "actual legacy affected artifact identity in raw log; its harness did not persist bytes through the new mixed-artifact environment, not replaced with prior bytes"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "original": "mixed-resource-arguments-original",
+      "observed": "mixed-resource-arguments-observed",
+      "exact_prefix_bytes": 4118568
+    },
+    {
+      "original": "mixed-resource-cancel-original",
+      "observed": "mixed-resource-cancel-observed",
+      "exact_prefix_bytes": 4070673
+    },
+    {
+      "original": "mixed-resource-source-cancel-original",
+      "observed": "mixed-resource-source-cancel-observed",
+      "exact_prefix_bytes": 4294084
+    },
+    {
+      "original": "mixed-resource-contexts-original",
+      "observed": "mixed-resource-contexts-observed",
+      "exact_prefix_bytes": 3974404
+    },
+    {
+      "original": "mixed-resource-faults-original",
+      "observed": "mixed-resource-faults-observed",
+      "exact_prefix_bytes": 3988243
+    },
+    {
+      "original": "mixed-resource-pairs-original",
+      "observed": "mixed-resource-pairs-observed",
+      "exact_prefix_bytes": 4199744
+    },
+    {
+      "original": "mixed-resource-rust-original",
+      "observed": "mixed-resource-rust-observed",
+      "exact_prefix_bytes": 4016109
+    },
+    {
+      "original": "mixed-resource-scopes-original",
+      "observed": "mixed-resource-scopes-observed",
+      "exact_prefix_bytes": 3968163
+    }
+  ],
+  "exact_nested_components": [
+    {
+      "outer": "mixed-resource-cancel-caller-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "61a7786a78a02cec8f314fc198e70d5f7e90056f64283198259102de7f4f49a6"
+      ]
+    },
+    {
+      "outer": "mixed-resource-cancel-caller-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "a4b97c15456c8ddd67d3c295f12f7dca429a02dd2cb93d9cf5b1b42ef6bee178"
+      ]
+    },
+    {
+      "outer": "mixed-resource-source-cancel-caller-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "bfa7ae07243fe1113ff99aee2caac13ea179de63a648528d96cdfedfb9584e86"
+      ]
+    },
+    {
+      "outer": "mixed-resource-source-cancel-caller-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "748ac3e19a18e7c781ad321dfecd3b2705f8a74303f04efe6296e924f28d4f1f"
+      ]
+    },
+    {
+      "outer": "mixed-resource-rust-composed-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "a81df57a35160910e0d35fcc8bfdb9a013ff1028eabf2b88daf4fdb7a4b2d400"
+      ]
+    },
+    {
+      "outer": "mixed-resource-rust-composed-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "c8e9a7e8704b7b9f0dc71c66b83d6a85a28ea36033aee321c659660edac3f5b5"
+      ]
+    },
+    {
+      "outer": "mixed-resource-arguments-composed-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "e92a50854db7d3c827488062bb81db661b02e83a31c885936633fe61ffafe22f"
+      ]
+    },
+    {
+      "outer": "mixed-resource-arguments-composed-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "7c898a5902008a92b1ea9b69a4de261830f7acdf2e3c686b858d83b379f974ad"
+      ]
+    },
+    {
+      "outer": "mixed-resource-arguments-composed-counted",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "8ed9890b0fbdee56ce029c11b57074130b17a480463adb5876fb024d0a9b127f"
+      ]
+    }
+  ],
+  "outer_non_component_sections_identical": true,
+  "canonical_caller_core_modules_identical_to_original_event6_fixture": [
+    "f077560d7236951a77dc2521ef05b4ae1c8e2cd05007e365e9f8329d5da3eacc",
+    "b9fdfdfff269a8ae14f1616c8cfc5e647d4d15d45207d369cfde72bb253b0680"
+  ],
+  "argument_counter_proof": {
+    "core_modules": 31,
+    "changed_modules": [
+      1
+    ],
+    "all_other_core_modules_byte_identical": true,
+    "changed_existing_bodies": [
+      2
+    ],
+    "all_other_existing_bodies_byte_identical": true,
+    "one_getter_body_appended": true,
+    "all_original_target_instructions_retained": {
+      "offset": 3,
+      "prefix_hex": "230442017c2404",
+      "counter_global": 4
+    }
+  }
+}
