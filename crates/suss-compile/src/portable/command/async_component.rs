@@ -745,7 +745,10 @@ fn component_impl(
             });
         }
     }
-    let mut next_core = total_imports + 10 + returns + 2 * m;
+    // Canonical resource drops precede these driver aliases in the core
+    // function space. Derive the base from the emitted canonical section.
+    let first_export_core = first_resource_drop + resource_drops.len() as u32;
+    let mut next_core = first_export_core + 2 * m;
     let mut sync_cores = Vec::new();
     for (index, binding) in sync_export_bindings.iter().enumerate() {
         aliases.alias(Alias::CoreInstanceExport {
@@ -779,7 +782,7 @@ fn component_impl(
             .unwrap_or_else(|| exports[index].function.name.clone())
     };
     for (ordinal, (index, _)) in async_exports.iter().enumerate() {
-        let entry = total_imports + 10 + returns + 2 * ordinal as u32;
+        let entry = first_export_core + 2 * ordinal as u32;
         canonical.lift(
             entry,
             export_types[*index],
