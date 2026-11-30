@@ -560,8 +560,13 @@ The normal own-export control now executes overlapping typed caller round-trips
 with independent payload cycles, opposite completion orders, old-alias rejection
 before and after await, and caller-owned disposal without Source destructors.
 `SUSS_ASYNC_OWNED_EXPORT_SCOPES` defaults to10,000 and accepts at least16 scopes;
-the retained control explicitly runs16 per variant. The complete seven-test
-target passes at compiler27840529, with23 executing artifacts/nine Source
-observer prefixes and exact nested caller checks. Composed observed callers
-are not prefixes. This control does not certify the new10,000 default or the
-remaining nested/context/authority/fault/Rust interoperability contract.
+the initial control explicitly runs16 per variant. The separate
+[default stress](../../results/m5-wit-adapters/async-owned-bidirectional-default-stress/README.md)
+executes10,000 normal import pairs,10,000 concurrent own-export pairs and10,000
+source-child cancellation scopes EACH original/observed variant. All seven tests
+pass at frozen b2e5a91b/compiler27840529 with4,442 unchanged inputs/HEAD/tools.
+The three large corpora check160,000 physical backing and native-operation drops;
+Ready/event6/finally/receipt controls add824 each. All23 executing artifacts/nine
+Source observer prefixes and exact nested caller checks are retained. Composed
+observed callers are not prefixes. Nested/context/authority/fault/generated-Rust
+interoperability acceptance remains separate.
