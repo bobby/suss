@@ -4,7 +4,7 @@ import hashlib,json,pathlib,subprocess,sys
 here=pathlib.Path(__file__).resolve().parent
 libs=pathlib.Path(sys.argv[1]);out=pathlib.Path(sys.argv[2]);out.mkdir(exist_ok=False)
 identity=json.loads((here/"identity.json").read_text())
-prereqs=[libs/"libsuss_compile-eacd3b495e585863.rlib",libs/"libsuss_reader-2d4228b357890f9a.rlib"]
+prereqs=[libs/"libsuss_compile-fd4e708307da021e.rlib",libs/"libsuss_reader-64630748a15a5de0.rlib"]
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 before={str(p):sha(p) for p in prereqs}
 print("existing-rlibs-sha256="+json.dumps(before),flush=True)

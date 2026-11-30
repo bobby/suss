@@ -1,0 +1,3 @@
+Failed compiler-prerequisite control; public AOT was NOT reached
+
+The driver linked successfully, but its mandatory embedded compiler-source identity guard rejected an older existing RLIB (be2a6886...) instead of the independently recomputed current compiler digest (da42e47c...). Exit101 is the guard panic, not the resource diagnostic. No Macro, AOT or Wasmtime execution was reached. All4148captured inputs and HEAD were unchanged. The record is retained as a failed prerequisite control and cannot establish the unsupported public-AOT baseline. The next probe selects the actual current baseline dependency using Cargo fingerprints from the running workspace integration harness.
