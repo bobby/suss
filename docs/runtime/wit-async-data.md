@@ -149,7 +149,7 @@ and consume failed Stores in `mixed-imports-native-vm-errors/`; an error during 
 already running finally preserves its earlier legitimate effects. Full affected
 and workspace verification remain separate gates.
 
-At least one callable export must be asynchronous. Multiple async exports and
+Multiple async exports and
 ordinary synchronous exports share the same source environment and initialization.
 Calls to the same or different async exports may overlap after suspension; a sync
 export may run between those suspensions. The executing scalar fixture checks
@@ -157,9 +157,11 @@ both completion orders, shared source globals, live GC and native operation drop
 (`export-groups-initial/`). The current context registry and each import journal
 have 64 slots; exhausted capacity and invocation-key exhaustion trap. Broader
 value, cancellation and failure-isolation acceptance remains separate from this
-initial overlap fixture. Worlds with only synchronous exports, resource
-ownership, typed future/stream/error-context transport and optimization need
-further adapters. Source pending cancellation has executing retirement
+initial overlap fixture. Worlds whose exports are all synchronous also initialize
+once and retain selected pending imports; a direct pending-import call from a
+synchronous export rejects before provider effects. The executing capture is
+`export-sync-only-initial/`. Resource ownership, typed future/stream/error-context
+transport and optimization need further adapters. Source pending cancellation has executing retirement
 coverage. A controlled Returned-receipt race invokes compiled source cancellation
 before the production callback: the source completion stays cancelled while the
 returned dynamic payload is freed. Its normal-callback control returns the data.
