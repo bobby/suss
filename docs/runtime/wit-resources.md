@@ -481,3 +481,25 @@ pass, including two reusable private lease slots after every scope. All six actu
 components, three exact observer prefixes and the clean-head input receipt are
 retained. This does not establish cleanup-created owned-future or canonical
 caller/returned-unlifted races, generated Rust/fault or full profile acceptance.
+
+Owned completions started inside cancellation `finally` keep their source task
+and canonical invocation identity. A consumed cancellation request lets that
+cleanup run and await its own I/O. If its task then fails or becomes cancelled,
+unclaimed completions are retired; a result explicitly awaited and closed by
+cleanup is retired by that source cleanup exactly once.
+
+The actual compiled-source regression in
+[`async-owned-finally-pending-before-runtime`](../../results/m5-wit-adapters/async-owned-finally-pending-before-runtime/README.md)
+first reproduces an orphaned pending completion after its task becomes cancelled.
+The core factory here represents no WIT provider or physical resource. Its fix
+is separately exercised by the actual public-AOT native provider in
+[`async-owned-finally-consolidated-restored`](../../results/m5-wit-adapters/async-owned-finally-consolidated-restored/README.md):
+16 scopes per original/observed artifact for each unclaimed and awaited cleanup
+variant, exact wide values, exact destructor ordering and six backing and
+operation drops per cleanup scope, a still-pending unrelated sibling, and observed zero
+canonical allocations, operation/driver roots and live leases after each scope.
+Lease capacity stays at two and native table capacity at four. Raw failed test
+setup experiments and the source-qualified before/fix artifacts are retained.
+The earlier 10,000-scope stress uses its recorded pre-fix implementation and does
+not certify this subsequent runtime change or canonical event6, nested ownership,
+provider contexts, generated Rust async-owned adapters or fault acceptance.

@@ -409,3 +409,77 @@ fn owned_result_leases_preserve_all_invocation_bits_without_aliasing() {
     assert_eq!(observed[0].unwrap_i64() as u64, (keys.len() as u64) << 32);
     assert_eq!(h.enter(0), i32::MIN + 1);
 }
+
+
+fn owned_pending_factory() -> Vec<u8> {
+    use wasm_encoder as e;
+    let value = e::ValType::Ref(e::RefType::EQREF);
+    let mut types = runtime_abi::prelude();
+    types.ty().function([], [value]);
+    types.ty().function([value, e::ValType::Ref(e::RefType { nullable: false,
+        heap_type: e::HeapType::Concrete(3 /* Runtime INVOKE in the shared prelude */) }), e::ValType::I32, e::ValType::I32], [value]);
+    types.ty().function([], [value]);
+    let mut imports = e::ImportSection::new();
+    imports.import("suss.runtime", "future-owned-pending-new", e::EntityType::Function(runtime_abi::TYPE_COUNT));
+    imports.import("suss.runtime", "closure-new", e::EntityType::Function(runtime_abi::TYPE_COUNT + 1));
+    let mut functions = e::FunctionSection::new();
+    functions.function(3 /* Runtime INVOKE in the shared prelude */).function(runtime_abi::TYPE_COUNT + 2);
+    let mut code = e::CodeSection::new();
+    let mut call = e::Function::new([]);
+    call.instruction(&e::Instruction::Call(0)).instruction(&e::Instruction::End);
+    code.function(&call);
+    let mut make = e::Function::new([]);
+    make.instruction(&e::Instruction::RefNull(e::RefType::EQREF.heap_type))
+        .instruction(&e::Instruction::RefFunc(2)).instruction(&e::Instruction::I32Const(0))
+        .instruction(&e::Instruction::I32Const(0)).instruction(&e::Instruction::Call(1))
+        .instruction(&e::Instruction::End);
+    code.function(&make);
+    let mut exports = e::ExportSection::new(); exports.export("make", e::ExportKind::Func, 3);
+    let mut elements = e::ElementSection::new();
+    elements.declared(e::Elements::Functions(std::borrow::Cow::Borrowed(&[2])));
+    let mut module = e::Module::new();
+    module.section(&types).section(&imports).section(&functions).section(&exports).section(&elements).section(&code);
+    module.finish()
+}
+
+#[test]
+fn owned_completion_created_during_cancelled_finally_remains_owned_until_terminal() {
+    // Exercise real compiled source callbacks and the actual private registry.
+    // No WIT/provider is represented by this raw pending completion.
+    let mut h = Harness::with_artifact(Some("owned-runtime-finally"));
+    h.source("(def owned-maker nil) (def held nil) (def dependency (suss.internal.async/pending)) (def cleanup-input (suss.internal.async/pending))");
+    let bytes = owned_pending_factory();
+    use sha2::{Digest, Sha256};
+    println!("artifact=owned-pending-factory bytes={} sha256={:x}", bytes.len(), Sha256::digest(&bytes));
+    if let Some(path) = std::env::var_os("SUSS_RUNTIME_OWNED_ARTIFACT_DIR") {
+        std::fs::write(std::path::PathBuf::from(path).join("owned-pending-factory.wasm"), &bytes).unwrap();
+    }
+    let factory_module = Module::new(h.store.engine(), bytes).unwrap();
+    let factory = h.linker.instantiate(&mut h.store, &factory_module).unwrap();
+    let mut maker = [Val::null_any_ref()];
+    factory.get_func(&mut h.store, "make").unwrap().call(&mut h.store, &[], &mut maker).unwrap();
+    let global = h.environment.resolve(Phase::Runtime, &suss_reader::Symbol::parse("owned-maker"), 0..0).unwrap().global().clone();
+    let cell = h.linker.get(&mut h.store, global.import_module(), &global.import_name()).unwrap().into_global().unwrap().get(&mut h.store);
+    h.runtime.get_func(&mut h.store, "binding-set").unwrap().call(&mut h.store, &[cell, maker[0].clone()], &mut []).unwrap();
+    h.enter(7);
+    h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (set! held (owned-maker)) (suss.async/await* cleanup-input)))))");
+    h.enter(17);
+    assert!(h.run(7));
+    assert_eq!(h.cancel(7), 1);
+    assert!(h.run(7));
+    let held = h.source("held");
+    assert_eq!(h.integer("future-status", &[held.clone()]), 0, "new cleanup work survives the consumed cancellation latch");
+    assert!(!h.run(7));
+    h.store.gc(None).unwrap();
+    let input = h.source("cleanup-input");
+    let nil = h.value("nil", &[]);
+    assert_eq!(h.integer("future-resolve", &[input, nil]), 1);
+    assert!(h.run(7));
+    let parent = h.source("parent");
+    assert_eq!(h.integer("future-status", &[parent]), 3);
+    assert_eq!(h.integer("future-status", &[held]), 3,
+        "unclaimed cleanup work is cancelled when its source owner becomes terminal");
+    let mut result = [Val::I64(-1)];
+    h.runtime.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap().call(&mut h.store, &[], &mut result).unwrap();
+    assert_eq!(result[0].unwrap_i64() as u64, 1u64 << 32, "one retained slot, no live lease");
+}

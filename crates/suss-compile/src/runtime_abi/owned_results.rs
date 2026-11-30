@@ -158,10 +158,10 @@ pub(super) fn intrinsics(b: &mut Builder, root: u32, invocation: u32) {
         LocalGet(1),
         Call(b.names["async-task-cancel-requested"]),
         If(BlockType::Empty),
-        sentinel_value(NIL),
-        LocalSet(1),
-        I32Const(0),
-        LocalSet(5),
+        // A consumed cancellation latch permits finally work to run. Keep its
+        // owner and invocation so unclaimed work still retires at task exit.
+        I32Const(1),
+        LocalSet(6),
         End,
         End,
         LocalGet(0),
@@ -171,9 +171,11 @@ pub(super) fn intrinsics(b: &mut Builder, root: u32, invocation: u32) {
         I64ExtendI32U,
         StructNew(LONG),
         sentinel_value(NIL),
+        LocalGet(6),
+        RefI31,
         ArrayNewFixed {
             array_type_index: ARGS,
-            array_size: 4,
+            array_size: 5,
         },
         LocalSet(2),
         GlobalGet(root),
@@ -213,7 +215,7 @@ pub(super) fn intrinsics(b: &mut Builder, root: u32, invocation: u32) {
         "future-owned-pending-new",
         &[],
         &[VALUE],
-        &[(4, VALUE), (2, ValType::I32)],
+        &[(4, VALUE), (3, ValType::I32)],
         &v,
     );
 
@@ -315,6 +317,13 @@ pub(super) fn intrinsics(b: &mut Builder, root: u32, invocation: u32) {
         End,
         LocalGet(1),
         Call(b.names["async-task-cancel-requested"]),
+    ]);
+    field(&mut v, 0, 4);
+    v.extend([
+        RefCastNonNull(HeapType::I31),
+        I31GetU,
+        I32Eqz,
+        I32And,
         LocalGet(1),
         Call(status),
         I32Const(2),

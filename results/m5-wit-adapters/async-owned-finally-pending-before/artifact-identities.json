@@ -1,0 +1,5 @@
+{
+  "artifacts": [],
+  "observer_prefixes": [],
+  "qualification": "Compilation-only failure: private Rust constant was unavailable to the test. No core artifact executed."
+}
