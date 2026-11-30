@@ -1,0 +1,23 @@
+{
+  "source_head": "01862863481d899b7595614a046e88d3ea220ae2",
+  "qualification": "Normal locked Cargo freshly rebuilds core/reader/compiler generator/compiler/bootstrap from new source, then validates/executes original+observed type-only resource/noSyncCallable world. Runtime scope initializer works, exactu64 survives actual pendingI/O/GC,2nativeoperationsdrop and observed healthy roots/allocationsretire. One selected test,tenfiltered. Shared private carrier exports and earlier instantiation preserve this existing profile. Resource-aware async codec constructor and raw-owned cleanup remain disconnected from public owned async signatures; no owned async import/export/cancellation success is certified.",
+  "blobs": {
+    "mixed-resource-type-only-original": {
+      "bytes": 3923998,
+      "sha256": "69873541b08eb99e86eb7d1116db1f65fb2e0d6ad0426fa9a6d004154c9226f6",
+      "qualification": "fresh actual validated/executed existing-profile control, not async owned-handle transport"
+    },
+    "mixed-resource-type-only-observed": {
+      "bytes": 3924439,
+      "sha256": "f45df13ab13ce26c63056c09f8ea899eaafdc04e9c04ca26e96a288a498c464f",
+      "qualification": "fresh actual validated/executed existing-profile control, not async owned-handle transport"
+    }
+  },
+  "prefix_proofs": [
+    {
+      "original": "mixed-resource-type-only-original",
+      "observed": "mixed-resource-type-only-observed",
+      "exact_prefix_bytes": 3923998
+    }
+  ]
+}
