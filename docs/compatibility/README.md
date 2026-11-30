@@ -7,7 +7,8 @@ typed-error moves and caught source exceptions carrying owned payloads. The
 executes14 malformed/duplicate/closed/numeric/later-argument/evaluation-order cases
 in each original/observed/counted variant while an owned sibling stays pending.
 Only the counted variant patches the actual canonical allocator; its positive
-pending transfer records24 calls, and every invalid/no-op delta is0. Both focused
+pending transfer records24 calls; every invalid call and async no-op adds2
+boundary allocations, with0 extra allocations for rejection. Both focused
 tests pass together; earlier setup/native harness failures remain explicit.
 These controls do not establish the default10,000 nested stress or remaining
 context/provider/type/authority/generated-Rust/fault/full-workspace contract.

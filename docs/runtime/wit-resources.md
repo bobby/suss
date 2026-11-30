@@ -586,8 +586,9 @@ stand-ins reject without moving earlier owners or entering the provider. Source
 argument effects retain their normal order. The
 [precisely counted control](../../results/m5-wit-adapters/async-owned-nested-arguments-positive/README.md)
 observes the actual canonical allocator: the valid pending nested sibling
-establishes a positive24-call baseline, and all14 invalid cases add0 calls, equal
-to the async no-op. Original and append-only observed components execute
+establishes a positive24-call baseline. All14 invalid calls and their async
+no-op controls each add2 ordinary boundary allocations; rejection adds0 extra
+allocations. Original and append-only observed components execute
 independently; the counted core-module patch is not an append-only prefix.
 Healthy allocation/journal/two-driver/lease state and bounded native slots are
 asserted. These are16-scope/14-case controls, not the10,000 default nested stress
