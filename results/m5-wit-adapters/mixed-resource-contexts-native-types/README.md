@@ -1,0 +1,5 @@
+# Mixed contextual and type-only providers
+
+Actual locked Cargo at `ab4602e3f365fac4bcc513d434bbbf6f94e4dca0` passes in 55.161 seconds, all 4320 inputs/HEAD/prerequisites unchanged. One selected test, nine filtered. Original/observed each instantiate exactly7selected public imports:2independent named aliases,canonical counters/view, type-onlymarker/factory and ordinarywait. NativeRust types independently enforce4resourceidentities. Two synchronous checks while a canonical owner and nativeI/O remainpending verify wrongcontext/alias/laterargument calls have zero provider effects, moves retainphysicalrows, type-onlyfactory works and exactwidevalues reach rightproviders. Reversecloses retire8temporary resources thenrelease/closespendingowner;18resources and2nativeoperations total. Observed healthy canonical/operation/driver roots retire. Original hasnoallocatorobserver. Earlier helpercompilefailure preserved; no fulltarget/workspace orcompleteM5claim.
+
+Both actual component blobs, exact observer prefix, raw command/receipt/log hashes are retained.

@@ -2817,6 +2817,18 @@ Actual executing components/provider/compositions and precise counter proofs
 are retained. The original/observed terminal allocation label is qualified as
 unmeasured; neither has an allocator-attempt counter.
 
+
+`mixed-resource-contexts-native-types/` executes two named resource aliases,
+a canonical dependency view and a type-only resource provider/factory alongside
+ordinary pending async I/O. Independent native Rust types enforce four nominal
+resource identities. Exact versioned imports and the selected public exports
+are checked. Wrong-context and moved-alias calls reject before host effects;
+valid moves keep physical resource rows and exact wide payloads. Across both
+original/observed components, 18 backing resources and two native operations
+retire, with observed canonical allocations/operation/driver roots at baseline.
+Actual bytes and the exact observer prefix are retained. The preceding helper
+compile failure remains separately qualified.
+
 The [generated Rust resource oracle](../../tests/fixtures/wit-resource-rust/README.md)
 exercises canonical guest resource tables and destructors through direct Rust
 calls and compiled Suss. Independent guest counters check identity, ownership,
