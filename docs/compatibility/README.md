@@ -1,3 +1,16 @@
+Mixed selected mapping/schema and source-phase controls pass at `c5cc106d`
+in14.447s, with all3,589inputs/HEAD/prerequisites unchanged (two tests,12filtered).
+Twenty-six mapping/schema controls and six phase/definition/alias controls reject
+before inappropriate source Macro effects; the same valid selection reaches the
+throwing Macro positive witness. Both mapping lists cover missing/duplicate/wrong
+paths/kinds, duplicate cells, core/source-owned namespaces and unsupported type
+declarations. Every WIT schema parses/resolves independently before public AOT
+validation. Raw `mixed-imports-current-authority-diagnostic-fixed/` retains exact
+diagnostics; no generated/native component is emitted by these negative controls.
+The preceding1PASS/1FAIL fixture expected the wrong ErrorContext wording and
+remains separately qualified. Runtime writes, allocation, cancellation and full
+workspace verification have separate executing acceptance controls.
+
 Mapped import initialization now checks public `alter-var-root` as well as
 direct/helper assignment. All three focused controls pass at `00a5b849` in
 225.178s including rebuild, with all15,694inputs/HEAD/prerequisites unchanged
