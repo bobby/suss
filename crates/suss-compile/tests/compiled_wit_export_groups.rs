@@ -421,3 +421,6 @@ mod export_rust_consumer;
 
 #[path = "support/export_shapes.rs"]
 mod export_shapes;
+
+#[path = "support/export_metadata.rs"]
+mod export_metadata;
