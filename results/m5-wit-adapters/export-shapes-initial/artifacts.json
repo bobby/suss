@@ -1,0 +1,22 @@
+{
+  "source": "674419c67d87eff35c09e3e0ab60a0da303a433a",
+  "rust_tests": 1,
+  "filtered_tests": 13,
+  "scopes_each_variant": 6,
+  "source_export_invocations": 72,
+  "total_native_owner_drops": 60,
+  "artifacts": [
+    {
+      "name": "export-shapes-original",
+      "bytes": 5305164,
+      "sha256": "53733ed9f4a6b4ab4755fbbe4abf1179d7db7dea86bc691b02113c6de80c6aff"
+    },
+    {
+      "name": "export-shapes-observed",
+      "bytes": 5305887,
+      "sha256": "d5424269144af2b2c8935aca141b11b744adf27ef53d3233051ef412541a1a5e"
+    }
+  ],
+  "exact_observer_prefix": true,
+  "qualification": "Actual public AOT original/observed everyordinaryshape: bool/allintegerwidths/u64max/above2^53/signedextrema/floatsbits/infinities/negativezero/char/UnicodeNUL/string/record/tuple/list/flags/enum/variant/nestedoption-result/map/fixedlist. Pinnedresolverassertsrun/run-altAsyncandechoSyncindirectparams;all6selectedexportsactuallyexecute. Two packetexportsremainpending while syncindirectecho andzero-arg/void/multiargAsync signatures eachyieldthroughrealpendingvoidtick;typedmultipleresultpreservesu64max,Unicode,listoptions/sourceconj. NativeGC/order/twocompletionorders/same-distinctrouting,onceinit,andall5asyncdriverroots/128journalSlotszeroafterretirement. 12pairscopes/72sourceexportcalls/60acceptednativeownersdrop;noignore,13otherRusttestsfiltered. No interface/rootmetadata,currentwholeworkspaceorM5acceptanceclaim."
+}
