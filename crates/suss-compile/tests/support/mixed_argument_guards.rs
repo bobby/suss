@@ -13,7 +13,7 @@ world api {
  record packet { wide:u64,label:string,maybe:option<tuple<u64,string>>, }
  import prepare:func(value:packet,flag:bool)->packet;
  import work:async func(value:packet,flag:bool)->packet;
- export run:async func(valid:bool)->u32;
+ export run:async func(mode:u32)->u32;
 }"#,
     )
     .unwrap();
@@ -23,8 +23,10 @@ world api {
 (def startup-rejected (try (do (host/work packet false) false) (catch :default error true)))
 (def trace "")
 (defn rejected? [f] (try (do (f) false) (catch :default error true)))
-(defn run [valid]
+(defn run [mode]
  (future
+  (if (== mode 0) 0
+   (do
   (set! trace "")
   (let [sync-later (rejected? (fn [] (sync/prepare (do (set! trace (str trace "a")) packet) (do (set! trace (str trace "b")) :bad))))
         async-earlier (rejected? (fn [] (host/work (do (set! trace (str trace "c")) (assoc packet :wide -1)) (do (set! trace (str trace "d")) false))))
@@ -35,11 +37,11 @@ world api {
         sync-arity (rejected? (fn [] (sync/prepare packet)))
         async-arity (rejected? (fn [] (host/work))) ]
    (if (and (= initialized packet) startup-rejected sync-later async-earlier sync-nested async-later sync-earlier async-nested sync-arity async-arity (= trace "abcdefghijkl"))
-    (if valid
+    (if (== mode 2)
      (let [prepared (sync/prepare packet false) reply (await (host/work prepared false)) finished (sync/prepare reply false)]
       (if (= finished packet) 1 (throw "wrong native packet")))
      0)
-    (throw "mixed argument validation or source evaluation order changed")))))"#).unwrap();
+    (throw "mixed argument validation or source evaluation order changed")))))))"#).unwrap();
     let options = AotOptions {
         exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
         imports: vec![("prepare".into(), Symbol::namespaced("sync", "prepare"))],
@@ -149,7 +151,7 @@ world api {
             "async initialization rejected before provider"
         );
         let run = instance
-            .get_typed_func::<(bool,), (u32,)>(&mut store, "run")
+            .get_typed_func::<(u32,), (u32,)>(&mut store, "run")
             .unwrap();
         let allocations = (kind == "counted").then(|| {
             instance
@@ -169,7 +171,9 @@ world api {
             );
         }
         let mut successful = 0;
-        for valid in [false, true, false, true, false] {
+        let mut export_allocations = None;
+        for mode in [0u32, 1, 2, 1, 2, 0] {
+            let valid = mode == 2;
             let before = allocations
                 .as_ref()
                 .map(|f| drive(f.call_async(&mut store, ())).unwrap().0);
@@ -179,7 +183,7 @@ world api {
             store.set_fuel(100_000_000).unwrap();
             assert_eq!(
                 drive(store.run_concurrent(async |accessor| {
-                    run.call_concurrent(accessor, (valid,)).await
+                    run.call_concurrent(accessor, (mode,)).await
                 }))
                 .unwrap()
                 .unwrap()
@@ -194,12 +198,27 @@ world api {
                 let after = drive(allocations.as_ref().unwrap().call_async(&mut store, ()))
                     .unwrap()
                     .0;
-                if valid {
-                    assert!(after > before, "actual valid transfers enter allocator");
+                let delta = after - before;
+                if mode == 0 {
+                    if let Some(baseline) = export_allocations {
+                        assert_eq!(delta, baseline);
+                    } else {
+                        export_allocations = Some(delta);
+                    }
+                    assert!(
+                        delta > 0,
+                        "control witnesses actual exported argument/result allocations"
+                    );
+                } else if valid {
+                    assert!(
+                        delta > export_allocations.unwrap(),
+                        "valid imports add actual transfer allocations"
+                    );
                 } else {
                     assert_eq!(
-                        after, before,
-                        "all invalid sync/async arguments reject before any actual canonical allocator entry"
+                        delta,
+                        export_allocations.unwrap(),
+                        "invalid sync/async calls add no actual canonical allocations beyond identical exported control"
                     );
                 }
                 let frames_after = drive(frames.as_ref().unwrap().call_async(&mut store, ()))
@@ -207,7 +226,7 @@ world api {
                     .0;
                 assert_eq!(frames_after, frames_before.unwrap() + u64::from(valid));
                 println!(
-                    "mixed-argument-guards valid={valid} allocations-before={before} allocations-after={after} frames={frames_after}"
+                    "mixed-argument-guards mode={mode} valid={valid} allocations-before={before} allocations-after={after} export-control={export_allocations:?} frames={frames_after}"
                 );
             }
             store.gc(None).unwrap();
