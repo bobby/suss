@@ -1,0 +1,9 @@
+Fresh independent Rust resource provider through actual ordinary async Suss
+
+At source78d7d7c0 the captured command builds the locked Rust guest for wasm32-unknown-unknown, componentizes it through the normal Cargo example, and executes the mixed-resource Rust fixture with SUSS_WIT_RUST_RESOURCE_COMPONENT pointing to that fresh component. All three commands succeed. The selected test passes with three other tests filtered; total42.886s, test execution31.87s, all4202captured inputs/HEAD/prerequisites unchanged.
+
+The freshly rebuilt core is96224bytes (SHA256ba214ad918114683f0f7f984618677ef3683a497631d85234816bbf90dd5f713). The fresh101511-byte component is byte-identical to the checked provider (SHAdcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64). Source and checked-component manifest validation still executes; the actual component path override and commands are retained in the raw log.
+
+Original and allocator-observed Suss each execute three exact-value scopes: u64MAX-10,2^63+17and0. Owning relay preserves physical Rust identity, old-carrier reuse rejects before provider effects, real pending ordinary I/O and GC preserve identity/value, and explicit source-finally close destroys every resource once. Each variant ends with21Rust calls,3opens/3drops,live0,droporder[1,2,3]and3nativeI/Odrops. Observed Suss canonical allocations return to zero after every scope.
+
+Six unique fresh blobs are retained including Rust core/provider, Suss original/observed and both composed artifacts. The fresh/selected provider filenames are byte-identical aliases. The exact Suss prefix, four exact nested components and byte-identical outer sections outside them are verified. No full interop-script, full mixed target, cancellation, fault, malformed-argument, broader-provider or workspace success follows from this focused command.
