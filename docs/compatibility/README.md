@@ -1,3 +1,18 @@
+Actual mixed transfer-allocation controls pass at `db6eb6cd` in62.628s, with
+all3,600inputs/HEAD/prerequisites unchanged (one focus,13filtered). Original,
+observed and counted components each execute six calls. Eight invalid argument/
+arity cases cover both Sync and Async callables with exact source evaluation
+order; Sync initialization runs once and Async initialization rejects before its
+frame/provider. An identical exported control accounts for two export-frame
+allocations: invalid import calls add zero, while valid groups use27total entries
+and one async import frame. Native routing/results/drops, live GC and zero retired
+canonical allocations/operation roots/driver state pass at64bounded slots. Three
+actual blobs, one prefix and exactly two changed counter-module proofs are
+retained in `mixed-imports-allocation-export-control/`; counters observe real
+allocator entries, with original instructions preserved. The preceding failed
+uncalibrated capture remains separately qualified. Error paths, event6 and full
+mixed/workspace acceptance remain separate.
+
 Mixed selected mapping/schema and source-phase controls pass at `c5cc106d`
 in14.447s, with all3,589inputs/HEAD/prerequisites unchanged (two tests,12filtered).
 Twenty-six mapping/schema controls and six phase/definition/alias controls reject

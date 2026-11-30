@@ -1,0 +1,67 @@
+{
+  "source": "db6eb6cde94eb32ab6028b245a79799d867439ab",
+  "artifacts": [
+    {
+      "name": "mixed-argument-guards-original",
+      "bytes": 4058343,
+      "sha256": "234a72d7f9bb1a9de1db86e6621e80eb4e887591df9a6335d2838baef008fb35",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-argument-guards-observed",
+      "bytes": 4058784,
+      "sha256": "61118f5563e6e84762ec9dfb24a478094c50f7f86bdef877735186a6000d7418",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-argument-guards-counted",
+      "bytes": 4059075,
+      "sha256": "94af61233bf34b4208181b1ef6c4b8a738107948bc6a86d1a08be15ca1a993c1",
+      "qualification": "actually executed test-only real allocator/frame-entry counter component"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-argument-guards-original",
+      "observed": "mixed-argument-guards-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Original, append-only observed and test-only counted components each execute six calls: two identical exported controls, two invalid-call groups and two valid-call groups. Eight complete-argument/arity rejection attempts run per non-control call with explicit abcdefghijkl source order, covering both Sync and Async functions. Allowed Sync initialization runs once; Async initialization rejects before its frame/provider. Counted controls use2shared allocator entries for exported argument/result frames; invalid groups use exactly the same2, and valid groups use27total plus exactly1actual import-frame entry. Providers run only for initialization and valid calls; native operations drop, live GC passes and observed canonical/operation-root/driver state retires to zero at64bounded slots. Native totals are assertions in retained fixture, not separately printed runtime measurements. The preceding failed uncalibrated counter capture is retained separately. This focus does not establish faults/event6 or full mixed/workspace acceptance.",
+  "instrumentation_module_proofs": [
+    {
+      "base": "mixed-argument-guards-observed",
+      "modified": "mixed-argument-guards-counted",
+      "changed_modules": [
+        1,
+        16
+      ],
+      "all_other_core_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "87da3d0e379640c687001bc9fac5bd0290b95933cddd693acc620252ef68f4ce",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "d3fa8121f67707440ccadd32370efea9868a9ceb00823a30e1f5da32bac03f55",
+        "57d5ac08f8237a0c17a2ed2b7d730e99c7540db71f6a2db783525b4d93d7f2ae",
+        "339e167f720f069343854f213695099ba513d5e40d294e169a115b2d79805d56",
+        "4edcbedf9642517ca880af4fbfa6e8b78dbdd73d73ccf4ce0d9e537fcf734cc5",
+        "ace92de7a867185b826c06d38821387767f6f3030142b9af32ff825cb3cf1671",
+        "064b22ba2142e4838c89c5356ba03a0e09e4e875e96786e8d10504d67fb98c14",
+        "bd16382e880a1d1a0bc43921abe123e54d84d80a157083655d4204cb6ea683bf",
+        "9ae84fb4b1829698ba00cf12b553380d00c105cfe15a467cb34b69fe2547a15a",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "ecadbf262c365017e30d820237c14bfd341e572547866371409765468c3fea04",
+        "f2f99528d3a12fc29acccf668160c4d5a83c93b442b4d2d9d4d1cf3aec0880e9",
+        "62e99128416d27bd6409c9df51cb12b09d14576e854ced6606dabd135cddad71",
+        "e0a74ff0e7edee246fae47d04a80b458cb6f5ce695614f9d50867c80a4f0a3c4",
+        "b829323a984ec5c17db565890b044733c0705fd1a4a14796b68f0572a5a26216",
+        "a9c42e203489c16ef52c04af5461d9d3a88967310d150d4432346887bd235743",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ],
+      "qualification": "Test-only counter prefixes at actual shared canonical allocator and actual async import-frame allocator entries, plus private counters/readers. Existing instructions remain after prefixes; no canonical call is replaced."
+    }
+  ]
+}
