@@ -31,7 +31,7 @@ interface storage {
   }
 }
 world api {
- import storage;
+ import storage:storage;
  import wait:async func(value:u64)->u64;
  export run:async func(value:u64)->tuple<u32,u32,u64,u64,u64>;
 }"#;
