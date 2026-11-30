@@ -145,37 +145,27 @@ fn member(
         .get_export_index(&mut *store, Some(&view), name)
         .unwrap()
 }
-fn assert_stats(values: &[Val], expected: [u32; 4]) {
-    let [Val::Record(fields)] = values else {
-        panic!("independent Rust counter record")
-    };
-    let mut fields = fields
-        .clone()
-        .into_iter()
-        .collect::<std::collections::BTreeMap<_, _>>();
-    for (name, n) in ["calls", "opened", "dropped", "live"]
-        .into_iter()
-        .zip(expected)
-    {
-        let Some(Val::U32(actual)) = fields.remove(name) else {
-            panic!("Rust u32 counter {name}")
-        };
-        assert_eq!(actual, n, "{name}");
+// Decode the growing independent oracle trace directly into u32 storage.
+// Avoid cloning a Vec<Val> per scope; this does not alter provider behavior.
+#[derive(wasmtime::component::ComponentType, wasmtime::component::Lift)]
+#[component(record)]
+struct ResourceStats {
+    calls: u32,
+    opened: u32,
+    dropped: u32,
+    live: u32,
+    #[component(name = "drop-order")]
+    drop_order: Vec<u32>,
+}
+fn assert_stats(values: &ResourceStats, expected: [u32; 4]) {
+    assert_eq!(
+        [values.calls, values.opened, values.dropped, values.live],
+        expected
+    );
+    assert_eq!(values.drop_order.len(), expected[2] as usize);
+    for (i, id) in values.drop_order.iter().enumerate() {
+        assert_eq!(*id, i as u32 + 1);
     }
-    let Val::List(order) = fields.remove("drop-order").unwrap() else {
-        panic!("Rust drop order")
-    };
-    let order = order
-        .into_iter()
-        .map(|value| {
-            let Val::U32(value) = value else {
-                panic!("Rust drop identity")
-            };
-            value
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(order, (1..=expected[2]).collect::<Vec<_>>());
-    assert!(fields.is_empty());
 }
 fn resource_options(source_child: bool) -> AotOptions {
     let resource_mappings = [
@@ -295,9 +285,10 @@ fn canonical_event6_releases_only_the_cancelled_resource_owner_after_awaited_cle
         let stats_index = instance
             .get_export_index(&mut store, Some(&provider), "statistics")
             .unwrap();
-        let stats = instance.get_func(&mut store, stats_index).unwrap();
-        let mut values = [Val::Bool(false)];
-        drive(stats.call_async(&mut store, &[], &mut values)).unwrap();
+        let stats = instance
+            .get_typed_func::<(), (ResourceStats,)>(&mut store, stats_index)
+            .unwrap();
+        let values = drive(stats.call_async(&mut store, ())).unwrap().0;
         assert_stats(&values, [0, 0, 0, 0]);
         let memory = observe.then(|| {
             let i = member(instance, &mut store, "source-view", "canonical-stats");
@@ -357,11 +348,7 @@ fn canonical_event6_releases_only_the_cancelled_resource_owner_after_awaited_cle
                     .await;
                     // Canonical ACK is observed before B's provider is released. Resource
                     // counters are queued through concurrent APIs, outside host callbacks.
-                    let mut values = [Val::Bool(false)];
-                    stats
-                        .call_concurrent(accessor, &[], &mut values)
-                        .await
-                        .unwrap();
+                    let values = stats.call_concurrent(accessor, ()).await.unwrap().0;
                     assert_stats(
                         &values,
                         [4 * completed + 3, 2 * completed + 2, 2 * completed + 1, 1],
@@ -409,8 +396,7 @@ fn canonical_event6_releases_only_the_cancelled_resource_owner_after_awaited_cle
                 assert_eq!(result, if distinct { 202 } else { 102 });
                 store.gc(None).unwrap();
                 completed += 1;
-                let mut values = [Val::Bool(false)];
-                drive(stats.call_async(&mut store, &[], &mut values)).unwrap();
+                let values = drive(stats.call_async(&mut store, ())).unwrap().0;
                 assert_stats(&values, [4 * completed, 2 * completed, 2 * completed, 0]);
                 {
                     let s = trace.lock().unwrap();
@@ -708,7 +694,9 @@ fn source_child_cancellation_closes_its_resource_while_sibling_stays_pending() {
         let stats_index = instance
             .get_export_index(&mut store, Some(&provider), "statistics")
             .unwrap();
-        let stats = instance.get_func(&mut store, stats_index).unwrap();
+        let stats = instance
+            .get_typed_func::<(), (ResourceStats,)>(&mut store, stats_index)
+            .unwrap();
         let memory = observe.then(|| {
             let i = member(instance, &mut store, "source-view", "canonical-stats");
             instance
@@ -771,11 +759,7 @@ fn source_child_cancellation_closes_its_resource_while_sibling_stays_pending() {
                     );
                     assert!(!s.returned.contains(&("work", 2)) && !s.drops.contains(&("work", 2)));
                 }
-                let mut values = [Val::Bool(false)];
-                stats
-                    .call_concurrent(accessor, &[], &mut values)
-                    .await
-                    .unwrap();
+                let values = stats.call_concurrent(accessor, ()).await.unwrap().0;
                 assert_stats(&values, [4 * scope + 3, 2 * scope + 2, 2 * scope + 1, 1]);
                 if observe {
                     assert_ne!(
@@ -815,8 +799,7 @@ fn source_child_cancellation_closes_its_resource_while_sibling_stays_pending() {
             }))
             .unwrap();
             store.gc(None).unwrap();
-            let mut values = [Val::Bool(false)];
-            drive(stats.call_async(&mut store, &[], &mut values)).unwrap();
+            let values = drive(stats.call_async(&mut store, ())).unwrap().0;
             assert_stats(
                 &values,
                 [4 * (scope + 1), 2 * (scope + 1), 2 * (scope + 1), 0],
