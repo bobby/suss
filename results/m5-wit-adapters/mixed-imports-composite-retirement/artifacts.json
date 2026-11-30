@@ -1,0 +1,25 @@
+{
+  "source": "6a7c5a43b939d6bc301647ac262a59e485dede66",
+  "artifacts": [
+    {
+      "name": "mixed-retirement-original",
+      "bytes": 4253612,
+      "sha256": "bc2fccd258acec3e03519d35140bc04c04ac85e9ed1d295589b43f9f079592c9",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-retirement-observed",
+      "bytes": 4254053,
+      "sha256": "bc96f99656536939f24941f1f54616b31dfd492d1518f8f835d8901ee3e133d0",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-retirement-original",
+      "observed": "mixed-retirement-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "One focused mixed-composite Rust test passes at6a7c5a43 in529.683922s (520.62stestbody),3610unchanged sparse-checkout inputs/HEAD/prerequisites,7othersfiltered. Original and exact-prefix observed components each execute10000varied scopes plus a final source-finally count probe. Payload/signed/nested-length/option-presence/outcome cycles5/7/11/13/6 vary independently. Exactu64MAX/s64MIN/s64MAX,Unicode/NUL,records/lists/options/results,Sourceassoc/conj,typedSync/Asyncerrors,SourceThrow12345,pendingSourcecancel,settled-cancelno-op,awaitedAsynccleanupthenSynccleanup,andonce-onlySyncinitializationpass. Every scope checks actual native operation starts/drops and Syncstage/mark/GCcounts; observed counters retire canonical live storage/asyncroots/driverstate tozero with128aggregate reusable slots. Loop assertions imply percomponent33335Syncnativecalls,18334Asyncnativeops/drops,15001Asyncreturns,48336nativeGCcollectionsplus10000postcallGC; these counts are derived from the retained tested source/assertions, not separately printed runtime totals. No production module/canonicalcall replaced. This does not establish Returned-receipt/event6 races, native/VMfaults,allordinaryshapes/signatures/WASI,fullauthority/affected/workspaceacceptance."
+}

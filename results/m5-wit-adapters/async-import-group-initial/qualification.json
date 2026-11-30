@@ -1,0 +1,1 @@
+{"qualification":"Compile-only E0277: reader Symbol does not implement Ord. No native fixture executed and no artifact emitted. Use explicit namespace/name tuples for mapping uniqueness; original failure retained."}

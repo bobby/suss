@@ -313,7 +313,7 @@ pub(crate) fn compile_inputs_with_options(
     resource_contexts::select_export_identities(&mut resolve, world);
     let resource_symbols = portable::aot::resource_api_symbols(&resolve, world)
         .map_err(|error| CompileError::Unsupported(error.to_string()))?;
-    if !options.imports.is_empty() || !resource_symbols.is_empty() {
+    if options.async_imports.is_empty() && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
         if !options.async_imports.is_empty() || options.optimize {
             return Err(CompileError::Unsupported("Synchronous import mappings currently require the unoptimized synchronous-import route".into()));
         }
@@ -353,77 +353,64 @@ pub(crate) fn compile_inputs_with_options(
             "--optimize doesn't support async imports yet".into(),
         ));
     }
-    // Validate the entire selected transport scope before Macro-session effects.
-    if options.async_imports.len() != 1 || options.exports.len() != 1 {
-        return Err(CompileError::Unsupported(
-            "Serial async AOT requires one explicit callable import and export".into(),
-        ));
+    // Validate every selected mapping and schema before source Macro effects.
+    if options.exports.len() != 1 {
+        return Err(CompileError::Unsupported("Serial async AOT requires one explicit callable export".into()));
     }
-    let selected = portable::aot::async_world::selected(&resolve, world)
+    let selected = portable::aot::async_world::selected_group(&resolve, world)
         .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     portable::aot::async_data::check_declarations(&resolve, world)
         .map_err(|error| CompileError::Unsupported(error.to_string()))?;
-    let import_mapping = &options.async_imports[0];
     let (export_name, export_symbol) = &options.exports[0];
-    if import_mapping.wit_name != selected.import.path {
-        return Err(CompileError::Semantic(
-            "Async import mapping does not name the selected callable path".into(),
-        ));
-    }
     if *export_name != selected.export.path {
-        return Err(CompileError::ExportMismatch(
-            "Async export mapping does not name the selected callable path".into(),
-        ));
+        return Err(CompileError::ExportMismatch("Async export mapping does not name the selected callable path".into()));
     }
-    let (import, export) = (selected.import.wit, selected.export.wit);
-    for function in [import, export] {
-        portable::aot::async_data::check(&resolve, function)
-            .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+    let configured = options.async_imports.iter().map(|mapping| (mapping.wit_name.clone(), mapping.source.clone(), true))
+        .chain(options.imports.iter().map(|(path, source)| (path.clone(), source.clone(), false))).collect::<Vec<_>>();
+    if configured.len() != selected.imports.len() {
+        return Err(CompileError::Semantic("Async import mappings must name every selected callable path exactly once".into()));
     }
-    let namespace = import_mapping
-        .source
-        .namespace
-        .as_deref()
-        .filter(|name| !name.is_empty())
-        .ok_or_else(|| {
-            CompileError::Semantic("Async import source mapping must be namespace-qualified".into())
-        })?;
-    if export_symbol.namespace.is_none()
-        || import_mapping.source.name.is_empty()
-        || import_mapping.source == *export_symbol
-        || matches!(namespace, "suss.core" | "cljs.core" | "clojure.core")
-    {
-        return Err(CompileError::Semantic(
-            "Async mappings require distinct qualified source vars outside core imports".into(),
-        ));
+    portable::aot::async_data::check(&resolve, selected.export.wit)
+        .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+    let mut mappings = Vec::new();
+    let mut source_vars = std::collections::BTreeSet::new();
+    for import in &selected.imports {
+        let matches = configured.iter().filter(|(path,_,_)| *path == import.path).collect::<Vec<_>>();
+        if matches.len() != 1 {
+            return Err(CompileError::Semantic("Async import mapping does not name the selected callable path exactly once".into()));
+        }
+        let (_, source, asynchronous) = matches[0];
+        if *asynchronous {
+            portable::aot::async_data::check(&resolve, import.wit)
+                .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+        } else {
+            if import.wit.kind != wit_parser::FunctionKind::Freestanding {
+                return Err(CompileError::Unsupported("Synchronous mapping requires a synchronous freestanding function".into()));
+            }
+            portable::aot::async_data::check_values(&resolve, import.wit)
+                .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+        }
+        let namespace = source.namespace.as_deref().filter(|name| !name.is_empty())
+            .ok_or_else(|| CompileError::Semantic("Async import source mapping must be namespace-qualified".into()))?;
+        if export_symbol.namespace.as_deref().is_none_or(str::is_empty)
+            || export_symbol.name.is_empty() || source.name.is_empty()
+            || source == export_symbol || !source_vars.insert((namespace.to_owned(), source.name.clone()))
+            || matches!(namespace, "suss.core" | "cljs.core" | "clojure.core") {
+            return Err(CompileError::Semantic("Async mappings require distinct qualified source vars outside core imports".into()));
+        }
+        if portable::resolve::locate_source_if_present(namespace, source_paths, 0..0)
+            .map_err(|error| CompileError::Semantic(error.to_string()))?.is_some() {
+            return Err(CompileError::Semantic(format!("Async host namespace {namespace} is owned by a source module; import mapping would hide its initialization")));
+        }
+        mappings.push(source);
     }
-    if portable::resolve::locate_source_if_present(namespace, source_paths, 0..0)
-        .map_err(|error| CompileError::Semantic(error.to_string()))?
-        .is_some()
-    {
-        return Err(CompileError::Semantic(format!(
-            "Async host namespace {namespace} is owned by a source module; import mapping would hide its initialization"
-        )));
-    }
-    let fragments = prepare_inputs_with_imports(
-        inputs,
-        source_paths,
-        false,
-        std::slice::from_ref(&import_mapping.source),
-        options.compile_fuel,
-        true,
-    )
-    .map_err(|error| CompileError::Semantic(error.to_string()))?;
-    // Retain the actual predeclared identity; final aliases must not redirect it.
-    let import_global = fragments[0]
-        .cells
-        .iter()
-        .find(|cell| {
-            cell.phase() == Phase::Runtime
-                && cell.namespace() == namespace
-                && cell.name() == import_mapping.source.name
-        })
-        .ok_or_else(|| CompileError::Semantic("Predeclared async import cell is missing".into()))?;
+    let imported = mappings.iter().map(|source| (*source).clone()).collect::<Vec<_>>();
+    let fragments = prepare_inputs_with_imports(inputs, source_paths, false, &imported, options.compile_fuel, true)
+        .map_err(|error| CompileError::Semantic(error.to_string()))?;
+    let import_globals = mappings.iter().map(|source| fragments[0].cells.iter().find(|cell| {
+        cell.phase() == Phase::Runtime && Some(cell.namespace()) == source.namespace.as_deref() && cell.name() == source.name
+    }).ok_or_else(|| CompileError::Semantic("Predeclared async import cell is missing".into())))
+        .collect::<Result<Vec<_>, _>>()?;
     let export_namespace = export_symbol
         .namespace
         .as_deref()
@@ -446,12 +433,11 @@ pub(crate) fn compile_inputs_with_options(
         &fragments,
         &resolve,
         world,
-        portable::command::async_component::ImportMapping {
-            function: import,
-            global: import_global,
-        },
+        &selected.imports.iter().zip(import_globals).map(|(import, global)| portable::command::async_component::ImportMapping {
+            function: import.wit, global,
+        }).collect::<Vec<_>>(),
         portable::command::async_component::ExportMapping {
-            function: export,
+            function: selected.export.wit,
             global: export_global,
         },
     )

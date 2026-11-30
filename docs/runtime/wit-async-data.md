@@ -1,8 +1,10 @@
 # Pending ordinary WIT data
 
 The Rust `portable_aot::compile_file_with_options` API compiles a source file
-with one explicitly mapped asynchronous callable import and export, selected as
-world functions or interface members. A host
+with explicitly mapped asynchronous callable imports and one export, selected as
+world functions or interface members. Map every selected callable import to a
+distinct qualified Runtime source var. Multiple members, provider instances and
+aliases of one provider retain separate bindings. A host
 operation may suspend; source `await` resumes through compiled continuations.
 Arguments and results use the [native WIT mappings](wit-values.md), including
 exact integers, Unicode strings, vectors/maps, enums/flags, nested tagged
@@ -60,7 +62,7 @@ package/interface key retains its version, for example
 `example:api/operations@1.0.0#exchange`. The generated component imports/exports
 those actual instances, including declared named data types and canonical `use`
 dependencies; it does not flatten their functions into root exports. Schema-only
-interfaces can accompany the single callable pair. Every selected callable must
+interfaces can accompany the callable imports and serial export. Every selected callable must
 still have its explicit mapping, and unsupported selected declarations reject
 before source macros run. `@external-id` metadata on world functions, imported or
 exported interfaces and their members is preserved. Public names remain the
@@ -68,7 +70,7 @@ selected WIT names, so source mappings and native name lookups retain the same
 paths. External IDs carry host-defined metadata; explicit mappings select the
 resolved WIT names.
 
-The two signatures may differ, including zero arguments and void results.
+Import and export signatures may differ, including zero arguments and void results.
 Canonical parameter and `task.return` layouts use the pinned resolver's flat
 limits and indirect records. Arguments are projected and validated before
 canonical transfer allocation. Transfer storage stays owned until the canonical
@@ -76,15 +78,16 @@ terminal acknowledgment; a cancelled, unwritten result frame is not read as
 returned data. A typed `result::err` is an ordinary source value. Cancelling an
 already resolved completion leaves its result unchanged.
 
-Two operations may be pending inside one exported invocation, including opposite
-completion orders. Native-host GC controls retain both continuations and exact
+Operations on different imported functions or providers may be pending inside one
+exported invocation, including opposite completion orders. The current transport
+bounds outstanding operations to 64 per callable import. Native-host GC controls retain both continuations and exact
 data. A rejected later argument, invalid nested value or wrong arity never enters
 the import-frame allocator or provider; source argument effects retain their
 normal order. Calling an async import from an initializer raises a catchable
 source authority error before allocation or provider effects. Mapped import roots cannot be replaced while Runtime initializers run. A direct
 `set!`, a helper performing the write, or public `alter-var-root` raises the catchable
 language error `Mapped host import cannot be replaced during initialization`;
-the native callable stays installed. Literal definitions of mapped import Vars
+each native callable stays installed, including imports from other provider instances. Literal definitions of mapped import Vars
 reject during source preparation, before their initializer or later user Macro
 expansion. After successful initialization, ordinary invocation-time `set!` and
 `with-redefs` use normal Var behavior, including scope restoration. Initializers
@@ -92,10 +95,63 @@ are not replayed by subsequent invocations. Typed host errors remain normal valu
 and execute source `finally`; unexpected provider faults escape source handlers
 and require consuming their failed Store without retry.
 
-The route is serial and rejects reentry. Multiple callable providers, mixed
-synchronous/asynchronous imports, resource ownership, typed future/stream/error-context
-transport and optimization
-need separate adapters. Source pending cancellation has executing retirement
+The experimental mixed route also accepts synchronous mappings in `AotOptions.imports`
+alongside `async_imports`. A synchronous mapped var returns its ordinary boundary
+value; an async mapped var returns a source future. Synchronous imports are
+installed after Runtime core and before user initialization, so initializers can
+call them. Their roots are protected until initialization finishes, just like
+async import roots. The executing root-function fixture calls a synchronous tuple
+function during initialization and before/after two pending async functions,
+including both completion orders, exact u64/Unicode values and live GC. Run it
+with `cargo +stable test -p suss-compile --locked --test compiled_wit_mixed_imports -- --test-threads=2`.
+Mixed root functions, members of one selected interface, mixed root/interface
+calls, canonical versioned providers and repeated aliases have executing native
+coverage. Map synchronous members in `imports` and asynchronous members in
+`async_imports` using the same `instance#function` paths. Supply every selected
+member, even when source does not invoke it. Each mapped cell is protected during
+initialization and supports ordinary invocation-time rebinding afterward. Public
+names and `implements`/external-ID metadata remain attached to the selected
+interfaces/functions, including an interface export. The source-qualified initial
+and path captures are `mixed-imports-initial-assembly/` and
+`mixed-imports-selected-paths/`. Nested record/list/option/result calls also
+execute10,000varied scopes in each original and observed component, including
+exact integers, typed sync/async errors, source exceptions, pending cancellation,
+settled-cancellation no-ops, awaited async cleanup followed by synchronous cleanup
+and once-only initialization. Observed retirement checks cover canonical memory,
+operation roots, bounded slots and driver state. That capture is
+`mixed-imports-composite-retirement/`. The unmodified locked WASI0.3.1 monotonic-clock and random interfaces also
+execute through explicit generic mappings, with all selected functions/type
+aliases retained. This exercises four synchronous and two pending asynchronous
+members, zero arguments/void results, canonical version/use identities and both
+completion orders. The native fixture uses a monotonic virtual clock and OS
+randomness; no automatic capability-name route supplies these calls. Its
+source-qualified capture is `mixed-imports-wasi-counter-capture-fixed/`. All ordinary scalar and composite shapes also execute through mixed synchronous
+and asynchronous calls with independently checked native arguments/results,
+including floats, characters, flags, variants, maps, fixed lists and nested
+options/results. Pinned-resolver assertions require indirect argument and return
+layouts. Zero-argument/void synchronous initialization runs once; pending and
+immediate async results retire all observed state. The capture is
+`mixed-imports-all-shapes-abi-kind-fixed/`. Mixed cleanup also has an executing
+Returned/source-cancellation ordering control: synchronous calls run before and
+after awaited async cleanup, while the real returned payload retires and source
+remains cancelled. Its source-qualified capture is
+`mixed-imports-returned-receipt-order-fixed/`; validated predecessors and the
+test-only compiled-source ordering wrapper are separately qualified. An actual canonical event6 caller also drains synchronous calls around awaited
+async cleanup before cancellation acknowledgment, with dynamic data, GC and
+native operation disposal. Its capture is `mixed-imports-canonical-event6/`;
+validated predecessors, the explicit test-only witness and nested execution are
+qualified separately. Complete source mapping/phase checks are retained in
+`mixed-imports-current-authority-diagnostic-fixed/`. Real shared allocator and
+async-frame counters compare invalid calls against identical export controls in
+`mixed-imports-allocation-export-control/`. Native/VM error controls, including
+synchronous errors in the source body and cleanup, retain exact call/drop prefixes
+and consume failed Stores in `mixed-imports-native-vm-errors/`; an error during an
+already running finally preserves its earlier legitimate effects. Full affected
+and workspace verification remain separate gates.
+
+The route is serial and rejects reentry. Multiple callable exports, resource
+ownership, typed future/stream/error-context transport and optimization need
+separate adapters. Source pending cancellation has executing retirement
 coverage. A controlled Returned-receipt race invokes compiled source cancellation
 before the production callback: the source completion stays cancelled while the
 returned dynamic payload is freed. Its normal-callback control returns the data.

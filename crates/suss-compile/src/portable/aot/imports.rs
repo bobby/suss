@@ -95,7 +95,7 @@ pub(super) fn selected(
             });
             Ok(())
         };
-    let providers = providers(resolve, world);
+    let providers = providers(resolve, world, &[]);
     for provider in &providers {
         let interface = &resolve.interfaces[provider.id];
         let mut registry = composite::Registry::new(resolve);
@@ -168,7 +168,7 @@ pub(super) struct Provider {
     pub implements: Option<String>,
     pub external_id: Option<String>,
 }
-fn providers(resolve: &Resolve, world: WorldId) -> Vec<Provider> {
+fn providers(resolve: &Resolve, world: WorldId, explicit: &[Import]) -> Vec<Provider> {
     resolve.worlds[world]
         .imports
         .iter()
@@ -179,7 +179,9 @@ fn providers(resolve: &Resolve, world: WorldId) -> Vec<Provider> {
             else {
                 return None;
             };
-            if super::random::Capability::supported(resolve, *id) {
+            if super::random::Capability::supported(resolve, *id)
+                && !explicit.iter().any(|import| import.interface == Some(*id))
+            {
                 return None;
             }
             Some(Provider {
@@ -204,7 +206,7 @@ pub(super) fn encode_interfaces(
     use crate::portable::command::shape::Types;
     let mut functions = vec![None; imports.len()];
     let mut next_function = 0;
-    let providers = providers(resolve, world);
+    let providers = providers(resolve, world, imports);
     for (ordinal, provider) in providers.iter().enumerate() {
         let interface = &resolve.interfaces[provider.id];
         let mut instance_types = Types::<InstanceType>::new_instance(resolve);

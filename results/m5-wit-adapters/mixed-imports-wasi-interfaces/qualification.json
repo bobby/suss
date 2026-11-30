@@ -1,0 +1,3 @@
+{
+  "qualification": "Compile-only fixture failure: RustE0382 from shadowing retained Arc counters/trace and moving them into native callbacks. No WIT resolution, Suss AOT call, component emission or native execution occurred. This exit101 atc4e10f44 is not an unsupported-feature baseline or runtime result; raw0.434664s receipt preserves3617unchanged inputs/HEAD/prerequisites. Subsequent change renames retained fixture Arcs; production compiler/runtime code is unchanged."
+}

@@ -1,0 +1,82 @@
+{
+  "source": "c2665272cdc6af7fa6f38de79f01f13676d00359",
+  "rust_tests": 1,
+  "artifacts": [
+    {
+      "name": "mixed-receipt-original-validated",
+      "bytes": 4071187,
+      "sha256": "8d4de88044ae11aa66e733a5d4c118c37fd6668ba986674a08a6477fcab076d4",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-receipt-control-base",
+      "bytes": 4071187,
+      "sha256": "8d4de88044ae11aa66e733a5d4c118c37fd6668ba986674a08a6477fcab076d4",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-receipt-control-observed",
+      "bytes": 4071628,
+      "sha256": "1901d17e21e449b7a989d63c57cac8cdf0f2ce10c961f5bb05535b9803a6bfa2",
+      "qualification": "actually executed append-only observed component"
+    },
+    {
+      "name": "mixed-receipt-race-base",
+      "bytes": 4071782,
+      "sha256": "da7d52a75789c8ed4920fd3ef50cb0d1927778027b45ba9a43ac29dcd4b7f7ec",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-receipt-race-observed",
+      "bytes": 4072223,
+      "sha256": "b7e5e5e8762e01f23f9b1496adef739a5c498e8a3a6aa381bbaa8c15c1029ef5",
+      "qualification": "actually executed append-only observed component"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-receipt-control-base",
+      "observed": "mixed-receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-receipt-race-base",
+      "observed": "mixed-receipt-race-observed",
+      "exact_prefix": true
+    }
+  ],
+  "core_module_proofs": [
+    {
+      "original": "mixed-receipt-original-validated",
+      "wrapped": "mixed-receipt-race-base",
+      "unchanged_original_modules": 23,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "971a5537cb6eaadfbea3d78502a629ef83ab615c97d9ac0b8bee010c7f4c849a",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "51334cc9c5f0023514298fc27ca9c208f61aeb4b507a792082b013a190f8f42a",
+        "341a42bc9857deebf35d57efc2cd8888c8bf9abead14b63d80f42dfc9b404874",
+        "9c4b0bee56384ec1525fbfb2aa19a9574475d15f7189885dbd19e8874ad28c1f",
+        "04f6d770c2f168d153afabcf0d4febfe149491beb9e5155ee9ebd84b83a9100f",
+        "e261405636dda9111c2a291c10ccd35fc182732efc040d790a8cc5988ba4c18d",
+        "60bf91c2fcfe9c40e6393a38683796bb2645311a538f672d6ef36a541160d022",
+        "a8d5a4a4713a363c4421a488579e229f31b4f126f0167ebea356f14304cfd793",
+        "53611b4153a518303107c4194f691b2bcf49f44b497f9386e75d590e4188958c",
+        "2863afa4e6e22d33bbc1f60df32ae56651f2593e290186ac8b0a043199298e3f",
+        "35d15628a2f69a5c6e113f8b522bcd0b9deee18327bb219b71bd72b2a39b9a8f",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "0dc191c8ba3c6df5b9644830c1978e6efd795469ded6581d26503f0384e29cee",
+        "204063469adae1a367ff43c63c8cf1911aeed98d0d76236d1e8a1391541caab1",
+        "cd016dd8ae95deb4a8a42db1225d73686a5bb984350575d63ac2fab3542c6301",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "45e4ed6e620bcfd7845eb34b0dce9e78ccffab2b98c4695a1c2758911aebd030",
+        "45e4ed6e620bcfd7845eb34b0dce9e78ccffab2b98c4695a1c2758911aebd030",
+        "e103457288d9889ad6c715975ab5375f252345e6d2aeed77ffc69736a170be07",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "a7f6dd2e2c7f3a887622255b3cb2f9b7c622e7cdab116718eb26458f287cdbee"
+      ]
+    }
+  ],
+  "qualification": "Normal and actual Returned/source-cancel ordering controls each execute12dynamic payload cases and12source cancellation-count probes. Only observed components execute; predecessors are validated and retained. The ordering wrapper invokes actual compiled source cancellation before the unchanged production Returned callback; no canonical operations are mocked or replaced. Every case checks sync-before/awaited-async/sync-after native order, complete Unicode/string arguments/results, native drops and zero retired canonical allocations/operation roots/driver state at128bounded journal slots. Source confirms once-only cancellation in raced calls and zero in normal calls. This does not establish event6, fault, authority or complete workspace acceptance."
+}

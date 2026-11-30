@@ -1,0 +1,3 @@
+{
+  "qualification": "Harness-only build-identity failure: thin checkout omitted docs/roadmap/wasi-wit-lock.json, an explicit compiler fingerprint input. Rust fixture and compiler boundary did not execute; not an unsupported-feature baseline. The required lock/root roadmap files are restored while historical evidence directories remain absent. Failure retained; fingerprint invariant is unchanged."
+}

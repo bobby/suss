@@ -1,0 +1,745 @@
+{
+  "source": "167b291bd84a0862cd710024bb49c12046ba7d5e",
+  "rust_tests": 20,
+  "whole_targets": 2,
+  "artifacts": [
+    {
+      "name": "group-external-original-validated",
+      "bytes": 3910823,
+      "sha256": "85dec59f29b38a46aeedc9f628e375198eda493518fcc68e2875a08353f8cf2e",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "group-external-witnessed-validated",
+      "bytes": 3911015,
+      "sha256": "07da8c9853e53b752a38de07501e8c5ff83695c017d7263a508b583e7a148360",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "group-external-observed-callee",
+      "bytes": 3911456,
+      "sha256": "680bc799826671c6e6ccf09d03e3ec0114c34e3c4f6bac6ee3446848f9ece31e",
+      "qualification": "actually executed nested observed callee of retained canonical caller"
+    },
+    {
+      "name": "group-external-caller",
+      "bytes": 3912825,
+      "sha256": "2d1f27ec3bcd2584120832d8a6b1fdc97d04e4ed27f4835f82e909f809152714",
+      "qualification": "actually executed canonical cancellation caller with exact retained nested callee"
+    },
+    {
+      "name": "external-original-validated",
+      "bytes": 3895500,
+      "sha256": "6b034f1745f9c5da44f72c1899e9f7342183fe77b8ae1aa8a3a1d8a950c3ed5f",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "external-witnessed-validated",
+      "bytes": 3895692,
+      "sha256": "affe9eb3d70e9871fcb4a043889814f5f1565b17c9819c96ee88407e4bc7c4b2",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "external-observed-callee",
+      "bytes": 3896133,
+      "sha256": "0099eaa55b5a9d3a7e5fbb7ea74cd98b387f60bbfc697221afe71e64b01cd3d1",
+      "qualification": "actually executed nested observed callee of retained canonical caller"
+    },
+    {
+      "name": "external-caller",
+      "bytes": 3897448,
+      "sha256": "5255cb712edadf0f1fdef0b556ca8b0da3ab10e7388418c4ce6d6173e5183ffb",
+      "qualification": "actually executed canonical cancellation caller with exact retained nested callee"
+    },
+    {
+      "name": "mixed-receipt-original-validated",
+      "bytes": 4071410,
+      "sha256": "2569e7293c3f70e9f7753990b150232c95da8dd064a7f118f549a7b01d4bac8a",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-receipt-control-base",
+      "bytes": 4071410,
+      "sha256": "2569e7293c3f70e9f7753990b150232c95da8dd064a7f118f549a7b01d4bac8a",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-receipt-control-observed",
+      "bytes": 4071851,
+      "sha256": "bb841acf3c2e2999053edead92cff4d6b39b4a7cc2566ae8f993bc22b8e939b6",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "mixed-external-original-validated",
+      "bytes": 3963437,
+      "sha256": "b901cc93ccff0ec2f38ee4fbe56daed9ab83cd1f0206683c65b19ecb0f90aeea",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-external-witnessed-validated",
+      "bytes": 3963629,
+      "sha256": "d04cbfd6445dc1f968b26a057413b4e216b0aef949fae9b888d4c4f5c7ab2a7a",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-external-observed-callee",
+      "bytes": 3964070,
+      "sha256": "c03854acc553e17364585937469a5b669f1e49487e1cbf82220fae8ceeffebcd",
+      "qualification": "actually executed nested observed callee of retained canonical caller"
+    },
+    {
+      "name": "mixed-external-caller",
+      "bytes": 3965484,
+      "sha256": "3f183c18c8123d3c94c50b397ad723f16abfc817c11c82bbb8c086118d6e31e0",
+      "qualification": "actually executed canonical cancellation caller with exact retained nested callee"
+    },
+    {
+      "name": "receipt-original-validated",
+      "bytes": 3952419,
+      "sha256": "aca5f23d0e4b5b0aaaa76d2ee5632678dd6162abfb25d7be2685bbd43709bae6",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-receipt-race-base",
+      "bytes": 4072005,
+      "sha256": "21a3b6712dc859eede9269068780d65d414f768b17cee5db0bcc4f607124a720",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-receipt-race-observed",
+      "bytes": 4072446,
+      "sha256": "f3fc6da0e0cac8feef69622b6d42b37997ad9fd700bf32ee3208c074380bbcf3",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "receipt-control-base",
+      "bytes": 3952419,
+      "sha256": "aca5f23d0e4b5b0aaaa76d2ee5632678dd6162abfb25d7be2685bbd43709bae6",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "receipt-control-observed",
+      "bytes": 3952860,
+      "sha256": "3dca465ad4fa15e3c59280732c07d26918eeff348ba498679ff9c33b96257f97",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "group-receipt-original-validated",
+      "bytes": 4019355,
+      "sha256": "7ad0ba883ac25aaac63829554317263fc965ea271d36e91a281e29dd825db0be",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "receipt-race-base",
+      "bytes": 3953014,
+      "sha256": "a12a7af38655c689b85b905ae3a2596c1cd0e0c4882cf256989d9b9c292ec397",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "receipt-race-observed",
+      "bytes": 3953455,
+      "sha256": "71bdee65a19bca2f76350e996248a6ec3748569232c2b93bbef756feded76ae8",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "group-receipt-control-base",
+      "bytes": 4019355,
+      "sha256": "7ad0ba883ac25aaac63829554317263fc965ea271d36e91a281e29dd825db0be",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "group-receipt-control-observed",
+      "bytes": 4019796,
+      "sha256": "06a1ab3a648fff44050fdbd5e3508e2d8e670f8b3c5fc6f2f3359dea6428f99e",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "group-receipt-race-base",
+      "bytes": 4019950,
+      "sha256": "8b5594d8343eb2737c89274ee206e692958130643d847e98d8871014bb2b677e",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "group-receipt-race-observed",
+      "bytes": 4020391,
+      "sha256": "716c12888dcbb9cbdf8fed40d2493f0e00f9b2d6df8e9793537ceae0131f1389",
+      "qualification": "actually executed observed component, with optional compiled-source Returned ordering wrapper"
+    },
+    {
+      "name": "mixed-external-original",
+      "bytes": 4078150,
+      "sha256": "dea57de40a427054c0a28cb8257dfd6ca8af15bd5fe05f41c73a8340c4705907",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-argument-guards-original",
+      "bytes": 4058349,
+      "sha256": "cc3944069b9cea26662d9430cb43aa4ca1d138e14f3fe3a16d6c4111e23846c2",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-argument-guards-observed",
+      "bytes": 4058790,
+      "sha256": "1780b514c632ad55ba916d7ccfd57263e6189bc07a6895e25519c368771b4254",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-external-observed",
+      "bytes": 4078591,
+      "sha256": "4789757eb7f4b52ed18f1d30be50ea26bd5c42d5ac8103372dbda5de5d4370bc",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-argument-guards-counted",
+      "bytes": 4059081,
+      "sha256": "ee96cf75c7a5c2614ad1fc0f6f5adf298e8718e300660fe8416ee528534d7ed1",
+      "qualification": "actually executed test-only prefixes at actual canonical allocator and async import-frame entries"
+    },
+    {
+      "name": "mixed-interface-original",
+      "bytes": 4078038,
+      "sha256": "91cfedd1c98dabb72dbf2c3c7d41a00752589e24918bc5180ff137909dec08c8",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-interface-observed",
+      "bytes": 4078479,
+      "sha256": "c4839d59f523dcd771695e72d8c79f1d1808500dd57f5eb481e7b2d07598ba4e",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-fault-original",
+      "bytes": 4085788,
+      "sha256": "07daed17eb8a8950e5b0d7bf6aaf7ba3eb827f37204ff15a5767626df9c76a8f",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-fault-observed",
+      "bytes": 4086229,
+      "sha256": "13ecf040102d861c07f8c88ba80e923f151aac17febab19dc1394bd195fafbe4",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-root-interface-original",
+      "bytes": 4077988,
+      "sha256": "2d12e6c53655dc0b783be9d29f4743b8bb5dc20d2fbbb7baf71d802858f2e5b5",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-root-interface-observed",
+      "bytes": 4078429,
+      "sha256": "1687e7f58fd677f965478a3570d865640c736a11fe91e58a6882f56f5c87097c",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-fault-first-fault",
+      "bytes": 4086230,
+      "sha256": "c57eb879090d52781b16c5358f354a067d09ce7e35477ed1ad8f1faed30418c0",
+      "qualification": "actually executed selected-codec VM error after recursive returned-data release; failed Stores consumed"
+    },
+    {
+      "name": "mixed-fault-second-fault",
+      "bytes": 4086230,
+      "sha256": "bfd4390c756e32618183e3371042e2274d437b17286dab999987211c5677e6c9",
+      "qualification": "actually executed selected-codec VM error after recursive returned-data release; failed Stores consumed"
+    },
+    {
+      "name": "mixed-export-interface-original",
+      "bytes": 4077932,
+      "sha256": "c9e828c08173e62d56ab1f4550212a2654ac9041fa5fd04bd09936ff3689838c",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-export-interface-observed",
+      "bytes": 4078373,
+      "sha256": "ada50a25f92fc473fb593254b9ee398cc17dbbc07376528d3da4cfb6eb3d33c0",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-retirement-original",
+      "bytes": 4253834,
+      "sha256": "15231524270878477edaecd23a8b6b90283ca3c334a57cc645e0d9bd97eccbc0",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-shapes-original",
+      "bytes": 4263194,
+      "sha256": "9d6b363e23feb7ac38828178919e1acf02dc29415d1a95b554eede08463d16d6",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-shapes-observed",
+      "bytes": 4263635,
+      "sha256": "9589d54aebd5ea1d21914db2febd7936cebd2efffe12dd4ada88a85135fb495d",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-wasi-original",
+      "bytes": 4034638,
+      "sha256": "76666615213b576040eaa6c0f365a68575cfe39e2f38d5a041e1e4f3c83032d0",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-wasi-observed",
+      "bytes": 4035079,
+      "sha256": "afa775e7a2d18f1cb9972f38afb68b68d69ff49d4c499108880cc7d8830aa883",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-alias-left-original",
+      "bytes": 4227738,
+      "sha256": "9f59b81fc56f08eb9006bfece14c60c0a4de621040de291dfdffeb5a36fdc354",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-alias-left-observed",
+      "bytes": 4228179,
+      "sha256": "e244a292c159a2a10d43364dd219f1a8c9ec71f38907f0083495bc33dbb52ce1",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-alias-right-original",
+      "bytes": 4227744,
+      "sha256": "1a4e6b0cacc56ca8b26ad77a42c7bb81a08af419f61c0c20153f761852af5d72",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-alias-right-observed",
+      "bytes": 4228185,
+      "sha256": "265440a9643ad58ff95f65707d7ee592a8bc6fec48a796a5c38defa88fb4199c",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-canonical-original",
+      "bytes": 4078134,
+      "sha256": "64ed9b7e49f811b87c7f695afecd55199d1259a817427d288a40fe54854819b4",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-canonical-observed",
+      "bytes": 4078575,
+      "sha256": "bec295db68f2f0cb946d64cb15afb17135eb6c93ab0e7ec4fbb8bb9edebe91c7",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-basic-original",
+      "bytes": 4077895,
+      "sha256": "890eeb2dc1ec84652c137c436c5b94e86c8b11e7887173cbbdd3d70c3adb9086",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-basic-observed",
+      "bytes": 4078336,
+      "sha256": "7fa5c9028538dbffd5005db8d34a47a0c14a1e6e8468aee6683f29e1d03a5c7d",
+      "qualification": "actually executed native-host original or observed component"
+    },
+    {
+      "name": "mixed-retirement-observed",
+      "bytes": 4254275,
+      "sha256": "d3068f8bfe210006777213b99c8f9550dcf4567e0cd7648bc02d1a04b5aa4af8",
+      "qualification": "actually executed native-host original or observed component"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-external-original",
+      "observed": "mixed-external-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-argument-guards-original",
+      "observed": "mixed-argument-guards-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-interface-original",
+      "observed": "mixed-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-fault-original",
+      "observed": "mixed-fault-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-root-interface-original",
+      "observed": "mixed-root-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-export-interface-original",
+      "observed": "mixed-export-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-retirement-original",
+      "observed": "mixed-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-shapes-original",
+      "observed": "mixed-shapes-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-wasi-original",
+      "observed": "mixed-wasi-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-alias-left-original",
+      "observed": "mixed-alias-left-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-alias-right-original",
+      "observed": "mixed-alias-right-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-canonical-original",
+      "observed": "mixed-canonical-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-basic-original",
+      "observed": "mixed-basic-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "receipt-control-base",
+      "observed": "receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "receipt-race-base",
+      "observed": "receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-witnessed-validated",
+      "observed": "external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-receipt-control-base",
+      "observed": "group-receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-receipt-race-base",
+      "observed": "group-receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-external-witnessed-validated",
+      "observed": "group-external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-receipt-control-base",
+      "observed": "mixed-receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-receipt-race-base",
+      "observed": "mixed-receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-external-witnessed-validated",
+      "observed": "mixed-external-observed-callee",
+      "exact_prefix": true
+    }
+  ],
+  "core_module_proofs": [
+    {
+      "original": "receipt-original-validated",
+      "wrapped": "receipt-race-base",
+      "unchanged_original_modules": 16,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "027f884049601576284a81b76851505f2fcce16f696c73ecbc323d943f4f3fe7",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "48404ca3afee14bf29baec9687758c6de3a9e13b49142fb4d4e17f4d3cbefc01",
+        "bbc9005547bb64a87a4ebacb0523d908a98f5fb3b30d88410480721a46d6978e",
+        "4a8ec3d251355f95b75614d49087d32895f54fbcd47f7838c9b81c15e064f918",
+        "83c4d5af7677fc79be196c8cd64bedd452946f67f4babd5c8b9d3cdc12e795f7",
+        "11c4f7dcd8b9af63fb664e08fdfc97516b414aaae59510f3a4b2ed3ba0b6b59b",
+        "6fd27db7cca1e43f09a00a512b8fcf422c902a085201ac4e229dbb8931db9880",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "eeb6290f48dec5a1b97e746d1f32886079e9fdc0ade3b0422d38add368c3c1aa",
+        "b69b69b96662bca44c2810d0309d4d932835fa0213f78f1764e8d02a48b59454",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "bc736e0acc42e7753644ca45533668278ecfec5aff0f4a990df6fb5bbda1451d"
+      ]
+    },
+    {
+      "original": "external-original-validated",
+      "wrapped": "external-witnessed-validated",
+      "unchanged_original_modules": 14,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "b9cb8116e54bbb2b00c88ee73fcc0ea933ffc14e275f1dd4b778b55d58dc79c2",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "7a98ab61ea11ee4a7960d093ddc1d71c82f3471abd0509574061736d2bc047d1",
+        "9aff6c5d0dbeddd45319a62008a07468d13e1af85a222cee51b4c4de39d57b72",
+        "e9b1e5811d7c31dad65eb04c10d2c003c91e2cd1de978a48ac7dbe0f564e1f95",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "b59c97efee023b5f2b9fd1a7f5b196299c36e41c2654ab278b9314ae79f27ab1",
+        "c6bd8f2ef43e00492bcd028b7b1e0845f0ef9f01e828f009aa58bc4b2f9463d7",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "5bd1e569b2b6505be0a46b93d0bda71c16b37ab37536e30ac699ebdc5de1ccbe"
+      ]
+    },
+    {
+      "original": "group-receipt-original-validated",
+      "wrapped": "group-receipt-race-base",
+      "unchanged_original_modules": 21,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "ebb67ffdf12f37e8756964a88910ce9cff6ea4b98b78174545bed376165f1e41",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "20b95d77f5596ddf6d86bfb5187ad05969f0208fd9b28bd1bc3e934b75d6610c",
+        "5a4af9ebcb1ef9157a6c529ab18528e95a778b697ba2765a598a701be461a6f1",
+        "d57c91bd9096874e8f81584e7c4da13093639ac76c2e2983547687f7ab0b60e8",
+        "a979459fbfc507e99369dca74cef48928e8249703212ec6c77c537fcf0ec598f",
+        "a77e9f1b44b86287cbfc8c18e81792ab7f78c31c7edb39098f329579912e98c6",
+        "6c5532a044f255e4aba68f5d2b1d67cf20e35f99f97f29af33a24234db2b7b1c",
+        "35d15628a2f69a5c6e113f8b522bcd0b9deee18327bb219b71bd72b2a39b9a8f",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "0dc191c8ba3c6df5b9644830c1978e6efd795469ded6581d26503f0384e29cee",
+        "204063469adae1a367ff43c63c8cf1911aeed98d0d76236d1e8a1391541caab1",
+        "cd016dd8ae95deb4a8a42db1225d73686a5bb984350575d63ac2fab3542c6301",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "bc736e0acc42e7753644ca45533668278ecfec5aff0f4a990df6fb5bbda1451d",
+        "bc736e0acc42e7753644ca45533668278ecfec5aff0f4a990df6fb5bbda1451d",
+        "a8d531f98803561564a054e794b14ff6d3f33af9a38d4945d4ef3bbf1258a565"
+      ]
+    },
+    {
+      "original": "group-external-original-validated",
+      "wrapped": "group-external-witnessed-validated",
+      "unchanged_original_modules": 18,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "75389e79c9e8f28762e47083793550757d4c59b9e26129543334f99cc582ec55",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "26525d22f28178b691e7ba040e92b1bbbfe2b0e9e4fd4b76c6828848ee3a4a30",
+        "efe34da88cf4f5fc20758f1a0c14cc979594d7fb45f613c62cf1cf070678e4da",
+        "4d5a56bf5a4582ec0d4a2d21135317a482ffc647203a35f27bb2d14722fe6469",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "10c9c60335ae53526ce3f8213ad827498dcf3e375b28b8f53427556b4906bfa2",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "ecadbf262c365017e30d820237c14bfd341e572547866371409765468c3fea04",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "5bd1e569b2b6505be0a46b93d0bda71c16b37ab37536e30ac699ebdc5de1ccbe",
+        "5bd1e569b2b6505be0a46b93d0bda71c16b37ab37536e30ac699ebdc5de1ccbe",
+        "a8d531f98803561564a054e794b14ff6d3f33af9a38d4945d4ef3bbf1258a565"
+      ]
+    },
+    {
+      "original": "mixed-receipt-original-validated",
+      "wrapped": "mixed-receipt-race-base",
+      "unchanged_original_modules": 23,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "de7e01b5a0399ca10889978aae7d2afddc60ec3a7cc807586bdbfbaadfadf02a",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "a736d92be8a43beebf17685db3213a8601e57233cf8859bf8c5cea5d34c3c947",
+        "766ee3f144e2ecc0cf9e0153554487e88dd9e79c1edf10c1119b8fbcbe45d731",
+        "61388add11af64db1f8dac20d9ee0a3052ebd685c5e98603735222f5dfacff5f",
+        "edfc7fa6c3ea99c5425ddf8d8f63028b7d87f2838b57412ffc7a93048fa3621a",
+        "f01173aa20db9357303c361c0058f4f53829858d4912f7c6a2f71803f5d9d7b0",
+        "0b8a96ad5ecc977f59f16e50bb6d40edab43818e895f66b4a0f6b43be0957ef7",
+        "35d15628a2f69a5c6e113f8b522bcd0b9deee18327bb219b71bd72b2a39b9a8f",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "0dc191c8ba3c6df5b9644830c1978e6efd795469ded6581d26503f0384e29cee",
+        "204063469adae1a367ff43c63c8cf1911aeed98d0d76236d1e8a1391541caab1",
+        "cd016dd8ae95deb4a8a42db1225d73686a5bb984350575d63ac2fab3542c6301",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "bc736e0acc42e7753644ca45533668278ecfec5aff0f4a990df6fb5bbda1451d",
+        "bc736e0acc42e7753644ca45533668278ecfec5aff0f4a990df6fb5bbda1451d",
+        "d8d8fd371384562332dacef834e6766194de4cfa84f141aefb09980cfa6094b7",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "a7f6dd2e2c7f3a887622255b3cb2f9b7c622e7cdab116718eb26458f287cdbee"
+      ]
+    },
+    {
+      "original": "mixed-external-original-validated",
+      "wrapped": "mixed-external-witnessed-validated",
+      "unchanged_original_modules": 20,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "714924c15a496735cc5219ab832388453cef331ee6318452555e6a00da97e92e",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "8bd41d3e18d8fb536134b0aab33318643bcc9cf8d0bb8f4580255fb934ca3140",
+        "ce6005c0264ad1407920ed476480140fe1546c1cd11969a23654ae59fecfa0d3",
+        "792492fa3455f5a4528ff4ca51f6b022f4aef10be307289509336cc2e31a731f",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "10c9c60335ae53526ce3f8213ad827498dcf3e375b28b8f53427556b4906bfa2",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "ecadbf262c365017e30d820237c14bfd341e572547866371409765468c3fea04",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "5bd1e569b2b6505be0a46b93d0bda71c16b37ab37536e30ac699ebdc5de1ccbe",
+        "5bd1e569b2b6505be0a46b93d0bda71c16b37ab37536e30ac699ebdc5de1ccbe",
+        "d8d8fd371384562332dacef834e6766194de4cfa84f141aefb09980cfa6094b7",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "9984649664c3b5b6fca1c65d041db52cc43f6419e6633e3f09fe0497b297e200"
+      ]
+    }
+  ],
+  "nested_caller_proofs": [
+    {
+      "caller": "external-caller",
+      "exact_nested_callee": "external-observed-callee",
+      "caller_template": "canonical_event6_caller.wasm",
+      "caller_core_modules_byte_identical": true,
+      "caller_core_module_sha256": [
+        "f077560d7236951a77dc2521ef05b4ae1c8e2cd05007e365e9f8329d5da3eacc",
+        "5a17af58dece3d34681c8901c25122eb32a0e4e0f71a635c8ccf02036c27429e"
+      ]
+    },
+    {
+      "caller": "group-external-caller",
+      "exact_nested_callee": "group-external-observed-callee",
+      "caller_template": "canonical_event6_group_caller.wasm",
+      "caller_core_modules_byte_identical": true,
+      "caller_core_module_sha256": [
+        "f077560d7236951a77dc2521ef05b4ae1c8e2cd05007e365e9f8329d5da3eacc",
+        "5a17af58dece3d34681c8901c25122eb32a0e4e0f71a635c8ccf02036c27429e"
+      ]
+    },
+    {
+      "caller": "mixed-external-caller",
+      "exact_nested_callee": "mixed-external-observed-callee",
+      "caller_template": "canonical_event6_mixed_caller.wasm",
+      "caller_core_modules_byte_identical": true,
+      "caller_core_module_sha256": [
+        "f077560d7236951a77dc2521ef05b4ae1c8e2cd05007e365e9f8329d5da3eacc",
+        "5a17af58dece3d34681c8901c25122eb32a0e4e0f71a635c8ccf02036c27429e"
+      ]
+    }
+  ],
+  "instrumentation_module_proofs": [
+    {
+      "base": "mixed-argument-guards-observed",
+      "modified": "mixed-argument-guards-counted",
+      "changed_modules": [
+        1,
+        16
+      ],
+      "all_other_core_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "87da3d0e379640c687001bc9fac5bd0290b95933cddd693acc620252ef68f4ce",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "2c99caa1459b86fd074b60bc2b18ad70fae7c870d79246be5fd77d17e0f90358",
+        "822fb59c501b8ccfa32f8f068335a0f7316966ef74a2d4898866e8e907fcab3e",
+        "781c13b0864b44afc3891f0442dd64aec4959e95067a5b3db7a68b91b35c44f9",
+        "bcdfda5d2143b431f4b59778d5953cd90412dcf3c7110c7f35f610feea67c921",
+        "4c041b6c2bb0dc437b3359d4da5c90fbdd100fb7a8f654d76597cedbe4f0ae0f",
+        "354a9f0199305f29bd5d5b395c0c796fa88309e6e1917031d1eb1bc0fac4895e",
+        "f8215d361b6db1ef377a1be17289540f7d810bdb51201f616178973d98e6f18f",
+        "9ae84fb4b1829698ba00cf12b553380d00c105cfe15a467cb34b69fe2547a15a",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "ecadbf262c365017e30d820237c14bfd341e572547866371409765468c3fea04",
+        "f2f99528d3a12fc29acccf668160c4d5a83c93b442b4d2d9d4d1cf3aec0880e9",
+        "62e99128416d27bd6409c9df51cb12b09d14576e854ced6606dabd135cddad71",
+        "e0a74ff0e7edee246fae47d04a80b458cb6f5ce695614f9d50867c80a4f0a3c4",
+        "b829323a984ec5c17db565890b044733c0705fd1a4a14796b68f0572a5a26216",
+        "a9c42e203489c16ef52c04af5461d9d3a88967310d150d4432346887bd235743",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    },
+    {
+      "base": "mixed-fault-observed",
+      "modified": "mixed-fault-first-fault",
+      "changed_modules": [
+        12
+      ],
+      "all_other_core_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "44740b987ea85eb1b72bcf2102221cbc8429223fe9f4cb01912fec6b4e7b98ba",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "3402e52772b47c2fe081115888b450c0c34461fd7c5ed4a0538fbb1dd7a4850c",
+        "8e57a6f1932428851060c7bc76825c4c1c8871a54cd4e23a035be86118d8daa5",
+        "00ad773bbc4402cfa75f11cadb515bc029e04175a422a61bc549492c1053e828",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "608679d41e337c991fe9e7075f421e96fb721c15bd02489e383ab3934380e665",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "c8f91aa8a90d86021296db70da23d01cbc31d1a9d9cb24c9ae477bfd326fe9be",
+        "c8f91aa8a90d86021296db70da23d01cbc31d1a9d9cb24c9ae477bfd326fe9be",
+        "b9557dae5ebafd755bae1fad5f664c12f5847244c14df23994452a63b2b84245",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "ff3a5cb5ecf6945103baba2f2553c15ee0da0e0161f69878d8db2aa916420666",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    },
+    {
+      "base": "mixed-fault-observed",
+      "modified": "mixed-fault-second-fault",
+      "changed_modules": [
+        13
+      ],
+      "all_other_core_modules_byte_identical": true,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "44740b987ea85eb1b72bcf2102221cbc8429223fe9f4cb01912fec6b4e7b98ba",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "3402e52772b47c2fe081115888b450c0c34461fd7c5ed4a0538fbb1dd7a4850c",
+        "8e57a6f1932428851060c7bc76825c4c1c8871a54cd4e23a035be86118d8daa5",
+        "00ad773bbc4402cfa75f11cadb515bc029e04175a422a61bc549492c1053e828",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "621d8f6de276795bb8263e646abf0167d801ae66dde0fb040cf38afa4e68fb85",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "608679d41e337c991fe9e7075f421e96fb721c15bd02489e383ab3934380e665",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "d6b49827bed2c3bc833e5d9d8b850084a283cbe77c8f648643940486c2094d2a",
+        "c8f91aa8a90d86021296db70da23d01cbc31d1a9d9cb24c9ae477bfd326fe9be",
+        "c8f91aa8a90d86021296db70da23d01cbc31d1a9d9cb24c9ae477bfd326fe9be",
+        "b9557dae5ebafd755bae1fad5f664c12f5847244c14df23994452a63b2b84245",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "ff3a5cb5ecf6945103baba2f2553c15ee0da0e0161f69878d8db2aa916420666",
+        "bdff0f921cf3c2da589523ae666406e227c553d88e42b034fae2a14de9f76a05"
+      ]
+    }
+  ],
+  "qualification": "Complete14mixed+6cancellation tests pass without failures, ignores or filters. Exact paths, aliases, metadata, ordinary shapes/indirect layouts and locked generic WASI execute; original/observed each run10000varied composite scopes. Public Var initialization checks cover Sync/Async and unused alias cells, with normal invocation rebinding. Complete argument counters compare actual canonical allocations against identical exported controls. Typed errors remain values; unexpected native/VM errors consume failed Stores without source catch, replay or diagnostic Wasm reentry, while cleanup errors preserve legitimate prior finally effects. Actual Returned/source-cancel and canonical event6 controls drain mixed cleanup before acknowledgment. Every actual blob/hash/stdout identity is verified; validated predecessors, nested execution, explicit witnesses and precise counter/VM module changes stay qualified. This is current complete feature/affected evidence, not complete workspace CI, independent review, promotion or M5 completion."
+}

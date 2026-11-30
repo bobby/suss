@@ -1,3 +1,88 @@
+The complete affected command passes83tests across16whole targets at
+`df20b1fa` in1643.717s, with all3,683inputs/HEAD/prerequisites unchanged and
+zero failures/ignores/filters. It covers all provider-group/interface/data/public
+source controls, generated callbacks/order/cancellation, synchronous interface/
+type/resource dependencies, core/dynamic bindings and an independently generated
+Rust guest. All74fresh artifacts,33prefix relations and five precise counter/VM
+module changes are retained in `mixed-imports-current-affected/`. No previous
+bytes substitute for this command. The requested history-only rebase preserves
+the complete tested tree at `872e2b6e`; prior archived results removed by sparse
+checkout were restored byte-for-byte before final input verification. No
+production/test/docs input changed. This affected command plus the separate
+20mixed/cancellation tests provides current feature evidence; complete workspace
+verification and independent promotion review remain separate.
+
+All20current mixed/cancellation tests pass at `167b291b` in865.833s, with all
+3,623inputs/HEAD/prerequisites unchanged and no ignored/filtered cases. The two
+complete targets include14mixed tests and6cancellation controls: selected paths,
+aliases/metadata, all ordinary shapes/indirect layouts, locked generic WASI,
+public Var initialization and invocation rebinding, complete argument allocation
+checks, native/VM error handling, Returned/source-cancel and canonical event6.
+Original/observed components each retire10,000varied composite scopes with exact
+data, source collection operations, typed errors/exceptions/cancellation, native
+drops/GC and zero live canonical allocations/operation roots/driver state. All56
+actual emitted artifacts,22prefix relations,6unchanged generated-module wrapper
+proofs,3exact nested callers and3precise counter/VM instrumentation variants are
+retained in `mixed-imports-current-complete/`. Validated predecessors, nested
+execution and instrumentation remain individually qualified. Appropriate
+affected and complete final-head workspace verification/review remain separate.
+
+Mixed canonical event6 cleanup passes at `979586bc` in21.465s, with all3,615
+inputs/HEAD/prerequisites unchanged (one focus, five filtered). The actual
+canonical caller cancels pending body or awaited cleanup in three modes,
+including a final source throw. Both synchronous cleanup calls and both awaited
+async replies precede each acknowledgment; all seven native operations drop.
+Unicode arguments/results, provider routing, suspended/stage GC, source trace
+11/22/33 and zero retired canonical memory/roots/driver state pass at128bounded
+slots. Four actual blobs, one observer prefix, unchanged generated modules and
+byte-identical canonical caller core code are retained in
+`mixed-imports-canonical-event6/`. Only caller/nested observed callee execute;
+validated predecessors and the explicit test-only event6 witness remain qualified.
+Complete mixed, affected and workspace verification remain separate.
+
+Mixed native/VM error controls pass at `dd669f34` in67.018s, with all3,607
+inputs/HEAD/prerequisites unchanged (one focus,13filtered). Original/observed
+components and two selected-codec VM variants cover36fresh Stores over three
+exact nested payloads; six normal typed-error controls complete mixed cleanup,
+while30failed Stores are consumed before Rust-only evidence checks. Counts are
+derived from retained loop assertions. Synchronous errors inside the source body
+and synchronous/asynchronous cleanup, plus real recursive-release VM errors,
+preserve exact native call/drop prefixes without source catch, repeated calls or
+diagnostic Wasm reentry. An error inside an already running finally retains its
+legitimate earlier effects. Successful observed controls collect and retire all
+canonical memory/operation roots/driver state at128bounded slots. Four actual
+blobs, one prefix and one changed codec per VM variant are retained in
+`mixed-imports-native-vm-errors/`. Canonical event6 and complete affected/workspace
+verification remain separate.
+
+Actual mixed transfer-allocation controls pass at `db6eb6cd` in62.628s, with
+all3,600inputs/HEAD/prerequisites unchanged (one focus,13filtered). Original,
+observed and counted components each execute six calls. Eight invalid argument/
+arity cases cover both Sync and Async callables with exact source evaluation
+order; Sync initialization runs once and Async initialization rejects before its
+frame/provider. An identical exported control accounts for two export-frame
+allocations: invalid import calls add zero, while valid groups use27total entries
+and one async import frame. Native routing/results/drops, live GC and zero retired
+canonical allocations/operation roots/driver state pass at64bounded slots. Three
+actual blobs, one prefix and exactly two changed counter-module proofs are
+retained in `mixed-imports-allocation-export-control/`; counters observe real
+allocator entries, with original instructions preserved. The preceding failed
+uncalibrated capture remains separately qualified. Error paths, event6 and full
+mixed/workspace acceptance remain separate.
+
+Mixed selected mapping/schema and source-phase controls pass at `c5cc106d`
+in14.447s, with all3,589inputs/HEAD/prerequisites unchanged (two tests,12filtered).
+Twenty-six mapping/schema controls and six phase/definition/alias controls reject
+before inappropriate source Macro effects; the same valid selection reaches the
+throwing Macro positive witness. Both mapping lists cover missing/duplicate/wrong
+paths/kinds, duplicate cells, core/source-owned namespaces and unsupported type
+declarations. Every WIT schema parses/resolves independently before public AOT
+validation. Raw `mixed-imports-current-authority-diagnostic-fixed/` retains exact
+diagnostics; no generated/native component is emitted by these negative controls.
+The preceding1PASS/1FAIL fixture expected the wrong ErrorContext wording and
+remains separately qualified. Runtime writes, allocation, cancellation and full
+workspace verification have separate executing acceptance controls.
+
 Mapped import initialization now checks public `alter-var-root` as well as
 direct/helper assignment. All three focused controls pass at `00a5b849` in
 225.178s including rebuild, with all15,694inputs/HEAD/prerequisites unchanged
@@ -13,6 +98,118 @@ namespace or built-in-field privacy and are explicitly not replacement evidence.
 The existing guard is shared by both root-writing paths; normal Var behavior
 continues after initialization. Complete-workspace verification is separate from
 this focused receipt.
+
+Mixed Returned-receipt cancellation passes at `c2665272` in135.437s, with all
+3,645inputs/HEAD/prerequisites unchanged (one focus, four filtered). Normal and
+raced controls each execute12dynamic Unicode payloads and12source probes. Actual
+compiled source cancellation runs before the unchanged production Returned
+callback; the returned payload is retired while source stays cancelled. Both
+controls verify synchronous cleanup before and after genuinely pending async
+cleanup, native routing/results/drops, live GC and zero retired canonical
+allocations/operation roots/driver state at128bounded slots. Five actual blobs,
+two exact-prefix proofs and unchanged original core-module proof are retained in
+`mixed-imports-returned-receipt-order-fixed/`; validated-only predecessors are
+qualified separately from executing observed components. The earlier fixture
+import-order assertion failure remains retained before any native execution.
+Canonical event6, native/VM faults and full authority/affected/workspace gates
+remain separate.
+
+All ordinary mixed-boundary shapes pass at `7dbf4ae5` in59.776s, with all
+3,632sparse-checkout inputs/HEAD/prerequisites unchanged (one focus, nine filtered).
+Original and exact-prefix observed components each execute24native cases covering
+all scalar widths, signed zero/infinity, Unicode/NUL characters/strings, flags,
+enums/variants, maps/fixed lists, tuples/records and nested option/result values.
+Independent native comparisons check arguments and results around synchronous
+prepare/finish and async work; resolver assertions require indirect parameter
+and return layouts. Zero-argument/void sync initialization runs once. Each
+component checks73sync calls,24async operations/drops,97native collections and24
+post-call collections, with genuine pending/immediate results and zero observed
+retired allocations/roots/driver state at64bounded slots. Two actual artifacts
+and one prefix proof are retained in `mixed-imports-all-shapes-abi-kind-fixed/`.
+The preceding RustE0507 fixture compilation failure remains compile-only evidence.
+Authority/allocator, cancellation-race/fault, affected and full workspace gates
+remain separate from this focused shape corpus.
+
+Explicit generic WASI mixed bindings pass at `2bb49330` in50.246s, with all
+3,621sparse-checkout inputs/HEAD/prerequisites unchanged (one focus, eight others
+filtered). The full selected monotonic-clock and random interfaces come from the
+unmodified vendored WASI0.3.1 snapshot, checked against its lock hashes. All four
+synchronous/two asynchronous members and duration/mark aliases remain present;
+canonical/version/use identities and exact outer/member surfaces pass without
+hidden imports or interface pruning. Native virtual-clock waits genuinely
+suspend in both orders; randomness uses getrandom and native captured values
+round-trip with source vector operations. Sync initialization, async startup
+denial before provider effects, live GC and zero observed retirement counters
+pass with128bounded journal slots. Two actual artifacts/one prefix are retained
+in `mixed-imports-wasi-counter-capture-fixed/`. The preceding RustE0382 fixture
+compile failure remains compile-only evidence, not an unsupported/runtime result.
+This does not establish full WASI product support or remaining mixed indirect,
+authority/allocator, cancellation-race/fault, affected and full workspace gates.
+
+The mixed composite retirement corpus passes at `6a7c5a43` in529.684s, with
+all3,610sparse-checkout inputs/HEAD/prerequisites unchanged (one focused test,
+seven others filtered). Original and observed components each execute10,000varied
+scopes plus a final source-finally-count probe. Independent5/7/11/13/6cycles cover
+payloads, signed extrema, nested-list lengths, option presence and outcomes:
+normal/typed async error/pending cancellation/settled-cancel no-op/typed sync
+error/source throw. Native callbacks check complete records and arguments;
+source assoc/conj, awaited async cleanup followed by synchronous cleanup,
+once-only initialization, actual native drops and per-stage counts pass.
+Observed scopes retire with zero canonical allocations/operation roots/driver
+state and bounded128journal slots. Two actual artifacts and their prefix proof
+are retained in `mixed-imports-composite-retirement/`, with loop-derived native
+call/GC totals explicitly qualified. This does not establish Returned-receipt or
+event6 races, native/VM faults, all ordinary shapes/signatures/WASI, complete
+authority/affected checks or full workspace acceptance.
+
+All seven mixed-path tests pass at `bf045569` in282.204s, with all3,586
+sparse-checkout inputs/HEAD/prerequisites unchanged and no ignored/filtered cases.
+Eight native fixtures execute both original and observed components: root/shared
+interface and root/interface calls, canonical versioned providers, both alias
+routing directions, exact external-ID/implements metadata and an interface
+export. Every selected callable is supplied; unexpected unused-provider calls
+would fail. All mapped cells, including unused alias members, reject initializer
+writes and permit ordinary invocation rebinding. Exact public names/kinds and
+zero observed retired memory/operation-root/driver state pass with128/256bounded
+journal slots. Sixteen actual blobs and eight prefix relations are retained in
+`mixed-imports-selected-paths/`; the preceding same-interface focus passes in
+186.022s including build (3,583unchanged inputs, six filtered, two blobs/one prefix).
+The whole target executes96export calls,208synchronous native calls,192async
+operations with actual drops,400native-callback collections and96post-call
+collections. Broader composites/signatures/WASI,20kstress,cancellation/faults,
+complete authority, affected checks and full workspace acceptance remain separate.
+
+The initial mixed sync/async root-function fixture passes at `4306f611` in
+184.068s including build, with all3,577sparse-checkout inputs/HEAD/prerequisites
+unchanged (one whole-target test, no ignored/filtered cases). Original and
+exact-prefix observed components each execute six invocations:13synchronous
+native calls, including once-only Runtime initialization and before/after pairs,
+plus12genuinely pending async operations in both completion orders with actual
+drops. Each component collects25times in native callbacks and six more times
+after calls. Exact u64 extrema, Unicode/NUL, source tuple operations, initializer
+write protection and ordinary invocation rebinding/restoration pass. The observed
+component checks zero retired canonical allocations/operation roots/driver state
+and bounded128aggregate journal slots. Two actual artifacts and their prefix
+proof are retained in `mixed-imports-initial-assembly/`; the real unsupported
+baseline and earlier missing-fingerprint-input harness failure remain separately
+qualified. Broader mixed shapes/interfaces,20kstress,cancellation/faults,authority
+matrix,affected checks and complete workspace verification are not established
+by this initial corpus. Supported commands are in the async data guide.
+
+The multi-import initializer repair at `85bcf848` passes all12group and4cancel
+controls in541.914s, with all3,752sparse-checkout inputs/HEAD/prerequisites
+unchanged and no ignored/filtered cases. The two-provider fixtures reject direct
+and helper writes during initialization, then restore ordinary invocation-time
+`with-redefs` before both pending completion orders. The literal second-cell
+conflict rejects before a later throwing Macro. Original and observed components
+each retire10,000varied multi-provider scopes, retaining exact data, native drops,
+source cleanup and zero live canonical allocations/operation roots/driver state.
+All43fresh artifacts,17prefix relations, four unchanged cancellation-core proofs
+and three precise counter/fault module-change proofs are qualified in
+`async-import-group-initialization-guards-complete/`. The earlier one-fixture
+capture passes in170.401s (3,749unchanged inputs,11filtered), retaining two actual
+artifacts and one prefix. Complete final-head CI and independent review remain
+separate from these source-qualified affected checks.
 
 The combined-source affected resource/import/export, generated Rust and malformed
 boundary command passes 69 tests across thirteen targets at `8748c304` in
@@ -2653,3 +2850,59 @@ seconds, including authority-before-macro checks, nominal dependencies, exact
 provider indices, external annotations and nested return values. The raw receipt
 is `results/m5-wit-adapters/malformed-responses-import-regressions/`; all 15,089
 inputs, HEAD and prerequisites stayed unchanged during execution.
+
+
+Multiple explicitly mapped async imports retain their selected root/interface
+paths, canonical versions, provider aliases, named-data dependencies and distinct
+Runtime cells. Nine Rust-host controls at `d6158803` pass in378.558s with all3,811
+captured inputs/HEAD/prerequisites unchanged. Original/observed components execute
+both completion orders, live-continuation GC, zero/void and indirect signatures,
+exact export surfaces and external-ID/implements metadata; nine invalid mappings
+and schemas reject before a throwing Macro. The mixed-provider data fixture also
+executes10,000varied scopes in each component: exact native u64/s64/Unicode/nested
+data, independent3/4/7cycles, typed errors, pending cancellation, actual drops and
+awaited cleanup through another provider. Observed scopes retire canonical memory,
+operation roots and driver state to zero, with64bounded reusable slots per import.
+The two- and four-function controls measure128/256aggregate capacity explicitly.
+Eighteen executing blobs and nine exact observer-prefix proofs are retained in
+`results/m5-wit-adapters/async-import-group-surface/`.
+
+Four cancellation controls at `8601f247` pass in87.017s with all3,789inputs unchanged:
+new multi-import and existing single-import real Returned/source-cancellation
+races and canonical event6 cleanup-before-acknowledgment. The group controls drain
+a distinct native cleanup provider. The eighteen retained artifacts distinguish
+validated-only predecessors from executing observed callees/callers; six prefix
+proofs and four byte-identical-original-core-module proofs are preserved in
+`results/m5-wit-adapters/async-import-group-cancellation/`. These are focused
+observations; complete workspace verification and remaining async resource/endpoint
+transport retain their separate acceptance requirements. Supported mappings and
+serial limits are in [the async-data guide](../runtime/wit-async-data.md).
+
+
+Per-import real allocator-entry counters check first/later/nested/arity/startup
+rejection, source evaluation order and positive pending calls on both providers.
+Unexpected native faults and actual VM traps after recursive result FREE in each
+journal consume failed Stores without source recovery, observer reentry or replay.
+The retained instrumentation proofs identify exactly two counter-modified codecs
+or one fault-modified codec, with every other core module byte-identical. See
+`async-import-group-allocation-faults/` and `async-import-group-alias-authority/`
+for actual commands, nine executing artifacts/three prefix proofs, focused filters
+and the retained overly specific alias-diagnostic expectation failure. The fixed
+authority control confirms the earlier ambiguous-namespace rejection; Macro calls
+and overwrites of the second selected cell remain rejected. These focused checks
+do not substitute for complete workspace verification.
+
+
+All65affected regressions pass across14whole targets at `76e0b642` in1141.723s,
+with all3,850captured inputs/HEAD/prerequisites unchanged and no ignored/filtered
+cases. The command executes existing world/interface data and cancellation,
+source authority, scalar journal/bridge/I/O/order, synchronous interfaces,
+type/resource dependencies, nonpending async and independent Rust-guest controls.
+Original/observed data components each execute10,000varied scopes. Sixty-two fresh
+data/cancellation/interface artifacts, twenty-seven exact-prefix proofs and four
+unchanged-original-core-module proofs are retained in
+`results/m5-wit-adapters/async-import-group-affected/`; validated-only predecessors,
+nested callees/callers, counters and real-VM injections remain explicitly qualified.
+Other regression artifact identities remain log-only; no old blob substitutes for
+the current command. These affected results complement the twelve group controls;
+complete final-head workspace verification remains a separate gate.

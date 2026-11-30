@@ -1,0 +1,14 @@
+{
+  "source": "c5cc106d7f082385fbccd97b036a651e6988f26b",
+  "rust_tests_passed": 2,
+  "filtered": 12,
+  "negative_controls": {
+    "authority": 26,
+    "phase": 2,
+    "definition": 2,
+    "alias": 2
+  },
+  "positive_macro_control": 1,
+  "artifacts": [],
+  "qualification": "Both Rust tests pass.26selected mapping/schema/core/source-owned/unsupported controls and6Runtime-phase/literal-definition/alias controls reject as specified. The same valid selection reaches the deliberately throwing user Macro in the positive control. WIT grammar/world resolution is independently checked before each public AOT rejection, preventing parser errors from substituting for boundary validation. No generated/native component is emitted by these negative/Macro controls; executing mixed shapes/cancellation/memory behavior has separate evidence. The preceding1PASS/1FAIL receipt is retained with exact ErrorContext diagnostic qualification."
+}

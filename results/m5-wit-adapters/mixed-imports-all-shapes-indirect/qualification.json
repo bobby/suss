@@ -1,0 +1,3 @@
+{
+  "qualification": "Compile-only fixture failure at6cc38ec5: RustE0507 moving non-Copy wit_parser::FunctionKind out of a borrowed resolver function while selecting the test ABI assertion. No WIT resolution/AOT generation/artifact/native execution occurred. Exit101/0.960755s and3628unchanged inputs/HEAD/prerequisites are retained. Fix borrows the enum for the fixture match; no production compiler/runtime change."
+}

@@ -1,0 +1,8 @@
+{
+  "source": "461791f37acc1da427d0e5e7170771b42b4c19a8",
+  "rust_tests_passed": 1,
+  "rust_tests_failed": 1,
+  "filtered": 12,
+  "artifacts": [],
+  "qualification": "Rust compilation includes all14mixed fixtures and succeeds. Both new negative/control tests run; complete phase/definition/alias test passes. The mapping/schema table correctly rejects error-context before user macros, but the fixture expected nonexistent wording rather than established Unsupported WIT value ErrorContext. The following resource case was not reached. No complete mapping-matrix acceptance or generated/native component execution is claimed by this failure; actual diagnostics and command remain unchanged."
+}
