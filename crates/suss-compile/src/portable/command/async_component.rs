@@ -15,6 +15,7 @@
 use super::{async_bridge, diagnostic};
 #[path = "async_import_group.rs"]
 mod async_import_group;
+mod async_invocations;
 use crate::portable::aot::{async_data, async_world, sync_imports};
 use crate::{
     portable::{
@@ -641,7 +642,11 @@ fn driver_with_data(
     use Instruction::*;
     let value = ValType::Ref(RefType::EQREF);
     let mut types = runtime_abi::prelude();
-    let mut next_type = runtime_abi::TYPE_COUNT;
+    let concurrent = data.is_some();
+    if concurrent {
+        async_invocations::types(&mut types);
+    }
+    let mut next_type = runtime_abi::TYPE_COUNT + u32::from(concurrent);
     let mut imports = ImportSection::new();
     let mut index = 0;
     let mut add = |module: &str, name: &str, params: Vec<ValType>, results: Vec<ValType>| {
@@ -739,6 +744,8 @@ fn driver_with_data(
     let set_new = add("suss.canonical", "set-new", vec![], vec![ValType::I32]);
     let set_drop = add("suss.canonical", "set-drop", vec![ValType::I32], vec![]);
     let context_set = add("suss.canonical", "context-set", vec![ValType::I32], vec![]);
+    let context_get =
+        concurrent.then(|| add("suss.canonical", "context", vec![], vec![ValType::I32]));
     let register_context = add("suss.context", "register", vec![ValType::I32; 2], vec![]);
     let retire_context = add("suss.context", "retire", vec![ValType::I32], vec![]);
     let ret = add(
@@ -875,6 +882,13 @@ fn driver_with_data(
     );
     // Imported main=0, rooted task=1, set=2, monotonic invocation=3, active=4.
     // Previous scope=5, entry latch=6, quarantine=7, cancellation intent=8.
+    if concurrent {
+        async_invocations::globals(&mut globals);
+    }
+    let allocate_row = index + 7;
+    let restore_row = index + 8;
+    let save_row = index + 9;
+    let retire_row = index + 10;
     let mut functions = FunctionSection::new();
     let mut code = CodeSection::new();
     let init = index;
@@ -1090,11 +1104,11 @@ fn driver_with_data(
         GlobalSet(4),
         I32Const(0),
         GlobalSet(8),
-        LocalGet(5),
-        If(BlockType::Empty),
-        Call(task_cancel),
-        Else,
     ]);
+    if concurrent {
+        body.push(Call(retire_row));
+    }
+    body.extend([LocalGet(5), If(BlockType::Empty), Call(task_cancel), Else]);
     body.push(LocalGet(if data.is_some() { 6 } else { 1 }));
     body.extend([Call(ret), End, I32Const(0), End]);
     emit_with_locals(
@@ -1124,12 +1138,15 @@ fn driver_with_data(
         If(BlockType::Empty),
         Unreachable,
         End,
+    ];
+    if concurrent {
+        entry_body.push(Call(allocate_row));
+    } else {
+        entry_body.extend([GlobalGet(3), I32Const(1), I32Add, GlobalSet(3)]);
+    }
+    entry_body.extend([
         I32Const(1),
         GlobalSet(4),
-        GlobalGet(3),
-        I32Const(1),
-        I32Add,
-        GlobalSet(3),
         GlobalGet(3),
         Call(context_set),
         Call(set_new),
@@ -1150,7 +1167,7 @@ fn driver_with_data(
         ),
         GlobalGet(0),
         Call(get),
-    ];
+    ]);
     if let Some(lift) = lift {
         for argument in 0..caught {
             entry_body.push(LocalGet(argument));
@@ -1198,57 +1215,65 @@ fn driver_with_data(
         Throw(0),
         End,
         Call(step),
-        End,
     ]);
+    if concurrent {
+        entry_body.push(Call(save_row));
+    }
+    entry_body.push(End);
     emit_with_locals(&mut code, [(1, value)], entry_body);
     let callback = index + 3;
     let ty = next_type;
     next_type += 1;
     types.ty().function([ValType::I32; 3], [ValType::I32]);
     functions.function(ty);
-    emit(
-        &mut code,
-        vec![
-            GlobalGet(7),
-            If(BlockType::Empty),
-            Unreachable,
-            End,
-            LocalGet(0),
-            I32Const(1),
-            I32Eq,
-            If(BlockType::Empty),
-            LocalGet(0),
-            LocalGet(1),
-            LocalGet(2),
-            Call(event),
-            I32Eqz,
-            If(BlockType::Empty),
-            Unreachable,
-            End,
-            Else,
-            LocalGet(0),
-            I32Const(6),
-            I32Eq,
-            If(BlockType::Empty),
-            // Publish intent before requesting source cancellation. Cancel only
-            // the root here: an already-running finally may await a child that
-            // must survive until the existing retirement waves can drain it.
-            I32Const(1),
-            GlobalSet(8),
-            GlobalGet(1),
-            Call(cancel_root),
-            Drop,
-            Else,
-            LocalGet(0),
-            If(BlockType::Empty),
-            Unreachable,
-            End,
-            End,
-            End,
-            Call(step),
-            End,
-        ],
-    );
+    let mut callback_body = Vec::new();
+    if concurrent {
+        callback_body.push(Call(restore_row));
+    }
+    callback_body.extend([
+        GlobalGet(7),
+        If(BlockType::Empty),
+        Unreachable,
+        End,
+        LocalGet(0),
+        I32Const(1),
+        I32Eq,
+        If(BlockType::Empty),
+        LocalGet(0),
+        LocalGet(1),
+        LocalGet(2),
+        Call(event),
+        I32Eqz,
+        If(BlockType::Empty),
+        Unreachable,
+        End,
+        Else,
+        LocalGet(0),
+        I32Const(6),
+        I32Eq,
+        If(BlockType::Empty),
+        // Publish intent before requesting source cancellation. Cancel only
+        // the root here: an already-running finally may await a child that
+        // must survive until the existing retirement waves can drain it.
+        I32Const(1),
+        GlobalSet(8),
+        GlobalGet(1),
+        Call(cancel_root),
+        Drop,
+        Else,
+        LocalGet(0),
+        If(BlockType::Empty),
+        Unreachable,
+        End,
+        End,
+        End,
+        Call(step),
+    ]);
+    if concurrent {
+        callback_body.push(Call(save_row));
+    }
+    callback_body.push(End);
+    emit(&mut code, callback_body);
     // Host recovery is explicit after a core trap; it never replays entry.
     let recovery = index + 4;
     let ty = next_type;
@@ -1299,24 +1324,36 @@ fn driver_with_data(
     let retirement_stats = index + functions.len();
     types.ty().function([], [ValType::I32]);
     functions.function(next_type);
-    emit(
-        &mut code,
-        vec![
-            GlobalGet(1),
-            runtime_abi::sentinel_value(runtime_abi::NIL),
-            RefEq,
-            I32Eqz,
-            GlobalGet(4),
-            I32Or,
-            GlobalGet(6),
-            I32Or,
-            GlobalGet(7),
-            I32Or,
-            GlobalGet(8),
-            I32Or,
-            End,
-        ],
-    );
+    let mut stats_body = vec![
+        GlobalGet(1),
+        runtime_abi::sentinel_value(runtime_abi::NIL),
+        RefEq,
+        I32Eqz,
+        GlobalGet(4),
+        I32Or,
+        GlobalGet(6),
+        I32Or,
+        GlobalGet(7),
+        I32Or,
+        GlobalGet(8),
+        I32Or,
+    ];
+    if concurrent {
+        stats_body.extend([async_invocations::live(), I32Or]);
+    }
+    stats_body.push(End);
+    emit(&mut code, stats_body);
+    next_type += 1;
+    if let Some(context) = context_get {
+        async_invocations::functions(
+            &mut types,
+            &mut functions,
+            &mut code,
+            &mut next_type,
+            context,
+            context_set,
+        );
+    }
     exports.export(
         "suss.async.retirement-stats",
         ExportKind::Func,
