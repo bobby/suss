@@ -238,7 +238,11 @@ fn ready_native_io_is_not_starved_by_immediate_work_and_rejected_sync_reentry() 
                 limit,
                 ..Default::default()
             };
-            store.set_fuel(100_000_000).unwrap();
+            // Each requested native call executes a compiled source await and
+            // loop body. Bound work by both this explicit count and drive's
+            // deadline; a fixed one-call budget truncates the long burst.
+            let fuel_budget = 100_000_000 + u64::from(limit) * 1_000_000;
+            store.set_fuel(fuel_budget).unwrap();
             let at_io = drive(store.run_concurrent(async |accessor| {
                 let mut io = pin!(slow.call_concurrent(accessor, (ticket,)));
                 std::future::poll_fn(|cx| {
@@ -297,8 +301,9 @@ fn ready_native_io_is_not_starved_by_immediate_work_and_rejected_sync_reentry() 
                     assert_eq!(drive(d.call_async(&mut store, ())).unwrap().0, 0);
                 }
             }
+            let fuel_used = fuel_budget - store.get_fuel().unwrap();
             println!(
-                "export-fairness kind={kind} limit={limit} immediate-calls-at-io={at_io} source-peeks={} rejected-sync-reentry=1 native-drops={} canonical-and-roots-retired=true",
+                "export-fairness kind={kind} limit={limit} immediate-calls-at-io={at_io} source-peeks={} rejected-sync-reentry=1 native-drops={} canonical-and-roots-retired=true fuel-used={fuel_used} fuel-budget={fuel_budget}",
                 round + 1,
                 limit + 1
             );
