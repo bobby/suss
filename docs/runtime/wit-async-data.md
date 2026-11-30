@@ -294,3 +294,38 @@ Executing direct handoffs and cancellation of a Ready/unclaimed imported owner
 have focused original/observed controls; the broader cancellation, nested-data,
 memory, Rust and full-suite acceptance corpus is still required. Borrowed async
 transport and async resource members/local implementations remain unsupported.
+
+
+## Source completions without asynchronous imports
+
+Unoptimized file AOT can schedule source task futures on ordinary asynchronous
+freestanding exports even when the selected world has no asynchronous imports.
+Root `^:export` metadata and plain, non-suspending bodies retain the same selected
+WIT surface. For example, an async `run(value: u64) -> u64` can return
+`(future (await (future value)))`; it does not need a dummy provider call.
+
+A source completion may also wait for a synchronous export to call
+`suss.async/resolve!`. Settlement queues work; it does not evaluate the waiting
+continuation inline. The driver uses a private canonical `future<void>` signal
+and callback to resume source work, with no host imports or provider I/O. Wake
+signals are bounded by the existing invocation limit and coalesced until their
+read event is consumed. Retirement finishes an unused unit signal, detaches its
+reader, consumes/cancels the read and drops both endpoints before dropping the
+invocation waitable set. This private signal does not implement public typed WIT
+future/stream/error-context values.
+
+The executing ordinary controls cover plain values, nested source futures,
+directly returned completions, canonical guest signaling and repeated native
+signaling with GC. The read-only observed variant checks wake/driver roots after
+each native call and preserves the exact original component prefix. Canonical
+caller compositions preserve both caller core modules and embed the exact source
+component. See [the source-qualified capture](../../results/m5-wit-adapters/ordinary-standalone-wake-unit-retirement/README.md),
+including the earlier deadlock, joined-read cancellation and unwritten-writer
+failures. The ordinary source-future route requires unoptimized AOT; its legacy
+optimized bridge does not schedule returned source futures. The focused controls
+do not establish concurrent completion/cancellation, complete ordinary schemas,
+independent generated Rust or long-running memory behavior.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_async_wit_standalone -- --test-threads=2
+```

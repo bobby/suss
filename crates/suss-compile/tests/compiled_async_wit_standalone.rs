@@ -12,6 +12,8 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store,
     component::{Component, Linker},
 };
+#[path = "support/standalone_wake_stats.rs"]
+mod wake_stats;
 const WIT: &str = "package test:ordinary-standalone@1.0.0; world api {export run:async func(value:u64)->u64; export signal:func(value:u64)->bool;}";
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
@@ -63,12 +65,76 @@ fn artifact(name: &str, bytes: &[u8]) {
         .unwrap();
     }
 }
-fn execute(name: &str, body: &str, manual: bool) {
+fn core_modules(bytes: &[u8]) -> Vec<&[u8]> {
+    let (mut depth, mut result) = (0, Vec::new());
+    for payload in wasmparser::Parser::new(0).parse_all(bytes) {
+        match payload.unwrap() {
+            wasmparser::Payload::ModuleSection {
+                unchecked_range, ..
+            } => {
+                if depth == 0 {
+                    result
+                        .push(&bytes[unchecked_range.start as usize..unchecked_range.end as usize]);
+                }
+                depth += 1;
+            }
+            wasmparser::Payload::ComponentSection { .. } => depth += 1,
+            wasmparser::Payload::End(_) if depth > 0 => depth -= 1,
+            _ => (),
+        }
+    }
+    result
+}
+fn canonical_completion_caller(source: &[u8], case: &str) -> Vec<u8> {
+    use wasm_encoder::*;
+    let template = include_bytes!("fixtures/canonical_standalone_completion.wasm");
+    artifact(&format!("ordinary-standalone-{case}-template"), template);
+    let (mut component, mut depth, mut inserted) = (wasm_encoder::Component::new(), 0, 0);
+    for payload in wasmparser::Parser::new(0).parse_all(template) {
+        let payload = payload.unwrap();
+        if depth == 0 {
+            if let Some((id, range)) = payload.as_section() {
+                if id == u8::from(ComponentSectionId::Component) {
+                    component.section(&RawSection { id, data: source });
+                    inserted += 1;
+                } else {
+                    component.section(&RawSection {
+                        id,
+                        data: &template[range.start as usize..range.end as usize],
+                    });
+                }
+            }
+        }
+        match payload {
+            wasmparser::Payload::ModuleSection { .. }
+            | wasmparser::Payload::ComponentSection { .. } => depth += 1,
+            wasmparser::Payload::End(_) if depth > 0 => depth -= 1,
+            _ => (),
+        }
+    }
+    let bytes = component.finish();
+    assert_eq!(inserted, 1);
+    assert_eq!(core_modules(template).len(), 2);
+    assert_eq!(core_modules(&bytes), core_modules(template));
+    assert_eq!(
+        bytes
+            .windows(source.len())
+            .filter(|candidate| *candidate == source)
+            .count(),
+        1
+    );
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&bytes)
+        .unwrap();
+    artifact(&format!("ordinary-standalone-{case}-caller"), &bytes);
+    bytes
+}
+fn execute(name: &str, body: &str, manual: bool, expected: u64, native: bool, observed: bool) {
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
     std::fs::write(&wit, WIT).unwrap();
-    std::fs::write(&source,format!("(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]])) (def held nil) (def ^:export run (fn [value] {body})) (def ^:export signal (fn [value] (if (nil? held) false (suss.async/resolve! held value))))")).unwrap();
+    std::fs::write(&source,format!("(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]])) (def held nil) (def finished 0) (def ^:export run (fn [value] {body})) (def ^:export signal (fn [value] (if (nil? held) false (let [before finished done (suss.async/resolve! held value)] (assert (= finished before)) (assert (false? (suss.async/resolve! held 999))) done))))")).unwrap();
     let options = AotOptions::default();
     assert!(
         options.imports.is_empty()
@@ -84,16 +150,33 @@ fn execute(name: &str, body: &str, manual: bool) {
         .validate_all(&bytes)
         .unwrap();
     artifact(&format!("ordinary-standalone-{name}"), &bytes);
-    let component = Component::new(engine(), &bytes).unwrap();
-    assert_eq!(component.component_type().imports(engine()).count(), 0);
+    let source_component = Component::new(engine(), &bytes).unwrap();
     assert_eq!(
-        component
+        source_component.component_type().imports(engine()).count(),
+        0
+    );
+    assert_eq!(
+        source_component
             .component_type()
             .exports(engine())
             .map(|(name, _)| name)
             .collect::<Vec<_>>(),
         ["run", "signal"]
     );
+    let bytes = if observed {
+        let observed = wake_stats::instrument(&bytes);
+        artifact(&format!("ordinary-standalone-{name}-observed"), &observed);
+        observed
+    } else {
+        bytes
+    };
+    let bytes = if manual && !native {
+        canonical_completion_caller(&bytes, name)
+    } else {
+        bytes
+    };
+    let component = Component::new(engine(), &bytes).unwrap();
+    assert_eq!(component.component_type().imports(engine()).count(), 0);
     let mut store = Store::new(engine(), ());
     store.set_fuel(100_000_000).unwrap();
     let instance = match drive(Linker::new(engine()).instantiate_async(&mut store, &component)) {
@@ -106,30 +189,83 @@ fn execute(name: &str, body: &str, manual: bool) {
     let run = instance
         .get_typed_func::<(u64,), (u64,)>(&mut store, "run")
         .unwrap();
-    let signal = instance
-        .get_typed_func::<(u64,), (bool,)>(&mut store, "signal")
-        .unwrap();
-    let mut signalled = false;
-    let result = if manual {
-        drive(store.run_concurrent(async |accessor| {
-            let mut request = pin!(run.call_concurrent(accessor, (73,)));
-            std::future::poll_fn(|context| match request.as_mut().poll(context) {
-                Poll::Ready(result) => Poll::Ready(result),
-                Poll::Pending => {
-                    if !signalled {
-                        match accessor.with(|mut access| signal.call(access.as_context_mut(), (4,)))
-                        {
-                            Ok((done,)) => signalled = done,
-                            Err(error) => return Poll::Ready(Err(error)),
+    // The actual canonical guest caller starts the pending source subtask,
+    // signals through the selected synchronous export and awaits its receipt.
+    // No self-waking native polling loop competes with guest scheduling.
+    let result = if native {
+        let signal = instance
+            .get_typed_func::<(u64,), (bool,)>(&mut store, "signal")
+            .unwrap();
+        let stats = if observed {
+            ["wake-stats", "driver-stats"]
+                .iter()
+                .map(|name| {
+                    instance
+                        .get_typed_func::<(), (u32,)>(&mut store, name)
+                        .unwrap()
+                })
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
+        let mut outcome = Ok((0,));
+        for round in 0..64u64 {
+            // Alternate wide and small independently chosen values. Each scope
+            // must actually wait and signal; default fuel is reset per scope.
+            let value = if round % 2 == 0 {
+                9007199254740993 + round
+            } else {
+                73 + round
+            };
+            store.set_fuel(100_000_000).unwrap();
+            let mut signalled = false;
+            outcome = drive(store.run_concurrent(async |accessor| {
+                let mut request = pin!(run.call_concurrent(accessor, (value,)));
+                std::future::poll_fn(|context| match request.as_mut().poll(context) {
+                    Poll::Ready(result) => Poll::Ready(result),
+                    Poll::Pending => {
+                        if !signalled {
+                            match accessor
+                                .with(|mut access| signal.call(access.as_context_mut(), (4,)))
+                            {
+                                Ok((done,)) => signalled = done,
+                                Err(error) => return Poll::Ready(Err(error)),
+                            }
                         }
+                        context.waker().wake_by_ref();
+                        Poll::Pending
                     }
-                    context.waker().wake_by_ref();
-                    Poll::Pending
-                }
+                })
+                .await
+            }))
+            .and_then(|value| value);
+            if outcome.is_err() {
+                break;
+            }
+            assert!(signalled, "scope {round} must signal a Pending completion");
+            assert_eq!(outcome.as_ref().unwrap().0, value + 4);
+            drive(async {
+                store.gc_async(None).await;
+                Ok(())
             })
-            .await
-        }))
-        .and_then(|result| result)
+            .unwrap();
+            for stats in &stats {
+                match stats.call(&mut store, ()) {
+                    Ok((live,)) => assert_eq!(
+                        live, 0,
+                        "healthy scope {round} must retire wake and driver roots"
+                    ),
+                    Err(error) => {
+                        outcome = Err(error);
+                        break;
+                    }
+                }
+            }
+            if outcome.is_err() {
+                break;
+            }
+        }
+        outcome
     } else {
         drive(run.call_async(&mut store, (73,)))
     };
@@ -138,21 +274,25 @@ fn execute(name: &str, body: &str, manual: bool) {
         Ok((value,)) => value,
         Err(error) => panic!("{name}: failed Store consumed; Rust-only error={error:#}"),
     };
-    assert_eq!(returned, if manual { 77 } else { 73 });
-    if manual {
-        assert!(signalled, "the pending source completion must be signaled");
-    }
+    assert_eq!(returned, expected);
     println!(
-        "ordinary-standalone case={name} value={returned} source-completion-signaled={signalled} no-host-imports=true"
+        "ordinary-standalone case={name} value={returned} manual-source-signal={manual} native-caller={native} observed={observed} no-host-imports=true"
     );
 }
 #[test]
 fn plain_metadata_export_preserves_existing_non_suspending_body() {
-    execute("plain", "value", false);
+    execute("plain", "value", false, 73, false, false);
 }
 #[test]
 fn nested_source_futures_execute_without_async_imports_or_owned_signatures() {
-    execute("nested-future", "(future (await (future value)))", false);
+    execute(
+        "nested-future",
+        "(future (await (future value)))",
+        false,
+        73,
+        false,
+        false,
+    );
 }
 #[test]
 fn manual_source_completion_resumes_through_a_synchronous_export_without_imports() {
@@ -160,5 +300,37 @@ fn manual_source_completion_resumes_through_a_synchronous_export_without_imports
         "manual-completion",
         "(future (let [gate (suss.async/completion)] (set! held gate) (+ value (await gate))))",
         true,
+        77,
+        false,
+        false,
     );
+}
+
+#[test]
+fn directly_returned_completion_is_woken_without_an_await_registration() {
+    execute(
+        "direct-completion",
+        "(let [gate (suss.async/completion)] (set! held gate) gate)",
+        true,
+        4,
+        false,
+        false,
+    );
+}
+#[test]
+fn native_caller_signals_pending_source_work_and_retires_wake_endpoints() {
+    for observed in [false, true] {
+        execute(
+            if observed {
+                "native-observed"
+            } else {
+                "native-original"
+            },
+            "(future (let [gate (suss.async/completion)] (set! held gate) (let [result (+ value (await gate))] (set! finished (inc finished)) result)))",
+            true,
+            140,
+            true,
+            observed,
+        );
+    }
 }
