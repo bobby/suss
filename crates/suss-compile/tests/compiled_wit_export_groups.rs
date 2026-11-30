@@ -400,3 +400,6 @@ mod export_values;
 
 #[path = "support/export_mapping_checks.rs"]
 mod export_mapping_checks;
+
+#[path = "support/export_sync_only.rs"]
+mod export_sync_only;
