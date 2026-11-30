@@ -1,5 +1,7 @@
 //! Independent native decoding of overlapping interface exports and sync data.
 use super::{artifact, async_ownership_stats, canonical_stats, drive, engine};
+#[path = "async_allocation_attempts.rs"]
+mod async_allocation_attempts;
 use std::{
     pin::pin,
     sync::{Arc, Mutex},
@@ -24,8 +26,8 @@ interface public {
   peek:func(packet:packet)->tuple<u32,string,packet>;
   status:func()->tuple<u32,list<u32>>;
 }
-world api { import provider:wire; export service:public; export extra:public; }"#;
-const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+world api { import provider:wire; import probe:func(ticket:u32,stage:u32); export service:public; export extra:public; }"#;
+const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (defonce initialized 0)
 (def marker (do (set! initialized (+ initialized 1)) initialized))
 (def calls 0) (def completed []) (def ^:dynamic *marker* "root")
@@ -46,8 +48,8 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
                 [:ok (assoc p :wide (+' (:wide p) offset) :signed (+' (:signed p) offset)
                               :label (str (:label p) "|" *marker* "|" offset)
                               :points (conj (:points p) 42))]))))
-        (catch :default error [:err (str "source|" *marker* "|" offset)])
-        (finally (set! completed (conj completed (:ticket packet))))))))
+        (catch :default error (sync/probe (:ticket packet) 1) [:err (str "source|" *marker* "|" offset)])
+        (finally (sync/probe (:ticket packet) 0) (set! completed (conj completed (:ticket packet))))))))
 (defn run [packet mode] (invoke-packet packet mode 10))
 (defn run-alt [packet mode] (invoke-packet packet mode 20))
 (defn peek-packet [packet] [calls *marker* (assoc packet :label (str (:label packet) "|peek"))])
@@ -209,6 +211,22 @@ struct Trace {
     order: [u32; 4],
     allow: bool,
     wakers: Vec<Waker>,
+    probes: Vec<(u32, u32)>,
+    failure: bool,
+    native_failure: bool,
+    failed: Vec<u32>,
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Terminal {
+    Complete,
+    NativeError,
+    VmError,
+}
+struct Operation(u32, Arc<Mutex<Trace>>);
+impl Drop for Operation {
+    fn drop(&mut self) {
+        self.1.lock().unwrap().drops.push(self.0);
+    }
 }
 fn member(
     instance: Instance,
@@ -222,7 +240,7 @@ fn member(
         .unwrap()
         .1
 }
-fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
+fn exercise(bytes: &[u8], observed: bool, scopes: usize, terminal: Terminal, seed: usize) {
     let component = Component::new(engine(), bytes).unwrap();
     let trace = Arc::new(Mutex::new(Trace::default()));
     let native = trace.clone();
@@ -254,14 +272,9 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                 }
             }
             let native = native.clone();
+            let operation = Operation(ticket, native.clone());
             Box::pin(async move {
-                struct Op(u32, Arc<Mutex<Trace>>);
-                impl Drop for Op {
-                    fn drop(&mut self) {
-                        self.1.lock().unwrap().drops.push(self.0);
-                    }
-                }
-                let _op = Op(ticket, native.clone());
+                let _operation = operation;
                 let mut first = true;
                 std::future::poll_fn(|cx| {
                     let mut s = native.lock().unwrap();
@@ -271,7 +284,11 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                         cx.waker().wake_by_ref();
                         return Poll::Pending;
                     }
-                    if s.allow && s.starts.len() == 4 && s.order[s.done.len()] == ticket {
+                    if s.allow
+                        && s.starts.len() == 4
+                        && (!s.failure || s.done.is_empty())
+                        && s.order[s.done.len()] == ticket
+                    {
                         Poll::Ready(())
                     } else {
                         s.wakers.push(cx.waker().clone());
@@ -282,6 +299,10 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                 accessor
                     .with(|mut access| access.as_context_mut().gc(None))
                     .unwrap();
+                if native.lock().unwrap().native_failure {
+                    native.lock().unwrap().failed.push(ticket);
+                    wasmtime::bail!("overlapping-export-native-error-{ticket}");
+                }
                 results[0] = if fail {
                     Val::Result(Err(Some(Box::new(Val::String(format!(
                         "typed-𝄞-{ticket}"
@@ -296,6 +317,19 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                 }
                 Ok(())
             })
+        })
+        .unwrap();
+    let probe = trace.clone();
+    linker
+        .root()
+        .func_new("probe", move |mut store, _, params, results| {
+            let [Val::U32(ticket), Val::U32(stage)] = params else {
+                panic!("complete source probe signature")
+            };
+            assert!(results.is_empty());
+            probe.lock().unwrap().probes.push((*ticket, *stage));
+            store.gc(None)?;
+            Ok(())
         })
         .unwrap();
     let mut store = Store::new(engine(), ());
@@ -354,20 +388,25 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
     } else {
         vec![]
     };
-    for scope in 0..scopes {
+    for round in 0..scopes {
+        let scope = seed + round;
         let inputs = [
             sample(scope, 1),
             sample(scope, 2),
             sample(scope, 3),
             sample(scope, 4),
         ];
-        let modes = [
-            (scope % 17) % 3,
-            (scope % 19) % 3,
-            (scope % 23) % 3,
-            (scope % 29) % 3,
-        ]
-        .map(|n| n as u32);
+        let modes = if terminal != Terminal::Complete {
+            [0; 4]
+        } else {
+            [
+                (scope % 17) % 3,
+                (scope % 19) % 3,
+                (scope % 23) % 3,
+                (scope % 29) % 3,
+            ]
+            .map(|n| n as u32)
+        };
         let order = if scope % 2 == 0 {
             [4, 3, 2, 1]
         } else {
@@ -380,10 +419,12 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                 .map(|(p, mode)| (request(p), mode == 1))
                 .collect(),
             order,
+            failure: terminal != Terminal::Complete,
+            native_failure: terminal == Terminal::NativeError,
             ..Default::default()
         };
         store.set_fuel(100_000_000).unwrap();
-        let results = drive(store.run_concurrent(async |accessor| {
+        let outcome = drive(store.run_concurrent(async |accessor| {
             let mut a = pin!(functions[0].call_concurrent(accessor, (inputs[0].clone(), modes[0])));
             let mut b = pin!(functions[1].call_concurrent(accessor, (inputs[1].clone(), modes[1])));
             let mut c = pin!(functions[2].call_concurrent(accessor, (inputs[2].clone(), modes[2])));
@@ -394,7 +435,7 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                         .call_concurrent(accessor, (inputs[0].clone(),))
                         .await
                         .unwrap();
-                    assert_eq!(count, 4 * (scope as u32 + 1));
+                    assert_eq!(count, 4 * (round as u32 + 1));
                     assert_eq!(marker, "root");
                     let mut expected = inputs[0].clone();
                     expected.label.push_str("|peek");
@@ -402,7 +443,7 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                 }
                 assert_eq!(
                     status.call_concurrent(accessor, ()).await.unwrap().0,
-                    (4 * (scope as u32 + 1), vec![])
+                    (4 * (round as u32 + 1), vec![])
                 );
                 if observed {
                     assert_ne!(
@@ -436,7 +477,10 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                 for (i, f) in [&mut a, &mut b, &mut c, &mut d].into_iter().enumerate() {
                     if results[i].is_none() {
                         if let Poll::Ready(result) = f.as_mut().poll(cx) {
-                            results[i] = Some(result.unwrap().0);
+                            match result {
+                                Ok(result) => results[i] = Some(result.0),
+                                Err(error) => return Poll::Ready(Err(error)),
+                            }
                         }
                     }
                 }
@@ -453,14 +497,52 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                 }
                 if results.iter().all(Option::is_some) {
                     assert!(control_done);
-                    Poll::Ready(results.clone().map(Option::unwrap))
+                    Poll::Ready(Ok(results.clone().map(Option::unwrap)))
                 } else {
                     Poll::Pending
                 }
             })
             .await
-        }))
-        .unwrap();
+        }));
+        let result = match outcome {
+            Err(error) => Err(error),
+            Ok(result) => result,
+        };
+        if terminal != Terminal::Complete {
+            let error =
+                result.expect_err("unexpected native/VM errors must escape source handlers");
+            let primary = format!("{error:#}");
+            // No observer, source cleanup, recovery or other guest reentry after
+            // this error. Dropping the Store must drop all four native owners.
+            drop(store);
+            let s = trace.lock().unwrap();
+            assert_eq!(s.starts.len(), 4);
+            let mut drops = s.drops.clone();
+            drops.sort();
+            assert_eq!(drops, [1, 2, 3, 4]);
+            assert!(
+                s.probes.is_empty(),
+                "no source catch/finally after an unexpected error: {:?}",
+                s.probes
+            );
+            if terminal == Terminal::NativeError {
+                assert!(
+                    primary.contains(&format!("overlapping-export-native-error-{}", order[0])),
+                    "{primary}"
+                );
+                assert_eq!(s.failed, [order[0]]);
+                assert!(s.done.is_empty());
+            } else {
+                assert!(primary.contains("unreachable"), "{primary}");
+                assert!(s.failed.is_empty());
+                assert_eq!(s.done, [order[0]]);
+            }
+            println!(
+                "export-values terminal={terminal:?} seed={seed} accepted-native=4 actual-drops={drops:?} source-probes=0 failed-store-consumed=true primary={primary}"
+            );
+            return;
+        }
+        let results = result.unwrap();
         for (i, offset) in [10, 10, 20, 20].into_iter().enumerate() {
             assert_eq!(
                 results[i],
@@ -474,9 +556,26 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
             let mut drops = s.drops.clone();
             drops.sort();
             assert_eq!(drops, [1, 2, 3, 4]);
+            for ticket in 1..=4 {
+                let stages = s
+                    .probes
+                    .iter()
+                    .filter(|(id, _)| *id == ticket)
+                    .map(|(_, stage)| *stage)
+                    .collect::<Vec<_>>();
+                assert_eq!(
+                    stages,
+                    if modes[ticket as usize - 1] == 2 {
+                        vec![1, 0]
+                    } else {
+                        vec![0]
+                    },
+                    "source catch/finally effects once per invocation"
+                );
+            }
         }
         let ((calls, mut completed),) = drive(status.call_async(&mut store, ())).unwrap();
-        assert_eq!(calls, 4 * (scope as u32 + 1));
+        assert_eq!(calls, 4 * (round as u32 + 1));
         completed.sort();
         assert_eq!(
             completed,
@@ -501,17 +600,16 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize) {
                 assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
             }
         }
-        if (scope + 1) % 1000 == 0 || scope + 1 == scopes {
+        if (round + 1) % 1000 == 0 || round + 1 == scopes {
             println!(
                 "export-values observed={observed} scopes={} native-calls={} distinct-export-drivers=4 exact-values=true per-task-bindings=true finally-once=true",
-                scope + 1,
-                4 * (scope + 1)
+                round + 1,
+                4 * (round + 1)
             );
         }
     }
 }
-#[test]
-fn overlapping_composite_interface_exports_keep_values_bindings_and_cleanup_isolated() {
+fn components() -> (Vec<u8>, Vec<u8>) {
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
@@ -533,6 +631,7 @@ fn overlapping_composite_interface_exports_keep_values_bindings_and_cleanup_isol
     }
     let options = AotOptions {
         exports,
+        imports: vec![("probe".into(), Symbol::namespaced("sync", "probe"))],
         async_imports: vec![AsyncImportMapping {
             wit_name: "provider#exchange".into(),
             source: Symbol::namespaced("host", "exchange"),
@@ -540,13 +639,46 @@ fn overlapping_composite_interface_exports_keep_values_bindings_and_cleanup_isol
         ..Default::default()
     };
     let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
-    artifact("export-values-original", &bytes);
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&bytes));
+    (bytes, observed)
+}
+#[test]
+fn overlapping_composite_interface_exports_keep_values_bindings_and_cleanup_isolated() {
+    let (original, observed) = components();
     let scopes = std::env::var("SUSS_EXPORT_VALUE_SCOPES")
         .map(|value| value.parse::<usize>().unwrap())
         .unwrap_or(10_000);
     assert!(scopes > 0);
-    exercise(&bytes, false, scopes);
-    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&bytes));
+    artifact("export-values-original", &original);
+    exercise(&original, false, scopes, Terminal::Complete, 0);
     artifact("export-values-observed", &observed);
-    exercise(&observed, true, scopes);
+    exercise(&observed, true, scopes, Terminal::Complete, 0);
+}
+#[test]
+fn unexpected_export_errors_retire_other_pending_invocations_without_source_reentry() {
+    let (original, observed) = components();
+    let (vm, release) = async_allocation_attempts::trap_import_returned_data_free(&observed, 0);
+    for (name, bytes, observed, terminal) in [
+        (
+            "export-error-original",
+            original,
+            false,
+            Terminal::NativeError,
+        ),
+        (
+            "export-error-observed",
+            observed,
+            true,
+            Terminal::NativeError,
+        ),
+        ("export-error-vm", vm, true, Terminal::VmError),
+    ] {
+        artifact(name, &bytes);
+        if terminal == Terminal::VmError {
+            println!("export-error vm-release-function={release} actual-codec-ordinal=0");
+        }
+        for seed in 0..3 {
+            exercise(&bytes, observed, 1, terminal, seed);
+        }
+    }
 }
