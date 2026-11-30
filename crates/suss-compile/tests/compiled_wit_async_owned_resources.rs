@@ -110,15 +110,29 @@ fn artifact(name: &str, b: &[u8]) {
     }
 }
 fn compile(roundtrip: bool) -> Vec<u8> {
+    compile_profile(roundtrip, false)
+}
+fn compile_profile(roundtrip: bool, cancellation: bool) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
-    std::fs::write(&source, SOURCE).unwrap();
-    let schema = if roundtrip {
+    std::fs::write(
+        &source,
+        if cancellation {
+            format!("{SOURCE}\n{UNCLAIMED_SOURCE}")
+        } else {
+            SOURCE.into()
+        },
+    )
+    .unwrap();
+    let mut schema = if roundtrip {
         WIT.replace(" export run:"," export roundtrip:async func(value:own<counter>,ticket:u32)->own<counter>;\n export run:")
     } else {
         WIT.into()
     };
+    if cancellation {
+        schema = schema.replace(" export run:", " export unclaimed-status:func()->u32;\n export cancel-unclaimed:async func(value:u64)->result<tuple<u32,u64,bool>,string>;\n export run:");
+    }
     std::fs::write(&wit, &schema).unwrap();
     let mut exports = ["run", "run-alt"]
         .into_iter()
@@ -127,8 +141,18 @@ fn compile(roundtrip: bool) -> Vec<u8> {
     if roundtrip {
         exports.push(("roundtrip".into(), Symbol::namespaced("app", "roundtrip")));
     }
+    if cancellation {
+        exports.push((
+            "cancel-unclaimed".into(),
+            Symbol::namespaced("app", "cancel-unclaimed"),
+        ));
+        exports.push((
+            "unclaimed-status".into(),
+            Symbol::namespaced("app", "unclaimed-status"),
+        ));
+    }
     println!(
-        "public-file-aot async-owned-profile roundtrip={roundtrip} compiler-source-sha256={}",
+        "public-file-aot async-owned-profile roundtrip={roundtrip} cancellation={cancellation} compiler-source-sha256={}",
         suss_compile::compiler_source_sha256()
     );
     let options = AotOptions {
@@ -198,7 +222,10 @@ struct Counter {
 }
 impl Drop for Counter {
     fn drop(&mut self) {
-        let mut s = self.trace.lock().unwrap();
+        let mut s = self
+            .trace
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let actual = s.live.remove(&self.id).unwrap();
         assert_eq!(actual.0, self.value);
         s.backing_drops.push(self.id);
@@ -218,7 +245,11 @@ struct Operation {
 }
 impl Drop for Operation {
     fn drop(&mut self) {
-        self.trace.lock().unwrap().io_drops.push(self.ticket);
+        self.trace
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .io_drops
+            .push(self.ticket);
     }
 }
 fn fresh(
@@ -663,6 +694,156 @@ fn owned_exports_return_the_same_physical_owner_after_async_handoff() {
         assert_eq!(s.io_drops, [1]);
         println!(
             "async-owned-export observed={observe} exact-value={value} physical-box-identity=true canonical-source-drops=0 caller-owned-backing-drop=1 io-drops=1"
+        );
+    }
+}
+
+// Keep the returned future Ready without reading its payload. The child is
+// suspended on a different imported operation when its parent cancels it.
+const UNCLAIMED_SOURCE: &str = r#"
+(def unclaimed (atom nil))
+(defn unclaimed-status [] (if (nil? @unclaimed) 0 (suss.internal.async/status @unclaimed)))
+(defn cancel-unclaimed [value]
+ (future
+  (try
+  (let [child (future
+               (let [request (host/relay (host/open value) 1)
+                     blocker (host/consume (host/open 31) 101 false)]
+                (reset! unclaimed request)
+                (await blocker)
+                (let [returned (await request)]
+                 (try (host/read returned) (finally (suss.resource/close! returned))))))
+        control (host/consume (host/open 41) 201 false)]
+   (await control)
+   (if (== (suss.internal.async/status @unclaimed) 1) nil
+    (throw "owned result was not Ready before child cancellation"))
+   (if (suss.async/cancel! child) nil (throw "child was not pending"))
+   (try (do (await child) [:err "cancelled child unexpectedly succeeded"])
+    (catch :default error
+     (reset! unclaimed nil)
+     [:ok [0 value true]])))
+   (catch :default error [:err (str "source guard: " error)]))))"#;
+
+#[test]
+fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
+    let original = compile_profile(false, true);
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    for (observe, bytes) in [(false, original), (true, observed)] {
+        artifact(
+            if observe {
+                "async-owned-unclaimed-observed"
+            } else {
+                "async-owned-unclaimed-original"
+            },
+            &bytes,
+        );
+        let component = Component::new(engine(), &bytes).unwrap();
+        let trace = Arc::new(Mutex::new(Trace::default()));
+        let mut store = Store::new(
+            engine(),
+            State {
+                table: ResourceTable::new(),
+                trace: trace.clone(),
+                next: 1,
+                peak_rep: 0,
+            },
+        );
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker().instantiate_async(&mut store, &component)).unwrap();
+        type Reply = Result<(u32, u64, bool), String>;
+        let cancel = instance
+            .get_typed_func::<(u64,), (Reply,)>(&mut store, "cancel-unclaimed")
+            .unwrap();
+        let sibling = instance
+            .get_typed_func::<(u32, u64, u32), (Reply,)>(&mut store, "run-alt")
+            .unwrap();
+        let probe = instance
+            .get_typed_func::<(), (u32,)>(&mut store, "unclaimed-status")
+            .unwrap();
+        let value = u64::MAX;
+        let execution = drive(store.run_concurrent(async |accessor| {
+            let mut a = pin!(cancel.call_concurrent(accessor, (value,)));
+            let mut b = pin!(sibling.call_concurrent(accessor, (2, value - 17, 0)));
+            std::future::poll_fn(|cx| {
+                assert!(a.as_mut().poll(cx).is_pending());
+                assert!(b.as_mut().poll(cx).is_pending());
+                let mut s = trace.lock().unwrap();
+                if s.polled.len() == 4 {
+                    assert_eq!(s.live.len(), 4);
+                    s.released.insert(1);
+                    for w in s.wakers.drain(..) {
+                        w.wake();
+                    }
+                    if s.returned.contains(&1) {
+                        Poll::Ready(())
+                    } else {
+                        s.wakers.push(cx.waker().clone());
+                        Poll::Pending
+                    }
+                } else {
+                    s.wakers.push(cx.waker().clone());
+                    Poll::Pending
+                }
+            })
+            .await;
+            let mut ready = false;
+            for _ in 0..64 {
+                if probe.call_concurrent(accessor, ()).await.unwrap().0 == 1 { ready = true; break; }
+                let mut first = true;
+                std::future::poll_fn(|cx| {
+                    if first { first = false; cx.waker().wake_by_ref(); Poll::Pending } else { Poll::Ready(()) }
+                }).await;
+            }
+            assert!(ready, "native return never became Ready in the guest");
+            println!("async-owned-unclaimed observed={observe} guest-probe-ready-before-parent-release=true");
+            {
+                let mut s = trace.lock().unwrap();
+                s.released.insert(201);
+                for w in s.wakers.drain(..) { w.wake(); }
+            }
+            assert_eq!(a.await.unwrap().0, Ok((0, value, true)));
+            {
+                let mut s = trace.lock().unwrap();
+                let sibling_id = s.starts[&2].0;
+                let returned_id = s.starts[&1].0;
+                let returned_live = s.live.contains_key(&returned_id);
+                drop(s);
+                assert!(!returned_live, "Ready unclaimed owner leaked after source-child cancellation");
+                let mut s = trace.lock().unwrap();
+                assert_eq!(s.live.keys().copied().collect::<Vec<_>>(), [sibling_id]);
+                assert_eq!(s.canonical_drops, [returned_id]);
+                assert!(!s.returned.contains(&101) && !s.returned.contains(&2));
+                s.released.insert(2);
+                for w in s.wakers.drain(..) {
+                    w.wake();
+                }
+            }
+            assert_eq!(b.await.unwrap().0, expected(&trace, 2, value - 17, 0));
+        }));
+        if let Err(error) = execution {
+            drop(store);
+            let s = trace.lock().unwrap();
+            eprintln!(
+                "failed-store-retired-before-rust-trace starts={:?} returned={:?} polled={:?} backing-drops={:?} canonical-drops={:?} io-drops={:?} live={:?}",
+                s.starts,
+                s.returned,
+                s.polled,
+                s.backing_drops,
+                s.canonical_drops,
+                s.io_drops,
+                s.live
+            );
+            panic!("owned cancellation execution failed: {error:#}");
+        }
+        store.gc(None).unwrap();
+        assert!(store.data().table.is_empty());
+        let s = trace.lock().unwrap();
+        assert!(s.live.is_empty());
+        assert_eq!(s.backing_drops.len(), 4);
+        assert_eq!(s.io_drops.len(), 4);
+        println!(
+            "async-owned-unclaimed observed={observe} ready-before-cancel=true source-child-cancel=true sibling-isolated=true backing-drops=4 io-drops=4"
         );
     }
 }
