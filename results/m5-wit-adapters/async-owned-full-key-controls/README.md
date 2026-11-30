@@ -1,0 +1,5 @@
+# async-owned-full-key-controls
+
+Actual exit 0 in 254.852 seconds. All 4162 inputs, HEAD and prerequisites unchanged. HEAD c3f04472289125ff39c8e8c09250a2e6ad4b9480 plus the exact implementation/test edits identified by the working-tree receipt; not a clean-head CI claim.
+
+Both complete targets pass seven tests: three owned native tests with explicit16normal/16cancellation scopes EACH original/observed variant, plus all four Runtime invocation-scope tests. The new private registry test distinguishes0,1,2,i32MIN,i32MIN+1,i32MAX,-1 and reuses its seven slots through64high-bit-key registrations/cancellations. It is a core registry test, not a native WIT high-key caller test. The full-width key fix boxes all32bits instead of truncating through i31. The settlement/counter/physical identity and healthy retirement controls still pass at compiler70f3e4bc29b1f08f710dfb43225d47752ee5b160e83e1f136dff95083bce3b64. All seven actual artifacts and three exact component prefixes are retained. This remains a small-scope feature control, not full owned-async acceptance.

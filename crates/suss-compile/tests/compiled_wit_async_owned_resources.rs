@@ -14,6 +14,8 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store, StoreContextMut,
     component::{Component, Linker, Resource, ResourceTable, ResourceType},
 };
+#[path = "support/async_owned_result_stats.rs"]
+mod async_owned_result_stats;
 #[path = "support/async_ownership_stats.rs"]
 mod async_ownership_stats;
 #[path = "support/canonical_stats.rs"]
@@ -432,7 +434,9 @@ async fn wait(op: &mut Operation) {
 #[test]
 fn owned_imports_preserve_physical_identity_and_commit_moves_before_pending_io() {
     let original = compile(false);
-    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
     assert!(observed.starts_with(&original));
     let scopes =
         std::env::var("SUSS_ASYNC_OWNED_SCOPES").map_or(10_000, |v| v.parse::<u32>().unwrap());
@@ -579,7 +583,11 @@ fn owned_imports_preserve_physical_identity_and_commit_moves_before_pending_io()
             drop(s);
             assert!(store.data().peak_rep <= 1);
             if observe {
-                for n in ["canonical-stats", "async-ownership-stats"] {
+                for n in [
+                    "canonical-stats",
+                    "async-ownership-stats",
+                    "owned-result-stats",
+                ] {
                     let f = instance
                         .get_typed_func::<(), (u64,)>(&mut store, n)
                         .unwrap();
@@ -588,7 +596,7 @@ fn owned_imports_preserve_physical_identity_and_commit_moves_before_pending_io()
                         assert_eq!(v, 0);
                     } else {
                         assert_eq!(v & 0xffff_ffff, 0);
-                        assert!(v >> 32 <= 256);
+                        assert!(v >> 32 <= if n == "owned-result-stats" { 2 } else { 256 });
                     }
                 }
                 for n in ["async-retirement-stats", "async-retirement-stats-1"] {
@@ -621,7 +629,9 @@ fn expected(
 #[test]
 fn owned_exports_return_the_same_physical_owner_after_async_handoff() {
     let original = compile(true);
-    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
     assert!(observed.starts_with(&original));
     for (observe, bytes) in [(false, original), (true, observed)] {
         artifact(
@@ -692,6 +702,35 @@ fn owned_exports_return_the_same_physical_owner_after_async_handoff() {
         assert!(s.live.is_empty());
         assert_eq!(s.backing_drops, [1]);
         assert_eq!(s.io_drops, [1]);
+        drop(s);
+        if observe {
+            for name in [
+                "canonical-stats",
+                "async-ownership-stats",
+                "owned-result-stats",
+            ] {
+                let f = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, name)
+                    .unwrap();
+                let value = drive(f.call_async(&mut store, ())).unwrap().0;
+                if name == "canonical-stats" {
+                    assert_eq!(value, 0);
+                } else {
+                    assert_eq!(value & 0xffff_ffff, 0);
+                    assert!(value >> 32 <= if name == "owned-result-stats" { 1 } else { 256 });
+                }
+            }
+            for name in [
+                "async-retirement-stats",
+                "async-retirement-stats-1",
+                "async-retirement-stats-2",
+            ] {
+                let f = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, name)
+                    .unwrap();
+                assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+            }
+        }
         println!(
             "async-owned-export observed={observe} exact-value={value} physical-box-identity=true canonical-source-drops=0 caller-owned-backing-drop=1 io-drops=1"
         );
@@ -709,6 +748,10 @@ const UNCLAIMED_SOURCE: &str = r#"
   (let [child (future
                (let [request (host/relay (host/open value) 1)
                      blocker (host/consume (host/open 31) 101 false)]
+                (if (and (rejected (fn [] (suss.async/resolve! request nil)))
+                         (rejected (fn [] (suss.async/reject! request "forged")))
+                         (== (suss.internal.async/status request) 0))
+                 nil (throw "source settlement bypassed a pending owned completion"))
                 (reset! unclaimed request)
                 (await blocker)
                 (let [returned (await request)]
@@ -717,6 +760,10 @@ const UNCLAIMED_SOURCE: &str = r#"
    (await control)
    (if (== (suss.internal.async/status @unclaimed) 1) nil
     (throw "owned result was not Ready before child cancellation"))
+   (if (or (suss.async/resolve! @unclaimed nil)
+           (suss.async/reject! @unclaimed "late")
+           (suss.async/cancel! @unclaimed))
+    (throw "settled owned completion changed its first outcome") nil)
    (if (suss.async/cancel! child) nil (throw "child was not pending"))
    (try (do (await child) [:err "cancelled child unexpectedly succeeded"])
     (catch :default error
@@ -727,8 +774,13 @@ const UNCLAIMED_SOURCE: &str = r#"
 #[test]
 fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
     let original = compile_profile(false, true);
-    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
     assert!(observed.starts_with(&original));
+    let scopes = std::env::var("SUSS_ASYNC_OWNED_CANCEL_SCOPES")
+        .map_or(10_000, |value| value.parse::<u32>().unwrap());
+    assert!(scopes >= 16);
     for (observe, bytes) in [(false, original), (true, observed)] {
         artifact(
             if observe {
@@ -761,10 +813,31 @@ fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
         let probe = instance
             .get_typed_func::<(), (u32,)>(&mut store, "unclaimed-status")
             .unwrap();
-        let value = u64::MAX;
-        let execution = drive(store.run_concurrent(async |accessor| {
+        let lease_stats = observe.then(|| {
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, "owned-result-stats")
+                .unwrap()
+        });
+        for scope in 0..scopes {
+            store.set_fuel(100_000_000).unwrap();
+            {
+                let mut state = trace.lock().unwrap();
+                assert!(state.live.is_empty());
+                *state = Trace::default();
+            }
+            let value = [u64::MAX, (1u64 << 63) + 7, 9007199254740993, 0, 29][scope as usize % 5];
+            let sibling_value = [
+                u64::MAX - 17,
+                (1u64 << 63) + 11,
+                9007199254740995,
+                1,
+                88,
+                1024,
+                57,
+            ][scope as usize % 7];
+            let execution = drive(store.run_concurrent(async |accessor| {
             let mut a = pin!(cancel.call_concurrent(accessor, (value,)));
-            let mut b = pin!(sibling.call_concurrent(accessor, (2, value - 17, 0)));
+            let mut b = pin!(sibling.call_concurrent(accessor, (2, sibling_value, 0)));
             std::future::poll_fn(|cx| {
                 assert!(a.as_mut().poll(cx).is_pending());
                 assert!(b.as_mut().poll(cx).is_pending());
@@ -796,13 +869,21 @@ fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
                 }).await;
             }
             assert!(ready, "native return never became Ready in the guest");
-            println!("async-owned-unclaimed observed={observe} guest-probe-ready-before-parent-release=true");
+            if let Some(stats) = lease_stats {
+                let value = stats.call_concurrent(accessor, ()).await.unwrap().0;
+                assert_eq!(value, (2u64 << 32) | 2, "two unclaimed owned results before cancellation");
+            }
+            if scope < 4 || scope % 1000 == 999 { println!("async-owned-unclaimed observed={observe} scope={scope} guest-probe-ready-before-parent-release=true"); }
             {
                 let mut s = trace.lock().unwrap();
                 s.released.insert(201);
                 for w in s.wakers.drain(..) { w.wake(); }
             }
             assert_eq!(a.await.unwrap().0, Ok((0, value, true)));
+            if let Some(stats) = lease_stats {
+                let value = stats.call_concurrent(accessor, ()).await.unwrap().0;
+                assert_eq!(value, (2u64 << 32) | 1, "only the sibling's pending result remains leased");
+            }
             {
                 let mut s = trace.lock().unwrap();
                 let sibling_id = s.starts[&2].0;
@@ -819,31 +900,72 @@ fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
                     w.wake();
                 }
             }
-            assert_eq!(b.await.unwrap().0, expected(&trace, 2, value - 17, 0));
+            assert_eq!(b.await.unwrap().0, expected(&trace, 2, sibling_value, 0));
         }));
-        if let Err(error) = execution {
-            drop(store);
+            if let Err(error) = execution {
+                drop(store);
+                let s = trace.lock().unwrap();
+                eprintln!(
+                    "failed-store-retired-before-rust-trace starts={:?} returned={:?} polled={:?} backing-drops={:?} canonical-drops={:?} io-drops={:?} live={:?}",
+                    s.starts,
+                    s.returned,
+                    s.polled,
+                    s.backing_drops,
+                    s.canonical_drops,
+                    s.io_drops,
+                    s.live
+                );
+                panic!("owned cancellation execution failed: {error:#}");
+            }
+            store.gc(None).unwrap();
+            assert!(store.data().table.is_empty());
             let s = trace.lock().unwrap();
-            eprintln!(
-                "failed-store-retired-before-rust-trace starts={:?} returned={:?} polled={:?} backing-drops={:?} canonical-drops={:?} io-drops={:?} live={:?}",
-                s.starts,
-                s.returned,
-                s.polled,
-                s.backing_drops,
-                s.canonical_drops,
-                s.io_drops,
-                s.live
+            assert!(s.live.is_empty());
+            assert_eq!(s.backing_drops.len(), 4);
+            assert_eq!(s.io_drops.len(), 4);
+            drop(s);
+            if observe {
+                for name in [
+                    "canonical-stats",
+                    "async-ownership-stats",
+                    "owned-result-stats",
+                ] {
+                    let f = instance
+                        .get_typed_func::<(), (u64,)>(&mut store, name)
+                        .unwrap();
+                    let value = drive(f.call_async(&mut store, ())).unwrap().0;
+                    if name == "canonical-stats" {
+                        assert_eq!(value, 0);
+                    } else {
+                        assert_eq!(value & 0xffff_ffff, 0);
+                        assert!(value >> 32 <= if name == "owned-result-stats" { 2 } else { 256 });
+                    }
+                }
+                for name in [
+                    "async-retirement-stats",
+                    "async-retirement-stats-1",
+                    "async-retirement-stats-2",
+                ] {
+                    let f = instance
+                        .get_typed_func::<(), (u32,)>(&mut store, name)
+                        .unwrap();
+                    assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+                }
+            }
+            assert!(
+                store.data().peak_rep <= 3,
+                "at most four reusable native resource slots"
             );
-            panic!("owned cancellation execution failed: {error:#}");
+            if scope < 4 || scope % 1000 == 999 {
+                println!(
+                    "async-owned-unclaimed observed={observe} scope={scope} exact-value={value} sibling-value={sibling_value} pending-settlement-protected=true ready-settlement-noop=true source-child-cancel=true sibling-isolated=true backing-drops=4 io-drops=4 lease-slots<=2-if-observed native-slots<=4"
+                );
+            }
         }
-        store.gc(None).unwrap();
-        assert!(store.data().table.is_empty());
-        let s = trace.lock().unwrap();
-        assert!(s.live.is_empty());
-        assert_eq!(s.backing_drops.len(), 4);
-        assert_eq!(s.io_drops.len(), 4);
         println!(
-            "async-owned-unclaimed observed={observe} ready-before-cancel=true source-child-cancel=true sibling-isolated=true backing-drops=4 io-drops=4"
+            "async-owned-unclaimed observed={observe} scopes={scopes} resource-backing-drops={} native-io-drops={} lease-live-after-each-scope=0-if-observed",
+            4 * scopes,
+            4 * scopes
         );
     }
 }

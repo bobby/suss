@@ -103,7 +103,42 @@ pub(super) fn intrinsics(b: &mut Builder, root: u32, invocation: u32) {
         "async-owned-result-owned",
         &[VALUE],
         &[ValType::I32],
-        &[LocalGet(0), Call(find), RefIsNull, I32Eqz],
+        // Only a pending producer rejects source settlement. Already terminal
+        // futures keep the ordinary false/no-op outcome without claiming data.
+        &[
+            LocalGet(0),
+            Call(status),
+            I32Eqz,
+            LocalGet(0),
+            Call(find),
+            RefIsNull,
+            I32Eqz,
+            I32And,
+        ],
+    );
+
+    // Read-only observation of actual rooted rows and retained slot capacity.
+    // No host calls, source invocation, allocation or service effects.
+    let mut v = vec![I32Const(0), LocalSet(3)];
+    scan_start(&mut v, root, 0, 1, 2);
+    v.extend([LocalGet(3), I32Const(1), I32Add, LocalSet(3)]);
+    scan_end(&mut v, 2);
+    array(&mut v, 0);
+    v.extend([
+        ArrayLen,
+        I64ExtendI32U,
+        I64Const(32),
+        I64Shl,
+        LocalGet(3),
+        I64ExtendI32U,
+        I64Or,
+    ]);
+    b.function_with_locals(
+        "suss.async.owned-result-stats",
+        &[],
+        &[ValType::I64],
+        &[(2, VALUE), (2, ValType::I32)],
+        &v,
     );
 
     // Register a future before allocation/handoff. Reuse vacant slots; capacity
@@ -131,8 +166,10 @@ pub(super) fn intrinsics(b: &mut Builder, root: u32, invocation: u32) {
         End,
         LocalGet(0),
         LocalGet(1),
+        // Canonical invocation keys use all 32 bits; i31 would alias bit31.
         LocalGet(5),
-        RefI31,
+        I64ExtendI32U,
+        StructNew(LONG),
         sentinel_value(NIL),
         ArrayNewFixed {
             array_type_index: ARGS,
@@ -325,8 +362,12 @@ pub(super) fn intrinsics(b: &mut Builder, root: u32, invocation: u32) {
     scan_start(&mut v, root, 1, 2, 3);
     field(&mut v, 2, 2);
     v.extend([
-        RefCastNonNull(HeapType::I31),
-        I31GetU,
+        RefCastNonNull(HeapType::Concrete(LONG)),
+        StructGet {
+            struct_type_index: LONG,
+            field_index: 0,
+        },
+        I32WrapI64,
         LocalGet(0),
         I32Eq,
         If(BlockType::Empty),

@@ -1,3 +1,16 @@
+Owned async completion tests now reject source settlement while Pending and
+preserve false/no-op settlement after Ready. The actual earlier mismatch is
+retained in `async-owned-settled-before/`. Private lease observations in
+`async-owned-full-key-controls/` show two rows before child cancellation, one for
+the pending sibling, zero after cleanup, and at most two retained slots across
+16varied scopes per original/observed variant. Export retirement also passes.
+All seven tests across the two complete targets pass; their seven actual artifacts
+and three component prefixes are retained. A separate core regression exposes
+and fixes i31 truncation aliasing scope0 with i32MIN; it verifies all32bits and64
+slot-reuse cycles. This is not WIT high-key caller evidence or full stress/owned
+async acceptance. Earlier small-scope captures retain their own precise source
+and counter qualifications.
+
 Owned async regression coverage also includes 74 passing tests across nine
 complete affected future/scheduler/invocation/stream/source/bridge targets at
 `87b897b6`, retained in `async-owned-result-leases-affected-restored/`. The first

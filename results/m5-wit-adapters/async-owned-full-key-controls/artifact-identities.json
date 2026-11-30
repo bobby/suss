@@ -1,0 +1,63 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-exports-observed",
+      "bytes": 4234000,
+      "sha256": "0f21585d88e06e5a740155166264cbb2b98eb3030fbc4fb9a7d0f91a720dc1c5",
+      "archive": "artifacts/async-owned-exports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-original",
+      "bytes": 4233340,
+      "sha256": "7556773f9136afda21d71add7369601287e959f145145fc04da8ae901da511d0",
+      "archive": "artifacts/async-owned-exports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-observed",
+      "bytes": 4199828,
+      "sha256": "1ee15833ba15ed08c50703633d4b8e459ac55f50a5b126b909c86f505526c254",
+      "archive": "artifacts/async-owned-imports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-original",
+      "bytes": 4199239,
+      "sha256": "23a9cedca6d63e6cbd7ce42728a082e79951df6f21bfd4a5f68e2de327d011e9",
+      "archive": "artifacts/async-owned-imports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-observed",
+      "bytes": 4350929,
+      "sha256": "489b552c7bdc2a53c5895c1add4ae36c3ac77a2b0ea4ed13a68c51b2bbb94c1f",
+      "archive": "artifacts/async-owned-unclaimed-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-original",
+      "bytes": 4350269,
+      "sha256": "14b1349fba938c80f7d4a29bd43da39f5e897f53fd8acd56ebf105ecb0777708",
+      "archive": "artifacts/async-owned-unclaimed-original.wasm.gz"
+    },
+    {
+      "name": "owned-runtime-contexts",
+      "bytes": 306269,
+      "sha256": "5a0a69cd78504d4d8f2fcda4ea7bc6c32129404f3ce43bee1ea20d17c4ccdeba",
+      "archive": "artifacts/owned-runtime-contexts.wasm.gz"
+    }
+  ],
+  "observers": [
+    {
+      "original": "async-owned-imports-original",
+      "observed": "async-owned-imports-observed",
+      "exact_original_prefix": true
+    },
+    {
+      "original": "async-owned-exports-original",
+      "observed": "async-owned-exports-observed",
+      "exact_original_prefix": true
+    },
+    {
+      "original": "async-owned-unclaimed-original",
+      "observed": "async-owned-unclaimed-observed",
+      "exact_original_prefix": true
+    }
+  ]
+}

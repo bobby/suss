@@ -1,0 +1,8 @@
+[
+  {
+    "name": "owned-runtime-contexts",
+    "bytes": 306264,
+    "sha256": "627f43fdf15267cccaa2a1e33f6f03b4fbfc7afbcaf6463e81378d221cf51292",
+    "archive": "artifacts/owned-runtime-contexts.wasm.gz"
+  }
+]
