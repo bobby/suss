@@ -1,0 +1,17 @@
+[
+  {
+    "caller": "ordinary-manual-cancel-observed-caller.wasm",
+    "nested_source": "ordinary-manual-cancel-observed-source.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-manual-cancel-original-caller.wasm",
+    "nested_source": "ordinary-manual-cancel-original-source.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "observed": "ordinary-manual-cancel-observed-source.wasm",
+    "prefix_source": "ordinary-manual-cancel-original-source.wasm",
+    "exact_prefix": true
+  }
+]

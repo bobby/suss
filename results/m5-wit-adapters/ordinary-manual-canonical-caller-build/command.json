@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wat-parse",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-standalone-data/crates/suss-compile/tests/fixtures/canonical_standalone_manual_cancel.wat",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/canonical-manual-cancel-reencoded.wasm"
+  ],
+  "parser_binary_sha256": "852ea4def9c2d0bf335ffacbe6db7e49c4c5c6e50b32daf861f7fb98586613fb",
+  "parser_source_sha256": "b0f3721977ff68c475e86d9fd0ca9a5bbfce10f19b563d898b2b28271a011fa4",
+  "parser_embedded_version_strings": [
+    "wat-1.263.0"
+  ],
+  "wat_sha256": "0d3ca3e8a95541b5e1081cbb963fe53cf8790320f18a24e4b95ba7f7f89ab0ec",
+  "wasm_sha256": "dd9ed53128015b433703b9b048e9774bbb11c38ba1514c329abefd4ba3527a2e",
+  "wasm_bytes": 1585,
+  "qualification": "WAT encoding only. Empty Source placeholder is not a validated/executed component. See ordinary-manual-canonical-cancel-fixture-fixed for pinned complete composition validation and actual Wasmtime execution."
+}

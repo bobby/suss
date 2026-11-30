@@ -1,0 +1,3 @@
+# Preserve selected-path mapping diagnostic
+
+The focused interface authority matrix passes at published base12bc6e77 with the captured mapping check fix, in147.459s with all4,346 captured inputs, HEAD and prerequisites unchanged. The valid-selection throwing-Macro control and all17 invalid-selection/authority rows execute: invalid paths receive their existing specific diagnostics, aggregate missing mappings remain distinct, and invalid schemas/mappings are rejected before effectful user Macros. Fifteen other target tests are filtered; this is not full-target or workspace evidence. Relevant source, raw command, receipt and log are retained. The actual prior final-head CI failure is preserved in `ordinary-interface-authority-ci-regression`.

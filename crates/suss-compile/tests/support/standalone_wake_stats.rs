@@ -2,6 +2,9 @@
 use wasm_encoder::*;
 use wasmparser::{Instance, Parser, Payload};
 pub fn instrument(bytes: &[u8]) -> Vec<u8> {
+    instrument_drivers(bytes, 1)
+}
+pub fn instrument_drivers(bytes: &[u8], drivers: usize) -> Vec<u8> {
     let validated = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(bytes)
         .unwrap();
@@ -50,14 +53,22 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
     }
     assert_eq!(
         targets.len(),
-        2,
-        "one shared wake registry and one async driver"
+        drivers + 1,
+        "one shared wake registry plus every selected async driver"
     );
     let mut result = bytes.to_vec();
     let mut aliases = ComponentAliasSection::new();
     let mut types = ComponentTypeSection::new();
     let mut canonical = CanonicalFunctionSection::new();
     let mut exports = ComponentExportSection::new();
+    assert_eq!(
+        targets
+            .iter()
+            .filter(|(_, name)| name == "suss.async.wake-stats")
+            .count(),
+        1
+    );
+    let mut driver = 0;
     for (index, (instance, name)) in targets.iter().enumerate() {
         aliases.alias(Alias::CoreInstanceExport {
             instance: *instance,
@@ -73,12 +84,19 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
             counts.component_type_count() + index as u32,
             [],
         );
-        exports.export(
-            if name == "suss.async.wake-stats" {
-                "wake-stats"
+        let public = if name == "suss.async.wake-stats" {
+            "wake-stats".to_owned()
+        } else {
+            let name = if driver == 0 {
+                "driver-stats".to_owned()
             } else {
-                "driver-stats"
-            },
+                format!("driver-stats-{driver}")
+            };
+            driver += 1;
+            name
+        };
+        exports.export(
+            &public,
             ComponentExportKind::Func,
             counts.component_function_count() + index as u32,
             None,

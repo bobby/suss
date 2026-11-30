@@ -1,0 +1,3 @@
+# Existing interface authority CI regression
+
+At PR576 head `12bc6e77`, integration job142216032479 (run46522809019) executes all16 `compiled_async_wit_interfaces` tests:15 pass and the authority matrix fails at its unqualified export-path diagnostic assertion. Validation still rejects the invalid path before the throwing user Macro, but the new early shared check reports aggregate mapping completeness instead of the existing path-specific diagnostic. The remaining matrix rows are unreached in this command. This archived job failure is not full-CI evidence. Raw job output and exact relevant source at that head are retained here.

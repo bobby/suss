@@ -3371,3 +3371,22 @@ Earlier ordinary native/schema captures invoked asynchronous GC while discarding
 its Result; their per-run README qualifies GC as invocation rather than checked
 successful collection. The current helpers propagate GC errors and retire a
 failed Store before Rust-only error reporting. Original raw evidence is retained.
+
+
+Ordinary standalone source-only completion controls execute simultaneous calls to
+the same/different exports, opposite body/awaited-cleanup completion orders, exact
+nested wide/Unicode outcomes, dynamic bindings, typed/caught/rejected outcomes and
+checked Pending/return GC. The16-pair control for each original/observed and
+same/different configuration is retained in `ordinary-manual-concurrent-catch-fixed/`;
+it is explicitly below the default10,000-pair stress count. The canonical caller
+executes64 actual Pending cancellation cases with awaited cleanup before ACK and
+an unrelated Pending sibling, checking Source gate and observed wake/driver/canonical
+retirement. Five source/template/composed artifacts, exact nested/prefix/core
+identities and raw receipts are retained in
+`ordinary-manual-canonical-cancel-fixture-fixed/`. Pinned composition validation
+and execution are distinct from the encoding-only caller build manifest. The
+checked restacked six-test suite remains separately source-qualified. A CI
+authority diagnostic regression and its passing17-row focused fix are retained
+in `ordinary-interface-authority-ci-regression/` and
+`ordinary-interface-authority-path-diagnostic/`. None substitutes for the remaining
+stress, generated Rust or complete final-head workspace acceptance.
