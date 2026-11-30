@@ -151,14 +151,16 @@ implementation in `async-owned-standalone-handoff-control/`; six fresh artifacts
 and three exact observer prefixes are retained. These source qualifications and
 filtered/small-scope limits do not replace broader owned-async acceptance.
 
-Standalone imported-owner async exports have an executing public-file control
-in `async-owned-standalone-adapter-initial/`: sixteen direct/nested source-future
-relays preserve Rust backing identity and exact u64/Unicode, with explicit caller
-disposal and an empty native table. A type-only provider needs no mapped host
-function; export-only codecs omit the canonical host call and import frame.
-The initial original-only control has no additional Wasm artifact capture or
-observed stress/cancellation/full-workspace claim. Its actual unsupported
-preimplementation failure is retained in `async-owned-standalone-baseline/`.
+Standalone imported-owner async exports execute through the shared continuation
+driver without async imports. Type-only and synchronous resource providers
+preserve physical backing, exact nested u64/Unicode and explicit caller/source
+close lifetimes. Independent pinned Rust caller/provider components execute
+interface `use` dependencies, typed-error disposal and observable caught-source
+error effects, with zero live guest owners and observed Suss roots after cleanup.
+The [resource API](../runtime/wit-resources.md) links the actual artifacts, default
+relay stress and source-qualified controls. Ready source futures do not establish
+provider I/O, standalone cancellation/fault or complete workspace conformance.
+The actual unsupported preimplementation baseline remains retained separately.
 
 Experimental asynchronous freestanding owned-resource transport executes direct
 import/export handoffs using the shared opaque carrier. In

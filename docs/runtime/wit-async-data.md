@@ -15,7 +15,7 @@ async imports exist. Their source functions return task futures; type-only
 resource providers and synchronous resource mappings retain the shared carrier
 and Runtime initialization seals. See the [owned resource API](wit-resources.md)
 for explicit return ownership, the standalone test command and qualified evidence.
-Ordinary non-resource exports without async imports retain their existing route.
+Worlds without owned async exports and without async imports retain their existing route.
 
 For example, the executing packet fixture selects:
 

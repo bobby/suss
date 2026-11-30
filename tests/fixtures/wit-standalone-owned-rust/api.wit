@@ -14,6 +14,7 @@ interface api {
   relay:async func(value:own<counter>)->own<counter>;
   nested:async func(value:option<list<parcel>>,fail:bool,caught:bool)->result<option<list<parcel>>,string>;
   stale:func()->bool;
+  caught-count:func()->u32;
 }
 world rust-provider {
   export storage;

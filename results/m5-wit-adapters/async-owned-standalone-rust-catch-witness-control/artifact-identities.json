@@ -1,0 +1,68 @@
+{
+  "artifacts": [
+    {
+      "name": "standalone-rust-provider",
+      "bytes": 45113,
+      "sha256": "1140bf48a949f5d3b38194a4707e1ae738971f04767069ffed45cadc77d39689"
+    },
+    {
+      "name": "standalone-rust-consumer",
+      "bytes": 266604,
+      "sha256": "f7d35b469d97d4c8856ed6a552835089842f3cedaee447f80ad13e1c443c9ec9"
+    },
+    {
+      "name": "standalone-rust-source-observed-false",
+      "bytes": 4109834,
+      "sha256": "aee0de99d626c1ccd0ee85d9597d2e433455191e952bfb6be4f96f96c0ec8125"
+    },
+    {
+      "name": "standalone-rust-composed-observed-false",
+      "bytes": 4421862,
+      "sha256": "ba672acaae10083d3e213836938550201d3c672580114c66c8e9bf821fc6bff1"
+    },
+    {
+      "name": "standalone-rust-source-observed-true",
+      "bytes": 4110423,
+      "sha256": "6f593e7c826948e72ab525c9916dbf5829cc21c01ddf042c1ff3d58d6df5ed9b"
+    },
+    {
+      "name": "standalone-rust-composed-observed-true",
+      "bytes": 4422451,
+      "sha256": "6f5f34fb8c904d77f467c63348f2acc423e13d4d413d35f2684416c3c14e1ee6"
+    }
+  ],
+  "source_observer_exact_prefix": true,
+  "exact_nested": [
+    {
+      "outer": "standalone-rust-composed-observed-false",
+      "exact_nested": "standalone-rust-provider",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-false",
+      "exact_nested": "standalone-rust-source-observed-false",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-false",
+      "exact_nested": "standalone-rust-consumer",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-true",
+      "exact_nested": "standalone-rust-provider",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-true",
+      "exact_nested": "standalone-rust-source-observed-true",
+      "occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-true",
+      "exact_nested": "standalone-rust-consumer",
+      "occurrences": 1
+    }
+  ],
+  "outer_compositions_are_not_prefixes": true
+}

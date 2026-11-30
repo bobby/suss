@@ -551,3 +551,6 @@ world api { import storage;use storage.{counter};
         );
     }
 }
+
+#[path = "support/standalone_owned_rust.rs"]
+mod standalone_owned_rust;

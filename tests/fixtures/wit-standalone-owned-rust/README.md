@@ -12,7 +12,8 @@ backing through a direct Suss relay and nested option/list/record/tuple/result
 values. It explicitly drops returned owners; typed errors make Suss close input
 owners. Statistics check real state Drop counts and zero live owners after each
 healthy scope. The caller checks that the source's old returned-owner alias is
-moved. Caught source exceptions carry the owned packet back to Rust unchanged.
+moved. Caught source exceptions carry the owned packet back to Rust unchanged; a source
+catch counter is independently checked before/after each nested call.
 
 The intended corpus uses independent5/7 wide values,3 shapes,11 typed errors and
 13 caught-source-error cycles. It includes u64::MAX, Unicode and Some-empty/None.
