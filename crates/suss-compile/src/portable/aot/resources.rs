@@ -694,6 +694,16 @@ impl Codec<'_> {
             ],
         );
     }
+    /// Destroy an unlifted canonical owner at the current memory pointer. This
+    /// is separate from freeing its containing transfer buffers, and must never
+    /// be used after COPY has transferred responsibility to a source carrier.
+    pub fn discard_owned(&self, body: &mut Function, id: wit_parser::TypeId) {
+        body.instruction(&Instruction::LocalGet(0))
+            .instruction(&Instruction::I32Load(MemArg {
+                offset: 0, align: 2, memory_index: 0,
+            }))
+            .instruction(&Instruction::Call(self.drop_calls[self.ordinal(id) as usize]));
+    }
     pub fn validate(&self, body: &mut Function, id: wit_parser::TypeId, owned: bool) {
         use Instruction::*;
         emit(

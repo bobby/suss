@@ -104,6 +104,17 @@ impl<'a> Registry<'a> {
     pub fn index(&self, ty: Type) -> usize {
         self.ids[&normalized(self.resolve, ty)]
     }
+    pub fn contains_owned(&self, id: usize) -> bool {
+        match &self.nodes[id].shape {
+            Shape::Resource { owned, .. } => *owned,
+            Shape::Product { fields, .. } => fields.iter()
+                .any(|(_, _, child)| self.contains_owned(*child)),
+            Shape::Variant { cases, .. } => cases.iter()
+                .any(|(_, child)| child.is_some_and(|child| self.contains_owned(child))),
+            Shape::List { element, .. } => self.contains_owned(*element),
+            _ => false,
+        }
+    }
     pub fn add(&mut self, ty: Type) -> Result<usize, Diagnostic> {
         self.add_at(ty, 0)
     }
@@ -1033,6 +1044,61 @@ impl Registry<'_> {
                 }
             }
             emit(&mut body, &[LocalGet(1), End]);
+            code.function(&body);
+        }
+    }
+
+    /// Canonical ownership retirement for results that never became source
+    /// values. Buffer FREE stays independent: copied owners belong to their
+    /// opaque carriers, while unlifted owners must be dropped before FREE.
+    pub fn emit_owned_cleanup(
+        &self,
+        functions: &mut FunctionSection,
+        code: &mut CodeSection,
+        ty: u32,
+        base: u32,
+        resource: &super::resources::Codec<'_>,
+    ) {
+        use Instruction::*;
+        for (id, node) in self.nodes.iter().enumerate() {
+            functions.function(ty);
+            let locals = Locals::new(1);
+            let mut body = Function::new(Locals::declarations());
+            if self.contains_owned(id) {
+                match &node.shape {
+                    Shape::Resource { id, owned: true } => resource.discard_owned(&mut body, *id),
+                    Shape::Product { fields, .. } => {
+                        for (_, offset, child) in fields {
+                            if self.contains_owned(*child) {
+                                address(&mut body, 0, *offset);
+                                body.instruction(&Call(base + *child as u32));
+                            }
+                        }
+                    }
+                    Shape::Variant { tag, payload, cases } => {
+                        emit(&mut body, &[LocalGet(0), load(tag_scalar(*tag)), LocalSet(locals.integer)]);
+                        for (index, (_, child)) in cases.iter().enumerate() {
+                            emit(&mut body, &[LocalGet(locals.integer), I32Const(index as i32),
+                                I32Eq, If(BlockType::Empty)]);
+                            if let Some(child) = child.filter(|child| self.contains_owned(*child)) {
+                                address(&mut body, 0, *payload);
+                                body.instruction(&Call(base + child as u32));
+                            }
+                            body.instruction(&Return).instruction(&End);
+                        }
+                        fail(&mut body, &locals, &node.name);
+                    }
+                    Shape::List { element, stride, .. } => {
+                        load_list(&mut body, 0, &locals);
+                        begin_loop(&mut body, &locals);
+                        element_address(&mut body, &locals, *stride);
+                        body.instruction(&Call(base + *element as u32));
+                        end_loop(&mut body, &locals);
+                    }
+                    _ => unreachable!("owned resource shape"),
+                }
+            }
+            body.instruction(&End);
             code.function(&body);
         }
     }

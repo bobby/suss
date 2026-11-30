@@ -210,6 +210,10 @@ impl<'a> Plan<'a> {
                 composite::Shape::Scalar(_) | composite::Shape::String
             )
     }
+    pub fn uses_resources(&self) -> bool { self.resources.is_some() }
+    pub fn owned_import_result(&self) -> bool {
+        self.import_result.is_some_and(|node| self.registry.contains_owned(node))
+    }
     fn needs_schema(&self) -> bool {
         (0..self.registry.nodes.len()).any(|node| self.projection(node))
     }
@@ -659,6 +663,9 @@ impl<'a> Plan<'a> {
         if let Some(shared) = &shared {
             self.registry.emit_resource_arguments(&mut functions, &mut code,
                 shared.types.gather, gather, shared.reserve, resource_codec.as_ref().unwrap());
+            self.registry.emit_owned_cleanup(&mut functions, &mut code,
+                shared.types.drop, gather + self.registry.nodes.len() as u32,
+                resource_codec.as_ref().unwrap());
         }
         let mut elements = ElementSection::new();
         if let Some(shared) = &shared {
