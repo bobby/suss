@@ -1,7 +1,7 @@
 //! Reuse the independently generated, pinned Rust provider from
 //! wit_interop_rust_resources; no Rust guest or nominalization is duplicated.
 use super::{IoOperation, Probe, artifact, canonical_stats, drive, engine};
-use std::{future::Future, sync::Arc, sync::atomic::Ordering, task::Poll};
+use std::{sync::Arc, sync::atomic::Ordering, task::Poll};
 use suss_compile::portable_aot::{AotOptions, AsyncImportMapping, compile_file_with_options};
 use suss_reader::Symbol;
 use wasm_encoder::*;
@@ -108,7 +108,10 @@ fn compose(rust: &[u8], suss: &[u8]) -> Vec<u8> {
                 unchecked_range, ..
             } => {
                 if depth == 0 {
-                    nested.push(&bytes[unchecked_range]);
+                    nested.push(
+                        &bytes[usize::try_from(unchecked_range.start).unwrap()
+                            ..usize::try_from(unchecked_range.end).unwrap()],
+                    );
                 }
                 depth += 1;
             }
