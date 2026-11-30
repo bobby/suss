@@ -66,7 +66,7 @@ fn component_impl(
     imports: &[ImportMapping<'_>],
     exports: &[ExportMapping<'_>],
 ) -> Result<Vec<u8>, Diagnostic> {
-    if fragments.is_empty() || imports.is_empty() {
+    if fragments.is_empty() || (imports.is_empty() && world.is_none()) {
         return Err(diagnostic(
             "Serial async assembly requires prepared fragments and imports",
         ));
@@ -105,7 +105,7 @@ fn component_impl(
         .filter(|(_, import)| !import.function.kind.is_async())
         .map(|(index, _)| index)
         .collect::<Vec<_>>();
-    if async_indices.is_empty() || async_indices.len() + sync_indices.len() != imports.len() {
+    if async_indices.len() + sync_indices.len() != imports.len() {
         return Err(diagnostic(
             "Serial async assembly requires async imports and ordinary freestanding functions",
         ));
@@ -178,23 +178,32 @@ fn component_impl(
     n.checked_mul(64)
         .filter(|capacity| *capacity <= i32::MAX as u32)
         .ok_or_else(|| diagnostic("Async import journal capacity exceeds memory32"))?;
-    let grouped = n > 1 || synchronous;
+    let grouped = n != 1 || synchronous;
     // Imports retain one journal/codec each. Additional export codecs never
     // duplicate import journals or source binding installation.
     let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
-    let data = async_imports
-        .iter()
-        .map(|import| async_data::Plan::with_resources(resolve, import.function, reference_export, resource_plan.clone()))
-        .chain(async_exports.iter().skip(1).map(|(_, export)| {
-            async_data::Plan::with_resources(resolve, async_imports[0].function, export.function, resource_plan.clone())
-        }))
-        .collect::<Result<Vec<_>, _>>()?;
+    let data = if n == 0 {
+        async_exports.iter().map(|(_, export)|
+            async_data::Plan::export_only(resolve, export.function, resource_plan.clone()))
+            .collect::<Result<Vec<_>, _>>()?
+    } else {
+        async_imports.iter()
+            .map(|import| async_data::Plan::with_resources(resolve, import.function, reference_export, resource_plan.clone()))
+            .chain(async_exports.iter().skip(1).map(|(_, export)| {
+                async_data::Plan::with_resources(resolve, async_imports[0].function, export.function, resource_plan.clone())
+            }))
+            .collect::<Result<Vec<_>, _>>()?
+    };
     let c = data.len() as u32;
-    let export_codecs = if m == 0 {
+    let export_codecs = if n == 0 {
+        (0..c).collect::<Vec<_>>()
+    } else if m == 0 {
         vec![]
     } else {
         std::iter::once(0).chain(n..c).collect::<Vec<_>>()
     };
+    // With no import journals, every export codec needs explicit initialization.
+    let extra_codec_start = u32::from(n != 0);
     let mut mapped = std::collections::BTreeSet::new();
     for global in imports.iter().map(|import| import.global)
         .chain(sync.iter().flat_map(|plan| plan.resource_bindings())) {
@@ -319,7 +328,7 @@ fn component_impl(
                 grouped,
                 index == 0,
                 &if index == 0 {
-                    (1..m)
+                    (extra_codec_start..m)
                         .map(|i| format!("suss.export.codec.{i}"))
                         .collect::<Vec<_>>()
                 } else {
@@ -549,11 +558,11 @@ fn component_impl(
     // Every codec/bridge sees its own lowered call, while invocation builtins
     // and the canonical waitable set are shared across the complete group.
     for index in 0..c {
-        let mut items = vec![(
+        let mut items = if n == 0 { vec![] } else { vec![(
             "call",
             ExportKind::Func,
             2 + if index < n { index } else { 0 },
-        )];
+        )] };
         items.extend(
             [
                 "context",
@@ -571,7 +580,7 @@ fn component_impl(
         items.push((
             "return",
             ExportKind::Func,
-            2 + total_imports + 7 + if index < n { 0 } else { 1 + index - n },
+            2 + total_imports + 7 + if n == 0 { index } else if index < n { 0 } else { 1 + index - n },
         ));
         items.push((
             "task-cancel",
@@ -703,7 +712,7 @@ fn component_impl(
                     ModuleArg::Instance(3 + count),
                 ));
             }
-            for index in 1..m {
+            for index in extra_codec_start..m {
                 args.push((
                     format!("suss.export.codec.{index}"),
                     ModuleArg::Instance(codec_instance + export_codecs[index as usize]),

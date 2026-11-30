@@ -602,19 +602,19 @@ fn unsupported_resource_domains_reject_before_source_macro_effects() {
             "contains a `borrow<T>`",
         ),
         (
-            "interface store { resource item { constructor(); } } world api { import store; use store.{item}; export run: async func(x: own<item>); }",
+            "interface store { resource item { constructor(); } } world api { import store; use store.{item}; export run: async func(x: own<item>, y:borrow<item>); }",
             vec![("test:resource-guards/store#[constructor]item", "host/open")],
-            "Async owned resource exports without selected async imports",
+            "Exported resource handles require call-scope ownership adapters",
         ),
         (
-            "interface store { resource item { constructor(); } } world api { import store; use store.{item}; export run: async func()->list<own<item>>; }",
+            "interface store { resource item { constructor(); } } world api { import store; use store.{item}; export run: async func(x:borrow<item>)->list<own<item>>; }",
             vec![("test:resource-guards/store#[constructor]item", "host/open")],
-            "Async owned resource exports without selected async imports",
+            "Exported resource handles require call-scope ownership adapters",
         ),
         (
-            "interface store { resource item { constructor(); } record batch { items:list<own<item>>, } } world api { import store; use store.{batch}; export run: async func(x:batch); }",
+            "interface store { resource item { constructor(); } record batch { items:list<own<item>>, borrowed:option<borrow<item>>, } } world api { import store; use store.{batch}; export run: async func(x:batch); }",
             vec![("test:resource-guards/store#[constructor]item", "host/open")],
-            "Async owned resource exports without selected async imports",
+            "Exported resource handles require call-scope ownership adapters",
         ),
     ] {
         std::fs::write(
