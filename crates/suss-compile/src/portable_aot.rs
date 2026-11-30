@@ -313,7 +313,10 @@ pub(crate) fn compile_inputs_with_options(
     resource_contexts::select_export_identities(&mut resolve, world);
     let resource_symbols = portable::aot::resource_api_symbols(&resolve, world)
         .map_err(|error| CompileError::Unsupported(error.to_string()))?;
-    if options.async_imports.is_empty() && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
+    let standalone_owned = options.async_imports.is_empty()
+        && portable::aot::has_owned_async_exports(&resolve, world)
+            .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+    if options.async_imports.is_empty() && !standalone_owned && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
         if !options.async_imports.is_empty() || options.optimize {
             return Err(CompileError::Unsupported("Synchronous import mappings currently require the unoptimized synchronous-import route".into()));
         }
@@ -336,7 +339,7 @@ pub(crate) fn compile_inputs_with_options(
         return portable::aot::component_with_imports(&fragments, &resolve, world, &mappings, &options.imports, false)
             .map_err(|error| CompileError::Component(error.to_string()));
     }
-    if options.async_imports.is_empty() {
+    if options.async_imports.is_empty() && !standalone_owned {
         portable::aot::validate_boundary(&resolve, world)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
         let hints = export_param_hints(&resolve, world, &options.exports);

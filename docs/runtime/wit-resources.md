@@ -453,8 +453,25 @@ nested/authority/atomicity coverage, canonical caller and cleanup races, private
 lease capacity,10000scope stress, generated Rust/fault and complete affected/
 workspace verification remain required. Borrowed asynchronous handles, async
 resource members/local definitions and task-spanning lexical scopes still require
-their separate adapters. An owned async export without selected async imports rejects before user Macro
-effects with a qualified diagnostic for its missing standalone lifetime adapter.
+their separate adapters.
+
+Public file AOT also accepts imported owned handles on asynchronous freestanding
+exports when there are no selected asynchronous imports. This route uses the
+continuation driver and shared resource carrier; source async functions return
+task futures. A type-only resource interface is sufficient: no dummy host call
+or hidden import is introduced. Direct and nested owner results belong to the
+caller, which must explicitly dispose them. The initial executing control in
+[`async-owned-standalone-adapter-initial/`](../../results/m5-wit-adapters/async-owned-standalone-adapter-initial/README.md)
+checks sixteen direct/nested relays through source futures, exact Rust backing
+identity and wide/Unicode payloads. Its original-only control does not establish
+cancellation, observed lifetime stress or complete workspace coverage. The
+preimplementation rejection remains qualified in the separate baseline capture.
+
+Run the standalone target with
+`cargo test -p suss-compile --locked --test compiled_wit_async_owned_standalone -- --test-threads=2`.
+`SUSS_STANDALONE_OWNED_SCOPES=16` selects a focused control; the default is10,000.
+Async borrowed handles, resource members/local definitions and typed endpoints
+retain their explicit unsupported diagnostics.
 
 
 Imports with a declared owned result protect their Pending completion from source
@@ -683,3 +700,11 @@ The [complete14-test control](../../results/m5-wit-adapters/async-owned-complete
 passes with explicit16scope overrides at unchanged compiler27840529. It precedes
 the separate nested two-owner callback test and does not replace the genuine
 10,000default stress receipts or complete workspace verification.
+
+The [standalone observed/guard control](../../results/m5-wit-adapters/async-owned-standalone-guards-byte-offset-control/README.md)
+executes sixteen scopes per original/observed variant with two-owner Some-full,
+Some-empty and None packets. Rust identity, exact wide/Unicode data, explicit
+caller disposal, two reused native slots and zero observed allocation/journal/
+driver/lease roots pass. Its byte audit finds no canonical host call. All seventeen
+tests across the standalone and complete synchronous resource targets pass;
+standalone default stress and cancellation/fault/context coverage remain separate.

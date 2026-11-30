@@ -1,0 +1,13 @@
+{
+  "frozen_base_head": "30e70355d2515d09fce49f4791c278eeff88b088",
+  "compiler_source_sha256": "84162ddc46eff86004aa2f6f25fa62361c80b61d7d5281ae20bbb5581e9261b3",
+  "implementation_files": {
+    "crates/suss-compile/src/portable/aot.rs": "8910d48544917e6104c2e9459ae1ce900c2b0daa91b0de7196458b0d7dc10d23",
+    "crates/suss-compile/src/portable/aot/async_data.rs": "d90b13623f05fd49bf55311f5eecae2c3aad03d0ba7c5741e5f6f126590704f2",
+    "crates/suss-compile/src/portable/aot/async_world.rs": "7c65c52485988c5a766f448981e009bd0a34fe8f72ff5c831779ed015d8ef284",
+    "crates/suss-compile/src/portable/command/async_component.rs": "86d7626dadb3d108b3dacbd0aee69721b72e8ebd6a4145cd9ae119ddef34df78",
+    "crates/suss-compile/src/portable_aot.rs": "51859e10a5e8079726f8f85393f9a892de3228c1085bd5c2500d1d995a2d9289"
+  },
+  "all_current_implementation_bytes_match_frozen_execution": true,
+  "qualification": "Five implementation files were WIP in the frozen command; this proves their publication bytes match the actual executed source. No assertion that the historical base HEAD alone contains them."
+}

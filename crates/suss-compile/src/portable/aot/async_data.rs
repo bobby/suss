@@ -11,9 +11,6 @@ use wit_parser::{
 pub(crate) const RESOURCE_MODULE: &str = resources::SHARED_MODULE;
 const SCHEMA: u32 = 18;
 const HOST: u32 = 19;
-const RETURN: u32 = 20;
-const CLOSURE: u32 = 21;
-const IMPORTS: u32 = 22;
 const FUNCTIONS: u32 = 9;
 const ROOT: u32 = runtime_abi::SENTINEL_EXPORTS.len() as u32;
 
@@ -76,9 +73,9 @@ pub(crate) struct Plan<'a> {
     import_result: Option<usize>,
     export_params: Vec<usize>,
     export_result: Option<usize>,
-    import_frame: Frame,
+    import_frame: Option<Frame>,
     export_frame: Frame,
-    import_signature: WasmSignature,
+    import_signature: Option<WasmSignature>,
     pub export_signature: WasmSignature,
     return_params: Vec<ValType>,
     return_indirect: bool,
@@ -167,11 +164,27 @@ impl<'a> Plan<'a> {
         export: &wit_parser::Function,
         resources: Option<resources::Plan>,
     ) -> Result<Self, Diagnostic> {
-        if import.kind != FunctionKind::AsyncFreestanding {
+        Self::build(resolve, Some(import), export, resources)
+    }
+    /// A genuine export codec: no canonical host call or import transfer frame.
+    pub fn export_only(
+        resolve: &'a Resolve,
+        export: &wit_parser::Function,
+        resources: Option<resources::Plan>,
+    ) -> Result<Self, Diagnostic> {
+        Self::build(resolve, None, export, resources)
+    }
+    fn build(
+        resolve: &'a Resolve,
+        import: Option<&wit_parser::Function>,
+        export: &wit_parser::Function,
+        resources: Option<resources::Plan>,
+    ) -> Result<Self, Diagnostic> {
+        if import.is_some_and(|import| import.kind != FunctionKind::AsyncFreestanding) {
             return Err(error("Pending async data transport requires an asynchronous freestanding function"));
         }
         if resources.as_ref().is_some_and(|plan|
-            plan.borrowed_parameters(resolve, import) || (export.kind.is_async() && plan.borrowed_parameters(resolve, export))) {
+            import.is_some_and(|import| plan.borrowed_parameters(resolve, import)) || (export.kind.is_async() && plan.borrowed_parameters(resolve, export))) {
             return Err(error("Asynchronous borrowed resource lifetimes need their scoped adapter"));
         }
         // For synchronous-only public exports this signature supplies the
@@ -189,7 +202,7 @@ impl<'a> Plan<'a> {
                 let result = function.result.map(|ty| registry.add(ty)).transpose()?;
                 Ok((params, result))
             };
-        let (import_params, import_result) = add(import)?;
+        let (import_params, import_result) = import.map(&mut add).transpose()?.unwrap_or_default();
         let (export_params, export_result) = add(export)?;
         for node in &registry.nodes {
             if let composite::Shape::Resource { id, .. } = node.shape {
@@ -200,7 +213,7 @@ impl<'a> Plan<'a> {
         }
         let resources = resources.filter(|_| registry.nodes.iter()
             .any(|node| matches!(node.shape, composite::Shape::Resource { .. })));
-        let import_frame = Frame::new(&registry, import, true)?;
+        let import_frame = import.map(|import| Frame::new(&registry, import, true)).transpose()?;
         let export_frame = Frame::new(&registry, export, false)?;
         // task.return is the synchronous canonical lowering of one parameter
         // with the export's result type (pinned wasmparser/wit-parser0.258.0).
@@ -223,7 +236,7 @@ impl<'a> Plan<'a> {
             export_result,
             import_frame,
             export_frame,
-            import_signature: resolve.wasm_signature(AbiVariant::GuestImportAsync, import),
+            import_signature: import.map(|import| resolve.wasm_signature(AbiVariant::GuestImportAsync, import)),
             export_signature: resolve.wasm_signature(AbiVariant::GuestExportAsync, export),
             return_params,
             return_indirect,
@@ -330,19 +343,24 @@ impl<'a> Plan<'a> {
             vec![],
             vec![VALUE],
         );
-        import(
-            &mut types,
-            &mut imports,
-            "suss.canonical",
-            "call",
-            self.import_signature
-                .params
-                .iter()
-                .copied()
-                .map(core)
-                .collect(),
-            vec![ValType::I32],
-        );
+        if let Some(signature) = &self.import_signature {
+            import(
+                &mut types,
+                &mut imports,
+                "suss.canonical",
+                "call",
+                signature
+                    .params
+                    .iter()
+                    .copied()
+                    .map(core)
+                    .collect(),
+                vec![ValType::I32],
+            );
+        }
+        let returned = HOST + u32::from(self.import_signature.is_some());
+        let closure = returned + 1;
+        let imported = closure + 1;
         import(
             &mut types,
             &mut imports,
@@ -354,8 +372,8 @@ impl<'a> Plan<'a> {
         import(&mut types, &mut imports, "suss.runtime", "closure-new",
             vec![VALUE, ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::INVOKE) }), ValType::I32, ValType::I32], vec![VALUE]);
         let shared = self.resources.as_ref().map(|plan|
-            resources::Shared::wire(&mut types, &mut imports, IMPORTS, plan.resources.len()));
-        let first = IMPORTS + shared.as_ref().map_or(0, |shared| shared.import_count);
+            resources::Shared::wire(&mut types, &mut imports, imported, plan.resources.len()));
+        let first = imported + shared.as_ref().map_or(0, |shared| shared.import_count);
         let generic = first + FUNCTIONS;
         let codec = |node, operation| composite::function(generic, node, operation);
         let gather = composite::function(generic, self.registry.nodes.len(), 0);
@@ -507,91 +525,102 @@ impl<'a> Plan<'a> {
         );
         code.function(&f);
 
-        let mut f = Function::new([(1, ValType::I32)]);
-        allocate(&mut f, self.import_frame.size, self.import_frame.align, 1);
-        if let Some(offset) = self.import_frame.copied_offset {
-            pointer(&mut f, 1, offset);
-            emit(&mut f, &[I32Const(0), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 })]);
-        }
-        for (index, node) in self.import_params.iter().enumerate() {
-            emit(
-                &mut f,
-                &[
-                    LocalGet(0),
-                    RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
-                    I32Const(index as i32),
-                    ArrayGet(runtime_abi::ARGS),
-                ],
-            );
-            pointer(&mut f, 1, self.import_frame.parameters.offset(index));
-            f.instruction(&Call(codec(*node, composite::WRITE)));
-        }
-        if let Some(shared) = &shared {
-            // Serialization is complete. The carrier checks every reservation
-            // again, then commits the entire move queue before canonical call.
-            emit(&mut f, &[LocalGet(0), RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
-                I32Const(self.import_params.len() as i32), ArrayGet(runtime_abi::ARGS), Call(shared.commit)]);
-        }
-        emit(&mut f, &[LocalGet(1), End]);
-        code.function(&f);
-
-        let mut f = Function::new([]);
-        if self.import_signature.indirect_params {
-            f.instruction(&LocalGet(0));
-        } else {
+        if let Some(import_frame) = &self.import_frame {
+            let mut f = Function::new([(1, ValType::I32)]);
+            allocate(&mut f, import_frame.size, import_frame.align, 1);
+            if let Some(offset) = import_frame.copied_offset {
+                pointer(&mut f, 1, offset);
+                emit(&mut f, &[I32Const(0), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 })]);
+            }
             for (index, node) in self.import_params.iter().enumerate() {
-                pointer(&mut f, 0, self.import_frame.parameters.offset(index));
-                f.instruction(&Call(codec(*node, composite::LOAD_FLAT)));
+                emit(
+                    &mut f,
+                    &[
+                        LocalGet(0),
+                        RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
+                        I32Const(index as i32),
+                        ArrayGet(runtime_abi::ARGS),
+                    ],
+                );
+                pointer(&mut f, 1, import_frame.parameters.offset(index));
+                f.instruction(&Call(codec(*node, composite::WRITE)));
             }
-        }
-        if self.import_result.is_some() {
-            pointer(&mut f, 0, self.import_frame.result_offset);
-        }
-        emit(&mut f, &[Call(HOST), End]);
-        code.function(&f);
+            if let Some(shared) = &shared {
+                // Serialization is complete. The carrier checks every reservation
+                // again, then commits the entire move queue before canonical call.
+                emit(&mut f, &[LocalGet(0), RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
+                    I32Const(self.import_params.len() as i32), ArrayGet(runtime_abi::ARGS), Call(shared.commit)]);
+            }
+            emit(&mut f, &[LocalGet(1), End]);
+            code.function(&f);
 
-        let mut f = Function::new(if self.owned_import_result() { vec![(1, VALUE)] } else { vec![] });
-        if let Some(node) = self.import_result {
-            pointer(&mut f, 0, self.import_frame.result_offset);
-            f.instruction(&Call(codec(node, composite::COPY)));
-            if let Some(offset) = self.import_frame.copied_offset {
-                f.instruction(&LocalSet(1));
-                pointer(&mut f, 0, offset);
-                emit(&mut f, &[I32Const(1), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 }),
-                    LocalGet(1), LocalGet(1), RefFunc(result_cleanup), I32Const(0), I32Const(0), Call(CLOSURE),
-                    ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: 2 }]);
+            let mut f = Function::new([]);
+            if self.import_signature.as_ref().expect("import frame has signature").indirect_params {
+                f.instruction(&LocalGet(0));
+            } else {
+                for (index, node) in self.import_params.iter().enumerate() {
+                    pointer(&mut f, 0, import_frame.parameters.offset(index));
+                    f.instruction(&Call(codec(*node, composite::LOAD_FLAT)));
+                }
             }
-        } else {
-            f.instruction(&runtime_abi::sentinel_value(runtime_abi::NIL));
-        }
-        f.instruction(&End);
-        code.function(&f);
+            if self.import_result.is_some() {
+                pointer(&mut f, 0, import_frame.result_offset);
+            }
+            emit(&mut f, &[Call(HOST), End]);
+            code.function(&f);
 
-        let mut f = Function::new([]);
-        if let Some(node) = self.import_result {
-            emit(
-                &mut f,
-                &[LocalGet(1), I32Const(2), I32Eq, If(BlockType::Empty)],
-            );
-            if let Some(offset) = self.import_frame.copied_offset {
-                pointer(&mut f, 0, offset);
-                emit(&mut f, &[I32Load(MemArg { offset: 0, align: 2, memory_index: 0 }), I32Eqz, If(BlockType::Empty)]);
-                pointer(&mut f, 0, self.import_frame.result_offset);
-                f.instruction(&Call(gather + self.registry.nodes.len() as u32 + node as u32));
-                pointer(&mut f, 0, offset);
-                emit(&mut f, &[I32Const(2), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 }), End]);
+            let mut f = Function::new(if self.owned_import_result() { vec![(1, VALUE)] } else { vec![] });
+            if let Some(node) = self.import_result {
+                pointer(&mut f, 0, import_frame.result_offset);
+                f.instruction(&Call(codec(node, composite::COPY)));
+                if let Some(offset) = import_frame.copied_offset {
+                    f.instruction(&LocalSet(1));
+                    pointer(&mut f, 0, offset);
+                    emit(&mut f, &[I32Const(1), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 }),
+                        LocalGet(1), LocalGet(1), RefFunc(result_cleanup), I32Const(0), I32Const(0), Call(closure),
+                        ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: 2 }]);
+                }
+            } else {
+                f.instruction(&runtime_abi::sentinel_value(runtime_abi::NIL));
             }
-            pointer(&mut f, 0, self.import_frame.result_offset);
-            f.instruction(&Call(codec(node, composite::FREE)));
             f.instruction(&End);
+            code.function(&f);
+
+            let mut f = Function::new([]);
+            if let Some(node) = self.import_result {
+                emit(
+                    &mut f,
+                    &[LocalGet(1), I32Const(2), I32Eq, If(BlockType::Empty)],
+                );
+                if let Some(offset) = import_frame.copied_offset {
+                    pointer(&mut f, 0, offset);
+                    emit(&mut f, &[I32Load(MemArg { offset: 0, align: 2, memory_index: 0 }), I32Eqz, If(BlockType::Empty)]);
+                    pointer(&mut f, 0, import_frame.result_offset);
+                    f.instruction(&Call(gather + self.registry.nodes.len() as u32 + node as u32));
+                    pointer(&mut f, 0, offset);
+                    emit(&mut f, &[I32Const(2), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 }), End]);
+                }
+                pointer(&mut f, 0, import_frame.result_offset);
+                f.instruction(&Call(codec(node, composite::FREE)));
+                f.instruction(&End);
+            }
+            for (index, node) in self.import_params.iter().enumerate() {
+                pointer(&mut f, 0, import_frame.parameters.offset(index));
+                f.instruction(&Call(codec(*node, composite::FREE)));
+            }
+            release(&mut f, 0, import_frame.size);
+            f.instruction(&End);
+            code.function(&f);
+
+        } else {
+            // Preserve private codec function indices without fabricating a
+            // host call or frame. Import-only operations cannot execute here.
+            for _ in 0..4 {
+                let mut f = Function::new([]);
+                emit(&mut f, &[Unreachable, End]);
+                code.function(&f);
+            }
         }
-        for (index, node) in self.import_params.iter().enumerate() {
-            pointer(&mut f, 0, self.import_frame.parameters.offset(index));
-            f.instruction(&Call(codec(*node, composite::FREE)));
-        }
-        release(&mut f, 0, self.import_frame.size);
-        f.instruction(&End);
-        code.function(&f);
 
         let count = self.export_core_params().len() as u32;
         let mut f = Function::new([(1, ValType::I32), (1, VALUE)]);
@@ -694,14 +723,14 @@ impl<'a> Plan<'a> {
             emit(
                 &mut f,
                 &[
-                    Call(RETURN),
+                    Call(returned),
                     LocalGet(1),
                     Call(codec(node, composite::FREE)),
                 ],
             );
             release(&mut f, 1, layout.size);
         } else {
-            f.instruction(&Call(RETURN));
+            f.instruction(&Call(returned));
         }
         f.instruction(&End);
         code.function(&f);

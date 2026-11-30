@@ -143,13 +143,22 @@ complete affected future/scheduler/invocation/stream/source/bridge targets at
 `87b897b6`, retained in `async-owned-result-leases-affected-restored/`. The first
 attempt's missing sparse oracle fixtures and actual compile failure stay separate;
 the restored files exactly match that HEAD. Public Macro guards then exposed an
-async owned export without selected async imports reaching user effects. The
-standalone route now rejects before Macros: six focused checks pass, and extended
+async owned export without selected async imports reaching user effects. At that source the
+standalone route rejects before Macros: six focused checks pass, and extended
 direct/nested owned-parameter and owned-result guards pass separately. All three
 native owned tests pass again with the explicit 16-scope override at the corrected
 implementation in `async-owned-standalone-handoff-control/`; six fresh artifacts
 and three exact observer prefixes are retained. These source qualifications and
 filtered/small-scope limits do not replace broader owned-async acceptance.
+
+Standalone imported-owner async exports have an executing public-file control
+in `async-owned-standalone-adapter-initial/`: sixteen direct/nested source-future
+relays preserve Rust backing identity and exact u64/Unicode, with explicit caller
+disposal and an empty native table. A type-only provider needs no mapped host
+function; export-only codecs omit the canonical host call and import frame.
+The initial original-only control has no additional Wasm artifact capture or
+observed stress/cancellation/full-workspace claim. Its actual unsupported
+preimplementation failure is retained in `async-owned-standalone-baseline/`.
 
 Experimental asynchronous freestanding owned-resource transport executes direct
 import/export handoffs using the shared opaque carrier. In

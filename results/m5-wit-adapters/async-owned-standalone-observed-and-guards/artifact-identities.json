@@ -1,0 +1,24 @@
+{
+  "artifacts": [
+    {
+      "name": "standalone-owned-production",
+      "bytes": 3999016,
+      "sha256": "70797e99e7f4b6aec095da2689480eaa2a3add0b3575abe0185f57e8f4a28e99",
+      "file": "artifacts/standalone-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-false",
+      "bytes": 3999016,
+      "sha256": "70797e99e7f4b6aec095da2689480eaa2a3add0b3575abe0185f57e8f4a28e99",
+      "file": "artifacts/standalone-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-true",
+      "bytes": 3999605,
+      "sha256": "48349072aca646749855e93be72f816b7a519cc026db0c97c6bb7e527bd7be40",
+      "file": "artifacts/standalone-owned-observed-true.wasm.gz"
+    }
+  ],
+  "exact_observer_prefix": true,
+  "qualification": "Actual artifacts from the failing combined command; original/observed runtime test passes but separate Macro-diagnostic assertion fails. Production and observed-false are identical bytes, stored once."
+}
