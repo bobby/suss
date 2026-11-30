@@ -1,3 +1,16 @@
+Owned async regression coverage also includes 74 passing tests across nine
+complete affected future/scheduler/invocation/stream/source/bridge targets at
+`87b897b6`, retained in `async-owned-result-leases-affected-restored/`. The first
+attempt's missing sparse oracle fixtures and actual compile failure stay separate;
+the restored files exactly match that HEAD. Public Macro guards then exposed an
+async owned export without selected async imports reaching user effects. The
+standalone route now rejects before Macros: six focused checks pass, and extended
+direct/nested owned-parameter and owned-result guards pass separately. All three
+native owned tests pass again with the explicit 16-scope override at the corrected
+implementation in `async-owned-standalone-handoff-control/`; six fresh artifacts
+and three exact observer prefixes are retained. These source qualifications and
+filtered/small-scope limits do not replace broader owned-async acceptance.
+
 Experimental asynchronous freestanding owned-resource transport executes direct
 import/export handoffs using the shared opaque carrier. In
 `async-owned-result-leases-null-type/`, all three tests pass with16overlapping

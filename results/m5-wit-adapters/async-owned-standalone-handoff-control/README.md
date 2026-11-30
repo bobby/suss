@@ -1,0 +1,5 @@
+# async-owned-standalone-handoff-control
+
+Actual exit 0 in 101.348 seconds; all 4230 inputs, HEAD and prerequisites unchanged. HEAD 87b897b641bc324ee7ddc678892353db4f1b7002; working-tree changes, where present, are identified by the exact receipt.
+
+All three whole-target owned tests pass at the same standalone-guard implementation, compiler source704a03740c869d53410f077058d4ecd7320d1c9f83b28234a58ac2e08453e7b2. Direct import pairs run16scopes each original/observed with varied wide values, both completion orders, relay/consume/typed errors, moved aliases, GC and physical identity; observed import allocation/operation/driver state retires. Each variant also executes one independent caller export round-trip and one guest-probed Ready/unclaimed source-child cancellation with a pending sibling. Four backings/four I/O owners retire in each cancellation case; its private lease capacity is not yet measured. All six fresh actual artifacts and three exact observer prefixes are retained. No10000scope, canonical-race, nested/context/atomicity, Rust/fault/full workspace or promotion acceptance claim.
