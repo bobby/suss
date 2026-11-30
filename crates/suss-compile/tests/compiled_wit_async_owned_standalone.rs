@@ -560,3 +560,6 @@ mod standalone_owned_cancel;
 
 #[path = "support/standalone_owned_contexts.rs"]
 mod standalone_owned_contexts;
+
+#[path = "support/standalone_owned_completions.rs"]
+mod standalone_owned_completions;

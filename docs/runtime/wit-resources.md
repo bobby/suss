@@ -739,3 +739,20 @@ Standalone execution qualifications and actual artifacts are retained separately
 and [existing async regressions](../../results/m5-wit-adapters/async-owned-standalone-current-affected/README.md).
 The original unsupported baseline and earlier fixture experiments preserve their
 own sources and unreached-step qualifications in the adjacent per-run records.
+
+Standalone owned exports can await a source-created completion and resume when a
+selected synchronous export settles it. This also applies when an export returns
+the completion directly. Settlement queues work without evaluating its waiting
+continuation inline. The shared driver arms a private canonical `future<void>`
+signal before pumping/polling; it consumes read events and retires both signal
+ends before dropping the invocation's waitable set. The private signal introduces
+no WIT imports and does not implement public typed future transport.
+
+The [owned passive-completion control](../../results/m5-wit-adapters/owned-passive-completion-repeated-wake-counts/README.md)
+executes 64 scopes EACH original/observed and task/direct-root variant. It checks
+GC while a gate is Pending and after return, exact native backing address/value,
+one reused native slot, and zero observed wake/driver/canonical/journal/lease
+state after every return. The original four-case failure on compiler `efa101b1`
+and the first helper's unchecked GC Result remain explicitly qualified. Existing
+cancellation, default stress and whole-workspace receipts retain their own exact
+source qualifications.

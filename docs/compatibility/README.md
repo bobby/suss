@@ -1,3 +1,14 @@
+The [owned passive-completion regression](../../results/m5-wit-adapters/owned-passive-completion-repeated-wake-counts/README.md)
+passes at compiler `6df1b5e9` in 49.181s with 4,762 unchanged inputs. All 256
+original/observed x task/direct-root scopes check GC while pending and after
+return, preserve the physical native backing, reuse one native slot and retire
+observed private wake/driver/canonical/journal/lease state. Two exact Source
+artifacts and their observer prefix remain retained. Four original failures at
+unchanged `635`/`efa101b1` demonstrate the repaired passive-wakeup gap; the first
+helper's ignored GC Result remains qualified. Existing cancellation/default-
+stress/affected/workspace receipts do not certify this later compiler without
+separate execution.
+
 The [complete current seven-test capture](../../results/m5-wit-adapters/async-owned-standalone-current-seven-controls/README.md)
 passes at compiler `efa101b1` in 419.512s with 4,596 unchanged inputs. Both
 native/Rust 10,000-scope defaults, context validation, cancellation and native/VM
