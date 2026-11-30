@@ -1,0 +1,98 @@
+{
+  "head": "b2b562c732f22f54acbda3b8962a18ecd32546f4",
+  "run": 46387346542,
+  "actual_checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958",
+  "actual_tree": "91b76b17c7fd95874dc8142808262d8faa5a5a51",
+  "expected_head_tree": "8312106e099b1f5d2ef6ccdcc616521d6b96a6b4",
+  "exact_complete_head_tree": false,
+  "evidence_only_delta": [
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/README.md",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/logs/job-141661133930.log.gz",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/logs/job-141661134265.log.gz",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/logs/job-141661134305.log.gz",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/logs/job-141661134320.log.gz",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/logs/job-141661134349.log.gz",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/logs/job-141661134376.log.gz",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/logs/job-141661134388.log.gz",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/logs/job-141661134449.log.gz",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/logs/job-141661134577.log.gz",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/run.json",
+    "A\tresults/m5-wit-adapters/export-groups-ci-final-source/summary.json"
+  ],
+  "all_other_tracked_paths_identical": true,
+  "jobs": [
+    {
+      "job": "foundation",
+      "conclusion": "success",
+      "log_sha256": "5a9fd657a81a9719a2e43286149744373a07c31990e636b7390a028a6991d6bd",
+      "checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958"
+    },
+    {
+      "job": "integration (5)",
+      "conclusion": "failure",
+      "log_sha256": "c4bd27fc110dfa581a8c0bdf71279c6b4a9b74a6aeec527a0632ea2529b5caf9",
+      "checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958"
+    },
+    {
+      "job": "integration (7)",
+      "conclusion": "success",
+      "log_sha256": "1c02213e2f2c1f3d0afb7f780d99c957d98e3fa9e564ee245a9c5aa7cb3f8454",
+      "checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958"
+    },
+    {
+      "job": "integration (4)",
+      "conclusion": "success",
+      "log_sha256": "919c29202b95d22396b0bbf1ea34c374a14e81ec3446d0ba47c8d9369caf5dc3",
+      "checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958"
+    },
+    {
+      "job": "integration (2)",
+      "conclusion": "success",
+      "log_sha256": "7dd81f75af1e9e411908056a15d215d4ea316901fd32b9890eff6593f9476928",
+      "checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958"
+    },
+    {
+      "job": "integration (6)",
+      "conclusion": "success",
+      "log_sha256": "cba2a0dd75a194ba21f6708dee69ac1f2f1e3d830fcd38818d14ff4c3a627166",
+      "checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958"
+    },
+    {
+      "job": "integration (3)",
+      "conclusion": "success",
+      "log_sha256": "5d1ac19eb92d5997ffc158990d655da190573c40dfca4ca68d7c4d699325ed76",
+      "checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958"
+    },
+    {
+      "job": "integration (1)",
+      "conclusion": "success",
+      "log_sha256": "52f9100cb26a40162ad7511a53335eebb4cb9b0c4b8be05d3906553774531cfd",
+      "checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958"
+    },
+    {
+      "job": "integration (0)",
+      "conclusion": "success",
+      "log_sha256": "7041d74c8864934c848c248708f4de98e1ece6916886af0e8bad51214903a2fe",
+      "checkout": "0c3a28c5fba6ae4a73d1eb4b480caf2f4de8a958"
+    },
+    {
+      "job": "test",
+      "conclusion": "failure",
+      "log_sha256": "69721661a53698e4533754e706ed5b42a977bd47a60edd1d0192469ffdf276bc",
+      "checkout": null
+    }
+  ],
+  "foundation": {
+    "passed": 355,
+    "failed": 0,
+    "ignored": 2,
+    "filtered": 0
+  },
+  "mixed_resource_target": {
+    "passed": 11,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0
+  },
+  "qualification": "FAILED complete source CI. Actual checkout has twelve added parent per-run evidence files only; all other tracked source, tests, manifests, scripts, bootstrap and oracle paths match b2. Complete actual metadata harness coverage is proved; the single obsolete mixed-authority test failure prevents a passing workspace claim."
+}

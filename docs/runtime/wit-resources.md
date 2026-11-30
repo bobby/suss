@@ -211,6 +211,35 @@ retire, with observed canonical allocations/operation/driver roots at baseline.
 Actual bytes and the exact observer prefix are retained. The preceding helper
 compile failure remains separately qualified.
 
+A type-only provider also works when there are no selected synchronous callable
+imports. `mixed-resource-type-only-no-sync/` executes the shared resource scope
+API during user Runtime initialization and preserves exact u64 values across
+ordinary pending I/O and GC. Original and observed components retire both native
+operations and their observed adapter state. This one-test run is separate from
+the preceding complete ten-test resource run; the current target has eleven tests.
+
+`mixed-resource-current-affected/` retains an intentionally stopped affected run:
+six complete targets passed 36 tests, including all ten mixed-resource tests.
+The command stopped after two legacy guards failed in earlier CI, so its exit101
+and unreached suites remain explicit. `mixed-resource-ci-guard-failures/` retains
+those actual CI failures. The corrected guards in
+`mixed-resource-guard-alignment/` both pass: synchronous mappings reject async
+function kinds, and an async borrowed signature still rejects before Macro
+effects. The type-only declaration previously used as a negative is supported.
+Fresh emitted artifacts, precise instrumentation relations and qualifications
+for older log-only artifacts are retained with the partial run.
+
+`mixed-resource-source-ci-b2/` retains complete source CI with all407unique
+integration targets executed:2590tests pass, one obsolete mixed-authority guard
+fails,14existing tests remain ignored and none are filtered. All11mixed-resource
+tests pass, as does foundation/static/bootstrap verification. The actual checkout
+adds only12parent per-run evidence files to b2; all other tracked paths match.
+The old negative incorrectly rejected a supported type-only resource. Its
+separate correction in `mixed-resource-type-only-authority-guard/` reaches a
+positive Macro witness for that declaration and rejects a real async borrow
+before effects. The focused test passes at the unchanged compiler4e12e225;
+it does not turn the failed complete CI run into a success.
+
 Synchronous exported functions can receive `borrow<resource>` values, including
 borrows nested in records and other data. The resource keeps its declared
 provider identity. A source borrow is valid through the entire call, including

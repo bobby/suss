@@ -1,3 +1,27 @@
+Complete b2 mixed-resource source CI executes all407integration targets with
+2590passes, one obsolete authority-guard failure,14existing ignores and no filters.
+The complete11test mixed-resource target and foundation/static/bootstrap pass.
+`mixed-resource-source-ci-b2/` retains all ten actual job logs, source tree/evidence
+delta and metadata/actual-harness proofs; this is explicitly a failed workspace
+run. The separate corrected authority test passes in140.281seconds with fresh
+compiler4e12e225 and4395unchanged inputs. A valid type-only resource now has a
+positive Macro witness, while an async borrow remains a real pre-Macro negative.
+See `mixed-resource-type-only-authority-guard/`; new complete CI remains a
+separate requirement.
+
+The imported-resource mixed profile also executes a type-only provider without
+any synchronous callable imports. The shared scope API runs during Runtime
+initialization; exact u64MAX, pending I/O, GC and healthy retirement pass for
+original/observed components in `mixed-resource-type-only-no-sync/`. This is one
+selected test, separate from the complete preceding ten-test target. Two legacy
+negative guards were aligned with the supported profile: async functions mapped
+as synchronous reject by kind, while a borrowed async parameter remains
+unsupported before Macro effects. Both corrected guards pass in
+`mixed-resource-guard-alignment/`; actual earlier CI failures are retained in
+`mixed-resource-ci-guard-failures/`. The interrupted affected command retains its
+exit101, six whole targets/36 passing tests and unreached paths in
+`mixed-resource-current-affected/`; it is not a complete workspace pass.
+
 Pending-import AOT accepts explicitly selected mixed async/sync exports through
 one shared source environment. Executing original/observed components overlap
 same and distinct async exports, use synchronous scalar and rich-data exports
