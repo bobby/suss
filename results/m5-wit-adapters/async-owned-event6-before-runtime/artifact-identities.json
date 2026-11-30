@@ -1,0 +1,5 @@
+{
+  "artifacts": [],
+  "observer_prefixes": [],
+  "qualification": "Compilation-only fixture failure: borrowed names outlived a temporary component type. No Wasm execution."
+}

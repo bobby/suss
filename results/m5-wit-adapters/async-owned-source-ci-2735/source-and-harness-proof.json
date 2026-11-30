@@ -1,0 +1,77 @@
+{
+  "run": 46412105744,
+  "head": "2735c3554cdbbf2b6c6bceccd0d41c4450ce2525",
+  "actual_checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d",
+  "actual_tree": "14df7f6cafdad04c1901d3e2b102e0929cc121a7",
+  "exact_complete_published_head_tree": true,
+  "current_manifest_bytes_match_head": true,
+  "actual_unique_metadata_harnesses": 408,
+  "passed": 2597,
+  "failed": 1,
+  "existing_ignored": 14,
+  "filtered": 0,
+  "owned_target_passed": 5,
+  "jobs": [
+    {
+      "job": "integration (4)",
+      "conclusion": "success",
+      "log_sha256": "28137ee8b7b399bc4f4852c75c51f7b517edf41459a890f788b855b32b696f87",
+      "checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d"
+    },
+    {
+      "job": "integration (6)",
+      "conclusion": "success",
+      "log_sha256": "6303447615c3b995e690bd580c9d291f5e2fc8319e2bb7b57759a69db84a7f05",
+      "checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d"
+    },
+    {
+      "job": "integration (7)",
+      "conclusion": "success",
+      "log_sha256": "50609c9520cb065090a90d0f0b32e8ace7290f6e2abad0cc7264f46e42073047",
+      "checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d"
+    },
+    {
+      "job": "integration (5)",
+      "conclusion": "success",
+      "log_sha256": "4c770c22274615a6784d723f140db985d604174d44e4eae75faf73f632122d9d",
+      "checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d"
+    },
+    {
+      "job": "integration (1)",
+      "conclusion": "failure",
+      "log_sha256": "03af861379679f4a869a8f8295e59a8cbe03a8b3bb2b3431a530b1c802678b71",
+      "checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d"
+    },
+    {
+      "job": "integration (3)",
+      "conclusion": "success",
+      "log_sha256": "5690d9655857d8820a2670bf2a4f24f5cd5728d4033be3c96efb2783e7ac0d19",
+      "checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d"
+    },
+    {
+      "job": "integration (2)",
+      "conclusion": "success",
+      "log_sha256": "11e41016876b32e6612cbd58a0c6ff5d3487ed55432a52bdc1fef629b88ec614",
+      "checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d"
+    },
+    {
+      "job": "integration (0)",
+      "conclusion": "success",
+      "log_sha256": "cc688be9610bd2828ead47935a96f48138541ef47915f0cd3b11c1b7abf7ceab",
+      "checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d"
+    },
+    {
+      "job": "foundation",
+      "conclusion": "success",
+      "log_sha256": "fc571e744df00243cbe73c446bea764dc45236e6e94067b6d79599d78b088f59",
+      "checkout": "c284adc27cd05d53079c81e6d828d223f8063e7d"
+    },
+    {
+      "job": "test",
+      "conclusion": "failure",
+      "log_sha256": "14d3db7394a6eb26aa175ca86cd1e47ac943cc812ee5516a3c4761ed2b774db6",
+      "checkout": null
+    }
+  ],
+  "qualification": "FAILED complete old-source CI. Only obsolete standalone diagnostic expectation fails; seven other integration partitions and foundation succeed. All five old owned tests execute, but later canonical fixes/new sixth test are NOT this implementation. No passing workspace or promotion claim."
+}

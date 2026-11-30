@@ -1,0 +1,5 @@
+{
+  "artifacts": [],
+  "observer_prefixes": [],
+  "qualification": "Compilation-only fixture failure: parser ranges were u64 and typed functions have no equality. No Wasm execution."
+}

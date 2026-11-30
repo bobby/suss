@@ -1,0 +1,179 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-event6-caller-observed-false",
+      "bytes": 4132234,
+      "sha256": "657fb811d23eb9d8cd75ac9201b3a83dde2646499f157b3c044f5e20c4ee2a17",
+      "archive": "artifacts/async-owned-event6-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-caller-observed-true",
+      "bytes": 4132823,
+      "sha256": "f0c7afd87ad2bedc6205e028c3930a324a04ca129a010fe688a60f2a8acd629d",
+      "archive": "artifacts/async-owned-event6-caller-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-false",
+      "bytes": 4130473,
+      "sha256": "ddf2c3cb2c5eb549bc84f909b33c218cde7bf95cd286c4e4055f9bd0e101b45a",
+      "archive": "artifacts/async-owned-event6-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-true",
+      "bytes": 4131062,
+      "sha256": "968d77813c780f327c098e90a67d00b768b766f9c54a0f23288b2f2d7ddbe20b",
+      "archive": "artifacts/async-owned-event6-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-observed",
+      "bytes": 4234431,
+      "sha256": "11c7216b342784fff743ee8a53601559680009497e61f603820c2e5d8ee2f57c",
+      "archive": "artifacts/async-owned-exports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-original",
+      "bytes": 4233771,
+      "sha256": "446c724c72b775f2e4ca0d7c6f5c12802528ee508455b03e4f76d91a755f6ff2",
+      "archive": "artifacts/async-owned-exports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-false",
+      "bytes": 4341056,
+      "sha256": "900a1d4c58b178f9db59579447a98dfc38cdadf8d6e6884c890b9bb5f6f3ef73",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-true",
+      "bytes": 4341716,
+      "sha256": "fc96ea8f447b0cdd43345aada8d313c495a84c4334bd25ad62090b288dbc8803",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-false",
+      "bytes": 4346163,
+      "sha256": "d1428f60cbe72da84f3bf471e7de7368ad6d1d490c2168af0a00acbce4cad4a0",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-true",
+      "bytes": 4346823,
+      "sha256": "45f3eeb0a82583b8d92c268ad4f893630dc7a638c2995893faea982be2dc5f5f",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-observed",
+      "bytes": 4200197,
+      "sha256": "ebc88bda80fc66e6c108a2ad3992c821611cca2273dc0bf95cde8464aee52d5f",
+      "archive": "artifacts/async-owned-imports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-original",
+      "bytes": 4199608,
+      "sha256": "79c50df441f952b9d66dbedd48c42d01296af77f60ce1dc9dd2acbc810767243",
+      "archive": "artifacts/async-owned-imports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-false",
+      "bytes": 4100766,
+      "sha256": "0310e723622a6d0616c1be3300c2244fbcd30b1b678c6d825045bd4feb863eed",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-true",
+      "bytes": 4101285,
+      "sha256": "45d53e681dc50f8c29a7ce9c39ddbb2c922c2f35de763120c0fefd39b8b925a4",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-false",
+      "bytes": 4101361,
+      "sha256": "0aa881f520eb2f7bcecbfe79f3f14f47b20fb164608a0d64526e3ff51ac0bca5",
+      "archive": "artifacts/async-owned-receipt-hook-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-true",
+      "bytes": 4101880,
+      "sha256": "d716cdc48e092b674d11b6b1e26691e7f318d9bb04b070211254682082a223c1",
+      "archive": "artifacts/async-owned-receipt-hook-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-production",
+      "bytes": 4100766,
+      "sha256": "0310e723622a6d0616c1be3300c2244fbcd30b1b678c6d825045bd4feb863eed",
+      "archive": "artifacts/async-owned-receipt-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-false",
+      "bytes": 4350698,
+      "sha256": "8901104302f3f0872e063f1f6bea959207faa57da4eec24585c79e0981c88052",
+      "archive": "artifacts/async-owned-unclaimed-body-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-true",
+      "bytes": 4351358,
+      "sha256": "563dd1a3d3bfed0e7812a31f06635e997a2c70b3a053e63d8ccf588c58b8c691",
+      "archive": "artifacts/async-owned-unclaimed-body-observed-true.wasm.gz"
+    },
+    {
+      "name": "owned-pending-factory",
+      "bytes": 464,
+      "sha256": "59f0dfdc04c622b49a2d7ddcae85581b940fa86380de463eac2c662f98a6252c",
+      "archive": "artifacts/owned-pending-factory.wasm.gz"
+    },
+    {
+      "name": "owned-runtime-contexts",
+      "bytes": 306504,
+      "sha256": "6ae8263e15975bf638b0291dba8d8dfc26ccdcbe3bb6936e513faf7220b448d4",
+      "archive": "artifacts/owned-runtime-contexts.wasm.gz"
+    },
+    {
+      "name": "owned-runtime-finally",
+      "bytes": 306504,
+      "sha256": "6ae8263e15975bf638b0291dba8d8dfc26ccdcbe3bb6936e513faf7220b448d4",
+      "archive": "artifacts/owned-runtime-finally.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-event6-source-observed-false",
+      "observed": "async-owned-event6-source-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-exports-original",
+      "observed": "async-owned-exports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-finally-claim-false-observed-false",
+      "observed": "async-owned-finally-claim-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-finally-claim-true-observed-false",
+      "observed": "async-owned-finally-claim-true-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-imports-original",
+      "observed": "async-owned-imports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-receipt-hook-false-observed-false",
+      "observed": "async-owned-receipt-hook-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-receipt-hook-true-observed-false",
+      "observed": "async-owned-receipt-hook-true-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-unclaimed-body-observed-false",
+      "observed": "async-owned-unclaimed-body-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Final canonical cancellation source plus eight whole affected targets. Explicit16normal/body-cancellation/cleanup scopes in native controls, and actual12casecanonicalmatrix. Raw receipts determine totals. Sourceobserverprefixes only; composedcallerNOTprefix and exactnestedSuss isasserted. Ordinary cancellation controls print artifact hashes but their separate artifact environment wasnotset; retained files here are actual owned/core artifacts only."
+}

@@ -14,6 +14,8 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store, StoreContextMut,
     component::{Component, Linker, Resource, ResourceTable, ResourceType},
 };
+#[path = "support/async_owned_event6.rs"]
+mod async_owned_event6;
 #[path = "support/async_receipt_race.rs"]
 mod async_receipt_race;
 #[path = "support/async_owned_result_stats.rs"]
@@ -212,6 +214,10 @@ fn compile_profile_with_source(roundtrip: bool, cancellation: bool, cancellation
 }
 #[derive(Default)]
 struct Trace {
+    ack: bool,
+    cancel_requested: bool,
+    mode: u32,
+    reads: Vec<u32>,
     live: BTreeMap<u32, (u64, usize)>,
     starts: BTreeMap<u32, (u32, u64, usize)>,
     polled: BTreeSet<u32>,
@@ -314,7 +320,9 @@ fn linker() -> Linker<State> {
             "[method]counter.read",
             |mut ctx: StoreContextMut<'_, State>, (r,): (Resource<HostCounter>,)| {
                 assert!(!r.owned());
-                let v = ctx.data().table.get(&r)?.value;
+                let owner = ctx.data().table.get(&r)?;
+                let (v, id) = (owner.value, owner.id);
+                ctx.data().trace.lock().unwrap().reads.push(id);
                 ctx.gc(None)?;
                 Ok((v,))
             },
