@@ -110,12 +110,12 @@ fn make<M: Side>(
         assert!(s.live.insert(id, (M::INDEX, value)).is_none());
         s.events.push((M::INDEX, "open", id));
     }
-    ctx.data_mut().table.push(Counter {
+    Ok(ctx.data_mut().table.push(Counter {
         id,
         value,
         trace,
         side: PhantomData,
-    })
+    })?)
 }
 fn resource<M: Side>(linker: &mut Linker<State>, name: &str, res: &str) {
     linker

@@ -361,8 +361,9 @@ world guarded-async {
                 0
             );
         }
+        let counter_observed = kind == "counted";
         println!(
-            "mixed-resource-arguments kind={kind} invalid-cases=20 allocation-counter-observed={} provider-effects=0 owners-preserved=true typed-error-commits-move=true valid-nested-moves=3 rust-drops=7 sibling-pending-until-release=true native-drops=1"
+            "mixed-resource-arguments kind={kind} invalid-cases=20 allocation-counter-observed={counter_observed} provider-effects=0 owners-preserved=true typed-error-commits-move=true valid-nested-moves=3 rust-drops=7 sibling-pending-until-release=true native-drops=1"
         );
     }
 }
