@@ -1,3 +1,20 @@
+The [complete current seven-test capture](../../results/m5-wit-adapters/async-owned-standalone-current-seven-controls/README.md)
+passes at compiler `efa101b1` in 419.512s with 4,596 unchanged inputs. Both
+native/Rust 10,000-scope defaults, context validation, cancellation and native/VM
+fault cleanup execute. All 34 actual artifacts, eight exact component nesting
+relationships and three independent one-byte VM patch comparisons are retained.
+
+The [standalone authority/result capture](../../results/m5-wit-adapters/async-owned-standalone-runtime-only-qualified/README.md)
+passes three focused tests at the same compiler: 17 pre-Macro rejections, two
+Runtime-only lifetime API names unavailable in Macro execution, a positive quoted
+synchronous Runtime scope, and initialization seals. Ten malformed output cases
+per original/observed variant fail before typed owner return; twenty failed Stores
+retire 80 backings, including two explicit source closes. Two valid controls
+return the original owners with healthy observed roots. Failed Macro dependency
+preparation and the unplanned unchanged-source repeat remain separately qualified.
+This focused capture adds two tests beyond the preceding seven-test target;
+current workspace and independent review retain their own gates.
+
 The [standalone context regression](../../results/m5-wit-adapters/async-owned-standalone-contexts-driver-counted/README.md)
 executes 16 scopes per original/observed variant at compiler `efa101b1`. The
 upstream resolved world and generated component both export only the named

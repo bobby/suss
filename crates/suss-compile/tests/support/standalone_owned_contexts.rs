@@ -18,9 +18,11 @@ interface service {
  stale:func()->bool;
 }
 world api {import left;import right;export entry:service;}"#;
-const SOURCE: &str = r#"(ns app (:require [left] [right] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defmacro runtime-scope [body] `(suss.resource/call-with-scope (fn [] ~body)))
 (def saved nil) (def effects (atom []))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
+(def import-sealed (rejected (fn [] (set! left/take identity))))
 (defn reject [f] (when-not (rejected f) (throw "invalid context/argument accepted")))
 (defn mark [label value] (swap! effects conj label) value)
 (defn stale []
@@ -30,6 +32,7 @@ const SOURCE: &str = r#"(ns app (:require [left] [right] [suss.async]) (:require
       (rejected (fn [] (left/read-other (nth saved 3))))))
 (defn run [packet]
  (future
+  (when-not import-sealed (throw "standalone import binding was not sealed during initialization"))
   (let [ls (:left packet) l (nth ls 0) ll (nth ls 1) r (:right packet) o (:other packet)]
    (set! saved [l ll r o])
    (reject (fn [] (left/read r)))
@@ -43,7 +46,7 @@ const SOURCE: &str = r#"(ns app (:require [left] [right] [suss.async]) (:require
    (reset! effects [])
    (reject (fn [] (left/take (mark :values ls) (mark :info [10 "bad"]))))
    (when-not (= @effects [:values :info]) (throw "argument evaluation order changed"))
-   (left/read l) (left/read ll) (right/read r) (left/read-other o)
+   (runtime-scope (left/read l)) (left/read ll) (right/read r) (left/read-other o)
    (let [returned (left/take ls [10 true])]
     (reject (fn [] (left/read l)))
     (reject (fn [] (left/read ll)))
@@ -57,6 +60,7 @@ struct Trace {
     drops: Vec<u32>,
     reads: Vec<u32>,
     takes: Vec<(u32, u32)>,
+    canonical_drops: Vec<u32>,
 }
 struct Backing {
     id: u32,
@@ -123,6 +127,19 @@ fn resource<M: Flavor>(linker: &mut Linker<State>, provider: &str, name: &str) {
             name,
             ResourceType::host::<M>(),
             |mut context: StoreContextMut<'_, State>, rep| {
+                let id = context
+                    .data()
+                    .table
+                    .get(&Resource::<M>::new_borrow(rep))?
+                    .backing()
+                    .id;
+                context
+                    .data()
+                    .trace
+                    .lock()
+                    .unwrap()
+                    .canonical_drops
+                    .push(id);
                 drop(
                     context
                         .data_mut()
@@ -407,3 +424,8 @@ fn standalone_named_interface_preserves_contexts_and_rejects_partial_argument_mo
         );
     }
 }
+
+#[path = "standalone_owned_authority.rs"]
+mod authority;
+#[path = "standalone_owned_results.rs"]
+mod results;
