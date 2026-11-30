@@ -1,0 +1,574 @@
+warning: unnecessary parentheses around pattern
+    --> crates/suss-compile/src/portable/emit.rs:2218:25
+     |
+2218 | ...   let (Operation::Nominal { operation: Nominal::PackedGet(kind) | Nominal::PackedSet(kind), arguments }) = &inst.operation els...
+     |           ^                                                                                                ^
+     |
+     = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+     |
+2218 -                     let (Operation::Nominal { operation: Nominal::PackedGet(kind) | Nominal::PackedSet(kind), arguments }) = &inst.operation else { continue };
+2218 +                     let Operation::Nominal { operation: Nominal::PackedGet(kind) | Nominal::PackedSet(kind), arguments } = &inst.operation else { continue };
+     |
+
+warning: unused imports: `declaration_tag_metered` and `local_tag_metered`
+  --> crates/suss-compile/src/portable/hir.rs:33:30
+   |
+33 | pub(crate) use source_tags::{declaration_tag_metered, local_tag_metered};
+   |                              ^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `prepare_fragment` and `prepare_selected_fragment`
+ --> crates/suss-compile/src/portable/modules.rs:3:50
+  |
+3 |     Diagnostic, ExpansionHost, PreparedFragment, prepare_fragment, prepare_selected_fragment,
+  |                                                  ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `read_forms_with_source_metadata`, `read_forms`, and `resolve_conditionals`
+ --> crates/suss-compile/src/portable/origin/form_metadata.rs:6:17
+  |
+6 |     Form, Kind, read_forms, read_forms_with_source_metadata, resolve_conditionals,
+  |                 ^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Instruction::*`
+ --> crates/suss-compile/src/runtime_abi/comparisons.rs:7:9
+  |
+7 |     use Instruction::*;
+  |         ^^^^^^^^^^^^^^
+
+warning: unused import: `Instruction::*`
+  --> crates/suss-compile/src/runtime_abi/native_object_methods.rs:17:9
+   |
+17 |     use Instruction::*;
+   |         ^^^^^^^^^^^^^^
+
+warning: unused import: `read_forms`
+ --> crates/suss-compile/src/portable_macros.rs:9:38
+  |
+9 | use suss_reader::forms::{Form, Kind, read_forms};
+  |                                      ^^^^^^^^^^
+
+warning: unused import: `suss_reader::ParserState`
+   --> crates/suss-compile/src/lib.rs:130:5
+    |
+130 | use suss_reader::ParserState;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+    --> crates/suss-compile/src/portable_macro_data.rs:1511:42
+     |
+1511 |         let index = NEXT_NATIVE_CONSTANT.fetch_update(
+     |                                          ^^^^^^^^^^^^
+     |
+     = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+     |
+1511 -         let index = NEXT_NATIVE_CONSTANT.fetch_update(
+1511 +         let index = NEXT_NATIVE_CONSTANT.try_update(
+     |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/suss-compile/src/portable_session.rs:280:10
+    |
+280 |         .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |value| value.checked_sub(1))
+    |          ^^^^^^^^^^^^
+    |
+help: replace the use of the deprecated method
+    |
+280 -         .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |value| value.checked_sub(1))
+280 +         .try_update(Ordering::SeqCst, Ordering::SeqCst, |value| value.checked_sub(1))
+    |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/suss-compile/src/portable_session.rs:777:14
+    |
+777 |             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
+    |              ^^^^^^^^^^^^
+    |
+help: replace the use of the deprecated method
+    |
+777 -             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
+777 +             .try_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
+    |
+
+warning: unreachable pattern
+  --> crates/suss-compile/src/portable/emit/captures.rs:95:13
+   |
+95 |             _ => {}
+   |             ^ no value can reach this
+   |
+note: multiple earlier patterns match some of the same values
+  --> crates/suss-compile/src/portable/emit/captures.rs:95:13
+   |
+87 |             Terminator::Return(value) | Terminator::Throw(value) => pending.push(*value),
+   |             ---------------------------------------------------- matches some of the same values
+88 |             Terminator::Branch { condition, .. } => pending.push(*condition),
+   |             ------------------------------------ matches some of the same values
+89 |             Terminator::Jump { target, arguments } => {
+   |             -------------------------------------- matches some of the same values
+...
+95 |             _ => {}
+   |             ^ collectively making this unreachable
+   = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable pattern
+   --> crates/suss-compile/src/portable/emit.rs:939:155
+    |
+901 | ...   "number-hash"
+    |       ------------- matches all the relevant values
+...
+939 | ...   | "number-abs" | "number-unchecked-negate" | "number-long?" | "number-double?" | "number-to-long" | "number-int-value" | "case-number-hash" | "number-hash" | ...
+    |                                                                                                                                                     ^^^^^^^^^^^^^ no value can reach this
+
+warning: variable does not need to be mutable
+   --> crates/suss-compile/src/portable/hir/nominal.rs:914:13
+    |
+914 |         let mut synthetic = |stem: &str| -> String {
+    |             ----^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `form`
+    --> crates/suss-compile/src/portable/hir/nominal.rs:1619:9
+     |
+1619 |         form: &Form,
+     |         ^^^^ help: if this is intentional, prefix it with an underscore: `_form`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable pattern
+   --> crates/suss-compile/src/portable/hir.rs:827:15
+    |
+825 |             | Self::IsRatio
+    |               ------------- matches all the relevant values
+826 |             | Self::IsBigInt
+827 |             | Self::IsRatio
+    |               ^^^^^^^^^^^^^ no value can reach this
+
+warning: variable does not need to be mutable
+   --> crates/suss-compile/src/runtime_abi/error_constructors.rs:457:9
+    |
+457 |     let mut code = vec![
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `fields`
+   --> crates/suss-compile/src/runtime_abi/native_objects.rs:243:9
+    |
+243 |     let fields = b.function_with_locals(
+    |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_fields`
+
+warning: unused variable: `step`
+   --> crates/suss-compile/src/runtime_abi/native_objects.rs:526:9
+    |
+526 |     let step = b.function(
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_step`
+
+warning: variable does not need to be mutable
+   --> crates/suss-compile/src/runtime_abi/native_protocols.rs:190:9
+    |
+190 |     let mut body = vec![LocalGet(1), I32Const(8), I32GeS, If(BlockType::Empty),
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `descriptor`
+  --> crates/suss-compile/src/runtime_abi/native_protocols.rs:64:5
+   |
+64 |     descriptor: u32,
+   |     ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_descriptor`
+
+warning: unused variable: `unsupported`
+   --> crates/suss-compile/src/runtime_abi/numeric.rs:383:9
+    |
+383 |     let unsupported = unsupported_object_error();
+    |         ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_unsupported`
+
+warning: unused variable: `base`
+   --> crates/suss-compile/src/runtime_abi/streams.rs:512:30
+    |
+512 | fn withdraw(b: &mut Builder, base: u32) -> u32 {
+    |                              ^^^^ help: if this is intentional, prefix it with an underscore: `_base`
+
+warning: variable does not need to be mutable
+   --> crates/suss-compile/src/runtime_abi/numeric_classes.rs:150:9
+    |
+150 |     let mut body = vec![
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> crates/suss-compile/src/runtime_abi.rs:2302:9
+     |
+2302 |     let mut body = vec![
+     |         ----^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `depth`
+    --> crates/suss-compile/src/portable_macro_graph.rs:3073:39
+     |
+3073 |     fn lowering(&mut self, hir: &Hir, depth: usize) -> Result<Value> {
+     |                                       ^^^^^ help: if this is intentional, prefix it with an underscore: `_depth`
+
+warning: function `source_tags` is never used
+   --> crates/suss-compile/src/portable/hir/source_tags.rs:768:15
+    |
+768 | pub(super) fn source_tags(
+    |               ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `metadata_wrapper_tags` is never used
+    --> crates/suss-compile/src/portable/hir/source_tags.rs:1174:15
+     |
+1174 | pub(super) fn metadata_wrapper_tags(form: &Form) -> Result<SourceTags, Diagnostic> {
+     |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `native_constant` and `record_native_macro_source` are never used
+    --> crates/suss-compile/src/portable/resolve.rs:1161:19
+     |
+ 530 | impl Environment {
+     | ---------------- methods in this implementation
+...
+1161 |     pub(crate) fn native_constant(&mut self, phase: Phase, owner: u64, index: u64) -> Global {
+     |                   ^^^^^^^^^^^^^^^
+...
+1530 |     pub(crate) fn record_native_macro_source(&mut self, phase: Phase, namespace: &str, name: &str,
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `input_header` is never used
+   --> crates/suss-compile/src/portable/source.rs:355:15
+    |
+355 | pub(crate) fn input_header(
+    |               ^^^^^^^^^^^^
+
+warning: function `dependencies` is never used
+   --> crates/suss-compile/src/portable/source.rs:400:15
+    |
+400 | pub(crate) fn dependencies(
+    |               ^^^^^^^^^^^^
+
+warning: function `same` is never used
+   --> crates/suss-compile/src/portable/origin/form_metadata.rs:277:4
+    |
+277 | fn same(a: &Form, b: &Form, metadata: bool) -> bool {
+    |    ^^^^
+
+warning: constant `TRAVERSAL_BOUND` is never used
+   --> crates/suss-compile/src/portable/origin/form_metadata.rs:324:7
+    |
+324 | const TRAVERSAL_BOUND: usize = 1_048_576;
+    |       ^^^^^^^^^^^^^^^
+
+warning: associated items `new` and `find` are never used
+   --> crates/suss-compile/src/portable/origin/form_metadata.rs:340:8
+    |
+339 | impl IndexedForms {
+    | ----------------- associated items in this implementation
+340 |     fn new(forms: Vec<Form>) -> Self {
+    |        ^^^
+...
+345 |     fn find(
+    |        ^^^^
+
+warning: fields `truncated` and `limit` are never read
+   --> crates/suss-compile/src/portable/origin/form_metadata.rs:390:5
+    |
+387 | struct FormIndex {
+    |        --------- fields in this struct
+...
+390 |     truncated: bool,
+    |     ^^^^^^^^^
+391 |     limit: usize,
+    |     ^^^^^
+    |
+    = note: `FormIndex` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: associated items `new`, `form`, and `find` are never used
+   --> crates/suss-compile/src/portable/origin/form_metadata.rs:395:8
+    |
+394 | impl FormIndex {
+    | -------------- associated items in this implementation
+395 |     fn new(forms: &[Form], limit: usize) -> Self {
+    |        ^^^
+...
+476 |     fn form<'a>(&self, forms: &'a [Form], mut rank: usize) -> &'a Form {
+    |        ^^^^
+...
+540 |     fn find<'a>(
+    |        ^^^^
+
+warning: method `reader_tree` is never used
+   --> crates/suss-compile/src/portable/origin/form_metadata.rs:740:19
+    |
+644 | impl SourceOrigin {
+    | ----------------- method in this implementation
+...
+740 |     pub(crate) fn reader_tree(&self, form: &Form) -> Result<Form, Diagnostic> {
+    |                   ^^^^^^^^^^^
+
+warning: function `has_template` is never used
+   --> crates/suss-compile/src/portable/syntax_quote.rs:483:15
+    |
+483 | pub(crate) fn has_template(form: &Form) -> Result<bool, Diagnostic> {
+    |               ^^^^^^^^^^^^
+
+warning: function `lower_generated` is never used
+   --> crates/suss-compile/src/portable/syntax_quote.rs:512:15
+    |
+512 | pub(crate) fn lower_generated(form: &Form) -> Result<Form, Diagnostic> {
+    |               ^^^^^^^^^^^^^^^
+
+warning: function `data_module` is never used
+  --> crates/suss-compile/src/portable/command/async_bridge.rs:59:15
+   |
+59 | pub(crate) fn data_module(
+   |               ^^^^^^^^^^^
+
+warning: function `driver` is never used
+   --> crates/suss-compile/src/portable/command/async_component.rs:856:4
+    |
+856 | fn driver(main: &Global, initializers: &[String]) -> Vec<u8> {
+    |    ^^^^^^
+
+warning: function `driver_with_data` is never used
+   --> crates/suss-compile/src/portable/command/async_component.rs:859:4
+    |
+859 | fn driver_with_data(
+    |    ^^^^^^^^^^^^^^^^
+
+warning: function `check_scalar` is never used
+    --> crates/suss-compile/src/portable/command/async_component.rs:1631:15
+     |
+1631 | pub(crate) fn check_scalar(
+     |               ^^^^^^^^^^^^
+
+warning: function `invalid_length` is never used
+  --> crates/suss-compile/src/runtime_abi/range_errors.rs:35:15
+   |
+35 | pub(super) fn invalid_length(body: &mut Vec<Instruction<'static>>) {
+   |               ^^^^^^^^^^^^^^
+
+warning: function `compile_inputs_typed` is never used
+   --> crates/suss-compile/src/portable_aot.rs:269:15
+    |
+269 | pub(crate) fn compile_inputs_typed(
+    |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `prepare_inputs` is never used
+   --> crates/suss-compile/src/portable_aot.rs:499:4
+    |
+499 | fn prepare_inputs(
+    |    ^^^^^^^^^^^^^^
+
+warning: function `prepare` is never used
+  --> crates/suss-compile/src/portable_expression.rs:59:15
+   |
+59 | pub(crate) fn prepare(
+   |               ^^^^^^^
+
+warning: field `undefined` is never read
+    --> crates/suss-compile/src/portable_macro_data.rs:1539:5
+     |
+1529 | struct Budget {
+     |        ------ field in this struct
+...
+1539 |     undefined: Option<Val>,
+     |     ^^^^^^^^^
+
+warning: struct `BorrowedFormReader` is never constructed
+ --> crates/suss-compile/src/portable_macro_data/borrowed_reader.rs:7:19
+  |
+7 | pub(crate) struct BorrowedFormReader {
+  |                   ^^^^^^^^^^^^^^^^^^
+
+warning: method `borrowed_reader` is never used
+  --> crates/suss-compile/src/portable_macro_data/borrowed_reader.rs:16:19
+   |
+15 | impl FormBridge {
+   | --------------- method in this implementation
+16 |     pub(crate) fn borrowed_reader(
+   |                   ^^^^^^^^^^^^^^^
+
+warning: method `read` is never used
+  --> crates/suss-compile/src/portable_macro_data/borrowed_reader.rs:48:19
+   |
+44 | impl BorrowedFormReader {
+   | ----------------------- method in this implementation
+...
+48 |     pub(crate) fn read(
+   |                   ^^^^
+
+warning: struct `MacroReentryProfile` is never constructed
+  --> crates/suss-compile/src/portable_macros/reentry.rs:13:19
+   |
+13 | pub(crate) struct MacroReentryProfile {
+   |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `reentry_profile` is never used
+  --> crates/suss-compile/src/portable_macros/reentry.rs:28:19
+   |
+17 | impl MacroHost<'_> {
+   | ------------------ method in this implementation
+...
+28 |     pub(crate) fn reentry_profile(&self) -> MacroReentryProfile {
+   |                   ^^^^^^^^^^^^^^^
+
+warning: method `bind` is never used
+  --> crates/suss-compile/src/portable_macros/reentry.rs:71:19
+   |
+70 | impl MacroReentryProfile {
+   | ------------------------ method in this implementation
+71 |     pub(crate) fn bind<'a>(&self, caller: wasmtime::StoreContextMut<'a, ()>) -> MacroHost<'a> {
+   |                   ^^^^
+
+warning: method `prepare_evaluation` is never used
+   --> crates/suss-compile/src/portable_macros/facade.rs:191:19
+    |
+ 37 | impl MacroService {
+    | ----------------- method in this implementation
+...
+191 |     pub(crate) fn prepare_evaluation(
+    |                   ^^^^^^^^^^^^^^^^^^
+
+warning: methods `with_math_context` and `limit_fuel` are never used
+   --> crates/suss-compile/src/portable_macros/facade.rs:281:19
+    |
+280 | impl MacroLease {
+    | --------------- methods in this implementation
+281 |     pub(super) fn with_math_context<T>(&mut self, context: crate::portable_session::EvaluationMathContext,
+    |                   ^^^^^^^^^^^^^^^^^
+...
+291 |     pub(super) fn limit_fuel(&mut self, fuel: u64) -> u64 {
+    |                   ^^^^^^^^^^
+
+warning: methods `binding_checkpoint` and `restore_bindings` are never used
+   --> crates/suss-compile/src/portable_macros/facade.rs:390:19
+    |
+328 | impl CompiledMacros {
+    | ------------------- methods in this implementation
+...
+390 |     pub(crate) fn binding_checkpoint(&mut self) -> Result<MacroCheckpoint, SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+393 |     pub(crate) fn restore_bindings(
+    |                   ^^^^^^^^^^^^^^^^
+
+warning: field `template` is never read
+ --> crates/suss-compile/src/portable_macros/definitions.rs:6:9
+  |
+4 | pub(super) struct PendingMacroDefinition {
+  |                   ---------------------- field in this struct
+5 |     pub prepared: crate::portable::modules::PreparedInput,
+6 |     pub template: Form,
+  |         ^^^^^^^^
+
+warning: methods `declare_evaluation` and `invoke_root` are never used
+   --> crates/suss-compile/src/portable_macros/native_invocation.rs:82:19
+    |
+ 77 | impl MacroService {
+    | ----------------- methods in this implementation
+...
+ 82 |     pub(crate) fn declare_evaluation<T>(
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+155 |     pub(crate) fn invoke_root(
+    |                   ^^^^^^^^^^^
+
+warning: method `select_invocation_namespace` is never used
+   --> crates/suss-compile/src/portable_macros/native_invocation.rs:181:8
+    |
+180 | impl MacroHost<'_> {
+    | ------------------ method in this implementation
+181 |     fn select_invocation_namespace(&mut self, namespace: &str) -> Result<(), SessionError> {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `val` is never used
+   --> crates/suss-compile/src/portable_session.rs:211:19
+    |
+196 | impl CompilerRoot {
+    | ----------------- method in this implementation
+...
+211 |     pub(crate) fn val(&self, store: &mut StoreContextMut<'_, ()>) -> Val { Val::AnyRef(self.rooted(store)) }
+    |                   ^^^
+
+warning: method `has_pending_exception` is never used
+  --> crates/suss-compile/src/portable_session/store_access.rs:45:19
+   |
+26 | impl StoreAccess<'_> {
+   | -------------------- method in this implementation
+...
+45 |     pub(super) fn has_pending_exception(&self) -> bool {
+   |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `DefinitionCompiler` is never constructed
+ --> crates/suss-compile/src/portable_session/evaluation/macro_function.rs:8:8
+  |
+8 | struct DefinitionCompiler<'a, 'store>(&'a mut SessionHost<'store>);
+  |        ^^^^^^^^^^^^^^^^^^
+
+warning: methods `prepare_native_macro_declaration`, `macro_function_proxy`, `invoke_macro_function`, and `retain_evaluation_constant` are never used
+   --> crates/suss-compile/src/portable_session/evaluation/macro_function.rs:33:19
+    |
+ 32 | impl SessionHost<'_> {
+    | -------------------- methods in this implementation
+ 33 |     pub(super) fn prepare_native_macro_declaration(
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+113 |     fn macro_function_proxy(
+    |        ^^^^^^^^^^^^^^^^^^^^
+...
+173 |     fn invoke_macro_function(
+    |        ^^^^^^^^^^^^^^^^^^^^^
+...
+223 |     fn retain_evaluation_constant(&mut self, value: &SessionValue) -> Result<Kind, SessionError> {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `diagnostic` is never used
+  --> crates/suss-compile/src/portable_session/evaluation/macro_binding.rs:11:4
+   |
+11 | fn diagnostic(span: Range<usize>, error: impl std::fmt::Display) -> Diagnostic {
+   |    ^^^^^^^^^^
+
+warning: methods `native_macro_binding_differs` and `has_native_macro_binding_override` are never used
+  --> crates/suss-compile/src/portable_session/evaluation/macro_binding.rs:15:8
+   |
+14 | impl SessionHost<'_> {
+   | -------------------- methods in this implementation
+15 |     fn native_macro_binding_differs(&mut self, global: &CellIdentity) -> Result<bool, SessionError> {
+   |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+20 |     pub(super) fn has_native_macro_binding_override(&mut self, snapshot: &CompilationSnapshot) -> Result<bool, SessionError> {
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CallerExpansion` is never constructed
+  --> crates/suss-compile/src/portable_session/evaluation/macro_binding.rs:31:8
+   |
+31 | struct CallerExpansion<'a, 'store> {
+   |        ^^^^^^^^^^^^^^^
+
+warning: methods `step` and `invoke` are never used
+  --> crates/suss-compile/src/portable_session/evaluation/macro_binding.rs:40:8
+   |
+39 | impl CallerExpansion<'_, '_> {
+   | ---------------------------- methods in this implementation
+40 |     fn step<T>(&mut self, span: Range<usize>, context: bool,
+   |        ^^^^
+...
+54 |     fn invoke(&mut self, global: &CellIdentity, form: &Form, context: ExpansionContext<'_>) -> Result<Form, SessionError> {
+   |        ^^^^^^
+
+warning: function `prepare` is never used
+   --> crates/suss-compile/src/portable_session/evaluation/macro_binding.rs:152:15
+    |
+152 | pub(super) fn prepare(caller: &mut SessionHost<'_>, service: &MacroService, bridge: &Arc<FormBridge>,
+    |               ^^^^^^^
+
+warning: 69 warnings emitted
+
