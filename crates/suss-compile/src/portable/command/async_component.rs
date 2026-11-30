@@ -102,7 +102,7 @@ fn component_impl(
     let sync_indices = imports
         .iter()
         .enumerate()
-        .filter(|(_, import)| import.function.kind == FunctionKind::Freestanding)
+        .filter(|(_, import)| !import.function.kind.is_async())
         .map(|(index, _)| index)
         .collect::<Vec<_>>();
     if async_indices.is_empty() || async_indices.len() + sync_indices.len() != imports.len() {
@@ -132,8 +132,12 @@ fn component_impl(
         .first()
         .map_or(exports[0].function, |(_, export)| export.function);
     let returns = m.max(1);
-    let synchronous = !sync_indices.is_empty() || !sync_exports.is_empty();
-    let synchronous_imports = !sync_indices.is_empty();
+    let resource_symbols = world.map(|world| crate::portable::aot::resource_api_symbols(resolve, world))
+        .transpose()?.unwrap_or_default();
+    let synchronous = !sync_indices.is_empty() || !sync_exports.is_empty() || !resource_symbols.is_empty();
+    // Type-only resource providers still need canonical drops and the one
+    // shared source carrier/API, even without a selected synchronous function.
+    let synchronous_imports = !sync_indices.is_empty() || !resource_symbols.is_empty();
     let sync_export_bindings = sync_exports
         .iter()
         .map(|(index, export)| {
@@ -161,8 +165,9 @@ fn component_impl(
             })
         })
         .collect::<Result<Vec<_>, Diagnostic>>()?;
+    let environment = &fragments.last().expect("nonempty fragments").environment;
     let sync = synchronous
-        .then(|| sync_imports::Plan::new(resolve, &sync_bindings, &sync_export_bindings))
+        .then(|| sync_imports::Plan::new(resolve, world, &sync_bindings, &sync_export_bindings, environment))
         .transpose()?;
     let async_imports = async_indices
         .iter()
@@ -189,9 +194,9 @@ fn component_impl(
     } else {
         std::iter::once(0).chain(n..c).collect::<Vec<_>>()
     };
-    let environment = &fragments.last().expect("nonempty fragments").environment;
     let mut mapped = std::collections::BTreeSet::new();
-    for global in imports.iter().map(|import| import.global) {
+    for global in imports.iter().map(|import| import.global)
+        .chain(sync.iter().flat_map(|plan| plan.resource_bindings())) {
         if global.phase() != Phase::Runtime || !mapped.insert(global) {
             return Err(diagnostic("Async mappings require distinct Runtime cells"));
         }
@@ -217,11 +222,12 @@ fn component_impl(
             ));
         }
     }
-    for import in imports {
+    for global in imports.iter().map(|import| import.global)
+        .chain(sync.iter().flat_map(|plan| plan.resource_bindings())) {
         if fragments.iter().any(|fragment| {
             fragment
                 .environment
-                .definition_info(import.global)
+                .definition_info(global)
                 .is_some()
         }) {
             return Err(diagnostic(
@@ -252,6 +258,7 @@ fn component_impl(
         cells.extend(fragment.cells.iter().cloned());
     }
     cells.extend(imports.iter().map(|import| import.global.clone()));
+    cells.extend(sync.iter().flat_map(|plan| plan.resource_bindings()).cloned());
     cells.extend(exports.iter().map(|export| export.global.clone()));
     let mut schemas = data
         .iter()
@@ -525,6 +532,12 @@ fn component_impl(
         );
     }
     canonical.task_cancel();
+    let resource_drops = sync.as_ref().map(|plan| plan.resource_drops()).unwrap_or_default();
+    let first_resource_drop = 2 + canonical.len();
+    for (_, resource) in &resource_drops {
+        canonical.resource_drop(types.existing(*resource)
+            .ok_or_else(|| diagnostic("Resource provider type identity is missing"))?);
+    }
     component.section(&canonical);
     let mut instances = InstanceSection::new();
     // Every codec/bridge sees its own lowered call, while invocation builtins
@@ -568,7 +581,8 @@ fn component_impl(
                 ExportKind::Func,
                 2 + n + index as u32,
             )
-        }));
+        }).chain(resource_drops.iter().enumerate().map(|(index, (name, _))|
+            (name.as_str(), ExportKind::Func, first_resource_drop + index as u32))));
     }
     component.section(&instances);
     let mut instances = InstanceSection::new();
