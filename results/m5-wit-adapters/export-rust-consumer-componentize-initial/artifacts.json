@@ -1,0 +1,11 @@
+{
+  "source": "d640310126b0ac63ba4b80758e9c9a8e3a52383a",
+  "component_artifact": "consumer.component.wasm.gz",
+  "bytes": 170186,
+  "sha256": "1562df6a3c3fd2096d3f489dbe17d243c9612e9bce3c5b3394630aafa0bfe911",
+  "input_core_sha256": "6a282bba636795f6c158255230d3ff162eea978c05a429f77f669c1d6d2aa4f1",
+  "build_source": "e15947d35ef7c879af0fa7f4f63991a2fcb86cbe",
+  "encoder": "wit-component0.258.0",
+  "parser": "wasmparser0.258.0,allfeatures",
+  "qualification": "Actual existingworkspacecomponentizerPASS0.788s16542unchangedinputs/HEAD/prereqs;wrapsexactfreshpinnedRustconsumercorefrompreviousbuild,validatescompletecomponent. No NativeengineinstantiationorRust->Sussinteroperabilityexecution. Candidatecheckedbinary/source-manifestandnormalCIregressionstillrequired. Interfaceimplements/resources/typedendpoints/allshapeandmilestoneacceptanceremainseparate."
+}
