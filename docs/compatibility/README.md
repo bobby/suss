@@ -9,6 +9,17 @@ helper's ignored GC Result remains qualified. Existing cancellation/default-
 stress/affected/workspace receipts do not certify this later compiler without
 separate execution.
 
+The [ordinary source-completion controls](../../results/m5-wit-adapters/ordinary-standalone-wake-unit-retirement/README.md)
+execute unoptimized zero-async-import exports at compiler `bcc0979d`: plain and
+nested future bodies, directly returned completions, canonical guest signaling,
+and64 native scopes EACH original/observed with exact wide values and GC. A
+private canonical wake signal resumes source work without provider I/O or inline
+continuation evaluation. Observed wake/driver roots retire after each native
+success. Eleven actual artifacts, two exact nested sources and one observer
+prefix remain retained, as do all earlier failed experiments. Shared-adapter,
+concurrency/cancellation, full schemas/Rust/stress and workspace verification
+retain separate source-qualified gates; these controls are not10,000-scope proof.
+
 The [complete current seven-test capture](../../results/m5-wit-adapters/async-owned-standalone-current-seven-controls/README.md)
 passes at compiler `efa101b1` in 419.512s with 4,596 unchanged inputs. Both
 native/Rust 10,000-scope defaults, context validation, cancellation and native/VM

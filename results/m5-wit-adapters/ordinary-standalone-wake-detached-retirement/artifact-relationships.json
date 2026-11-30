@@ -1,0 +1,17 @@
+[
+  {
+    "caller": "ordinary-standalone-direct-completion-caller.wasm",
+    "nested_source": "ordinary-standalone-direct-completion.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-standalone-manual-completion-caller.wasm",
+    "nested_source": "ordinary-standalone-manual-completion.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "observed": "ordinary-standalone-native-observed-observed.wasm",
+    "prefix_source": "ordinary-standalone-native-observed.wasm",
+    "exact_prefix": true
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "ordinary-standalone-nested-future",
+    "bytes": 3879881,
+    "sha256": "43b92a373280e9f6262d599dcf0d2abc1095f66b08b21da2d9482b00643129d0"
+  },
+  {
+    "name": "ordinary-standalone-manual-completion",
+    "bytes": 3879989,
+    "sha256": "58dc021420cd9299741c528d9efac0f56fbbd7943b290338ee0c8a5f68fe7a00"
+  },
+  {
+    "name": "ordinary-standalone-plain",
+    "bytes": 3877415,
+    "sha256": "f7dccad968932063bc6aa9ed5a4d9389b3a2dcc11b80e6f4e294b1c000b4f2c9"
+  }
+]

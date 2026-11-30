@@ -391,6 +391,16 @@ fn scalar(resolve: &Resolve, mut ty: Type) -> Result<Scalar, Diagnostic> {
     Err(error("WIT scalar alias nesting exceeds 64"))
 }
 
+/// Any ordinary async export can return a source task without a host operation.
+pub(crate) fn has_async_exports(resolve: &Resolve, world: WorldId) -> bool {
+    resolve.worlds[world].exports.values().any(|item| match item {
+        WorldItem::Function(function) => function.kind == FunctionKind::AsyncFreestanding,
+        WorldItem::Interface { id, .. } => resolve.interfaces[*id].functions.values()
+            .any(|function| function.kind == FunctionKind::AsyncFreestanding),
+        WorldItem::Type { .. } => false,
+    })
+}
+
 /// Owned async exports use the continuation driver even without async imports.
 pub(crate) fn has_owned_async_exports(resolve: &Resolve, world: WorldId) -> Result<bool, Diagnostic> {
     let Some(plan) = resources::Plan::selected(resolve, world)? else { return Ok(false); };

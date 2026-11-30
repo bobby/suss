@@ -316,7 +316,12 @@ pub(crate) fn compile_inputs_with_options(
     let standalone_owned = options.async_imports.is_empty()
         && portable::aot::has_owned_async_exports(&resolve, world)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
-    if options.async_imports.is_empty() && !standalone_owned && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
+    // Preserve the supported optimized non-suspending route. Pending source
+    // tasks use the unoptimized continuation profile, as async imports do.
+    let standalone_ordinary = options.async_imports.is_empty() && !standalone_owned
+        && !options.optimize && portable::aot::has_async_exports(&resolve, world);
+    let standalone_async = standalone_owned || standalone_ordinary;
+    if options.async_imports.is_empty() && !standalone_async && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
         if !options.async_imports.is_empty() || options.optimize {
             return Err(CompileError::Unsupported("Synchronous import mappings currently require the unoptimized synchronous-import route".into()));
         }
@@ -339,7 +344,7 @@ pub(crate) fn compile_inputs_with_options(
         return portable::aot::component_with_imports(&fragments, &resolve, world, &mappings, &options.imports, false)
             .map_err(|error| CompileError::Component(error.to_string()));
     }
-    if options.async_imports.is_empty() && !standalone_owned {
+    if options.async_imports.is_empty() && !standalone_async {
         portable::aot::validate_boundary(&resolve, world)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
         let hints = export_param_hints(&resolve, world, &options.exports);
@@ -361,25 +366,33 @@ pub(crate) fn compile_inputs_with_options(
         .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     portable::aot::async_data::check_declarations(&resolve, world)
         .map_err(|error| CompileError::Unsupported(error.to_string()))?;
-    if options.exports.len() != selected.exports.len() {
+    // Only the legacy standalone profile supports retained ^:export shorthand.
+    // Validate all known mappings and every selected schema before expansion;
+    // infer missing world-function declarations from the prepared source later.
+    if (!standalone_ordinary && options.exports.len() != selected.exports.len())
+        || options.exports.len() > selected.exports.len()
+        || options.exports.iter().any(|(path, _)| !selected.exports.iter().any(|export| export.path == *path)) {
         return Err(CompileError::ExportMismatch("Async export mappings must name every selected callable exactly once".into()));
     }
-    let export_symbols = selected.exports.iter().map(|export| {
+    let mut export_symbols = Vec::new();
+    for export in &selected.exports {
         let matches = options.exports.iter().filter(|(path, _)| *path == export.path).collect::<Vec<_>>();
-        if matches.len() != 1 {
+        let root_function = matches!(resolve.worlds[world].exports.get(&wit_parser::WorldKey::Name(export.path.clone())), Some(wit_parser::WorldItem::Function(_)));
+        if matches.len() != 1 && !(matches.is_empty() && standalone_ordinary && root_function) {
             return Err(CompileError::ExportMismatch("Async export mapping does not name the selected callable path exactly once".into()));
         }
-        let source = &matches[0].1;
-        if source.namespace.as_deref().is_none_or(str::is_empty) || source.name.is_empty() {
-            return Err(CompileError::Semantic("Async exports require qualified source vars".into()));
+        if let Some((_, source)) = matches.first() {
+            if source.namespace.as_deref().is_none_or(str::is_empty) || source.name.is_empty() {
+                return Err(CompileError::Semantic("Async exports require qualified source vars".into()));
+            }
+            export_symbols.push(source.clone());
         }
         match export.wit.kind {
             wit_parser::FunctionKind::AsyncFreestanding => portable::aot::async_data::check_in_world(&resolve, world, export.wit),
             wit_parser::FunctionKind::Freestanding => portable::aot::async_data::check_values_in_world(&resolve, world, export.wit),
             _ => return Err(CompileError::Unsupported("Async worlds require freestanding ordinary exports".into())),
         }.map_err(|error| CompileError::Unsupported(error.to_string()))?;
-        Ok(source)
-    }).collect::<CompileResult<Vec<_>>>()?;
+    }
     let configured = options.async_imports.iter().map(|mapping| (mapping.wit_name.clone(), mapping.source.clone(), true))
         .chain(options.imports.iter().map(|(path, source)| (path.clone(), source.clone(), false))).collect::<Vec<_>>();
     if configured.len() != selected.imports.len() {
@@ -427,9 +440,24 @@ pub(crate) fn compile_inputs_with_options(
             return Err(CompileError::Semantic(format!("Async host namespace {namespace} is owned by a source module; resource lifetime bindings would hide its initialization")));
         }
     }
-    imported.extend(resource_symbols);
+    imported.extend(resource_symbols.iter().cloned());
     let fragments = prepare_inputs_with_imports(inputs, source_paths, false, &imported, options.compile_fuel, true)
         .map_err(|error| CompileError::Semantic(error.to_string()))?;
+    if standalone_ordinary {
+        let inferred = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
+            .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
+        export_symbols = selected.exports.iter().map(|export| {
+            let matches = inferred.iter().filter(|(path, _)| *path == export.path).collect::<Vec<_>>();
+            if matches.len() != 1 {
+                return Err(CompileError::ExportMismatch("Async export requires an explicit mapping or an unambiguous source export declaration".into()));
+            }
+            let source = matches[0].1.clone();
+            if mappings.contains(&&source) || (!resource_symbols.is_empty() && source.namespace.as_deref() == Some("suss.resource")) {
+                return Err(CompileError::Semantic("Inferred async export cannot replace imported or resource lifetime bindings".into()));
+            }
+            Ok(source)
+        }).collect::<CompileResult<Vec<_>>>()?;
+    }
     let import_globals = mappings.iter().map(|source| fragments[0].cells.iter().find(|cell| {
         cell.phase() == Phase::Runtime && Some(cell.namespace()) == source.namespace.as_deref() && cell.name() == source.name
     }).ok_or_else(|| CompileError::Semantic("Predeclared async import cell is missing".into())))

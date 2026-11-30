@@ -195,6 +195,17 @@ fn component_impl(
     // Imports retain one journal/codec each. Additional export codecs never
     // duplicate import journals or source binding installation.
     let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
+    // Ordinary zero-import async exports historically accepted direct values.
+    // Normalize them at the shared driver boundary; preserve strict future
+    // roots for the existing owned and async-import profiles.
+    let allow_plain_result = n == 0
+        && async_exports.iter().all(|(_, export)| {
+            resource_plan.as_ref().is_none_or(|plan| {
+                !plan.owned_parameters(resolve, export.function)
+                    && !plan.owned_result(resolve, export.function)
+            })
+        });
+
     let data = if n == 0 {
         async_exports
             .iter()
@@ -371,6 +382,7 @@ fn component_impl(
                 } else {
                     vec![]
                 },
+                allow_plain_result,
             )
         })
         .collect::<Vec<_>>();
@@ -998,7 +1010,7 @@ fn driver_with_data(
     data: Option<&async_data::Plan<'_>>,
     grouped: bool,
 ) -> Vec<u8> {
-    driver_with_data_initialization(main, initializers, data, grouped, true, &[])
+    driver_with_data_initialization(main, initializers, data, grouped, true, &[], false)
 }
 fn driver_with_data_initialization(
     main: &Global,
@@ -1007,6 +1019,7 @@ fn driver_with_data_initialization(
     grouped: bool,
     initialize: bool,
     extra_codecs: &[String],
+    allow_plain_result: bool,
 ) -> Vec<u8> {
     use Instruction::*;
     let value = ValType::Ref(RefType::EQREF);
@@ -1029,6 +1042,18 @@ fn driver_with_data_initialization(
     };
     let get = add("suss.runtime", "binding-get", vec![value], vec![value]);
     let invoke = add("suss.runtime", "invoke", vec![value, value], vec![value]);
+    let plain_result = allow_plain_result.then(|| {
+        (
+            add("suss.runtime", "future-is", vec![value], vec![ValType::I32]),
+            add("suss.runtime", "future-pending-new", vec![], vec![value]),
+            add(
+                "suss.runtime",
+                "future-resolve",
+                vec![value, value],
+                vec![ValType::I32],
+            ),
+        )
+    });
     let status = add(
         "suss.runtime",
         "future-status",
@@ -1601,6 +1626,23 @@ fn driver_with_data_initialization(
         ]);
     }
     entry_body.push(Call(invoke));
+    if let Some((is_future, new_future, resolve_future)) = plain_result {
+        entry_body.extend([
+            LocalSet(caught),
+            LocalGet(caught),
+            Call(is_future),
+            If(BlockType::Result(value)),
+            LocalGet(caught),
+            Else,
+            Call(new_future),
+            LocalTee(caught + 1),
+            LocalGet(caught),
+            Call(resolve_future),
+            Drop,
+            LocalGet(caught + 1),
+            End,
+        ]);
+    }
     entry_body.extend([
         GlobalSet(1),
         GlobalGet(5),
@@ -1627,7 +1669,11 @@ fn driver_with_data_initialization(
         entry_body.push(Call(save_row));
     }
     entry_body.push(End);
-    emit_with_locals(&mut code, [(1, value)], entry_body);
+    emit_with_locals(
+        &mut code,
+        [(1 + u32::from(allow_plain_result), value)],
+        entry_body,
+    );
     let callback = index + 3;
     let ty = next_type;
     next_type += 1;
