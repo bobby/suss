@@ -418,3 +418,6 @@ mod export_fairness;
 
 #[path = "support/export_rust_consumer.rs"]
 mod export_rust_consumer;
+
+#[path = "support/export_shapes.rs"]
+mod export_shapes;
