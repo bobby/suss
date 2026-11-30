@@ -243,82 +243,88 @@ fn member(
 fn exercise(bytes: &[u8], observed: bool, scopes: usize, terminal: Terminal, seed: usize) {
     let component = Component::new(engine(), bytes).unwrap();
     let trace = Arc::new(Mutex::new(Trace::default()));
-    let native = trace.clone();
     let mut linker = Linker::new(engine());
-    linker
-        .instance("provider")
-        .unwrap()
-        .func_new_concurrent("exchange", move |accessor, _, params, results| {
-            let [packet, Val::Bool(fail)] = params else {
-                panic!("native complete signature")
-            };
-            let packet = decode(packet);
-            let ticket = packet.ticket;
-            let fail = *fail;
-            {
-                let mut s = native.lock().unwrap();
-                assert!((1..=4).contains(&ticket));
+    for provider in ["provider", "test:export-values/wire@1.2.3"] {
+        let native = trace.clone();
+        linker
+            .instance(provider)
+            .unwrap()
+            .func_new_concurrent("exchange", move |accessor, _, params, results| {
                 assert_eq!(
-                    (&packet, fail),
-                    (
-                        &s.expected[ticket as usize - 1].0,
-                        s.expected[ticket as usize - 1].1
-                    )
+                    provider, "provider",
+                    "type dependency binding is retained but unused"
                 );
-                assert!(!s.starts.contains(&ticket));
-                s.starts.push(ticket);
-                for w in s.wakers.drain(..) {
-                    w.wake();
-                }
-            }
-            let native = native.clone();
-            let operation = Operation(ticket, native.clone());
-            Box::pin(async move {
-                let _operation = operation;
-                let mut first = true;
-                std::future::poll_fn(|cx| {
-                    let mut s = native.lock().unwrap();
-                    if first {
-                        first = false;
-                        s.wakers.push(cx.waker().clone());
-                        cx.waker().wake_by_ref();
-                        return Poll::Pending;
-                    }
-                    if s.allow
-                        && s.starts.len() == 4
-                        && (!s.failure || s.done.is_empty())
-                        && s.order[s.done.len()] == ticket
-                    {
-                        Poll::Ready(())
-                    } else {
-                        s.wakers.push(cx.waker().clone());
-                        Poll::Pending
-                    }
-                })
-                .await;
-                accessor
-                    .with(|mut access| access.as_context_mut().gc(None))
-                    .unwrap();
-                if native.lock().unwrap().native_failure {
-                    native.lock().unwrap().failed.push(ticket);
-                    wasmtime::bail!("overlapping-export-native-error-{ticket}");
-                }
-                results[0] = if fail {
-                    Val::Result(Err(Some(Box::new(Val::String(format!(
-                        "typed-𝄞-{ticket}"
-                    ))))))
-                } else {
-                    Val::Result(Ok(Some(Box::new(value(&reply(&packet))))))
+                let [packet, Val::Bool(fail)] = params else {
+                    panic!("native complete signature")
                 };
-                let mut s = native.lock().unwrap();
-                s.done.push(ticket);
-                for w in s.wakers.drain(..) {
-                    w.wake();
+                let packet = decode(packet);
+                let ticket = packet.ticket;
+                let fail = *fail;
+                {
+                    let mut s = native.lock().unwrap();
+                    assert!((1..=4).contains(&ticket));
+                    assert_eq!(
+                        (&packet, fail),
+                        (
+                            &s.expected[ticket as usize - 1].0,
+                            s.expected[ticket as usize - 1].1
+                        )
+                    );
+                    assert!(!s.starts.contains(&ticket));
+                    s.starts.push(ticket);
+                    for w in s.wakers.drain(..) {
+                        w.wake();
+                    }
                 }
-                Ok(())
+                let native = native.clone();
+                let operation = Operation(ticket, native.clone());
+                Box::pin(async move {
+                    let _operation = operation;
+                    let mut first = true;
+                    std::future::poll_fn(|cx| {
+                        let mut s = native.lock().unwrap();
+                        if first {
+                            first = false;
+                            s.wakers.push(cx.waker().clone());
+                            cx.waker().wake_by_ref();
+                            return Poll::Pending;
+                        }
+                        if s.allow
+                            && s.starts.len() == 4
+                            && (!s.failure || s.done.is_empty())
+                            && s.order[s.done.len()] == ticket
+                        {
+                            Poll::Ready(())
+                        } else {
+                            s.wakers.push(cx.waker().clone());
+                            Poll::Pending
+                        }
+                    })
+                    .await;
+                    accessor
+                        .with(|mut access| access.as_context_mut().gc(None))
+                        .unwrap();
+                    if native.lock().unwrap().native_failure {
+                        native.lock().unwrap().failed.push(ticket);
+                        wasmtime::bail!("overlapping-export-native-error-{ticket}");
+                    }
+                    results[0] = if fail {
+                        Val::Result(Err(Some(Box::new(Val::String(format!(
+                            "typed-𝄞-{ticket}"
+                        ))))))
+                    } else {
+                        Val::Result(Ok(Some(Box::new(value(&reply(&packet))))))
+                    };
+                    let mut s = native.lock().unwrap();
+                    s.done.push(ticket);
+                    for w in s.wakers.drain(..) {
+                        w.wake();
+                    }
+                    Ok(())
+                })
             })
-        })
-        .unwrap();
+            .unwrap();
+    }
     let probe = trace.clone();
     linker
         .root()
@@ -464,7 +470,7 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize, terminal: Terminal, see
                             .await
                             .unwrap()
                             .0,
-                        (64u64 << 32) | 4
+                        (128u64 << 32) | 4
                     );
                     for (driver, count) in drivers.iter().zip([2, 1, 0, 1]) {
                         assert_eq!(driver.call_concurrent(accessor, ()).await.unwrap().0, count);
@@ -594,7 +600,7 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize, terminal: Terminal, see
                 drive(operations.as_ref().unwrap().call_async(&mut store, ()))
                     .unwrap()
                     .0,
-                64u64 << 32
+                128u64 << 32
             );
             for driver in &drivers {
                 assert_eq!(drive(driver.call_async(&mut store, ())).unwrap().0, 0);
@@ -629,13 +635,45 @@ fn components() -> (Vec<u8>, Vec<u8>) {
             ));
         }
     }
+    let mut resolve = wit_parser::Resolve::default();
+    let (package, _) = resolve.push_path(&wit).unwrap();
+    let world = resolve.select_world(&[package], Some("api")).unwrap();
+    let mut imports = Vec::new();
+    for (key, item) in &resolve.worlds[world].imports {
+        let path = resolve.name_world_key(key);
+        match item {
+            wit_parser::WorldItem::Function(_) => imports.push(path),
+            wit_parser::WorldItem::Interface { id, .. } => imports.extend(
+                resolve.interfaces[*id]
+                    .functions
+                    .keys()
+                    .map(|name| format!("{path}#{name}")),
+            ),
+            _ => (),
+        }
+    }
+    imports.sort();
+    assert_eq!(
+        imports,
+        [
+            "probe",
+            "provider#exchange",
+            "test:export-values/wire@1.2.3#exchange"
+        ]
+    );
     let options = AotOptions {
         exports,
         imports: vec![("probe".into(), Symbol::namespaced("sync", "probe"))],
-        async_imports: vec![AsyncImportMapping {
-            wit_name: "provider#exchange".into(),
-            source: Symbol::namespaced("host", "exchange"),
-        }],
+        async_imports: vec![
+            AsyncImportMapping {
+                wit_name: "provider#exchange".into(),
+                source: Symbol::namespaced("host", "exchange"),
+            },
+            AsyncImportMapping {
+                wit_name: "test:export-values/wire@1.2.3#exchange".into(),
+                source: Symbol::namespaced("unused", "exchange"),
+            },
+        ],
         ..Default::default()
     };
     let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();

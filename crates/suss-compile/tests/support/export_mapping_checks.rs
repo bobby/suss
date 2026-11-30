@@ -150,12 +150,12 @@ fn export_mapping_checks_precede_effectful_source_macros() {
         (
             "unused exported future",
             "type unused = future<string>;",
-            "Unsupported WIT value Future",
+            "Portable AOT future boundary adapters remain unimplemented",
         ),
         (
             "unused exported stream",
             "type unused = stream<u64>;",
-            "Unsupported WIT value Stream",
+            "Portable AOT stream boundary adapters remain unimplemented",
         ),
         (
             "unused exported error context",

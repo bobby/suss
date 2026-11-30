@@ -1,0 +1,71 @@
+{
+  "source": "07b582078eacb6b85630025963660085074f2c8e",
+  "artifacts": [
+    {
+      "name": "context-zero-reference",
+      "bytes": 1047,
+      "sha256": "13d1c7d43b92b0dc76177e751a5cb5f91a6e4a800e64118f4acc7d10e2a1e19a",
+      "qualification": "Executed scalar public component or independent ABI reference; not rich-value execution."
+    },
+    {
+      "name": "sync-only-exports-original",
+      "bytes": 3890789,
+      "sha256": "071217d75410f9f316062eb1f2d40af5db3fe4930621e4022b10e7130ad6cf85",
+      "qualification": "Executed public synchronous-only export component; initializers once, async provider0effects, observed canonicalmemory0."
+    },
+    {
+      "name": "export-groups-public-original",
+      "bytes": 3927796,
+      "sha256": "a713a159217cec946e15f7da078262c3ca9fb51e5613483db3476fecfec53c15",
+      "qualification": "Executed scalar public component or independent ABI reference; not rich-value execution."
+    },
+    {
+      "name": "sync-only-exports-observed",
+      "bytes": 3891084,
+      "sha256": "1dd99f33ca607822be817e569e2a46d9b5ae77c0876ddbb6daad01c6b601a191",
+      "qualification": "Executed public synchronous-only export component; initializers once, async provider0effects, observed canonicalmemory0."
+    },
+    {
+      "name": "export-groups-public-observed",
+      "bytes": 3928307,
+      "sha256": "ea9b8a7faaf273724b4efa4f70f15cc52f6c18a8db5366f3b5acaea0bcb0ca46",
+      "qualification": "Executed scalar public component or independent ABI reference; not rich-value execution."
+    },
+    {
+      "name": "context-one-rejected",
+      "bytes": 1114,
+      "sha256": "81283cb3330096a397ee65a74ad135b69316185cb58ca5f14a63b86724ca39bc",
+      "qualification": "Rejected before native execution by pinned runtime context slot1 rule."
+    },
+    {
+      "name": "same-export-public-original",
+      "bytes": 3870164,
+      "sha256": "c28e2907535071fa5082510e6c4930c3b0320990683a2ee4144f82b3097c6e1e",
+      "qualification": "Executed scalar public component or independent ABI reference; not rich-value execution."
+    },
+    {
+      "name": "same-export-public-observed",
+      "bytes": 3870605,
+      "sha256": "a2db19e0ffe6acdfef4c56f65eb7ff37582961887c3111ace222b3f34f5765c8",
+      "qualification": "Executed scalar public component or independent ABI reference; not rich-value execution."
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "original": "same-export-public-original",
+      "observed": "same-export-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-groups-public-original",
+      "observed": "export-groups-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "sync-only-exports-original",
+      "observed": "sync-only-exports-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Actual8test command:5PASS3FAIL. Scalar/context/sync-only tests pass with actual8blobs3prefixes. New rich and fatal-error fixtures reject before component generation because they omitted the canonical wire use-dependency provider; no rich/native-fault scope executes. New mapping test reaches11negative checks and the Macro witness, then expects wrong future wording; later cases unreached. Requested16rich scopes is NOT execution. All inputs/HEAD/prereqs unchanged; failures retained."
+}
