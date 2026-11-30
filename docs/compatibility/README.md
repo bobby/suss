@@ -1,3 +1,18 @@
+Mixed native/VM error controls pass at `dd669f34` in67.018s, with all3,607
+inputs/HEAD/prerequisites unchanged (one focus,13filtered). Original/observed
+components and two selected-codec VM variants cover36fresh Stores over three
+exact nested payloads; six normal typed-error controls complete mixed cleanup,
+while30failed Stores are consumed before Rust-only evidence checks. Counts are
+derived from retained loop assertions. Synchronous errors inside the source body
+and synchronous/asynchronous cleanup, plus real recursive-release VM errors,
+preserve exact native call/drop prefixes without source catch, repeated calls or
+diagnostic Wasm reentry. An error inside an already running finally retains its
+legitimate earlier effects. Successful observed controls collect and retire all
+canonical memory/operation roots/driver state at128bounded slots. Four actual
+blobs, one prefix and one changed codec per VM variant are retained in
+`mixed-imports-native-vm-errors/`. Canonical event6 and complete affected/workspace
+verification remain separate.
+
 Actual mixed transfer-allocation controls pass at `db6eb6cd` in62.628s, with
 all3,600inputs/HEAD/prerequisites unchanged (one focus,13filtered). Original,
 observed and counted components each execute six calls. Eight invalid argument/

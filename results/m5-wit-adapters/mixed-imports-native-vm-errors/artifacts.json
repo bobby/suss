@@ -1,0 +1,57 @@
+{
+  "source": "dd669f34eef2dfee223c7b376206a983129c4ffe",
+  "artifacts": [
+    {
+      "name": "mixed-fault-original",
+      "bytes": 4085790,
+      "sha256": "63aaf6e4a83b9bded06b460eb3e3640ecbe9662e790cbac291b30932792fe4cd",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-fault-observed",
+      "bytes": 4086231,
+      "sha256": "d4e35ff5151470ee947e5bf0de346635da00c7e5a084b400c2a5330c8e3e6529",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-fault-first-fault",
+      "bytes": 4086232,
+      "sha256": "a1125cf2c32093c8d1e2c8309358f32271533ffd6659ba05113ccc8a37bbb590",
+      "qualification": "actually executed real VM-error component in three fresh Stores, all consumed without diagnostic Wasm reentry"
+    },
+    {
+      "name": "mixed-fault-second-fault",
+      "bytes": 4086232,
+      "sha256": "31bf3dd1067530708a08d6653dea5cb09fcada815d92fa2b0c26fca68e442faf",
+      "qualification": "actually executed real VM-error component in three fresh Stores, all consumed without diagnostic Wasm reentry"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-fault-original",
+      "observed": "mixed-fault-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Original/observed components each execute15fresh Store cases: three payloads across normal typed error, async provider error, two synchronous errors during cleanup and synchronous provider error inside the protected source body. Two selected-codec VM-error variants each execute three fresh Store cases. These36cases/30failed Stores are derived from retained loop assertions, not a separately printed runtime total. Normal typed errors stay values and complete Sync-before/awaited-Async/Sync-after cleanup. Native/VM errors retain exact native call/drop prefixes, do not enter source catch or repeat uncertain operations, and consume Stores before Rust-only evidence inspection; no diagnostic Wasm call follows an error. Errors arising inside an already running finally preserve that legitimate prefix, rather than claiming no cleanup ever ran. Successful observed controls check GC and zero retired canonical allocations/roots/driver state at128bounded slots. This focus does not establish event6 or full workspace acceptance.",
+  "instrumentation_module_proofs": [
+    {
+      "base": "mixed-fault-observed",
+      "modified": "mixed-fault-first-fault",
+      "changed_codec_modules": [
+        12
+      ],
+      "all_other_core_modules_byte_identical": true,
+      "qualification": "Test-only actual VM error immediately after recursive returned-data release in the selected import codec; every original instruction retained."
+    },
+    {
+      "base": "mixed-fault-observed",
+      "modified": "mixed-fault-second-fault",
+      "changed_codec_modules": [
+        13
+      ],
+      "all_other_core_modules_byte_identical": true,
+      "qualification": "Test-only actual VM error immediately after recursive returned-data release in the selected import codec; every original instruction retained."
+    }
+  ]
+}
