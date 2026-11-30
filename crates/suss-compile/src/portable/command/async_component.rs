@@ -287,7 +287,8 @@ fn component_impl(
     let bindings = core_bindings::compile_with_cells(Phase::Runtime, &cells)?;
     let bridges = async_imports
         .iter()
-        .map(|import| {
+        .zip(&data)
+        .map(|(import, codec)| {
             async_bridge::data_module_with_observer(
                 resolve,
                 import.function,
@@ -297,6 +298,7 @@ fn component_impl(
                 } else {
                     "suss.async.ownership-stats"
                 },
+                codec,
             )
         })
         .collect::<Result<Vec<_>, _>>()?;

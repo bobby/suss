@@ -61,15 +61,18 @@ pub(crate) fn data_module(
     import: &wit_parser::Function,
     cell: &Global,
 ) -> Result<Vec<u8>, Diagnostic> {
-    data_module_with_observer(resolve, import, cell, "suss.async.ownership-stats")
+    super::super::aot::async_data::check(resolve, import)?;
+    build(resolve, import, cell, true, "suss.async.ownership-stats")
 }
 pub(crate) fn data_module_with_observer(
     resolve: &Resolve,
     import: &wit_parser::Function,
     cell: &Global,
     observer: &str,
+    _validated: &super::super::aot::async_data::Plan<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    super::super::aot::async_data::check(resolve, import)?;
+    // Selected-world codecs already validate nominal resource identities.
+    // Rechecking with the ordinary-only registry would reject owned handles.
     build(resolve, import, cell, true, observer)
 }
 fn build(
