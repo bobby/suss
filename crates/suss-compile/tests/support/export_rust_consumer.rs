@@ -325,10 +325,10 @@ fn generated_rust_consumer_overlaps_same_and_distinct_suss_exports_and_reads_sha
                 }).await;
                 assert_eq!(peek.call_concurrent(accessor,()).await.unwrap().0,expected_count);
                 if observe{
-                    let live_bytes=memory.unwrap().call_concurrent(accessor,()).await.unwrap().0;
+                    let canonical_stats=memory.unwrap().call_concurrent(accessor,()).await.unwrap().0;
                     assert_eq!(operations.unwrap().call_concurrent(accessor,()).await.unwrap().0,(64u64<<32)|2);
                     for (i,d) in drivers.iter().enumerate(){assert_eq!(d.call_concurrent(accessor,()).await.unwrap().0,if distinct{1}else if i==0{2}else{0});}
-                    println!("export-rust-consumer-live round={round} distinct={distinct} native-pending=2 source-count={expected_count} canonical-bytes={live_bytes}");
+                    println!("export-rust-consumer-live round={round} distinct={distinct} native-pending=2 source-count={expected_count} canonical-stats-packed={canonical_stats}");
                 }
                 {let mut s=trace.lock().unwrap();assert!(s.requested&&s.returned.is_empty()&&s.drops.is_empty());s.released=true;for w in s.wakers.drain(..){w.wake();}}
                 client.await.unwrap().0

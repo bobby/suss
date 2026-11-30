@@ -196,8 +196,21 @@ caller needs an ordinary value. [Canonical task.cancel](https://github.com/WebAs
 is an acknowledgment of a delivered caller cancellation request, not a way for
 an ordinary u32 export to send unsolicited cancellation. The source-root negative
 fixture retains cleanup/drop and failed-Store evidence; its initially incorrect
-positive expectation remains recorded. The complete signature/metadata surface
-and generated Rust consumer acceptance remain separate. Worlds whose exports are all synchronous also initialize
+positive expectation remains recorded.
+
+An independent pinned wit-bindgen Rust consumer executes the mixed export
+surface through generated asynchronous bindings: two calls to the same or
+different Suss exports remain pending while an ordinary synchronous export reads
+shared source state. Both genuine native completion orders, once-only
+initialization, exact results, live GC, native disposal and observed retirement
+execute in original/observed compositions. Each composition contains the exact
+Rust consumer and exact generated Suss component; the native test gate belongs
+only to the caller world. The capture is `export-rust-consumer-execution-initial/`.
+The checked component and source manifest are exercised by the normal integration
+target, with no rebuild of the Rust Wasm guest required. Rebuild instructions are
+in [the fixture README](../../tests/fixtures/wit-export-consumer-rust/README.md).
+The complete ordinary export signature/metadata surface and broader bidirectional
+Rust lifetime/memory obligations retain separate acceptance criteria. Worlds whose exports are all synchronous also initialize
 once and retain selected pending imports; a direct pending-import call from a
 synchronous export rejects before provider effects. The executing capture is
 `export-sync-only-initial/`. Resource ownership, typed future/stream/error-context

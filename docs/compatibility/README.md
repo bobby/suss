@@ -44,8 +44,19 @@ Store disposal releases even unrelated pending native owners. Canonical
 `task.cancel` requires a delivered caller cancellation request, so source root
 cancellation alone cannot acknowledge a canonical cancellation. The corrected
 negative case and the initial wrong-expectation experiment remain qualified in
-those raw captures. The complete signature/metadata surface and generated Rust
-consumer need their own executing evidence; resource and typed-endpoint adapters retain
+those raw captures. An independent generated Rust consumer also executes the
+same/different Suss exports in both completion orders, with a synchronous source
+snapshot while two actual native operations remain pending. The original and
+observed compositions contain the exact checked Rust component and exact generated
+Suss components; all sixteen native owners drop and all observed state retires.
+`export-rust-consumer-execution-initial/` retains the eight pair scopes, five fresh
+artifacts, four exact nested-component proofs and an observer prefix. The checked
+component/source manifest is part of the normal integration target, with a rebuild
+command in its fixture README. Its allocator observation is packed count/bytes;
+the first raw log's canonical-bytes label is explicitly qualified as two live
+allocations totaling 16 bytes. The complete ordinary signature/metadata surface
+and broader Rust lifetime/memory corpus retain separate acceptance criteria;
+resource and typed-endpoint adapters retain
 their existing limits.
 
 The complete affected command passes83tests across16whole targets at
