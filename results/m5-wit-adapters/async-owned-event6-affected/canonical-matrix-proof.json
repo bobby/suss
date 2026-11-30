@@ -1,0 +1,99 @@
+{
+  "cases": [
+    [
+      "false",
+      "false",
+      "0",
+      "4",
+      "4"
+    ],
+    [
+      "false",
+      "false",
+      "1",
+      "5",
+      "5"
+    ],
+    [
+      "false",
+      "false",
+      "2",
+      "5",
+      "5"
+    ],
+    [
+      "false",
+      "true",
+      "0",
+      "4",
+      "4"
+    ],
+    [
+      "false",
+      "true",
+      "1",
+      "5",
+      "5"
+    ],
+    [
+      "false",
+      "true",
+      "2",
+      "5",
+      "5"
+    ],
+    [
+      "true",
+      "false",
+      "0",
+      "4",
+      "4"
+    ],
+    [
+      "true",
+      "false",
+      "1",
+      "5",
+      "5"
+    ],
+    [
+      "true",
+      "false",
+      "2",
+      "5",
+      "5"
+    ],
+    [
+      "true",
+      "true",
+      "0",
+      "4",
+      "4"
+    ],
+    [
+      "true",
+      "true",
+      "1",
+      "5",
+      "5"
+    ],
+    [
+      "true",
+      "true",
+      "2",
+      "5",
+      "5"
+    ]
+  ],
+  "scope_count": 12,
+  "native_backing_drops": 56,
+  "native_io_drops": 56,
+  "canonical_drop_attempts_asserted_by_each_executed_case": 32,
+  "compiler_source_sha256": "278405294be8dbb1ba2c7d5616f433971d7b7ead905f47d8e9c2fedd7e82807d",
+  "whole_targets": 8,
+  "whole_tests": 73,
+  "source_observer_prefixes": 8,
+  "actual_retained_artifacts": 22,
+  "lease_capacity_at_most": 3,
+  "native_resource_table_capacity_at_most": 4
+}

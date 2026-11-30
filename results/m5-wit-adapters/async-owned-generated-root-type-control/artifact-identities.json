@@ -1,0 +1,79 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-generated-composed-observed-false",
+      "bytes": 4749682,
+      "sha256": "95c46f05dd0bff750db158a1a50b7050c37269c4f01fbd1c8965f165ea5d87c0",
+      "archive": "artifacts/async-owned-generated-composed-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-composed-observed-true",
+      "bytes": 4750201,
+      "sha256": "c0c6e97a46af96c2f9c36582be9131a37d092ebbf621b90d24439630859ed0bd",
+      "archive": "artifacts/async-owned-generated-composed-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-consumer",
+      "bytes": 245667,
+      "sha256": "b65ead944d8741438c06b81aba889517fdbce9f70072fa26441cc6d645e6cb34",
+      "archive": "artifacts/async-owned-generated-consumer.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-provider",
+      "bytes": 249216,
+      "sha256": "9697c1ac8ab6264beadfeeaea04b3ce1c63a2badff96df94f99d65639a207cd5",
+      "archive": "artifacts/async-owned-generated-provider.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-source-observed-false",
+      "bytes": 4254515,
+      "sha256": "f786fe7236e1e5907edb624e4cb77e3d686af8c0a45e88f1da6d2c9c583f4619",
+      "archive": "artifacts/async-owned-generated-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-source-observed-true",
+      "bytes": 4255034,
+      "sha256": "d00d5d6ee94f025ce2697c856e8e7095fa66a725093aaf5aa577a9fa3c331a06",
+      "archive": "artifacts/async-owned-generated-source-observed-true.wasm.gz"
+    }
+  ],
+  "qualification": "Actual generated Rust caller -> exact Suss -> generated Rust provider -> pending native wait executes16scopes EACH original/observed. Both directions, full/empty/None nested data, exact u64/Unicode, typed errors and caught Source ownership payloads. Provider checks actual id/value/state address across suspension; caller verifies identity/values, disposes first result before acknowledging pending sibling release and checks live/open/drop/operation counts. Source observed allocation/journal/driver/lease roots retire with bounded lease slots. Focused control, not10000stress, full fault/context/authority or complete#571 acceptance.",
+  "source_observer_prefix": {
+    "original": "async-owned-generated-source-observed-false",
+    "observed": "async-owned-generated-source-observed-true",
+    "exact_prefix": true
+  },
+  "exact_nested": [
+    {
+      "composed": "async-owned-generated-composed-observed-false",
+      "exact_nested": "async-owned-generated-provider",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-false",
+      "exact_nested": "async-owned-generated-source-observed-false",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-false",
+      "exact_nested": "async-owned-generated-consumer",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-true",
+      "exact_nested": "async-owned-generated-provider",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-true",
+      "exact_nested": "async-owned-generated-source-observed-true",
+      "occurrences": 1
+    },
+    {
+      "composed": "async-owned-generated-composed-observed-true",
+      "exact_nested": "async-owned-generated-consumer",
+      "occurrences": 1
+    }
+  ],
+  "outer_composition_is_not_observer_prefix": true
+}

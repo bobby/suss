@@ -1,0 +1,86 @@
+{
+  "head": "372a53f5132fcf40e06ae6bb5a1d08d93f1764c3",
+  "run": 46401149808,
+  "actual_checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a",
+  "actual_tree": "49e0a05d582dd530ac9770791382e936e7e7e8f9",
+  "expected_head_tree": "49e0a05d582dd530ac9770791382e936e7e7e8f9",
+  "exact_complete_head_tree": true,
+  "jobs": [
+    {
+      "job": "foundation",
+      "conclusion": "success",
+      "log_sha256": "a45182aaca15a57e8d36d229489b998dc80abfed31d579a6f788c8aac017051a",
+      "checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a"
+    },
+    {
+      "job": "integration (0)",
+      "conclusion": "success",
+      "log_sha256": "ef7608db281cb16bfc470e86bc8b02bf6711e65e6f33384b21cf321a2e959615",
+      "checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a"
+    },
+    {
+      "job": "integration (2)",
+      "conclusion": "success",
+      "log_sha256": "e21b5870180fc87cd2ce858d392a635037dcd58ac9d0aa8b8501e8705e25517f",
+      "checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a"
+    },
+    {
+      "job": "integration (1)",
+      "conclusion": "success",
+      "log_sha256": "4c320bcdbda2904ccf44e20d6a20f1b8445f1593b404b9ba4f6f422beb1c58f3",
+      "checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a"
+    },
+    {
+      "job": "integration (4)",
+      "conclusion": "success",
+      "log_sha256": "6c3468d9dcff58fb03f7bfb36e886b4468c77c28c07cdda568f2f379dcae35c5",
+      "checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a"
+    },
+    {
+      "job": "integration (6)",
+      "conclusion": "success",
+      "log_sha256": "4f0b73cf1a0af74b5072728886712ad21cb1156442559e6ff9d27412d9937862",
+      "checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a"
+    },
+    {
+      "job": "integration (5)",
+      "conclusion": "success",
+      "log_sha256": "7976e259d1917e0aac16f9bfe831ada386fb5801637fb03d1f2a3aacd885d577",
+      "checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a"
+    },
+    {
+      "job": "integration (3)",
+      "conclusion": "success",
+      "log_sha256": "0a4e0831895196b0460499efdf466c8461ff39b14d96d3b457956f2ded77f55f",
+      "checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a"
+    },
+    {
+      "job": "integration (7)",
+      "conclusion": "success",
+      "log_sha256": "d8e032d51861f28b23cca9316b5416b87af7468b797d720097336c5403b3b431",
+      "checkout": "ef74a69987d0f90d366ba25f128f8207dcfb907a"
+    },
+    {
+      "job": "test",
+      "conclusion": "success",
+      "log_sha256": "b28e9fed3ee669bbbdc6974bc6a4e1a8fc705c33760d34463fb744b89df928d4",
+      "checkout": null
+    }
+  ],
+  "foundation": {
+    "passed": 355,
+    "failed": 0,
+    "ignored": 2,
+    "filtered": 0
+  },
+  "mixed_resource_target": {
+    "passed": 11,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0
+  },
+  "qualification": "Complete actual final-head source CI at372: actual checkout tree equals the entire published head tree; all ten jobs succeed. Actual disjoint metadata/harness totals are recorded separately. This does not replace independent review; no artifact bytes are captured by CI logs. User remotely restacked after merging568; b98 full tree is identical. This is not a claim that b98-specific new CI has passed.",
+  "history_equivalent_reviewed_head": "b98f428fdbd8c0473f957a3e7b3079b3ab67f0b8",
+  "history_equivalent_reviewed_tree": "49e0a05d582dd530ac9770791382e936e7e7e8f9",
+  "independent_review": "independent-review-b98.md; no actionable findings"
+}

@@ -1,0 +1,5 @@
+# Complete owned transport controls
+
+Actual14PASS659.594s, all4683inputs/HEAD/tools unchanged at compiler27840529. All six large-corpus scope overrides are16; source qualifications remain separate from the genuine10,000 default stress receipts. The complete original/instrumented/native/generated-Rust/context/authority/cancellation/cleanup/fault target executes with no failures/ignores/filters. Ten actual failed Stores are consumed before Rust-only traces, including pending siblings; no guest recovery/diagnostic reentry.
+
+All55actualartifacts,20exact Source observer prefixes and10exact nested relationships are retained with raw commands and precise hashes. Outer callers/compositions and the counted/VM core patches are not production prefixes. All14 whole-target controls, with all six large-corpus scope overrides explicitly16. Separate direct-own and nested/native/Rust10000default receipts remain their own evidence; this short command does not replace them. Native and VM fault original/injected/observed distinctions are retained in the independent fault byte proofs. Not complete workspace CI or full M5 acceptance.

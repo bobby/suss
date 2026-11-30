@@ -1,0 +1,5 @@
+# async-owned-leases-observed-initial
+
+Actual exit 0 in 238.892 seconds. All 4150 inputs, HEAD and prerequisites unchanged. HEAD c3f04472289125ff39c8e8c09250a2e6ad4b9480 plus the exact implementation/test edits identified by the working-tree receipt; not a clean-head CI claim.
+
+All three whole-target owned tests pass. Imports use16scopes per original/observed variant; export round-trip and Ready/unclaimed source-child cancellation run once per variant. The corrected source settlement guard rejects pending resolve/reject attempts but all Ready resolve/reject/cancel attempts return false without claiming or replacing the payload. In the observed cancellation case, actual lease rows are2before cancellation,1for the pending sibling afterward,0after cleanup, at retained capacity2. Canonical allocations, operation/driver roots and native/table backing retire. Six actual components and three exact prefixes are retained. This is not10000scope stress; export-specific lease counters are added in the next capture.

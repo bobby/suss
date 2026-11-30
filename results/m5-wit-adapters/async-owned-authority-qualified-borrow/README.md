@@ -1,0 +1,3 @@
+# Owned profile validation before user Macro effects
+
+Actual PASS16.967s, all4648inputs/HEAD/tools unchanged at compiler27840529. A supported complete owned profile reaches the effectful Macro witness. All17 invalid mapping, namespace, function-kind, borrow/result/map/typed-endpoint and local-resource cases reject before that witness. Pinned borrowed results fail in WIT resolution withborrow<T>; handle-bearing maps and unsupported typed future/stream adapters retain qualified diagnostics. The first borrowed-result expected-word mismatch remains explicitly failed, with later cases unreached in that earlier run. This is compiler/Macro phase evidence, not resource-component execution or full M5 acceptance.

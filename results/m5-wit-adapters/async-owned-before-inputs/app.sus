@@ -1,0 +1,25 @@
+(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn invoke [ticket value mode]
+ (future
+  (let [owner (host/open value) identity (host/identity owner)
+        request (if (== mode 0) (host/relay owner ticket) (host/consume owner ticket (== mode 1)))
+        moved (rejected (fn [] (host/read owner)))]
+   (if (== mode 0)
+    (let [returned (await request)]
+     (try [:ok [(host/identity returned) (host/read returned) (and moved (rejected (fn [] (host/read owner))))]]
+      (finally (suss.resource/close! returned))))
+    (let [reply (await request) still-moved (rejected (fn [] (host/read owner)))]
+     (if (and moved still-moved)
+      (if (= (nth reply 0) :err) reply [:ok [identity (nth reply 1) true]])
+      (throw "typed result resurrected a moved owner")))))))
+(defn run [ticket value mode] (invoke ticket value mode))
+(defn run-alt [ticket value mode] (invoke ticket value mode))
+(defn roundtrip [owner ticket]
+ (future
+  (let [value (host/read owner) identity (host/identity owner)
+        request (host/relay owner ticket)]
+   (if (rejected (fn [] (host/read owner))) nil (throw "input owner did not move"))
+   (let [returned (await request)]
+    (if (and (== value (host/read returned)) (== identity (host/identity returned)))
+     returned (throw "async ownership changed physical resource"))))))

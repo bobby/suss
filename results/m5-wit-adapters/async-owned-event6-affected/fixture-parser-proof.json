@@ -1,0 +1,17 @@
+{
+  "parse_command": [
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/parse-owned-wat",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-owned-transport/crates/suss-compile/tests/fixtures/canonical_owned_event6_export_pair.wat",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/owned-event6-template-reproduced.wasm"
+  ],
+  "exit_code": 0,
+  "checked_binary_reproduced_exactly": true,
+  "wat_version": "1.263.0 (matches Cargo.lock; reused development parser rlib, not Suss implementation)",
+  "wat_rlib_sha256": "b2c87f7a3fa674bf19138cd29cd1da6aa2169a13577e7fcdc2bf23fa58321115",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "helper_source": "fn main() {\n    let args=std::env::args().collect::<Vec<_>>();\n    let bytes=wat::parse_file(&args[1]).expect(\"parse canonical caller WAT\");\n    std::fs::write(&args[2],bytes).expect(\"retain parsed caller\");\n}\n",
+  "helper_sha256": "67d709eb6d6bb6a2b18474b81a5d01bc65f0bf611f811262c9a80ae6f81cf329",
+  "wat_sha256": "e3e30fae3ebd42e77cc9719cc9917c9eb5fecb8352ed2942b592ba0e6d59fe52",
+  "wasm_sha256": "0b6f4f50a75085aaf34e80f56ce06afe27b932a1cb86483de298f6f7b97b2f4e",
+  "qualification": "Development-only text parser. Actual composed fixture was separately validated and executed by the recorded tests. Caller adds one after-cancel native ordering observation; generated Suss core modules remain unchanged and exactly nested."
+}

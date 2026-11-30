@@ -1,0 +1,12 @@
+{
+  "head": "b98f428fdbd8c0473f957a3e7b3079b3ab67f0b8",
+  "run": 46435128699,
+  "metadata_integration_targets": 407,
+  "actual_running_harnesses": 407,
+  "all_actual_harnesses_match_complete_disjoint_metadata_plans": true,
+  "passed": 2591,
+  "failed": 0,
+  "existing_ignored": 14,
+  "filtered": 0,
+  "qualification": "Read-only primary audit of actual b98 successful integration harnesses and complete disjoint plans, compared to the independently metadata-verified graph at the exact same whole tree49e0; no concurrent Cargo/JIT writer; foundation/lib/bin/example/doc/static/bootstrap verification and independent review are separate gates."
+}

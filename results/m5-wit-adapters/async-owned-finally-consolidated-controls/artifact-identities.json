@@ -1,0 +1,5 @@
+{
+  "artifacts": [],
+  "observer_prefixes": [],
+  "qualification": "Command selection error: nonexistent runtime_async_retiring_scope target. No compilation or test execution."
+}

@@ -1,0 +1,6 @@
+{
+  "expected_compiler_source_sha256": "4e12e225de224c4bc8db3b0b7ecf9f51131f611b592380fe70244ff7080ecee4",
+  "input_count": 263,
+  "ordering": "Rust PathBuf component ordering; source unchanged from parent e4bf9be7; direct library guard will independently verify this digest",
+  "fixture_source_sha256": "10a2612e9a366c9151b34a1c177173aab1926833362345695b91548ca4ca58c7"
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "name": "async-owned-unclaimed-original",
+    "bytes": 4334969,
+    "sha256": "72c9ff96f429fbd80e6ba71dbff10c7e53d9999a22d47c39c4064372e448c3da",
+    "archive": "artifacts/async-owned-unclaimed-original.wasm.gz"
+  }
+]

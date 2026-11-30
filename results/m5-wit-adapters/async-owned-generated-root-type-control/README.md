@@ -1,0 +1,5 @@
+# Generated Rust async ownership execution
+
+Actual generated Rust caller -> exact Suss -> generated Rust provider -> pending native wait executes16scopes EACH original/observed. Both directions, full/empty/None nested data, exact u64/Unicode, typed errors and caught Source ownership payloads. Provider checks actual id/value/state address across suspension; caller verifies identity/values, disposes first result before acknowledging pending sibling release and checks live/open/drop/operation counts. Source observed allocation/journal/driver/lease roots retire with bounded lease slots. Focused control, not10000stress, full fault/context/authority or complete#571 acceptance.
+
+Actual PASS52.361s, all4579inputs/HEAD/tools unchanged; compiler27840529. Across both variants48 physical generated-Rust backing drops and64 native-operation drops are checked. Actual six components/compositions, one exact Source observer prefix and all six exact nested-component relationships are retained. Composed observed bytes are not a prefix. Earlier build/type-inference/root-type wrapper failures remain separately qualified.

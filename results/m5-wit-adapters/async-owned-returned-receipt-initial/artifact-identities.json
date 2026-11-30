@@ -1,0 +1,30 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-receipt-hook-false-observed-false",
+      "bytes": 4100483,
+      "sha256": "b38ee3c0eca91b83678611b8651486c46af8257b516f36d2854bc5dc24a54d66",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-true",
+      "bytes": 4101002,
+      "sha256": "0eb5fe05ff4400cf927964c0721159ece937f07b849ca252bcf7f30c61ae76cf",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-production",
+      "bytes": 4100483,
+      "sha256": "b38ee3c0eca91b83678611b8651486c46af8257b516f36d2854bc5dc24a54d66",
+      "archive": "artifacts/async-owned-receipt-production.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-receipt-hook-false-observed-false",
+      "observed": "async-owned-receipt-hook-false-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Receipt fixture setup failure after unhooked original16 passes; observed control first scope reached healthy counters but wrongly requested three driver exports despite this fixture having one async export/one driver. Hooked race is UNREACHED; not evidence for Returned cancellation."
+}

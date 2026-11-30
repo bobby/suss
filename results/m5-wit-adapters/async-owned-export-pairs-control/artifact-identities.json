@@ -1,0 +1,24 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-exports-observed",
+      "bytes": 4235907,
+      "sha256": "8e63f80ac98377e13cdf98a594cc17c4d9f620119a3c937b9bb27d29ac26e6ed",
+      "archive": "artifacts/async-owned-exports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-original",
+      "bytes": 4235247,
+      "sha256": "628fbf44fa5a4f075266db0ccef2d14ad93cdb39d15af7d4d9928fef99473684",
+      "archive": "artifacts/async-owned-exports-original.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-exports-original",
+      "observed": "async-owned-exports-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "ActualconcurrenttwoOwnExport16scopesEACHoriginal/observed PASS46.654s/4398unchanged/compiler278. Independent5/7widecycles/oppositecompletionorders, physicalBoxidentity, movedaliasesbeforeANDafterawait, callerdisposal/noSourcecanonicaldtor, leasedsibling, actualhealthyroots/slots<=2. New10000defaultnotexecutedbythis16scopeoverride."
+}

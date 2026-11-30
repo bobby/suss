@@ -176,6 +176,7 @@ impl<'a> Plan<'a> {
             resource_bindings,
         })
     }
+    pub fn resource_plan(&self) -> Option<resources::Plan> { self.resources.clone() }
     pub fn resource_bindings(&self) -> &[Global] {
         &self.resource_bindings
     }

@@ -1,0 +1,43 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-type-only-implicit-false-observed-false",
+      "bytes": 4052244,
+      "sha256": "9a0dcc316869b550ab91344c622a88305b6d38d6603950ba0bb55127081ef17f",
+      "archive": "artifacts/async-owned-type-only-implicit-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-type-only-implicit-false-observed-true",
+      "bytes": 4052763,
+      "sha256": "267ba020b4804b1f08e0313426d61024fc92706efc68a3802d5190c8da1328fb",
+      "archive": "artifacts/async-owned-type-only-implicit-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-type-only-implicit-true-observed-false",
+      "bytes": 4052242,
+      "sha256": "2121fd4a3d9783be497935a25fb5920544c3bbc700b91366df05033134b73088",
+      "archive": "artifacts/async-owned-type-only-implicit-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-type-only-implicit-true-observed-true",
+      "bytes": 4052761,
+      "sha256": "a1688151bd1a8c7463c56445cc6d3d19366920833db87b16e51bd0fa82013bac",
+      "archive": "artifacts/async-owned-type-only-implicit-true-observed-true.wasm.gz"
+    }
+  ],
+  "source_observer_prefixes": [
+    {
+      "original": "async-owned-type-only-implicit-false-observed-false",
+      "observed": "async-owned-type-only-implicit-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-type-only-implicit-true-observed-false",
+      "observed": "async-owned-type-only-implicit-true-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "explicit_and_implicit_type_only_provider": true,
+  "zero_synchronous_mappings": true,
+  "qualification": "Four actually executed explicit/implicit-provider x original/observed variants. Each16scopes verifies exact physicalBox, namedmake/relay, Sourceclose/nativeconsume, moved/closedaliases, Runtimeinitializerasyncauthority/mappedrootseals, exactpublicimports/types-maker andrunexport, healthyalloc/journal/driver/lease andnativeone-slot. Does not prove cross-provider/type rejection or remainingfault/preMacro/fullworkspaceacceptance."
+}

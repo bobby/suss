@@ -1,0 +1,18 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-event6-caller-observed-false",
+      "bytes": 4110141,
+      "sha256": "c029c6f024729a2eb2367f7219910c10b87c219cf4ae45aa60f3d643daf4f95f",
+      "archive": "artifacts/async-owned-event6-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-false",
+      "bytes": 4108478,
+      "sha256": "f65513135f00e7b0ad636f407a73a3e49b2a457db165bc37e2b03c873f0473a9",
+      "archive": "artifacts/async-owned-event6-source-observed-false.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [],
+  "qualification": "Actual canonical event6 FAILURE: pure guest probe proves Ready, caller cancels A, ACK sees its returned owner still live. No canonical drop attempt. Failed Store is consumed before Rust-only trace inspection, including sibling backing. Original same-export case fails; distinct and observed cases unreached. Compiler24b4b919. Core caller modules are byte-identical to the previous resource caller; exact Suss bytes retained nested."
+}

@@ -1,0 +1,18 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-event6-caller-observed-false",
+      "bytes": 4132016,
+      "sha256": "96ada10332e3363e8f7fa084ff3f7d5f820fe9be09248edcf3694a7b9d19598c",
+      "archive": "artifacts/async-owned-event6-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-false",
+      "bytes": 4130255,
+      "sha256": "e7154df8401db98cb191b5ecc035b5e908b43728ffbeec1c0195b703140e99ce",
+      "archive": "artifacts/async-owned-event6-source-observed-false.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [],
+  "qualification": "Actual already-awaited owned cleanup FAILURE27.148s/4309unchanged atdriver-fix compilera94a9ecf: original same-export modes0/body and1/cancellation-created-finally PASS, mode2/already-awaited-finally ACKs withoutreading/returning cleanup301. Onlybodycanonicaldrop; cleanup backing/operation aborts. FailedStoreconsumedbeforeRusttrace; distinct/observedUNREACHED. Caller nowaddsoneNativeorderingobservation afterrealcanonicalcancel; generatedSusscoresunchanged/exactnested; outerobservedcallerNOTprefix."
+}

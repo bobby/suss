@@ -17,7 +17,8 @@ const TRAP_VALUE_GLOBAL: u32 = TRAP_DESCRIPTOR_GLOBAL + 1;
 const DEPENDENCY_CANCEL_GLOBAL: u32 = TRAP_VALUE_GLOBAL + 1;
 const INVOCATION_GLOBAL: u32 = DEPENDENCY_CANCEL_GLOBAL + 1;
 /// First global after all private async roots; streams append from this boundary.
-pub(super) const STREAM_GLOBAL_BASE: u32 = INVOCATION_GLOBAL + 1;
+const OWNED_RESULTS_GLOBAL: u32 = INVOCATION_GLOBAL + 1;
+pub(super) const STREAM_GLOBAL_BASE: u32 = OWNED_RESULTS_GLOBAL + 1;
 
 fn fields(body: &mut Vec<Instruction<'static>>) {
     use Instruction::*;
@@ -192,6 +193,8 @@ pub(super) fn intrinsics(b: &mut Builder) {
     continuation_storage(b, predicate);
     let (refresh, enqueue) = scheduler_queue(b, predicate, status);
 
+    super::owned_results::claim(b, OWNED_RESULTS_GLOBAL);
+
     // A result exists only in Ready/Failed; nil is a valid payload in either.
     let mut body = vec![
         LocalGet(0),
@@ -208,6 +211,7 @@ pub(super) fn intrinsics(b: &mut Builder) {
     ];
     error(&mut body);
     body.push(End);
+    body.extend([LocalGet(0), Call(b.names["async-owned-result-claim"])]);
     slot(&mut body, 1);
     b.function_with_locals(
         "future-result",
@@ -264,7 +268,12 @@ pub(super) fn intrinsics(b: &mut Builder) {
     source_api_cancellation(b);
     // Streams depend only on the future/task primitives above. Interleave them
     // before scheduler emission so service calls use actual defined indices.
+    super::owned_results::intrinsics(b, OWNED_RESULTS_GLOBAL, INVOCATION_GLOBAL);
     super::streams::intrinsics(b, STREAM_GLOBAL_BASE);
+    b.function("async-producer-service", &[], &[ValType::I32], &[
+        Call(b.names["async-owned-result-service"]),
+        Call(b.names["stream-raw-service"]), I32Or,
+    ]);
     scheduler_runner(b, refresh, enqueue);
     scheduler_reset_exports(b);
     invocation_exports(b);
@@ -416,6 +425,11 @@ pub(super) fn append_descriptor(globals: &mut GlobalSection) {
             shared: false,
         },
         &ConstExpr::i32_const(0),
+    );
+    assert_eq!(globals.len(), OWNED_RESULTS_GLOBAL);
+    globals.global(
+        GlobalType { val_type: VALUE, mutable: true, shared: false },
+        &ConstExpr::extended([I32Const(0), ArrayNewDefault(ARGS)]),
     );
 }
 
@@ -1583,60 +1597,75 @@ fn cancellation_exports(b: &mut Builder) {
     // consumed request whose owner is still Pending while finally suspends.
     // Do not reuse async-owner-cancellation-pending: that terminal arbitration
     // helper deliberately excludes consumed phase-2 rows.
-    let mut body = vec![
-        LocalGet(0),
-        Call(status),
-        I32Eqz,
-        I32Eqz,
-        If(BlockType::Empty),
-        I32Const(0),
-        Return,
-        End,
-        GlobalGet(SCHEDULER_GLOBAL),
-        LocalSet(1),
-    ];
-    item(&mut body, 1, 0);
-    body.extend([
-        LocalSet(1),
-        I32Const(0),
-        LocalSet(4),
-        Block(BlockType::Empty),
-        Loop(BlockType::Empty),
-        LocalGet(4),
-    ]);
-    arr(&mut body, 1);
-    body.extend([ArrayLen, I32GeU, BrIf(1)]);
-    arr(&mut body, 1);
-    body.extend([LocalGet(4), ArrayGet(ARGS), LocalSet(2)]);
-    item(&mut body, 2, 0);
-    body.push(LocalSet(3));
-    registration_item(&mut body, 3, 4);
-    body.extend([RefCastNonNull(HeapType::I31), I31GetU, I32Const(2), I32Eq]);
-    producer(&mut body, 3, read);
-    body.extend([
-        LocalGet(0),
-        RefEq,
-        I32And,
-        If(BlockType::Empty),
-        I32Const(1),
-        Return,
-        End,
-        LocalGet(4),
-        I32Const(1),
-        I32Add,
-        LocalSet(4),
-        Br(0),
-        End,
-        End,
-        I32Const(0),
-    ]);
-    b.function_with_locals(
-        "async-task-cancel-requested",
-        &[VALUE],
-        &[ValType::I32],
-        &[(3, VALUE), (1, ValType::I32)],
-        &body,
-    );
+    for protect_cleanup in [false, true] {
+        let mut body = vec![
+            LocalGet(0),
+            Call(status),
+            I32Eqz,
+            I32Eqz,
+            If(BlockType::Empty),
+            I32Const(0),
+            Return,
+            End,
+            GlobalGet(SCHEDULER_GLOBAL),
+            LocalSet(1),
+        ];
+        item(&mut body, 1, 0);
+        body.extend([
+            LocalSet(1),
+            I32Const(0),
+            LocalSet(4),
+            Block(BlockType::Empty),
+            Loop(BlockType::Empty),
+            LocalGet(4),
+        ]);
+        arr(&mut body, 1);
+        body.extend([ArrayLen, I32GeU, BrIf(1)]);
+        arr(&mut body, 1);
+        body.extend([LocalGet(4), ArrayGet(ARGS), LocalSet(2)]);
+        item(&mut body, 2, 0);
+        body.push(LocalSet(3));
+        registration_item(&mut body, 3, 4);
+        body.extend([RefCastNonNull(HeapType::I31), I31GetU, I32Const(2), I32Eq]);
+        producer(&mut body, 3, read);
+        body.extend([
+            LocalGet(0),
+            RefEq,
+            I32And,
+        ]);
+        if protect_cleanup {
+            // A deferred cancellation must not abort an owned completion already
+            // awaited by finally. Use the actual continuation unwind state, not
+            // whether cancellation happened before or after the operation began.
+            registration_item(&mut body, 3, 0);
+            body.extend([
+                Call(b.names["async-continuation-cleanup-active"]),
+                I32Eqz,
+                I32And,
+            ]);
+        }
+        body.extend([
+            If(BlockType::Empty),
+            I32Const(1),
+            Return,
+            End,
+            LocalGet(4),
+            I32Const(1),
+            I32Add,
+            LocalSet(4),
+            Br(0),
+            End,
+            End,
+            I32Const(0),
+        ]);
+        b.function_with_locals(
+            if protect_cleanup { "async-task-cancel-aborts-owned-result" } else { "async-task-cancel-requested" },
+            &[VALUE],
+            &[ValType::I32],
+            &[(3, VALUE), (1, ValType::I32)],
+            &body,
+        );
+    }
     // Active roots already commit before dispatch; reading ownership executes
     // no source and does not switch frames or invocation selection.
     let mut body = vec![GlobalGet(SCHEDULER_GLOBAL), LocalSet(0)];
@@ -1975,7 +2004,7 @@ fn scheduler_runner(b: &mut Builder, refresh: u32, _enqueue: u32) {
     let read = b.names["async-continuation-read"];
     let commit = b.names["async-continuation-commit"];
     let prune = b.names["async-scheduler-prune"];
-    let service = b.names["stream-raw-service"];
+    let service = b.names["async-producer-service"];
     let mut body = vec![
         LocalGet(0),
         Call(b.names["async-registration-generation"]),
@@ -2501,6 +2530,8 @@ fn scheduler_runner(b: &mut Builder, refresh: u32, _enqueue: u32) {
         I32Or,
         Call(b.names["stream-service-needed"]),
         I32Or,
+        Call(b.names["async-owned-result-service-needed"]),
+        I32Or,
         If(BlockType::Empty),
         I32Const(1),
         Return,
@@ -2850,7 +2881,7 @@ fn scheduler_reset_exports(b: &mut Builder) {
         Br(0),
         End,
         End,
-        Call(b.names["stream-raw-service"]),
+        Call(b.names["async-producer-service"]),
         Drop,
         LocalGet(2),
     ]);
@@ -3124,7 +3155,10 @@ fn invocation_exports(b: &mut Builder) {
         Br(0),
         End,
         End,
-        Call(b.names["stream-raw-service"]),
+        Call(b.names["async-producer-service"]),
+        Drop,
+        LocalGet(0),
+        Call(b.names["async-owned-result-cancel-invocation"]),
         Drop,
         LocalGet(3),
     ]);
