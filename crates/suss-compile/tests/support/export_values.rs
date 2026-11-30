@@ -242,6 +242,15 @@ fn member(
 }
 fn exercise(bytes: &[u8], observed: bool, scopes: usize, terminal: Terminal, seed: usize) {
     let component = Component::new(engine(), bytes).unwrap();
+    exercise_component(&component, observed, scopes, terminal, seed);
+}
+fn exercise_component(
+    component: &Component,
+    observed: bool,
+    scopes: usize,
+    terminal: Terminal,
+    seed: usize,
+) {
     let trace = Arc::new(Mutex::new(Trace::default()));
     let mut linker = Linker::new(engine());
     for provider in ["provider", "test:export-values/wire@1.2.3"] {
@@ -340,7 +349,7 @@ fn exercise(bytes: &[u8], observed: bool, scopes: usize, terminal: Terminal, see
         .unwrap();
     let mut store = Store::new(engine(), ());
     store.set_fuel(100_000_000).unwrap();
-    let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+    let instance = drive(linker.instantiate_async(&mut store, component)).unwrap();
     let mut functions = Vec::new();
     for (interface, name) in [
         ("service", "run"),
@@ -715,8 +724,11 @@ fn unexpected_export_errors_retire_other_pending_invocations_without_source_reen
         if terminal == Terminal::VmError {
             println!("export-error vm-release-function={release} actual-codec-ordinal=0");
         }
+        // Share immutable compiled code; every payload still gets a fresh Store
+        // and four new native operations, consumed after its own fatal error.
+        let component = Component::new(engine(), &bytes).unwrap();
         for seed in 0..3 {
-            exercise(&bytes, observed, 1, terminal, seed);
+            exercise_component(&component, observed, 1, terminal, seed);
         }
     }
 }
