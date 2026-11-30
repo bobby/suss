@@ -455,24 +455,26 @@ workspace verification remain required. Borrowed asynchronous handles, async
 resource members/local definitions and task-spanning lexical scopes still require
 their separate adapters.
 
-Public file AOT also accepts imported owned handles on asynchronous freestanding
-exports when there are no selected asynchronous imports. This route uses the
-continuation driver and shared resource carrier; source async functions return
-task futures. A type-only resource interface is sufficient: no dummy host call
-or hidden import is introduced. Direct and nested owner results belong to the
-caller, which must explicitly dispose them. The initial executing control in
-[`async-owned-standalone-adapter-initial/`](../../results/m5-wit-adapters/async-owned-standalone-adapter-initial/README.md)
-checks sixteen direct/nested relays through source futures, exact Rust backing
-identity and wide/Unicode payloads. Its original-only control does not establish
-cancellation, observed lifetime stress or complete workspace coverage. The
-preimplementation rejection remains qualified in the separate baseline capture.
+Public file AOT accepts imported owned handles on asynchronous freestanding
+exports with no selected asynchronous imports. These worlds use the continuation
+driver and shared carrier; source async functions return task futures. Type-only
+providers and synchronous constructor/method mappings are supported. No dummy
+host call or hidden import is introduced. Results belong to the caller; returning
+an owner invalidates old source aliases. Source `close!` rejects moved/closed
+aliases and retires a live owner through its declared canonical destructor.
 
-Run the standalone target with
-`cargo test -p suss-compile --locked --test compiled_wit_async_owned_standalone -- --test-threads=2`.
-`SUSS_STANDALONE_OWNED_SCOPES=16` selects a focused control; the default is10,000.
-Async borrowed handles, resource members/local definitions and typed endpoints
-retain their explicit unsupported diagnostics.
-
+Run `cargo test -p suss-compile --locked --test compiled_wit_async_owned_standalone -- --test-threads=2`.
+`SUSS_STANDALONE_OWNED_SCOPES=16` selects a small relay control; its default is
+10,000 per original/observed variant. The independent Rust fixture uses
+`SUSS_STANDALONE_OWNED_RUST_SCOPES` with the same bounds/default. Its caller
+checks physical guest state, exact nested values, explicit destructor counts,
+typed-error disposal and observable caught-source-error effects. Rebuild commands
+and upstream license provenance are in
+[the fixture README](../../tests/fixtures/wit-standalone-owned-rust/README.md).
+These pure source-future controls have no provider I/O and do not establish
+canonical cancellation or unexpected-fault cleanup for the standalone route.
+Borrowed async handles, async resource members/local definitions and typed
+endpoints retain their explicit unsupported diagnostics.
 
 Imports with a declared owned result protect their Pending completion from source
 `resolve!`/`reject!`. Once Ready, later resolve/reject/cancel attempts return false
@@ -701,20 +703,11 @@ passes with explicit16scope overrides at unchanged compiler27840529. It precedes
 the separate nested two-owner callback test and does not replace the genuine
 10,000default stress receipts or complete workspace verification.
 
-The [standalone observed/guard control](../../results/m5-wit-adapters/async-owned-standalone-guards-byte-offset-control/README.md)
-executes sixteen scopes per original/observed variant with two-owner Some-full,
-Some-empty and None packets. Rust identity, exact wide/Unicode data, explicit
-caller disposal, two reused native slots and zero observed allocation/journal/
-driver/lease roots pass. Its byte audit finds no canonical host call. All seventeen
-tests across the standalone and complete synchronous resource targets pass;
-standalone default stress and cancellation/fault/context coverage remain separate.
-
-The [default standalone relay stress](../../results/m5-wit-adapters/async-owned-standalone-default-stress/README.md)
-executes10,000 scopes EACH original/observed at compiler84162ddc, with26,668 total
-physical caller disposals and zero observed allocation/journal/driver/lease roots.
-It has no provider I/O and makes no cancellation/fault claim. A separate
-[synchronous-provider control](../../results/m5-wit-adapters/async-owned-standalone-sync-provider-control/README.md)
-uses constructor/read mappings with no async imports: source futures create,
-relay and explicitly close owners, while old moved/closed aliases reject. Both
-variants preserve physical identity/exact u64 and release each owner once through
-the canonical destructor. That control uses sixteen scopes per variant.
+Standalone execution qualifications and actual artifacts are retained separately:
+[small observed/legacy resource controls](../../results/m5-wit-adapters/async-owned-standalone-guards-byte-offset-control/README.md),
+[default relay stress](../../results/m5-wit-adapters/async-owned-standalone-default-stress/README.md),
+[synchronous-provider lifetime control](../../results/m5-wit-adapters/async-owned-standalone-sync-provider-control/README.md),
+[independent Rust/caught-error control](../../results/m5-wit-adapters/async-owned-standalone-rust-catch-witness-control/README.md),
+and [existing async regressions](../../results/m5-wit-adapters/async-owned-standalone-current-affected/README.md).
+The original unsupported baseline and earlier fixture experiments preserve their
+own sources and unreached-step qualifications in the adjacent per-run records.

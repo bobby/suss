@@ -48,7 +48,12 @@ impl Guest for Consumer {
             1 => Some(vec![]),
             _ => None,
         };
+        let catches_before = api::caught_count();
         let reply = api::nested(packet, fail, caught).await;
+        assert_eq!(
+            api::caught_count(),
+            catches_before + u32::from(caught && !fail)
+        );
         if fail {
             assert!(matches!(reply,Err(ref message) if message=="typed-error-λ𝄞"));
         } else {
