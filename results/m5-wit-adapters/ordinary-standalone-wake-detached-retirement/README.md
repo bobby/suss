@@ -17,3 +17,8 @@ read fixed the previous joined-waitable trap but does not satisfy the writer's
 lifetime contract. Retirement must finish an unwritten private unit signal before
 cancelling its read and closing both endpoints. Earlier81c plain success and
 later failures retain their separate source qualifications.
+
+GC qualification: this archived helper invoked `gc_async` but discarded its
+Result. The recorded test success therefore proves invocation, not checked
+successful GC. Raw source/receipt/log are preserved unchanged. Later controls
+must propagate GC errors and consume a failed Store before Rust-only reporting.

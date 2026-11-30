@@ -14,3 +14,8 @@ This is one unobserved root-world control, not named/canonical-interface,
 concurrent/manual-completion/cancellation, generated Rust, 10,000-scope or complete
 workspace acceptance. Five other tests are filtered. Their separate earlier
 wake and shared-runtime/owned-cancellation controls retain their own sources.
+
+GC qualification: this archived helper invoked `gc_async` but discarded its
+Result. The recorded test success therefore proves invocation, not checked
+successful GC. Raw source/receipt/log are preserved unchanged. Later controls
+must propagate GC errors and consume a failed Store before Rust-only reporting.

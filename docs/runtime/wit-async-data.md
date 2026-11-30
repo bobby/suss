@@ -340,3 +340,8 @@ options/results, maps and fixed lists. Source uses standard `assoc`, `str` and
 components are unobserved; the separate repeated scalar completion variant retains
 its wake/driver counters. Concurrent completion/cancellation, generated Rust,
 long-running memory and complete workspace acceptance remain separate.
+
+Earlier ordinary native/schema captures invoked asynchronous GC while discarding
+its Result; their per-run README qualifies GC as invocation rather than checked
+successful collection. The current helpers propagate GC errors and retire a
+failed Store before Rust-only error reporting. Original raw evidence is retained.

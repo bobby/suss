@@ -3366,3 +3366,8 @@ function while retaining all original function bodies and is NOT a production
 component prefix. Complete prior f812 CI and its blocking review remain retained
 in `async-owned-standalone-final-ci-f812-review/`; neither certifies the repaired
 compiler without separate execution.
+
+Earlier ordinary native/schema captures invoked asynchronous GC while discarding
+its Result; their per-run README qualifies GC as invocation rather than checked
+successful collection. The current helpers propagate GC errors and retire a
+failed Store before Rust-only error reporting. Original raw evidence is retained.
