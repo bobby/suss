@@ -582,7 +582,8 @@ fn component_impl(
                 2 + n + index as u32,
             )
         }).chain(resource_drops.iter().enumerate().map(|(index, (name, _))|
-            (name.as_str(), ExportKind::Func, first_resource_drop + index as u32))));
+            (name.as_str(), ExportKind::Func, first_resource_drop + index as u32)))
+            .collect::<Vec<_>>());
     }
     component.section(&instances);
     let mut instances = InstanceSection::new();

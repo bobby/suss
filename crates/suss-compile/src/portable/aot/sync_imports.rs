@@ -1,4 +1,4 @@
-//! Bind synchronous selected functions inside the existing serial async assembly.
+//! Bind synchronous selected functions inside the pending-import assembly.
 //! Value projection, transfer and retirement reuse the synchronous AOT invokers.
 use super::{Diagnostic, composite, error, imports, resources};
 use crate::portable::resolve::{Environment, Global, Phase};
