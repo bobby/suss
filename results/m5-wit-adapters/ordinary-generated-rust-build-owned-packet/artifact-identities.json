@@ -1,0 +1,14 @@
+[
+  {
+    "artifact": "consumer.core.wasm",
+    "bytes": 236397,
+    "sha256": "bde4a924a0e2f8ab3511c9e79626a1facf1fe0477b83e466aa398c563186bdbc",
+    "retained": "consumer.core.wasm.gz"
+  },
+  {
+    "artifact": "consumer.wasm",
+    "bytes": 237932,
+    "sha256": "7d332ff982aef22159c2f96bfba1adda650fa3e1359072fc8299d65eaeb13357",
+    "retained": "consumer.wasm.gz"
+  }
+]

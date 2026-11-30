@@ -16,6 +16,10 @@ use wasmtime::{
 mod canonical_stats;
 #[path = "support/standalone_ordinary_completions.rs"]
 mod completions;
+#[path = "support/standalone_ordinary_guards.rs"]
+mod guards;
+#[path = "support/standalone_ordinary_rust.rs"]
+mod generated;
 #[path = "support/standalone_ordinary_cancel.rs"]
 mod manual_cancel;
 #[path = "support/standalone_ordinary_shapes.rs"]

@@ -1,0 +1,27 @@
+[
+  {
+    "observed": "ordinary-rust-source-observed-true.wasm",
+    "prefix_source": "ordinary-rust-source-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "caller": "ordinary-rust-composed-observed-false.wasm",
+    "nested_component": "ordinary-rust-source-observed-false.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-rust-composed-observed-false.wasm",
+    "nested_component": "ordinary-rust-consumer.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-rust-composed-observed-true.wasm",
+    "nested_component": "ordinary-rust-source-observed-true.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-rust-composed-observed-true.wasm",
+    "nested_component": "ordinary-rust-consumer.wasm",
+    "exact_occurrences": 1
+  }
+]
