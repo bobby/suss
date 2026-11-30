@@ -1,0 +1,31 @@
+package test:standalone-owned@1.0.0;
+
+interface storage {
+  resource counter {
+    constructor(value:u64);
+    read:func()->u64;
+    identity:func()->u32;
+    address:func()->u32;
+  }
+}
+interface api {
+  use storage.{counter};
+  record parcel { owner:own<counter>,info:tuple<u64,string>, }
+  relay:async func(value:own<counter>)->own<counter>;
+  nested:async func(value:option<list<parcel>>,fail:bool,caught:bool)->result<option<list<parcel>>,string>;
+  stale:func()->bool;
+}
+world rust-provider {
+  export storage;
+  export statistics:func()->tuple<u32,u32,u32>;
+}
+world rust-consumer {
+  import storage;
+  import api;
+  import statistics:func()->tuple<u32,u32,u32>;
+  export exercise:async func(scope:u32)->tuple<u32,u32>;
+}
+world suss {
+  import storage;
+  export api;
+}
