@@ -27,6 +27,8 @@ mod mixed_resource_cancellation;
 mod mixed_resource_faults;
 #[path = "support/mixed_resource_pairs.rs"]
 mod mixed_resource_pairs;
+#[path = "support/mixed_resource_scopes.rs"]
+mod mixed_resource_scopes;
 #[path = "support/mixed_resource_rust.rs"]
 mod mixed_resource_rust;
 const WIT: &str = r#"package test:mixed-resource-await@1.0.0;

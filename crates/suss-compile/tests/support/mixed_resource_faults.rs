@@ -112,7 +112,7 @@ fn fail(ctx: &mut StoreContextMut<'_, State>) -> wasmtime::Result<()> {
         s.faults.push(fault);
     }
     if fault.vm() {
-        let func = ctx.data().trap.unwrap();
+        let func = ctx.data().trap.clone().unwrap();
         func.call(ctx, ())
     } else {
         Err(wasmtime::Error::msg(format!("resource fault {fault:?}")))
