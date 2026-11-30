@@ -1,0 +1,24 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-nested-observed-false",
+      "bytes": 4254530,
+      "sha256": "cac7007c7f8c471c278ebc5354cb01f25b3c258973b837d896fe5d4b848980dd",
+      "archive": "artifacts/async-owned-nested-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-observed-true",
+      "bytes": 4255049,
+      "sha256": "d6720868d019a6c8c376e08d6ca0e384a1467d27ee8635528f8f79bdcd941a6f",
+      "archive": "artifacts/async-owned-nested-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-nested-observed-false",
+      "observed": "async-owned-nested-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Actual nested own control at compiler27840529: 16 scopes EACH original/observed, both async directions, Some-full/Some-empty/None, exact record/tuple/u64/Unicode values and physical Box identity, committed typed-error moves, caught Source exceptions carrying owned payloads. Healthy observed allocation/journal/driver/lease baselines and bounded native slots. Not the default10000 stress or complete#571 acceptance."
+}

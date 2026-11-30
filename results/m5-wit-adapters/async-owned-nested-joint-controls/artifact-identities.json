@@ -1,0 +1,121 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-arguments-counted",
+      "bytes": 4422781,
+      "sha256": "618826a9a8d03fd544a9e8c656899ed06251487bda81b0cc019547b757509cb0",
+      "archive": "artifacts/async-owned-arguments-counted.wasm.gz",
+      "qualification": "Allocator-entry counter changes one actual core module; not an append-only production/source prefix. Original/observed controls execute independently."
+    },
+    {
+      "name": "async-owned-arguments-observed",
+      "bytes": 4422634,
+      "sha256": "235dfc490c9986f338e3d5318b9204b595614ef9d564542efe93030e2aef4f36",
+      "archive": "artifacts/async-owned-arguments-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-arguments-original",
+      "bytes": 4422045,
+      "sha256": "0d915ba20cf9ed68626781713878bd77d058aee848113b2e95fba5b395023011",
+      "archive": "artifacts/async-owned-arguments-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-observed-false",
+      "bytes": 4254530,
+      "sha256": "ca73c435c87e6e3d40423115094e27d1364539be0fc460c01a20058ede94eeb5",
+      "archive": "artifacts/async-owned-nested-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-observed-true",
+      "bytes": 4255049,
+      "sha256": "db3d1e3a26651fffa77ec546e77bdf7409b68a25e062ee321aa5f2845edc67b9",
+      "archive": "artifacts/async-owned-nested-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-arguments-original",
+      "observed": "async-owned-arguments-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-nested-observed-false",
+      "observed": "async-owned-nested-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "allocation_observations_counted_only": [
+    {
+      "case": 0,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 1,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 2,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 3,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 4,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 5,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 6,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 7,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 8,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 9,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 10,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 11,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 12,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 13,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    }
+  ],
+  "positive_allocator_baseline": [],
+  "qualification": "Both focused nested tests pass together:16 varied native own scopes EACH original/observed, and14 invalid calls EACH original/observed/counted. Both async directions, Some-full/Some-empty/None, record/tuple/list/option/result values, physical Box identity, typed-error move commit and caught source exceptions retaining owned payloads execute. Invalid cases preserve earlier owners and source evaluation order while a sibling stays pending. Numeric allocation deltas are asserted/printed only in the counted variant. This is not the default10000 nested stress, contextual/provider/type authority, generated-Rust, fault or full-workspace acceptance."
+}
