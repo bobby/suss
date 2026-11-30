@@ -16,6 +16,8 @@ use wasmtime::{
 mod canonical_stats;
 #[path = "support/standalone_ordinary_completions.rs"]
 mod completions;
+#[path = "support/standalone_ordinary_faults.rs"]
+mod faults;
 #[path = "support/standalone_ordinary_guards.rs"]
 mod guards;
 #[path = "support/standalone_ordinary_rust.rs"]

@@ -1,4 +1,4 @@
-//! Shared test-only real VM trap at an owned codec call boundary.
+//! Shared test-only real VM trap at an asynchronous codec call boundary.
 fn read_u32(bytes: &[u8], at: &mut usize) -> u32 {
     let (mut n, mut shift) = (0, 0);
     loop {
@@ -24,15 +24,35 @@ fn write_u32(mut n: u32, out: &mut Vec<u8>) {
 }
 /// Retain every original instruction, injecting one real unreachable after an
 /// identified call in codec0 (the nested import and the first export codec).
+#[allow(dead_code)] // Shared file: ordinary-only harnesses use the entry point below.
 pub(super) fn trap_codec(
     bytes: &[u8],
     entry: &str,
     after_calls: usize,
     expected_codecs: usize,
 ) -> (Vec<u8>, u32) {
+    trap_codec_profile(bytes, entry, after_calls, expected_codecs, true)
+}
+/// Ordinary values have no owned-resource commit between WRITE and return.
+#[allow(dead_code)] // Shared file: owned-only harnesses use the entry point above.
+pub(super) fn trap_ordinary_codec(
+    bytes: &[u8],
+    entry: &str,
+    after_calls: usize,
+    expected_codecs: usize,
+) -> (Vec<u8>, u32) {
+    trap_codec_profile(bytes, entry, after_calls, expected_codecs, false)
+}
+fn trap_codec_profile(
+    bytes: &[u8],
+    entry: &str,
+    after_calls: usize,
+    expected_codecs: usize,
+    owned: bool,
+) -> (Vec<u8>, u32) {
     assert!(after_calls > 0);
     use wasm_encoder::*;
-    fn module(bytes: &[u8], entry: &str, after_calls: usize) -> (Vec<u8>, u32) {
+    fn module(bytes: &[u8], entry: &str, after_calls: usize, owned: bool) -> (Vec<u8>, u32) {
         let (mut imports, mut target, mut bodies) = (Vec::new(), None, Vec::new());
         for payload in wasmparser::Parser::new(0).parse_all(bytes) {
             match payload.unwrap() {
@@ -87,13 +107,47 @@ pub(super) fn trap_codec(
             );
             assert!(
                 calls[1].0 >= imports.len() as u32,
-                "second call writes complete owned result"
+                "second call writes complete result"
             );
-            assert_eq!(imports[calls[2].0 as usize].0, "suss.resource.adapter");
-            assert!(
-                imports[calls[2].0 as usize].1.ends_with("commit"),
-                "next call commits moves"
-            );
+            if owned {
+                assert_eq!(imports[calls[2].0 as usize].0, "suss.resource.adapter");
+                assert!(
+                    imports[calls[2].0 as usize].1.ends_with("commit"),
+                    "next call commits owned moves"
+                );
+            } else {
+                let returned = calls
+                    .iter()
+                    .position(|(function, _)| {
+                        imports
+                            .get(*function as usize)
+                            .is_some_and(|(module, name)| {
+                                module == "suss.canonical" && name == "return"
+                            })
+                    })
+                    .unwrap();
+                assert!(
+                    returned == 2 || returned == 3,
+                    "ordinary return follows WRITE and optional LOAD_FLAT"
+                );
+                if returned == 3 {
+                    assert!(
+                        calls[2].0 >= imports.len() as u32,
+                        "direct ordinary result loads its flat values before return"
+                    );
+                }
+                if after_calls > 2 {
+                    assert_eq!(
+                        after_calls,
+                        returned + 2,
+                        "late fault follows recursive FREE after canonical return"
+                    );
+                    assert!(
+                        calls[returned + 1].0 >= imports.len() as u32,
+                        "recursive FREE is a generated schema function"
+                    );
+                }
+            }
         } else {
             assert!(
                 calls[after_calls - 1].0 >= imports.len() as u32,
@@ -150,7 +204,7 @@ pub(super) fn trap_codec(
                         });
                 if codec {
                     if matched == 0 {
-                        let (patched, function) = module(candidate, entry, after_calls);
+                        let (patched, function) = module(candidate, entry, after_calls, owned);
                         replacement = Some(patched);
                         selected = Some(function);
                     }

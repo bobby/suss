@@ -3411,3 +3411,24 @@ and three effects in each independent Store. Their diagnostic expectation failur
 is retained rather than reclassified. These focused captures do not replace
 complete final-head workspace verification or unsupported optimization/adapter
 acceptance.
+
+
+Ordinary async fatal-error controls execute eight failed Stores across original/
+observed native body/cleanup faults and real VM traps after result WRITE/FREE,
+consuming the unrelated Pending sibling before native-only reporting and proving
+no Source recovery/replay with external probe traces. Two healthy controls check
+exact wide/Unicode/composite values, awaited cleanup, successful GC and observed
+wake/both-driver/canonical retirement. Eleven artifacts, five observer prefixes
+and two independent one-byte/function/core reconstruction proofs are retained in
+`ordinary-native-vm-faults-flat-return/`; the initial flat-return injector failure
+remains separately qualified. Existing owned injector entry points keep mandatory
+commit assertions; ordinary injection uses a separate explicit entry point.
+
+The separate mandatory-tool Binaryen133 example passes all five optimized-profile
+configurations at the same compiler37599763, including12 positive calls/checked
+collections and actual legacy optimized Source-future rejection with canonical
+`UncaughtException`, after consuming its Store. All five components, exact tool
+hashes, complete sources and raw receipts are retained in
+`ordinary-optimized-profile-canonical-exception/`. Earlier engine-feature and
+exception-classification fixture failures remain retained. This does not claim
+optimized pending transport or replace whole-target/affected/workspace evidence.
