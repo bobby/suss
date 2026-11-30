@@ -1,0 +1,28 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": null,
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "python3",
+    "results/m5-wit-adapters/async-owned-before-inputs/execute.py",
+    "before",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/async-owned-public-aot-before-output"
+  ],
+  "head": "71d2a1fac8dea0b07afb8b47aba9cbaf11115c06",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2899842-i111936456.scope\n",
+  "environment": {
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 1,
+  "seconds": 1.7637057341635227,
+  "log_sha256": "38fec20631fd361e63ac9e0e24d1e45027a17a4c428c3bc6b1dfeacf46be7224",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "48544cb1f25cc29ea62d9d35034b086bfb57bb7a6d8dfbd2c11267e045da7944",
+  "inputs_count": 4151
+}

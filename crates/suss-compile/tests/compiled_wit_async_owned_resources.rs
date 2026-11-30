@@ -1,6 +1,5 @@
-//! Owned resources cross the real pending WIT ABI, rather than remaining source
-//! owners around an ordinary async call. Native Box addresses and destructor
-//! traces independently witness physical identity and handoff/cancellation.
+//! Regression for owned resources crossing the pending WIT ABI. Native Box
+//! addresses and destructor traces witness physical identity and handoff.
 #![cfg(not(target_family = "wasm"))]
 use std::{
     collections::{BTreeMap, BTreeSet},
