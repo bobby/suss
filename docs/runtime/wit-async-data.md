@@ -158,7 +158,11 @@ both completion orders, shared source globals, live GC and native operation drop
 u64/s64/Unicode/nested values, per-task bindings, typed errors, source-caught
 exceptions and once-only finally effects, with synchronous rich-data exports
 between suspensions. `export-groups-rich-runtime-configured/` retains the complete
-eight-test target with an explicit 16-scope override per rich variant. Its nine
+eight-test target with an explicit 16-scope override per rich variant. The separate
+`export-groups-rich-stress/` capture executes 10,000 varied overlapping scopes in
+each original/observed variant (80,000 native primary calls total), with canonical
+allocations, operation roots and invocation roots returning to baseline after
+every observed scope. That command selects only the two rich tests. Its nine
 fresh failed Stores release four pending native owners each after an unexpected
 native or actual returned-data-free VM error, without source recovery, replay or
 diagnostic Wasm reentry. Compiled immutable components may be reused, while every

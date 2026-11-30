@@ -7,6 +7,12 @@ source-caught exceptions, once-only finally effects, GC and native drops.
 `export-groups-rich-runtime-configured/` retains all eight complete export-target
 tests, 13 fresh artifact identities, five exact observer prefixes and one precise
 VM-fault module change. Its explicit focused override is 16 scopes per variant.
+The separate `export-groups-rich-stress/` capture passes both selected rich tests
+at `80696227` in 853.826s, preserving all 16,437 inputs/HEAD/prerequisites.
+Original and observed components each complete 10,000 varied overlapping scopes
+(80,000 native primary calls total); all nine fresh failed-Store cases also pass.
+All five fresh artifacts, two exact observer prefixes and the precise VM change
+are retained. Six other target tests are explicitly filtered in this stress run.
 Nine fresh failed Stores release all four pending native owners each, without
 source recovery, replay or diagnostic Wasm reentry. Complete 61-test affected
 coverage at the earlier scalar-export source is retained separately in
