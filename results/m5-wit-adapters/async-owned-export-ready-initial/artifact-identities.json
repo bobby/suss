@@ -1,0 +1,5 @@
+{
+  "artifacts": [],
+  "observer_prefixes": [],
+  "qualification": "Compilation-only newfixture failure: run_concurrent returns a nested Result; no Wasm executes. Error handling is flattened before failed Store trace inspection in the new/related caller harnesses."
+}

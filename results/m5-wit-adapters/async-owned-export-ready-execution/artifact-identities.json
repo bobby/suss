@@ -1,0 +1,36 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-export-ready-caller-observed-false",
+      "bytes": 4146827,
+      "sha256": "a56420a7614b98f70243d982133021b12a99ad57e039467c735aae8d68c22eff",
+      "archive": "artifacts/async-owned-export-ready-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-export-ready-caller-observed-true",
+      "bytes": 4147416,
+      "sha256": "05ca1eb7ee5448c86bf0a78fd2b1cfb3c55fc856b2304034fe414a2d96019945",
+      "archive": "artifacts/async-owned-export-ready-caller-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-export-ready-source-observed-false",
+      "bytes": 4144957,
+      "sha256": "07a5b51b10c10c04170822f35f19302315c89edefaed9535e2ade3560c833048",
+      "archive": "artifacts/async-owned-export-ready-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-export-ready-source-observed-true",
+      "bytes": 4145546,
+      "sha256": "49c4253127bf14860b9949a34adcd4fc4962d78f1c7c82a15f2e32e645607184",
+      "archive": "artifacts/async-owned-export-ready-source-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-export-ready-source-observed-false",
+      "observed": "async-owned-export-ready-source-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Actual4case Ready-source-root own-export cancellation PASS40.361s/4395unchanged/compiler278; same/different exports andoriginal/observed. Realcanonicalconstructorinputs, RootReady1pureprobe, retainedSourceowneruntilSourcecloseafterACK, typedownBresult physicalBoxcallerdispose. Sourceprefixonly, outercallerNOTprefix, exactnestedSuss asserted. Beforelater16-scope variation expansion; no productionfixneeded."
+}

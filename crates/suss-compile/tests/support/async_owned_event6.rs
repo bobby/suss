@@ -103,8 +103,14 @@ fn top_core_modules(bytes: &[u8]) -> Vec<&[u8]> {
 }
 
 fn caller(suss: &[u8]) -> Vec<u8> {
+    caller_with_template(
+        include_bytes!("../fixtures/canonical_owned_event6_export_pair.wasm"),
+        suss,
+    )
+}
+
+pub(super) fn caller_with_template(template: &[u8], suss: &[u8]) -> Vec<u8> {
     use wasm_encoder::*;
-    let template = include_bytes!("../fixtures/canonical_owned_event6_export_pair.wasm");
     assert_eq!(top_core_modules(template).len(), 2);
     // The derived caller adds one native ordering observation after the real
     // cancel intrinsic; generated Suss/runtime/core modules are unchanged.
@@ -166,7 +172,11 @@ fn caller(suss: &[u8]) -> Vec<u8> {
     result
 }
 
-fn member(instance: Instance, store: &mut Store<State>, name: &str) -> ComponentExportIndex {
+pub(super) fn member(
+    instance: Instance,
+    store: &mut Store<State>,
+    name: &str,
+) -> ComponentExportIndex {
     let view = instance
         .get_export_index(&mut *store, None, "source-view")
         .unwrap();
@@ -372,7 +382,7 @@ fn canonical_event6_retires_ready_unclaimed_owners_before_ack_with_pending_sibli
                     assert_eq!(answer, if distinct { 202 } else { 102 });
                     Ok::<(), wasmtime::Error>(())
                 }));
-                if let Err(error) = execution {
+                if let Err(error) = execution.and_then(|result| result) {
                     drop(store);
                     let s = trace.lock().unwrap();
                     eprintln!(

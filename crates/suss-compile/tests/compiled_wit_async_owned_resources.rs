@@ -14,6 +14,8 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store, StoreContextMut,
     component::{Component, Linker, Resource, ResourceTable, ResourceType},
 };
+#[path = "support/async_owned_export_cancel.rs"]
+mod async_owned_export_cancel;
 #[path = "support/async_owned_event6.rs"]
 mod async_owned_event6;
 #[path = "support/async_receipt_race.rs"]
@@ -59,8 +61,9 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
         request (host/relay owner ticket)]
    (if (rejected (fn [] (host/read owner))) nil (throw "input owner did not move"))
    (let [returned (await request)]
-    (if (and (== value (host/read returned)) (== identity (host/identity returned)))
-     returned (throw "async ownership changed physical resource"))))))"#;
+    (if (and (== value (host/read returned)) (== identity (host/identity returned))
+             (rejected (fn [] (host/read owner))))
+     returned (throw "async ownership changed physical resource or revived a moved alias"))))))"#;
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
@@ -646,107 +649,106 @@ fn owned_exports_return_the_same_physical_owner_after_async_handoff() {
         &canonical_stats::instrument(&original),
     ));
     assert!(observed.starts_with(&original));
+    let scopes = std::env::var("SUSS_ASYNC_OWNED_EXPORT_SCOPES")
+        .map_or(10_000, |value| value.parse::<u32>().unwrap());
+    assert!(scopes >= 16);
     for (observe, bytes) in [(false, original), (true, observed)] {
-        artifact(
-            if observe {
-                "async-owned-exports-observed"
-            } else {
-                "async-owned-exports-original"
-            },
-            &bytes,
-        );
+        artifact(if observe { "async-owned-exports-observed" } else { "async-owned-exports-original" }, &bytes);
         let component = Component::new(engine(), &bytes).unwrap();
         let trace = Arc::new(Mutex::new(Trace::default()));
-        let mut store = Store::new(
-            engine(),
-            State {
-                table: ResourceTable::new(),
-                trace: trace.clone(),
-                next: 1,
-                peak_rep: 0,
-            },
-        );
+        let mut store = Store::new(engine(), State {
+            table: ResourceTable::new(), trace: trace.clone(), next: 1, peak_rep: 0,
+        });
         store.set_fuel(100_000_000).unwrap();
         let instance = drive(linker().instantiate_async(&mut store, &component)).unwrap();
-        let roundtrip = instance
-            .get_typed_func::<(Resource<HostCounter>, u32), (Resource<HostCounter>,)>(
-                &mut store,
-                "roundtrip",
-            )
-            .unwrap();
-        let value = u64::MAX - 1;
-        let owner = fresh(&mut store.as_context_mut(), value).unwrap();
-        let address = (&**store.data().table.get(&owner).unwrap() as *const Counter) as usize;
-        let returned = drive(store.run_concurrent(async |accessor| {
-            let mut call = pin!(roundtrip.call_concurrent(accessor, (owner, 1)));
-            std::future::poll_fn(|cx| {
-                assert!(call.as_mut().poll(cx).is_pending());
-                let mut s = trace.lock().unwrap();
-                if s.polled.contains(&1) {
-                    assert_eq!(s.live[&1], (value, address));
-                    s.released.insert(1);
-                    for w in s.wakers.drain(..) {
-                        w.wake();
-                    }
-                    Poll::Ready(())
-                } else {
-                    s.wakers.push(cx.waker().clone());
-                    Poll::Pending
+        let roundtrip = instance.get_typed_func::<(Resource<HostCounter>, u32), (Resource<HostCounter>,)>(&mut store, "roundtrip").unwrap();
+        let leases = observe.then(|| instance.get_typed_func::<(), (u64,)>(&mut store, "owned-result-stats").unwrap());
+        for scope in 0..scopes {
+            store.set_fuel(100_000_000).unwrap();
+            { let mut s = trace.lock().unwrap(); assert!(s.live.is_empty()); *s = Trace::default(); }
+            let values = [
+                [u64::MAX, (1u64 << 63) + 7, 9007199254740993, 0, 29][scope as usize % 5],
+                [u64::MAX - 17, (1u64 << 63) + 11, 9007199254740995, 1, 88, 1024, 57][scope as usize % 7],
+            ];
+            let a_owner = fresh(&mut store.as_context_mut(), values[0]).unwrap();
+            let b_owner = fresh(&mut store.as_context_mut(), values[1]).unwrap();
+            let first = if scope % 3 == 0 { 2 } else { 1 };
+            let last = 3 - first;
+            let execution = drive(store.run_concurrent(async |accessor| {
+                let mut a = pin!(roundtrip.call_concurrent(accessor, (a_owner, 1)));
+                let mut b = pin!(roundtrip.call_concurrent(accessor, (b_owner, 2)));
+                std::future::poll_fn(|cx| {
+                    assert!(a.as_mut().poll(cx).is_pending());
+                    assert!(b.as_mut().poll(cx).is_pending());
+                    let mut s = trace.lock().unwrap();
+                    if s.polled.len() == 2 {
+                        assert_eq!(s.live.len(), 2);
+                        s.released.insert(first);
+                        for w in s.wakers.drain(..) { w.wake(); }
+                        Poll::Ready(())
+                    } else { s.wakers.push(cx.waker().clone()); Poll::Pending }
+                }).await;
+                let first_owner = if first == 1 { a.as_mut().await?.0 } else { b.as_mut().await?.0 };
+                assert!(first_owner.owned());
+                accessor.with(|mut access| {
+                    let mut ctx = access.as_context_mut();
+                    let owner = ctx.data_mut().table.delete(first_owner).unwrap();
+                    let expected = ctx.data().trace.lock().unwrap().starts[&first];
+                    assert_eq!((owner.id, owner.value, (&*owner as *const Counter) as usize), expected);
+                    assert_eq!(owner.value, values[(first - 1) as usize]);
+                    drop(owner); ctx.gc(None).unwrap();
+                });
+                if let Some(f) = leases {
+                    assert_eq!(f.call_concurrent(accessor, ()).await?.0, (2u64 << 32) | 1);
                 }
-            })
-            .await;
-            call.await.unwrap().0
-        }))
-        .unwrap();
-        assert!(returned.owned());
-        let actual = store.data_mut().table.delete(returned).unwrap();
-        assert_eq!(
-            (
-                actual.id,
-                actual.value,
-                (&*actual as *const Counter) as usize
-            ),
-            (1, value, address)
-        );
-        assert!(trace.lock().unwrap().canonical_drops.is_empty());
-        drop(actual);
-        assert!(store.data().table.is_empty());
-        let s = trace.lock().unwrap();
-        assert!(s.live.is_empty());
-        assert_eq!(s.backing_drops, [1]);
-        assert_eq!(s.io_drops, [1]);
-        drop(s);
-        if observe {
-            for name in [
-                "canonical-stats",
-                "async-ownership-stats",
-                "owned-result-stats",
-            ] {
-                let f = instance
-                    .get_typed_func::<(), (u64,)>(&mut store, name)
-                    .unwrap();
-                let value = drive(f.call_async(&mut store, ())).unwrap().0;
-                if name == "canonical-stats" {
-                    assert_eq!(value, 0);
-                } else {
-                    assert_eq!(value & 0xffff_ffff, 0);
-                    assert!(value >> 32 <= if name == "owned-result-stats" { 1 } else { 256 });
+                {
+                    let mut s = trace.lock().unwrap();
+                    assert_eq!(s.backing_drops, [s.starts[&first].0]);
+                    assert_eq!(s.io_drops, [first]);
+                    assert!(s.canonical_drops.is_empty());
+                    assert!(!s.returned.contains(&last));
+                    assert_eq!(s.live.len(), 1);
+                    s.released.insert(last);
+                    for w in s.wakers.drain(..) { w.wake(); }
+                }
+                let last_owner = if last == 1 { a.await?.0 } else { b.await?.0 };
+                assert!(last_owner.owned());
+                accessor.with(|mut access| {
+                    let mut ctx = access.as_context_mut();
+                    let owner = ctx.data_mut().table.delete(last_owner).unwrap();
+                    let expected = ctx.data().trace.lock().unwrap().starts[&last];
+                    assert_eq!((owner.id, owner.value, (&*owner as *const Counter) as usize), expected);
+                    assert_eq!(owner.value, values[(last - 1) as usize]);
+                    drop(owner); ctx.gc(None).unwrap();
+                });
+                Ok::<(), wasmtime::Error>(())
+            })).and_then(|result| result);
+            if let Err(error) = execution {
+                drop(store); let s = trace.lock().unwrap();
+                eprintln!("failed-export-store-consumed starts={:?} returned={:?} canonical-drops={:?} backing-drops={:?} io-drops={:?} live={:?}", s.starts, s.returned, s.canonical_drops, s.backing_drops, s.io_drops, s.live);
+                panic!("owned export pair failed: {error:#}");
+            }
+            store.gc(None).unwrap(); assert!(store.data().table.is_empty());
+            { let s = trace.lock().unwrap(); assert!(s.live.is_empty()); assert!(s.canonical_drops.is_empty());
+              assert_eq!(s.backing_drops, [s.starts[&first].0, s.starts[&last].0]); assert_eq!(s.io_drops, [first, last]); }
+            if observe {
+                for name in ["canonical-stats", "async-ownership-stats", "owned-result-stats"] {
+                    let f = instance.get_typed_func::<(), (u64,)>(&mut store, name).unwrap();
+                    let count = drive(f.call_async(&mut store, ())).unwrap().0;
+                    if name == "canonical-stats" { assert_eq!(count, 0); }
+                    else { assert_eq!(count & 0xffff_ffff, 0); assert!(count >> 32 <= if name == "owned-result-stats" { 2 } else { 256 }); }
+                }
+                for name in ["async-retirement-stats", "async-retirement-stats-1", "async-retirement-stats-2"] {
+                    let f = instance.get_typed_func::<(), (u32,)>(&mut store, name).unwrap();
+                    assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
                 }
             }
-            for name in [
-                "async-retirement-stats",
-                "async-retirement-stats-1",
-                "async-retirement-stats-2",
-            ] {
-                let f = instance
-                    .get_typed_func::<(), (u32,)>(&mut store, name)
-                    .unwrap();
-                assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+            assert!(store.data().peak_rep <= 1, "two native resource slots reused");
+            if scope < 4 || scope % 1000 == 999 {
+                println!("async-owned-export observed={observe} scope={scope} first={first} values={values:?} exact-physical-identities=true source-canonical-drops=0 caller-backing-drops=2 io-drops=2 live=0 slots<=2");
             }
         }
-        println!(
-            "async-owned-export observed={observe} exact-value={value} physical-box-identity=true canonical-source-drops=0 caller-owned-backing-drop=1 io-drops=1"
-        );
+        println!("async-owned-export observed={observe} scopes={scopes} caller-backing-drops={} io-drops={} source-canonical-drops=0 observed-roots=0-if-observed", 2 * scopes, 2 * scopes);
     }
 }
 

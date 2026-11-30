@@ -1,3 +1,11 @@
+The [owned-export boundary controls](../../results/m5-wit-adapters/async-owned-export-whole-control/README.md)
+execute true Ready-root cancellation before handoff, retaining a claimed source
+owner until explicit close while a sibling returns an actual typed own resource.
+All64 varied cancellation scopes and the complete seven-test target pass. The
+paired normal export control validates concurrent typed handoffs, physical
+identity, moved aliases and bounded adapter retirement. Its retained scope count
+is explicitly16 per variant; the new10,000 default is separate verification.
+
 The [canonical owned cancellation corpus](../../results/m5-wit-adapters/async-owned-event6-affected/README.md)
 executes actual event6, Ready/unclaimed disposal and cancellation-created or
 already-awaited owned cleanup while a sibling stays pending. All 73 tests across
