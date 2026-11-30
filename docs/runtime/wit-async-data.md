@@ -209,8 +209,32 @@ only to the caller world. The capture is `export-rust-consumer-execution-initial
 The checked component and source manifest are exercised by the normal integration
 target, with no rebuild of the Rust Wasm guest required. Rebuild instructions are
 in [the fixture README](../../tests/fixtures/wit-export-consumer-rust/README.md).
-The complete ordinary export signature/metadata surface and broader bidirectional
-Rust lifetime/memory obligations retain separate acceptance criteria. Worlds whose exports are all synchronous also initialize
+All ordinary boundary value kinds also execute through concurrent exports,
+including maps, fixed lists, nested options/results, exact wide integers and
+Unicode. Mixed export worlds support indirect record arguments/results, zero
+arguments, void asynchronous results and distinct multi-argument signatures;
+a synchronous indirect export can run while asynchronous calls remain pending.
+The capture is `export-shapes-initial/`.
+
+Root functions may coexist with multiple exported instances of a versioned
+interface. External IDs, `implements` identities and member Sync/Async kinds
+remain attached to their selected public paths. Source mapping option order does
+not change those paths. Rebinding a source function Var affects later calls
+through either alias; suspended continuations retain their original captures,
+and restoration affects subsequent calls. `export-metadata-initial/` executes
+these cases with five calls pending simultaneously.
+
+Source import arguments are evaluated once in order and checked completely
+before transfer allocations or provider effects. Earlier/later, nested and arity
+failures remain catchable source errors while a sibling export keeps real native
+I/O pending. Actual allocator/import-frame counters compare invalid calls with
+identical export-only controls and valid transfers, with source order and final
+retirement checked. The capture is `export-argument-guards-initial/`; its counted
+variant modifies only the real allocator and selected import codec, leaving all
+original instructions unchanged except four counter instructions at entry.
+These allocation counts qualify the fixture rather than an API allocation or
+zero-copy guarantee. Broader bidirectional Rust lifetime/memory obligations
+retain separate acceptance criteria. Worlds whose exports are all synchronous also initialize
 once and retain selected pending imports; a direct pending-import call from a
 synchronous export rejects before provider effects. The executing capture is
 `export-sync-only-initial/`. Resource ownership, typed future/stream/error-context
@@ -229,6 +253,13 @@ codec, and consumes the Store without entering source catch/finally or retrying
 cleanup. Its original and observation-only controls complete normally. Unused
 future/stream/error-context declarations are also rejected before source macros
 run; ordinary function signatures do not make those declarations supported.
+
+Run the complete mixed-export controls (including both 10,000-scope original/
+observed data and source-cancellation corpora) with:
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_export_groups -- --test-threads=2
+```
 
 Run the executing Rust-host controls with:
 

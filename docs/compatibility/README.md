@@ -54,10 +54,19 @@ artifacts, four exact nested-component proofs and an observer prefix. The checke
 component/source manifest is part of the normal integration target, with a rebuild
 command in its fixture README. Its allocator observation is packed count/bytes;
 the first raw log's canonical-bytes label is explicitly qualified as two live
-allocations totaling 16 bytes. The complete ordinary signature/metadata surface
-and broader Rust lifetime/memory corpus retain separate acceptance criteria;
-resource and typed-endpoint adapters retain
-their existing limits.
+allocations totaling 16 bytes. `export-shapes-initial/` executes all ordinary
+value kinds with indirect records, maps/fixed lists, zero arguments, void async
+results and distinct multi-argument signatures while sibling calls stay pending.
+`export-metadata-initial/` executes root/interface combinations, versioned aliases,
+external IDs/implements, exact kinds and live function-Var rebind/restore while
+old continuations retain their captures. `export-argument-guards-initial/`
+compares eight early/late/nested/arity Sync/Async failures against actual allocator
+and frame controls while another export owns pending native I/O; invalid calls
+add no transfer allocations, preserve `abcdefghijkl` source order and leave the
+sibling live. The two counted modules retain every original instruction with
+four counter instructions added at entry, all other modules unchanged. The
+broader Rust lifetime/memory, resource and typed-endpoint corpora retain their
+separate acceptance criteria and supported limits.
 
 The complete affected command passes83tests across16whole targets at
 `df20b1fa` in1643.717s, with all3,683inputs/HEAD/prerequisites unchanged and
