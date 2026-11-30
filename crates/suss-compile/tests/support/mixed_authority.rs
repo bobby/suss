@@ -236,7 +236,7 @@ pub fn schemas_and_mapping_authority_precede_macros() {
         (
             "unused error context",
             "type unused = error-context;",
-            "error-context boundary adapters remain unimplemented",
+            "Unsupported WIT value ErrorContext",
         ),
         (
             "resource",
