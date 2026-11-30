@@ -1,0 +1,22 @@
+{
+  "head": "635df029e8720ea11c5ebaa64cbc29881c187e1c",
+  "tests": 1,
+  "filtered": 15,
+  "artifacts": [
+    {
+      "name": "interface-variant-original",
+      "bytes": 3935163,
+      "sha256": "9ec221a3c0ec6db59e48fbf3f66a1aa8b2c4385d2479b15b8ce74723bd9e840f"
+    },
+    {
+      "name": "interface-variant-observed",
+      "bytes": 3935604,
+      "sha256": "c45b8606a1b879bc9eb754d3bce6d0ab1c2be9b4260bc936196ccd0d3e3d1af5"
+    }
+  ],
+  "source_observer_exact_prefix": true,
+  "calls_each_variant": 6,
+  "pending_calls_each_variant": 3,
+  "native_operation_drops_total": 12,
+  "qualification": "Actual existing ordinary async interface variant test, selected on unchanged frozen635 source (sameEFAcompiler as neighboring resource regressions). Original/observed cases preserve empty/payload variants, exact u64/Unicode/NUL, canonical provider dependency and named service interface types/functions, alternating Ready/Pending host operations and GC. Healthy observed canonical allocations/live roots/driver retire;64fixed journal slots remain, not a leak. Not full16interface target/workspace/review."
+}

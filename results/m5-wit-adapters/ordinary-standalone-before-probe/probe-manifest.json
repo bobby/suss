@@ -1,0 +1,42 @@
+{
+  "inputs": {
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/ordinary-standalone-before/execute.py": "6cc4829a7d8afdac38698d6d9fde237b6223151b2e98ec2b6a157103b61ae87b",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/ordinary-standalone-before/driver.rs": "73116965935715ca80ce75b747274f0b422556074090aadba253c58872c11538",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libsuss_compile-eacd3b495e585863.rlib": "75d147cc7be023d0ca6d0dd1fa155e6668f4966735edb123e99887f0f155c778",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libwasmtime-6dac808114cae8a2.rlib": "0e8640d0a15ae764e83e95f6ad46cca8154b0deab3e4fd436cf74cf6e2571214"
+  },
+  "driver_sha256": "1da1d06deb5c82c4f35101334604999c64731d93fa75deb0d91eb2a951bb3446",
+  "exit_code": 1,
+  "inputs_unchanged": true,
+  "artifacts": {
+    "api.wit": {
+      "bytes": 127,
+      "sha256": "067ec4a087961686b75ad23fd1f2f688db8f084cc46d3f57958d63ee87e5b379"
+    },
+    "plain.sus": {
+      "bytes": 229,
+      "sha256": "cee85f1086e1d0d9d108ac46a218937087607b92e05a8bc158cdb7bc1a985ca7"
+    },
+    "plain.wasm": {
+      "bytes": 3859710,
+      "sha256": "31a6dfca08117a1e25dd5bdcf96bcb00e177f170b96a935e90746abdc092b390"
+    },
+    "nested-future.sus": {
+      "bytes": 255,
+      "sha256": "5c0f440c90c8a3a70933c86c50e3c0b4c2f30cce1095c72a11f0f782a5d47457"
+    },
+    "nested-future.wasm": {
+      "bytes": 3862208,
+      "sha256": "eaf6ae5c0d2f0f52610074584210c69773be98119e568c319804c38ed5f1d5b8"
+    },
+    "manual-completion.sus": {
+      "bytes": 309,
+      "sha256": "081fea7037eaa1d7576f21ceab982dd0380bfad7d1911c2175d05a8376621fe8"
+    },
+    "manual-completion.wasm": {
+      "bytes": 3862332,
+      "sha256": "71c4d562da2a11cc816fc0204a086e49800daf2843c006e5a6921357bbf659c7"
+    }
+  },
+  "qualification": "Probe outcomes in raw stdout distinguish plain control, nested source futures and manually completed source future. Nonzero exit preserves unsupported/wrong outcomes; no success or lifetime/stress/workspace claim is inferred from an encoded artifact."
+}
