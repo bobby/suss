@@ -377,9 +377,6 @@ pub(crate) fn compile_inputs_with_options(
         }.map_err(|error| CompileError::Unsupported(error.to_string()))?;
         Ok(source)
     }).collect::<CompileResult<Vec<_>>>()?;
-    if !selected.exports.iter().any(|export| export.wit.kind == wit_parser::FunctionKind::AsyncFreestanding) {
-        return Err(CompileError::Unsupported("Pending import worlds currently require an asynchronous callable export".into()));
-    }
     let configured = options.async_imports.iter().map(|mapping| (mapping.wit_name.clone(), mapping.source.clone(), true))
         .chain(options.imports.iter().map(|(path, source)| (path.clone(), source.clone(), false))).collect::<Vec<_>>();
     if configured.len() != selected.imports.len() {
