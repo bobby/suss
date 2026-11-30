@@ -453,5 +453,5 @@ nested/authority/atomicity coverage, canonical caller and cleanup races, private
 lease capacity,10000scope stress, generated Rust/fault and complete affected/
 workspace verification remain required. Borrowed asynchronous handles, async
 resource members/local definitions and task-spanning lexical scopes still require
-their separate adapters. An async export without selected async imports also
-retains the synchronous route's unsupported boundary diagnostic.
+their separate adapters. An owned async export without selected async imports rejects before user Macro
+effects with a qualified diagnostic for its missing standalone lifetime adapter.

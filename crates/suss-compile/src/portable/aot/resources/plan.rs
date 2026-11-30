@@ -238,6 +238,9 @@ impl Plan {
         }
         operations
     }
+    pub fn owned_parameters(&self, resolve: &Resolve, function: &wit_parser::Function) -> bool {
+        function.params.iter().any(|parameter| has_handle(resolve, parameter.ty, Some(true)))
+    }
     pub fn owned_result(&self, resolve: &Resolve, function: &wit_parser::Function) -> bool {
         function
             .result
