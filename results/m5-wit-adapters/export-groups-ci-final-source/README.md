@@ -1,0 +1,7 @@
+Complete final-source CI verification of concurrent ordinary exports
+
+GitHub run 46362631493 succeeds in all ten jobs at source 7f97a4bb: foundation, eight complete/disjoint integration partitions and the final test gate. The actual 406 unique integration targets are recovered from logged locked Cargo metadata plans; every planned harness has a terminal passing summary with no filters. The integration summaries contain 2580 passed and 14 explicitly ignored tests. Foundation has 355 Rust passes and two explicit ignores, plus the static/bootstrap checks in its raw log. Raw logs and exact job/source identities are retained.
+
+The actual checkout merge tree equals source 7f97's complete tree, verified against GitHub commit objects. The complete 16-test export target passes in 1,176.75 seconds with zero failures/ignored/filtered and normal 10,000-scope defaults. This covers the later Rust consumer, signature/metadata/argument guards, canonical/source cancellation, fairness and rich value/error tests on the same final code.
+
+The separate local serial command was intentionally interrupted and is partial coverage only; this CI result does not turn that receipt into success. Independent review and actual final-head CI after any subsequent commit remain promotion gates. No merge or full-M5 completion is established by this record. An initial local analysis incorrectly assumed 405 targets; the actual metadata plans require 406, including the new export target. All 406 are accounted for here.
