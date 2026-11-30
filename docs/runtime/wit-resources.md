@@ -503,3 +503,16 @@ setup experiments and the source-qualified before/fix artifacts are retained.
 The earlier 10,000-scope stress uses its recorded pre-fix implementation and does
 not certify this subsequent runtime change or canonical event6, nested ownership,
 provider contexts, generated Rust async-owned adapters or fault acceptance.
+
+
+The actual Returned-before-copy cancellation experiment in
+[`async-owned-returned-receipt-driver-control`](../../results/m5-wit-adapters/async-owned-returned-receipt-driver-control/README.md)
+passes 16 scopes each in four native-provider variants: ordinary versus forced
+source-completion cancellation, each original/observed. The test wrapper runs
+actual source cancellation before forwarding a canonical Returned callback,
+retaining every production core module unchanged; its observed extension alone
+is append-only. Both owners return the same physical backing, the cancelled
+unlifted result drops once, the unrelated sibling stays pending, and all observed
+canonical allocations, journal/driver roots and leases retire to baseline.
+This is not an actual canonical event6 caller cancellation test. Five executed
+artifacts, two exact observer prefixes and the earlier setup failure are retained.
