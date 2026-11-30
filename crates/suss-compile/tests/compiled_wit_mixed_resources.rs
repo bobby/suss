@@ -21,6 +21,8 @@ mod async_ownership_stats;
 mod canonical_stats;
 #[path = "support/mixed_resource_authority.rs"]
 mod mixed_resource_authority;
+#[path = "support/mixed_resource_cancellation.rs"]
+mod mixed_resource_cancellation;
 #[path = "support/mixed_resource_pairs.rs"]
 mod mixed_resource_pairs;
 #[path = "support/mixed_resource_rust.rs"]

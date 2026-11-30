@@ -1,0 +1,560 @@
+//! Resource cancellation uses the canonical caller protocol and native gate
+//! assertions from export_cancellation.rs. The original fixture is unchanged.
+//! The independent Rust provider supplies actual resources/destructor counters.
+use super::{artifact, async_ownership_stats, canonical_stats, drive, engine};
+use std::{
+    future::Future,
+    pin::pin,
+    sync::{Arc, Mutex},
+    task::{Poll, Waker},
+};
+use suss_compile::portable_aot::{AotOptions, AsyncImportMapping, compile_file_with_options};
+use suss_reader::Symbol;
+use wasmtime::{
+    AsContextMut, Store,
+    component::{Component, Instance, Linker, Val},
+};
+const PROVIDER: &str = "fixture:rust-resources/provider@0.1.0";
+const WORLD: &str = r#"world api {
+ import provider;
+ import work:async func(ticket:u32,mode:u32,label:string)->string;
+ import cleanup:async func(ticket:u32,mode:u32,label:string)->string;
+ import done:func(ticket:u32);
+ export run:async func(ticket:u32,mode:u32)->u32;
+ export run-alt:async func(ticket:u32,mode:u32)->u32;
+}"#;
+const SOURCE: &str = r#"(ns app (:require [host] [sync] [rust.host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defonce initialized 0) (def marker (do (set! initialized (+ initialized 1)) initialized))
+(def ^:dynamic *ticket* 0)
+(defn invoke-pair [ticket mode offset]
+ (future (binding [*ticket* ticket]
+  (if (== marker 1) nil (throw "initialization replay"))
+  (let [owner (rust.host/open (+ ticket (* mode 10)))
+        label (str "request-λ𝄞-" ticket "-" mode)]
+   (try
+    (let [reply (await (host/work ticket mode label))]
+     (if (= reply (str label "|reply")) nil (throw "body payload crossed"))
+     (if (== *ticket* ticket) nil (throw "body binding crossed"))
+     (+ offset ticket))
+    (finally
+     (let [reply (await (host/cleanup ticket mode (str label "|finally")))]
+      (if (= reply (str label "|finally|reply")) nil (throw "cleanup payload crossed"))
+      (if (== *ticket* ticket) nil (throw "cleanup binding crossed"))
+      (if (== (rust.host/read owner) (+ ticket (* mode 10))) nil (throw "resource identity crossed"))
+      (suss.resource/close! owner)
+      (sync/done ticket))))))))
+(defn run [ticket mode] (invoke-pair ticket mode 100))
+(defn run-alt [ticket mode] (invoke-pair ticket mode 200))"#;
+
+fn caller(rust: &[u8], suss: &[u8]) -> Vec<u8> {
+    use wasm_encoder::*;
+    let template = include_bytes!("../fixtures/canonical_resource_event6_export_pair.wasm");
+    let mut result = Component::new();
+    let (mut depth, mut inserted) = (0, 0);
+    for payload in wasmparser::Parser::new(0).parse_all(template) {
+        let p = payload.unwrap();
+        if depth == 0 {
+            if let Some((id, range)) = p.as_section() {
+                if id == u8::from(ComponentSectionId::Component) {
+                    assert!(inserted < 2);
+                    result.section(&RawSection {
+                        id,
+                        data: if inserted == 0 { rust } else { suss },
+                    });
+                    inserted += 1;
+                } else {
+                    result.section(&RawSection {
+                        id,
+                        data: &template[usize::try_from(range.start).unwrap()
+                            ..usize::try_from(range.end).unwrap()],
+                    });
+                }
+            }
+        }
+        match p {
+            wasmparser::Payload::ModuleSection { .. }
+            | wasmparser::Payload::ComponentSection { .. } => depth += 1,
+            wasmparser::Payload::End(_) if depth > 0 => depth -= 1,
+            _ => {}
+        }
+    }
+    assert_eq!(inserted, 2);
+    let bytes = result.finish();
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&bytes)
+        .unwrap();
+    let (mut depth, mut nested) = (0, Vec::new());
+    for p in wasmparser::Parser::new(0).parse_all(&bytes) {
+        match p.unwrap() {
+            wasmparser::Payload::ComponentSection {
+                unchecked_range, ..
+            } => {
+                if depth == 0 {
+                    nested.push(
+                        &bytes[usize::try_from(unchecked_range.start).unwrap()
+                            ..usize::try_from(unchecked_range.end).unwrap()],
+                    );
+                }
+                depth += 1;
+            }
+            wasmparser::Payload::ModuleSection { .. } => depth += 1,
+            wasmparser::Payload::End(_) if depth > 0 => depth -= 1,
+            _ => {}
+        }
+    }
+    assert_eq!(nested, [rust, suss]);
+    bytes
+}
+#[derive(Default)]
+struct Trace {
+    mode: u32,
+    starts: Vec<(&'static str, u32)>,
+    polled: Vec<(&'static str, u32)>,
+    returned: Vec<(&'static str, u32)>,
+    drops: Vec<(&'static str, u32)>,
+    done: Vec<u32>,
+    ready: bool,
+    ack: bool,
+    released: bool,
+    wakers: Vec<Waker>,
+}
+impl Trace {
+    fn wake(&mut self) {
+        for w in self.wakers.drain(..) {
+            w.wake();
+        }
+    }
+}
+struct Operation(&'static str, u32, Arc<Mutex<Trace>>);
+impl Drop for Operation {
+    fn drop(&mut self) {
+        let mut s = self.2.lock().unwrap();
+        s.drops.push((self.0, self.1));
+        s.wake();
+    }
+}
+fn member(
+    instance: Instance,
+    store: &mut Store<()>,
+    parent: &str,
+    name: &str,
+) -> wasmtime::component::ComponentExportIndex {
+    let view = instance
+        .get_export_index(&mut *store, None, parent)
+        .unwrap();
+    instance
+        .get_export_index(&mut *store, Some(&view), name)
+        .unwrap()
+}
+fn assert_stats(values: &[Val], expected: [u32; 4]) {
+    let [Val::Record(fields)] = values else {
+        panic!("independent Rust counter record")
+    };
+    let mut fields = fields
+        .clone()
+        .into_iter()
+        .collect::<std::collections::BTreeMap<_, _>>();
+    for (name, n) in ["calls", "opened", "dropped", "live"]
+        .into_iter()
+        .zip(expected)
+    {
+        let Some(Val::U32(actual)) = fields.remove(name) else {
+            panic!("Rust u32 counter {name}")
+        };
+        assert_eq!(actual, n, "{name}");
+    }
+    let Val::List(order) = fields.remove("drop-order").unwrap() else {
+        panic!("Rust drop order")
+    };
+    let order = order
+        .into_iter()
+        .map(|value| {
+            let Val::U32(value) = value else {
+                panic!("Rust drop identity")
+            };
+            value
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(order, (1..=expected[2]).collect::<Vec<_>>());
+    assert!(fields.is_empty());
+}
+#[test]
+fn canonical_event6_releases_only_the_cancelled_resource_owner_after_awaited_cleanup() {
+    let (fixture, rust) = super::mixed_resource_rust::provider();
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("app.sus");
+    let wit = dir.path().join("api.wit");
+    let schema = std::fs::read_to_string(fixture.join("api.wit")).unwrap() + "\n" + WORLD;
+    std::fs::write(&source, SOURCE).unwrap();
+    std::fs::write(&wit, schema).unwrap();
+    let resource_mappings = [
+        ("[constructor]counter", "open"),
+        ("[method]counter.read", "read"),
+        ("[method]counter.identity", "identity"),
+        ("[static]counter.echo", "echo"),
+        ("[constructor]other", "open-other"),
+        ("relay", "relay"),
+        ("consume", "consume"),
+        ("consume-error", "consume-error"),
+        ("checked", "checked"),
+        ("pair", "pair"),
+        ("mixed", "mixed"),
+        ("borrow-pair", "borrow-pair"),
+        ("consume-bundle", "consume-bundle"),
+        ("statistics", "statistics"),
+        ("trap", "trap"),
+    ];
+    let mut imports = vec![("done".into(), Symbol::namespaced("sync", "done"))];
+    imports.extend(resource_mappings.into_iter().map(|(path, name)| {
+        (
+            format!("{PROVIDER}#{path}"),
+            Symbol::namespaced("rust.host", name),
+        )
+    }));
+    let original = compile_file_with_options(
+        &source,
+        &wit,
+        Some("api"),
+        &[],
+        &AotOptions {
+            exports: ["run", "run-alt"]
+                .into_iter()
+                .map(|n| (n.into(), Symbol::namespaced("app", n)))
+                .collect(),
+            imports,
+            async_imports: ["work", "cleanup"]
+                .into_iter()
+                .map(|n| AsyncImportMapping {
+                    wit_name: n.into(),
+                    source: Symbol::namespaced("host", n),
+                })
+                .collect(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    for (observe, suss) in [(false, original), (true, observed)] {
+        artifact(
+            if observe {
+                "mixed-resource-cancel-observed"
+            } else {
+                "mixed-resource-cancel-original"
+            },
+            &suss,
+        );
+        let bytes = caller(&rust, &suss);
+        artifact(
+            if observe {
+                "mixed-resource-cancel-caller-observed"
+            } else {
+                "mixed-resource-cancel-caller-original"
+            },
+            &bytes,
+        );
+        let component = Component::new(engine(), &bytes).unwrap();
+        let mut names = component
+            .component_type()
+            .imports(engine())
+            .map(|(n, _)| n.to_owned())
+            .collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, ["ack", "cleanup", "done", "ready", "work"]);
+        let trace = Arc::new(Mutex::new(Trace::default()));
+        let mut linker = Linker::<()>::new(engine());
+        for phase in ["work", "cleanup"] {
+            let native = trace.clone();
+            linker
+                .root()
+                .func_new_concurrent(phase, move |accessor, _, params, results| {
+                    let [Val::U32(ticket), Val::U32(mode), Val::String(label)] = params else {
+                        panic!("complete native request")
+                    };
+                    let (ticket, mode, label) = (*ticket, *mode, label.clone());
+                    assert!((1..=2).contains(&ticket) && mode <= 1);
+                    assert_eq!(
+                        label,
+                        format!(
+                            "request-λ𝄞-{ticket}-{mode}{}",
+                            if phase == "cleanup" { "|finally" } else { "" }
+                        )
+                    );
+                    {
+                        let mut s = native.lock().unwrap();
+                        assert_eq!(s.mode, mode);
+                        assert!(!s.starts.contains(&(phase, ticket)));
+                        s.starts.push((phase, ticket));
+                        s.wake();
+                    }
+                    let native = native.clone();
+                    let operation = Operation(phase, ticket, native.clone());
+                    Box::pin(async move {
+                        let _operation = operation;
+                        let mut first = true;
+                        std::future::poll_fn(|cx| {
+                            let mut s = native.lock().unwrap();
+                            if first {
+                                first = false;
+                                s.polled.push((phase, ticket));
+                                s.wake();
+                                s.wakers.push(cx.waker().clone());
+                                cx.waker().wake_by_ref();
+                                return Poll::Pending;
+                            }
+                            let complete = match (phase, ticket) {
+                                ("work", 1) => mode == 1 && s.polled.contains(&("work", 2)),
+                                ("work", 2) | ("cleanup", 2) => s.released,
+                                ("cleanup", 1) => s.ready,
+                                _ => unreachable!(),
+                            };
+                            if complete {
+                                Poll::Ready(())
+                            } else {
+                                s.wakers.push(cx.waker().clone());
+                                Poll::Pending
+                            }
+                        })
+                        .await;
+                        accessor
+                            .with(|mut access| access.as_context_mut().gc(None))
+                            .unwrap();
+                        results[0] = Val::String(format!("{label}|reply"));
+                        let mut s = native.lock().unwrap();
+                        s.returned.push((phase, ticket));
+                        s.wake();
+                        Ok(())
+                    })
+                })
+                .unwrap();
+        }
+        let native = trace.clone();
+        linker
+            .root()
+            .func_new("done", move |mut ctx, _, params, results| {
+                let [Val::U32(ticket)] = params else {
+                    panic!("done ticket")
+                };
+                assert!(results.is_empty());
+                {
+                    let mut s = native.lock().unwrap();
+                    assert!(s.returned.contains(&("cleanup", *ticket)));
+                    assert!(!s.done.contains(ticket));
+                    s.done.push(*ticket);
+                }
+                ctx.gc(None)?;
+                Ok(())
+            })
+            .unwrap();
+        let native = trace.clone();
+        linker
+            .root()
+            .func_new("ready", move |_, _, params, results| {
+                assert!(params.is_empty());
+                let mut s = native.lock().unwrap();
+                let ready = s.polled.contains(&("work", 2))
+                    && s.polled
+                        .contains(&(if s.mode == 0 { "work" } else { "cleanup" }, 1));
+                if ready {
+                    s.ready = true;
+                    s.wake();
+                }
+                results[0] = Val::U32(u32::from(ready));
+                Ok(())
+            })
+            .unwrap();
+        let native = trace.clone();
+        linker
+            .root()
+            .func_new("ack", move |mut ctx, _, params, results| {
+                assert!(params.is_empty() && results.is_empty());
+                {
+                    let s = native.lock().unwrap();
+                    assert!(s.ready && !s.ack && !s.released);
+                    assert_eq!(s.done, [1]);
+                    assert!(
+                        s.returned.contains(&("cleanup", 1))
+                            && s.drops.contains(&("cleanup", 1))
+                            && s.drops.contains(&("work", 1))
+                    );
+                    assert!(
+                        !s.returned.contains(&("work", 2))
+                            && !s.drops.contains(&("work", 2))
+                            && !s.starts.contains(&("cleanup", 2))
+                    );
+                }
+                ctx.gc(None)?;
+                let mut s = native.lock().unwrap();
+                s.ack = true;
+                s.wake();
+                Ok(())
+            })
+            .unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let rust_view = instance
+            .get_export_index(&mut store, None, "rust-view")
+            .unwrap();
+        let provider = instance
+            .get_export_index(&mut store, Some(&rust_view), PROVIDER)
+            .unwrap();
+        let stats_index = instance
+            .get_export_index(&mut store, Some(&provider), "statistics")
+            .unwrap();
+        let stats = instance.get_func(&mut store, stats_index).unwrap();
+        let mut values = [Val::Bool(false)];
+        drive(stats.call_async(&mut store, &[], &mut values)).unwrap();
+        assert_stats(&values, [0, 0, 0, 0]);
+        let memory = observe.then(|| {
+            let i = member(instance, &mut store, "source-view", "canonical-stats");
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, i)
+                .unwrap()
+        });
+        let operations = observe.then(|| {
+            let i = member(instance, &mut store, "source-view", "async-ownership-stats");
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, i)
+                .unwrap()
+        });
+        let drivers = if observe {
+            ["async-retirement-stats", "async-retirement-stats-1"]
+                .into_iter()
+                .map(|n| {
+                    let i = member(instance, &mut store, "source-view", n);
+                    instance
+                        .get_typed_func::<(), (u32,)>(&mut store, i)
+                        .unwrap()
+                })
+                .collect::<Vec<_>>()
+        } else {
+            vec![]
+        };
+        let mut completed = 0;
+        for distinct in [false, true] {
+            let run = instance
+                .get_typed_func::<(u32,), (u32,)>(
+                    &mut store,
+                    if distinct {
+                        "cancel-different"
+                    } else {
+                        "cancel-same"
+                    },
+                )
+                .unwrap();
+            for mode in [0, 1] {
+                *trace.lock().unwrap() = Trace {
+                    mode,
+                    ..Default::default()
+                };
+                store.set_fuel(100_000_000).unwrap();
+                let result = drive(store.run_concurrent(async |accessor| {
+                    let mut pending = pin!(run.call_concurrent(accessor, (mode,)));
+                    std::future::poll_fn(|cx| {
+                        assert!(pending.as_mut().poll(cx).is_pending());
+                        let mut s = trace.lock().unwrap();
+                        if s.ack {
+                            Poll::Ready(())
+                        } else {
+                            s.wakers.push(cx.waker().clone());
+                            Poll::Pending
+                        }
+                    })
+                    .await;
+                    // Canonical ACK is observed before B's provider is released. Resource
+                    // counters are queued through concurrent APIs, outside host callbacks.
+                    let mut values = [Val::Bool(false)];
+                    stats
+                        .call_concurrent(accessor, &[], &mut values)
+                        .await
+                        .unwrap();
+                    assert_stats(
+                        &values,
+                        [4 * completed + 3, 2 * completed + 2, 2 * completed + 1, 1],
+                    );
+                    if observe {
+                        assert_ne!(
+                            memory
+                                .unwrap()
+                                .call_concurrent(accessor, ())
+                                .await
+                                .unwrap()
+                                .0,
+                            0
+                        );
+                        assert_eq!(
+                            operations
+                                .unwrap()
+                                .call_concurrent(accessor, ())
+                                .await
+                                .unwrap()
+                                .0,
+                            (128u64 << 32) | 1
+                        );
+                        for (i, d) in drivers.iter().enumerate() {
+                            assert_eq!(
+                                d.call_concurrent(accessor, ()).await.unwrap().0,
+                                u32::from(i == if distinct { 1 } else { 0 })
+                            );
+                        }
+                    }
+                    {
+                        let mut s = trace.lock().unwrap();
+                        assert!(s.ack && !s.released);
+                        assert!(
+                            !s.returned.contains(&("work", 2)) && !s.drops.contains(&("work", 2))
+                        );
+                        s.released = true;
+                        s.wake();
+                    }
+                    pending.await
+                }))
+                .unwrap()
+                .unwrap()
+                .0;
+                assert_eq!(result, if distinct { 202 } else { 102 });
+                store.gc(None).unwrap();
+                completed += 1;
+                let mut values = [Val::Bool(false)];
+                drive(stats.call_async(&mut store, &[], &mut values)).unwrap();
+                assert_stats(&values, [4 * completed, 2 * completed, 2 * completed, 0]);
+                {
+                    let s = trace.lock().unwrap();
+                    assert!(s.ack);
+                    assert_eq!(s.done, [1, 2]);
+                    let mut starts = s.starts.clone();
+                    let mut drops = s.drops.clone();
+                    starts.sort();
+                    drops.sort();
+                    assert_eq!(
+                        starts,
+                        [("cleanup", 1), ("cleanup", 2), ("work", 1), ("work", 2)]
+                    );
+                    assert_eq!(drops, starts);
+                    assert_eq!(s.returned.contains(&("work", 1)), mode == 1);
+                }
+                if observe {
+                    assert_eq!(
+                        drive(memory.unwrap().call_async(&mut store, ())).unwrap().0,
+                        0
+                    );
+                    assert_eq!(
+                        drive(operations.unwrap().call_async(&mut store, ()))
+                            .unwrap()
+                            .0,
+                        128u64 << 32
+                    );
+                    for d in &drivers {
+                        assert_eq!(drive(d.call_async(&mut store, ())).unwrap().0, 0);
+                    }
+                }
+                println!(
+                    "mixed-resource-event6 observed={observe} distinct={distinct} mode={mode} actual-ack=true rust-opened={} rust-dropped={} rust-live=0 native-drops=4 target-dropped-before-ack=true sibling-retained-until-release=true",
+                    2 * completed,
+                    2 * completed
+                );
+            }
+        }
+    }
+}
