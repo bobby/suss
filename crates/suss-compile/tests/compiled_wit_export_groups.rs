@@ -412,3 +412,6 @@ mod export_cancellation;
 
 #[path = "support/export_source_cancel.rs"]
 mod export_source_cancel;
+
+#[path = "support/export_fairness.rs"]
+mod export_fairness;
