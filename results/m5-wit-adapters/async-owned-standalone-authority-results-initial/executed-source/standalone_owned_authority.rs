@@ -1,0 +1,189 @@
+//! Compile-phase guards for the standalone owned-export route, with zero async imports.
+use super::*;
+pub(super) fn options() -> AotOptions {
+    AotOptions {
+        imports: [
+            (LEFT, "read", "left", "read"),
+            (LEFT, "read-other", "left", "read-other"),
+            (LEFT, "take", "left", "take"),
+            (RIGHT, "read", "right", "read"),
+        ]
+        .into_iter()
+        .map(|(p, f, n, v)| (format!("{p}#{f}"), Symbol::namespaced(n, v)))
+        .collect(),
+        exports: [
+            ("entry#run".into(), Symbol::namespaced("app", "run")),
+            ("entry#stale".into(), Symbol::namespaced("app", "stale")),
+        ]
+        .into(),
+        ..Default::default()
+    }
+}
+fn reject(wit: &str, options: &AotOptions, owned_namespace: bool) -> String {
+    assert!(options.async_imports.is_empty());
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("app.sus");
+    let api = temp.path().join("api.wit");
+    std::fs::write(&api, wit).unwrap();
+    std::fs::write(
+        &source,
+        "(ns app) (defmacro witness [] (throw :standalone-authority-macro-witness)) (witness)",
+    )
+    .unwrap();
+    if owned_namespace {
+        std::fs::write(
+            temp.path().join("left.sus"),
+            "(ns left) (def read identity)",
+        )
+        .unwrap();
+    }
+    compile_file_with_options(
+        &source,
+        &api,
+        Some("api"),
+        &[temp.path().to_owned()],
+        options,
+    )
+    .unwrap_err()
+}
+#[test]
+fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
+    println!(
+        "public-file-aot standalone-authority compiler-source-sha256={} async-imports=0",
+        suss_compile::compiler_source_sha256()
+    );
+    let baseline = options();
+    let witness = reject(WIT, &baseline, false);
+    assert!(
+        witness.contains("Compiled macro expansion failed"),
+        "supported schema must reach the effectful macro witness: {witness}"
+    );
+    let mut cases: Vec<(&str, String, AotOptions, bool, &str)> = vec![];
+    let mut value = baseline.clone();
+    value.imports.pop();
+    cases.push((
+        "missing synchronous mapping",
+        WIT.into(),
+        value,
+        false,
+        "mapping",
+    ));
+    let mut value = baseline.clone();
+    value.imports[1].0 = value.imports[0].0.clone();
+    cases.push((
+        "duplicate synchronous path",
+        WIT.into(),
+        value,
+        false,
+        "mapping",
+    ));
+    let mut value = baseline.clone();
+    value.imports[1].1 = value.imports[0].1.clone();
+    cases.push((
+        "duplicate source binding",
+        WIT.into(),
+        value,
+        false,
+        "distinct",
+    ));
+    let mut value = baseline.clone();
+    value.imports[0].1 = Symbol::namespaced("suss.resource", "close!");
+    cases.push((
+        "trusted lifetime import namespace",
+        WIT.into(),
+        value,
+        false,
+        "resource lifetime bindings",
+    ));
+    let mut value = baseline.clone();
+    value.exports[0].1 = Symbol::namespaced("suss.resource", "unrelated");
+    cases.push((
+        "trusted lifetime export namespace",
+        WIT.into(),
+        value,
+        false,
+        "resource lifetime bindings",
+    ));
+    for ns in ["suss.core", "cljs.core", "clojure.core"] {
+        let mut value = baseline.clone();
+        value.imports[0].1 = Symbol::namespaced(ns, "read");
+        cases.push((ns, WIT.into(), value, false, "core"));
+    }
+    cases.push((
+        "source-owned provider namespace",
+        WIT.into(),
+        baseline.clone(),
+        true,
+        "owned by a source module",
+    ));
+    for (label, from, to, expected) in [
+        (
+            "async borrowed argument",
+            "run:async func(value:parcel)",
+            "run:async func(value:borrow<lc>)",
+            "resource",
+        ),
+        (
+            "async nested borrowed argument",
+            "run:async func(value:parcel)",
+            "run:async func(value:option<list<borrow<lc>>>)",
+            "resource",
+        ),
+        ("borrowed result", "->parcel;", "->borrow<lc>;", "borrow<T>"),
+        (
+            "owned map",
+            "run:async func(value:parcel)",
+            "run:async func(value:map<string,own<lc>>)",
+            "map",
+        ),
+        (
+            "typed future",
+            "run:async func(value:parcel)",
+            "run:async func(value:future<own<lc>>)",
+            "boundary adapters",
+        ),
+        (
+            "typed stream",
+            "run:async func(value:parcel)",
+            "run:async func(value:stream<own<lc>>)",
+            "boundary adapters",
+        ),
+        (
+            "async resource member",
+            "resource counter;",
+            "resource counter {read:async func()->u64;}",
+            "resource",
+        ),
+        (
+            "local resource implementation",
+            "interface service {",
+            "interface service {resource local;",
+            "resource",
+        ),
+    ] {
+        assert!(WIT.contains(from));
+        cases.push((
+            label,
+            WIT.replacen(from, to, 1),
+            baseline.clone(),
+            false,
+            expected,
+        ));
+    }
+    for (label, wit, options, owned, expected) in &cases {
+        let error = reject(wit, options, *owned);
+        println!("standalone-pre-macro case={label} diagnostic={error}");
+        assert!(
+            !error.contains("Compiled macro expansion failed"),
+            "{label}: user macro effects reached: {error}"
+        );
+        assert!(
+            error.to_lowercase().contains(&expected.to_lowercase()),
+            "{label}: expected qualified {expected:?} diagnostic: {error}"
+        );
+    }
+    println!(
+        "standalone-pre-macro rejected={} positive-effect-witnesses=1 resource-component-execution=false zero-async-imports=true",
+        cases.len()
+    );
+}

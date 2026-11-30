@@ -492,6 +492,15 @@ source futures. Complete argument validation precedes ownership moves, including
 duplicate owners, wrong provider/type, malformed nested data and invalid later
 arguments. Rejected calls leave earlier owners usable; successful transfers
 invalidate all old aliases. Argument expressions retain source evaluation order.
+Malformed export results are rejected before a typed caller receives owners.
+Discard the failed Store before inspecting native traces; do not reenter it for
+recovery or diagnostics. Declared typed `result::err` values remain normal results.
+
+Lifetime operations remain unavailable to Macro execution. An inline Macro can
+quote a synchronous Runtime scope call; the fixture uses explicit qualified AOT
+mappings for provider vars, rather than requiring Runtime-only providers as Macro
+source namespaces. Such a quoted synchronous scope does not establish a scope
+whose lifetime spans suspension.
 Borrowed async handles, async resource members/local definitions and typed
 endpoints retain their explicit unsupported diagnostics.
 
