@@ -415,3 +415,6 @@ mod export_source_cancel;
 
 #[path = "support/export_fairness.rs"]
 mod export_fairness;
+
+#[path = "support/export_rust_consumer.rs"]
+mod export_rust_consumer;

@@ -1,0 +1,13 @@
+(ns app (:require [host] [suss.async])
+ (:require-macros [suss.async :refer [future await]]))
+(defonce initialized 0)
+(def marker (do (set! initialized (+ initialized 1)) initialized))
+(def calls 0)
+(defn invoke-work [value offset]
+ (future
+  (if (== marker 1) nil (throw "initialization replay"))
+  (set! calls (+ calls 1))
+  (+ offset (await (host/work value)))))
+(defn run [value] (invoke-work value 100))
+(defn run-alt [value] (invoke-work value 200))
+(defn peek [] calls)
