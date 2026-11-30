@@ -1,0 +1,7 @@
+Executing unsupported public-file-AOT baseline
+
+At source50ec5b08 the positive resource/ordinary-async profile reaches `compile_file_with_options` and fails with exit1: `Unsupported feature: Asynchronous resource function lifetimes remain unimplemented at bytes0..0`. There is no generated component, Macro execution, Native Wasmtime execution or passing semantic regression.
+
+The tiny driver links against existing RLIBs selected from the live7f97workspace harness fingerprints, avoiding another Cargo/cache writer. Its mandatory embedded compiler digest matches the independently recomputed current production digest be2a6886c97e516bea4355a30ef6a47b5f0904ea9d5f46aaff9dea1bc8eeb027. The source/WIT inputs are copied verbatim from the committed positive regression, with four synchronous resource member mappings, one ordinary asynchronous import and one asynchronous ordinary export. All4156captured inputs, HEAD and direct RLIB hashes remain unchanged; duration1.418s includes driver linking. Raw commands, binary/library hashes, exact diagnostics and toolchain identities are retained.
+
+Two earlier captures failed before AOT because the independent reference digest incorrectly used string ordering instead of Rust PathBuf component ordering. Those are retained as failed prerequisite controls, not resource failures or stale-library evidence. This corrected capture alone establishes the before diagnostic. Complete Cargo execution and real Native resource/GC/suspension/move/cancellation evidence remain required after implementation.
