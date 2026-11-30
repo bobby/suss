@@ -597,3 +597,21 @@ or complete async-owned conformance. Execute the focused controls with:
 ```sh
 SUSS_ASYNC_OWNED_NESTED_SCOPES=16 cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_owned_nested:: -- --test-threads=2 --nocapture
 ```
+
+
+The independent [generated Rust ownership control](../../results/m5-wit-adapters/async-owned-generated-root-type-control/README.md)
+executes a pinned wit-bindgen0.61.1 caller and resource provider around the exact
+Suss component. The provider checks actual state address, identity and value
+before/after genuine pending native I/O; its caller disposes the first returned
+owner before acknowledging release of its pending sibling. Exact nested values,
+Some-full/Some-empty/None, typed errors, physical backing counts and healthy
+Suss allocation/journal/driver/lease retirement are asserted. Sixteen scopes per
+original/observed variant pass. The source/component manifest and fresh locked
+build/componentization receipts qualify the actual generated glue. The caller's
+root named `parcel` import is bound to the exact provider type, retaining the WIT
+`use` dependency. All three nested component bytes are preserved unchanged.
+This is a focused control; default10,000 stress and remaining context/authority/
+fault/full-workspace acceptance stay separate. Use
+`SUSS_ASYNC_OWNED_RUST_SCOPES=16` with the focused generated fixture test for the
+small control; omit that override for its10,000 default. The independent fixture
+README documents fresh build overrides and `scripts/test-wit-interop.sh`.

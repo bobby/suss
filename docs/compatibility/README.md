@@ -1,3 +1,14 @@
+The [generated Rust async ownership control](../../results/m5-wit-adapters/async-owned-generated-root-type-control/README.md)
+executes pinned wit-bindgen0.61.1 caller/provider components around exact Suss
+bytes,16 scopes EACH original/observed. Independent state-address/value/identity
+checks across pending I/O, exact nested values, typed errors, first-result
+disposal with a pending sibling, resource/operation drops and healthy source
+retirement pass. Both Rust packages rebuild locked and both actual components
+validate. Six executed component/composition artifacts, one exact Source prefix
+and six exact nested relationships are retained. Outer composition is not a
+prefix. Earlier compile/root-type wrapper failures remain explicit; default
+stress and full context/authority/fault/workspace acceptance remain separate.
+
 The [nested async ownership controls](../../results/m5-wit-adapters/async-owned-nested-joint-controls/README.md)
 execute imported-resource owners inside record/tuple/list/option/result values in
 both async directions. Sixteen scopes per original/observed variant cover full,

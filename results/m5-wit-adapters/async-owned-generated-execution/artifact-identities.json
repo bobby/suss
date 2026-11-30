@@ -1,0 +1,23 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-generated-consumer",
+      "bytes": 245667,
+      "sha256": "b65ead944d8741438c06b81aba889517fdbce9f70072fa26441cc6d645e6cb34",
+      "archive": "artifacts/async-owned-generated-consumer.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-provider",
+      "bytes": 249216,
+      "sha256": "9697c1ac8ab6264beadfeeaea04b3ce1c63a2badff96df94f99d65639a207cd5",
+      "archive": "artifacts/async-owned-generated-provider.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-source-observed-false",
+      "bytes": 4254535,
+      "sha256": "e67ed9d256dd5175110e4fa4ecaeff753517f3a8008734cb81aa9770573ec974",
+      "archive": "artifacts/async-owned-generated-source-observed-false.wasm.gz"
+    }
+  ],
+  "qualification": "Three individually valid component inputs only; outer validation failed for missing root parcel type, without instantiation/execution or retained invalid outer bytes."
+}
