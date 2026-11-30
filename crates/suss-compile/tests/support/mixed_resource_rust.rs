@@ -27,7 +27,7 @@ fn sha(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     format!("{:x}", Sha256::digest(bytes))
 }
-fn provider() -> (std::path::PathBuf, Vec<u8>) {
+pub(super) fn provider() -> (std::path::PathBuf, Vec<u8>) {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/wit-resource-rust");
     let manifest: serde_json::Value =
