@@ -248,11 +248,10 @@ fn execute(name: &str, body: &str, manual: bool, expected: u64, native: bool, ob
             }
             assert!(signalled, "scope {round} must signal a Pending completion");
             assert_eq!(outcome.as_ref().unwrap().0, value + 4);
-            drive(async {
-                store.gc_async(None).await;
-                Ok(())
-            })
-            .unwrap();
+            if let Err(error) = drive(store.gc_async(None)) {
+                outcome = Err(error);
+                break;
+            }
             for stats in &stats {
                 match stats.call(&mut store, ()) {
                     Ok((live,)) => assert_eq!(

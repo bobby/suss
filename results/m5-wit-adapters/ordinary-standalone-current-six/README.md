@@ -19,3 +19,8 @@ separate run directories. The template itself is encoding-only; completed caller
 compositions validate and execute. This is not10,000-scope, generated Rust,
 concurrent/manual-cancellation or full workspace acceptance. The44 shared-runtime
 and64 owned-cancellation cases retain their separate f8d6a62a qualifications.
+
+GC qualification: this archived helper invoked `gc_async` but discarded its
+Result. The recorded test success therefore proves invocation, not checked
+successful GC. Raw source/receipt/log are preserved unchanged. Later controls
+must propagate GC errors and consume a failed Store before Rust-only reporting.

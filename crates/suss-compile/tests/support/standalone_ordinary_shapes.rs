@@ -284,11 +284,10 @@ fn exercise(profile: &str) {
                     break;
                 }
             }
-            drive(async {
-                store.gc_async(None).await;
-                Ok(())
-            })
-            .unwrap();
+            if let Err(error) = drive(store.gc_async(None)) {
+                failure = Some(error);
+                break;
+            }
         }
         if failure.is_some() {
             break;

@@ -22,3 +22,8 @@ This selected unobserved control filters five tests. It is not a whole-current-
 target, observed multi-driver lifetime, concurrent/manual completion/cancellation,
 generated Rust,10,000-scope or workspace acceptance claim. Those gates retain
 their own exact sources and command qualifications.
+
+GC qualification: this archived helper invoked `gc_async` but discarded its
+Result. The recorded test success therefore proves invocation, not checked
+successful GC. Raw source/receipt/log are preserved unchanged. Later controls
+must propagate GC errors and consume a failed Store before Rust-only reporting.

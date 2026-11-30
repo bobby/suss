@@ -34,3 +34,8 @@ complete ordinary data/interface/metadata/optimization surface, simultaneous
 source completions/cancellation/awaited cleanup, native/VM fault matrices,
 independent generated Rust or complete workspace acceptance. Their verification
 remains separate. No milestone or work-package completion is claimed.
+
+GC qualification: this archived helper invoked `gc_async` but discarded its
+Result. The recorded test success therefore proves invocation, not checked
+successful GC. Raw source/receipt/log are preserved unchanged. Later controls
+must propagate GC errors and consume a failed Store before Rust-only reporting.
