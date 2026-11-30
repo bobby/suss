@@ -91,7 +91,14 @@ pub(crate) fn check_declarations(
     resolve: &Resolve,
     world: wit_parser::WorldId,
 ) -> Result<(), Diagnostic> {
+    let resources = super::resources::Plan::selected(resolve, world)?;
+    if resources.as_ref().is_some_and(|plan| !plan.local_ordinals().is_empty()) {
+        return Err(error("Asynchronous resource function lifetimes remain unimplemented for local resource declarations"));
+    }
+    // Declaration validation may admit imported resource types used only by
+    // synchronous calls. Async function codecs retain their ordinary registry.
     let mut registry = composite::Registry::new(resolve);
+    if resources.is_some() { registry = registry.permit_resources(); }
     for item in resolve.worlds[world]
         .imports
         .values()
@@ -105,6 +112,9 @@ pub(crate) fn check_declarations(
             wit_parser::WorldItem::Function(_) => vec![],
         };
         for id in declarations {
+            if resources.as_ref().is_some_and(|plan| plan.declaration(resolve, id)) {
+                continue;
+            }
             if matches!(resolve.types[id].kind, wit_parser::TypeDefKind::Resource) {
                 return Err(error(
                     "Async resource declarations need their ownership adapter",

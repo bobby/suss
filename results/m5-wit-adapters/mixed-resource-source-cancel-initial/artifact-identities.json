@@ -1,0 +1,109 @@
+{
+  "source_head": "f25a27205b103d6865946c0979650507a8ea118c",
+  "qualification": "Two tests: eight canonical-event6 pair cases plus16 scopes EACH original/observed caught-source-child cancellation (32 child pairs).80 actual Rust resource destructions and192 native operation drops acrossboth tests. Four other tests filtered. Actual child cleanup completes and A resource dies while sibling B remains pending/live, then B releases and closes. Canonical allocations/operation/driver roots measured only for observed Suss; original has no canonical observer. Type-only/contextual providers, malformed arguments, failed Store retirement, full target/workspace are NOT certified here. Checked Rust component is not rebuilt by these commands; its separate fresh build is retained elsewhere.",
+  "blobs": {
+    "mixed-resource-rust-provider": {
+      "bytes": 101511,
+      "sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+      "qualification": "unchanged checked independently generated Rust provider"
+    },
+    "mixed-resource-cancel-original": {
+      "bytes": 4070670,
+      "sha256": "410827e2fadfbe58e9a9791c78f2fc0c3e64aea8329568cc8ebcad09eac28868",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-cancel-caller-original": {
+      "bytes": 4173852,
+      "sha256": "12814f249bdfb72cbb9ad901e39f07b7c16537e36a621d04971463fb964ca413",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-source-cancel-original": {
+      "bytes": 4294092,
+      "sha256": "3e015fce86d0dd7bac81d2838be295390b27327484878e372d910fb5f90f5e86",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-source-cancel-caller-original": {
+      "bytes": 4396063,
+      "sha256": "33b043a848589c425a01d87792840a2b58b506cc49bbc295c77dcde345503b05",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-cancel-observed": {
+      "bytes": 4071181,
+      "sha256": "235bbef0b7786fe3a34c093fe6064fb154c65e2b971f828fc0d3b7a56870550d",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-cancel-caller-observed": {
+      "bytes": 4174363,
+      "sha256": "b6e2917b79932e0b33455265c2a1b3383df20a329dc3bad9a89ed0ed2f22d200",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-source-cancel-observed": {
+      "bytes": 4294603,
+      "sha256": "f50ecc42d703b36c1c4245e527d0c913134c50017aa68c64bf5b020722a26a8b",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-source-cancel-caller-observed": {
+      "bytes": 4396574,
+      "sha256": "f6b38fc79d3f8447218717b66c129262ca60c7d0ebf77d4aa35462731e6a5101",
+      "qualification": "fresh generated and actually executed"
+    }
+  },
+  "prefix_proofs": [
+    {
+      "original": "mixed-resource-cancel-original",
+      "observed": "mixed-resource-cancel-observed",
+      "exact_prefix_bytes": 4070670
+    },
+    {
+      "original": "mixed-resource-source-cancel-original",
+      "observed": "mixed-resource-source-cancel-observed",
+      "exact_prefix_bytes": 4294092
+    }
+  ],
+  "nested_proofs": [
+    {
+      "outer": "mixed-resource-cancel-caller-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "410827e2fadfbe58e9a9791c78f2fc0c3e64aea8329568cc8ebcad09eac28868"
+      ]
+    },
+    {
+      "outer": "mixed-resource-cancel-caller-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "235bbef0b7786fe3a34c093fe6064fb154c65e2b971f828fc0d3b7a56870550d"
+      ]
+    },
+    {
+      "outer": "mixed-resource-source-cancel-caller-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "3e015fce86d0dd7bac81d2838be295390b27327484878e372d910fb5f90f5e86"
+      ]
+    },
+    {
+      "outer": "mixed-resource-source-cancel-caller-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "f50ecc42d703b36c1c4245e527d0c913134c50017aa68c64bf5b020722a26a8b"
+      ]
+    }
+  ],
+  "outer_non_component_sections_identical": true,
+  "canonical_caller_core_modules_identical_to_original_event6_fixture": [
+    "f077560d7236951a77dc2521ef05b4ae1c8e2cd05007e365e9f8329d5da3eacc",
+    "b9fdfdfff269a8ae14f1616c8cfc5e647d4d15d45207d369cfde72bb253b0680"
+  ],
+  "template_parser": {
+    "canonical_resource_event6_export_pair": {
+      "wat_sha256": "37260666a3e1d798f818c7396137c847f944f0be89c8ba188107d99e994c3aff",
+      "template_wasm_sha256": "f9fd86a0d1139de712a4312ec050189b75181932ea60086c0e25b195ab016d09"
+    },
+    "source_child_resource_cancel_pair": {
+      "wat_sha256": "fa4be8f4301d0d35922b206a0793a06e3c78980f9919df7af15e53ccd9e69fbd",
+      "template_wasm_sha256": "3ed0b7330e21818da60270aaa2a28613d03823db389847edf848d1d54414e19b"
+    }
+  },
+  "parser_qualification": "Syntax-only placeholder templates encoded by target/probe/m5-wat-parse, toolSHA852ea4def9c2d0bf335ffacbe6db7e49c4c5c6e50b32daf861f7fb98586613fb sourceSHAb0f3721977ff68c475e86d9fd0ca9a5bbfce10f19b563d898b2b28271a011fa4. Final compositions, not placeholder templates, validate with pinnedwasmparser and execute here."
+}

@@ -1,0 +1,20 @@
+{
+  "head": "b2b562c732f22f54acbda3b8962a18ecd32546f4",
+  "run": 46387346542,
+  "complete_disjoint_actual_metadata_harnesses": 407,
+  "passed": 2590,
+  "failed": 1,
+  "ignored": 14,
+  "filtered": 0,
+  "failures": [
+    {
+      "target": [
+        "suss-compile",
+        "compiled_wit_mixed_imports"
+      ],
+      "passed": 13,
+      "failed": 1
+    }
+  ],
+  "qualification": "Actual entire integration coverage of a FAILED source CI run; explicitly NOT a passing workspace baseline. Metadata catalogue read from identical locked manifests with only a test-body/docs correction pending locally. Separate foundation and final test gate still require their actual statuses."
+}

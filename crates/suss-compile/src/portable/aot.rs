@@ -2637,19 +2637,43 @@ fn adapter(
     let mut start = Function::new([(1, VALUE)]);
     let schema_count =
         usize::from(option_schema) + usize::from(list_schema) + usize::from(generic_schema);
+    let initialize_resources = |start: &mut Function| {
+        if let Some(carrier) = &resource_carrier {
+            resources::initialize_descriptor(
+                start,
+                carrier.helpers,
+                resource_wiring.as_ref().unwrap().descriptor_new,
+                resource_descriptor,
+            );
+            let mut operations = vec![(resource_base + 3, 1), (resource_base + 8, 1)];
+            if resource_wiring.as_ref().unwrap().local.is_some() {
+                operations.extend([(local_base + 1, 3), (local_base + 2, 1)]);
+            }
+            for (binding, (invoker, arity)) in resource_bindings.iter().zip(operations) {
+                resources::install_operation(
+                    start,
+                    global_indices[binding],
+                    invoker,
+                    arity,
+                    host_wiring.as_ref().expect("resource host wiring"),
+                );
+            }
+        }
+    };
     if matches!(initialization, AdapterInitialization::Bindings) {
-        debug_assert!(!option_schema && !list_schema && resource_plan.is_none());
+        debug_assert!(!option_schema && !list_schema);
         debug_assert_eq!(fragment_count, usize::from(generic_schema));
         if generic_schema {
             start.instruction(&Instruction::Call(helpers)).instruction(&Instruction::GlobalSet(generic_root));
         }
+        initialize_resources(&mut start);
         if let Some(wiring) = &host_wiring {
             imports::install(&mut start, host_imports, import_globals, &global_indices, wiring,
                 composite::function(generic_base, registry.nodes.len(), 0));
         }
         // Synchronous closures become available after Runtime core initialization;
         // seal them immediately, before any user initializer can run.
-        for global in import_globals {
+        for global in import_globals.iter().chain(resource_bindings) {
             start.instruction(&Instruction::GlobalGet(global_indices[global]))
                 .instruction(&Instruction::I32Const(1))
                 .instruction(&Instruction::Call(initialization_guard.unwrap()));
@@ -2684,27 +2708,7 @@ fn adapter(
                 .instruction(&Instruction::GlobalSet(generic_root));
         }
         if index == 0 {
-            if let Some(carrier) = &resource_carrier {
-                resources::initialize_descriptor(
-                    &mut start,
-                    carrier.helpers,
-                    resource_wiring.as_ref().unwrap().descriptor_new,
-                    resource_descriptor,
-                );
-                let mut operations = vec![(resource_base + 3, 1), (resource_base + 8, 1)];
-                if resource_wiring.as_ref().unwrap().local.is_some() {
-                    operations.extend([(local_base + 1, 3), (local_base + 2, 1)]);
-                }
-                for (binding, (invoker, arity)) in resource_bindings.iter().zip(operations) {
-                    resources::install_operation(
-                        &mut start,
-                        global_indices[binding],
-                        invoker,
-                        arity,
-                        host_wiring.as_ref().expect("resource host wiring"),
-                    );
-                }
-            }
+            initialize_resources(&mut start);
         }
         if let Some(wiring) = &host_wiring {
             if index == 0 {
@@ -2873,7 +2877,7 @@ fn adapter(
         functions.function(start_type);
         public.export("finish-initialization", ExportKind::Func, index);
         let mut body = Function::new([]);
-        for global in import_globals {
+        for global in import_globals.iter().chain(resource_bindings) {
             body.instruction(&Instruction::GlobalGet(global_indices[global]))
                 .instruction(&Instruction::I32Const(0))
                 .instruction(&Instruction::Call(guard));

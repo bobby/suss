@@ -1,0 +1,12 @@
+{
+  "mixed-resource-fault-core-unreachable": {
+    "bytes": 36,
+    "sha256": "f9fe3a70228af24d587b1785a404ace699ac75ad5bcf7f5478e126318ef12bf1",
+    "qualification": "core function called by failing VM-read experiment; assertion did not certify a VMtrap"
+  },
+  "mixed-resource-faults-original": {
+    "bytes": 3988240,
+    "sha256": "0ed625b1d6b5bd83c0dfdf5b964d5f69b267e226c8e32c7bd7c85b1a2508a34b",
+    "qualification": "actual original execution, native cases pass; VMassertion fails; later destructor/observed cases unreached"
+  }
+}

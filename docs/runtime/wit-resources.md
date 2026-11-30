@@ -89,6 +89,157 @@ raise a boundary error. Owners created outside the scope keep their explicit
 close/move lifetime. This API executes a synchronous body; it does not extend a
 scope across asynchronous suspension or provide cancellation cleanup.
 
+## Imported resources around ordinary async I/O
+
+The embedding file-AOT API can combine synchronous imported resource operations
+in `AotOptions.imports` with ordinary pending calls in `async_imports`. Keep the
+constructor/method/static mappings above and map an ordinary WIT declaration
+such as `wait: async func(value: u64) -> u64` to `host/wait` with
+`AsyncImportMapping`. An ordinary async export can retain the opaque owner in
+its compiled continuation:
+
+```clojure
+(ns app
+  (:require [host] [suss.async])
+  (:require-macros [suss.async :refer [future await]]))
+(defn run [value]
+  (future
+    (let [owner (host/open value)]
+      (try
+        (await (host/wait value))
+        (host/read owner)
+        (finally (suss.resource/close! owner))))))
+```
+
+The resource operations remain synchronous. The ordinary async call does not
+transport a resource handle in its WIT arguments or result. Async resource
+members, async own/borrow transport and local resource declarations in this
+profile still reject before user Macro effects. The synchronous lexical scope
+API above does not extend through a returned future.
+
+Run the Native Rust and independent generated Rust-provider controls with:
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_mixed_resources -- --test-threads=2
+```
+
+The initial executing corpus preserves exact wide values and physical identity
+through real pending I/O and GC, rejects a moved carrier before provider effects,
+and checks explicit finally-close, independent lifetime counters and canonical
+retirement. Its command, actual artifacts and original/observer/nested-component
+qualifications are in `results/m5-wit-adapters/mixed-resource-initial/`. That
+initial corpus does not establish concurrent resource-owner, cancellation,
+fault or stress acceptance. The normal test verifies the checked Rust provider
+and source manifest; `scripts/test-wit-interop.sh` also rebuilds that provider
+and executes these mixed-resource controls with the fresh component.
+
+The separate `mixed-resource-pairs-stress/` corpus executes 10,000 varied scopes
+per original/observed component. Two owners overlap on the same or distinct
+exports, finish in both orders and retain exact values through typed errors,
+caught source errors and awaited cleanup while the sibling stays pending.
+Constructors, methods, a static call and close also execute during once-only
+user initialization. Native backing/destructor/I/O counters return to baseline
+after every scope; the native backing table reuses two slots. The observed
+component additionally checks canonical allocation, operation and driver-root
+retirement at 128 journal slots. Its original is an exact byte prefix. The raw
+original log's unconditional `canonical-live=0` label is qualified in the
+capture: canonical allocations are measured only in the observed variant.
+These scopes do not exercise cancellation, malformed complete-argument
+atomicity, contextual/dependency/type-only providers or native/VM faults.
+
+
+Actual canonical event6 cancellation executes eight original/observed,
+same/different-export body/already-awaited-cleanup pair cases in
+`mixed-resource-canonical-cancel-initial/`. Independent generated Rust counters
+show the target owner destroyed before acknowledgment while its sibling stays
+live; the sibling closes after release. The caller's Core modules are identical
+to the existing event6 fixture. `mixed-resource-source-cancel-stress/` separately
+executes caught child cancellation for 10,000 scopes per original/observed
+variant: 40,000 resource destructions and 100,000 native-operation drops. Source
+cleanup finishes before the parent's declared error result while its sibling
+remains pending. Observed canonical allocations, operation and driver roots
+retire after every scope at 192 bounded slots. Exact executing Rust/Suss/caller
+bytes, observer prefixes and nested-component proofs are retained. These
+commands do not certify malformed argument atomicity, broader provider shapes
+or failed-Store retirement.
+
+
+`mixed-resource-faults-core-async/` executes six failure cases in each original/
+observed component: unexpected native operation, awaited cleanup, read and
+destructor errors, plus real core `unreachable` traps during read/destruction.
+All 12 failed Stores are discarded before independent Rust trace inspection.
+Their 24 backing objects and 26 native operations drop without source recovery
+or replay. Destructor faults record one canonical attempt; Store retirement
+releases the sibling backing without calling its canonical destructor. Actual
+core/Suss artifacts are retained. Earlier compile and synchronous-core-API
+failures are preserved separately and do not count as VM-trap evidence.
+
+`mixed-resource-scopes-initial/` executes normal and exceptional lexical scopes
+in an ordinary async world. Both original/observed components close owners in
+reverse order before the returned future starts native I/O. Escaped carriers
+remain closed after the wait: reads fail as caught boundary errors before
+provider effects. Two calls finish in opposite order, all eight backing owners
+and four native operations retire, and observed healthy allocations/roots
+return to baseline. This does not provide a task-spanning scope API.
+
+
+`mixed-resource-arguments-initial/` checks complete synchronous resource calls
+while a sibling export retains an owner through pending ordinary I/O. Twenty
+invalid argument cases per original/observed/counted component leave independent
+Rust provider counters and earlier owners unchanged. Wrong resource types,
+closed/moved aliases, own/borrow conflicts, duplicate owners and malformed
+later/nested arguments reject atomically with source evaluation order preserved.
+Only the counted variant measures actual allocator attempts: invalid calls match
+the exported no-op control, while a valid nested transfer adds allocations. Its
+single changed allocator body retains every original instruction after a
+four-instruction counter prefix; all other modules remain byte-identical.
+Successful nested transfers consume three owners; typed result errors also
+commit ownership. All 21 Rust resources and three native operations retire.
+Actual executing components/provider/compositions and precise counter proofs
+are retained. The original/observed terminal allocation label is qualified as
+unmeasured; neither has an allocator-attempt counter.
+
+
+`mixed-resource-contexts-native-types/` executes two named resource aliases,
+a canonical dependency view and a type-only resource provider/factory alongside
+ordinary pending async I/O. Independent native Rust types enforce four nominal
+resource identities. Exact versioned imports and the selected public exports
+are checked. Wrong-context and moved-alias calls reject before host effects;
+valid moves keep physical resource rows and exact wide payloads. Across both
+original/observed components, 18 backing resources and two native operations
+retire, with observed canonical allocations/operation/driver roots at baseline.
+Actual bytes and the exact observer prefix are retained. The preceding helper
+compile failure remains separately qualified.
+
+A type-only provider also works when there are no selected synchronous callable
+imports. `mixed-resource-type-only-no-sync/` executes the shared resource scope
+API during user Runtime initialization and preserves exact u64 values across
+ordinary pending I/O and GC. Original and observed components retire both native
+operations and their observed adapter state. This one-test run is separate from
+the preceding complete ten-test resource run; the current target has eleven tests.
+
+`mixed-resource-current-affected/` retains an intentionally stopped affected run:
+six complete targets passed 36 tests, including all ten mixed-resource tests.
+The command stopped after two legacy guards failed in earlier CI, so its exit101
+and unreached suites remain explicit. `mixed-resource-ci-guard-failures/` retains
+those actual CI failures. The corrected guards in
+`mixed-resource-guard-alignment/` both pass: synchronous mappings reject async
+function kinds, and an async borrowed signature still rejects before Macro
+effects. The type-only declaration previously used as a negative is supported.
+Fresh emitted artifacts, precise instrumentation relations and qualifications
+for older log-only artifacts are retained with the partial run.
+
+`mixed-resource-source-ci-b2/` retains complete source CI with all407unique
+integration targets executed:2590tests pass, one obsolete mixed-authority guard
+fails,14existing tests remain ignored and none are filtered. All11mixed-resource
+tests pass, as does foundation/static/bootstrap verification. The actual checkout
+adds only12parent per-run evidence files to b2; all other tracked paths match.
+The old negative incorrectly rejected a supported type-only resource. Its
+separate correction in `mixed-resource-type-only-authority-guard/` reaches a
+positive Macro witness for that declaration and rejects a real async borrow
+before effects. The focused test passes at the unchanged compiler4e12e225;
+it does not turn the failed complete CI run into a success.
+
 Synchronous exported functions can receive `borrow<resource>` values, including
 borrows nested in records and other data. The resource keeps its declared
 provider identity. A source borrow is valid through the entire call, including

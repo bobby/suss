@@ -60,6 +60,7 @@ fn reject(
     .unwrap_err()
 }
 pub fn schemas_and_mapping_authority_precede_macros() {
+    println!("mixed-authority compiler-source-sha256={}", suss_compile::compiler_source_sha256());
     let error = reject(WIT, SYNC, ASYNC, THROWING, false);
     assert!(
         error.contains("Compiled macro expansion failed"),
@@ -238,11 +239,6 @@ pub fn schemas_and_mapping_authority_precede_macros() {
             "type unused = error-context;",
             "Unsupported WIT value ErrorContext",
         ),
-        (
-            "resource",
-            "resource item;",
-            "Asynchronous resource function lifetimes remain unimplemented",
-        ),
     ] {
         cases.push((
             name,
@@ -256,6 +252,16 @@ pub fn schemas_and_mapping_authority_precede_macros() {
             expected,
         ));
     }
+    let type_only_resource = WIT.replace("interface operations {", "interface operations { resource item;");
+    let witness = reject(&type_only_resource, SYNC, ASYNC, THROWING, false);
+    assert!(witness.contains("Compiled macro expansion failed"),
+        "supported type-only resource must reach the Macro witness: {witness}");
+    cases.push((
+        "async borrowed resource parameter",
+        type_only_resource.replace("step: async func()", "step: async func(value:borrow<item>)"),
+        SYNC.to_vec(), ASYNC.to_vec(), false,
+        "Asynchronous resource function lifetimes remain unimplemented",
+    ));
     for (name, wit, sync, asynchronous, owned, expected) in cases {
         let error = reject(&wit, &sync, &asynchronous, THROWING, owned);
         assert!(error.contains(expected), "{name}: {error}");

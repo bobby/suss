@@ -788,11 +788,11 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "Unsupported WIT value ErrorContext",
         ),
         (
-            "resource declarations",
+            "async borrowed resource parameter",
             GUARD_WIT.replace(
                 "interface operations {",
                 "interface operations { resource item;",
-            ),
+            ).replace("step: async func()", "step: async func(value: borrow<item>)"),
             "wire#step",
             "service#run",
             "host/step",

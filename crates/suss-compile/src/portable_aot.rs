@@ -394,10 +394,7 @@ pub(crate) fn compile_inputs_with_options(
             portable::aot::async_data::check(&resolve, import.wit)
                 .map_err(|error| CompileError::Unsupported(error.to_string()))?;
         } else {
-            if import.wit.kind != wit_parser::FunctionKind::Freestanding {
-                return Err(CompileError::Unsupported("Synchronous mapping requires a synchronous freestanding function".into()));
-            }
-            portable::aot::async_data::check_values(&resolve, import.wit)
+            portable::aot::sync_imports::check(&resolve, world, import.wit)
                 .map_err(|error| CompileError::Unsupported(error.to_string()))?;
         }
         let namespace = source.namespace.as_deref().filter(|name| !name.is_empty())
@@ -407,13 +404,27 @@ pub(crate) fn compile_inputs_with_options(
             || matches!(namespace, "suss.core" | "cljs.core" | "clojure.core") {
             return Err(CompileError::Semantic("Async mappings require distinct qualified source vars outside core imports".into()));
         }
+        if !resource_symbols.is_empty() && namespace == "suss.resource" {
+            return Err(CompileError::Semantic("WIT mappings cannot replace resource lifetime bindings".into()));
+        }
         if portable::resolve::locate_source_if_present(namespace, source_paths, 0..0)
             .map_err(|error| CompileError::Semantic(error.to_string()))?.is_some() {
             return Err(CompileError::Semantic(format!("Async host namespace {namespace} is owned by a source module; import mapping would hide its initialization")));
         }
         mappings.push(source);
     }
-    let imported = mappings.iter().map(|source| (*source).clone()).collect::<Vec<_>>();
+    if !resource_symbols.is_empty() && export_symbols.iter().any(|source| source.namespace.as_deref() == Some("suss.resource")) {
+        return Err(CompileError::Semantic("WIT mappings cannot replace resource lifetime bindings".into()));
+    }
+    let mut imported = mappings.iter().map(|source| (*source).clone()).collect::<Vec<_>>();
+    for source in &resource_symbols {
+        let namespace = source.namespace.as_deref().expect("resource namespace");
+        if portable::resolve::locate_source_if_present(namespace, source_paths, 0..0)
+            .map_err(|error| CompileError::Semantic(error.to_string()))?.is_some() {
+            return Err(CompileError::Semantic(format!("Async host namespace {namespace} is owned by a source module; resource lifetime bindings would hide its initialization")));
+        }
+    }
+    imported.extend(resource_symbols);
     let fragments = prepare_inputs_with_imports(inputs, source_paths, false, &imported, options.compile_fuel, true)
         .map_err(|error| CompileError::Semantic(error.to_string()))?;
     let import_globals = mappings.iter().map(|source| fragments[0].cells.iter().find(|cell| {

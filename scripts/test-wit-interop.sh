@@ -20,5 +20,6 @@ SUSS_WIT_EXPORT_RUST_COMPONENT="$interop_output/export-consumer.wasm" cargo test
 cargo build --locked --manifest-path tests/fixtures/wit-resource-rust/Cargo.toml --target wasm32-unknown-unknown --target-dir "$interop_guest_target"
 cargo run --profile test --locked -p suss-compile --example wit_interop_componentize -- "$interop_guest_target/wasm32-unknown-unknown/debug/suss_wit_rust_resource_fixture.wasm" "$interop_output/resource-provider.wasm"
 SUSS_WIT_RUST_RESOURCE_COMPONENT="$interop_output/resource-provider.wasm" cargo test -p suss-compile --locked --test wit_interop_rust_resources -- --test-threads=2 --nocapture
+SUSS_WIT_RUST_RESOURCE_COMPONENT="$interop_output/resource-provider.wasm" cargo test -p suss-compile --locked --test compiled_wit_mixed_resources -- --test-threads=2 --nocapture
 
 cargo test -p suss-compile --locked --test wit_interop_malformed_responses -- --test-threads=2 --nocapture
