@@ -115,13 +115,16 @@ fn compile(roundtrip: bool) -> Vec<u8> {
     compile_profile(roundtrip, false)
 }
 fn compile_profile(roundtrip: bool, cancellation: bool) -> Vec<u8> {
+    compile_profile_with_source(roundtrip, cancellation, UNCLAIMED_SOURCE)
+}
+fn compile_profile_with_source(roundtrip: bool, cancellation: bool, cancellation_source: &str) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
     std::fs::write(
         &source,
         if cancellation {
-            format!("{SOURCE}\n{UNCLAIMED_SOURCE}")
+            format!("{SOURCE}\n{cancellation_source}")
         } else {
             SOURCE.into()
         },
@@ -771,25 +774,25 @@ const UNCLAIMED_SOURCE: &str = r#"
      [:ok [0 value true]])))
    (catch :default error [:err (str "source guard: " error)]))))"#;
 
-#[test]
-fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
-    let original = compile_profile(false, true);
+fn check_cancelled_owned_profile(cleanup: Option<bool>) {
+    let source = match cleanup {
+        None => UNCLAIMED_SOURCE.into(),
+        Some(claim) => FINALLY_OWNED_SOURCE.replace("CLEANUP_ACTION", if claim {
+            "(let [returned (await request)] (try (if (== value (host/read returned)) nil (throw \"cleanup value changed\")) (finally (suss.resource/close! returned))))"
+        } else { "nil" }),
+    };
+    let profile = cleanup.map_or_else(|| "unclaimed-body".to_owned(), |claim| format!("finally-claim-{claim}"));
+    let drops = if cleanup.is_some() { 6 } else { 4 };
+    let original = compile_profile_with_source(false, true, &source);
     let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
         &canonical_stats::instrument(&original),
     ));
     assert!(observed.starts_with(&original));
-    let scopes = std::env::var("SUSS_ASYNC_OWNED_CANCEL_SCOPES")
-        .map_or(10_000, |value| value.parse::<u32>().unwrap());
+    let scopes = std::env::var(if cleanup.is_some() { "SUSS_ASYNC_OWNED_CLEANUP_SCOPES" } else { "SUSS_ASYNC_OWNED_CANCEL_SCOPES" })
+        .map_or(if cleanup.is_some() { 16 } else { 10_000 }, |value| value.parse::<u32>().unwrap());
     assert!(scopes >= 16);
     for (observe, bytes) in [(false, original), (true, observed)] {
-        artifact(
-            if observe {
-                "async-owned-unclaimed-observed"
-            } else {
-                "async-owned-unclaimed-original"
-            },
-            &bytes,
-        );
+        artifact(&format!("async-owned-{profile}-observed-{observe}"), &bytes);
         let component = Component::new(engine(), &bytes).unwrap();
         let trace = Arc::new(Mutex::new(Trace::default()));
         let mut store = Store::new(
@@ -873,11 +876,49 @@ fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
                 let value = stats.call_concurrent(accessor, ()).await.unwrap().0;
                 assert_eq!(value, (2u64 << 32) | 2, "two unclaimed owned results before cancellation");
             }
-            if scope < 4 || scope % 1000 == 999 { println!("async-owned-unclaimed observed={observe} scope={scope} guest-probe-ready-before-parent-release=true"); }
+            if scope < 4 || scope % 1000 == 999 { println!("async-owned-{profile} observed={observe} scope={scope} guest-probe-ready-before-parent-release=true"); }
             {
                 let mut s = trace.lock().unwrap();
                 s.released.insert(201);
                 for w in s.wakers.drain(..) { w.wake(); }
+            }
+            if cleanup.is_some() {
+            std::future::poll_fn(|cx| {
+                assert!(a.as_mut().poll(cx).is_pending(), "parent must await its finally");
+                assert!(b.as_mut().poll(cx).is_pending());
+                let mut s = trace.lock().unwrap();
+                if s.polled.contains(&301) && s.polled.contains(&401) {
+                    s.released.insert(301);
+                    for w in s.wakers.drain(..) { w.wake(); }
+                    if s.returned.contains(&301) { return Poll::Ready(()); }
+                }
+                s.wakers.push(cx.waker().clone());
+                Poll::Pending
+            }).await;
+            let mut cleanup_ready = false;
+            for _ in 0..64 {
+                if probe.call_concurrent(accessor, ()).await.unwrap().0 == 1 { cleanup_ready = true; break; }
+                let mut first = true;
+                std::future::poll_fn(|cx| {
+                    if first { first = false; cx.waker().wake_by_ref(); Poll::Pending } else { Poll::Ready(()) }
+                }).await;
+            }
+            assert!(cleanup_ready, "finally-created result must become Ready under a consumed latch");
+            if let Some(stats) = lease_stats {
+                assert_eq!(stats.call_concurrent(accessor, ()).await.unwrap().0, (2u64 << 32) | 2);
+            }
+            {
+                let mut s = trace.lock().unwrap();
+                // The detached body dependency is cancelled by the bridge at
+                // invocation retirement, after the child finishes its finally.
+                assert_eq!(s.live.len(), 4, "sibling, cleanup result, and both native blockers remain live");
+                assert!(s.live.contains_key(&s.starts[&101].0));
+                assert!(!s.live.contains_key(&s.starts[&1].0));
+                assert!(s.live.contains_key(&s.starts[&301].0));
+                assert!(!s.returned.contains(&401) && !s.returned.contains(&2));
+                s.released.insert(401);
+                for w in s.wakers.drain(..) { w.wake(); }
+            }
             }
             assert_eq!(a.await.unwrap().0, Ok((0, value, true)));
             if let Some(stats) = lease_stats {
@@ -893,7 +934,13 @@ fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
                 assert!(!returned_live, "Ready unclaimed owner leaked after source-child cancellation");
                 let mut s = trace.lock().unwrap();
                 assert_eq!(s.live.keys().copied().collect::<Vec<_>>(), [sibling_id]);
-                assert_eq!(s.canonical_drops, [returned_id]);
+                let mut expected_drops = vec![returned_id];
+                if cleanup.is_some() {
+                    let cleanup_id = s.starts[&301].0;
+                    assert!(!s.live.contains_key(&cleanup_id), "finally-created Ready owner leaked at terminal");
+                    expected_drops.push(cleanup_id);
+                }
+                assert_eq!(s.canonical_drops, expected_drops);
                 assert!(!s.returned.contains(&101) && !s.returned.contains(&2));
                 s.released.insert(2);
                 for w in s.wakers.drain(..) {
@@ -921,8 +968,8 @@ fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
             assert!(store.data().table.is_empty());
             let s = trace.lock().unwrap();
             assert!(s.live.is_empty());
-            assert_eq!(s.backing_drops.len(), 4);
-            assert_eq!(s.io_drops.len(), 4);
+            assert_eq!(s.backing_drops.len(), drops);
+            assert_eq!(s.io_drops.len(), drops);
             drop(s);
             if observe {
                 for name in [
@@ -958,14 +1005,57 @@ fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
             );
             if scope < 4 || scope % 1000 == 999 {
                 println!(
-                    "async-owned-unclaimed observed={observe} scope={scope} exact-value={value} sibling-value={sibling_value} pending-settlement-protected=true ready-settlement-noop=true source-child-cancel=true sibling-isolated=true backing-drops=4 io-drops=4 lease-slots<=2-if-observed native-slots<=4"
+                    "async-owned-{profile} observed={observe} scope={scope} exact-value={value} sibling-value={sibling_value} source-child-cancel=true sibling-isolated=true backing-drops={drops} io-drops={drops} lease-slots<=2-if-observed native-slots<=4"
                 );
             }
         }
         println!(
-            "async-owned-unclaimed observed={observe} scopes={scopes} resource-backing-drops={} native-io-drops={} lease-live-after-each-scope=0-if-observed",
-            4 * scopes,
-            4 * scopes
+            "async-owned-{profile} observed={observe} scopes={scopes} resource-backing-drops={} native-io-drops={} lease-live-after-each-scope=0-if-observed",
+            drops as u32 * scopes,
+            drops as u32 * scopes
         );
     }
+}
+
+
+
+const FINALLY_OWNED_SOURCE: &str = r#"
+(def unclaimed (atom nil))
+(defn unclaimed-status [] (if (nil? @unclaimed) 0 (suss.internal.async/status @unclaimed)))
+(defn cancel-unclaimed [value]
+ (future
+  (try
+   (let [child (future
+                (try
+                 (let [request (host/relay (host/open value) 1)
+                       blocker (host/consume (host/open 31) 101 false)]
+                  (reset! unclaimed request)
+                  (await blocker)
+                  (let [returned (await request)] (suss.resource/close! returned)))
+                 (finally
+                  (let [request (host/relay (host/open value) 301)
+                        blocker (host/consume (host/open 51) 401 false)]
+                   (reset! unclaimed request)
+                   (await blocker)
+                   CLEANUP_ACTION))))
+         control (host/consume (host/open 41) 201 false)]
+    (await control)
+    (if (== (suss.internal.async/status @unclaimed) 1) nil
+     (throw "body owned result was not Ready before child cancellation"))
+    (if (suss.async/cancel! child) nil (throw "child was not pending"))
+    (try (do (await child) [:err "cancelled child unexpectedly succeeded"])
+     (catch :default error
+      (reset! unclaimed nil)
+      [:ok [0 value true]])))
+   (catch :default error [:err (str "source guard: " error)]))))"#;
+
+
+#[test]
+fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
+    check_cancelled_owned_profile(None);
+}
+
+#[test]
+fn cancelled_finally_owns_new_results_until_claim_or_task_terminal() {
+    for claim in [false, true] { check_cancelled_owned_profile(Some(claim)); }
 }

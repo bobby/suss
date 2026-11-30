@@ -1,3 +1,12 @@
+The [owned-completion finally evidence](../../results/m5-wit-adapters/async-owned-finally-consolidated-restored/README.md)
+executes 41 tests across four whole suites with source-qualified native and raw
+Runtime artifacts. Cleanup-created owned results remain attached through
+cancellation cleanup, whether explicitly awaited or left unclaimed at terminal;
+16 scopes per original/observed native variant check exact wide values, resource
+identity and retirement while a sibling stays pending. The earlier core failure,
+test setup failures and actual before/fix artifacts remain recorded. This does
+not establish the broader async-owned acceptance contract.
+
 The complete owned handoff target passes its unmodified10000normal and10000
 Source-child cancellation scope defaults EACH original/observed variant at clean
 `9fbf155d`, in1319.887seconds with4190unchanged inputs. Independently varied wide

@@ -1,0 +1,110 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-exports-observed",
+      "bytes": 4234022,
+      "sha256": "838cb5274b4e59263508ee97e63bea3dc74d060147ae4dca9e7b73c550a956ec",
+      "archive": "artifacts/async-owned-exports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-original",
+      "bytes": 4233362,
+      "sha256": "a52d2ba78c6169f78346b1483736a9ae055ce843e92aadcd9c34a32b54bb4fe5",
+      "archive": "artifacts/async-owned-exports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-false",
+      "bytes": 4340637,
+      "sha256": "14a29bf74746e27ee1365e1d6a913d1b7978735bfe93fab2f86df36bde5570da",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-true",
+      "bytes": 4341297,
+      "sha256": "44d8c8e16d816354a1b75a4582f9e67c21ddff6d13f95ef307daea375ac8f79b",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-false",
+      "bytes": 4345744,
+      "sha256": "3da08816b2de4ff3ee47b2c48e17801e236707c675227a46e32222903b688ab3",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-true",
+      "bytes": 4346404,
+      "sha256": "32456a21a125b0eb13309ca6acd5668f2bade59acaccc25f462f3070c58e65d0",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-observed",
+      "bytes": 4199835,
+      "sha256": "5c8ff21ad9acb0c5213837e7e5e476cd2f63c2689d18d2dba27cee113a986262",
+      "archive": "artifacts/async-owned-imports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-original",
+      "bytes": 4199246,
+      "sha256": "132c37d819d32e7fd3d8806693af17666d0cf9a83b5d795c49dbd62031ed90c5",
+      "archive": "artifacts/async-owned-imports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-false",
+      "bytes": 4350272,
+      "sha256": "a9be951bcfbfffe6abe78ce7c4bcb496fd9eb12b4b4183c3e55894cee0082851",
+      "archive": "artifacts/async-owned-unclaimed-body-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-true",
+      "bytes": 4350932,
+      "sha256": "4d7b206bbaa73677c6afc11116151defa970d6589dd623ff3f165c91e535a354",
+      "archive": "artifacts/async-owned-unclaimed-body-observed-true.wasm.gz"
+    },
+    {
+      "name": "owned-pending-factory",
+      "bytes": 464,
+      "sha256": "59f0dfdc04c622b49a2d7ddcae85581b940fa86380de463eac2c662f98a6252c",
+      "archive": "artifacts/owned-pending-factory.wasm.gz"
+    },
+    {
+      "name": "owned-runtime-contexts",
+      "bytes": 306286,
+      "sha256": "4243ab8ff7b0aad146f12b0cd6e8be0e507bccc06c12e5da1025ce271c69e5a6",
+      "archive": "artifacts/owned-runtime-contexts.wasm.gz"
+    },
+    {
+      "name": "owned-runtime-finally",
+      "bytes": 306286,
+      "sha256": "4243ab8ff7b0aad146f12b0cd6e8be0e507bccc06c12e5da1025ce271c69e5a6",
+      "archive": "artifacts/owned-runtime-finally.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-exports-original",
+      "observed": "async-owned-exports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-finally-claim-false-observed-false",
+      "observed": "async-owned-finally-claim-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-finally-claim-true-observed-false",
+      "observed": "async-owned-finally-claim-true-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-imports-original",
+      "observed": "async-owned-imports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-unclaimed-body-observed-false",
+      "observed": "async-owned-unclaimed-body-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Four complete targets: owned WIT transport plus runtime invocation scope, retiring invocation, scheduler. Inspect terminal log for final totals. Native tests use 16 normal/body-cancellation/cleanup scopes EACH original/observed, both cleanup claim modes, independent wide values and exact physical destructor/operation counts. Core factory tests provide no WIT/provider proof."
+}

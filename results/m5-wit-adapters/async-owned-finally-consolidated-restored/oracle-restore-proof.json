@@ -1,0 +1,14 @@
+[
+  {
+    "path": "results/m12-eval/binding-initializer-effects-primary/cases.json",
+    "restored_from": "HEAD",
+    "sha256": "4250580eb4d2a7710d5ac71179daf3e178ef76e5cc68f0b28aecaa2c9201af07",
+    "exact_tracked_bytes": true
+  },
+  {
+    "path": "results/m12-eval/binding-root-effects-primary/cases.json",
+    "restored_from": "HEAD",
+    "sha256": "177f8a586b749920805039b247463670e01040a80b5b180f236f196484c3176a",
+    "exact_tracked_bytes": true
+  }
+]

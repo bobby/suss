@@ -1,0 +1,24 @@
+{
+  "artifacts": [
+    {
+      "name": "owned-pending-factory",
+      "bytes": 464,
+      "sha256": "59f0dfdc04c622b49a2d7ddcae85581b940fa86380de463eac2c662f98a6252c",
+      "archive": "artifacts/owned-pending-factory.wasm.gz"
+    },
+    {
+      "name": "owned-runtime-contexts",
+      "bytes": 306286,
+      "sha256": "4243ab8ff7b0aad146f12b0cd6e8be0e507bccc06c12e5da1025ce271c69e5a6",
+      "archive": "artifacts/owned-runtime-contexts.wasm.gz"
+    },
+    {
+      "name": "owned-runtime-finally",
+      "bytes": 306286,
+      "sha256": "4243ab8ff7b0aad146f12b0cd6e8be0e507bccc06c12e5da1025ce271c69e5a6",
+      "archive": "artifacts/owned-runtime-finally.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [],
+  "qualification": "All five complete invocation-scope tests pass, including real compiled source finally ownership and full 32-bit invocation keys. Core/private registry coverage only; no WIT/provider in the raw pending factory."
+}
