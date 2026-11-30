@@ -557,3 +557,6 @@ mod standalone_owned_rust;
 
 #[path = "support/standalone_owned_cancel.rs"]
 mod standalone_owned_cancel;
+
+#[path = "support/standalone_owned_contexts.rs"]
+mod standalone_owned_contexts;

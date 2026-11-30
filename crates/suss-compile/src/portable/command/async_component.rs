@@ -383,6 +383,18 @@ fn component_impl(
         } else {
             (0, vec![None; imports.len()], 0)
         };
+    // Interface types are published inside their instance bags below. Only
+    // world-level functions may require additional root type publication, as
+    // on the synchronous AOT route; flattening interface functions here leaks
+    // their private named records into the public world export surface.
+    let root_exports = world
+        .map(|world| {
+            resolve.worlds[world].exports.values().filter_map(|item| match item {
+                wit_parser::WorldItem::Function(function) => Some(function),
+                _ => None,
+            }).collect::<Vec<_>>()
+        })
+        .unwrap_or_else(|| exports.iter().map(|export| export.function).collect());
     crate::portable::aot::encode_root_types(
         resolve,
         world,
@@ -390,10 +402,7 @@ fn component_impl(
             .iter()
             .map(|import| import.function)
             .collect::<Vec<_>>(),
-        &exports
-            .iter()
-            .map(|export| export.function)
-            .collect::<Vec<_>>(),
+        &root_exports,
         &mut component,
         &mut types,
     )?;

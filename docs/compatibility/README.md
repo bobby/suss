@@ -1,3 +1,23 @@
+The [standalone context regression](../../results/m5-wit-adapters/async-owned-standalone-contexts-driver-counted/README.md)
+executes 16 scopes per original/observed variant at compiler `efa101b1`. The
+upstream resolved world and generated component both export only the named
+`entry` interface; interface records retain their scope. Two canonical providers,
+three independent Rust nominal resource types and four physical owners check
+aliases, exact values/address, nine argument rejection cases before a valid move,
+evaluation order, stale aliases and 128 explicit caller disposals. Healthy
+canonical/journal/single-driver/result-lease roots retire with four native slots.
+The actual pre-fix shape failure and observer-count fixture failure remain retained.
+
+The earlier [complete six-test standalone capture](../../results/m5-wit-adapters/async-owned-standalone-complete-fault-controls/README.md)
+passes at compiler `84162ddc`, before the interface type-scope fix. It includes
+both genuine 10,000-scope default corpora, 64 cancellation cases and ten failed
+native/VM Stores. All 32 actual artifacts, eight exact component nesting relations
+and three independent one-byte VM patch comparisons are retained. The
+[focused fault matrix](../../results/m5-wit-adapters/async-owned-standalone-faults-initial/README.md)
+consumes each whole failed Store before Rust-only traces, including pending
+sibling backing and a source recovery constructor that never executes. Current
+full-target/workspace verification has separate source qualifications.
+
 Standalone owned async exports are exercised without asynchronous imports by
 [the canonical cancellation matrix](../../results/m5-wit-adapters/async-owned-standalone-source-cancel-default-final/README.md):
 real event6, Pending source work, awaited finally, source close before ACK,

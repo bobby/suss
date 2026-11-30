@@ -1,0 +1,29 @@
+{
+  "head": "a94767610d2c8f6394094bbcdc7402a120d3a5ae",
+  "compiler_source_sha256": "efa101b1e3dbc15faf87a8d72bf03478a177c53a56b60ec54b6711f9ccd896a6",
+  "artifacts": [
+    {
+      "name": "standalone-contexts-observed-false",
+      "bytes": 4098500,
+      "sha256": "9c1364de1219366c0d30f4d1c4be65d91be19e8174969acf6d075ac4c7bfef14"
+    },
+    {
+      "name": "standalone-contexts-observed-true",
+      "bytes": 4099019,
+      "sha256": "d6c97d61778a9be245daf30ad193a7dd77ab7ef2adaeb8ec56c165b1165c6edf"
+    }
+  ],
+  "source_observer_exact_prefix": true,
+  "scopes_each_variant": 16,
+  "canonical_providers": 2,
+  "independent_native_resource_types": 3,
+  "physical_owners_per_scope": 4,
+  "native_backing_drops": 128,
+  "invalid_calls_before_valid_transfer_each_scope": 9,
+  "moved_alias_rejections_each_scope": 4,
+  "exported_stale_alias_rejections_each_scope": 4,
+  "actual_async_drivers": 1,
+  "healthy_canonical_journal_driver_result_lease_roots": 0,
+  "maximum_native_slots": 4,
+  "qualification": "One selected test; six filtered. Original public imports/exports match selected upstream world shape (two canonical versioned providers and entry interface), preserving canonical resource aliases. Observer adds read-only root exports and extends exact original bytes. Both caller-visible owners and opaque physical state independently verified by native Rust nominal types/id/u64/Box address. Earlier pre-fix public-shape and observer-count failures remain separately retained. Not full-current-target/workspace verification or independent review."
+}

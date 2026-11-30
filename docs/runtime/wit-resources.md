@@ -478,9 +478,20 @@ returns its original physical owner for explicit caller disposal. Its default
 matrix uses body depth 32/cleanup depth 4 and 100 million fuel per call.
 `SUSS_STANDALONE_CANCEL_HIGH_WORK=1` selects a separate original/same-export,
 one-call depth 128/16 diagnostic with 1 billion fuel. Earlier failures at larger
-work depths retain their recorded fuel limits; these controls do not establish
-unexpected-fault cleanup for the standalone route. Observed counters measure
-Suss canonical/task roots and resource backing, not whole Rust guest heaps.
+work depths retain their recorded fuel limits. Native read/destructor errors and
+real VM traps at export allocation/write/commit boundaries retire the complete
+failed Store before Rust-only trace inspection, including a pending sibling.
+Source catch handlers do not recover native/VM failures or replay ownership.
+Observed counters measure Suss canonical/task roots and resource backing, not
+whole Rust guest heaps.
+
+Named exported interfaces preserve their own type scope: declaring a record
+inside an interface does not add that record to the world root exports.
+Canonical provider versions and resource aliases retain nominal identity across
+source futures. Complete argument validation precedes ownership moves, including
+duplicate owners, wrong provider/type, malformed nested data and invalid later
+arguments. Rejected calls leave earlier owners usable; successful transfers
+invalidate all old aliases. Argument expressions retain source evaluation order.
 Borrowed async handles, async resource members/local definitions and typed
 endpoints retain their explicit unsupported diagnostics.
 
