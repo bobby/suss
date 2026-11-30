@@ -1,0 +1,33 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-arguments-counted",
+      "bytes": 4422781,
+      "sha256": "0bf6faa863b5ec6c19ab309f801cc1debb5d4dad8f668ff3166e706c41b82f0d",
+      "archive": "artifacts/async-owned-arguments-counted.wasm.gz",
+      "qualification": "Allocator-entry counter changes one actual core module; not an append-only production/source prefix. Original/observed controls execute independently."
+    },
+    {
+      "name": "async-owned-arguments-observed",
+      "bytes": 4422634,
+      "sha256": "2c29a9c949bb6b7e8bc6e9f4e0d99cf0d8a8c677c2db52e69600cecad2553eff",
+      "archive": "artifacts/async-owned-arguments-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-arguments-original",
+      "bytes": 4422045,
+      "sha256": "d9c2fc6aca66c3a5821b5e67e337a711b1fd4518d7ad05a19e66d35b56ea549c",
+      "archive": "artifacts/async-owned-arguments-original.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-arguments-original",
+      "observed": "async-owned-arguments-observed",
+      "exact_prefix": true
+    }
+  ],
+  "allocation_observations_counted_only": [],
+  "positive_allocator_baseline": [],
+  "qualification": "All three original/observed/counted variants execute14 invalid nested ownership calls with an unrelated owned sibling pending. The counted comparison is against an async no-op; this first control does not independently print the actual positive allocator baseline or numeric deltas. Later joint/positive controls retain those additional observations."
+}

@@ -1,0 +1,667 @@
+//! Typed nested ownership through actual pending imports and exported calls.
+//! Nested typed own resources through actual async imports AND exported calls.
+use super::*;
+
+#[derive(
+    wasmtime::component::ComponentType, wasmtime::component::Lift, wasmtime::component::Lower,
+)]
+#[component(record)]
+struct Parcel {
+    owner: Resource<HostCounter>,
+    info: (u64, String),
+}
+type Packet = Option<Vec<Parcel>>;
+type Reply = Result<Packet, String>;
+const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn owners [packet] (if (= (nth packet 0) :none) [] (mapv :owner (nth packet 1))))
+(defn snapshot [values] (mapv (fn [owner] [(host/identity owner) (host/read owner)]) values))
+(defn moved [values] (every? (fn [owner] (rejected (fn [] (host/read owner)))) values))
+(defn run [packet ticket fail]
+ (future
+  (let [before-owners (owners packet) before (snapshot before-owners)
+        request (host/nested packet ticket fail)]
+   (if (moved before-owners) nil (throw "nested handoff did not commit every old alias"))
+   (let [returned (await request)
+         reply (try (throw [:source-caught returned])
+                (catch :default error
+                 (if (= (nth error 0) :source-caught) (nth error 1) (throw error))))]
+    (if (moved before-owners) nil (throw "nested return revived an old alias"))
+    (if (= (nth reply 0) :ok)
+     (if (= before (snapshot (owners (nth reply 1)))) nil (throw "nested physical identity/value changed")) nil)
+    reply))))"#;
+
+const WORLD: &str = r#"world api { import storage;use storage.{parcel}; export run:async func(value:option<list<parcel>>,ticket:u32,fail:bool)->result<option<list<parcel>>,string>; }"#;
+fn compile() -> Vec<u8> {
+    compile_source(SOURCE, WORLD, &["run"])
+}
+fn compile_source(source_text: &str, world: &str, exports: &[&str]) -> Vec<u8> {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("app.sus");
+    let wit = dir.path().join("api.wit");
+    let schema=WIT[..WIT.find("world api").unwrap()].replace(" relay:async", " record parcel { owner:own<counter>,info:tuple<u64,string>, }\n nested:async func(value:option<list<parcel>>,ticket:u32,fail:bool)->result<option<list<parcel>>,string>;\n relay:async")
+        + world;
+    std::fs::write(&source, source_text).unwrap();
+    std::fs::write(&wit, &schema).unwrap();
+    let options = AotOptions {
+        exports: exports
+            .iter()
+            .map(|name| ((*name).into(), Symbol::namespaced("app", *name)))
+            .collect(),
+        imports: [
+            ("[constructor]counter", "open"),
+            ("[method]counter.read", "read"),
+            ("[method]counter.identity", "identity"),
+        ]
+        .into_iter()
+        .map(|(p, n)| (format!("{PROVIDER}#{p}"), Symbol::namespaced("host", n)))
+        .collect(),
+        async_imports: ["relay", "consume", "nested"]
+            .into_iter()
+            .map(|n| AsyncImportMapping {
+                wit_name: format!("{PROVIDER}#{n}"),
+                source: Symbol::namespaced("host", n),
+            })
+            .collect(),
+        ..Default::default()
+    };
+    println!(
+        "public-file-aot nested-owned compiler-source-sha256={}",
+        suss_compile::compiler_source_sha256()
+    );
+    let b = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&b)
+        .unwrap();
+    b
+}
+fn native_linker() -> Linker<State> {
+    let mut l = linker();
+    l.instance(PROVIDER)
+        .unwrap()
+        .func_wrap_concurrent(
+            "nested",
+            |accessor, (packet, ticket, fail): (Packet, u32, bool)| {
+                let (owned, trace) = accessor.with(|mut access| {
+                    let mut ctx = access.as_context_mut();
+                    let trace = ctx.data().trace.clone();
+                    let owned = packet.map(|values| {
+                        values
+                            .into_iter()
+                            .enumerate()
+                            .map(|(index, p)| {
+                                assert!(p.owner.owned());
+                                let owner = ctx.data_mut().table.delete(p.owner).unwrap();
+                                let address = (&*owner as *const Counter) as usize;
+                                let scope = trace.lock().unwrap().mode;
+                                assert_eq!(
+                                    p.info,
+                                    (
+                                        owner.value.wrapping_add(17),
+                                        format!("nested-λ𝄞-{ticket}-{index}-{scope}")
+                                    )
+                                );
+                                assert!(
+                                    trace
+                                        .lock()
+                                        .unwrap()
+                                        .starts
+                                        .insert(
+                                            ticket * 10 + index as u32,
+                                            (owner.id, owner.value, address)
+                                        )
+                                        .is_none()
+                                );
+                                (owner, p.info)
+                            })
+                            .collect::<Vec<_>>()
+                    });
+                    ctx.gc(None).unwrap();
+                    (owned, trace)
+                });
+                let mut op = Operation {
+                    ticket,
+                    owner: None,
+                    trace,
+                };
+                Box::pin(async move {
+                    wait_packet(&mut op, &owned).await;
+                    let result = if fail {
+                        drop(owned);
+                        Err(format!("nested-error-λ𝄞-{ticket}"))
+                    } else {
+                        let packet = accessor.with(|mut access| {
+                            let mut ctx = access.as_context_mut();
+                            let packet = owned.map(|values| {
+                                values
+                                    .into_iter()
+                                    .map(|(owner, info)| {
+                                        let id = owner.id;
+                                        let address = (&*owner as *const Counter) as usize;
+                                        assert_eq!(
+                                            ctx.data().trace.lock().unwrap().live[&id].1,
+                                            address
+                                        );
+                                        let resource = ctx.data_mut().table.push(owner).unwrap();
+                                        ctx.data_mut().peak_rep =
+                                            ctx.data().peak_rep.max(resource.rep());
+                                        Parcel {
+                                            owner: resource,
+                                            info,
+                                        }
+                                    })
+                                    .collect::<Vec<_>>()
+                            });
+                            ctx.gc(None).unwrap();
+                            packet
+                        });
+                        Ok(packet)
+                    };
+                    op.trace.lock().unwrap().returned.push(ticket);
+                    Ok((result,))
+                })
+            },
+        )
+        .unwrap();
+    l
+}
+type NativePacket = Option<Vec<(HostCounter, (u64, String))>>;
+async fn wait_packet(op: &mut Operation, packet: &NativePacket) {
+    let mut first = true;
+    std::future::poll_fn(|cx| {
+        let mut state = op.trace.lock().unwrap();
+        for (owner, _) in packet.iter().flatten() {
+            assert_eq!(
+                state.live[&owner.id],
+                (owner.value, (&**owner as *const Counter) as usize)
+            );
+        }
+        if first {
+            first = false;
+            assert!(state.polled.insert(op.ticket));
+            for waker in state.wakers.drain(..) {
+                waker.wake();
+            }
+            state.wakers.push(cx.waker().clone());
+            cx.waker().wake_by_ref();
+            Poll::Pending
+        } else if state.released.contains(&op.ticket) {
+            Poll::Ready(())
+        } else {
+            state.wakers.push(cx.waker().clone());
+            Poll::Pending
+        }
+    })
+    .await;
+}
+fn packet(store: &mut Store<State>, ticket: u32, scope: u32, kind: u32) -> Packet {
+    if kind == 1 {
+        return Some(vec![]);
+    }
+    if kind == 2 {
+        return None;
+    }
+    let values = [
+        [u64::MAX, (1u64 << 63) + 7, 9007199254740993, 0, 29][scope as usize % 5],
+        [
+            u64::MAX - 17,
+            (1u64 << 63) + 11,
+            9007199254740995,
+            1,
+            88,
+            1024,
+            57,
+        ][scope as usize % 7],
+    ];
+    Some(
+        values
+            .into_iter()
+            .enumerate()
+            .map(|(index, value)| Parcel {
+                owner: fresh(&mut store.as_context_mut(), value).unwrap(),
+                info: (
+                    value.wrapping_add(17),
+                    format!("nested-λ𝄞-{ticket}-{index}-{scope}"),
+                ),
+            })
+            .collect(),
+    )
+}
+fn dispose(
+    accessor: &wasmtime::component::Accessor<State>,
+    reply: Reply,
+    ticket: u32,
+    scope: u32,
+    kind: u32,
+    fail: bool,
+) {
+    if fail {
+        assert!(matches!(reply,Err(ref s) if s==&format!("nested-error-λ𝄞-{ticket}")));
+        return;
+    }
+    let packet = reply.unwrap();
+    if kind == 2 {
+        assert!(packet.is_none());
+        return;
+    }
+    let values = packet.unwrap();
+    if kind == 1 {
+        assert!(values.is_empty());
+        return;
+    }
+    assert_eq!(values.len(), 2);
+    accessor.with(|mut access| {
+        let mut ctx = access.as_context_mut();
+        for (index, p) in values.into_iter().enumerate() {
+            assert!(p.owner.owned());
+            let owner = ctx.data_mut().table.delete(p.owner).unwrap();
+            let expected = ctx.data().trace.lock().unwrap().starts[&(ticket * 10 + index as u32)];
+            assert_eq!(
+                (owner.id, owner.value, (&*owner as *const Counter) as usize),
+                expected
+            );
+            assert_eq!(
+                p.info,
+                (
+                    owner.value.wrapping_add(17),
+                    format!("nested-λ𝄞-{ticket}-{index}-{scope}")
+                )
+            );
+            drop(owner);
+        }
+        ctx.gc(None).unwrap();
+    });
+}
+#[test]
+fn nested_owned_records_options_lists_tuples_results_cross_both_async_directions() {
+    let original = compile();
+    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
+    assert!(observed.starts_with(&original));
+    let scopes = std::env::var("SUSS_ASYNC_OWNED_NESTED_SCOPES")
+        .map_or(10_000, |value| value.parse::<u32>().unwrap());
+    assert!(scopes >= 16);
+    for (observe, bytes) in [(false, original), (true, observed)] {
+        artifact(&format!("async-owned-nested-observed-{observe}"), &bytes);
+        let component = Component::new(engine(), &bytes).unwrap();
+        let trace = Arc::new(Mutex::new(Trace::default()));
+        let mut store = Store::new(
+            engine(),
+            State {
+                table: ResourceTable::new(),
+                trace: trace.clone(),
+                next: 1,
+                peak_rep: 0,
+            },
+        );
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(native_linker().instantiate_async(&mut store, &component)).unwrap();
+        let run = instance
+            .get_typed_func::<(Packet, u32, bool), (Reply,)>(&mut store, "run")
+            .unwrap();
+        let mut total_backing = 0;
+        let mut outcomes = BTreeSet::new();
+        for scope in 0..scopes {
+            *trace.lock().unwrap() = Trace {
+                mode: scope,
+                ..Default::default()
+            };
+            store.set_fuel(100_000_000).unwrap();
+            let a_kind = scope % 3;
+            let b_kind = (scope / 3) % 3;
+            let resource_count = 2 * usize::from(a_kind == 0) + 2 * usize::from(b_kind == 0);
+            let a_packet = packet(&mut store, 10, scope, a_kind);
+            let b_packet = packet(&mut store, 20, scope, b_kind);
+            let fail_a = scope % 11 == 0;
+            let fail_b = scope % 13 == 0;
+            outcomes.insert((a_kind, fail_a));
+            outcomes.insert((b_kind, fail_b));
+            let first = if scope % 2 == 0 { 10 } else { 20 };
+            let last = 30 - first;
+            let execution = drive(store.run_concurrent(async |accessor| {
+                let mut a = pin!(run.call_concurrent(accessor, (a_packet, 10, fail_a)));
+                let mut b = pin!(run.call_concurrent(accessor, (b_packet, 20, fail_b)));
+                std::future::poll_fn(|cx| {
+                    assert!(a.as_mut().poll(cx).is_pending());
+                    assert!(b.as_mut().poll(cx).is_pending());
+                    let mut s = trace.lock().unwrap();
+                    if s.polled.contains(&10) && s.polled.contains(&20) {
+                        assert_eq!(s.live.len(), resource_count);
+                        s.released.insert(first);
+                        for w in s.wakers.drain(..) {
+                            w.wake();
+                        }
+                        Poll::Ready(())
+                    } else {
+                        s.wakers.push(cx.waker().clone());
+                        Poll::Pending
+                    }
+                })
+                .await;
+                let reply = if first == 10 {
+                    a.as_mut().await?.0
+                } else {
+                    b.as_mut().await?.0
+                };
+                dispose(
+                    accessor,
+                    reply,
+                    first,
+                    scope,
+                    if first == 10 { a_kind } else { b_kind },
+                    if first == 10 { fail_a } else { fail_b },
+                );
+                {
+                    let mut s = trace.lock().unwrap();
+                    assert_eq!(
+                        s.live.len(),
+                        if (if last == 10 { a_kind } else { b_kind }) == 0 {
+                            2
+                        } else {
+                            0
+                        }
+                    );
+                    assert!(s.canonical_drops.is_empty());
+                    assert!(!s.returned.contains(&last));
+                    s.released.insert(last);
+                    for w in s.wakers.drain(..) {
+                        w.wake();
+                    }
+                }
+                let reply = if last == 10 { a.await?.0 } else { b.await?.0 };
+                dispose(
+                    accessor,
+                    reply,
+                    last,
+                    scope,
+                    if last == 10 { a_kind } else { b_kind },
+                    if last == 10 { fail_a } else { fail_b },
+                );
+                Ok::<(), wasmtime::Error>(())
+            }))
+            .and_then(|result| result);
+            if let Err(error) = execution {
+                drop(store);
+                let s = trace.lock().unwrap();
+                eprintln!(
+                    "failed-nested-store-consumed starts={:?} returned={:?} canonical={:?} backing={:?} io={:?} live={:?}",
+                    s.starts, s.returned, s.canonical_drops, s.backing_drops, s.io_drops, s.live
+                );
+                panic!("nested ownership failed: {error:#}");
+            }
+            store.gc(None).unwrap();
+            assert!(store.data().table.is_empty());
+            {
+                let s = trace.lock().unwrap();
+                assert!(s.live.is_empty());
+                assert_eq!(s.backing_drops.len(), resource_count);
+                assert_eq!(s.io_drops.len(), 2);
+                assert!(s.canonical_drops.is_empty());
+            }
+            if observe {
+                for name in [
+                    "canonical-stats",
+                    "async-ownership-stats",
+                    "owned-result-stats",
+                ] {
+                    let f = instance
+                        .get_typed_func::<(), (u64,)>(&mut store, name)
+                        .unwrap();
+                    let n = drive(f.call_async(&mut store, ())).unwrap().0;
+                    if name == "canonical-stats" {
+                        assert_eq!(n, 0);
+                    } else {
+                        assert_eq!(n & 0xffff_ffff, 0);
+                        assert!(n >> 32 <= if name == "owned-result-stats" { 2 } else { 256 });
+                    }
+                }
+                let f = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap();
+                assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+            }
+            assert!(store.data().peak_rep <= 3);
+            total_backing += resource_count;
+            if scope < 4 || (scope + 1) % 1000 == 0 {
+                println!(
+                    "async-owned-nested observed={observe} scope={scope} kinds=[{a_kind},{b_kind}] errors=[{fail_a},{fail_b}] first={first} backing-drops={resource_count} native-io-drops=2 source-canonical-drops=0 live=0 slots<=4"
+                );
+            }
+        }
+        if scopes >= 39 {
+            assert_eq!(
+                outcomes,
+                (0..3)
+                    .flat_map(|kind| [(kind, false), (kind, true)])
+                    .collect()
+            );
+        }
+        println!(
+            "async-owned-nested observed={observe} scopes={scopes} backing-drops={total_backing} nested-resource-shapes=some-full/some-empty/none native-io={} source-canonical-drops=0 both-async-directions=true options-lists-records-tuples-results=true typed-error-move-committed=true caught-source-error-with-owned-payload=true",
+            scopes * 2
+        );
+    }
+}
+
+// Check complete arguments before move commit while a sibling owns pending I/O.
+#[path = "async_allocation_attempts.rs"]
+mod attempts;
+const ARGUMENT_SOURCE: &str = r#"
+(def validation-a (host/open 18446744073709551615N))
+(def validation-b (host/open 9223372036854775817N))
+(def validation-closed (let [owner (host/open 3)] (suss.resource/close! owner) owner))
+(def validation-trace "")
+(defn parcel [owner] {:owner owner :info [9007199254740993 "atomic-λ𝄞"]})
+(defn check [kind]
+ (future (let [a validation-a b validation-b p (parcel a) q (parcel b)]
+  (set! validation-trace "")
+  (cond
+   (== kind 0) (rejected (fn [] (host/nested [:some [p {:owner b :info [0 :bad]}]] 99 false)))
+   (== kind 1) (rejected (fn [] (host/nested [:some [p (parcel a)]] 99 false)))
+   (== kind 2) (rejected (fn [] (host/nested [:some [p {:info [0 "missing-owner"]}]] 99 false)))
+   (== kind 3) (rejected (fn [] (host/nested [:some [p (parcel nil)]] 99 false)))
+   (== kind 4) (rejected (fn [] (host/nested [:some [p {:owner b :info [0]}]] 99 false)))
+   (== kind 5) (rejected (fn [] (host/nested [:some [p {:owner b :info [-1 "bad-u64"]}]] 99 false)))
+   (== kind 6) (rejected (fn [] (host/nested [:bad [p q]] 99 false)))
+   (== kind 7) (rejected (fn [] (host/nested [:some {:owner a :info [0 "not-a-list"]}] 99 false)))
+   (== kind 8) (rejected (fn [] (host/nested [:some [p (parcel validation-closed)]] 99 false)))
+   (== kind 9) (rejected (fn [] (host/nested [:some [p (parcel 17)]] 99 false)))
+   (== kind 10) (rejected (fn [] (host/nested [:some [p q]] 99 :bad)))
+   (== kind 11) (rejected (fn [] (host/nested [:some [p q]] -1 false)))
+   (== kind 12) (let [bad (rejected (fn [] (host/nested
+      (do (set! validation-trace (str validation-trace "p")) [:some [p q]])
+      (do (set! validation-trace (str validation-trace "t")) -1)
+      (do (set! validation-trace (str validation-trace "f")) false))))]
+     (and bad (= validation-trace "ptf")))
+   (== kind 13) (let [bad (rejected (fn [] (host/nested
+      (do (set! validation-trace (str validation-trace "p")) [:some [p q]])
+      (do (set! validation-trace (str validation-trace "t")) (throw "source-later-error"))
+      (do (set! validation-trace (str validation-trace "f")) false))))]
+     (and bad (= validation-trace "pt")))
+   (== kind 14) true
+   :else false))))
+(defn peek [] [(host/read validation-a) (host/read validation-b)])
+(defn finish [] (suss.resource/close! validation-b) (suss.resource/close! validation-a) nil)
+"#;
+
+#[test]
+fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation() {
+    let world = WORLD.replace("export run:async", "export check:async func(kind:u32)->bool; export peek:func()->tuple<u64,u64>; export finish:func(); export run:async");
+    let source = format!("{SOURCE}\n{ARGUMENT_SOURCE}");
+    let original = compile_source(&source, &world, &["run", "check", "peek", "finish"]);
+    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
+    assert!(observed.starts_with(&original));
+    // This variant deliberately changes only the allocator observer. It is not
+    // described as an append-only prefix of the production component.
+    let counted = attempts::instrument_canonical_allocator(&observed);
+    for (kind, bytes) in [
+        ("original", original),
+        ("observed", observed),
+        ("counted", counted),
+    ] {
+        artifact(&format!("async-owned-arguments-{kind}"), &bytes);
+        let component = Component::new(engine(), &bytes).unwrap();
+        let trace = Arc::new(Mutex::new(Trace {
+            mode: 1,
+            ..Default::default()
+        }));
+        let mut store = Store::new(
+            engine(),
+            State {
+                table: ResourceTable::new(),
+                trace: trace.clone(),
+                next: 1,
+                peak_rep: 0,
+            },
+        );
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(native_linker().instantiate_async(&mut store, &component)).unwrap();
+        let run = instance
+            .get_typed_func::<(Packet, u32, bool), (Reply,)>(&mut store, "run")
+            .unwrap();
+        let check = instance
+            .get_typed_func::<(u32,), (bool,)>(&mut store, "check")
+            .unwrap();
+        let peek = instance
+            .get_typed_func::<(), ((u64, u64),)>(&mut store, "peek")
+            .unwrap();
+        let finish = instance
+            .get_typed_func::<(), ()>(&mut store, "finish")
+            .unwrap();
+        let alloc = (kind == "counted").then(|| {
+            instance
+                .get_typed_func::<(), (u64,)>(&mut store, "canonical-allocation-attempts")
+                .unwrap()
+        });
+        let packet = packet(&mut store, 10, 1, 0);
+        let execution = drive(store.run_concurrent(async |accessor| {
+            let mut pending = pin!(run.call_concurrent(accessor, (packet, 10, false)));
+            std::future::poll_fn(|cx| {
+                assert!(pending.as_mut().poll(cx).is_pending());
+                let mut s = trace.lock().unwrap();
+                if s.polled.contains(&10) {
+                    Poll::Ready(())
+                } else {
+                    s.wakers.push(cx.waker().clone());
+                    Poll::Pending
+                }
+            })
+            .await;
+            let (live, canonical, backing, starts) = {
+                let s = trace.lock().unwrap();
+                assert_eq!(s.live.len(), 4);
+                assert_eq!(s.canonical_drops.len(), 1);
+                (
+                    s.live.clone(),
+                    s.canonical_drops.clone(),
+                    s.backing_drops.clone(),
+                    s.starts.clone(),
+                )
+            };
+            for case in 0..14u32 {
+                let control_start = if let Some(alloc) = alloc {
+                    Some(alloc.call_concurrent(accessor, ()).await?.0)
+                } else {
+                    None
+                };
+                if let Some(count) = control_start {
+                    assert!(count > 0, "positive pending nested transfer must exercise the actual canonical allocator");
+                    if case == 0 { println!("async-owned-arguments-allocation-positive pending-valid-transfer-attempts={count}"); }
+                }
+                assert!(check.call_concurrent(accessor, (14,)).await?.0);
+                let control_delta = if let Some(alloc) = alloc {
+                    Some(alloc.call_concurrent(accessor, ()).await?.0 - control_start.unwrap())
+                } else {
+                    None
+                };
+                let before = if let Some(alloc) = alloc {
+                    Some(alloc.call_concurrent(accessor, ()).await?.0)
+                } else {
+                    None
+                };
+                assert!(
+                    check.call_concurrent(accessor, (case,)).await?.0,
+                    "accepted case {case}"
+                );
+                if let Some(alloc) = alloc {
+                    let invalid_delta = alloc.call_concurrent(accessor, ()).await?.0 - before.unwrap();
+                    assert_eq!(Some(invalid_delta), control_delta, "allocated before validation case {case}");
+                    println!("async-owned-arguments-allocation case={case} async-noop-delta={} invalid-call-delta={invalid_delta} no-extra-transfer-allocation=true", control_delta.unwrap());
+                }
+                assert_eq!(
+                    peek.call_concurrent(accessor, ()).await?.0,
+                    (u64::MAX, (1u64 << 63) + 9)
+                );
+                let s = trace.lock().unwrap();
+                assert_eq!(s.live, live);
+                assert_eq!(s.starts, starts);
+                assert_eq!(s.canonical_drops, canonical);
+                assert_eq!(s.backing_drops, backing);
+                assert!(s.io_drops.is_empty());
+                assert!(s.returned.is_empty());
+            }
+            {
+                let mut s = trace.lock().unwrap();
+                s.released.insert(10);
+                for w in s.wakers.drain(..) {
+                    w.wake();
+                }
+            }
+            let reply = pending.await?.0;
+            dispose(accessor, reply, 10, 1, 0, false);
+            finish.call_concurrent(accessor, ()).await?;
+            Ok::<(), wasmtime::Error>(())
+        }))
+        .and_then(|result| result);
+        if let Err(error) = execution {
+            drop(store);
+            let s = trace.lock().unwrap();
+            eprintln!(
+                "failed-argument-store-consumed starts={:?} returned={:?} canonical={:?} backing={:?} io={:?} live={:?}",
+                s.starts, s.returned, s.canonical_drops, s.backing_drops, s.io_drops, s.live
+            );
+            panic!("async argument ownership failed: {error:#}");
+        }
+        store.gc(None).unwrap();
+        assert!(store.data().table.is_empty());
+        {
+            let s = trace.lock().unwrap();
+            assert!(s.live.is_empty());
+            assert_eq!(s.canonical_drops.len(), 3);
+            assert_eq!(s.backing_drops.len(), 5);
+            assert_eq!(s.io_drops, vec![10]);
+        }
+        if kind != "original" {
+            for name in [
+                "canonical-stats",
+                "async-ownership-stats",
+                "owned-result-stats",
+            ] {
+                let f = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, name)
+                    .unwrap();
+                let n = drive(f.call_async(&mut store, ())).unwrap().0;
+                if name == "canonical-stats" {
+                    assert_eq!(n, 0)
+                } else {
+                    assert_eq!(n & 0xffff_ffff, 0)
+                }
+            }
+            let f = instance
+                .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                .unwrap();
+            assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+            let f = instance
+                .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats-1")
+                .unwrap();
+            assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+        }
+        assert!(store.data().peak_rep <= 3);
+        println!(
+            "async-owned-arguments variant={kind} cases=14 complete-validation-before-transfer=true source-evaluation-order=true earlier-owners-live=true allocation-delta-vs-async-noop-only-counted=true pending-owned-sibling-isolated=true live=0"
+        );
+    }
+}

@@ -1,0 +1,41 @@
+{
+  "parent570_merge": "feecdf8879520f843073bb0faaaa2f6a877c4218",
+  "before": {
+    "head": "f3310c062a9d860a172cfb99f1960d77cf5948a9",
+    "tree": "d9bd51e15e37ddb7cd73d9715d21f67c527538cc",
+    "index": "d9bd51e15e37ddb7cd73d9715d21f67c527538cc",
+    "working_diff_sha256": "9f9217f24dc0d07d8c9e72d2ef9a549efe1ad73fe77337403de681cadd3b2755",
+    "untracked": {
+      "crates/suss-compile/tests/support/async_owned_nested.rs": "997ab6360f188cb7c237f1a30af6747d9db17a54a06d3f19ed9153adc1a60192",
+      "results/m5-wit-adapters/async-owned-nested-execution/README.md": "028c030f332954c7074cb5ec94b1342ad64c932f3c10ea8ade772d8dba74e40a",
+      "results/m5-wit-adapters/async-owned-nested-execution/command.json.gz": "ff6d0737bfdcd2257e964df73101396622b3f47a7dac5881169980f6995b37cf",
+      "results/m5-wit-adapters/async-owned-nested-execution/command.log.gz": "7cbf6eec6ab7f2f3f8d935028f5c436d1f7061295ab08b4e13e471d4d8e2a12e",
+      "results/m5-wit-adapters/async-owned-nested-execution/summary.json": "4d2523488e119fd82a3dfb924b585deed5cc4be457d088f44c66c6ff0ef6d6d6",
+      "results/m5-wit-adapters/async-owned-nested-initial/README.md": "a12c50406ad34acabbb0a0016761aa7f954f96f48accf1fc63b85c773eea4a29",
+      "results/m5-wit-adapters/async-owned-nested-initial/command.json.gz": "a8e5b17dd031a733cde745210b703a4862971785a801a6e910e21e71c867e54b",
+      "results/m5-wit-adapters/async-owned-nested-initial/command.log.gz": "10be88e5e8de2a916c5fe2fe77b01356b2bb62c8ec26de864af2acf881a25dd1",
+      "results/m5-wit-adapters/async-owned-nested-initial/summary.json": "9e6ecea6e34f71f7b8a8e616ced3f308b0243e20ed1f9b990397f019b5b0fa99"
+    }
+  },
+  "remote_head": "6735c67fe6928d466625c09b565aa96fc39e6820",
+  "remote_tree": "d9bd51e15e37ddb7cd73d9715d21f67c527538cc",
+  "after": {
+    "head": "6735c67fe6928d466625c09b565aa96fc39e6820",
+    "tree": "d9bd51e15e37ddb7cd73d9715d21f67c527538cc",
+    "index": "d9bd51e15e37ddb7cd73d9715d21f67c527538cc",
+    "working_diff_sha256": "9f9217f24dc0d07d8c9e72d2ef9a549efe1ad73fe77337403de681cadd3b2755",
+    "untracked": {
+      "crates/suss-compile/tests/support/async_owned_nested.rs": "997ab6360f188cb7c237f1a30af6747d9db17a54a06d3f19ed9153adc1a60192",
+      "results/m5-wit-adapters/async-owned-nested-execution/README.md": "028c030f332954c7074cb5ec94b1342ad64c932f3c10ea8ade772d8dba74e40a",
+      "results/m5-wit-adapters/async-owned-nested-execution/command.json.gz": "ff6d0737bfdcd2257e964df73101396622b3f47a7dac5881169980f6995b37cf",
+      "results/m5-wit-adapters/async-owned-nested-execution/command.log.gz": "7cbf6eec6ab7f2f3f8d935028f5c436d1f7061295ab08b4e13e471d4d8e2a12e",
+      "results/m5-wit-adapters/async-owned-nested-execution/summary.json": "4d2523488e119fd82a3dfb924b585deed5cc4be457d088f44c66c6ff0ef6d6d6",
+      "results/m5-wit-adapters/async-owned-nested-initial/README.md": "a12c50406ad34acabbb0a0016761aa7f954f96f48accf1fc63b85c773eea4a29",
+      "results/m5-wit-adapters/async-owned-nested-initial/command.json.gz": "a8e5b17dd031a733cde745210b703a4862971785a801a6e910e21e71c867e54b",
+      "results/m5-wit-adapters/async-owned-nested-initial/command.log.gz": "10be88e5e8de2a916c5fe2fe77b01356b2bb62c8ec26de864af2acf881a25dd1",
+      "results/m5-wit-adapters/async-owned-nested-initial/summary.json": "9e6ecea6e34f71f7b8a8e616ced3f308b0243e20ed1f9b990397f019b5b0fa99"
+    }
+  },
+  "entire_tree_and_every_wip_byte_unchanged": true,
+  "qualification": "Adopted user remote history-only restack while no local Cargo/JIT capture is running. No source change, replay, force push, merge, or duplicate review/baseline."
+}

@@ -1,3 +1,17 @@
+The [nested async ownership controls](../../results/m5-wit-adapters/async-owned-nested-joint-controls/README.md)
+execute imported-resource owners inside record/tuple/list/option/result values in
+both async directions. Sixteen scopes per original/observed variant cover full,
+empty and None options, exact wide/Unicode values, physical Box identity, committed
+typed-error moves and caught source exceptions carrying owned payloads. The
+[argument control](../../results/m5-wit-adapters/async-owned-nested-arguments-positive/README.md)
+executes14 malformed/duplicate/closed/numeric/later-argument/evaluation-order cases
+in each original/observed/counted variant while an owned sibling stays pending.
+Only the counted variant patches the actual canonical allocator; its positive
+pending transfer records24 calls, and every invalid/no-op delta is0. Both focused
+tests pass together; earlier setup/native harness failures remain explicit.
+These controls do not establish the default10,000 nested stress or remaining
+context/provider/type/authority/generated-Rust/fault/full-workspace contract.
+
 The [direct-own default stress](../../results/m5-wit-adapters/async-owned-bidirectional-default-stress/README.md)
 executes 10,000 paired normal import, concurrent own-export and source-child
 cancellation scopes in each original/observed variant at frozen `b2e5a91b`,
@@ -7,8 +21,8 @@ drops; Ready/event6/finally/receipt controls add 824 each. Instrumented healthy
 allocation, operation, driver and lease roots return to baseline with bounded
 slots. All 23 actual artifacts, nine source observer prefixes and four exact
 nested caller/source relationships are retained; outer callers are not prefixes.
-This is direct-own evidence, with nested/context/atomicity/generated-Rust/fault
-acceptance still separate.
+This is direct-own stress evidence; the nested/argument controls above and
+remaining context/authority/generated-Rust/fault acceptance are separate.
 
 The [owned-export boundary controls](../../results/m5-wit-adapters/async-owned-export-whole-control/README.md)
 execute true Ready-root cancellation before handoff, retaining a claimed source

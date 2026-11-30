@@ -1,0 +1,106 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-arguments-counted",
+      "bytes": 4422781,
+      "sha256": "81cbd54476be5f33b9a164b3f3c008fc160c18c65b4fbf3e54af15bd7543ee79",
+      "archive": "artifacts/async-owned-arguments-counted.wasm.gz",
+      "qualification": "Allocator-entry counter changes one actual core module; not an append-only production/source prefix. Original/observed controls execute independently."
+    },
+    {
+      "name": "async-owned-arguments-observed",
+      "bytes": 4422634,
+      "sha256": "bdcc60d5f2a893e25c6ca34d8f2cc4062a2fde2d1bae85af80ab47ae2d275834",
+      "archive": "artifacts/async-owned-arguments-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-arguments-original",
+      "bytes": 4422045,
+      "sha256": "ffa88a4626721cbbb5ba3fcd97639c88951d794460a23e24a440c559aaf4ec37",
+      "archive": "artifacts/async-owned-arguments-original.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-arguments-original",
+      "observed": "async-owned-arguments-observed",
+      "exact_prefix": true
+    }
+  ],
+  "allocation_observations_counted_only": [
+    {
+      "case": 0,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 1,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 2,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 3,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 4,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 5,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 6,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 7,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 8,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 9,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 10,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 11,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 12,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    },
+    {
+      "case": 13,
+      "async_noop_delta": 2,
+      "invalid_call_delta": 2
+    }
+  ],
+  "positive_allocator_baseline": [
+    24
+  ],
+  "qualification": "The complete14-case argument control executes EACH original/observed/counted. The counted observer additionally proves a positive allocator baseline from the genuine pending nested transfer, then compares14 malformed/duplicate/closed/numeric/later-argument/source-order cases to the async no-op. No extra canonical transfer allocation and no provider/ownership effects are permitted. A native four-slot bound and healthy source allocation/journal/two-driver/lease retirement are asserted. Wrong-provider/type contexts and remaining#571 acceptance stay separate."
+}

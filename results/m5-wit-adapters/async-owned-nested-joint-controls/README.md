@@ -1,0 +1,5 @@
+# Nested async owned controls
+
+Both focused nested tests pass together:16 varied native own scopes EACH original/observed, and14 invalid calls EACH original/observed/counted. Both async directions, Some-full/Some-empty/None, record/tuple/list/option/result values, physical Box identity, typed-error move commit and caught source exceptions retaining owned payloads execute. Invalid cases preserve earlier owners and source evaluation order while a sibling stays pending. Numeric allocation deltas are asserted/printed only in the counted variant. This is not the default10000 nested stress, contextual/provider/type authority, generated-Rust, fault or full-workspace acceptance.
+
+Terminal exit0 in 88.596s; all4509inputs/HEAD/tools unchanged. Raw commands/receipts/logs and actual artifacts are retained with exact identities and observer qualifications. Read the retained source and raw assertions for reached coverage; these focused controls do not replace the complete baseline or remaining acceptance.

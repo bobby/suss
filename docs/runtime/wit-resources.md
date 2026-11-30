@@ -570,3 +570,29 @@ Ready/event6/finally/receipt controls add824 each. All23 executing artifacts/nin
 Source observer prefixes and exact nested caller checks are retained. Composed
 observed callers are not prefixes. Nested/context/authority/fault/generated-Rust
 interoperability acceptance remains separate.
+
+
+Owned async inputs and results also execute inside records and tuples nested in
+lists, options and typed results, using the ordinary [WIT value mappings](wit-values.md).
+The [native nested control](../../results/m5-wit-adapters/async-owned-nested-joint-controls/README.md)
+uses `option<list<parcel>>`, where each parcel contains an owned counter and a
+`tuple<u64,string>`, in both async directions. Some-full, Some-empty and None stay
+distinct. Old aliases remain moved after typed errors and after the original
+physical owner returns. A caught source exception can retain the owned reply
+without changing its identity or explicit caller-disposal lifetime.
+
+Malformed later fields/arguments, duplicate owners, closed aliases and numeric
+stand-ins reject without moving earlier owners or entering the provider. Source
+argument effects retain their normal order. The
+[precisely counted control](../../results/m5-wit-adapters/async-owned-nested-arguments-positive/README.md)
+observes the actual canonical allocator: the valid pending nested sibling
+establishes a positive24-call baseline, and all14 invalid cases add0 calls, equal
+to the async no-op. Original and append-only observed components execute
+independently; the counted core-module patch is not an append-only prefix.
+Healthy allocation/journal/two-driver/lease state and bounded native slots are
+asserted. These are16-scope/14-case controls, not the10,000 default nested stress
+or complete async-owned conformance. Execute the focused controls with:
+
+```sh
+SUSS_ASYNC_OWNED_NESTED_SCOPES=16 cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_owned_nested:: -- --test-threads=2 --nocapture
+```
