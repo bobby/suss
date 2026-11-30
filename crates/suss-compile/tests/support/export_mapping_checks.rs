@@ -165,7 +165,7 @@ fn export_mapping_checks_precede_effectful_source_macros() {
         (
             "unused exported resource",
             "resource unused;",
-            "Async resource declarations need their ownership adapter",
+            "Asynchronous resource function lifetimes remain unimplemented",
         ),
     ] {
         cases.push((
