@@ -1,7 +1,8 @@
 {
-  "expected_compiler_source_sha256": "da42e47c87d3e572664253feb110ade8dac51e1f366e4679953ce65a87ae5dec",
+  "expected_compiler_source_sha256": "be2a6886c97e516bea4355a30ef6a47b5f0904ea9d5f46aaff9dea1bc8eeb027",
   "source_head": "c04101396c9f091c91e560f7a5a6d8c3d12d1472",
   "compiler_source_head": "7f97a4bb6af737508edc73da1e51e5a5fa305cc5",
   "qualification": "Direct public-file-AOT probe using existing compiler RLIBs; embedded source digest must equal independently recomputed ROOT compiler digest. WIT and source bytes are extracted verbatim from the positive regression. Production sources equal7f97. The inspected failure precedes all Macro/Wasmtime/cache work. It is a real unsupported AOT baseline, not resource component execution or a Cargo regression run.",
-  "compiler_inputs": 263
+  "compiler_inputs": 263,
+  "compiler_identity_qualification": "Matches build_identity.rs PathBuf sorting by path components, not string sorting of slash-separated paths. The first two failed guards used the latter incorrect reference digest; they do not show stale libraries."
 }

@@ -1,0 +1,27 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "python3",
+    "results/m5-wit-adapters/mixed-resource-before-inputs/execute.py",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/mixed-resource-before-direct-current"
+  ],
+  "head": "6ba14ce50362401c542ddc4f2b052afee37cd33e",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2663081-i111695484.scope\n",
+  "environment": {
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 101,
+  "seconds": 1.9717143890447915,
+  "log_sha256": "9548eaa1e60bde09fb83f6b93056b05911d707937243b895dff297cb84d8e8e1",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "be3a3f1db36390dd995252c9a7c92fe5e1d3a1cca977e0450a6ba40ff36ea60b",
+  "inputs_count": 4152
+}
