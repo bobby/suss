@@ -1,0 +1,5 @@
+# mixed-resource-faults-core-async
+
+Actual normal locked Cargo execution at `b7b6bc6a6be5aaf3359875af9371dbdf727986e1`: 48.930 seconds; all 4287 source inputs, HEAD and prerequisites unchanged. One selected test, seven filtered: six fresh failed Stores per original/observed variant. Native async operation/awaited cleanup/read/destructor errors and actual core unreachable read/destructor traps retire both resource backing objects and pending native operations. Across 12 Stores: 24 backing drops and 26 I/O drops. Sourcecatch never runs; finally enters once only if already reached before cleanup/destructor failure. Four destructor-fault Stores each record exactly one canonical destructor attempt; other eight record none. No failed-Store observers, source diagnostics, replay or second destructor. Original/observed exactprefix plus exact 36-byte actual corefault module retained. Prior compile/API failures remain separate. No healthy retirement/allocation counter assertion is made on failedStores.
+
+This focused command does not certify malformed argument/move atomicity, broader provider shapes, full target/workspace or complete M5 acceptance.

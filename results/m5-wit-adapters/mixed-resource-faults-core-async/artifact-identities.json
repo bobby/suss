@@ -1,0 +1,28 @@
+{
+  "source_head": "b7b6bc6a6be5aaf3359875af9371dbdf727986e1",
+  "qualification": "One selected test, seven filtered: six fresh failed Stores per original/observed variant. Native async operation/awaited cleanup/read/destructor errors and actual core unreachable read/destructor traps retire both resource backing objects and pending native operations. Across12Stores:24backing drops,26I/O drops. Sourcecatch never runs; finally enters once only if already reached before cleanup/destructor failure. Four destructor-fault Stores each record exactlyone canonical destructor attempt; other eight recordnone. No failed-Store observers, source diagnostics, replay or second destructor. Original/observed exactprefix plus exact36byte actual corefault module retained. Prior compile/API failures remain separate. No healthy retirement/allocation counter assertion is made on failedStores.",
+  "blobs": {
+    "mixed-resource-fault-core-unreachable": {
+      "bytes": 36,
+      "sha256": "f9fe3a70228af24d587b1785a404ace699ac75ad5bcf7f5478e126318ef12bf1",
+      "qualification": "fresh actual core module; real unreachable instruction executed in read/destructor VM cases via corecall_async"
+    },
+    "mixed-resource-faults-original": {
+      "bytes": 3988240,
+      "sha256": "3bfb25f6fb5b88b0f99ee696b25cc85165601fedf913c949d75f10a91f1a14f6",
+      "qualification": "fresh actual validated and executed component"
+    },
+    "mixed-resource-faults-observed": {
+      "bytes": 3988751,
+      "sha256": "c5e94d08b6b595fbaad01b983e1a7b5bae64b7a9699dcb3552ea5684e73c95b7",
+      "qualification": "fresh actual validated and executed component"
+    }
+  },
+  "prefix_proofs": [
+    {
+      "original": "mixed-resource-faults-original",
+      "observed": "mixed-resource-faults-observed",
+      "exact_prefix_bytes": 3988240
+    }
+  ]
+}

@@ -2781,6 +2781,25 @@ bytes, observer prefixes and nested-component proofs are retained. These
 commands do not certify malformed argument atomicity, broader provider shapes
 or failed-Store retirement.
 
+
+`mixed-resource-faults-core-async/` executes six failure cases in each original/
+observed component: unexpected native operation, awaited cleanup, read and
+destructor errors, plus real core `unreachable` traps during read/destruction.
+All 12 failed Stores are discarded before independent Rust trace inspection.
+Their 24 backing objects and 26 native operations drop without source recovery
+or replay. Destructor faults record one canonical attempt; Store retirement
+releases the sibling backing without calling its canonical destructor. Actual
+core/Suss artifacts are retained. Earlier compile and synchronous-core-API
+failures are preserved separately and do not count as VM-trap evidence.
+
+`mixed-resource-scopes-initial/` executes normal and exceptional lexical scopes
+in an ordinary async world. Both original/observed components close owners in
+reverse order before the returned future starts native I/O. Escaped carriers
+remain closed after the wait: reads fail as caught boundary errors before
+provider effects. Two calls finish in opposite order, all eight backing owners
+and four native operations retire, and observed healthy allocations/roots
+return to baseline. This does not provide a task-spanning scope API.
+
 The [generated Rust resource oracle](../../tests/fixtures/wit-resource-rust/README.md)
 exercises canonical guest resource tables and destructors through direct Rust
 calls and compiled Suss. Independent guest counters check identity, ownership,
