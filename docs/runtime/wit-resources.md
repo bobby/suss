@@ -89,6 +89,50 @@ raise a boundary error. Owners created outside the scope keep their explicit
 close/move lifetime. This API executes a synchronous body; it does not extend a
 scope across asynchronous suspension or provide cancellation cleanup.
 
+## Imported resources around ordinary async I/O
+
+The embedding file-AOT API can combine synchronous imported resource operations
+in `AotOptions.imports` with ordinary pending calls in `async_imports`. Keep the
+constructor/method/static mappings above and map an ordinary WIT declaration
+such as `wait: async func(value: u64) -> u64` to `host/wait` with
+`AsyncImportMapping`. An ordinary async export can retain the opaque owner in
+its compiled continuation:
+
+```clojure
+(ns app
+  (:require [host] [suss.async])
+  (:require-macros [suss.async :refer [future await]]))
+(defn run [value]
+  (future
+    (let [owner (host/open value)]
+      (try
+        (await (host/wait value))
+        (host/read owner)
+        (finally (suss.resource/close! owner))))))
+```
+
+The resource operations remain synchronous. The ordinary async call does not
+transport a resource handle in its WIT arguments or result. Async resource
+members, async own/borrow transport and local resource declarations in this
+profile still reject before user Macro effects. The synchronous lexical scope
+API above does not extend through a returned future.
+
+Run the Native Rust and independent generated Rust-provider controls with:
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_mixed_resources -- --test-threads=2
+```
+
+The initial executing corpus preserves exact wide values and physical identity
+through real pending I/O and GC, rejects a moved carrier before provider effects,
+and checks explicit finally-close, independent lifetime counters and canonical
+retirement. Its command, actual artifacts and original/observer/nested-component
+qualifications are in `results/m5-wit-adapters/mixed-resource-initial/`. That
+initial corpus does not establish concurrent resource-owner, cancellation,
+fault or stress acceptance. The normal test verifies the checked Rust provider
+and source manifest; `scripts/test-wit-interop.sh` also rebuilds that provider
+and executes these mixed-resource controls with the fresh component.
+
 Synchronous exported functions can receive `borrow<resource>` values, including
 borrows nested in records and other data. The resource keeps its declared
 provider identity. A source borrow is valid through the entire call, including
