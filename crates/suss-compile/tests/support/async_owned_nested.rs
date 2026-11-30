@@ -6,13 +6,13 @@ use super::*;
     wasmtime::component::ComponentType, wasmtime::component::Lift, wasmtime::component::Lower,
 )]
 #[component(record)]
-struct Parcel {
+pub(super) struct Parcel {
     owner: Resource<HostCounter>,
     info: (u64, String),
 }
-type Packet = Option<Vec<Parcel>>;
-type Reply = Result<Packet, String>;
-const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+pub(super) type Packet = Option<Vec<Parcel>>;
+pub(super) type Reply = Result<Packet, String>;
+pub(super) const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn owners [packet] (if (= (nth packet 0) :none) [] (mapv :owner (nth packet 1))))
 (defn snapshot [values] (mapv (fn [owner] [(host/identity owner) (host/read owner)]) values))
@@ -31,11 +31,11 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
      (if (= before (snapshot (owners (nth reply 1)))) nil (throw "nested physical identity/value changed")) nil)
     reply))))"#;
 
-const WORLD: &str = r#"world api { import storage;use storage.{parcel}; export run:async func(value:option<list<parcel>>,ticket:u32,fail:bool)->result<option<list<parcel>>,string>; }"#;
+pub(super) const WORLD: &str = r#"world api { import storage;use storage.{parcel}; export run:async func(value:option<list<parcel>>,ticket:u32,fail:bool)->result<option<list<parcel>>,string>; }"#;
 fn compile() -> Vec<u8> {
     compile_source(SOURCE, WORLD, &["run"])
 }
-fn compile_source(source_text: &str, world: &str, exports: &[&str]) -> Vec<u8> {
+pub(super) fn compile_source(source_text: &str, world: &str, exports: &[&str]) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
@@ -76,12 +76,15 @@ fn compile_source(source_text: &str, world: &str, exports: &[&str]) -> Vec<u8> {
     b
 }
 fn native_linker() -> Linker<State> {
+    native_linker_with_failure(None)
+}
+pub(super) fn native_linker_with_failure(fail_ticket: Option<u32>) -> Linker<State> {
     let mut l = linker();
     l.instance(PROVIDER)
         .unwrap()
         .func_wrap_concurrent(
             "nested",
-            |accessor, (packet, ticket, fail): (Packet, u32, bool)| {
+            move |accessor, (packet, ticket, fail): (Packet, u32, bool)| {
                 let (owned, trace) = accessor.with(|mut access| {
                     let mut ctx = access.as_context_mut();
                     let trace = ctx.data().trace.clone();
@@ -126,6 +129,9 @@ fn native_linker() -> Linker<State> {
                 };
                 Box::pin(async move {
                     wait_packet(&mut op, &owned).await;
+                    if fail_ticket == Some(ticket) {
+                        return Err(wasmtime::Error::msg("nested-owned-native-operation-fault"));
+                    }
                     let result = if fail {
                         drop(owned);
                         Err(format!("nested-error-λ𝄞-{ticket}"))
@@ -194,7 +200,7 @@ async fn wait_packet(op: &mut Operation, packet: &NativePacket) {
     })
     .await;
 }
-fn packet(store: &mut Store<State>, ticket: u32, scope: u32, kind: u32) -> Packet {
+pub(super) fn packet(store: &mut Store<State>, ticket: u32, scope: u32, kind: u32) -> Packet {
     if kind == 1 {
         return Some(vec![]);
     }
@@ -227,7 +233,7 @@ fn packet(store: &mut Store<State>, ticket: u32, scope: u32, kind: u32) -> Packe
             .collect(),
     )
 }
-fn dispose(
+pub(super) fn dispose(
     accessor: &wasmtime::component::Accessor<State>,
     reply: Reply,
     ticket: u32,

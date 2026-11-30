@@ -656,3 +656,30 @@ then rejects17invalid mapping/namespace/function-kind/borrow/map/typed-endpoint/
 local-resource cases before that witness. Borrowed results remain a specific
 pinned WIT resolver error. These guards preserve the current bounded profile;
 they do not supply the separate async borrowed/member/local/endpoint adapters.
+
+
+A [nested Returned-callback race](../../results/m5-wit-adapters/async-owned-nested-receipt-initial/README.md)
+executes source cancellation before the production callback reads/lifts a result
+containing two owned counters inside a list of records. Both canonical owners
+drop exactly once before storage retirement, while an unrelated two-owner
+sibling remains pending and later returns its same physical owners. Four
+control/race x original/observed variants execute16scopes each with exact
+retirement and bounded slots. The ordering wrapper retains every original
+compiler core module unchanged; it is not a production prefix and is separate
+from the real canonical event6 corpus.
+
+The [native/VM fault matrix](../../results/m5-wit-adapters/async-owned-nested-faults-initial/README.md)
+executes operation, completed serialization/before-commit, lifted/before-receipt,
+returned-data FREE and destructor failures in original/observed variants.
+All ten failed Stores are consumed before Rust-only trace inspection, including
+pending sibling backing. No recovery constructor, replay or diagnostic guest
+reentry occurs. Canonical destructor attempts and physical backing teardown are
+separate: destructor failures attempt once, and whole-Store retirement releases
+remaining backing. VM cases insert one actual unreachable instruction in one
+codec function; all other sections/functions/original instructions stay
+byte-identical. Healthy guest counters are not queried after failure.
+
+The [complete14-test control](../../results/m5-wit-adapters/async-owned-complete-controls/README.md)
+passes with explicit16scope overrides at unchanged compiler27840529. It precedes
+the separate nested two-owner callback test and does not replace the genuine
+10,000default stress receipts or complete workspace verification.
