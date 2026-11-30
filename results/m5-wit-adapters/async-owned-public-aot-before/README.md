@@ -1,0 +1,7 @@
+# Actual public-AOT unsupported ownership baseline
+
+At71d2a1fa, a tiny direct Rust driver links the current normal-Cargo compiler RLIBs read-only, independently verifies embedded implementation SHA256 `4e12e225de224c4bc8db3b0b7ecf9f51131f611b592380fe70244ff7080ecee4` against all263source inputs in Rust PathBuf component order, resolves the positive WIT schema, and confirms allfive actual selected callable paths equal its explicit mappings. Public compile_file_with_options rejects the two owned async imported functions with `Asynchronous resource function lifetimes remain unimplemented`. Three synchronous constructor/method mappings and two ordinary async exports are selected.
+
+The capture actually exits1 after1.764seconds; all4151inputs,HEAD and recorded prerequisite tools remain unchanged. Exact input WIT/source/options, compiler/RLIB hashes, direct driver executable hash and command/log/receipt hashes are retained. No Macro evaluation, component generation/validation, Engine/JIT or native provider execution is reached. No shared Cargo/cache writer runs; rustc writes only its distinct ignored output directory and records the reused RLIBs unchanged. The uninitialized ClojureScript submodule is unused by this pre-Macro rejection.
+
+The separate metadata command proves Rust type compatibility of the full new native import/export fixture, not runtime ownership support. Normal Cargo/fresh compiler/component execution remains required after implementation. This is the before result, not an expected-failure skip in the target.
