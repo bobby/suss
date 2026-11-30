@@ -1,0 +1,64 @@
+{
+  "source": "5d7667dfcbf6ec1269fffa86bf57e79f413ad967",
+  "rust_tests": 1,
+  "filtered_tests": 12,
+  "executed_pair_scopes": 8,
+  "native_owner_drops": 16,
+  "artifacts": [
+    {
+      "name": "export-rust-consumer-guest",
+      "bytes": 170186,
+      "sha256": "1562df6a3c3fd2096d3f489dbe17d243c9612e9bce3c5b3394630aafa0bfe911"
+    },
+    {
+      "name": "export-rust-consumer-original-suss",
+      "bytes": 3936689,
+      "sha256": "dcf0f3ace96c18376ee31fdc14e543426662b4876510c740a15b1d98270e470d"
+    },
+    {
+      "name": "export-rust-consumer-original-composition",
+      "bytes": 4107169,
+      "sha256": "66a9c643f6175dd41084b5e39b17a62daf904c5d43310fa68e849543de37d153"
+    },
+    {
+      "name": "export-rust-consumer-observed-suss",
+      "bytes": 3937200,
+      "sha256": "aecee4e4a441cbee8d60ba6c9fd8840a58c85df28789b3f26edb72352f942713"
+    },
+    {
+      "name": "export-rust-consumer-observed-composition",
+      "bytes": 4107680,
+      "sha256": "888751c21dd14ce8da5327139015275f291ba7290f5ea667b27c5ed7ae8f9e40"
+    }
+  ],
+  "exact_nested_components": [
+    {
+      "composition": "export-rust-consumer-original-composition",
+      "exact_suss": "export-rust-consumer-original-suss",
+      "exact_rust": "export-rust-consumer-guest"
+    },
+    {
+      "composition": "export-rust-consumer-observed-composition",
+      "exact_suss": "export-rust-consumer-observed-suss",
+      "exact_rust": "export-rust-consumer-guest"
+    }
+  ],
+  "suss_observer_exact_original_prefix": true,
+  "all_composition_sections_except_nested_components_byte_identical": true,
+  "live_observation": {
+    "canonical_packed": 8589934608,
+    "allocations": 2,
+    "bytes": 16,
+    "operation_capacity": 64,
+    "operations_live": 2,
+    "same_export_driver_roots": [
+      2,
+      0
+    ],
+    "distinct_export_driver_roots": [
+      1,
+      1
+    ]
+  },
+  "qualification": "Actual independent pinned wit-bindgen0.61.1 Rustconsumer->generatedSussmixedexports->NativeRustprovider, both original/observed four same/different/opposite-order scopes each. Caller invokes synchronous source snapshot while2nativeoperations genuinelyPending, sharedcount2/4/6/8,onceinit,exactresults111+129/229,liveGC/all16nativeDrops. Eachcompositioncontainsboth exact named SussandRust components;no standaloneGuest/Suss execution claim, additional wrapper has explicit nativegate only in callerworld,Suss publicimports exactlywork. ObserverSuss is exactoriginalprefix andcontains2rootdrivers/64journalSlots,thenallcanonicalallocations/operation/driverroots0. Initial stdout field canonical-bytes is MISLABELED: itsu64ispacked(count<<32)|bytes,not8GB; actual2allocations/16bytes verifiedagainstobserverimplementation. Checkedconsumer/source/lock/SussfixturesmanifestverifiedwithoutRusttargetneeded;explicitcomponentoverridealsoexists. Onefocusedtest12othersfiltered,notcompleteallshape/metadata/workspace/M5acceptance."
+}
