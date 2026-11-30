@@ -113,7 +113,9 @@ fn fail(ctx: &mut StoreContextMut<'_, State>) -> wasmtime::Result<()> {
     }
     if fault.vm() {
         let func = ctx.data().trap.clone().unwrap();
-        func.call(ctx, ())
+        // This Store requires the async core API even for an immediate trap.
+        // The bounded driver executes the actual core body; no Trap is fabricated.
+        drive(func.call_async(ctx, ()))
     } else {
         Err(wasmtime::Error::msg(format!("resource fault {fault:?}")))
     }
