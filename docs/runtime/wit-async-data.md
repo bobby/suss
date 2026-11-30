@@ -329,3 +329,14 @@ independent generated Rust or long-running memory behavior.
 ```sh
 cargo test -p suss-compile --locked --test compiled_async_wit_standalone -- --test-threads=2
 ```
+
+The [complete current six-test control](../../results/m5-wit-adapters/ordinary-standalone-current-six/README.md)
+also executes all ordinary value categories through root functions, two named
+aliases and a versioned canonical interface, with exactly the selected callable
+and type bags. The 288 independently decoded native calls cover signed/unsigned
+extremes, float bits, Unicode/NUL, flags/enums/variants, nested records/tuples/lists/
+options/results, maps and fixed lists. Source uses standard `assoc`, `str` and
+`conj`; zero/void signatures and once-only initialization execute. These schema
+components are unobserved; the separate repeated scalar completion variant retains
+its wake/driver counters. Concurrent completion/cancellation, generated Rust,
+long-running memory and complete workspace acceptance remain separate.
