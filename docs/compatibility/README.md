@@ -1,10 +1,22 @@
+The [direct-own default stress](../../results/m5-wit-adapters/async-owned-bidirectional-default-stress/README.md)
+executes 10,000 paired normal import, concurrent own-export and source-child
+cancellation scopes in each original/observed variant at frozen `b2e5a91b`,
+compiler `27840529`. All seven tests pass with 4,442 unchanged inputs/HEAD/tools.
+The three large corpora assert 160,000 physical backing and native-operation
+drops; Ready/event6/finally/receipt controls add 824 each. Instrumented healthy
+allocation, operation, driver and lease roots return to baseline with bounded
+slots. All 23 actual artifacts, nine source observer prefixes and four exact
+nested caller/source relationships are retained; outer callers are not prefixes.
+This is direct-own evidence, with nested/context/atomicity/generated-Rust/fault
+acceptance still separate.
+
 The [owned-export boundary controls](../../results/m5-wit-adapters/async-owned-export-whole-control/README.md)
 execute true Ready-root cancellation before handoff, retaining a claimed source
 owner until explicit close while a sibling returns an actual typed own resource.
 All64 varied cancellation scopes and the complete seven-test target pass. The
 paired normal export control validates concurrent typed handoffs, physical
 identity, moved aliases and bounded adapter retirement. Its retained scope count
-is explicitly16 per variant; the new10,000 default is separate verification.
+is explicitly16 per variant; the separate default run above verifies10,000.
 
 The [canonical owned cancellation corpus](../../results/m5-wit-adapters/async-owned-event6-affected/README.md)
 executes actual event6, Ready/unclaimed disposal and cancellation-created or
