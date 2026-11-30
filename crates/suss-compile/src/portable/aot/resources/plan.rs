@@ -5,11 +5,13 @@ use wit_parser::{
     FunctionKind, InterfaceId, Resolve, Type, TypeDefKind, TypeId, TypeOwner, WorldId, WorldItem,
 };
 
+#[derive(Clone)]
 pub(crate) struct Resource {
     pub id: TypeId,
     pub name: String,
     pub local: bool,
 }
+#[derive(Clone)]
 pub(crate) struct Plan {
     pub resources: Vec<Resource>,
 }
@@ -160,17 +162,16 @@ impl Plan {
             for function in funcs {
                 match function.kind {
                     FunctionKind::Freestanding => {}
-                    // Ordinary pending I/O does not carry a canonical resource
-                    // across the async ABI. Its source continuation may retain
-                    // an opaque owner created by a synchronous resource call.
+                    // Owned freestanding transport shares the carrier and move
+                    // queue. Borrowed async lifetimes remain separately gated.
                     FunctionKind::AsyncFreestanding
                         if !function
                             .params
                             .iter()
-                            .any(|p| has_handle(resolve, p.ty, None))
+                            .any(|p| has_handle(resolve, p.ty, Some(false)))
                             && !function
                                 .result
-                                .is_some_and(|ty| has_handle(resolve, ty, None)) => {}
+                                .is_some_and(|ty| has_handle(resolve, ty, Some(false))) => {}
                     FunctionKind::Constructor(id)
                     | FunctionKind::Method(id)
                     | FunctionKind::Static(id)
@@ -212,6 +213,7 @@ impl Plan {
                     || (owns || borrows || returns_owned)
                         && !matches!(function.kind, FunctionKind::Freestanding)
                         && !plan.synchronous_member(resolve, function)
+                        && !(function.kind == FunctionKind::AsyncFreestanding && !borrows)
                 {
                     return Err(error(
                         "Exported resource handles require call-scope ownership adapters",

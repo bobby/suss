@@ -8,6 +8,7 @@ use wit_parser::{
     abi::{AbiVariant, WasmSignature, WasmType},
 };
 
+pub(crate) const RESOURCE_MODULE: &str = resources::SHARED_MODULE;
 const SCHEMA: u32 = 18;
 const HOST: u32 = 19;
 const RETURN: u32 = 20;
@@ -18,6 +19,7 @@ const ROOT: u32 = runtime_abi::SENTINEL_EXPORTS.len() as u32;
 struct Frame {
     parameters: parameters::Layout,
     result_offset: u32,
+    copied_offset: Option<u32>,
     size: u32,
     align: u32,
 }
@@ -51,9 +53,16 @@ impl Frame {
         } else {
             (parameters.size, parameters.size)
         };
+        let (copied_offset, size) = if function.result.filter(|_| result)
+            .is_some_and(|ty| registry.contains_owned(registry.index(ty))) {
+            align = align.max(4);
+            let offset = aligned(size, 4)?;
+            (Some(offset), offset.checked_add(4).ok_or_else(|| error("Async ownership frame exceeds memory32"))?)
+        } else { (None, size) };
         Ok(Self {
             parameters,
             result_offset,
+            copied_offset,
             size: size.max(1),
             align,
         })
@@ -83,6 +92,22 @@ pub(crate) fn check(resolve: &Resolve, function: &wit_parser::Function) -> Resul
 }
 pub(crate) fn check_values(resolve: &Resolve, function: &wit_parser::Function) -> Result<(), Diagnostic> {
     let mut registry = composite::Registry::new(resolve);
+    for ty in function.params.iter().map(|p| p.ty).chain(function.result) { registry.add(ty)?; }
+    Ok(())
+}
+pub(crate) fn check_in_world(resolve: &Resolve, world: wit_parser::WorldId, function: &wit_parser::Function) -> Result<(), Diagnostic> {
+    if function.kind != FunctionKind::AsyncFreestanding {
+        return Err(error("Pending async data transport requires an asynchronous freestanding function"));
+    }
+    check_values_in_world(resolve, world, function)
+}
+pub(crate) fn check_values_in_world(resolve: &Resolve, world: wit_parser::WorldId, function: &wit_parser::Function) -> Result<(), Diagnostic> {
+    let plan = resources::Plan::selected(resolve, world)?;
+    if function.kind.is_async() && plan.as_ref().is_some_and(|plan| plan.borrowed_parameters(resolve, function)) {
+        return Err(error("Asynchronous borrowed resource lifetimes need their scoped adapter"));
+    }
+    let mut registry = composite::Registry::new(resolve);
+    if plan.is_some() { registry = registry.permit_resources(); }
     for ty in function.params.iter().map(|p| p.ty).chain(function.result) { registry.add(ty)?; }
     Ok(())
 }
@@ -133,8 +158,8 @@ impl<'a> Plan<'a> {
     ) -> Result<Self, Diagnostic> {
         Self::with_resources(resolve, import, export, None)
     }
-    /// Shared-carrier codec preparation. The public profile remains gated until
-    /// journal ownership and cancellation cleanup are connected by the caller.
+    /// Resource signatures share the installed carrier and complete move queue.
+    /// Resource and ordinary frames keep the same canonical data layouts.
     pub fn with_resources(
         resolve: &'a Resolve,
         import: &wit_parser::Function,
@@ -145,7 +170,7 @@ impl<'a> Plan<'a> {
             return Err(error("Pending async data transport requires an asynchronous freestanding function"));
         }
         if resources.as_ref().is_some_and(|plan|
-            plan.borrowed_parameters(resolve, import) || plan.borrowed_parameters(resolve, export)) {
+            plan.borrowed_parameters(resolve, import) || (export.kind.is_async() && plan.borrowed_parameters(resolve, export))) {
             return Err(error("Asynchronous borrowed resource lifetimes need their scoped adapter"));
         }
         // For synchronous-only public exports this signature supplies the
@@ -479,6 +504,10 @@ impl<'a> Plan<'a> {
 
         let mut f = Function::new([(1, ValType::I32)]);
         allocate(&mut f, self.import_frame.size, self.import_frame.align, 1);
+        if let Some(offset) = self.import_frame.copied_offset {
+            pointer(&mut f, 1, offset);
+            emit(&mut f, &[I32Const(0), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 })]);
+        }
         for (index, node) in self.import_params.iter().enumerate() {
             emit(
                 &mut f,
@@ -516,10 +545,15 @@ impl<'a> Plan<'a> {
         emit(&mut f, &[Call(HOST), End]);
         code.function(&f);
 
-        let mut f = Function::new([]);
+        let mut f = Function::new(if self.owned_import_result() { vec![(1, VALUE)] } else { vec![] });
         if let Some(node) = self.import_result {
             pointer(&mut f, 0, self.import_frame.result_offset);
             f.instruction(&Call(codec(node, composite::COPY)));
+            if let Some(offset) = self.import_frame.copied_offset {
+                f.instruction(&LocalSet(1));
+                pointer(&mut f, 0, offset);
+                emit(&mut f, &[I32Const(1), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 }), LocalGet(1)]);
+            }
         } else {
             f.instruction(&runtime_abi::sentinel_value(runtime_abi::NIL));
         }
@@ -532,6 +566,14 @@ impl<'a> Plan<'a> {
                 &mut f,
                 &[LocalGet(1), I32Const(2), I32Eq, If(BlockType::Empty)],
             );
+            if let Some(offset) = self.import_frame.copied_offset {
+                pointer(&mut f, 0, offset);
+                emit(&mut f, &[I32Load(MemArg { offset: 0, align: 2, memory_index: 0 }), I32Eqz, If(BlockType::Empty)]);
+                pointer(&mut f, 0, self.import_frame.result_offset);
+                f.instruction(&Call(gather + self.registry.nodes.len() as u32 + node as u32));
+                pointer(&mut f, 0, offset);
+                emit(&mut f, &[I32Const(2), I32Store(MemArg { offset: 0, align: 2, memory_index: 0 }), End]);
+            }
             pointer(&mut f, 0, self.import_frame.result_offset);
             f.instruction(&Call(codec(node, composite::FREE)));
             f.instruction(&End);
@@ -599,6 +641,7 @@ impl<'a> Plan<'a> {
         emit(&mut f, &[LocalGet(count + 1), End]);
         code.function(&f);
 
+        let export_owned = self.export_result.is_some_and(|node| self.registry.contains_owned(node));
         let mut f = Function::new([(1, VALUE)]);
         if let Some(node) = self.export_result {
             if self.projection(node) {
@@ -614,6 +657,10 @@ impl<'a> Plan<'a> {
                     LocalGet(1),
                 ],
             );
+            if export_owned {
+                emit(&mut f, &[LocalGet(1), runtime_abi::sentinel_value(runtime_abi::NIL), Call(gather + node as u32),
+                    ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: 2 }]);
+            }
         } else {
             f.instruction(&runtime_abi::sentinel_value(runtime_abi::NIL));
         }
@@ -624,15 +671,16 @@ impl<'a> Plan<'a> {
         if let Some(node) = self.export_result {
             let layout = &self.registry.nodes[node];
             allocate(&mut f, layout.size, layout.align, 1);
-            emit(
-                &mut f,
-                &[
-                    LocalGet(0),
-                    LocalGet(1),
-                    Call(codec(node, composite::WRITE)),
-                    LocalGet(1),
-                ],
-            );
+            f.instruction(&LocalGet(0));
+            if export_owned {
+                emit(&mut f, &[RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)), I32Const(0), ArrayGet(runtime_abi::ARGS)]);
+            }
+            emit(&mut f, &[LocalGet(1), Call(codec(node, composite::WRITE))]);
+            if export_owned {
+                emit(&mut f, &[LocalGet(0), RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)), I32Const(1),
+                    ArrayGet(runtime_abi::ARGS), Call(shared.as_ref().unwrap().commit)]);
+            }
+            f.instruction(&LocalGet(1));
             if !self.return_indirect {
                 f.instruction(&Call(codec(node, composite::LOAD_FLAT)));
             }

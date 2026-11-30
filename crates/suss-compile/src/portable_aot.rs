@@ -371,8 +371,8 @@ pub(crate) fn compile_inputs_with_options(
             return Err(CompileError::Semantic("Async exports require qualified source vars".into()));
         }
         match export.wit.kind {
-            wit_parser::FunctionKind::AsyncFreestanding => portable::aot::async_data::check(&resolve, export.wit),
-            wit_parser::FunctionKind::Freestanding => portable::aot::async_data::check_values(&resolve, export.wit),
+            wit_parser::FunctionKind::AsyncFreestanding => portable::aot::async_data::check_in_world(&resolve, world, export.wit),
+            wit_parser::FunctionKind::Freestanding => portable::aot::async_data::check_values_in_world(&resolve, world, export.wit),
             _ => return Err(CompileError::Unsupported("Async worlds require freestanding ordinary exports".into())),
         }.map_err(|error| CompileError::Unsupported(error.to_string()))?;
         Ok(source)
@@ -391,7 +391,7 @@ pub(crate) fn compile_inputs_with_options(
         }
         let (_, source, asynchronous) = matches[0];
         if *asynchronous {
-            portable::aot::async_data::check(&resolve, import.wit)
+            portable::aot::async_data::check_in_world(&resolve, world, import.wit)
                 .map_err(|error| CompileError::Unsupported(error.to_string()))?;
         } else {
             portable::aot::sync_imports::check(&resolve, world, import.wit)
