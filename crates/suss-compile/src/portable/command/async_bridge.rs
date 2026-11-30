@@ -53,7 +53,7 @@ pub fn module(
     import: &wit_parser::Function,
     cell: &Global,
 ) -> Result<Vec<u8>, Diagnostic> {
-    build(resolve, import, cell, false, "suss.async.ownership-stats")
+    build(resolve, import, cell, false, "suss.async.ownership-stats", false)
 }
 
 pub(crate) fn data_module(
@@ -62,18 +62,18 @@ pub(crate) fn data_module(
     cell: &Global,
 ) -> Result<Vec<u8>, Diagnostic> {
     super::super::aot::async_data::check(resolve, import)?;
-    build(resolve, import, cell, true, "suss.async.ownership-stats")
+    build(resolve, import, cell, true, "suss.async.ownership-stats", false)
 }
 pub(crate) fn data_module_with_observer(
     resolve: &Resolve,
     import: &wit_parser::Function,
     cell: &Global,
     observer: &str,
-    _validated: &super::super::aot::async_data::Plan<'_>,
+    validated: &super::super::aot::async_data::Plan<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
     // Selected-world codecs already validate nominal resource identities.
     // Rechecking with the ordinary-only registry would reject owned handles.
-    build(resolve, import, cell, true, observer)
+    build(resolve, import, cell, true, observer, validated.owned_import_result())
 }
 fn build(
     resolve: &Resolve,
@@ -81,6 +81,7 @@ fn build(
     cell: &Global,
     data: bool,
     observer: &str,
+    owned: bool,
 ) -> Result<Vec<u8>, Diagnostic> {
     if !data
         && (import.kind != FunctionKind::AsyncFreestanding
@@ -124,10 +125,10 @@ fn build(
         n += 1;
         index
     };
-    let pending = add_import("suss.runtime", "future-pending-new", vec![], vec![VALUE]);
+    let pending = add_import("suss.runtime", if owned { "future-owned-pending-new" } else { "future-pending-new" }, vec![], vec![VALUE]);
     let resolve_future = add_import(
         "suss.runtime",
-        "future-resolve",
+        if owned { "future-owned-resolve" } else { "future-resolve" },
         vec![VALUE, VALUE],
         vec![ValType::I32],
     );
