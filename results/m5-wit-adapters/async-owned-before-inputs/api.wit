@@ -1,0 +1,11 @@
+package test:async-owned@1.0.0;
+interface storage {
+ resource counter {constructor(value:u64);read:func()->u64;identity:func()->u32;}
+ relay:async func(value:own<counter>,ticket:u32)->own<counter>;
+ consume:async func(value:own<counter>,ticket:u32,fail:bool)->result<u64,string>;
+}
+world api {
+ import storage;use storage.{counter};
+ export run:async func(ticket:u32,value:u64,mode:u32)->result<tuple<u32,u64,bool>,string>;
+ export run-alt:async func(ticket:u32,value:u64,mode:u32)->result<tuple<u32,u64,bool>,string>;
+}
