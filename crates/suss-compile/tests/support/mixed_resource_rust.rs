@@ -53,7 +53,7 @@ pub(super) fn provider() -> (std::path::PathBuf, Vec<u8>) {
     artifact("mixed-resource-rust-provider", &selected);
     (root, selected)
 }
-fn compose(rust: &[u8], suss: &[u8]) -> Vec<u8> {
+pub(super) fn compose(rust: &[u8], suss: &[u8]) -> Vec<u8> {
     // This new outer component only connects the exact two nested artifacts
     // and an ordinary root async import. It does not patch either artifact.
     let mut outer = Component::new();

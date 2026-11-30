@@ -19,6 +19,8 @@ use wasmtime::{
 mod async_ownership_stats;
 #[path = "support/canonical_stats.rs"]
 mod canonical_stats;
+#[path = "support/mixed_resource_arguments.rs"]
+mod mixed_resource_arguments;
 #[path = "support/mixed_resource_authority.rs"]
 mod mixed_resource_authority;
 #[path = "support/mixed_resource_cancellation.rs"]
