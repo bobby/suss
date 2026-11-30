@@ -1,3 +1,17 @@
+The [named async resource contexts](../../results/m5-wit-adapters/async-owned-named-contexts-journal-controls/README.md)
+execute16scopes EACH original/observed with two instances of one interface,
+four distinct native Rust wrapper types and no synchronous mappings. Wrong
+provider/type and stale owners reject while valid handoffs retain physical
+identity/wide values. Source close/native consume and healthy allocation,
+journal/driver/lease retirement pass. Exact counters distinguish512 fixed
+journal slots (eight callables*64) from at most two leases/three native slots;
+earlier incorrect-bound failures remain qualified. The
+[pre-Macro owned guards](../../results/m5-wit-adapters/async-owned-authority-qualified-borrow/README.md)
+reject17invalid mapping/namespace/schema domains before user effects, preserving
+a positive supported-profile Macro witness and qualified pinned borrow/map/
+typed-endpoint diagnostics. Native/VM faults and full workspace gates remain
+separate.
+
 The [full nested native/Rust default stress](../../results/m5-wit-adapters/async-owned-nested-native-rust-default-stress/README.md)
 passes all three focused tests at frozen fadcc12f/compiler27840529 in840.697s,
 with4,598 unchanged inputs/HEAD/tools and no scope overrides. Native nested and

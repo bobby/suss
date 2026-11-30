@@ -1,0 +1,19 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-contexts-observed-false",
+      "bytes": 4318049,
+      "sha256": "2241d30a1e442a7ab647cdedcf8bebb9b6ccc018c71daaf1a7bf5c862f7e70b5",
+      "archive": "artifacts/async-owned-contexts-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-contexts-observed-true",
+      "bytes": 4318568,
+      "sha256": "78a39ed1b3d918c7e00870c9d4e2953b98436f9a11ebd7a2c18bcce36201ab72",
+      "archive": "artifacts/async-owned-contexts-observed-true.wasm.gz"
+    }
+  ],
+  "exact_source_observer_prefix": true,
+  "exit": 101,
+  "qualification": "Failed observation-bound experiment. Original16scopes pass; observed scope0 does not finish its counter checks. See retained specific failure README; not a passing observed/full control."
+}

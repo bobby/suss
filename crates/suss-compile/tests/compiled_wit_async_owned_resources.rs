@@ -20,6 +20,10 @@ mod async_owned_export_cancel;
 mod async_owned_event6;
 #[path = "support/async_receipt_race.rs"]
 mod async_receipt_race;
+#[path = "support/async_owned_authority.rs"]
+mod async_owned_authority;
+#[path = "support/async_owned_contexts.rs"]
+mod async_owned_contexts;
 #[path = "support/async_owned_type_only.rs"]
 mod async_owned_type_only;
 #[path = "support/async_owned_nested.rs"]

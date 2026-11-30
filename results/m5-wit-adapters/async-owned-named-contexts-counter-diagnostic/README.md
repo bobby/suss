@@ -1,0 +1,3 @@
+# Named context counter diagnosis
+
+Actual packed observations identify the failing assumption: canonical-stats=0; async-ownership-stats=2199023255552, meaning512 capacity and0 live roots. This fixture selects eight async callable imports. Production async_import_group sums their independently fixed64-slot journal observations, so512 is the existing expected aggregate capacity, not unbounded growth. The copied256 bound incorrectly assumed a smaller import group. Original16scopes pass; observed variant reaches healthy scope0 before this test assertion. Owned-result lease capacity is unreached in this diagnostic. The following test fixes only the expected journal aggregate to8*64, retaining zero-live and the independent two-slot lease bound. No production code changes.

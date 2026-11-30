@@ -1,0 +1,3 @@
+# Owned schema pre-Macro guard initial diagnostic
+
+The valid complete owned profile reaches the effectful Macro witness. Mapping/namespace/resource API/async member/borrowed-parameter negatives reject before Macro effects. The borrowed-result case also rejects correctly before effects, in the pinned WIT resolver, with a specific borrow<T>-in-result diagnostic; the test incorrectly expected the word resource instead. It stops on that expected-text mismatch, so later map/endpoint/local-resource negatives are unreached here. The following test pins the actual borrow<T> qualification rather than weakening the pre-Macro guard. No resource component executes.

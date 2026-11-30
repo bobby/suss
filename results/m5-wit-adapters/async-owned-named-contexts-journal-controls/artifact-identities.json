@@ -1,0 +1,39 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-contexts-observed-false",
+      "bytes": 4318043,
+      "sha256": "8e65f49bfaaaea7ea07a79dff63b1c3b431422f5b154c4997cf09145f98d81ce",
+      "archive": "artifacts/async-owned-contexts-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-contexts-observed-true",
+      "bytes": 4318562,
+      "sha256": "8ca8a1ba0c15bcd55fe914ab5f92478cce58f4cde116ee1b49d89efa8ef01612",
+      "archive": "artifacts/async-owned-contexts-observed-true.wasm.gz"
+    }
+  ],
+  "exact_source_observer_prefix": true,
+  "exit": 0,
+  "qualification": "Actual16scopes EACHoriginal/observed, two named instances of one interface and four distinct native Rust resource wrapper types. Wrong-provider/type and stale-owner calls reject; valid moves retain exact physicalBox/u64 identity; earlier owners remain usable after rejection. Source closesother, nativeconsumesbothcounters. No syncmappings. Healthyalloc/journal/driver/lease roots; fixed8*64=512aggregatejournal slots, <=2leases and<=3native slots. Notnative/VMfault orfullworkspaceacceptance.",
+  "observations": [
+    {
+      "name": "canonical-stats",
+      "packed": 0,
+      "capacity": 0,
+      "live": 0
+    },
+    {
+      "name": "async-ownership-stats",
+      "packed": 2199023255552,
+      "capacity": 512,
+      "live": 0
+    },
+    {
+      "name": "owned-result-stats",
+      "packed": 8589934592,
+      "capacity": 2,
+      "live": 0
+    }
+  ]
+}

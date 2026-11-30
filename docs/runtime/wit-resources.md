@@ -639,3 +639,20 @@ active, with healthy adapter retirement and one reused native slot. Four
 explicit/implicit x original/observed variants each execute16 scopes. These are
 positive dependency controls; wrong-provider/type rejection and remaining
 pre-Macro/fault/full-workspace checks stay separate.
+
+
+The [named ownership context control](../../results/m5-wit-adapters/async-owned-named-contexts-journal-controls/README.md)
+uses distinct native Rust types for each resource from two instances of one WIT
+interface. Wrong-provider/type inputs reject before provider entry, preserving
+the rejected owners for later valid moves/close. Returned owners retain their
+nominal context and exact physical identity; moved aliases stay unusable. Both
+original/observed variants execute16scopes with healthy roots, three native slots
+and two leases. The aggregate journal has512 fixed slots for eight imported
+callables, each with64 slots. No synchronous callable is required.
+
+The [owned pre-Macro guard](../../results/m5-wit-adapters/async-owned-authority-qualified-borrow/README.md)
+retains a positive effectful-Macro witness for the supported complete profile,
+then rejects17invalid mapping/namespace/function-kind/borrow/map/typed-endpoint/
+local-resource cases before that witness. Borrowed results remain a specific
+pinned WIT resolver error. These guards preserve the current bounded profile;
+they do not supply the separate async borrowed/member/local/endpoint adapters.
