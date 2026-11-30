@@ -15,6 +15,7 @@
 use super::{async_bridge, diagnostic};
 #[path = "async_import_group.rs"]
 mod async_import_group;
+#[path = "async_invocations.rs"]
 mod async_invocations;
 use crate::portable::aot::{async_data, async_world, sync_imports};
 use crate::{
