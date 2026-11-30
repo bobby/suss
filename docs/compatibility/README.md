@@ -3390,3 +3390,24 @@ authority diagnostic regression and its passing17-row focused fix are retained
 in `ordinary-interface-authority-ci-regression/` and
 `ordinary-interface-authority-path-diagnostic/`. None substitutes for the remaining
 stress, generated Rust or complete final-head workspace acceptance.
+
+
+The ordinary standalone default native corpus passes all eight complete tests at
+published `0082c357` / compiler `37599763`: 80,000 concurrent calls, opposite body/cleanup
+orders, exact independent outcomes, checked Pending/return GC and empty Source
+and observed boundary roots, plus cancellation/scalar/schema controls. Actual
+commands and 21 source/template/composed artifacts retain their qualifications in
+`ordinary-concurrent-current-eight-default/`. The separate pinned generated Rust
+caller executes 10,000 actual Source-only Pending scopes EACH original/observed,
+with exact wide/Unicode/nested values, independent outcome cycles, awaited cleanup,
+checked collections and bounded observed retirement. Its five output artifacts
+match the small control exactly, with four exact nested relationships and one
+Source observer prefix. Locked core/component build, initial fixture type error
+and control/default execution remain separately captured under
+`ordinary-generated-rust-*`. These counts do not measure process RSS or the full
+Rust guest heap. Pre-Macro selection checks pass ten negative and two positive
+controls; mutable metadata returns plain 5 → future 14 → plain 5 with one initialization
+and three effects in each independent Store. Their diagnostic expectation failure
+is retained rather than reclassified. These focused captures do not replace
+complete final-head workspace verification or unsupported optimization/adapter
+acceptance.

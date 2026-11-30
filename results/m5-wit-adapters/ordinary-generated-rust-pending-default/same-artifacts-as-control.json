@@ -1,0 +1,37 @@
+{
+  "control": "ordinary-generated-rust-pending-control",
+  "same_actual_artifact_sizes_hashes_and_names": true,
+  "artifacts": [
+    {
+      "artifact": "ordinary-rust-composed-observed-false.wasm",
+      "bytes": 4535728,
+      "sha256": "cb71551c534c71e4968ba554cb5a57ab10cab8b822c190743e27f41b8a600f30",
+      "retained": "ordinary-rust-composed-observed-false.wasm.gz"
+    },
+    {
+      "artifact": "ordinary-rust-composed-observed-true.wasm",
+      "bytes": 4536203,
+      "sha256": "409e5f2743411408b6b602f2575bbc15868a17a5389c0e10f5ca23bf7cd91f91",
+      "retained": "ordinary-rust-composed-observed-true.wasm.gz"
+    },
+    {
+      "artifact": "ordinary-rust-consumer.wasm",
+      "bytes": 237932,
+      "sha256": "7d332ff982aef22159c2f96bfba1adda650fa3e1359072fc8299d65eaeb13357",
+      "retained": "ordinary-rust-consumer.wasm.gz"
+    },
+    {
+      "artifact": "ordinary-rust-source-observed-false.wasm",
+      "bytes": 4297652,
+      "sha256": "62e383b9698eebd3149cea51fa932faa9937718a9c0d68a213e4adc6eccf2a0c",
+      "retained": "ordinary-rust-source-observed-false.wasm.gz"
+    },
+    {
+      "artifact": "ordinary-rust-source-observed-true.wasm",
+      "bytes": 4298127,
+      "sha256": "3ad15f4d8ac81efaee47f62ee682db90fe38434ab233a1de661cc62ad4bd6d06",
+      "retained": "ordinary-rust-source-observed-true.wasm.gz"
+    }
+  ],
+  "qualification": "Both actual executions use the identical five retained artifact bytes. The default run explicitly unsets the scope override and has its own unchanged-input receipt."
+}

@@ -1,0 +1,7 @@
+[
+  {
+    "observed": "ordinary-mutable-observed-true.wasm",
+    "prefix_source": "ordinary-mutable-observed-false.wasm",
+    "exact_prefix": true
+  }
+]

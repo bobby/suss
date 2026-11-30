@@ -367,3 +367,37 @@ returns its exact value. Original and observed complete compositions preserve
 both caller core modules and the exact nested Source component. The Source world
 has zero imports; only the outer test caller imports a successful-GC observer.
 These bounded controls keep the separate stress and complete verification gates.
+
+
+[The complete native eight-test corpus](../../results/m5-wit-adapters/ordinary-concurrent-current-eight-default/README.md)
+executes the default 10,000 pairs for each original/observed and same/different
+export configuration: 80,000 calls total, with independently decoded outcomes,
+80,000 checked Pending collections and 40,000 checked return collections. It
+also executes the cancellation, scalar and complete ordinary schema controls on
+the same frozen compiler. Source gates retire per pair, and the observed shared
+wake, both drivers and canonical allocations retire per healthy pair. These
+observations do not measure whole-process RSS.
+
+[The generated Rust caller](../../tests/fixtures/wit-standalone-ordinary-rust/README.md)
+uses pinned wit-bindgen 0.61.1 and the canonical versioned interface. Its actual
+locked build and componentization are distinct from
+[the executing default corpus](../../results/m5-wit-adapters/ordinary-generated-rust-pending-default/README.md):
+10,000 calls each original/observed independently check exact wide/Unicode/nested
+data, Source `str`/`assoc`/`conj` transformations and separate outcome cycles.
+The native controller settles Source-only body and finally completions after
+checked Pending collections; each healthy return receives another checked
+collection and lifetime-counter check. Both exact nested components are retained
+without outer imports. Counters measure Source/boundary retirement, not the
+entire generated Rust guest heap. Set `SUSS_STANDALONE_ORDINARY_RUST_SCOPES=16`
+for the small control; leave it unset for the default count.
+
+The ordinary selection guard checks complete schemas and explicit mappings before
+effectful user Macros, including selected/unused typed endpoints and unsupported
+borrowed profiles. Valid explicit and metadata selections reach the throwing
+Macro in the positive controls. Metadata-selected mutable exports execute plain
+bodies, replacement source futures and restored plain bodies against the same
+live var. Two independent Stores per original/observed variant initialize once
+and preserve exact effect counts after checked GC. See
+[selection evidence](../../results/m5-wit-adapters/ordinary-standalone-selection-profile-diagnostic/README.md)
+and the separately qualified
+[mutable control and initial diagnostic mismatch](../../results/m5-wit-adapters/ordinary-standalone-selection-mutable-initial/README.md).

@@ -1,0 +1,37 @@
+[
+  {
+    "caller": "ordinary-manual-cancel-observed-caller.wasm",
+    "nested_source": "ordinary-manual-cancel-observed-source.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-manual-cancel-original-caller.wasm",
+    "nested_source": "ordinary-manual-cancel-original-source.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-standalone-direct-completion-caller.wasm",
+    "nested_source": "ordinary-standalone-direct-completion.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-standalone-manual-completion-caller.wasm",
+    "nested_source": "ordinary-standalone-manual-completion.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "observed": "ordinary-standalone-native-observed-observed.wasm",
+    "prefix_source": "ordinary-standalone-native-observed.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-manual-pair-observed-true.wasm",
+    "prefix_source": "ordinary-manual-pair-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-manual-cancel-observed-source.wasm",
+    "prefix_source": "ordinary-manual-cancel-original-source.wasm",
+    "exact_prefix": true
+  }
+]
