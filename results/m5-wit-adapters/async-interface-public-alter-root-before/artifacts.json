@@ -1,0 +1,24 @@
+{
+  "source": "d0502ccec5db0fcc6008feb1a177d12f55b1519a",
+  "artifacts": [
+    {
+      "name": "initializer-binding-set",
+      "bytes": 3926210,
+      "sha256": "8582a10868ddd64254aa764b2e2c79057bdd470e510fc11735ad75b8e204a407",
+      "qualification": "actually executed before-fix source control; whole Rust test failed"
+    },
+    {
+      "name": "initializer-binding-function",
+      "bytes": 3937741,
+      "sha256": "77e75bc9423794bd2697d77ded54d3e9c8f2d8f819a4bf8b75ed2ea2a9af5b41",
+      "qualification": "actually executed before-fix source control; whole Rust test failed"
+    },
+    {
+      "name": "initializer-binding-alter-var-root",
+      "bytes": 3927071,
+      "sha256": "ab88020be676fba61a03411b6c708e24e3058f903ffd776e1535e57f01874a50",
+      "qualification": "actually executed before-fix source control; whole Rust test failed"
+    }
+  ],
+  "qualification": "Zero Rust tests passed. With ordinary ns host publication, direct/helper set! writes correctly reject and yield7/native1. Public alter-var-root actually replaces the mapped root during initialization: source reports setter returned, run result1041 and zero native provider calls. This is the real failing regression. Earlier missing-namespace and built-in-field-privacy controls did not demonstrate replacement and remain separately qualified."
+}

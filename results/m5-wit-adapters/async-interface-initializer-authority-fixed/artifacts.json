@@ -1,0 +1,37 @@
+{
+  "source": "55e213d66551cf044a341298ac3483c28640f9d0",
+  "artifacts": [
+    {
+      "name": "initializer-binding-set",
+      "bytes": 3878082,
+      "sha256": "e8e6008803f7a7e57f54130312b90aced9c4e28592ba6e53cda62e9330b5256b",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "invocation-rebinding-original",
+      "bytes": 3895719,
+      "sha256": "b57af24c501a7dfdc1e55effb9f37dded91148b2cd41dbbc4a78bd30e336fa97",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "invocation-rebinding-observed",
+      "bytes": 3896160,
+      "sha256": "5e479d51408be21360310f58b156b9c62798f1ab0801027c2af7bb533de293f9",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "initializer-binding-function",
+      "bytes": 3889618,
+      "sha256": "a640082086b9dacdcefff1bde801c95330f15184c7ff0fdbc90bb466b7ecc363",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "invocation-rebinding-original",
+      "observed": "invocation-rebinding-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Three focused initializer-authority tests pass at the recorded source with all15,594 full-checkout inputs/HEAD/prerequisites unchanged;13other interface tests filtered. Direct and helper writes reject, leaving the actual native provider callable. Literal source definitions reject before the later Macro. Original and append-only observed invocation controls both execute; normal invocation with-redefs, persistent root rebinding/restoration, GC and retired canonical-memory/operation-root/driver checks pass. No canonical calls or production modules replaced. This capture does not alone certify broader/full-workspace acceptance. The preceding failed alter-var-root probe is not a replacement bypass; its qualification remains separate."
+}

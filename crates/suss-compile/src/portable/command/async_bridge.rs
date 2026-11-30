@@ -196,6 +196,14 @@ fn build(
             vec![VALUE],
         )
     });
+    let binding_initialization = data.then(|| {
+        add_import(
+            "suss.runtime",
+            "binding-import-initialization",
+            vec![VALUE, ValType::I32],
+            vec![],
+        )
+    });
     drop(add_import);
     let tag = next_type;
     next_type += 1;
@@ -955,6 +963,25 @@ fn build(
         End,
     ]);
     emit(&mut code, [(2, ValType::I32)], body);
+    let initialization = binding_initialization.map(|set| {
+        let ty = next_type + 2;
+        types.ty().function([], []);
+        let begin = n + functions.len();
+        functions.function(ty);
+        emit(
+            &mut code,
+            [],
+            vec![GlobalGet(0), I32Const(1), Call(set), End],
+        );
+        let finish = n + functions.len();
+        functions.function(ty);
+        emit(
+            &mut code,
+            [],
+            vec![GlobalGet(0), I32Const(0), Call(set), End],
+        );
+        (begin, finish)
+    });
     let mut exports = ExportSection::new();
     exports.export(
         "suss.async.ownership-stats",
@@ -971,6 +998,10 @@ fn build(
         ("quarantine-invocation", quarantine),
     ] {
         exports.export(name, ExportKind::Func, index);
+    }
+    if let Some((begin, finish)) = initialization {
+        exports.export("begin-initialization", ExportKind::Func, begin);
+        exports.export("finish-initialization", ExportKind::Func, finish);
     }
     let mut elements = ElementSection::new();
     elements.declared(Elements::Functions(Cow::Owned(vec![invoke])));

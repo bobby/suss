@@ -1,0 +1,100 @@
+{
+  "source": "046e5a7b0179a05423590e1f451390a497e6350b",
+  "tests": 13,
+  "targets": 2,
+  "artifacts": [
+    {
+      "name": "interface-both-observed",
+      "bytes": 4012718,
+      "sha256": "95f6b485b6e70f22e8e4d15e62f6db574eb82b9e965b86731a6c14cc3b27cbb0",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-both-original",
+      "bytes": 4012277,
+      "sha256": "577c18396a690e6f1b56e48250662980e8e153582c9e55ceaddfb3596ed6857d",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-canonical-observed",
+      "bytes": 4012700,
+      "sha256": "d1038a6be5ace7b26acdffe8dc4a93aa9a199cd99b0f400a1a481df2c11565b6",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-canonical-original",
+      "bytes": 4012259,
+      "sha256": "6bc586ffd969d390a7901a5331c6cdc2b205fd56f5f83460d6abf06d19811a9e",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-export-observed",
+      "bytes": 4012607,
+      "sha256": "8c02875cc2e6b49e1cd5be4239098fa6a1f93713c0e8c18c3f7fc9c499743696",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-export-original",
+      "bytes": 4012166,
+      "sha256": "3020e64b194bd42096c78e00d8d3c15830c3bfa48e0a773af70189b47d71d484",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-import-observed",
+      "bytes": 4012677,
+      "sha256": "76937c557d86d2b230b48c4fe784da67cdf259095439cb4efe81a0febfb8c359",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-import-original",
+      "bytes": 4012236,
+      "sha256": "ff35a6d66296357a3b6ccfbe93f657a7a8bd46f2332edb7179fac7a4763c6634",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-signatures-observed",
+      "bytes": 3884024,
+      "sha256": "5799ff36712de5c1016e6321f8d269fb1572d4832c34bcc0bc21821a1659d5b7",
+      "qualification": "actually executed"
+    },
+    {
+      "name": "interface-signatures-original",
+      "bytes": 3883583,
+      "sha256": "479ef9786d1bfa1d0140598496be2965cd708b29eec9879e5c2380d1b0ebb59f",
+      "qualification": "actually executed"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "interface-both-original",
+      "observed": "interface-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-canonical-original",
+      "observed": "interface-canonical-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-export-original",
+      "observed": "interface-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-import-original",
+      "observed": "interface-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-signatures-original",
+      "observed": "interface-signatures-observed",
+      "exact_prefix": true
+    }
+  ],
+  "interface_calls": 108,
+  "native_returns": 84,
+  "pending_cancellations": 24,
+  "native_guard_drops": 108,
+  "gc_with_live_continuations": 54,
+  "qualification": "All13Rusttests across2whole targets pass, no ignored/filtered cases,207.402s15475inputs/HEAD/prerequisites unchanged. Five interface fixtures original+observed actually execute: fourPacket cases12calls each andzeroarg/voidimport->distinctstringexport6calls each. Canonical package/version paths and actual aliasimplements/canonicalNone metadata asserted. Dynamicdata/typederr/sourcecancel/initonce/GC/retiredmemoryrootsdriver proven by native assertions. Parent8public-file guards/Runtime execute on combinedsource. Ten actual new interface blobs and5prefixes; parentpublic-filecomponentblobs notemitted/no older substitute. The preceding64capture compile-only E0716 retains separatequalification. Additional new negative-interface tests andfullworkspaceverificationremainseparate."
+}

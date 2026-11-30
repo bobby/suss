@@ -1,0 +1,3 @@
+{
+  "qualification": "16schema/path/core/source-ownership negatives and positive throwing-Macro control pass in the first Rust test. Second Rust test correctly rejects Macro declaration while loading host as a source namespace, earlier than the planned direct body lookup; harness expected a different diagnostic and fails. Its later source-overwrite assertion was not reached. No positive runtime/interface artifacts executed in this focused2-testcapture(5positivefixturesfiltered). Revised fixture omits host require and tests the direct qualified Macro reference; source-overwrite becomes an independent regression so one failure cannot prevent its execution. Separate rerun required; no production guard weakened."
+}
