@@ -1,0 +1,53 @@
+{
+  "source_head": "78d7d7c056eaa91dc8c8163d3784e83cec0a6c7d",
+  "qualification": "Locked Rust guest rebuild + normal Cargo componentization + actual focused execution with the fresh-component override. Six unique fresh blobs including Rust core/provider and four Suss/composed artifacts; two provider filenames are byte-identical aliases. Checked provider/source manifest still verified. Three other tests filtered, not a full mixed target or complete interop-script/workspace pass.",
+  "blobs": {
+    "fresh-rust-resource-core": {
+      "bytes": 96224,
+      "sha256": "ba214ad918114683f0f7f984618677ef3683a497631d85234816bbf90dd5f713"
+    },
+    "fresh-rust-resource-provider": {
+      "bytes": 101511,
+      "sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64"
+    },
+    "mixed-resource-rust-composed-observed": {
+      "bytes": 4118081,
+      "sha256": "24464fc7ecb9c8f5dacf8f841cd03c0fba2ab818d0d6572ee0232383a13fe17e"
+    },
+    "mixed-resource-rust-composed-original": {
+      "bytes": 4117786,
+      "sha256": "93d170c7b5ff67619f4722d43f33ffa5f69d2507e0729b16834b9eb02576aaf3"
+    },
+    "mixed-resource-rust-observed": {
+      "bytes": 4016404,
+      "sha256": "cf7f9354e3a89bce57c0a68b15d7eb36527718b2b26353d143a453428807db26"
+    },
+    "mixed-resource-rust-original": {
+      "bytes": 4016109,
+      "sha256": "64d08cfc168405eae654594d06acf581c088e3f3091947a41d674374decb247d"
+    },
+    "mixed-resource-rust-provider": {
+      "bytes": 101511,
+      "sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64"
+    }
+  },
+  "nested_proofs": [
+    {
+      "outer": "mixed-resource-rust-composed-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "64d08cfc168405eae654594d06acf581c088e3f3091947a41d674374decb247d"
+      ]
+    },
+    {
+      "outer": "mixed-resource-rust-composed-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "cf7f9354e3a89bce57c0a68b15d7eb36527718b2b26353d143a453428807db26"
+      ]
+    }
+  ],
+  "exact_original_prefix_bytes": 4016109,
+  "fresh_provider_equals_checked": true,
+  "outer_non_component_sections_identical": true
+}
