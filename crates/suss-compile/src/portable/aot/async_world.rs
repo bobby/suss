@@ -1,4 +1,4 @@
-//! Selected paths and instance publication for the serial async transport.
+//! Selected paths and instance publication for ordinary async transport.
 //! Data layouts and instance type identities use the synchronous AOT encoders.
 use super::{Diagnostic, component_name, error, imports};
 use crate::portable::command::shape::Types;

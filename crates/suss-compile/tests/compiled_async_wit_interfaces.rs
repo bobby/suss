@@ -737,7 +737,7 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "service#run",
             "host/step",
             false,
-            "explicit callable imports and one export",
+            "export mappings must name every selected callable exactly once",
         ),
         (
             "unmapped selected provider alias",

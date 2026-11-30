@@ -62,17 +62,12 @@ impl<'a> Plan<'a> {
                 .function
                 .params
                 .iter()
-                .map(|param| {
-                    Ok((
-                        param.name.clone(),
-                        super::boundary(resolve, param.ty, false)?,
-                    ))
-                })
+                .map(|param| Ok((param.name.clone(), ordinary(resolve, param.ty)?)))
                 .collect::<Result<Vec<_>, Diagnostic>>()?;
             let result = binding
                 .function
                 .result
-                .map(|ty| super::boundary(resolve, ty, false))
+                .map(|ty| ordinary(resolve, ty))
                 .transpose()?;
             // The shared adapter's generic schema includes both imported and
             // exported ordinary values, captured before user initialization.
@@ -131,5 +126,13 @@ impl<'a> Plan<'a> {
             &[],
             super::AdapterInitialization::Bindings,
         )
+    }
+}
+
+fn ordinary(resolve: &Resolve, ty: wit_parser::Type) -> Result<super::Boundary, Diagnostic> {
+    if matches!(ty, wit_parser::Type::Id(_)) {
+        super::generic_boundary(resolve, ty, false)
+    } else {
+        super::boundary(resolve, ty, false)
     }
 }
