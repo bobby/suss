@@ -133,6 +133,20 @@ fault or stress acceptance. The normal test verifies the checked Rust provider
 and source manifest; `scripts/test-wit-interop.sh` also rebuilds that provider
 and executes these mixed-resource controls with the fresh component.
 
+The separate `mixed-resource-pairs-stress/` corpus executes 10,000 varied scopes
+per original/observed component. Two owners overlap on the same or distinct
+exports, finish in both orders and retain exact values through typed errors,
+caught source errors and awaited cleanup while the sibling stays pending.
+Constructors, methods, a static call and close also execute during once-only
+user initialization. Native backing/destructor/I/O counters return to baseline
+after every scope; the native backing table reuses two slots. The observed
+component additionally checks canonical allocation, operation and driver-root
+retirement at 128 journal slots. Its original is an exact byte prefix. The raw
+original log's unconditional `canonical-live=0` label is qualified in the
+capture: canonical allocations are measured only in the observed variant.
+These scopes do not exercise cancellation, malformed complete-argument
+atomicity, contextual/dependency/type-only providers or native/VM faults.
+
 Synchronous exported functions can receive `borrow<resource>` values, including
 borrows nested in records and other data. The resource keeps its declared
 provider identity. A source borrow is valid through the entire call, including

@@ -2754,6 +2754,17 @@ Async handle transport/members, local async resources and concurrent-owner,
 cancellation, fault and stress acceptance remain separate; see
 [the supported API and limits](../runtime/wit-resources.md#imported-resources-around-ordinary-async-io).
 
+The separate `mixed-resource-pairs-stress/` corpus executes 10,000 scopes per
+original/observed variant with overlapping owners, opposite completion orders,
+typed/source errors and awaited cleanup while a sibling remains pending.
+Initialization also constructs, reads and closes a resource once. The native
+table reuses two slots; observed canonical allocations/operation/driver roots
+return to baseline at 128 journal slots. Both actual blobs and their exact-prefix
+proof are retained. The original has no canonical observer; its unconditional
+terminal allocator label is explicitly qualified in the capture. Cancellation,
+complete-argument atomicity, broader provider shapes and fault retirement remain
+separate from this corpus.
+
 The [generated Rust resource oracle](../../tests/fixtures/wit-resource-rust/README.md)
 exercises canonical guest resource tables and destructors through direct Rust
 calls and compiled Suss. Independent guest counters check identity, ownership,

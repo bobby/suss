@@ -620,8 +620,9 @@ fn independent_resource_owners_retire_through_errors_and_awaited_cleanup() {
             }
         }
         println!(
-            "mixed-resource-pairs observed={observe} completed-scopes={scopes} resource-drops={} source-init-resources=1 canonical-live=0 peak-native-slots<=2",
-            2 * scopes
+            "mixed-resource-pairs observed={observe} completed-scopes={scopes} resource-drops={} source-init-resources=1 canonical-live={} peak-native-slots<=2",
+            2 * scopes,
+            if observe { "0" } else { "not-observed" }
         );
     }
 }
