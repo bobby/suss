@@ -1,0 +1,83 @@
+{
+  "head": "ad5de24599dc69ce7ee3f54ccb2c02b75b45651e",
+  "run": 46470558138,
+  "actual_checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22",
+  "actual_tree": "23794b028b40b8c815821957e35710e15044bd98",
+  "expected_head_tree": "23794b028b40b8c815821957e35710e15044bd98",
+  "exact_complete_head_tree": true,
+  "jobs": [
+    {
+      "job": "foundation",
+      "conclusion": "success",
+      "log_sha256": "87054225a64430887913ddf9e201599aa0c6398fbf91c3cfa8fb4eba6850595a",
+      "checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22"
+    },
+    {
+      "job": "integration (7)",
+      "conclusion": "success",
+      "log_sha256": "626fd087dc39cf3ddbd750a3f2ee9b1d6e9f0e38d5a03a6387af6e6223a82c31",
+      "checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22"
+    },
+    {
+      "job": "integration (5)",
+      "conclusion": "success",
+      "log_sha256": "c8bc6aaa059f816adb21c84be5450926f62ee1c59671015423a1675a13d96320",
+      "checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22"
+    },
+    {
+      "job": "integration (3)",
+      "conclusion": "success",
+      "log_sha256": "e90620b344f247ef95ba610971ccb4aa61a7910a48322dc1b5ee759b4d4ccb2d",
+      "checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22"
+    },
+    {
+      "job": "integration (0)",
+      "conclusion": "success",
+      "log_sha256": "4f0806fb00ca06f60a6d40f88bb04d9de50cf9db568a436e07c08ebe1d1f184f",
+      "checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22"
+    },
+    {
+      "job": "integration (4)",
+      "conclusion": "success",
+      "log_sha256": "e66c95c32eb979a38ad7cc8baa350d359b56d4bff5c68e2e7ba80a2bc1f6d639",
+      "checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22"
+    },
+    {
+      "job": "integration (6)",
+      "conclusion": "success",
+      "log_sha256": "bb6b190606d361d47f3814060517e245b0e0d30cb691857c0a5594ca1c7cc5da",
+      "checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22"
+    },
+    {
+      "job": "integration (1)",
+      "conclusion": "success",
+      "log_sha256": "167b4bbd5e5fc739fa682d6fb632625569fbe09406c4e701ed2cf1a67c745e36",
+      "checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22"
+    },
+    {
+      "job": "integration (2)",
+      "conclusion": "success",
+      "log_sha256": "49559bbfde67bb2cdf4acc46a489bc8b57c1e9079cae076236cf6ead865e94e3",
+      "checkout": "349cd4fbf73b8d0155e0250c49df0f765c15fb22"
+    },
+    {
+      "job": "test",
+      "conclusion": "success",
+      "log_sha256": "d328b584d098180302d8a99783707c519d3c2433da0531df3783b9630a91f0e8",
+      "checkout": null
+    }
+  ],
+  "foundation": {
+    "passed": 355,
+    "failed": 0,
+    "ignored": 2,
+    "filtered": 0
+  },
+  "owned_resource_target": {
+    "passed": 15,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0
+  },
+  "qualification": "Complete actual final-head source CI atad5de: actual checkout tree equals the entire published head tree; all ten jobs succeed. Actual disjoint metadata/harness totals are recorded separately. This does not replace independent review; no artifact bytes are captured by CI logs."
+}

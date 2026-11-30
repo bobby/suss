@@ -1,3 +1,17 @@
+Standalone owned async exports are exercised without asynchronous imports by
+[the canonical cancellation matrix](../../results/m5-wit-adapters/async-owned-standalone-source-cancel-default-final/README.md):
+real event6, Pending source work, awaited finally, source close before ACK,
+sibling isolation and exact physical owner return. Original/observed and
+same/different export variants execute 64 total cases. The
+[larger fuel diagnostic](../../results/m5-wit-adapters/async-owned-standalone-source-cancel-larger-fuel/README.md)
+completes one original case at depth 128/16 using 209,570,059 fuel; the earlier
+100-million allowance remains an archived failure. The
+[independent Rust default corpus](../../results/m5-wit-adapters/async-owned-standalone-rust-default-stress/README.md)
+executes 10,000 scopes per original/observed variant with 33,336 total guest backing
+drops, typed errors, independently observed source catches and bounded Suss
+canonical/task state. Counters do not measure entire guest heaps; unexpected
+faults and the remaining boundary/context criteria require separate evidence.
+
 The [nested Returned-callback cancellation control](../../results/m5-wit-adapters/async-owned-nested-receipt-initial/README.md)
 executes16scopes EACH control/race x original/observed. Two owners per nested
 returned record/list are cancelled before production callback lifting/copy;
@@ -3217,7 +3231,7 @@ captured inputs/HEAD/prerequisites unchanged. Original/observed components execu
 both completion orders, live-continuation GC, zero/void and indirect signatures,
 exact export surfaces and external-ID/implements metadata; nine invalid mappings
 and schemas reject before a throwing Macro. The mixed-provider data fixture also
-executes10,000varied scopes in each component: exact native u64/s64/Unicode/nested
+executes 10,000varied scopes in each component: exact native u64/s64/Unicode/nested
 data, independent3/4/7cycles, typed errors, pending cancellation, actual drops and
 awaited cleanup through another provider. Observed scopes retire canonical memory,
 operation roots and driver state to zero, with64bounded reusable slots per import.

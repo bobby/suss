@@ -471,8 +471,16 @@ checks physical guest state, exact nested values, explicit destructor counts,
 typed-error disposal and observable caught-source-error effects. Rebuild commands
 and upstream license provenance are in
 [the fixture README](../../tests/fixtures/wit-standalone-owned-rust/README.md).
-These pure source-future controls have no provider I/O and do not establish
-canonical cancellation or unexpected-fault cleanup for the standalone route.
+The canonical cancellation control suspends on pure source futures, cancels a
+Pending invocation through event6, awaits its source `finally` and closes its
+owner before acknowledgment while a sibling remains Pending. The sibling then
+returns its original physical owner for explicit caller disposal. Its default
+matrix uses body depth 32/cleanup depth 4 and 100 million fuel per call.
+`SUSS_STANDALONE_CANCEL_HIGH_WORK=1` selects a separate original/same-export,
+one-call depth 128/16 diagnostic with 1 billion fuel. Earlier failures at larger
+work depths retain their recorded fuel limits; these controls do not establish
+unexpected-fault cleanup for the standalone route. Observed counters measure
+Suss canonical/task roots and resource backing, not whole Rust guest heaps.
 Borrowed async handles, async resource members/local definitions and typed
 endpoints retain their explicit unsupported diagnostics.
 
