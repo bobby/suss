@@ -142,6 +142,7 @@ fn exercise(bytes: &[u8], source: bool) {
         .unwrap();
     let alt = instance
         .get_typed_func::<(u32,), (u32,)>(&mut store, "run-alt")
+        .or_else(|_| instance.get_typed_func::<(u32,), (u32,)>(&mut store, "run"))
         .unwrap();
     let count = source.then(|| {
         instance
@@ -272,4 +273,25 @@ fn public_aot_mixed_exports_overlap_and_share_one_source_environment() {
     let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
     artifact("export-groups-public-original", &bytes);
     exercise(&bytes, true);
+}
+
+#[test]
+fn public_aot_same_export_keeps_overlapping_invocations_separate() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("app.sus");
+    let wit = dir.path().join("api.wit");
+    std::fs::write(&wit, "package test:overlap;world api {import increment:async func(value:u32)->u32;export run:async func(value:u32)->u32;}").unwrap();
+    std::fs::write(&source, r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defn run [value] (future (await (host/increment value))))"#).unwrap();
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        async_imports: vec![AsyncImportMapping {
+            wit_name: "increment".into(),
+            source: Symbol::namespaced("host", "increment"),
+        }],
+        ..Default::default()
+    };
+    let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    artifact("same-export-public-original", &bytes);
+    exercise(&bytes, false);
 }
