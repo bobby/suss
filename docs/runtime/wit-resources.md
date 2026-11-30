@@ -708,3 +708,13 @@ caller disposal, two reused native slots and zero observed allocation/journal/
 driver/lease roots pass. Its byte audit finds no canonical host call. All seventeen
 tests across the standalone and complete synchronous resource targets pass;
 standalone default stress and cancellation/fault/context coverage remain separate.
+
+The [default standalone relay stress](../../results/m5-wit-adapters/async-owned-standalone-default-stress/README.md)
+executes10,000 scopes EACH original/observed at compiler84162ddc, with26,668 total
+physical caller disposals and zero observed allocation/journal/driver/lease roots.
+It has no provider I/O and makes no cancellation/fault claim. A separate
+[synchronous-provider control](../../results/m5-wit-adapters/async-owned-standalone-sync-provider-control/README.md)
+uses constructor/read mappings with no async imports: source futures create,
+relay and explicitly close owners, while old moved/closed aliases reject. Both
+variants preserve physical identity/exact u64 and release each owner once through
+the canonical destructor. That control uses sixteen scopes per variant.
