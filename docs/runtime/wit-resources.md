@@ -436,3 +436,250 @@ roots/canonical allocations. A separately retired wrong-instance Store verifies
 rejection before source effects. Source-qualified commands and seven actual
 artifacts are retained in `results/m5-wit-adapters/local-export-contexts-expanded/`;
 canonical-dependency and mixed-import originals are explicitly validated-only.
+
+
+Asynchronous freestanding owned-handle transport has an experimental adapter in
+worlds with selected pending imports. It uses the same imported-resource carrier:
+old aliases become moved before the host call can remain pending, returned owners
+require explicit source close, and an owner returned through an async export
+belongs to its caller. A private task lease retires an imported owned result if
+its source task is cancelled before claiming the Ready payload. It does not
+change ordinary future settlement or make resource carriers source-constructible.
+
+`async-owned-validated-bridge/` and `async-owned-result-leases-null-type/` retain
+executing direct import/export and Ready/unclaimed source-child controls. These
+small original/observed runs are not complete owned-async conformance evidence:
+nested/authority/atomicity coverage, canonical caller and cleanup races, private
+lease capacity,10000scope stress, generated Rust/fault and complete affected/
+workspace verification remain required. Borrowed asynchronous handles, async
+resource members/local definitions and task-spanning lexical scopes still require
+their separate adapters. An owned async export without selected async imports rejects before user Macro
+effects with a qualified diagnostic for its missing standalone lifetime adapter.
+
+
+Imports with a declared owned result protect their Pending completion from source
+`resolve!`/`reject!`. Once Ready, later resolve/reject/cancel attempts return false
+without replacing or claiming the result. Task cancellation still retires an
+unclaimed owner; an already claimed carrier follows its explicit close lifetime.
+
+`async-owned-full-key-controls/` executes16normal and16Ready/unclaimed cancellation
+scopes per original/observed variant. The observed variant reads actual private
+lease rows and retained capacity: two before cancellation, one for the pending
+sibling, zero after cleanup, at no more than two reusable slots. Export round-trip
+retirement is also observed. A separate core Runtime test preserves every bit of
+invocation keys, including negative/high-bit values, without aliasing scope0/1.
+Its core artifact and all actual component/prefix identities are retained. This
+is not a WIT high-key caller or10000scope stress claim; the broader ownership and
+canonical-cancellation corpus remains required.
+
+
+The default `async-owned-leases-stress/` run executes10000normal pair scopes and
+10000Ready/unclaimed source-child cancellation scopes per original/observed
+variant, with independently varied exact wide values and normal outcomes. Actual
+physical identities, moved aliases, drops, GC and healthy observed retirement
+pass, including two reusable private lease slots after every scope. All six actual
+components, three exact observer prefixes and the clean-head input receipt are
+retained. This does not establish cleanup-created owned-future or canonical
+caller/returned-unlifted races, generated Rust/fault or full profile acceptance.
+
+Owned completions started inside cancellation `finally` keep their source task
+and canonical invocation identity. A consumed cancellation request lets that
+cleanup run and await its own I/O. If its task then fails or becomes cancelled,
+unclaimed completions are retired; a result explicitly awaited and closed by
+cleanup is retired by that source cleanup exactly once.
+
+The actual compiled-source regression in
+[`async-owned-finally-pending-before-runtime`](../../results/m5-wit-adapters/async-owned-finally-pending-before-runtime/README.md)
+first reproduces an orphaned pending completion after its task becomes cancelled.
+The core factory here represents no WIT provider or physical resource. Its fix
+is separately exercised by the actual public-AOT native provider in
+[`async-owned-finally-consolidated-restored`](../../results/m5-wit-adapters/async-owned-finally-consolidated-restored/README.md):
+16 scopes per original/observed artifact for each unclaimed and awaited cleanup
+variant, exact wide values, exact destructor ordering and six backing and
+operation drops per cleanup scope, a still-pending unrelated sibling, and observed zero
+canonical allocations, operation/driver roots and live leases after each scope.
+Lease capacity stays at two and native table capacity at four. Raw failed test
+setup experiments and the source-qualified before/fix artifacts are retained.
+The earlier 10,000-scope stress uses its recorded pre-fix implementation and does
+not certify this subsequent runtime change or canonical event6, nested ownership,
+provider contexts, generated Rust async-owned adapters or fault acceptance.
+
+
+The actual Returned-before-copy cancellation experiment in
+[`async-owned-returned-receipt-driver-control`](../../results/m5-wit-adapters/async-owned-returned-receipt-driver-control/README.md)
+passes 16 scopes each in four native-provider variants: ordinary versus forced
+source-completion cancellation, each original/observed. The test wrapper runs
+actual source cancellation before forwarding a canonical Returned callback,
+retaining every production core module unchanged; its observed extension alone
+is append-only. Both owners return the same physical backing, the cancelled
+unlifted result drops once, the unrelated sibling stays pending, and all observed
+canonical allocations, journal/driver roots and leases retire to baseline.
+This is not an actual canonical event6 caller cancellation test. Five executed
+artifacts, two exact observer prefixes and the earlier setup failure are retained.
+
+
+Canonical cancellation retires unclaimed owned import results associated with the
+cancelled invocation after its source cleanup is terminal and before ACK, even
+when those results were created outside a source task. Deferred cancellation of
+an already-running `finally` preserves its awaited owned completion, using the
+actual continuation cleanup state. A sibling invocation retains its owners.
+
+The actual [canonical event6 matrix and affected suites](../../results/m5-wit-adapters/async-owned-event6-affected/README.md)
+execute twelve same/different-export, original/observed body/cleanup cases and
+all 73 tests across eight whole targets at compiler `27840529`. A pure guest
+status probe proves Ready; a native observation follows actual subtask.cancel.
+Both cancellation-created and already-awaited cleanup read and close the exact
+native resource before ACK. The matrix checks 56 backing/I/O drops, 32 canonical
+destructor attempts, pending sibling isolation and zero final allocation,
+journal, driver and live-lease counts, with three reusable lease slots and at
+most four native resource table slots. The source observer is append-only;
+the composed observed caller is not. Exact nested source bytes and the checked
+WAT/binary correspondence are verified. Failed before/fix captures remain
+separate, and failed Stores are consumed before Rust-only trace inspection.
+
+The [standalone diagnostic guard control](../../results/m5-wit-adapters/async-owned-standalone-legacy-ci-guard/README.md)
+passes both resource-export tests, retaining pre-Macro rejection and the positive
+resource-member execution. The [older complete CI](../../results/m5-wit-adapters/async-owned-source-ci-2735/README.md)
+genuinely fails its obsolete expected diagnostic; its successful companion and
+other partitions do not turn that run into a passing workspace claim.
+
+
+Cancelling an owned export after its source future becomes Ready but before
+canonical result handoff preserves an owner that source has already claimed and
+retained. The source future keeps its Ready outcome; canonical cancellation
+intent still produces cancellation ACK. Source can read and explicitly close
+that retained owner after ACK. A sibling's own result can then transfer through
+actual canonical task.return into a typed host resource for caller disposal.
+The [Ready-root and paired export controls](../../results/m5-wit-adapters/async-owned-export-whole-control/README.md)
+execute64 same/different-export, original/observed cancellation scopes with
+independently varied wide values, real constructor inputs, exact physical Box
+identity and healthy final adapter roots. Neither source nor caller resource
+ownership is represented by a made-up numeric handle.
+
+The normal own-export control now executes overlapping typed caller round-trips
+with independent payload cycles, opposite completion orders, old-alias rejection
+before and after await, and caller-owned disposal without Source destructors.
+`SUSS_ASYNC_OWNED_EXPORT_SCOPES` defaults to10,000 and accepts at least16 scopes;
+the initial control explicitly runs16 per variant. The separate
+[default stress](../../results/m5-wit-adapters/async-owned-bidirectional-default-stress/README.md)
+executes10,000 normal import pairs,10,000 concurrent own-export pairs and10,000
+source-child cancellation scopes EACH original/observed variant. All seven tests
+pass at frozen b2e5a91b/compiler27840529 with4,442 unchanged inputs/HEAD/tools.
+The three large corpora check160,000 physical backing and native-operation drops;
+Ready/event6/finally/receipt controls add824 each. All23 executing artifacts/nine
+Source observer prefixes and exact nested caller checks are retained. Composed
+observed callers are not prefixes. Nested/context/authority/fault/generated-Rust
+interoperability acceptance remains separate.
+
+
+Owned async inputs and results also execute inside records and tuples nested in
+lists, options and typed results, using the ordinary [WIT value mappings](wit-values.md).
+The [native nested control](../../results/m5-wit-adapters/async-owned-nested-joint-controls/README.md)
+uses `option<list<parcel>>`, where each parcel contains an owned counter and a
+`tuple<u64,string>`, in both async directions. Some-full, Some-empty and None stay
+distinct. Old aliases remain moved after typed errors and after the original
+physical owner returns. A caught source exception can retain the owned reply
+without changing its identity or explicit caller-disposal lifetime.
+
+Malformed later fields/arguments, duplicate owners, closed aliases and numeric
+stand-ins reject without moving earlier owners or entering the provider. Source
+argument effects retain their normal order. The
+[precisely counted control](../../results/m5-wit-adapters/async-owned-nested-arguments-positive/README.md)
+observes the actual canonical allocator: the valid pending nested sibling
+establishes a positive24-call baseline. All14 invalid calls and their async
+no-op controls each add2 ordinary boundary allocations; rejection adds0 extra
+allocations. Original and append-only observed components execute
+independently; the counted core-module patch is not an append-only prefix.
+Healthy allocation/journal/two-driver/lease state and bounded native slots are
+asserted. These are16-scope/14-case controls, not the10,000 default nested stress
+or complete async-owned conformance. Execute the focused controls with:
+
+```sh
+SUSS_ASYNC_OWNED_NESTED_SCOPES=16 cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_owned_nested:: -- --test-threads=2 --nocapture
+```
+
+
+The independent [generated Rust ownership control](../../results/m5-wit-adapters/async-owned-generated-root-type-control/README.md)
+executes a pinned wit-bindgen0.61.1 caller and resource provider around the exact
+Suss component. The provider checks actual state address, identity and value
+before/after genuine pending native I/O; its caller disposes the first returned
+owner before acknowledging release of its pending sibling. Exact nested values,
+Some-full/Some-empty/None, typed errors, physical backing counts and healthy
+Suss allocation/journal/driver/lease retirement are asserted. Sixteen scopes per
+original/observed variant pass. The source/component manifest and fresh locked
+build/componentization receipts qualify the actual generated glue. The caller's
+root named `parcel` import is bound to the exact provider type, retaining the WIT
+`use` dependency. All three nested component bytes are preserved unchanged.
+This is a focused control; default10,000 stress and remaining context/authority/
+fault/full-workspace acceptance stay separate. Use
+`SUSS_ASYNC_OWNED_RUST_SCOPES=16` with the focused generated fixture test for the
+small control; omit that override for its10,000 default. The independent fixture
+README documents fresh build overrides and `scripts/test-wit-interop.sh`.
+
+
+The [full native and Rust nested stress](../../results/m5-wit-adapters/async-owned-nested-native-rust-default-stress/README.md)
+executes the unmodified10,000 native nested and10,000 generated-Rust scopes EACH
+original/observed variant, plus the complete argument control. All three tests
+pass in840.697s with4,598 unchanged inputs/HEAD/tools at frozen fadcc12f. Across
+the two large corpora53,344 physical backing drops and80,000 native-operation
+drops are checked, with actual observed healthy roots/bounded slots. All11
+executed artifacts, three exact Source prefixes and six exact nested component
+relationships are retained. This does not supply the remaining context/type/
+authority/fault/workspace acceptance.
+
+Owned asynchronous transport also executes with a canonical type-only resource
+provider and a named async factory, with no synchronous callable mappings.
+The [explicit/implicit dependency control](../../results/m5-wit-adapters/async-owned-type-only-dependency-controls/README.md)
+checks both an explicit provider import and the resolver's automatic canonical
+dependency. Public surfaces retain only the selected types/maker imports and run
+export. Physical identity and exact wide values survive make/relay, followed by
+explicit Source close or native consume; moved/closed aliases reject before
+provider effects. Initializer async authority and mapped-root seals remain
+active, with healthy adapter retirement and one reused native slot. Four
+explicit/implicit x original/observed variants each execute16 scopes. These are
+positive dependency controls; wrong-provider/type rejection and remaining
+pre-Macro/fault/full-workspace checks stay separate.
+
+
+The [named ownership context control](../../results/m5-wit-adapters/async-owned-named-contexts-journal-controls/README.md)
+uses distinct native Rust types for each resource from two instances of one WIT
+interface. Wrong-provider/type inputs reject before provider entry, preserving
+the rejected owners for later valid moves/close. Returned owners retain their
+nominal context and exact physical identity; moved aliases stay unusable. Both
+original/observed variants execute16scopes with healthy roots, three native slots
+and two leases. The aggregate journal has512 fixed slots for eight imported
+callables, each with64 slots. No synchronous callable is required.
+
+The [owned pre-Macro guard](../../results/m5-wit-adapters/async-owned-authority-qualified-borrow/README.md)
+retains a positive effectful-Macro witness for the supported complete profile,
+then rejects17invalid mapping/namespace/function-kind/borrow/map/typed-endpoint/
+local-resource cases before that witness. Borrowed results remain a specific
+pinned WIT resolver error. These guards preserve the current bounded profile;
+they do not supply the separate async borrowed/member/local/endpoint adapters.
+
+
+A [nested Returned-callback race](../../results/m5-wit-adapters/async-owned-nested-receipt-initial/README.md)
+executes source cancellation before the production callback reads/lifts a result
+containing two owned counters inside a list of records. Both canonical owners
+drop exactly once before storage retirement, while an unrelated two-owner
+sibling remains pending and later returns its same physical owners. Four
+control/race x original/observed variants execute16scopes each with exact
+retirement and bounded slots. The ordering wrapper retains every original
+compiler core module unchanged; it is not a production prefix and is separate
+from the real canonical event6 corpus.
+
+The [native/VM fault matrix](../../results/m5-wit-adapters/async-owned-nested-faults-initial/README.md)
+executes operation, completed serialization/before-commit, lifted/before-receipt,
+returned-data FREE and destructor failures in original/observed variants.
+All ten failed Stores are consumed before Rust-only trace inspection, including
+pending sibling backing. No recovery constructor, replay or diagnostic guest
+reentry occurs. Canonical destructor attempts and physical backing teardown are
+separate: destructor failures attempt once, and whole-Store retirement releases
+remaining backing. VM cases insert one actual unreachable instruction in one
+codec function; all other sections/functions/original instructions stay
+byte-identical. Healthy guest counters are not queried after failure.
+
+The [complete14-test control](../../results/m5-wit-adapters/async-owned-complete-controls/README.md)
+passes with explicit16scope overrides at unchanged compiler27840529. It precedes
+the separate nested two-owner callback test and does not replace the genuine
+10,000default stress receipts or complete workspace verification.

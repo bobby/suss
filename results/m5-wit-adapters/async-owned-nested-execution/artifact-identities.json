@@ -1,0 +1,12 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-nested-observed-false",
+      "bytes": 4254535,
+      "sha256": "c818668cf109594596b0be6f6f7356b8be8c886810802d782df870b70e55d90b",
+      "archive": "artifacts/async-owned-nested-observed-false.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [],
+  "qualification": "Native harness contract failure before the first original scope completes; observed unreached. No Suss ownership fault or passing nested claim."
+}

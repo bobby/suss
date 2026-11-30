@@ -1,0 +1,3 @@
+# Named context initial capacity assertion
+
+The original component executes all16 scopes successfully, including wrong-provider/type/stale-owner rejection and physical native identities. The observed variant begins execution and fails the final packed capacity upper-bound assertion after healthy live-root checks. This run did not print which packed counter exceeded the assumed bound, so the reason and justified bound are unknown here; no passing observed/full-control claim is made. Both actual artifacts and raw frozen-source receipts are retained. A following diagnostic run prints counter names, exact packed values and capacities before changing any expectation.

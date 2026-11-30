@@ -1,0 +1,21 @@
+{
+  "parse_command": [
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/parse-owned-wat",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-owned-transport/crates/suss-compile/tests/fixtures/canonical_owned_export_ready_cancel.wat",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/owned-export-ready-template-reproduced.wasm"
+  ],
+  "parse_exit": 0,
+  "wat_binary_exact": true,
+  "checked_wasm_sha256": "e6f74d29f98a755552dd1a633a4945fa01bae49e30f5753d1a8bc8b359611252",
+  "parser": "Development-only recorded parse-owned-wat tool using reused locked wat1.263 rlib; actual fixture independently validated/executed",
+  "ready_cancel_scopes": 64,
+  "ready_cancel_native_backing_and_io_drops": 256,
+  "ready_cancel_source_canonical_drops": 64,
+  "concurrent_export_scopes_per_variant": 16,
+  "concurrent_export_native_backing_and_io_drops": 64,
+  "concurrent_export_source_canonical_drops": 0,
+  "whole_owned_tests": 7,
+  "actual_artifacts": 23,
+  "source_prefixes": 9,
+  "composed_callers_are_not_prefixes": true
+}

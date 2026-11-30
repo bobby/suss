@@ -1,0 +1,41 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-finally-claim-false-observed-false",
+      "bytes": 4340644,
+      "sha256": "b4ae072e9127af8bd1d17ac9766b3e67ae6e7240f8ce5a6c918513fb2bce887c",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-true",
+      "bytes": 4341304,
+      "sha256": "4524214e920c1be4981460f21231e130879b7b80f1e946bb703d5921f6f80902",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-false",
+      "bytes": 4345751,
+      "sha256": "8d6dd31ff330eedfa34cca0d82152c9865738947e1eea4035f4aa3ac676de69e",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-true",
+      "bytes": 4346411,
+      "sha256": "6feaa11833f3d0b976edbf697e3a4303331a74439b825459f30c0d4d95ec33e1",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-finally-claim-false-observed-false",
+      "observed": "async-owned-finally-claim-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-finally-claim-true-observed-false",
+      "observed": "async-owned-finally-claim-true-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Actual four native-provider variants pass: 16 scopes EACH original/observed with both unclaimed and explicitly awaited/closed cleanup-created owners. Each scope drops exactly six physical backings and six operations, keeps an unrelated sibling pending, and observed allocations/journal/driver/leases return to baseline (lease cap2, native cap4). The initial duplicated progress text incorrectly repeats Pending-settlement/Ready-noop claims from the body-only profile; those guards are NOT part of this finally fixture. The terminal assertions and source receipt determine coverage; final consolidated test removes those unperformed claims."
+}

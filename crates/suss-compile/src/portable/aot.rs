@@ -574,6 +574,14 @@ fn validate_boundary_with_resources(
         imports::selected(resolve, world, &[])?;
     }
     let validate_function = |function: &wit_parser::Function| -> Result<(), Diagnostic> {
+        // This validator serves the route without selected pending imports.
+        // Its ordinary async bridge has no owned-result/argument lifetime plan.
+        if function.kind == FunctionKind::AsyncFreestanding
+            && resources.is_some_and(|plan| plan.owned_parameters(resolve, function)
+                || plan.owned_result(resolve, function))
+        {
+            return Err(error("Async owned resource exports without selected async imports require their standalone adapter"));
+        }
         if !matches!(
             function.kind,
             FunctionKind::Freestanding | FunctionKind::AsyncFreestanding
@@ -2826,6 +2834,11 @@ fn adapter(
     }
     if let Some(carrier) = &resource_carrier {
         debug_assert_eq!(imported + functions.len(), resource_base);
+        resources::Shared::export(
+            &mut public,
+            resource_base,
+            &resource_wiring.as_ref().unwrap().drop_calls,
+        );
         for (ty, body) in [
             (carrier.types.make, carrier.make()),
             (carrier.types.check, carrier.check()),

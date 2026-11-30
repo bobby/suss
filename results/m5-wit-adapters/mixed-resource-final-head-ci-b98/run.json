@@ -1,0 +1,950 @@
+{
+  "conclusion": "success",
+  "headSha": "b98f428fdbd8c0473f957a3e7b3079b3ab67f0b8",
+  "jobs": [
+    {
+      "completedAt": "2026-11-30T14:12:23Z",
+      "conclusion": "success",
+      "databaseId": 141904954804,
+      "name": "foundation",
+      "startedAt": "2026-11-30T14:05:37Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T14:05:40Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T14:05:37Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:28Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-11-30T14:05:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:40Z",
+          "conclusion": "success",
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "number": 3,
+          "startedAt": "2026-11-30T14:06:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:46Z",
+          "conclusion": "success",
+          "name": "Run Swatinem/rust-cache@v2",
+          "number": 4,
+          "startedAt": "2026-11-30T14:06:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:07:03Z",
+          "conclusion": "success",
+          "name": "Verify upstream inventory and scanner",
+          "number": 5,
+          "startedAt": "2026-11-30T14:06:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:09:40Z",
+          "conclusion": "success",
+          "name": "Reproduce and execute versioned bootstrap without Java",
+          "number": 6,
+          "startedAt": "2026-11-30T14:07:03Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:09:41Z",
+          "conclusion": "success",
+          "name": "Restore compiled core images",
+          "number": 7,
+          "startedAt": "2026-11-30T14:09:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:12:19Z",
+          "conclusion": "success",
+          "name": "Test libraries, binaries, examples and documentation",
+          "number": 8,
+          "startedAt": "2026-11-30T14:09:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:12:19Z",
+          "conclusion": "success",
+          "name": "Keep only large compiled modules",
+          "number": 9,
+          "startedAt": "2026-11-30T14:12:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:12:22Z",
+          "conclusion": "success",
+          "name": "Save compiled core images",
+          "number": 10,
+          "startedAt": "2026-11-30T14:12:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:12:22Z",
+          "conclusion": "success",
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "number": 19,
+          "startedAt": "2026-11-30T14:12:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:12:22Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 20,
+          "startedAt": "2026-11-30T14:12:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:12:22Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 21,
+          "startedAt": "2026-11-30T14:12:22Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141904954804"
+    },
+    {
+      "completedAt": "2026-11-30T14:22:10Z",
+      "conclusion": "success",
+      "databaseId": 141904955037,
+      "name": "integration (0)",
+      "startedAt": "2026-11-30T14:05:37Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T14:05:39Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T14:05:38Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:24Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-11-30T14:05:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:33Z",
+          "conclusion": "success",
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "number": 3,
+          "startedAt": "2026-11-30T14:06:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:41Z",
+          "conclusion": "success",
+          "name": "Run Swatinem/rust-cache@v2",
+          "number": 4,
+          "startedAt": "2026-11-30T14:06:33Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:47Z",
+          "conclusion": "success",
+          "name": "Restore compiled core images",
+          "number": 5,
+          "startedAt": "2026-11-30T14:06:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:00Z",
+          "conclusion": "success",
+          "name": "Execute complete integration suites in this partition",
+          "number": 6,
+          "startedAt": "2026-11-30T14:06:47Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:00Z",
+          "conclusion": "success",
+          "name": "Keep only large compiled modules",
+          "number": 7,
+          "startedAt": "2026-11-30T14:22:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:07Z",
+          "conclusion": "success",
+          "name": "Save compiled core images",
+          "number": 8,
+          "startedAt": "2026-11-30T14:22:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:07Z",
+          "conclusion": "success",
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "number": 15,
+          "startedAt": "2026-11-30T14:22:07Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:08Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 16,
+          "startedAt": "2026-11-30T14:22:07Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:08Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 17,
+          "startedAt": "2026-11-30T14:22:08Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141904955037"
+    },
+    {
+      "completedAt": "2026-11-30T14:38:49Z",
+      "conclusion": "success",
+      "databaseId": 141904955086,
+      "name": "integration (3)",
+      "startedAt": "2026-11-30T14:05:37Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T14:05:39Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T14:05:37Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:27Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-11-30T14:05:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:39Z",
+          "conclusion": "success",
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "number": 3,
+          "startedAt": "2026-11-30T14:06:27Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:44Z",
+          "conclusion": "success",
+          "name": "Run Swatinem/rust-cache@v2",
+          "number": 4,
+          "startedAt": "2026-11-30T14:06:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:45Z",
+          "conclusion": "success",
+          "name": "Restore compiled core images",
+          "number": 5,
+          "startedAt": "2026-11-30T14:06:44Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:38:41Z",
+          "conclusion": "success",
+          "name": "Execute complete integration suites in this partition",
+          "number": 6,
+          "startedAt": "2026-11-30T14:06:45Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:38:41Z",
+          "conclusion": "success",
+          "name": "Keep only large compiled modules",
+          "number": 7,
+          "startedAt": "2026-11-30T14:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:38:47Z",
+          "conclusion": "success",
+          "name": "Save compiled core images",
+          "number": 8,
+          "startedAt": "2026-11-30T14:38:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:38:47Z",
+          "conclusion": "success",
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "number": 15,
+          "startedAt": "2026-11-30T14:38:47Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:38:47Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 16,
+          "startedAt": "2026-11-30T14:38:47Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:38:47Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 17,
+          "startedAt": "2026-11-30T14:38:47Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141904955086"
+    },
+    {
+      "completedAt": "2026-11-30T14:55:16Z",
+      "conclusion": "success",
+      "databaseId": 141904955177,
+      "name": "integration (2)",
+      "startedAt": "2026-11-30T14:05:37Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T14:05:39Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T14:05:38Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:26Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-11-30T14:05:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:34Z",
+          "conclusion": "success",
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "number": 3,
+          "startedAt": "2026-11-30T14:06:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:44Z",
+          "conclusion": "success",
+          "name": "Run Swatinem/rust-cache@v2",
+          "number": 4,
+          "startedAt": "2026-11-30T14:06:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:55Z",
+          "conclusion": "success",
+          "name": "Restore compiled core images",
+          "number": 5,
+          "startedAt": "2026-11-30T14:06:44Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:55:00Z",
+          "conclusion": "success",
+          "name": "Execute complete integration suites in this partition",
+          "number": 6,
+          "startedAt": "2026-11-30T14:06:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:55:00Z",
+          "conclusion": "success",
+          "name": "Keep only large compiled modules",
+          "number": 7,
+          "startedAt": "2026-11-30T14:55:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:55:13Z",
+          "conclusion": "success",
+          "name": "Save compiled core images",
+          "number": 8,
+          "startedAt": "2026-11-30T14:55:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:55:13Z",
+          "conclusion": "success",
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "number": 15,
+          "startedAt": "2026-11-30T14:55:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:55:13Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 16,
+          "startedAt": "2026-11-30T14:55:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:55:13Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 17,
+          "startedAt": "2026-11-30T14:55:13Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141904955177"
+    },
+    {
+      "completedAt": "2026-11-30T15:24:43Z",
+      "conclusion": "success",
+      "databaseId": 141904955179,
+      "name": "integration (4)",
+      "startedAt": "2026-11-30T14:21:24Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T14:21:26Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T14:21:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:09Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-11-30T14:21:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:19Z",
+          "conclusion": "success",
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "number": 3,
+          "startedAt": "2026-11-30T14:22:09Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:26Z",
+          "conclusion": "success",
+          "name": "Run Swatinem/rust-cache@v2",
+          "number": 4,
+          "startedAt": "2026-11-30T14:22:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:31Z",
+          "conclusion": "success",
+          "name": "Restore compiled core images",
+          "number": 5,
+          "startedAt": "2026-11-30T14:22:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:24:25Z",
+          "conclusion": "success",
+          "name": "Execute complete integration suites in this partition",
+          "number": 6,
+          "startedAt": "2026-11-30T14:22:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:24:25Z",
+          "conclusion": "success",
+          "name": "Keep only large compiled modules",
+          "number": 7,
+          "startedAt": "2026-11-30T15:24:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:24:41Z",
+          "conclusion": "success",
+          "name": "Save compiled core images",
+          "number": 8,
+          "startedAt": "2026-11-30T15:24:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:24:41Z",
+          "conclusion": "success",
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "number": 15,
+          "startedAt": "2026-11-30T15:24:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:24:41Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 16,
+          "startedAt": "2026-11-30T15:24:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:24:42Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 17,
+          "startedAt": "2026-11-30T15:24:41Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141904955179"
+    },
+    {
+      "completedAt": "2026-11-30T15:21:25Z",
+      "conclusion": "success",
+      "databaseId": 141904955215,
+      "name": "integration (6)",
+      "startedAt": "2026-11-30T14:38:50Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T14:38:53Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T14:38:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:40:11Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-11-30T14:38:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:40:20Z",
+          "conclusion": "success",
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "number": 3,
+          "startedAt": "2026-11-30T14:40:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:40:29Z",
+          "conclusion": "success",
+          "name": "Run Swatinem/rust-cache@v2",
+          "number": 4,
+          "startedAt": "2026-11-30T14:40:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:40:35Z",
+          "conclusion": "success",
+          "name": "Restore compiled core images",
+          "number": 5,
+          "startedAt": "2026-11-30T14:40:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:21:14Z",
+          "conclusion": "success",
+          "name": "Execute complete integration suites in this partition",
+          "number": 6,
+          "startedAt": "2026-11-30T14:40:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:21:14Z",
+          "conclusion": "success",
+          "name": "Keep only large compiled modules",
+          "number": 7,
+          "startedAt": "2026-11-30T15:21:14Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:21:22Z",
+          "conclusion": "success",
+          "name": "Save compiled core images",
+          "number": 8,
+          "startedAt": "2026-11-30T15:21:14Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:21:22Z",
+          "conclusion": "success",
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "number": 15,
+          "startedAt": "2026-11-30T15:21:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:21:23Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 16,
+          "startedAt": "2026-11-30T15:21:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:21:23Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 17,
+          "startedAt": "2026-11-30T15:21:23Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141904955215"
+    },
+    {
+      "completedAt": "2026-11-30T14:21:23Z",
+      "conclusion": "success",
+      "databaseId": 141904955409,
+      "name": "integration (1)",
+      "startedAt": "2026-11-30T14:05:37Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T14:05:38Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T14:05:37Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:22Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-11-30T14:05:38Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:30Z",
+          "conclusion": "success",
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "number": 3,
+          "startedAt": "2026-11-30T14:06:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:38Z",
+          "conclusion": "success",
+          "name": "Run Swatinem/rust-cache@v2",
+          "number": 4,
+          "startedAt": "2026-11-30T14:06:30Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:06:41Z",
+          "conclusion": "success",
+          "name": "Restore compiled core images",
+          "number": 5,
+          "startedAt": "2026-11-30T14:06:38Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:21:15Z",
+          "conclusion": "success",
+          "name": "Execute complete integration suites in this partition",
+          "number": 6,
+          "startedAt": "2026-11-30T14:06:41Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:21:15Z",
+          "conclusion": "success",
+          "name": "Keep only large compiled modules",
+          "number": 7,
+          "startedAt": "2026-11-30T14:21:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:21:21Z",
+          "conclusion": "success",
+          "name": "Save compiled core images",
+          "number": 8,
+          "startedAt": "2026-11-30T14:21:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:21:21Z",
+          "conclusion": "success",
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "number": 15,
+          "startedAt": "2026-11-30T14:21:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:21:21Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 16,
+          "startedAt": "2026-11-30T14:21:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:21:21Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 17,
+          "startedAt": "2026-11-30T14:21:21Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141904955409"
+    },
+    {
+      "completedAt": "2026-11-30T15:07:32Z",
+      "conclusion": "success",
+      "databaseId": 141904955513,
+      "name": "integration (7)",
+      "startedAt": "2026-11-30T14:55:17Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T14:55:19Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T14:55:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:56:08Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-11-30T14:55:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:56:17Z",
+          "conclusion": "success",
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "number": 3,
+          "startedAt": "2026-11-30T14:56:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:56:26Z",
+          "conclusion": "success",
+          "name": "Run Swatinem/rust-cache@v2",
+          "number": 4,
+          "startedAt": "2026-11-30T14:56:17Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:56:35Z",
+          "conclusion": "success",
+          "name": "Restore compiled core images",
+          "number": 5,
+          "startedAt": "2026-11-30T14:56:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:07:19Z",
+          "conclusion": "success",
+          "name": "Execute complete integration suites in this partition",
+          "number": 6,
+          "startedAt": "2026-11-30T14:56:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:07:19Z",
+          "conclusion": "success",
+          "name": "Keep only large compiled modules",
+          "number": 7,
+          "startedAt": "2026-11-30T15:07:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:07:30Z",
+          "conclusion": "success",
+          "name": "Save compiled core images",
+          "number": 8,
+          "startedAt": "2026-11-30T15:07:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:07:30Z",
+          "conclusion": "success",
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "number": 15,
+          "startedAt": "2026-11-30T15:07:30Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:07:30Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 16,
+          "startedAt": "2026-11-30T15:07:30Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:07:30Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 17,
+          "startedAt": "2026-11-30T15:07:30Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141904955513"
+    },
+    {
+      "completedAt": "2026-11-30T15:22:17Z",
+      "conclusion": "success",
+      "databaseId": 141904955567,
+      "name": "integration (5)",
+      "startedAt": "2026-11-30T14:22:11Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T14:22:13Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T14:22:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:22:57Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-11-30T14:22:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:23:07Z",
+          "conclusion": "success",
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "number": 3,
+          "startedAt": "2026-11-30T14:22:57Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:23:14Z",
+          "conclusion": "success",
+          "name": "Run Swatinem/rust-cache@v2",
+          "number": 4,
+          "startedAt": "2026-11-30T14:23:07Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T14:23:20Z",
+          "conclusion": "success",
+          "name": "Restore compiled core images",
+          "number": 5,
+          "startedAt": "2026-11-30T14:23:14Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:22:02Z",
+          "conclusion": "success",
+          "name": "Execute complete integration suites in this partition",
+          "number": 6,
+          "startedAt": "2026-11-30T14:23:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:22:02Z",
+          "conclusion": "success",
+          "name": "Keep only large compiled modules",
+          "number": 7,
+          "startedAt": "2026-11-30T15:22:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:22:15Z",
+          "conclusion": "success",
+          "name": "Save compiled core images",
+          "number": 8,
+          "startedAt": "2026-11-30T15:22:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:22:15Z",
+          "conclusion": "success",
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "number": 15,
+          "startedAt": "2026-11-30T15:22:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:22:15Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 16,
+          "startedAt": "2026-11-30T15:22:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:22:15Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 17,
+          "startedAt": "2026-11-30T15:22:15Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141904955567"
+    },
+    {
+      "completedAt": "2026-11-30T15:24:47Z",
+      "conclusion": "success",
+      "databaseId": 141957604923,
+      "name": "test",
+      "startedAt": "2026-11-30T15:24:45Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-11-30T15:24:46Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-11-30T15:24:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:24:46Z",
+          "conclusion": "success",
+          "name": "Require every verification job to succeed",
+          "number": 2,
+          "startedAt": "2026-11-30T15:24:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-11-30T15:24:46Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 3,
+          "startedAt": "2026-11-30T15:24:46Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/bobby/suss/actions/runs/46435128699/job/141957604923"
+    }
+  ],
+  "status": "completed",
+  "url": "https://github.com/bobby/suss/actions/runs/46435128699"
+}

@@ -1,0 +1,3 @@
+# Async-owned fixture metadata check
+
+At fad36406, direct rustc --test --emit=metadata exits0 in1.018seconds; all4147inputs/HEAD/prerequisites unchanged. It reuses the current normal-Cargo RLIBs read-only, records their hashes and confirms them unchanged; output goes to a distinct ignored directory. No Cargo build, Macro evaluation, component generation, Engine/JIT or native fixture executes. This proves Rust type compatibility only, not owned WIT transport or a runnable fresh compiler. The new worktree has no initialized ClojureScript submodule; none is used by this metadata command. The unsupported public-AOT execution is a separate next capture.

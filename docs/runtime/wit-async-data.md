@@ -278,3 +278,12 @@ under `results/m5-wit-adapters/async-{data,interface}-*/`. The original and obse
 components each execute 10,000 scopes; only the observed component exposes
 read-only canonical-memory and async-root counters. These test observations do
 not add imports or exports to the original selected WIT world.
+
+
+For experimental imported-resource `own<T>` parameters/results on asynchronous
+freestanding calls, see [resource lifetimes](wit-resources.md). The adapter shares
+the opaque carrier and recursive codecs with synchronous resource operations.
+Executing direct handoffs and cancellation of a Ready/unclaimed imported owner
+have focused original/observed controls; the broader cancellation, nested-data,
+memory, Rust and full-suite acceptance corpus is still required. Borrowed async
+transport and async resource members/local implementations remain unsupported.

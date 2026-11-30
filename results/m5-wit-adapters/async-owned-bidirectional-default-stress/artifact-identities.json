@@ -1,0 +1,227 @@
+{
+  "compiler_source_sha256": "278405294be8dbb1ba2c7d5616f433971d7b7ead905f47d8e9c2fedd7e82807d",
+  "healthy_full_target_tests": 7,
+  "scopes_per_original_and_observed_variant": {
+    "normal_imports": 10000,
+    "concurrent_own_exports": 10000,
+    "source_child_cancellation": 10000
+  },
+  "major_corpora_backing_and_io_drops": 160000,
+  "fixed_controls_backing_and_io_drops": 824,
+  "ready_source_root_cancellation_cases": 64,
+  "pending_child_actual_event6_cases": 12,
+  "artifacts": [
+    {
+      "name": "async-owned-event6-caller-observed-false",
+      "bytes": 4132234,
+      "sha256": "f8a31089d087b38f5e04dbdf9587894bc274c5264d5837d7f6827cc5b8fab279",
+      "archive": "artifacts/async-owned-event6-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-caller-observed-true",
+      "bytes": 4132823,
+      "sha256": "ac1b105c13c769c2b931f5531a0f295a6c6d4934629d56d2d328708de5cb60e1",
+      "archive": "artifacts/async-owned-event6-caller-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-false",
+      "bytes": 4130473,
+      "sha256": "86fc9b082b868ea1de597edced83dce9a1fb0e2ac45c359b09ab042950650f34",
+      "archive": "artifacts/async-owned-event6-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-true",
+      "bytes": 4131062,
+      "sha256": "8787a6f786576a595dd46dc32c6e4b8a0dd5d6fc269020fc710651d88dbc5d2d",
+      "archive": "artifacts/async-owned-event6-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-export-ready-caller-observed-false",
+      "bytes": 4147032,
+      "sha256": "7eda9d59362f3d5aa683cee078046feb184a48b7cf4b1eda92caf4631376a8a9",
+      "archive": "artifacts/async-owned-export-ready-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-export-ready-caller-observed-true",
+      "bytes": 4147621,
+      "sha256": "16013bb2f229a22998f7f0a044d99b0894f2551b1d5747b01f41554a88068641",
+      "archive": "artifacts/async-owned-export-ready-caller-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-export-ready-source-observed-false",
+      "bytes": 4144957,
+      "sha256": "5b64097cce5290ee7137a141ee61ccaceec2c51f14dc9818514c2997b0b14873",
+      "archive": "artifacts/async-owned-export-ready-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-export-ready-source-observed-true",
+      "bytes": 4145546,
+      "sha256": "ae92fb8ce91e4469672fe6732abc172de57302d0dcaa2b99dbd1cc33a5e65150",
+      "archive": "artifacts/async-owned-export-ready-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-observed",
+      "bytes": 4235912,
+      "sha256": "8300447aed640b91efa5f6c069b3eaa48385de74cca529d15a9170c7221b1d72",
+      "archive": "artifacts/async-owned-exports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-original",
+      "bytes": 4235252,
+      "sha256": "4ebb42ebdf10d529064db07e75319d52881f81d7eff3eb7ce51fc8c47cc21956",
+      "archive": "artifacts/async-owned-exports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-false",
+      "bytes": 4342537,
+      "sha256": "1c47f07f453c6b6755c134bae1af168e41a6a889fb7b2ccb28005d10affdaf2f",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-true",
+      "bytes": 4343197,
+      "sha256": "bd0fd0007571090cb0f46bce574d7a4fe04f875c985537994915040fe9f0c6bc",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-false",
+      "bytes": 4347651,
+      "sha256": "f3c0c78045150036c3ae207c393581cf0605cff76a0b885e69374ea9c5eddc0c",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-true",
+      "bytes": 4348311,
+      "sha256": "24a38d9d6a14a45950ecae9d4d857681e1ff3ffa0cbc46e07937b3321a4bf0fd",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-observed",
+      "bytes": 4201668,
+      "sha256": "04f9d73f2dd0978e2d8c0247fe6cdb5b91d999704ee6e7c3b7456bdbbd89cab9",
+      "archive": "artifacts/async-owned-imports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-original",
+      "bytes": 4201079,
+      "sha256": "8cbd06e2000514086410032c86b63ae394e0858354e27c6f930bc286867f53cd",
+      "archive": "artifacts/async-owned-imports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-false",
+      "bytes": 4100766,
+      "sha256": "013e4a2e9763251120442d219f371ad97d3a29164297c12a1834416946c2b4f4",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-true",
+      "bytes": 4101285,
+      "sha256": "567ba00a98a575f69520c358ed26e1062219deed31604542d276b5d5fe20c59e",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-false",
+      "bytes": 4101361,
+      "sha256": "384a4ee19296b9c47c42530a9e4f609075a9a9d296629082f644e50904f35d9f",
+      "archive": "artifacts/async-owned-receipt-hook-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-true",
+      "bytes": 4101880,
+      "sha256": "b4cd7804c1b4b0cfd0d2df6fa49bd1b7a2bc0e241655313a785e7d9ed039676b",
+      "archive": "artifacts/async-owned-receipt-hook-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-production",
+      "bytes": 4100766,
+      "sha256": "013e4a2e9763251120442d219f371ad97d3a29164297c12a1834416946c2b4f4",
+      "archive": "artifacts/async-owned-receipt-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-false",
+      "bytes": 4352186,
+      "sha256": "f5d81b08dc63c66d6fa95c387cf058ddf645e40c1ab64a834f2be96521ccb1d6",
+      "archive": "artifacts/async-owned-unclaimed-body-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-true",
+      "bytes": 4352846,
+      "sha256": "221030e3d2dc3541ec9ad50821d289a97987774f20fd29f8295a6ff2722d48b2",
+      "archive": "artifacts/async-owned-unclaimed-body-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-event6-source-observed-false",
+      "observed": "async-owned-event6-source-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-export-ready-source-observed-false",
+      "observed": "async-owned-export-ready-source-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-exports-original",
+      "observed": "async-owned-exports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-finally-claim-false-observed-false",
+      "observed": "async-owned-finally-claim-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-finally-claim-true-observed-false",
+      "observed": "async-owned-finally-claim-true-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-imports-original",
+      "observed": "async-owned-imports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-receipt-hook-false-observed-false",
+      "observed": "async-owned-receipt-hook-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-receipt-hook-true-observed-false",
+      "observed": "async-owned-receipt-hook-true-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-unclaimed-body-observed-false",
+      "observed": "async-owned-unclaimed-body-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "exact_nested_sources": [
+    {
+      "caller": "async-owned-event6-caller-observed-false",
+      "exact_source": "async-owned-event6-source-observed-false",
+      "exact_occurrences": 1,
+      "qualification": "Outer caller is not an append-only prefix; actual test independently validates its nested component sections."
+    },
+    {
+      "caller": "async-owned-event6-caller-observed-true",
+      "exact_source": "async-owned-event6-source-observed-true",
+      "exact_occurrences": 1,
+      "qualification": "Outer caller is not an append-only prefix; actual test independently validates its nested component sections."
+    },
+    {
+      "caller": "async-owned-export-ready-caller-observed-false",
+      "exact_source": "async-owned-export-ready-source-observed-false",
+      "exact_occurrences": 1,
+      "qualification": "Outer caller is not an append-only prefix; actual test independently validates its nested component sections."
+    },
+    {
+      "caller": "async-owned-export-ready-caller-observed-true",
+      "exact_source": "async-owned-export-ready-source-observed-true",
+      "exact_occurrences": 1,
+      "qualification": "Outer caller is not an append-only prefix; actual test independently validates its nested component sections."
+    }
+  ],
+  "qualification": "This is the direct-own profile at the frozen b2 head, not proof of nested/context/atomicity/generated-Rust/fault acceptance or completion of M5. Per-scope healthy assertions execute in each test; no new complete workspace baseline is claimed here."
+}

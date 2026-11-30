@@ -181,11 +181,12 @@ fn component_impl(
     let grouped = n > 1 || synchronous;
     // Imports retain one journal/codec each. Additional export codecs never
     // duplicate import journals or source binding installation.
+    let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
     let data = async_imports
         .iter()
-        .map(|import| async_data::Plan::new(resolve, import.function, reference_export))
+        .map(|import| async_data::Plan::with_resources(resolve, import.function, reference_export, resource_plan.clone()))
         .chain(async_exports.iter().skip(1).map(|(_, export)| {
-            async_data::Plan::new(resolve, async_imports[0].function, export.function)
+            async_data::Plan::with_resources(resolve, async_imports[0].function, export.function, resource_plan.clone())
         }))
         .collect::<Result<Vec<_>, _>>()?;
     let c = data.len() as u32;
@@ -286,7 +287,8 @@ fn component_impl(
     let bindings = core_bindings::compile_with_cells(Phase::Runtime, &cells)?;
     let bridges = async_imports
         .iter()
-        .map(|import| {
+        .zip(&data)
+        .map(|(import, codec)| {
             async_bridge::data_module_with_observer(
                 resolve,
                 import.function,
@@ -296,6 +298,7 @@ fn component_impl(
                 } else {
                     "suss.async.ownership-stats"
                 },
+                codec,
             )
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -338,11 +341,14 @@ fn component_impl(
     let sync_module = group_module + u32::from(grouped);
     let schema_instance = 3 + count + load_count;
     let canonical_instance = schema_instance + schema_count;
-    let codec_instance = canonical_instance + c + u32::from(synchronous_imports);
+    // Resource-aware async codecs import the installed synchronous carrier.
+    // Its initialization depends only on runtime/bindings/schema/canonical
+    // imports, so instantiate it before codecs instead of making a second API.
+    let sync_instance = canonical_instance + c + u32::from(synchronous_imports);
+    let codec_instance = sync_instance + u32::from(synchronous);
     let context_instance = codec_instance + c;
     let bridge_instance = context_instance + 1;
-    let sync_instance = bridge_instance + n;
-    let group_instance = sync_instance + u32::from(synchronous);
+    let group_instance = bridge_instance + n;
     let driver_instance = group_instance + u32::from(grouped);
     let initializer_module = sync_module + u32::from(synchronous);
     let mut component = wasm_encoder::Component::new();
@@ -587,10 +593,25 @@ fn component_impl(
     }
     component.section(&instances);
     let mut instances = InstanceSection::new();
+    if synchronous {
+        let mut args = vec![
+            ("suss.runtime", ModuleArg::Instance(0)),
+            ("suss.memory", ModuleArg::Instance(1)),
+            ("suss.bindings.runtime", ModuleArg::Instance(2)),
+        ];
+        if synchronous_imports {
+            args.push(("suss.host", ModuleArg::Instance(canonical_instance + c)));
+        }
+        if schema_count > c {
+            args.push((
+                sync_imports::SCHEMA_MODULE,
+                ModuleArg::Instance(schema_instance + c),
+            ));
+        }
+        instances.instantiate(sync_module, args);
+    }
     for index in 0..c {
-        instances.instantiate(
-            codec_module + index,
-            [
+        let mut args = vec![
                 ("suss.runtime", ModuleArg::Instance(0)),
                 ("suss.memory", ModuleArg::Instance(1)),
                 (
@@ -601,8 +622,11 @@ fn component_impl(
                     "suss.canonical",
                     ModuleArg::Instance(canonical_instance + index),
                 ),
-            ],
-        );
+        ];
+        if data[index as usize].uses_resources() {
+            args.push((async_data::RESOURCE_MODULE, ModuleArg::Instance(sync_instance)));
+        }
+        instances.instantiate(codec_module + index, args);
     }
     instances.instantiate(
         context_module,
@@ -623,23 +647,6 @@ fn component_impl(
                 ("suss.codecs", ModuleArg::Instance(codec_instance + index)),
             ],
         );
-    }
-    if synchronous {
-        let mut args = vec![
-            ("suss.runtime", ModuleArg::Instance(0)),
-            ("suss.memory", ModuleArg::Instance(1)),
-            ("suss.bindings.runtime", ModuleArg::Instance(2)),
-        ];
-        if synchronous_imports {
-            args.push(("suss.host", ModuleArg::Instance(canonical_instance + c)));
-        }
-        if schema_count > c {
-            args.push((
-                sync_imports::SCHEMA_MODULE,
-                ModuleArg::Instance(schema_instance + c),
-            ));
-        }
-        instances.instantiate(sync_module, args);
     }
     if grouped {
         let mut args = Vec::new();
@@ -918,6 +925,12 @@ fn driver_with_data_initialization(
     let cancel_scope = add(
         "suss.runtime",
         "async-cancel-invocation",
+        vec![ValType::I32],
+        vec![ValType::I32],
+    );
+    let cancel_owned_results = add(
+        "suss.runtime",
+        "async-owned-result-cancel-invocation",
         vec![ValType::I32],
         vec![ValType::I32],
     );
@@ -1264,6 +1277,16 @@ fn driver_with_data_initialization(
         I32Const(2),
         I32Or,
         Return,
+        End,
+        // Source cleanup is now terminal. External cancellation must also
+        // retire unclaimed owned results created outside source tasks: no
+        // pending descendant means the ordinary task-cancellation waves did
+        // not visit their invocation. Keep normal retained futures unchanged.
+        GlobalGet(8),
+        If(BlockType::Empty),
+        GlobalGet(3),
+        Call(cancel_owned_results),
+        Drop,
         End,
         // Only now cancel leftover canonical imports and drain receipts.
         GlobalGet(3),

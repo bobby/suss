@@ -22,7 +22,8 @@ struct Harness {
     cells: BTreeSet<(String, String)>,
 }
 impl Harness {
-    fn new() -> Self {
+    fn new() -> Self { Self::with_artifact(None) }
+    fn with_artifact(artifact: Option<&str>) -> Self {
         static ENGINE: OnceLock<Engine> = OnceLock::new();
         let engine = ENGINE.get_or_init(|| {
             let mut config = Config::new();
@@ -38,6 +39,14 @@ impl Harness {
         let mut store = Store::new(engine, ());
         store.set_fuel(1_000_000).unwrap();
         let bytes = runtime_abi::module();
+        if let Some(name) = artifact {
+            use sha2::{Digest, Sha256};
+            println!("artifact={name} bytes={} sha256={:x}", bytes.len(), Sha256::digest(&bytes));
+            if let Some(path) = std::env::var_os("SUSS_RUNTIME_OWNED_ARTIFACT_DIR") {
+                std::fs::create_dir_all(&path).unwrap();
+                std::fs::write(std::path::PathBuf::from(path).join(format!("{name}.wasm")), &bytes).unwrap();
+            }
+        }
         runtime_abi::verify_artifact(&bytes, &runtime_abi::Manifest::default()).unwrap();
         let runtime = Instance::new(&mut store, &Module::new(engine, bytes).unwrap(), &[]).unwrap();
         let mut linker = Linker::new(engine);
@@ -362,4 +371,115 @@ fn invocation_scope_descendants_cleanup_and_trap_recovery_restore_caller_without
         "recovery cannot replay either trapped or cleanup source effects"
     );
     assert_eq!(h.enter(0), 2);
+}
+
+
+#[test]
+fn owned_result_leases_preserve_all_invocation_bits_without_aliasing() {
+    // This is the actual private Runtime registry, without a WIT provider.
+    // Its source-less completions still belong to distinct canonical scopes.
+    let mut h = Harness::with_artifact(Some("owned-runtime-contexts"));
+    let keys = [0, 1, 2, i32::MIN, i32::MIN + 1, i32::MAX, -1];
+    let futures = keys.map(|key| {
+        h.enter(key);
+        h.value("future-owned-pending-new", &[])
+    });
+    assert_eq!(h.enter(17), -1);
+    h.store.gc(None).unwrap();
+    for (index, key) in keys.into_iter().enumerate() {
+        assert_eq!(h.integer("async-owned-result-cancel-invocation", &[Val::I32(key)]), 1);
+        for (other, value) in futures.iter().enumerate() {
+            assert_eq!(h.integer("future-status", &[value.clone()]), if other <= index { 3 } else { 0 },
+                "cancelling key {key} must not alias key {}", keys[other]);
+        }
+    }
+    let mut observed = [Val::I64(-1)];
+    h.runtime.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap()
+        .call(&mut h.store, &[], &mut observed).unwrap();
+    assert_eq!(observed[0].unwrap_i64() as u64, (keys.len() as u64) << 32);
+    // Vacant slots are reused even when the key carries its high bit.
+    for _ in 0..64 {
+        h.enter(i32::MIN + 1);
+        let future = h.value("future-owned-pending-new", &[]);
+        assert_eq!(h.integer("async-owned-result-cancel-invocation", &[Val::I32(i32::MIN + 1)]), 1);
+        assert_eq!(h.integer("future-status", &[future]), 3);
+    }
+    h.runtime.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap()
+        .call(&mut h.store, &[], &mut observed).unwrap();
+    assert_eq!(observed[0].unwrap_i64() as u64, (keys.len() as u64) << 32);
+    assert_eq!(h.enter(0), i32::MIN + 1);
+}
+
+
+fn owned_pending_factory() -> Vec<u8> {
+    use wasm_encoder as e;
+    let value = e::ValType::Ref(e::RefType::EQREF);
+    let mut types = runtime_abi::prelude();
+    types.ty().function([], [value]);
+    types.ty().function([value, e::ValType::Ref(e::RefType { nullable: false,
+        heap_type: e::HeapType::Concrete(3 /* Runtime INVOKE in the shared prelude */) }), e::ValType::I32, e::ValType::I32], [value]);
+    types.ty().function([], [value]);
+    let mut imports = e::ImportSection::new();
+    imports.import("suss.runtime", "future-owned-pending-new", e::EntityType::Function(runtime_abi::TYPE_COUNT));
+    imports.import("suss.runtime", "closure-new", e::EntityType::Function(runtime_abi::TYPE_COUNT + 1));
+    let mut functions = e::FunctionSection::new();
+    functions.function(3 /* Runtime INVOKE in the shared prelude */).function(runtime_abi::TYPE_COUNT + 2);
+    let mut code = e::CodeSection::new();
+    let mut call = e::Function::new([]);
+    call.instruction(&e::Instruction::Call(0)).instruction(&e::Instruction::End);
+    code.function(&call);
+    let mut make = e::Function::new([]);
+    make.instruction(&e::Instruction::RefNull(e::RefType::EQREF.heap_type))
+        .instruction(&e::Instruction::RefFunc(2)).instruction(&e::Instruction::I32Const(0))
+        .instruction(&e::Instruction::I32Const(0)).instruction(&e::Instruction::Call(1))
+        .instruction(&e::Instruction::End);
+    code.function(&make);
+    let mut exports = e::ExportSection::new(); exports.export("make", e::ExportKind::Func, 3);
+    let mut elements = e::ElementSection::new();
+    elements.declared(e::Elements::Functions(std::borrow::Cow::Borrowed(&[2])));
+    let mut module = e::Module::new();
+    module.section(&types).section(&imports).section(&functions).section(&exports).section(&elements).section(&code);
+    module.finish()
+}
+
+#[test]
+fn owned_completion_created_during_cancelled_finally_remains_owned_until_terminal() {
+    // Exercise real compiled source callbacks and the actual private registry.
+    // No WIT/provider is represented by this raw pending completion.
+    let mut h = Harness::with_artifact(Some("owned-runtime-finally"));
+    h.source("(def owned-maker nil) (def held nil) (def dependency (suss.internal.async/pending)) (def cleanup-input (suss.internal.async/pending))");
+    let bytes = owned_pending_factory();
+    use sha2::{Digest, Sha256};
+    println!("artifact=owned-pending-factory bytes={} sha256={:x}", bytes.len(), Sha256::digest(&bytes));
+    if let Some(path) = std::env::var_os("SUSS_RUNTIME_OWNED_ARTIFACT_DIR") {
+        std::fs::write(std::path::PathBuf::from(path).join("owned-pending-factory.wasm"), &bytes).unwrap();
+    }
+    let factory_module = Module::new(h.store.engine(), bytes).unwrap();
+    let factory = h.linker.instantiate(&mut h.store, &factory_module).unwrap();
+    let mut maker = [Val::null_any_ref()];
+    factory.get_func(&mut h.store, "make").unwrap().call(&mut h.store, &[], &mut maker).unwrap();
+    let global = h.environment.resolve(Phase::Runtime, &suss_reader::Symbol::parse("owned-maker"), 0..0).unwrap().global().clone();
+    let cell = h.linker.get(&mut h.store, global.import_module(), &global.import_name()).unwrap().into_global().unwrap().get(&mut h.store);
+    h.runtime.get_func(&mut h.store, "binding-set").unwrap().call(&mut h.store, &[cell, maker[0].clone()], &mut []).unwrap();
+    h.enter(7);
+    h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (set! held (owned-maker)) (suss.async/await* cleanup-input)))))");
+    h.enter(17);
+    assert!(h.run(7));
+    assert_eq!(h.cancel(7), 1);
+    assert!(h.run(7));
+    let held = h.source("held");
+    assert_eq!(h.integer("future-status", &[held.clone()]), 0, "new cleanup work survives the consumed cancellation latch");
+    assert!(!h.run(7));
+    h.store.gc(None).unwrap();
+    let input = h.source("cleanup-input");
+    let nil = h.value("nil", &[]);
+    assert_eq!(h.integer("future-resolve", &[input, nil]), 1);
+    assert!(h.run(7));
+    let parent = h.source("parent");
+    assert_eq!(h.integer("future-status", &[parent]), 3);
+    assert_eq!(h.integer("future-status", &[held]), 3,
+        "unclaimed cleanup work is cancelled when its source owner becomes terminal");
+    let mut result = [Val::I64(-1)];
+    h.runtime.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap().call(&mut h.store, &[], &mut result).unwrap();
+    assert_eq!(result[0].unwrap_i64() as u64, 1u64 << 32, "one retained slot, no live lease");
 }

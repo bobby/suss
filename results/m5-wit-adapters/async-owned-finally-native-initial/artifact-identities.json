@@ -1,0 +1,12 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-finally-claim-false-observed-false",
+      "bytes": 4340637,
+      "sha256": "412df240a035f48644372909b4492afa892ca43a2f64a4aeab631c64854e2792",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-false.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [],
+  "qualification": "Actual public AOT native-provider cleanup test initial experiment. Inspect the terminal log and receipt; failures and unreached variants are not success."
+}

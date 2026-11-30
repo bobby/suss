@@ -1,0 +1,53 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-nested-receipt-hook-false-observed-false",
+      "bytes": 4250776,
+      "sha256": "68bbd77d09b3a28248c51d455145ee7c8cfb8f4da015b0ee06b3e7e08d107b4b",
+      "archive": "artifacts/async-owned-nested-receipt-hook-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-receipt-hook-false-observed-true",
+      "bytes": 4251295,
+      "sha256": "a0c1cbcd334ffe407b133b0eb1d3dfe2a8accdb44ad36db2f8ae6aa27b4a84ed",
+      "archive": "artifacts/async-owned-nested-receipt-hook-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-receipt-hook-true-observed-false",
+      "bytes": 4251371,
+      "sha256": "f249dc5e4a076d13705d12b408b0072513c23aa9084fa2f2a7db710f7f27fc59",
+      "archive": "artifacts/async-owned-nested-receipt-hook-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-receipt-hook-true-observed-true",
+      "bytes": 4251890,
+      "sha256": "d459f8cfa7d2607c0c8262b8af2caad5f9edf0feacdaba33518646240d3dc9b8",
+      "archive": "artifacts/async-owned-nested-receipt-hook-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-receipt-production",
+      "bytes": 4250776,
+      "sha256": "68bbd77d09b3a28248c51d455145ee7c8cfb8f4da015b0ee06b3e7e08d107b4b",
+      "archive": "artifacts/async-owned-nested-receipt-production.wasm.gz"
+    }
+  ],
+  "source_observer_prefixes": [
+    {
+      "original": "async-owned-nested-receipt-hook-false-observed-false",
+      "observed": "async-owned-nested-receipt-hook-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-nested-receipt-hook-true-observed-false",
+      "observed": "async-owned-nested-receipt-hook-true-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "original_compiler_core_modules_retained_byte_identically_in_wrapper": true,
+  "wrapped_is_not_production_prefix": true,
+  "source_cancellation_before_production_returned_read": true,
+  "physical_backing_drops": 256,
+  "native_operation_drops": 128,
+  "canonical_owner_drop_attempts": 64,
+  "qualification": "Actual16scopes EACH control/race x original/observed. Two owned resources per nested returned list/record are cancelled before the production Returned callback can lift/read the result; raw canonical cleanup drops both once before releasing storage, while a separate two-owner sibling stays pending and later returns physical owners to caller disposal. All original compiler core modules remain byte-identical, asserted by the callback wrapper. This is a qualified callback-order fixture, not canonical event6; direct actualevent6/sourcechild/cleanup corpora remain separate. No whole15target or completeworkspace claim."
+}

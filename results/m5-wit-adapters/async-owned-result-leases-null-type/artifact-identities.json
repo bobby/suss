@@ -1,0 +1,57 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-exports-observed",
+      "bytes": 4233776,
+      "sha256": "2dcdee2b73bf53312e3b11c02f5d3035ed72fc5b48fa44565e028a2efa583522",
+      "archive": "artifacts/async-owned-exports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-original",
+      "bytes": 4233194,
+      "sha256": "24e8c8ba22bd3e55cef8c8b1ad33b31d3e3f3e2b3b73d5ebf745d5cfb34684e6",
+      "archive": "artifacts/async-owned-exports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-observed",
+      "bytes": 4199604,
+      "sha256": "4d531e2450cb82b09c3deb29fa295182d50df0e2ebed0e7d5b1ca0680d9a87e4",
+      "archive": "artifacts/async-owned-imports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-original",
+      "bytes": 4199093,
+      "sha256": "be7b6c2e6144481485067e0c02a44d4d55bc4deacdbb48c294f5ca7d7615d2c7",
+      "archive": "artifacts/async-owned-imports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-observed",
+      "bytes": 4337466,
+      "sha256": "1ae2a4f74c4ab022355a0cd2ceba15781543e4984689d55b2be42d6e2a66cf98",
+      "archive": "artifacts/async-owned-unclaimed-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-original",
+      "bytes": 4336884,
+      "sha256": "15c79ebdb021948f1d35e5fc84947213c6f4606a5b280eaaa4974beeef999b7d",
+      "archive": "artifacts/async-owned-unclaimed-original.wasm.gz"
+    }
+  ],
+  "observers": [
+    {
+      "original": "async-owned-imports-original",
+      "observed": "async-owned-imports-observed",
+      "exact_original_prefix": true
+    },
+    {
+      "original": "async-owned-exports-original",
+      "observed": "async-owned-exports-observed",
+      "exact_original_prefix": true
+    },
+    {
+      "original": "async-owned-unclaimed-original",
+      "observed": "async-owned-unclaimed-observed",
+      "exact_original_prefix": true
+    }
+  ]
+}
