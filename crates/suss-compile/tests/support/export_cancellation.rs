@@ -122,7 +122,9 @@ fn canonical_event6_cancels_only_its_target_and_drains_cleanup_before_other_expo
     pair_cancellation(false)
 }
 #[test]
-fn source_root_cancellation_acknowledges_only_its_export_and_preserves_the_sibling() {
+// Without caller cancellation, task.cancel is forbidden by the canonical ABI.
+// An uncaught cancelled root has no ordinary u32 payload, like a failed root.
+fn source_root_cancellation_without_caller_request_consumes_the_failed_store() {
     pair_cancellation(true)
 }
 fn pair_cancellation(source_cancel: bool) {
@@ -425,7 +427,7 @@ fn pair_cancellation(source_cancel: bool) {
                     ..Default::default()
                 };
                 store.set_fuel(100_000_000).unwrap();
-                let result = drive(store.run_concurrent(async |accessor| {
+                let outcome = drive(store.run_concurrent(async |accessor| {
                     let mut pending = pin!(run.call_concurrent(accessor, (mode,)));
                     std::future::poll_fn(|cx| {
                         assert!(
@@ -478,10 +480,47 @@ fn pair_cancellation(source_cancel: bool) {
                         }
                     }
                     pending.await
-                }))
-                .unwrap()
-                .unwrap()
-                .0;
+                }));
+                if source_cancel {
+                    let error = match outcome {
+                        Err(error) | Ok(Err(error)) => error,
+                        Ok(Ok(_)) => {
+                            panic!("uncaught cancelled root cannot return an ordinary u32")
+                        }
+                    };
+                    let diagnostic = format!("{error:#}");
+                    // No observer, source probe, retry or guest reentry after
+                    // the fatal boundary. Even the sibling's native owner is
+                    // examined only after the entire Store is consumed.
+                    drop(store);
+                    assert!(diagnostic.contains("unreachable"), "{diagnostic}");
+                    let s = trace.lock().unwrap();
+                    assert!(s.ready && !s.ack && !s.released);
+                    assert_eq!(s.done, [1]);
+                    assert!(s.returned.contains(&("cleanup".into(), 1)));
+                    assert!(s.returned.contains(&("control".into(), 1)));
+                    assert!(!s.returned.contains(&("work".into(), 2)));
+                    assert!(!s.starts.contains(&("cleanup".into(), 2)));
+                    let mut starts = s.starts.clone();
+                    let mut drops = s.drops.clone();
+                    starts.sort();
+                    drops.sort();
+                    assert_eq!(
+                        starts,
+                        vec![
+                            ("cleanup".into(), 1),
+                            ("control".into(), 1),
+                            ("work".into(), 1),
+                            ("work".into(), 2)
+                        ]
+                    );
+                    assert_eq!(drops, starts);
+                    println!(
+                        "source-root-boundary kind=original distinct=false mode=0 caller-cancel-request=false native-accepted=4 native-drops=4 source-cleanup=1 canonical-ack=0 failed-store-consumed=true guest-reentry-after-failure=false"
+                    );
+                    return;
+                }
+                let result = outcome.unwrap().unwrap().0;
                 assert_eq!(result, if distinct { 202 } else { 102 });
                 store.gc(None).unwrap();
                 {
