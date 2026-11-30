@@ -168,8 +168,16 @@ native or actual returned-data-free VM error, without source recovery, replay or
 diagnostic Wasm reentry. Compiled immutable components may be reused, while every
 fatal case uses a fresh Store. The current context registry and each import
 journal have 64 slots; exhausted capacity and invocation-key exhaustion trap.
-Cross-invocation source/canonical cancellation, fairness, the complete signature
-and metadata surface, and generated Rust consumer acceptance remain separate. Worlds whose exports are all synchronous also initialize
+Actual canonical event6 cancellation also isolates one of two pending exports,
+including cancellation during already-awaited cleanup. Original and observed
+variants execute same/different export calls, require target cleanup/drop before
+acknowledgment and keep the sibling pending until observation; its later exact
+result retires all observed state. That focused capture is
+`export-canonical-pair-concurrent-observers/`; its test-only canonical callers
+contain the exact generated callees. Observation uses the concurrent API after
+suspension rather than reentry from a synchronous native callback. Source
+cancellation isolation, fairness, the complete signature and metadata surface,
+and generated Rust consumer acceptance remain separate. Worlds whose exports are all synchronous also initialize
 once and retain selected pending imports; a direct pending-import call from a
 synchronous export rejects before provider effects. The executing capture is
 `export-sync-only-initial/`. Resource ownership, typed future/stream/error-context

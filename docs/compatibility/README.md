@@ -19,9 +19,18 @@ coverage at the earlier scalar-export source is retained separately in
 `export-groups-current-affected/` and does not certify the later test additions.
 Worlds with only synchronous selected exports have an executing initialization
 control in `export-sync-only-initial/`. See
-[the API and limits](../runtime/wit-async-data.md). Cross-invocation cancellation,
-fairness, the complete signature/metadata surface and a generated Rust consumer
-need their own executing evidence; resource and typed-endpoint adapters retain
+[the API and limits](../runtime/wit-async-data.md). Real canonical event6
+cancellation isolates one of two pending exports in
+`export-canonical-pair-concurrent-observers/`: same/different exports and
+body/already-awaited-cleanup cancellation execute in both original/observed
+variants. Cleanup and native drops precede target acknowledgment; observers see
+only the still-pending sibling rooted, then all canonical/operation/driver state
+returns to zero after its exact result. Five fresh artifacts, two exact nested
+callers and one observer prefix are retained. The earlier capture preserves the
+rejected synchronous observer call; the fixed fixture queues those calls through
+the concurrent API after suspension. Source-cancellation isolation, fairness, the
+complete signature/metadata surface and a generated Rust consumer need their own
+executing evidence; resource and typed-endpoint adapters retain
 their existing limits.
 
 The complete affected command passes83tests across16whole targets at
