@@ -15,8 +15,12 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store, StoreContextMut,
     component::{Component, Linker, Resource, ResourceTable, ResourceType, Val},
 };
+#[path = "support/canonical_stats.rs"]
+mod canonical_stats;
 #[path = "support/mixed_resource_authority.rs"]
 mod mixed_resource_authority;
+#[path = "support/mixed_resource_rust.rs"]
+mod mixed_resource_rust;
 const WIT: &str = r#"package test:mixed-resource-await@1.0.0;
 interface storage {
   resource counter {
