@@ -1,0 +1,3 @@
+# Resource fault execution control
+
+Actual Cargo command at38ea4c0c fails one selected test after30.726seconds, all4273inputs/HEAD/prerequisites unchanged. Original native operation, cleanup and read errors demonstrate backing retirement; the VM-read case fails its required Trap downcast assertion. The primary error was not printed by that assertion; a followup retains its exact cause. No real VM-fault success, destructor-fault coverage or observed-variant success is claimed here. Exact executed core module and original Suss bytes are retained. The typed-handle compile failure is a separate prior command.

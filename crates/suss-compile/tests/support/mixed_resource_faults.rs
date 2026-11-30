@@ -396,7 +396,8 @@ fn operation_and_cleanup_faults_consume_store_without_destructor_replay() {
             if fault.vm() {
                 assert_eq!(
                     error.downcast_ref::<wasmtime::Trap>(),
-                    Some(&wasmtime::Trap::UnreachableCodeReached)
+                    Some(&wasmtime::Trap::UnreachableCodeReached),
+                    "{error:#}"
                 );
             } else {
                 assert!(

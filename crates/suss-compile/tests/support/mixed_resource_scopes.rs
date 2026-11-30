@@ -238,6 +238,7 @@ fn lexical_scopes_close_in_reverse_order_before_returned_future_io() {
             assert_eq!(a.as_mut().await?.0, (1, 1001, true, false));
             Ok::<(), wasmtime::Error>(())
         }))
+        .unwrap()
         .unwrap();
         store.gc(None).unwrap();
         {
