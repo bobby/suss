@@ -1,3 +1,24 @@
+The [nested Returned-callback cancellation control](../../results/m5-wit-adapters/async-owned-nested-receipt-initial/README.md)
+executes16scopes EACH control/race x original/observed. Two owners per nested
+returned record/list are cancelled before production callback lifting/copy;
+both canonical owners drop exactly once while a two-owner sibling stays pending.
+All256 backing/128native-operation drops,64canonical attempts and healthy
+allocator/journal/driver/lease retirement pass. Its ordering wrapper preserves
+all compiler core modules byte-for-byte and is not a production prefix. This is
+separate from actual event6/source-child cancellation and cleanup evidence.
+
+The [complete ownership target](../../results/m5-wit-adapters/async-owned-complete-controls/README.md)
+passes all14then-current tests with explicit16scope overrides in659.594s,
+4,683unchanged inputs/HEAD/tools. Separate genuine10,000default receipts retain
+their own qualifications. All55actualartifacts,20Sourceprefixes and10exact nested
+relationships are retained. The
+[native/VM fault matrix](../../results/m5-wit-adapters/async-owned-nested-faults-initial/README.md)
+passes10failedStores across operation/serialization/lift/free/destructor errors;
+whole-Store retirement precedes Rust-only traces, including pending sibling
+backing. Three independently byte-checked one-instruction VM patches retain
+all original instructions; observer prefixes refer to their respective
+injected/unmodified bases. Faults and healthy counters remain distinct.
+
 The [named async resource contexts](../../results/m5-wit-adapters/async-owned-named-contexts-journal-controls/README.md)
 execute16scopes EACH original/observed with two instances of one interface,
 four distinct native Rust wrapper types and no synchronous mappings. Wrong

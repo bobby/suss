@@ -1,0 +1,498 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-arguments-counted",
+      "bytes": 4422790,
+      "sha256": "2c59c3d4531cd5d6253cf902cfd0c20c94beffd0ecb97db5f17b63f021d0f0ac",
+      "archive": "artifacts/async-owned-arguments-counted.wasm.gz",
+      "qualification": "Actual allocator-entry observer changes one core module; not an append-only production prefix."
+    },
+    {
+      "name": "async-owned-arguments-observed",
+      "bytes": 4422643,
+      "sha256": "d82b25ed86b23c790c173b86834b32d1ee33c0366bb01b0aa9bde5ec5157dd92",
+      "archive": "artifacts/async-owned-arguments-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-arguments-original",
+      "bytes": 4422054,
+      "sha256": "ffb49c316256bc8d62a677ca4693df4a1d61b47d7ebd61b91b2fb81925a981ca",
+      "archive": "artifacts/async-owned-arguments-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-contexts-observed-false",
+      "bytes": 4318049,
+      "sha256": "e5aeac7962baaed5109c984045de2f40e99b7165a2bfb8b3e3e23d5b2fb00600",
+      "archive": "artifacts/async-owned-contexts-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-contexts-observed-true",
+      "bytes": 4318568,
+      "sha256": "f664ca01ef00abf60de775258e6c8a67fea5465165522e4433c942f1cdb0b4d9",
+      "archive": "artifacts/async-owned-contexts-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-caller-observed-false",
+      "bytes": 4132226,
+      "sha256": "7cb0bc6cd57f186b57ea67cbe0716cce9dc57a480a8e75202280ed046ffa0413",
+      "archive": "artifacts/async-owned-event6-caller-observed-false.wasm.gz",
+      "qualification": "Outer caller is not an append-only observer prefix."
+    },
+    {
+      "name": "async-owned-event6-caller-observed-true",
+      "bytes": 4132815,
+      "sha256": "1207766ee5c8f0e15cee590d1c3cae59860708e857bc3e6420cedb61c7cabd88",
+      "archive": "artifacts/async-owned-event6-caller-observed-true.wasm.gz",
+      "qualification": "Outer caller is not an append-only observer prefix."
+    },
+    {
+      "name": "async-owned-event6-source-observed-false",
+      "bytes": 4130465,
+      "sha256": "ac7586d05b0be6c0c3a5a310ea1404d9001c96d956ea8d5c6a1bd2cab3db24b9",
+      "archive": "artifacts/async-owned-event6-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-event6-source-observed-true",
+      "bytes": 4131054,
+      "sha256": "773eb378215d99404419a9677084fcd05ae472135d3bd9d450df0e5267ababfa",
+      "archive": "artifacts/async-owned-event6-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-export-ready-caller-observed-false",
+      "bytes": 4147038,
+      "sha256": "b53bb497d707e797dfb6b44cfeee077297cc8d36b14d16f0988df2e76ce77640",
+      "archive": "artifacts/async-owned-export-ready-caller-observed-false.wasm.gz",
+      "qualification": "Outer caller is not an append-only observer prefix."
+    },
+    {
+      "name": "async-owned-export-ready-caller-observed-true",
+      "bytes": 4147627,
+      "sha256": "0e8b5e2e589cc750f8ad55306513223b47d578fad179b470451b7a62bae8c553",
+      "archive": "artifacts/async-owned-export-ready-caller-observed-true.wasm.gz",
+      "qualification": "Outer caller is not an append-only observer prefix."
+    },
+    {
+      "name": "async-owned-export-ready-source-observed-false",
+      "bytes": 4144963,
+      "sha256": "1c4deb02de4b862a83ff1a7e73b018f5e917d39490a294514071782ac6426197",
+      "archive": "artifacts/async-owned-export-ready-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-export-ready-source-observed-true",
+      "bytes": 4145552,
+      "sha256": "742d2aa551d69929a3ac44d8bcbf80462d45211fe25f0e8c35759d92ef0702b3",
+      "archive": "artifacts/async-owned-export-ready-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-observed",
+      "bytes": 4235907,
+      "sha256": "0678e525a44de0e8809ff5823e8f1037d3278e8a8cb25ad2bede74c372eec940",
+      "archive": "artifacts/async-owned-exports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-exports-original",
+      "bytes": 4235247,
+      "sha256": "a83046e29021f410c61b75237e510d77f091df4b92d07cea8d5d0953d1551962",
+      "archive": "artifacts/async-owned-exports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-export-serialization-observed-false",
+      "bytes": 4261319,
+      "sha256": "7df54d36cf04e5b37f90735553862693a1c68b75872b4624787d1242b4989654",
+      "archive": "artifacts/async-owned-fault-export-serialization-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-export-serialization-observed-true",
+      "bytes": 4261838,
+      "sha256": "74e1cebd8252978cd3a8ad331144ed0721decbc78d595f0fd3702bd791afc14a",
+      "archive": "artifacts/async-owned-fault-export-serialization-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-export-serialization-production",
+      "bytes": 4261318,
+      "sha256": "364c899c1438d3477193b6e5eea35ce9508d01a3b425e37ca6f6694ff510d510",
+      "archive": "artifacts/async-owned-fault-export-serialization-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-lift-before-receipt-observed-false",
+      "bytes": 4261319,
+      "sha256": "b2bb7552826090eff8bf40b22061fb998c18094ff17049134ceed7b1f26e809b",
+      "archive": "artifacts/async-owned-fault-lift-before-receipt-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-lift-before-receipt-observed-true",
+      "bytes": 4261838,
+      "sha256": "73edb0e2721ee46eeae9a5ad71d403b5df4b4b00207fcbfdeffaed01d627bec2",
+      "archive": "artifacts/async-owned-fault-lift-before-receipt-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-lift-before-receipt-production",
+      "bytes": 4261318,
+      "sha256": "364c899c1438d3477193b6e5eea35ce9508d01a3b425e37ca6f6694ff510d510",
+      "archive": "artifacts/async-owned-fault-lift-before-receipt-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-cleanup-observed-false",
+      "bytes": 4284189,
+      "sha256": "f8e0f8661bcb11a165e2096494ff3c0793d7d2fa2b02e5e3f9e7c897c31b3a59",
+      "archive": "artifacts/async-owned-fault-native-cleanup-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-cleanup-observed-true",
+      "bytes": 4284708,
+      "sha256": "87ce29fe27bc36394b973a8ea360024e22a59c65c91bdd372231dc0b39a6b253",
+      "archive": "artifacts/async-owned-fault-native-cleanup-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-cleanup-production",
+      "bytes": 4284189,
+      "sha256": "f8e0f8661bcb11a165e2096494ff3c0793d7d2fa2b02e5e3f9e7c897c31b3a59",
+      "archive": "artifacts/async-owned-fault-native-cleanup-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-operation-observed-false",
+      "bytes": 4261318,
+      "sha256": "364c899c1438d3477193b6e5eea35ce9508d01a3b425e37ca6f6694ff510d510",
+      "archive": "artifacts/async-owned-fault-native-operation-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-operation-observed-true",
+      "bytes": 4261837,
+      "sha256": "df9d27b29ca7a38f52f71ec61400b5ad828ceec5b4c86e14f2085fb799c802c5",
+      "archive": "artifacts/async-owned-fault-native-operation-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-operation-production",
+      "bytes": 4261318,
+      "sha256": "364c899c1438d3477193b6e5eea35ce9508d01a3b425e37ca6f6694ff510d510",
+      "archive": "artifacts/async-owned-fault-native-operation-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-returned-free-observed-false",
+      "bytes": 4261319,
+      "sha256": "4cce42fd5e022135d047c81d17ab63d8d2c11d6dae5b95b6d57c459f6ec0c44e",
+      "archive": "artifacts/async-owned-fault-returned-free-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-returned-free-observed-true",
+      "bytes": 4261838,
+      "sha256": "2e7072da32fc49062a449df10d7a3d46af601c6fa4cda1f4ae1fc3bf60524513",
+      "archive": "artifacts/async-owned-fault-returned-free-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-returned-free-production",
+      "bytes": 4261318,
+      "sha256": "364c899c1438d3477193b6e5eea35ce9508d01a3b425e37ca6f6694ff510d510",
+      "archive": "artifacts/async-owned-fault-returned-free-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-false",
+      "bytes": 4342537,
+      "sha256": "70f91fa729ed8cfabdf3363ef0e205307248b9e361e6944c2e4b875d213d5b2f",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-true",
+      "bytes": 4343197,
+      "sha256": "9e3dfed5a94c99525ada75363fcc8581cdc7b80803a71f30339731218b104a84",
+      "archive": "artifacts/async-owned-finally-claim-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-false",
+      "bytes": 4347630,
+      "sha256": "b59d7ea9a4dddf4de09a6b079ef97dda84e711585461c163dc5856e49e089535",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-true",
+      "bytes": 4348290,
+      "sha256": "0dc6bb8f0829f126e51330ba78c57aeffa7b9e9fc0265ea80249fb1ed6b2b00b",
+      "archive": "artifacts/async-owned-finally-claim-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-composed-observed-false",
+      "bytes": 4749697,
+      "sha256": "e25b1e49147363135a0e6bd2f76777f468270979a95351579ccd95a1119c08ab",
+      "archive": "artifacts/async-owned-generated-composed-observed-false.wasm.gz",
+      "qualification": "Outer Rust composition is not an append-only observer prefix."
+    },
+    {
+      "name": "async-owned-generated-composed-observed-true",
+      "bytes": 4750216,
+      "sha256": "1dc616d93542d63bd8e49fd764b74c8f56d95fefeefa30403645c5378b882bfb",
+      "archive": "artifacts/async-owned-generated-composed-observed-true.wasm.gz",
+      "qualification": "Outer Rust composition is not an append-only observer prefix."
+    },
+    {
+      "name": "async-owned-generated-consumer",
+      "bytes": 245667,
+      "sha256": "b65ead944d8741438c06b81aba889517fdbce9f70072fa26441cc6d645e6cb34",
+      "archive": "artifacts/async-owned-generated-consumer.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-provider",
+      "bytes": 249216,
+      "sha256": "9697c1ac8ab6264beadfeeaea04b3ce1c63a2badff96df94f99d65639a207cd5",
+      "archive": "artifacts/async-owned-generated-provider.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-source-observed-false",
+      "bytes": 4254530,
+      "sha256": "679a8732888699396baf77e30e43cbda1e1c13e36a0ad0fb4fe8f0522433f005",
+      "archive": "artifacts/async-owned-generated-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-generated-source-observed-true",
+      "bytes": 4255049,
+      "sha256": "9adb19b6e67370b33efcf7e6c07abb66e12241f8046a766c535572b32115a6dd",
+      "archive": "artifacts/async-owned-generated-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-observed",
+      "bytes": 4201673,
+      "sha256": "9a13c6401059252437175f55635b72b855d230d89414ed55abc92078f4cb3d2a",
+      "archive": "artifacts/async-owned-imports-observed.wasm.gz"
+    },
+    {
+      "name": "async-owned-imports-original",
+      "bytes": 4201084,
+      "sha256": "802d8c4094b8bfa7948da84490a0c8f1499899aecf550ea4a97686dc802ad7fc",
+      "archive": "artifacts/async-owned-imports-original.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-observed-false",
+      "bytes": 4254530,
+      "sha256": "eb7e64a2e3dc62e863d680b054c9db03e8dd46e1454c70f31399afaed7cfd333",
+      "archive": "artifacts/async-owned-nested-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-nested-observed-true",
+      "bytes": 4255049,
+      "sha256": "f930a1062847ec198fccb3e90708653abdfb8711a57c8471eb7073369b661b5f",
+      "archive": "artifacts/async-owned-nested-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-false",
+      "bytes": 4100768,
+      "sha256": "f078eff86dd918073e335d9ef5e7178f59dafed45b913f9b445be076f00b0297",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-true",
+      "bytes": 4101287,
+      "sha256": "c349dbd529095800ea017af9a2d6f55c84df73449b764c191b8788903e8db2a8",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-false",
+      "bytes": 4101363,
+      "sha256": "06bf4cdeb6cb5678610c97b970b2de7dc73074680ae4f1eb6b9d00c732eb6951",
+      "archive": "artifacts/async-owned-receipt-hook-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-true",
+      "bytes": 4101882,
+      "sha256": "4658caa41aa405d84a1d26a2c3e7efc49d832ef055d01e34b702d90cef658e3e",
+      "archive": "artifacts/async-owned-receipt-hook-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-production",
+      "bytes": 4100768,
+      "sha256": "f078eff86dd918073e335d9ef5e7178f59dafed45b913f9b445be076f00b0297",
+      "archive": "artifacts/async-owned-receipt-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-type-only-implicit-false-observed-false",
+      "bytes": 4052244,
+      "sha256": "a1c64901838fa6c86b8556c64b85095a2ab7ff5889b3034cd5320f246317e32e",
+      "archive": "artifacts/async-owned-type-only-implicit-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-type-only-implicit-false-observed-true",
+      "bytes": 4052763,
+      "sha256": "73f298c36c6b86610cdef0bf28f3c23ee665de8631241882409770970f09356f",
+      "archive": "artifacts/async-owned-type-only-implicit-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-type-only-implicit-true-observed-false",
+      "bytes": 4052240,
+      "sha256": "c165e41d105adf39b879afed2062aebfa0daccf6d0f334982c96846395ee61a0",
+      "archive": "artifacts/async-owned-type-only-implicit-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-type-only-implicit-true-observed-true",
+      "bytes": 4052759,
+      "sha256": "682de99a303854381ba4150786136739df54c21b1f170f9891cc677c8e91ce5e",
+      "archive": "artifacts/async-owned-type-only-implicit-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-false",
+      "bytes": 4352179,
+      "sha256": "e04f7a0f3c475b0b8306e1fd40176e6dbd2ba1e69b68cf4d9aa2b5485ae906d7",
+      "archive": "artifacts/async-owned-unclaimed-body-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-true",
+      "bytes": 4352839,
+      "sha256": "856514ef5f103b061a6e6f6a50c41ad8c3589fa75850163e26fecf3a409ded50",
+      "archive": "artifacts/async-owned-unclaimed-body-observed-true.wasm.gz"
+    }
+  ],
+  "source_observer_prefixes": [
+    {
+      "original": "async-owned-arguments-original",
+      "observed": "async-owned-arguments-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-contexts-observed-false",
+      "observed": "async-owned-contexts-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-event6-source-observed-false",
+      "observed": "async-owned-event6-source-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-export-ready-source-observed-false",
+      "observed": "async-owned-export-ready-source-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-exports-original",
+      "observed": "async-owned-exports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-fault-export-serialization-observed-false",
+      "observed": "async-owned-fault-export-serialization-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-fault-lift-before-receipt-observed-false",
+      "observed": "async-owned-fault-lift-before-receipt-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-fault-native-cleanup-observed-false",
+      "observed": "async-owned-fault-native-cleanup-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-fault-native-operation-observed-false",
+      "observed": "async-owned-fault-native-operation-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-fault-returned-free-observed-false",
+      "observed": "async-owned-fault-returned-free-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-finally-claim-false-observed-false",
+      "observed": "async-owned-finally-claim-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-finally-claim-true-observed-false",
+      "observed": "async-owned-finally-claim-true-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-generated-source-observed-false",
+      "observed": "async-owned-generated-source-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-imports-original",
+      "observed": "async-owned-imports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-nested-observed-false",
+      "observed": "async-owned-nested-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-receipt-hook-false-observed-false",
+      "observed": "async-owned-receipt-hook-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-receipt-hook-true-observed-false",
+      "observed": "async-owned-receipt-hook-true-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-type-only-implicit-false-observed-false",
+      "observed": "async-owned-type-only-implicit-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-type-only-implicit-true-observed-false",
+      "observed": "async-owned-type-only-implicit-true-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-unclaimed-body-observed-false",
+      "observed": "async-owned-unclaimed-body-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "exact_nested": [
+    {
+      "outer": "async-owned-event6-caller-observed-false",
+      "exact_nested": "async-owned-event6-source-observed-false",
+      "occurrences": 1
+    },
+    {
+      "outer": "async-owned-event6-caller-observed-true",
+      "exact_nested": "async-owned-event6-source-observed-true",
+      "occurrences": 1
+    },
+    {
+      "outer": "async-owned-export-ready-caller-observed-false",
+      "exact_nested": "async-owned-export-ready-source-observed-false",
+      "occurrences": 1
+    },
+    {
+      "outer": "async-owned-export-ready-caller-observed-true",
+      "exact_nested": "async-owned-export-ready-source-observed-true",
+      "occurrences": 1
+    },
+    {
+      "outer": "async-owned-generated-composed-observed-false",
+      "exact_nested": "async-owned-generated-provider",
+      "occurrences": 1
+    },
+    {
+      "outer": "async-owned-generated-composed-observed-false",
+      "exact_nested": "async-owned-generated-source-observed-false",
+      "occurrences": 1
+    },
+    {
+      "outer": "async-owned-generated-composed-observed-false",
+      "exact_nested": "async-owned-generated-consumer",
+      "occurrences": 1
+    },
+    {
+      "outer": "async-owned-generated-composed-observed-true",
+      "exact_nested": "async-owned-generated-provider",
+      "occurrences": 1
+    },
+    {
+      "outer": "async-owned-generated-composed-observed-true",
+      "exact_nested": "async-owned-generated-source-observed-true",
+      "occurrences": 1
+    },
+    {
+      "outer": "async-owned-generated-composed-observed-true",
+      "exact_nested": "async-owned-generated-consumer",
+      "occurrences": 1
+    }
+  ],
+  "whole_owned_tests": 14,
+  "failed_stores_consumed": 10,
+  "qualification": "All14 whole-target controls, with all six large-corpus scope overrides explicitly16. Separate direct-own and nested/native/Rust10000default receipts remain their own evidence; this short command does not replace them. Native and VM fault original/injected/observed distinctions are retained in the independent fault byte proofs. Not complete workspace CI or full M5 acceptance."
+}

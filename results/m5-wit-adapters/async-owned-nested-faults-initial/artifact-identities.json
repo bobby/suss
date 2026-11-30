@@ -1,0 +1,157 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-fault-export-serialization-observed-false",
+      "bytes": 4261309,
+      "sha256": "a547d86259a312aa91d340317e607b0c826e55466e991afcca9d81196443aabc",
+      "archive": "artifacts/async-owned-fault-export-serialization-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-export-serialization-observed-true",
+      "bytes": 4261828,
+      "sha256": "a22de94191c582dd9ad5aa14965df487e22a4fa2467a57288f4c5467f0f40d31",
+      "archive": "artifacts/async-owned-fault-export-serialization-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-export-serialization-production",
+      "bytes": 4261308,
+      "sha256": "081884edac0ac26f763a8d33ed048e7930dd8f7fd0ec9446aabde941a7a2056d",
+      "archive": "artifacts/async-owned-fault-export-serialization-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-lift-before-receipt-observed-false",
+      "bytes": 4261309,
+      "sha256": "73763d438811971d88f3d12c043149434831faf05ab9ce51ef48d9f532b84b07",
+      "archive": "artifacts/async-owned-fault-lift-before-receipt-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-lift-before-receipt-observed-true",
+      "bytes": 4261828,
+      "sha256": "ef8f635c8d44074dc7dbd0eb1ad788de7f19269b303f789deb7c05327e38e918",
+      "archive": "artifacts/async-owned-fault-lift-before-receipt-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-lift-before-receipt-production",
+      "bytes": 4261308,
+      "sha256": "081884edac0ac26f763a8d33ed048e7930dd8f7fd0ec9446aabde941a7a2056d",
+      "archive": "artifacts/async-owned-fault-lift-before-receipt-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-cleanup-observed-false",
+      "bytes": 4284195,
+      "sha256": "baaa232601c2b44f9e4d440fdf3977cf5e4dcc74a7b81f5b86b261df3d8c4966",
+      "archive": "artifacts/async-owned-fault-native-cleanup-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-cleanup-observed-true",
+      "bytes": 4284714,
+      "sha256": "46e231ba9ec5554e12083775d06449ead34f2053a3a601838fd71c2867f8df5e",
+      "archive": "artifacts/async-owned-fault-native-cleanup-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-cleanup-production",
+      "bytes": 4284195,
+      "sha256": "baaa232601c2b44f9e4d440fdf3977cf5e4dcc74a7b81f5b86b261df3d8c4966",
+      "archive": "artifacts/async-owned-fault-native-cleanup-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-operation-observed-false",
+      "bytes": 4261308,
+      "sha256": "081884edac0ac26f763a8d33ed048e7930dd8f7fd0ec9446aabde941a7a2056d",
+      "archive": "artifacts/async-owned-fault-native-operation-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-operation-observed-true",
+      "bytes": 4261827,
+      "sha256": "397bcfce8f52e5018a012f350605c7ff618e4caa1f815f6b56ffe4cd687e856a",
+      "archive": "artifacts/async-owned-fault-native-operation-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-operation-production",
+      "bytes": 4261308,
+      "sha256": "081884edac0ac26f763a8d33ed048e7930dd8f7fd0ec9446aabde941a7a2056d",
+      "archive": "artifacts/async-owned-fault-native-operation-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-returned-free-observed-false",
+      "bytes": 4261309,
+      "sha256": "0f1d5bc2034e7726f175cab8fd14c54b836d36b2342637fc48c6356403a11cd1",
+      "archive": "artifacts/async-owned-fault-returned-free-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-returned-free-observed-true",
+      "bytes": 4261828,
+      "sha256": "67ac502f9744a8ea288791194b36bd0b2842d1c282d6d189f9ddd50ad7a91377",
+      "archive": "artifacts/async-owned-fault-returned-free-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-returned-free-production",
+      "bytes": 4261308,
+      "sha256": "081884edac0ac26f763a8d33ed048e7930dd8f7fd0ec9446aabde941a7a2056d",
+      "archive": "artifacts/async-owned-fault-returned-free-production.wasm.gz"
+    }
+  ],
+  "source_observer_prefixes": [
+    {
+      "original": "async-owned-fault-native-operation-observed-false",
+      "observed": "async-owned-fault-native-operation-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-fault-export-serialization-observed-false",
+      "observed": "async-owned-fault-export-serialization-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-fault-lift-before-receipt-observed-false",
+      "observed": "async-owned-fault-lift-before-receipt-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-fault-returned-free-observed-false",
+      "observed": "async-owned-fault-returned-free-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-fault-native-cleanup-observed-false",
+      "observed": "async-owned-fault-native-cleanup-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "real_vm_patch_byte_proofs": [
+    {
+      "mode": "export-serialization",
+      "changed_top_level_core_module_section": 24,
+      "changed_defined_function_ordinal": 8,
+      "original_instructions_retained": true,
+      "only_added_byte": "00 (actual unreachable opcode)",
+      "other_modules_sections_and_bodies_byte_identical": true,
+      "production_prefix": false
+    },
+    {
+      "mode": "lift-before-receipt",
+      "changed_top_level_core_module_section": 24,
+      "changed_defined_function_ordinal": 4,
+      "original_instructions_retained": true,
+      "only_added_byte": "00 (actual unreachable opcode)",
+      "other_modules_sections_and_bodies_byte_identical": true,
+      "production_prefix": false
+    },
+    {
+      "mode": "returned-free",
+      "changed_top_level_core_module_section": 24,
+      "changed_defined_function_ordinal": 5,
+      "original_instructions_retained": true,
+      "only_added_byte": "00 (actual unreachable opcode)",
+      "other_modules_sections_and_bodies_byte_identical": true,
+      "production_prefix": false
+    }
+  ],
+  "failed_stores": 10,
+  "physical_backing_drops": 40,
+  "native_operation_drops": 20,
+  "source_recovery_or_replay": false,
+  "diagnostic_guest_reentry": false,
+  "canonical_destructor_attempts": 2,
+  "qualification": "Fault fixture Source compiled by unchanged production compiler27840529; native modes use unmodified compiler output. VM modes inject exactly one unreachable in one codec function, retaining all other bytes/instructions; they are not production prefixes. Only appended observations prefix their respective injected/unmodified artifacts. All failed Stores are consumed before Rust-only trace inspection, including a pending sibling; healthy guest counters are intentionally not queried after faults. Not complete affected/workspace CI or full M5 acceptance."
+}
