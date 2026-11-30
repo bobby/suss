@@ -28,3 +28,2796 @@ qualified separately from executing observed components. The earlier fixture
 import-order assertion failure remains retained before any native execution.
 Canonical event6, native/VM faults and full authority/affected/workspace gates
 remain separate.
+
+All ordinary mixed-boundary shapes pass at `7dbf4ae5` in59.776s, with all
+3,632sparse-checkout inputs/HEAD/prerequisites unchanged (one focus, nine filtered).
+Original and exact-prefix observed components each execute24native cases covering
+all scalar widths, signed zero/infinity, Unicode/NUL characters/strings, flags,
+enums/variants, maps/fixed lists, tuples/records and nested option/result values.
+Independent native comparisons check arguments and results around synchronous
+prepare/finish and async work; resolver assertions require indirect parameter
+and return layouts. Zero-argument/void sync initialization runs once. Each
+component checks73sync calls,24async operations/drops,97native collections and24
+post-call collections, with genuine pending/immediate results and zero observed
+retired allocations/roots/driver state at64bounded slots. Two actual artifacts
+and one prefix proof are retained in `mixed-imports-all-shapes-abi-kind-fixed/`.
+The preceding RustE0507 fixture compilation failure remains compile-only evidence.
+Authority/allocator, cancellation-race/fault, affected and full workspace gates
+remain separate from this focused shape corpus.
+
+Explicit generic WASI mixed bindings pass at `2bb49330` in50.246s, with all
+3,621sparse-checkout inputs/HEAD/prerequisites unchanged (one focus, eight others
+filtered). The full selected monotonic-clock and random interfaces come from the
+unmodified vendored WASI0.3.1 snapshot, checked against its lock hashes. All four
+synchronous/two asynchronous members and duration/mark aliases remain present;
+canonical/version/use identities and exact outer/member surfaces pass without
+hidden imports or interface pruning. Native virtual-clock waits genuinely
+suspend in both orders; randomness uses getrandom and native captured values
+round-trip with source vector operations. Sync initialization, async startup
+denial before provider effects, live GC and zero observed retirement counters
+pass with128bounded journal slots. Two actual artifacts/one prefix are retained
+in `mixed-imports-wasi-counter-capture-fixed/`. The preceding RustE0382 fixture
+compile failure remains compile-only evidence, not an unsupported/runtime result.
+This does not establish full WASI product support or remaining mixed indirect,
+authority/allocator, cancellation-race/fault, affected and full workspace gates.
+
+The mixed composite retirement corpus passes at `6a7c5a43` in529.684s, with
+all3,610sparse-checkout inputs/HEAD/prerequisites unchanged (one focused test,
+seven others filtered). Original and observed components each execute10,000varied
+scopes plus a final source-finally-count probe. Independent5/7/11/13/6cycles cover
+payloads, signed extrema, nested-list lengths, option presence and outcomes:
+normal/typed async error/pending cancellation/settled-cancel no-op/typed sync
+error/source throw. Native callbacks check complete records and arguments;
+source assoc/conj, awaited async cleanup followed by synchronous cleanup,
+once-only initialization, actual native drops and per-stage counts pass.
+Observed scopes retire with zero canonical allocations/operation roots/driver
+state and bounded128journal slots. Two actual artifacts and their prefix proof
+are retained in `mixed-imports-composite-retirement/`, with loop-derived native
+call/GC totals explicitly qualified. This does not establish Returned-receipt or
+event6 races, native/VM faults, all ordinary shapes/signatures/WASI, complete
+authority/affected checks or full workspace acceptance.
+
+All seven mixed-path tests pass at `bf045569` in282.204s, with all3,586
+sparse-checkout inputs/HEAD/prerequisites unchanged and no ignored/filtered cases.
+Eight native fixtures execute both original and observed components: root/shared
+interface and root/interface calls, canonical versioned providers, both alias
+routing directions, exact external-ID/implements metadata and an interface
+export. Every selected callable is supplied; unexpected unused-provider calls
+would fail. All mapped cells, including unused alias members, reject initializer
+writes and permit ordinary invocation rebinding. Exact public names/kinds and
+zero observed retired memory/operation-root/driver state pass with128/256bounded
+journal slots. Sixteen actual blobs and eight prefix relations are retained in
+`mixed-imports-selected-paths/`; the preceding same-interface focus passes in
+186.022s including build (3,583unchanged inputs, six filtered, two blobs/one prefix).
+The whole target executes96export calls,208synchronous native calls,192async
+operations with actual drops,400native-callback collections and96post-call
+collections. Broader composites/signatures/WASI,20kstress,cancellation/faults,
+complete authority, affected checks and full workspace acceptance remain separate.
+
+The initial mixed sync/async root-function fixture passes at `4306f611` in
+184.068s including build, with all3,577sparse-checkout inputs/HEAD/prerequisites
+unchanged (one whole-target test, no ignored/filtered cases). Original and
+exact-prefix observed components each execute six invocations:13synchronous
+native calls, including once-only Runtime initialization and before/after pairs,
+plus12genuinely pending async operations in both completion orders with actual
+drops. Each component collects25times in native callbacks and six more times
+after calls. Exact u64 extrema, Unicode/NUL, source tuple operations, initializer
+write protection and ordinary invocation rebinding/restoration pass. The observed
+component checks zero retired canonical allocations/operation roots/driver state
+and bounded128aggregate journal slots. Two actual artifacts and their prefix
+proof are retained in `mixed-imports-initial-assembly/`; the real unsupported
+baseline and earlier missing-fingerprint-input harness failure remain separately
+qualified. Broader mixed shapes/interfaces,20kstress,cancellation/faults,authority
+matrix,affected checks and complete workspace verification are not established
+by this initial corpus. Supported commands are in the async data guide.
+
+The multi-import initializer repair at `85bcf848` passes all12group and4cancel
+controls in541.914s, with all3,752sparse-checkout inputs/HEAD/prerequisites
+unchanged and no ignored/filtered cases. The two-provider fixtures reject direct
+and helper writes during initialization, then restore ordinary invocation-time
+`with-redefs` before both pending completion orders. The literal second-cell
+conflict rejects before a later throwing Macro. Original and observed components
+each retire10,000varied multi-provider scopes, retaining exact data, native drops,
+source cleanup and zero live canonical allocations/operation roots/driver state.
+All43fresh artifacts,17prefix relations, four unchanged cancellation-core proofs
+and three precise counter/fault module-change proofs are qualified in
+`async-import-group-initialization-guards-complete/`. The earlier one-fixture
+capture passes in170.401s (3,749unchanged inputs,11filtered), retaining two actual
+artifacts and one prefix. Complete final-head CI and independent review remain
+separate from these source-qualified affected checks.
+
+The combined-source affected resource/import/export, generated Rust and malformed
+boundary command passes 69 tests across thirteen targets at `8748c304` in
+1290.092 seconds, with zero failures, ignores or filters and all 15,220 inputs,
+HEAD and prerequisites unchanged. Its [raw receipt](../../results/m5-wit-adapters/local-export-contexts-affected/summary.json)
+qualifies regression artifact identities as log-only. Together with the four
+new export-context controls below, these are 73 distinct passing Rust tests;
+complete workspace CI remains separate.
+
+Repeated local defining export instances use distinct nominal resource identities
+while canonical `use` dependencies and imported-provider reexports retain their
+owners. Four independent Rust-host controls pass at `142e27cb` in 364.317 seconds,
+with all 15,209 inputs/HEAD/prerequisites unchanged. The original and observed
+components each execute 10,000 mixed scopes with exact u64 payloads, zero backing
+roots/canonical allocations, two reusable backing slots and reverse destruction.
+Additional controls execute canonical-owner consumers, imported backing owners
+and resource-only defining instances. The wrong-instance negative retires its
+Store and checks an independent source-effect trace. Raw before/after receipts,
+seven actual artifact hashes and three exact-prefix proofs are retained in
+[the export-context capture](../../results/m5-wit-adapters/local-export-contexts-expanded/summary.json).
+Supported commands and synchronous limits are in
+[the resource guide](../runtime/wit-resources.md). This focused execution does not
+establish full workspace verification or remaining async/cancellation transport.
+
+Numeric behavior, criterion-mapped tests and current source-qualified command
+results are documented in [numeric acceptance](../runtime/numeric-acceptance.md).
+
+[Pending ordinary WIT data](../runtime/wit-async-data.md) uses the shared
+native-data codecs in the public file AOT API. Four controls at `59ba7b86` pass
+180 native Rust calls across scalar/composite/maps/fixed-list shapes, indirect
+parameters/task.return and zero/void/distinct signatures. Twelve executing
+original/observed artifacts are retained in
+`results/m5-wit-adapters/async-data-shapes/`. The later `a4cf4c75` source snapshot
+passes 10,000 varied scopes in each original and observed component (88.374s):
+exact native values, typed errors, pending cancellation, settled-cancellation
+no-ops, host-operation drops and source finally effects. Every observed scope
+has zero canonical live allocations and operation roots, bounded 64 slots and
+cleared driver state. The raw receipt includes one rustfmt-only source-snapshot
+difference, explicitly retained and qualified in
+`results/m5-wit-adapters/async-data-retirement-scopes/artifacts.json`.
+At `639bcf38`, both cancellation controls pass in47.046s with all15,248inputs
+unchanged: three canonical event-6 calls drain dynamic awaited cleanup before
+acknowledgment, and a controlled actual Returned receipt loses to compiled source
+cancellation while freeing its returned payload. Twelve normal controls and twelve
+raced receipts preserve exact Unicode data or the cancelled source outcome, with
+memory/operation roots/driver state zero after retirement. Nine qualified artifacts,
+three prefix proofs and unchanged-original-core-module evidence are retained in
+`results/m5-wit-adapters/async-data-returned-shared-target/`. The test-only ordering
+hook invokes source cancellation before the unchanged production callback; no
+canonical operation is mocked. Generalized async/resource interoperability retains
+its separate acceptance criteria.
+
+The ordinary-data follow-ups retain executing original/observed artifacts for
+two simultaneous operations and both completion orders (`26549d91`,39.005s),
+argument/startup authority guards with a positive import-allocation-attempt
+counter (`453e1367`,54.888s), and typed-error versus unexpected-provider-fault
+Store retirement (`c117e6d1`,42.385s). All captured inputs/HEAD stayed unchanged.
+The private test counter distinguishes no allocation from allocate-then-free;
+failed Stores are consumed without retry or diagnostic reentry. Exact commands,
+filtered focused-test counts and seven executing artifacts are qualified under
+`results/m5-wit-adapters/async-data-{multiple-pending,allocation-positions,provider-retirement}/`.
+
+After integration with merged resource-state work, all 36 async/source/journal
+and local-resource controls pass across nine targets at `b8e4d9a6` in973.530s,
+with all15,369inputs/HEAD/prerequisites unchanged. Thirty emitted artifacts and
+thirteen prefix proofs are retained in `async-data-main-integration/`; legacy and
+local-resource identities are log-only. Subsequent integration with export
+contexts preserves that history. At `b5708fea`, two focused controls pass in
+193.624s with all15,428inputs unchanged: unused future/stream/error-context types
+reject before source Macro effects, and a real VM trap immediately after recursive
+result FREE consumes the Store without source recovery or replay. Three executing
+artifacts and precise injection/filtered-test qualifications are retained in
+`async-data-release-interruption/`. These focused passes remain separate from
+complete workspace verification.
+
+Selected serial async interface paths execute in three independent Rust-host
+controls at `df69056f` (236.740s), with all15,451inputs/HEAD/prerequisites unchanged.
+Import-interface/world-export, world-import/export-interface and both-interface
+cases retain a canonical shared-data dependency. Original and observed components
+each execute12calls per case:72native calls,54returns,18pending cancellations,
+72host-operation drops and36collections with live continuations. Exact u64/s64,
+Unicode/list/option data, source updates, typed errors and once-only initialization
+are checked, with observed canonical memory/operation roots/driver state zero after
+every retirement. Six actual executing artifacts and three exact-prefix proofs
+are retained in `results/m5-wit-adapters/async-interface-rebuilt/`. The corrected
+unsupported baseline and earlier source-parse/stale-generator failures remain
+separately qualified. This bounded corpus does not establish multiple callable
+providers, resource/endpoint transport, concurrent exported entry, broader affected
+regressions or complete workspace verification.
+
+Mapped async imports are protected during Runtime initialization while ordinary
+invocation-time Var rebinding remains available. The actual before-fix capture at
+`111236c1` records direct/helper replacement bypasses and a literal source
+conflict reaching a later Macro (`async-interface-initializer-authority-before/`,
+0 passed/2 failed); its alter-var-root probe is explicitly not bypass evidence.
+At `55e213d6`, all three focused repairs pass in198.125s with all15,594inputs,
+HEAD and prerequisites unchanged (13other tests filtered). Two executing native
+controls retain the provider after rejected initializer writes; the third checks
+invocation-time `with-redefs`, persistent direct replacement/restoration, GC and
+zero retired canonical memory/operation roots/driver state. Four actual artifacts
+and one exact-prefix observation proof are retained in
+`async-interface-initializer-authority-fixed/`. Broader affected and complete
+workspace verification remain separately source-qualified.
+
+The broader repair-source capture at `55e213d6` passes all48Rusttests across
+eight whole targets in827.519s, with all15,597inputs/HEAD/prerequisites unchanged
+and no failures, ignores or filters. It includes the complete16-case interface
+suite, ordinary-data/cancellation, public-source authority, binding cells,
+dynamic-binding analysis, journal cleanup and async exports. Its57fresh retained
+artifacts and25prefix relations remain individually qualified in
+`async-interface-authority-affected/`; validated-only predecessors, nested
+execution, allocator counters and deliberate VM traps are distinguished. The
+separate CLI dynamic-binding target passes all11tests in178.684s (including a
+fresh build), with all15,600inputs unchanged. Exception/GC/fuel restoration and
+ordinary `with-redefs` remain intact. These59distinct test bodies across nine
+targets are affected verification; full final-head CI and independent review are
+separate gates.
+
+Canonical Clojure core aliases are rejected before async mapping preparation.
+The original `clojure.core` omission reaches Runtime source analysis at `0f3c123e`
+and invokes a throwing source Macro at `991d536c`; both failures are retained.
+After the early guard, all eight public-source async controls pass at `5a789961`
+in147.707s with all15,444inputs/HEAD/prerequisites unchanged. Raw before/after
+commands and qualifications are under
+`results/m5-wit-adapters/async-data-clojure-{core-before,macro-before,core-authority}/`.
+This focused command retains no new component blobs and remains separate from
+complete new-head workspace verification.
+
+The expanded interface/public-source command passes 13 tests across two whole
+targets at `046e5a7b` in 207.402s, with all 15,475 inputs/HEAD/prerequisites
+unchanged. Four packet layouts and a zero-argument/void import with a distinct
+string export execute 108 native calls, including 24 pending cancellations and
+54 collections with live continuations. Alias `implements` metadata and canonical
+package/version paths are checked through actual Rust calls. Ten new executing
+artifacts and five prefix proofs are retained in `async-interface-metadata-lifetime/`.
+At `be724ba0`, three focused authority tests pass (7.338s, 15,497 unchanged inputs):
+16 valid selected-schema/path/core/source-ownership negatives reject before source
+macros, with a positive throwing-Macro control; Runtime imports remain unavailable
+to Macro code and source overwrites reject independently. Five positive fixtures
+are filtered in this command. The named-variant follow-up passes at `4baf2404`
+(36.331s, 15,500 unchanged inputs), executing empty/payload cases, exact u64 and
+Unicode tuple payloads through both pending and immediate calls, source vector
+operations and live GC. Two actual artifacts and their prefix proof are retained
+in `async-interface-named-variant/`; eight other tests are filtered. Broader
+regressions and complete workspace verification remain separate.
+
+Async external IDs execute across all four world/interface import/export
+combinations at `aec87f1e`: four focused tests pass in 244.286s, with all 15,510
+inputs/HEAD/prerequisites unchanged and nine other tests filtered. Eight actual
+artifacts and four prefix proofs are retained in `async-interface-external-id-execution/`;
+the four-case unsupported baseline remains in `async-interface-external-id-before/`.
+The shared name encoder preserves both outer/member IDs and public names.
+
+The complete 13-test interface target then passes at `23429030` in 301.079s,
+with all 15,522 inputs/HEAD/prerequisites unchanged and no ignored/filtered cases.
+Ten native fixtures execute 168 calls across original/observed components,
+including 24 pending cancellations, 168 actual operation drops and 84 collections
+with live continuations. Exact selected Runtime exports, export kinds and
+interface members/types are checked alongside metadata, values and zero retired
+memory/roots/driver state. Twenty new executing artifacts and ten exact-prefix
+proofs are retained in `async-interface-complete-surface/`. This remains separate
+from the additional ambiguity control, affected regressions and full workspace
+verification.
+
+The additional ambiguous-provider control passes at `c47cf74a` in 7.505s, with
+all 15,546 inputs/HEAD/prerequisites unchanged. It covers two named aliases of one
+callable interface alongside the existing negatives: 17 independently resolved
+valid-WIT cases reject before source Macro preparation, with a positive throwing
+Macro control. Twelve other interface tests are filtered. The raw receipt is in
+`async-interface-ambiguous-provider/`; compiler/runtime code matches the complete
+13-test capture. Affected regressions and full workspace verification remain
+separate.
+
+The affected command passes all 50 existing Rust regressions across 13 whole
+targets at `61cbbaee` in 789.441s, with all 15,550 inputs/HEAD/prerequisites
+unchanged and no failures, ignores or filters. It includes ordinary async data,
+actual external/Returned-race cancellation, public-source guards, scalar journals,
+I/O/order, synchronous interface/type/resource dependencies, async exports and
+the independent generated Rust data guest. The original and observed data stress
+components each execute 10,000 varied scopes. Thirty-three newly emitted data and
+cancellation components, validated-only/nested-execution qualifiers and exact
+prefix proofs are retained in `async-interface-affected/`; other regression
+identities are log-only. Together with the separately passing 13-test interface
+corpus, these are 63 distinct focused/affected test bodies. Complete workspace
+CI and independent review remain separate.
+
+Synchronous exported resource constructors, methods and statics can implement
+source logic over a selected imported provider's resource type. The independent
+Rust-host fixture validates and executes two exported member interfaces, a named
+resource-bearing record and a freestanding export with exact selected imports.
+It checks physical resource identity, exact u64 values, moved constructor and
+nested owners, expired method receivers after GC, caught language errors and the
+provider's single destructor. The two-test capture passes at `e9328fa5` in
+`results/m5-wit-adapters/resource-members-records-execution/`; the original guards,
+intermediate naming failure and harness export-order failure remain separately
+recorded. Supported commands and remaining guest-defined/async limitations are
+in [resource handles](../runtime/wit-resources.md). This bounded execution does
+not establish the remaining general M5 resource and async criteria.
+
+The affected resource, borrow, dependency, interface-import, composite and
+type-export targets pass all 44 controls at `e1e7827f` in532.296s, with no
+failures, skips or filtered tests. This includes all five 10,000-call resource
+controls. The raw capture is
+`results/m5-wit-adapters/resource-members-affected-regressions/`; all14,731
+source inputs, HEAD and prerequisites remained unchanged during execution.
+
+Repeated named imports of a resource-owning interface use the pinned upstream
+resolver's nominalization API to give each selected instance distinct resource
+identities. Four executing Rust-host controls pass at `edbccf26` in43.553s:
+independent provider types/destructors, physical owning round trips, cross-provider
+and invalid-later-argument rejection before effects, GC-retained owners, and
+10,000 normal/exceptional scopes with an empty physical resource table after each
+call and reverse destructor order. They also check canonical `use` dependencies
+and exported owning values alongside named aliases, resource-only repeated
+imports, and ambiguous exports rejecting before macro effects. The original
+guard failures and exact source-qualified captures/artifact are retained under
+`results/m5-wit-adapters/resource-contexts-before/` and
+`resource-contexts-canonical-dependencies/`. This is synchronous imported-provider
+support; guest-defined resources and remaining async/interoperability criteria
+keep their stated limitations in [resource handles](../runtime/wit-resources.md).
+
+All 46 affected resource, borrow, dependency, member-export, interface-import,
+composite and type-export controls pass at `9ec1e273` in 566.930 seconds. The raw
+capture is `results/m5-wit-adapters/resource-contexts-affected-regressions/`;
+all 14,749 inputs, HEAD and prerequisites stayed unchanged during execution.
+
+The final four contextual-provider controls pass at `857b9f2a` in 42.535 seconds,
+with each representative numeric payload exercised in both scope outcomes.
+All 14,752 inputs, HEAD and prerequisites stayed unchanged; the actual executed
+stress component and raw receipt are retained in
+`results/m5-wit-adapters/resource-contexts-all-payload-outcomes/`. Compiler/runtime
+and affected regression sources match the preceding 46-control capture; this
+follow-up changes the new stress driver's outcome schedule.
+
+On the refreshed main baseline, the four contextual controls and both generated
+Rust data/resource corpora pass at `b3074862` in 132.042 seconds. All 14,829
+inputs, HEAD and prerequisites remain unchanged in
+`results/m5-wit-adapters/resource-contexts-refreshed-main/`. This combined capture
+executes the contextual 10,000-scope control and both original/observed generated
+resource 10,000-scope controls alongside the generated data-value/GC controls.
+
+The [host/Macro boundary](../runtime/host-macro-boundary.md) specifies core
+ownership and publication contracts. Historical validation below retains its
+original source qualifications.
+
+Synchronous exported local WIT resources use explicit source state and destructors
+while keeping own/borrow values opaque. The [resource guide](../runtime/wit-resources.md)
+documents constructors, methods, scopes, host drop and limits. Independent Rust-host
+[scope controls](../../results/m5-wit-adapters/local-resources-promoting-scopes/summary.json)
+and [imported-backing controls](../../results/m5-wit-adapters/local-resources-imported-backing-retired-store/summary.json)
+retain their exact source qualifications and original failures in per-run files.
+The [complete affected command](../../results/m5-wit-adapters/local-resources-final-affected/summary.json)
+on `958ae0f9` passes 61 tests across eleven targets, with zero failures, ignores or
+filters and all 14,875 inputs/HEAD/prerequisites unchanged. It includes all five
+local-resource controls and both existing generated Rust corpora. Eight actual
+local-fixture artifacts and hashes are archived; observer originals retain their
+validated-versus-executed qualifications. Earlier failed commands remain retained.
+
+The numeric integration retains the parent eval evidence below at its exact
+recorded source. Fresh validation of the combined tree remains separate; the
+parent-specific checkpoint verifier does not certify numeric changes.
+
+### Nested immutable metadata identity
+
+Private native transport retains supported immutable nominal values in its
+scoped root bundle. Repeated values inside function metadata and actual callback
+returns preserve identity, metadata identity and equality. Metadata maps are
+validated against captured canonical descriptors before they can become private
+transport tokens; ordinary syntax and display admission is unchanged.
+
+Nine fresh pinned Clojure controls match in both Runtime and isolated Macro
+execution: vectors, lists, small/large maps, sets, symbols, metadata-bearing empty
+collections and nested sharing. The working overlay on 0c2914c4 returns 0 for
+137 ownership-library tests, the nine-case public test, two strict self-value
+tests and 58 frontend tests (198 distinct test executions), plus provenance.
+The unchanged full20 aggregate still returns 101 with 19/20 matches per phase
+because ns-interns and its dependent catalog declaration remain unresolved.
+Exact source/runner reconstructions, the original failing identity regression,
+current logs and limits are in results/m12-eval/immutable-native-values-checkpoint.
+These focused results do not replace full issue, workspace or numeric validation.
+
+### Authenticated live Vars and Namespaces
+
+Native isolated macros now retain the caller's actual Vars, Namespace objects
+and namespace state arrays. Operations borrow the actual source Store or lease
+its owning Macro service, preserving live cells, identity/hash, metadata and
+macro flags after callbacks. Shared operation callbacks use GC-owned private
+capabilities, not numeric/name authority or one permanent callback per value.
+Namespace reads made by the host use the same actual descriptor validation.
+Ordinary syntax/display readers and opaque Atom rejection keep their contracts.
+
+The unchanged20-control source fixture now matches19/20 in each Runtime and
+Macro phase, attempting all40 observations. The remaining declaration and
+catalog failure is the missing ns-interns function. Actual Var root updates,
+dynamic reads, macro-status changes, metadata aliases and Namespace mutation
+match the pinned primary. A separate ownership regression confirms round-trip
+unwrapping of the exact original Var and mutation of the original state array.
+
+An array regression exposed direct alength casting private native storage as a
+local array. Guarded lowering now declines that path; hinted object-array reads
+and writes also forward authenticated native arrays. The regression exercises
+aliases, clone independence, overlapping copy, range failure before writes,
+elements, GC, exact return identity and source retirement. The actual initial
+cast failures and complete source overlays remain in the evidence archive.
+
+The final10-command frozen batch returns0 for typecheck, library136, ABI62,
+source/REPL/module/AOT58 and four focused eval tests; full20 remains actual101
+with only the stated ns-interns errors. These are260 distinct passing target
+executions and one failing aggregate; separate live1 and private10 repeat library
+controls. Source, HEAD and pinned Binaryen are conserved through actual terminal.
+Exact commands, logs, complete current/negative source overlays and reconstruction
+checks are under results/m12-eval/live-native-values-checkpoint.
+
+Namespace interning must cover real user and core cells, and mixed source/native
+Var-root publication still needs completion without replaying initializers.
+Fresh primary research for immutable nested metadata sharing and user/core Var
+catalogs is separate from these native results; no native pass is claimed for it.
+Current complete workspace/bootstrap/native/conformance/provenance validation
+and independent promotion review remain after the required implementation.
+
+### Scoped nested function metadata
+
+Native function metadata now carries actual nested callable roots in a temporary
+transport bundle. Repeated handles preserve logical identity and hashes, call
+the real captured state and survive GC. Both source and destination compiler
+cell counts remain unchanged by transfer; collecting the bundle releases its
+nested endpoints after replacing the ordinary call-site cache's last callee.
+An initial root-guarded run retained that independently cached callee and failed
+its lifetime assertion; both actual negative targets and their exact source
+overlay remain archived. The final control exercises cache replacement before
+requiring collection. Ordinary syntax/display readers and nested Atom rejection
+retain their existing contracts. Transport root handling is distinct from eval
+constant handling, so an opaque root is not recursively captured as its own child.
+
+A fresh pinned Clojure1.12.6 control returns [[true true true true true 42] 42].
+The native before run returns101 at the Runtime metadata boundary. The final guarded
+implementation matches in Runtime and Macro, including retained results after
+GC. All eight frozen commands return0 with source, HEAD and Binaryen unchanged:
+ownership library134, source-macro6 and five focused eval tests pass. The eight
+private capability tests repeat within library134; there are145 distinct target
+executions and153 including those repeats. The focus checks retain strict
+self-value/opaque rejection, metadata map identity and typed callback interruption.
+
+Commands, exact current source overlay, frozen manifests and actual negative
+receipts are under results/m12-eval/nested-native-metadata-checkpoint. Its verifier
+accounts for only this documentation delta after testing. The first working
+receipt predates the root guard and lacks a complete independently archived
+source overlay; it is supplemental historical evidence. The before overlay is
+reconstructible from the recorded base plus the unchanged new CLI test.
+
+Var/Namespace live fields and state arrays, complete namespace interning, nested
+Namespace values and mixed source/native Var-root projection are still required.
+The original20-control aggregate is unchanged and was not rerun in this focused
+checkpoint. Its76-pass/one-failure full eval receipt belongs to74db1fb3. Current
+full workspace/bootstrap/native/conformance/provenance validation and independent
+promotion review follow completion of the remaining behavior. Numeric integration
+continues to await those completed shared changes.
+
+### Native function and immutable metadata capabilities
+
+The current partial native transport checkpoint executes real caller closures
+through isolated source macros, retaining their captured effects, recursive eval,
+math context and owned exceptions. GC-held authenticated capabilities share one
+invocation callback per destination; source lookup is weak and destination roots
+are scoped to an operation. Same-source handles retain logical identity and hash,
+including immutable function metadata. Canonical empty roots use actual source
+root identity and keywords retain destination interning. Mutable/opaque nested
+values still report unsupported transport; no marker data substitutes for Vars
+or Namespaces.
+
+Request-scoped error transfer now preserves a typed interrupt through an actual
+source function callback. The negative reached guest execution and returned
+OutOfFuel; its positive preserves Interrupt and recovery. The earlier published
+CI cancellation race has a guest/controller handshake with the same2,000,000 fuel
+and unchanged REPL/AOT recovery assertions.
+
+Both current frozen batches reached their actual terminals with all input and
+Binaryen hashes conserved: host131, ABI62, source/REPL/module/AOT58 and identity
+hash4 return0. Public eval returns101 with76 passes and the one full20
+Var/Namespace fixture failing (12/20 matching controls in each phase, all40
+attempted). Private capability5 and focused metadata/callback2 repeat within
+those broader targets. Fresh pinned Clojure metadata identity yields five true
+relations; native before the fix yielded true,true,true,false,true, and the
+regression now matches in both phases after GC.
+
+Exact commands, actual failures, input manifests, current source overlay and
+historical source-reconstruction limits are under
+results/m12-eval/native-values-checkpoint. Historical full workspace passes do
+not cover these production changes. Genuine Var/Namespace/state-array transport,
+ns-interns, actual mixed source/native root projection, current full validation
+and independent promotion review remain to do.
+
+### Literal roots, false metadata and GC validation
+
+The frozen literal/metadata follow-up returns0 for complete public eval62
+(including retained original-object roots across forced GC in both phases)
+and host119. The production-identical full runtime ABI62 also returns0; its
+source/target/fixtures are conserved across the separate new GC test and
+provenance additions. These243 distinct target executions do not include the
+supplemental repeated new2 controls. Original13 pinned primary controls retain
+actual values and explicit nested-Atom rejection. The initial2-test101 for the
+reserved ExceptionInfo descriptor remains a negative receipt.
+
+Run `python3 results/m12-eval/verify-self-values-metadata-checkpoint.py` to
+check actual terminals and preserve every executed input across this explicit
+prose/evidence publication. Later production changes require new relevant
+validation; old full-workspace/CI passes remain specific to their old inputs.
+The retained macro-live-state-before controls still show the caller-global and
+nested-definition mismatches, and function/Var macro transport remains to fix.
+No complete issue, promotion or merge is established by this checkpoint.
+
+### Literal and false metadata review controls
+
+The first frozen working-overlay command returns101: both new aggregate tests
+reach an unsupported ExceptionInfo literal. A per-case diagnostic records the
+other12 controls matching, including the original Atom/Delay failures, unchanged
+nested-Atom rejection and false/nil metadata/identity. Runtime-owned exception
+descriptors reserve identities below the source descriptor counter and do not
+carry the core privacy flag; the direct-literal classifier now includes them.
+The next frozen command returns0 for both13-control native/actual-Macro tests
+and the complete62-test runtime ABI target, with source/HEAD/tools unchanged.
+These working receipts are under self-values-false-metadata-reserved-errors-working.
+A separate retained-root GC regression and broader checks remain to execute.
+
+An additional pinned primary/native comparison under macro-live-state-before
+records caller-global reads/atom updates and nested-eval definitions diverging
+inside eval-defined macros. Function/Var transport and live macro-state work
+remain required; the positive literal/metadata receipts do not cover those cases.
+
+### Native literal and false metadata review regressions
+
+Independent xhigh review at42aa08e8 confirms four remaining mismatches: function/Var
+arguments through ordinary macros, macro authorization after an earlier expansion
+changes its actual Var, top-level Atom/Delay literals, and false/nil macro metadata.
+Exact unchanged-source primary/native receipts are under
+results/m12-eval/review-42aa-before. Existing positive fa0da workspace/CI receipts
+remain specific to their tested inputs; they do not cover these counterexamples.
+
+The working follow-up separates top-level non-syntax core objects from portable
+macro syntax, retaining actual roots. Original compiled predicates and the checked
+nominal ABI distinguish symbols/collections and user type constant contexts;
+nested opaque constants retain their existing compilation errors. False/nil macro
+metadata is admitted and retained without enabling expansion. Thirteen new pinned
+Clojure1.12.6 controls return0 under self-values-and-false-metadata-primary, with
+native and actual-Macro regressions added. These source changes have not yet been
+built or executed. Function/Var macro transport and live in-unit authorization
+still require fixes; current broader/full/review/final-head CI remain separate.
+
+### Macro flag opcode guard alignment
+
+The3c4a clean run returns0 for its first five commands, including all34 observed
+CI-failing targets (176 tests across36 executables, zero ignores). The next full
+eval/ABI/dynamic command returns101 at an existing structural opcode guard: it
+expects constant1/eq immediately after a flag read, while the corrected emitter
+first masks macro metadata using constant-17/and. Its remaining native tests
+before that target pass; host-library execution has not started in this receipt.
+
+The guard now explicitly checks the mask and retains every original inline-root,
+no-cast, else-branch and dynamic-call assertion. All three dynamic compiler guards
+then return0. This follow-up changes the assertion and derived provenance, with
+all production inputs and original language observations conserved. Fresh full
+eval/ABI/async, host, native/bootstrap and exact workspace results remain separate.
+
+### Generic source Vars and ordinary macro-function reads
+
+CI on0e7b33fe reports ordinary source-core loads rejected by private Var macro
+adapters. Generic source loading now retains its own Var metadata, evaluating
+adapter operands in order and returning the same getter without reading or
+writing canonical native root flags. A host-extracted getter regression verifies
+that ordinary source entering the core namespace cannot gain that authority;
+canonical field access and other namespaces retain their existing checks.
+
+An independent retained entrypoint test also returns101 before any rejected
+script executes. Actual compiled macro observations identify user/keep in both
+Var spellings: dereferencing the Var calls17, while reading its raw function
+reports unbound. GlobalRead compared flags exactly with bound1, so the new macro
+metadata bit made bound17 appear undefined. The read now masks only that metadata
+bit, preserving every other flag's root/frame behavior. The original before/after
+script expectations remain, with an added before-script assertion. Temporary
+inspection code is archived and removed from the regression source.
+
+The combined working-overlay command returns0 for complete native entrypoints
+(10 tests), six source-core CI targets (33) and all root/privacy controls (15):
+58 actual passes with source, HEAD, overlay and Binaryen unchanged. The earlier
+wrong private-field test setup, actual CI failures, raw-read101 controls and the
+deliberately interrupted0e workspace101 remain explicit under results/m12-eval.
+This diagnostic is not a clean-head full baseline. Fresh source-bound focused,
+all observed CI targets, native/bootstrap/workspace, independent review and
+final published-head CI results must be established separately. Original primary,
+baseline, source programs, count/skip/opaque rules and allowances remain unchanged.
+
+### Native lexical projection and ordinary operation budgets
+
+The frozen6b435045 root-filter command returns101 with9pass/3fail. The actual
+fuel/cancel diagnostics show unqualified user Var names at a raw function
+invocation, which has no input namespace frame. Pinned Clojure records
+[:unresolved 42] under the equivalent core namespace. Qualified Runtime controls
+then return0 (2tests) with the same200000 fuel and separate observer-triggered
+cancellation limits. Macro-only observation hooks keep their existing API.
+
+A paid-work trace enters the aggregate compiled macro with9996238 fuel, then
+completes its first two controls with9809785 and9659252. Its env-reading third
+control exhausts the remaining allowance while a local initializer AST includes
+unrelated namespace definition bodies. Caching immutable Var metadata alone
+still returns101; that negative remains recorded. Native lexical graphs now
+retain actual locals, initializer ASTs and namespace membership without importing
+those unrelated bodies. Explicit compiler-catalog/record projections keep their
+existing full interfaces. This is a projection boundary, not a substituted local
+value, raised allowance, new skip or altered primary.
+
+The follow-up also retains atomic expanded functions in C.EVAL and maps in the
+collection constant context. An independent pinned control records actual
+identity [true false false false] for direct/map/vector/set results. All14 root
+regressions return0 on the recorded working-tree overlay at original allowances,
+including both phases/actual macros, typed cancellation/fuel and identity. See
+`macro-thread-cost-before` and `macro-thread-bounded-local-diagnostic` for actual
+terminals and qualifications. Fresh clean-commit complete focused, bootstrap,
+native, exact workspace, independent review and final-head CI remain required.
+
+### Caller-owned macro bindings and stable Var metadata
+
+At8a93677f, both new root/duplicate tests return0 across both phases and actual
+macros. Its broader focused command returns101 on an unchanged retained Var
+fixture: that Var uses an ordinary thunk rather than a native binding getter.
+The frozen receipts are under `macro-thread-followup-before`. Two independent
+immutable8a CLI commands return0 but disagree with fresh pinned Clojure controls
+on metadata-map identity after root clearing and on a thread-selected macro
+transformer. Their actual outputs remain under `metadata-identity-primary` and
+`thread-macro-binding-before`.
+
+The follow-up guards native getter classification, caches cleared Var metadata,
+and prepares a thread-selected transformer through the existing analyzer/emitter
+while invoking it in its actual caller Store. Macro service steps release their
+Store before caller execution; a scoped operation owner keeps catalogs exclusive
+and permits same-thread reentry. Selected functions are read at each expansion,
+without inheriting the old function's unused-form/environment proofs. Nine fresh
+primary controls retain actual captures/effects, form/environment, recursive
+evaluation, changing bindings, existing function/Var identity and failed prefix
+effects. Pure component capability and original oracle/baseline policies remain.
+
+The current Rust check returns0 (24.39 seconds). New native focused, service
+ownership/cancellation, bootstrap/native/full workspace, independent review and
+final-head CI results must be recorded separately before any new pass claim.
+
+### Root macro status and duplicate source keys
+
+An independent immutable-binary review found two actual primary/native
+counterexamples: a redefined macro Var expanded its old catalog transformer,
+and duplicate with-redefs source keys ran a suppressed initializer. Fresh pinned
+Clojure 1.12.6 records thirteen controls under
+`results/m12-eval/macro-root-and-duplicate-primary` (actual exit 0).
+Root binding clears macro status during replacement and after restoration.
+Identical source symbols suppress the earlier initializer before analysis;
+distinct source spellings resolving to one Var evaluate both initializers and
+then throw before root replacement. Ordinary binding retains both effects.
+
+The follow-up adds a macro bit on actual binding cells, private compiled-core
+access through their real getters, and source-key handling in the existing
+bounded analyzer. Public Var metadata and native macro synchronization read that
+root status. No public marker values or foreign Store references are introduced.
+`cargo check -p suss-compile --locked` returns 0 (31.88 seconds). The earlier
+133b full-workspace and CI receipts remain historical: changed production code
+requires fresh focused, native, bootstrap and exact workspace execution before
+it can support a new validation claim. Existing primary/baseline policies and
+negative review receipts are preserved.
+
+Native eval charges context transport before choosing the isolated Macro
+allowance. Independent caller/direct-child/public-entry resource measurements
+pass in both phases without raising budgets. New focused evidence is under
+[eval receipts](../../results/m12-eval/context-fuel-accounting-focused/commands.json.gz).
+Prior A482 workspace is an intentional101, not a pass; fresh full validation,
+review and CI retain separate gates.
+
+Native eval defers invalid math-context validation until consumption and keeps
+unused lazy/function bindings inert. Private frame snapshots preserve deferred
+values while macros override and restore context. Twenty fresh primary controls
+and focused40+60+3 tests pass; see [receipts](../../results/m12-eval/lazy-math-context-frame-focused/commands.json.gz).
+Historical workspace evidence below predates this source change; new broader
+validation, independent review and final CI remain separate gates.
+
+The complete Clojure assert form has a compiled source adaptation in
+[assert provenance](bootstrap/clojure-assert.json). Its original arities,
+compile-time flag checks, branches and message expressions are retained;
+two constructor calls use the existing catchable portable Error adapter.
+Java AssertionError class identity is not provided by that adapter. Fresh
+JVM expectations and authored native controls cover messages, effects,
+fresh errors, lexical shadowing and compiler-phase disabling. Native
+execution requires its own receipts; source/provenance is not a pass claim.
+
+Clojure `some-fn`, compiled `assert` and execution-time `rand`/`rand-int`
+now use shipped core with retained Clojure1.12.6/EPL source adaptations.
+Native phases use operating-system entropy; actual AOT uses an explicitly
+selected standard WASI provider. Missing providers fail honestly. Independent
+storage/effect observations cover controlled bounds, conversion errors, GC and
+fresh streams. See [random-provider evidence](../../results/m12-random/README.md).
+The original16 some-fn,31 constantly and31 lazy-seq rows execute; their existing
+zero/two/ten guest judgments stay explicit. All prior comparable observations
+remain valid. Native compiled eval and real binding-cell Vars now execute all34
+unchanged eval assertions (29host+5originalguest), all61 symbol assertions and
+all34 var? assertions (26host+8originalguest). Fresh phase/GC/failure/cancellation
+controls and a full5564-row capture preserve every prior comparable success.
+A fresh frozen capture at c3946719 returns native0 against the same reviewed
+baseline; strict review retains all5564 observed identities, original counts,
+failures, skips and opaque judgments without a new baseline change.
+The reviewed baseline removes only these completed namespace-load failures and
+keeps ifn?'s actual missing-promise blocker. All229 BigInt/Ratio and200 Decimal
+tagged-operand rows match independently; these subsets do not establish whole
+numeric source-form conformance. Exact workspace, review and final-head CI retain
+separate gates; see [eval evidence](../../results/m12-eval/README.md).
+
+The later review-fix source9a02658e also preserves function-constant
+construction timing, shared arities, Clojure capture/failure boundaries and
+owned macro exception payloads. Runtime/Macro math-context transfer restores
+caller and leased-store state. All38 public-eval controls, all10 broader
+commands and the exact two-thread workspace baseline return0 with frozen
+source/HEAD. The immutable [workspace receipt](../../results/m12-eval/full-workspace-after-promotion-review-fixes/command.json.gz)
+and [broader receipts](../../results/m12-eval/promotion-review-all-fixes-broader/commands.json.gz)
+retain actual results. Independent follow-up review and final-head CI remain
+separate gates; no whole-language or complete numeric-source claim is inferred.
+
+
+Clojure `min-key` now executes32 fresh primary controls through shipped core in
+Runtime, isolated Macro and actual AOT, with independently decoded candidate
+values and key-effect traces. All49 ordered assertions of the unchanged vendored
+body match the pinned primary on the host. The complete imported arity bodies
+retain their original `<`/`<=` choice, cached keys and source evaluation order;
+lexical bindings select checked numeric function values inside core. The
+[separate shipped adaptation and provenance](bootstrap/clojure-min-key.json)
+retain the upstream form, exact patch and EPL license. Full-suite baseline,
+workspace, bootstrap, CI and review checks retain their separate evidence.
+
+Checked `char` coercion now follows Clojure source overloads in the compiled
+pipeline. [Character evidence](../../results/m12-character-coercion/README.md)
+retains401 Runtime/Macro/actual-AOT controls (397 primary matches/four explicit
+accepted platform differences), effect-order and GC checks, all nine unchanged
+vendored char assertions, and103 passing
+focused/regression tests. [Provenance](bootstrap/clojure-char.json) and the
+[representation/overload contract](../runtime/character-coercion.md) preserve
+original source and licenses. Broader EDN, workspace, CI and review acceptance
+retain their separate evidence; focused results do not establish broader numeric
+or Java Character compatibility.
+
+Runtime `read-string` syntax quote now preserves the primary's quoted UUID
+structure. Three fresh JVM structures/bit fields execute in Runtime, Macro and
+actual AOT; retained values are decoded independently after GC. Macro imports
+retain successfully initialized source identities after a later initializer
+fails, preserve those original hashes across file changes and regain cache hits
+after retry. [Review repair evidence](../../results/m12-reader-followup/README.md)
+retains the actual before-failure receipts and repaired-source checks.
+
+`clojure.edn/read-string` now exposes the same compiled data reader as
+`suss.edn/read-string`, in Runtime and Macro. The focused compatibility test
+passes; the complete EDN suite remains subject to the independently audited
+full capture in [reader evidence](../../results/m12-reader-followup/README.md).
+
+UUID values now have [compiled integration evidence](../../results/m12-reader-followup/README.md)
+for canonical128-bit storage, readers, macro/source transport, signed comparison,
+hashing, GC and actual AOT. [Source provenance](bootstrap/clojure-uuid.json) retains
+the complete class adaptation and licenses. Focused results do not establish a
+complete EDN/suite, workspace, CI or issue-acceptance pass.
+
+# ClojureScript compatibility evidence
+
+The compiler-owned [case source macro](bootstrap/clojure-case.json) executes all72
+vendored case assertions against the unchanged JVM primary, with private hashCode
+adapters and bounded literal-hash dispatch. The [integration repairs](../../results/m12-case-budget/README.md)
+retain fresh collision/diagnostic controls, unchanged record and AOT limits,
+complete source tooling round trips and Java/Node-free bootstrap evidence.
+Focused results do not establish a full workspace/final-head CI pass or complete
+BigDecimal acceptance; those gates retain their separate receipts.
+
+Private case hashing now has203 fresh JVM Util.hash controls executing in both
+phases and actual AOT, plus independent retained-field checks after GC. This
+keeps Java hashCode distinct from ordinary Clojure hasheq, including Decimal
+scale, BigInteger carrier hashes and signed zero. See
+[case-hash provenance](bootstrap/clojure-case-hash.json) and
+[recorded commands and limits](../../results/m12-case-dispatch/README.md).
+These helpers do not establish full case dispatch or complete BigDecimal acceptance.
+
+[Numeric dependency probes](../../results/m12-predicate-followup/README.md) retain
+six reviewed core predicate ports, an original adaptive stable sort over fixed
+WasmGC arrays,65 JVM sort controls in both phases/actual AOT, and independent
+canonical tree-map/set field decoding. The unchanged complete predicate-body
+regression executes173 assertions:171 host matches plus two explicit String/char
+platform differences under the accepted UTF-16 representation. All28 decoder
+tests and the unchanged numeric allocation/AOT bounds pass. These observations
+do not establish complete BigDecimal acceptance or all Java Comparator interop.
+
+For current original M3 acceptance and lifecycle evidence, see the
+[M3 acceptance record](../roadmap/acceptance-m3.md). The dated prerequisite
+notes below describe their inspected snapshots; older absence/pending statements
+are superseded by that current record. M3 session acceptance does not reclassify
+unassessed core declarations or establish full upstream compatibility.
+
+
+For current M4 criteria and remaining gates, see the
+[M4 acceptance record](../roadmap/acceptance-m4.md). The
+[public record integration](record-macro-foundations/README.md#executed-public-record-integration--2026-10-13)
+now executes ordinary public macros with bounded nominal equality/hash,
+metadata, factory, persistence and effect checks, plus independent decoding after
+GC in both phases. This does not certify every collection contract or close M4.
+
+The native command REPL now uses one persistent portable Session and displays
+already-rooted scalar results without source reexecution. Eight process-level
+regressions establish bounded frontend persistence/recovery/reset/reader evidence.
+[Atom storage](../runtime/atoms.md) adds five partial reviews with real compiled
+state and 28 fresh pinned/native observations; neither slice certifies complete
+atom compatibility, compiled macros,
+namespace reload, cancellation or full printing. See
+[compiled REPL evidence](../runtime/compiled-repl.md). The M2 foundation acceptance
+is now incorporated on main; future inventory and M3–M9 gates remain explicit.
+
+The [development oracle](../../tests/oracle/README.md) executes the pinned
+ClojureScript source in Node and records lossless tagged reference observations.
+Its 16-case corpus is shared with independently decoded Suss execution:
+**9 differential passing, 7 failing, 0 skipped**. Exact tagged observations and
+failure stages are tracked separately from the legacy baseline. Stable known
+failures do not establish compatibility; ExceptionInfo implementation and broader
+semantic/arity coverage remain M2/M4/M7 work. The bounded M1-02 evidence-harness
+acceptance is complete; known failures are not compatibility successes.
+
+Constructor source-AST transport has nine pinned analyzer/Node observations
+and matching compiled execution in both caller phases after GC, including
+constructor children, selected type declaration facts and ordered effects.
+The executing regression uses an explicit finite macro-operation test budget;
+it does not certify default-budget execution or the complete analyzer schema.
+See [constructor source-AST evidence](../runtime/compiled-macro-constructor-source-asts.md).
+
+The contract is [the design specification](../design/suss-0.3.1.md), using the
+pinned ClojureScript submodule. `cljs-core.edn` contains **1,065 source declarations**
+from core.cljs and core.cljc, with declaration kind, phase, source range, reader
+context and SHA-256. This is a source inventory, not 1,065 implemented functions
+or a count of public APIs. Both reader branches are retained; private definitions,
+protocols and types are included because portable forms depend on them.
+
+```sh
+python3 scripts/cljs_inventory.py
+python3 scripts/cljs_inventory.py --check
+python3 scripts/cljs_reviews.py
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
+
+The scanner does not execute source, descend into macro templates, or infer
+portability from host interop text. Review module-level declarations generated
+by macros, protocol methods, constructors and conditional branch applicability
+before declaring the inventory complete as a public API contract.
+
+`reviews.edn` is the manual overlay, keyed by generated declaration ID. Each
+review must record visibility, arities, dependencies, classification
+(`:portable`, `:adapted`, `:host-specific`), rationale, implementation status,
+adaptation path and tests. Unreviewed entries remain `:unassessed`; they are not
+excluded. Source hash changes invalidate the review. Ported source retains EPL
+notices and must have reproducible extraction/patch provenance.
+
+## Review overlay schema
+
+`python3 scripts/cljs_reviews.py` validates the pinned source and the strict EDN
+data overlay. It rejects stale source hashes, unknown/duplicate IDs, missing or
+unknown fields, invalid arities and unsupported schema versions. It parses data
+only. The initial empty overlay reports **0 reviewed, 1,065 unassessed**.
+A review is not an executing test result; `:tests` lists evidence references for
+reviewers to inspect. Full compatibility requires the separate executing suites.
+
+Each `:reviews` entry is keyed by the exact generated declaration ID and contains:
+
+| Field | Required value |
+| --- | --- |
+| `:source-sha256` | Current declaration hash from the generated inventory |
+| `:visibility` | `:public`, `:private` or `:generated` |
+| `:arities` | `{:fixed [0 1] :variadic-min nil}` with sorted unique nonnegative arities; nil for a noncallable declaration. defn/defmacro reviews require explicit arities |
+| `:dependencies` | Vector of unique dependency names or declaration IDs, retaining phase qualifications where needed |
+| `:classification` | `:portable`, `:adapted` or `:host-specific` |
+| `:rationale` | Nonempty explanation based on the portable contract |
+| `:status` | `:unimplemented`, `:in-progress`, `:implemented` or `:excluded` |
+| `:adaptation-path` | Nonempty extraction/patch reference for `:adapted`; nil allowed otherwise |
+| `:alternative` | Explicit replacement for excluded host-specific behavior; nil allowed otherwise |
+| `:tests` | Vector of unique test/evidence references; at least one required for `:implemented` |
+
+Excluded entries must be host-specific and name an alternative. The validator
+does not infer portability, inspect dependency implementation, execute referenced
+tests or certify extraction/patch provenance. Protocol methods and macro-generated
+constructors remain explicit manual review work; the scanner's 1,065 top-level
+declarations are not a public API completeness claim.
+
+The [source and license policy](PROVENANCE.md) applies before importing core forms.
+
+## jank clojure-test-suite corpus
+
+The vendored [jank-lang/clojure-test-suite](clojure-test-suite.md) is the
+behavior conformance oracle: 248 namespaces and 5,834 assertions, with expected
+observations recorded by running the suite on pinned ClojureScript, judged
+host-side against Suss with an exact
+known-failure baseline. The [2026-10-19 full raw capture](../roadmap/evidence/m4-pr256-suite-calibration-2026-10-19.md)
+records 1,144 host-decided passes, 25 guest-judged observations, two assertion
+errors and 4,663 unexecuted assertions behind 185 namespace failures. The
+comparator also retains 20 existing skip mismatches, for 22 failures overall.
+Compilation uses the semantic-test 10B allowance; Runtime remains 200M and the
+separate pinned-map control retains 200M for both. No blocked assertion counts
+as a pass. A harness self-test fixture passes 22 of 23 assertions; the remaining
+one demonstrates the skip-mismatch path.
+
+## Prototype baseline
+
+The current legacy corpus has **201 passing cases, zero known failures and zero
+skips** after the foundation repairs. This is a small, previously curated corpus;
+it does not establish full upstream compatibility.
+
+`cases.json` records every reviewed case ID, expression and expected value. Its
+check catches removed passing cases and changed expectations, even when the
+failure baseline is empty. This generated data retains the source test suite's
+[attribution and EPL notice](../../reference/cljs-tests/README.md).
+
+`known-failures.json` records each currently failing legacy case, its failure
+stage and exact diagnostic/decoded output. Ordinary conformance tests fail on
+new failures, changed failures, removed cases and unexpected passes. Passing
+this baseline test means **no change to reviewed failures**, not full compatibility.
+
+The independent Rust decoder reads the prototype GC heap. It supports scalar
+values, keywords/symbols, persistent vectors (including trie nodes), maps, sets,
+Cons, IndexedSeq and MapEntry. Unsupported values, including unrealized LazySeq,
+are decode errors. It does not invoke the Suss printer or equality to decide
+whether a test passes. Decoder layout knowledge is intentionally isolated in
+`tests/support/decode.rs` and must change with the runtime ABI.
+
+The separate [compiled expression observer](../runtime/compiled-expression-observations.md)
+reads ABI2 storage directly. The unchanged 201-case harness now executes all
+201 cases successfully, and twenty-three focused decoder checks pass, including
+an actual before/after ChunkedSeq repair. The original 182-pass/19-failure run
+remains recorded as historical evidence; its unresolved core names have been
+repaired without changing the catalog. This establishes the bounded Session
+corpus, not retirement of the prototype compiler/evaluator or migration of the
+public expression/cache APIs.
+
+When intentionally adding/changing test inputs, regenerate `cases.json` with
+`cargo test -p suss-compile --test conformance record_case_catalog -- --ignored --exact`
+and review removed cases and changed expectations.
+
+To capture observations after intentionally changing semantics:
+
+```sh
+cargo test -p suss-compile --test conformance record_known_failures -- --ignored --nocapture
+```
+
+Review every diff. Do not accept new failures merely to get a green build. Fix
+regressions and remove resolved entries. The shared development differential
+oracle now records lossless UTF-16/float transport and effect traces separately from this legacy baseline. Comprehensive
+portable semantic/arity coverage and repairs for its exact known failures remain
+M2/M4/M7 work.
+
+The conformance loader rejects missing files, empty/malformed suites, duplicate
+or unknown fields/IDs, namespaced schema keys and non-Boolean/true skip values.
+Baseline/catalog JSON maps reject duplicate keys and trailing data. Executing
+negative GC fixtures verify unknown tags, malformed boxes and non-string arrays
+fail decoding. Harness regressions also check new/changed failures and unexpected
+passes against exact stage/diagnostic records.
+
+## Portable reader foundation
+
+The separate [reader-form boundary](../runtime/reader-forms.md) preserves source
+spans, metadata, binary64 and UTF-16. Its 14 scalar observations match fresh
+pinned ClojureScript reader execution and are transferred through ABI runtime
+intrinsics. They do not change the compiler corpus's 9 passing/7 failing/0 skipped
+counts; reader/IR/backend and namespace-phase integration remain incomplete.
+
+## Portable compiler bootstrap evidence
+
+The [new HIR/IR path](../runtime/portable-pipeline.md) compiles the 14 scalar reader
+cases into actual ABI fragments and executes a separate 278-case source corpus
+whose observations match fresh pinned ClojureScript/Node exactly. It remains a
+bounded bootstrap; legacy CLI/AOT/macros and the 16-case full source corpus have
+not migrated. The latter remains 9 passing/7 exact failures/0 skips. No inventory
+entry is marked implemented by these counts; eleven arithmetic/nominal/dynamic declarations are reviewed as in-progress; 1,054 remain unassessed.
+
+Primitive arithmetic now has executing dynamic number/nil/boolean/string coercion
+evidence, supplemented by a fresh pinned 1,024-sample number formatting/parsing
+matrix. Object conversion, complete arithmetic macro integration and public
+numeric core remain unfinished; these counts do not classify inventory items.
+See [numeric build input](../../runtime/numeric/README.md) for pinned dependency,
+artifact fingerprints, retained licenses and scratch-memory policy.
+
+The manual overlay now reviews runtime +, -, * and / as public adapted definitions
+with explicit fixed/variadic arities, source hashes and macro/reduction dependencies.
+All four are in-progress because object conversion and source-backed core/macros
+remain unfinished. No item is marked implemented or excluded. The generated
+inventory remains byte-exact; source import still requires retained EPL provenance.
+See [arithmetic values](../runtime/arithmetic-values.md) for actual executing scope.
+
+Five nominal macro declarations now join the four arithmetic reviews as in-progress adaptations. Their pinned source hashes, dependencies and bounded executing evidence are recorded in reviews.edn and [nominal runtime/source boundaries](../runtime/nominal.md). None is marked implemented; builtin/native dispatch and complete macro/core integration remain open.
+
+Two dynamic macro declarations now join the nine arithmetic/nominal reviews as
+in-progress adaptations: 11 reviewed, 1,054 unassessed. Their exact source hashes
+and remaining warning/compiled macro/async requirements are recorded in the overlay
+and [dynamic binding evidence](../runtime/dynamic-bindings.md). None is certified
+implemented.
+
+Five ExceptionInfo constructor/getter definitions now join the eleven existing
+reviews as in-progress adaptations:16 reviewed,1,049 unassessed. Raw fields, live
+class identity, missing/reordered field names and GC execute; persistent map data,
+printing/stack, full Error surfaces and ordinary host-global constructor behavior
+remain unfinished. See [ExceptionInfo evidence](../runtime/exception-info.md).
+
+The first [reproducible bootstrap core import](CORE-IMPORT.md) retains exact source,
+explicit patches and EPL packaging. The identity review brings the current overlay
+to 17 in-progress reviews and 1,048 unassessed declarations. Its one selected form
+is separate from complete
+core compatibility and the legacy differential baseline.
+
+Seven [scalar predicate adaptations](../runtime/scalar-predicates.md) bring the
+current overlay to 24 in-progress reviews and 1,041 unassessed declarations.
+The portable source corpus now has 397 inputs, retaining the original 303 and adding 94
+primitive type/identity cases. This does not certify compiled predicate macros,
+collection equality/hash or complete core compatibility.
+
+Two additional [source-backed bootstrap imports](CORE-IMPORT.md), not and boolean,
+bring the current overlay to 26 in-progress reviews and 1,039 unassessed declarations.
+Three forms retain source/patch/license hashes and execute against a separate
+50-case fresh primary corpus; the portable pipeline corpus remains 397 inputs.
+Full core/macro/metadata/collection acceptance remains incomplete.
+
+The next source-backed selection, some?, brings the current overlay to 27
+in-progress reviews and 1,038 unassessed declarations. Four retained-source forms
+execute against 72 fresh primary cases. Pinned generated code and captured-function
+probes show that some? ignores redefinitions of both nil? and not; the explicit
+compiler nil-test primitive preserves that behavior. Earlier speculation about
+a live not dependency was incorrect. Full macros/metadata/core loading and
+collection acceptance remain unfinished.
+
+The original native-satisfies? runtime adaptation brings the current overlay to28
+in-progress reviews and1,037 unassessed declarations. A separate29-case primary
+corpus establishes native nil/primitive/object/default protocol lookup, live
+function/protocol tables, plain native argument filling/truncation, receiver recur
+and public helper replacement. Existing portable397 and source-import72 corpora
+remain separate. Closure-owned property storage preserves the ten-type ABI and
+original callback environments. Full macros/metadata/host properties/collections
+remain incomplete; see [native protocol evidence](../runtime/native-protocols.md).
+
+## Mutable array foundation
+
+The [array boundary](../runtime/arrays.md) adapts numeric indexed GC storage,
+growth/identity, shallow clones, nested dimensions and bounded macro/runtime
+semantics. Its separate56-case primary corpus preserves literal nil/dynamic
+undefined fill, expansion order and error effects. Twelve source declarations
+add partial hash-bound reviews: current overlay40 reviewed/1025 unassessed.
+Named/coerced host properties, checked-array options, source literals and full
+sequence/collection/core integration remain unfinished. This does not change the
+397 portable or72 source-core corpus counts, close an issue or certify M4.
+
+
+### Object conversion and sparse Array join evidence
+
+The current prerequisite runtime implements ordinary number/string-hint method
+ordering with physical receivers, two distinct Array length conversions, and
+Array join with holes, live own-index reads, nested cycles and exception cleanup.
+Separate retained evidence covers [ordinary object conversion](object-coercion/evidence/README.md)
+(8 pinned cases), [Array length conversion](object-length-conversion/evidence/README.md)
+(4 pinned cases), and [Array join](array-join/README.md) (18 pinned cases).
+Each corpus has fresh pinned ClojureScript observations and executing native
+checks in both phases. The join suite additionally tests actual OutOfFuel and
+subsequent recovery; host-forged corrupt cycle stacks raise language errors and
+recover after GC. Join caps output at 1,000,000 UTF-16 cells, independently of
+logical array length, and sparse-chain traversal can have quadratic cost.
+
+These cases do not prove full object semantics. Inherited numeric indices,
+accessors, generic borrowed join, full prototypes, exotic ToPrimitive, exact
+TypeError contracts and complete callable/error prototype traversal remain
+unfinished. The evidence does not close an M4 issue or replace broader
+acceptance tests, the full workspace baseline, independent PR review or CI.
+
+
+Two more retained-source forms, inc/dec, have explicit hash-bound defn patches,
+original source/docstrings/notices and byte-preserved EPL packaging. The fresh
+source import corpus now has117 observations (original72 unchanged);45 added
+cases cover first-class scalar coercion, inc UTF-16 concatenation, binary64
+rounding, aliases, primitive arithmetic independence and current runtime cells.
+The current overlay is42 in-progress reviews/1023 unassessed. Full compiled
+macros, object coercion, privacy/metadata and automatic core loading remain open;
+no issue or milestone acceptance is claimed by this prerequisite port.
+
+
+Comparison primitives and bounded macro expansion add ten partial source reviews;
+the overlay reached52 in-progress/1013 unassessed in that increment. The separate123-case primary
+corpus covers scalar/UTF-16 order and macro/runtime operand effects. Five exact
+pinned captured-wrapper TypeErrors remain in an explicit divergence catalog,
+with accepted native old-capture behavior tested separately. These are not five
+additional matches or skipped successes. Object coercion, full IEquiv/core imports
+and compiled upstream macros remain unfinished; see [comparisons](../runtime/comparisons.md).
+The existing portable397 and source-import117 corpora remain separate.
+
+Ten additional pinned/native namespace probes preserve the difference between
+explicit user comparison refers (automatic core macros remain active) and provider
+aliases (user functions execute). These are separate from the123 shared cases
+and five retained-capture divergences; the earlier review inference was withdrawn.
+
+The direct protocol `implements?` bootstrap adds one partial hash-bound macro
+review:53 in progress /1012 unassessed. Its33 fresh pinned observations remain
+separate from earlier corpora. Direct markers differ from native/default fallback;
+full compiled macros/core/metadata implementations remain unfinished. See
+[implementation predicate](../runtime/implements.md).
+
+
+Fifteen retained runtime protocol declarations now enter the generated canonical
+core artifact without patches. The overlay is68 in progress/997 unassessed;
+21 selected forms produce25 licensed, hash-verified artifacts. Separate31 primary
+observations and two executing native tests exercise imported interfaces through
+an original nominal adapter. These are prerequisites for issue #16/#17, not
+collection acceptance. See [core interfaces](../runtime/core-interfaces.md).
+
+
+UTF-16 indexed storage now supports numeric alength/aget on strings as required
+by pinned IndexedSeq. A separate 31-case fresh primary/native corpus covers exact
+units, missing numeric indexes, nested order and retained functions after GC and
+redefinition. Four existing source reviews are extended; counts remain68/997.
+Full string/property/macro and sequence acceptance remain unfinished; see
+[indexed strings](../runtime/indexed-strings.md).
+
+
+Six control macros needed by retained collection source have bounded checked
+bootstrap expansions: when/when-not/if-not/and/or/cond. A separate54-case primary
+corpus exercises scalar results, operand effects, throws/finally, nominal identity,
+tail recur and shadowing. Six new partial reviews bring the overlay to74/991.
+No source form is copied, and the25-file source artifact only updates its review
+hash. Full compiled macros/core and persistent collections remain unfinished;
+see [control macros](../runtime/control-flow.md).
+
+
+Source forward declarations add one partial macro review (75 in progress/990
+unassessed). Seventeen freshly executed primary observations distinguish known
+uninitialized variables from unresolved names and preserve defonce/redefinition.
+No upstream source is copied; the25-file artifact only updates its review hash.
+Complete compiled macros, runtime Var metadata and source core loading remain
+unfinished; see [forward declarations](../runtime/forward-declarations.md).
+
+
+Five additional retained protocols (IStack/IReduce/IReversible/IIterable/IDrop)
+bring the current overlay to80 partial reviews/985 unassessed. The canonical
+artifact selects26 forms and retains30 generated licensed files. The interface
+corpus has65 exact primary/native observations, preserving its original35;
+five native tests cover all20 imported protocols, both reduction signatures,
+ordered effects, extensions, aliases and captured dispatch after reload/GC.
+Actual persistent list/sequence, reduction and iterator implementations remain
+unfinished; see [core interfaces](../runtime/core-interfaces.md).
+
+
+Literal named-property access needed by retained source now has64 independently
+decoded fresh primary/native observations plus malformed-storage/recovery guards.
+Class/function attributes stay GC-owned and coexist with native protocol keys;
+known instance fields and actual string/array lengths preserve their storage.
+Two existing partial reviews are extended:80 in progress/985 unassessed. The30
+source artifacts only update the review manifest hash. Prototypes, computed/munged
+names, extra instance fields and complete source types/core remain unfinished.
+Munged instance schemas and known unfinished callable/inherited attributes now
+raise explicit errors; full table validation rejects malformed trailing keys;
+see [named properties](../runtime/named-properties.md).
+
+
+Type-method scope now has14 fresh pinned observations and located compile-atomic
+recovery evidence. deftype ignores enclosing lexical values while parameters and
+physical fields remain available; runtime extend-type and ordinary closures keep
+captures. The existing partial deftype review is extended without changing
+80/985 statuses or30 imported artifacts; see
+[type method scopes](../runtime/type-method-scopes.md). Object methods and complete
+compiled macro/core acceptance remain unfinished.
+
+
+Object methods now have52 fresh pinned/native observations, preserving their
+original44, and compile-atomic malformed declaration guards. Fn and fn? add two
+partial source reviews (82/983);28 selected forms retain32 licensed artifacts.
+The Fn marker branch remains part of the imported predicate. Direct calls preserve
+lookup-before-argument order, unbound shared function identity and anchored recur.
+Public prototypes, munged properties and complete macros/core remain unfinished;
+see [Object methods](../runtime/object-methods.md).
+
+
+The internal caching-hash macro dependency now has38 fresh pinned/native scalar
+observations and compile-atomic invalid/immutable key guards. One partial review
+brings the overlay to83/982;28 selections/32 licensed artifacts change only their
+review hash. Complete List/Cons hashing and compiled macros remain unfinished;
+see [hash caching](../runtime/caching-hash.md).
+
+
+Bitwise hashing prerequisites now have70 exact primary/native observations plus
+namespace, arity, ordered coercion and recovery guards. Thirty additional partial
+reviews bring the overlay to113/952. Retained bit-count and int-rotate-left add
+two licensed forms:30 selected forms/34 artifacts. Captured JavaScript off-arity
+behavior remains an explicit divergence under the accepted error contract; no full
+public/core/collection acceptance is claimed. The conditional imul provenance
+record is checked against the pin and exact complete form bounds in CI by
+`scripts/bitwise_provenance.py`. Four pinned public-wrapper errors and five separate
+internal-body diagnostics preserve the captured variadic/live reducer boundary;
+these are outside the70 equal public observations. See [bitwise hashing](../runtime/bitwise-hashing.md).
+
+
+Retained scalar Murmur algorithms/constants and zero? now have57 fresh primary/native
+observations and located namespace/arity/capture/GC recovery guards. Thirteen new
+partial reviews bring the overlay to126/939. Ten retained forms bring selection
+to40 forms/44 licensed artifacts, with explicit fixed defn patches preserving
+algorithms and metadata. Bounded threading/strict-zero expansions are prerequisites,
+not compiled macro acceptance; full collection/string/numeric hashing stays open.
+See [scalar Murmur hashing](../runtime/murmur-hashing.md).
+
+
+## Cached string hashing
+
+Retained runtime js-obj/cache declarations/add-to-string-hash-cache/hash-string
+bring the import to50 selections/54 licensed artifacts and the overlay to139
+partial/926 unassessed. All64 preserved source observations now match fresh pin
+and independently decoded native execution; source3/private adapters2/ABI40 and
+Python76 pass. [Evidence and boundaries](../runtime/cached-string-hashing.md)
+distinguish the first-class runtime factory from the unfinished literal js-obj
+macro and complete bracket/foreign-object/public hash acceptance. Full workspace,
+independent PR review and final-head CI remain required. No milestone closure.
+
+
+## Retained sequences and persistent rest
+
+The source-backed [sequence/list foundation](../runtime/sequences.md) selects68
+forms/72 licensed artifacts and records157 partial reviews/908 unassessed. All
+methods of List/EmptyList/Cons/IndexedSeq are retained; explicitly pending helpers
+remain uninitialized. Fresh75 primary/native observations preserve all69 pre-review cases (including the original51),
+including canonical empty literals, real persistent rest, shared tails, live array
+views and UTF-16 units. No full method/equality/hash/reduction/iterator/core or
+milestone acceptance claim. Independent review/full/final-head CI remain required.
+
+## Retained sequential equality
+
+Pinned `=`/equiv-sequential and complete native number/default IEquiv setup now
+execute against131 fresh primary/native sequence observations (prior75 unchanged).
+The import selects70 forms/74 licensed artifacts and records159 partial reviews/
+906 unassessed. Six native tests cover arity/effect/typed throw/GC recovery;
+[evidence](../runtime/sequential-equality.md) records the initial new-probe failures
+and boundaries. Other persistent types, collection hashing/reduction and compiled
+macros remain unfinished. No issue/milestone completion claim.
+
+## Retained reduction
+
+Complete source IDeref/Reduced and ten reduction/helper declarations now select82
+forms/86 licensed artifacts with172 partial/893 unassessed reviews. Fresh65
+reduction and81 control observations match actual primary/native execution;
+[evidence](../runtime/sequence-reduction.md) retains initial setup failures and
+explicit destructuring/compiled macro/transducer/collection boundaries. No issue
+or milestone completion claim; full/review/final-head CI gate readiness.
+
+## Retained iteration and reverse views
+
+Complete IndexedSeqIterator/RSeq and reversible?/rseq retain all methods and
+source provenance:86 selections/90 licensed artifacts,176 partial/889 unassessed.
+Fresh59 primary/native observations and2 native tests cover storage, UTF-16,
+metadata, equality/reduction and GC. A separate exact primary1 length-write case
+requires a native typed adapter error, not matching value or skip;
+[evidence](../runtime/sequence-iteration.md) preserves that boundary and initial
+failures. Hash/printing/index helpers, generic reverse, other collections and
+compiled macros remain unfinished; no issue/milestone completion claim.
+
+## Identity hashing and metadata dependencies
+
+The private owner-held identity adapter supplies stable runtime-local UIDs for
+closures, descriptors, objects and errors. ABI2 appends UID storage and rejects
+old artifacts before initialization. Complete pinned IFn/MetaFn/with-meta/meta
+forms bring selection to96 forms/100 licensed artifacts and the overlay to189
+partial reviews/876 unassessed. Fresh34 primary observations,33 matching native relations and1 exact strict-arity
+contract boundary across4 native tests cover identity, metadata, GC, errors and
+phase guards. Independent review corrected IFn receiver/arity dispatch; see
+[identity hashing evidence](../runtime/identity-hashing.md). Public/default and
+collection hashing, general IFn call syntax, apply and full metadata acceptance
+remain unfinished. Full baseline, independent review and final-head CI still
+gate PR readiness; no issue or milestone is complete from this work alone.
+
+
+The scalar `case` bootstrap remains for building core and callers without a
+source expander. Its legacy CLJS recordings are implementation references,
+with Clojure numeric qualifications retained in the tests. Production expansion
+uses the compiled Clojure macro: all72 unchanged vendored assertions compare on
+the host. Literal quotation, omitted defaults and genuine collision callbacks
+have fresh JVM Runtime/Macro/AOT controls. See
+[compiled case evidence](../runtime/compiled-case.md); the
+[scalar bootstrap evidence](../runtime/scalar-case.md) retains its original scope.
+General Java object interop and remaining eval/reader dependencies are not
+certified by these observations.
+
+
+Retained public scalar hash now preserves all pinned source branches, including
+an explicit descriptor-backed numeric Date storage adaptation. Fresh42 pinned/
+native observations and4 native tests cover scalar bits, UTF16 composition,
+protocol priority, default identity and Date normalization/GC. Selection98/
+artifacts102 and193 partial/872 unassessed reviews remain prerequisites. Full
+Date/Inst/reader/printing, collection composition, compiled macros and release
+gates remain open; see [public scalar hash evidence](../runtime/public-scalar-hash.md).
+
+
+Retained ordered/unordered collection hash helpers and the empty unordered hash
+initializer now execute through the retained source pipeline. Fresh55 pinned/
+native observations and5 native tests cover sequential hash agreement, nested
+values, UTF16, duplicates/count, caches/metadata, effects and GC recovery. Core
+selection101/artifacts105 and196 partial/869 unassessed reviews remain
+prerequisites. Persistent vectors/maps/sets/map entries, collision nodes and
+compiled macro/release gates remain required; see
+[collection hashing evidence](../runtime/collection-hashing.md).
+
+
+Vector trie prerequisites now retain complete source5575–5619/5648–5670:
+VectorNode, pv-fresh-node, pv-aget, pv-aset, pv-clone-node, tail-off, new-path,
+push-tail, do-assoc and pop-tail. Selection111/artifacts115;206 partial reviews,
+859 unassessed. Private defn bootstrap visibility remains unfinished, and these
+helpers do not establish PersistentVector, map/set or M4/M7 acceptance.
+[Execution evidence](../runtime/vector-trie.md).
+
+
+## Collection literal compiler foundation
+
+Vector/map/set expressions now lower through explicit HIR temporaries and existing
+constructor/member/array interfaces. Fresh19 pinned observations and independently
+decoded native results record15 shared values plus4 exact observations of the
+accepted textual-order variance, with0 skips. Six native tests cover threshold
+interfaces, lookup capture, entry exceptions, GC and compile-atomic diagnostics.
+These use development-only constructor fixtures; persistent collection types,
+keyword/symbol literals, quoted collections, runtime metadata and complete M2/M4
+acceptance remain unfinished. No inventory status changed. See
+[collection literal evidence](../runtime/collection-literals.md).
+
+
+## Built-in hashing, internals and macro data (2026-10-25)
+
+Built-in hash caches are private to `suss.core`; their initialization and
+warming are not behavior. User code cannot read or write fields of built-in
+types or extend core protocols onto them, and compiler-produced macro data is
+immutable. See the 2026-10-25 decision in the [design](../design/suss-0.3.1.md)
+and the `builtin_internals_sealed` and `builtin_protocols_closed` suites. The
+earlier cold-memo, memo-store and dispatch-observation evidence is retired with
+the machinery it described.
+
+## Quoted identifiers for compiled macro data
+
+Real source-backed Symbol/Keyword and nested list literals now execute through the
+portable pipeline. Fresh48 pinned/native observations include exact type fields,
+UTF16, signed hash caches, equality/names and runtime-computed hash agreement.
+Selection128/artifacts132 and223 partial reviews/842 unassessed remain prerequisites;
+compiled macros, complete collections/metadata/printing are not certified.
+[Quoted data evidence and provenance](../runtime/quoted-identifiers.md).
+
+Source defmacro execution now has a partial pinned review (224 reviewed/841
+unassessed). Explicitly registered macro functions execute in the isolated Store
+and expand inside real lexical analysis; this is not complete macro bootstrap.
+[Source macro evidence and limitations](../runtime/compiled-source-macros.md).
+
+
+Transient hash-map lookup now enforces the accepted post-persistence lifecycle
+in both arities, documenting the pinned source variance. Twelve fresh active
+lookup observations preserve omitted undefined versus nil behavior in both phase
+Stores. This remains a partial review with full M3/core acceptance unfinished.
+[Evidence and provenance](../runtime/compiled-macro-hamt-lookup.md).
+
+## Macro environment compiler facts
+
+Actual lexical declarations/initializers/shadows, phase namespace declarations and
+immutable source origins now have focused executing evidence. Eight pinned source
+position observations match native artifacts in both Stores, including metadata
+prefixes and UTF-16 columns. These host inspection fixtures are prerequisites;
+compiled source macros still do not receive rich `&env`. No inventory item or M3
+acceptance criterion is marked complete by this work. See
+[compiler facts](../runtime/compiled-macro-environment-facts.md).
+
+Actual field/shadow records and three-way analysis contexts have focused executing
+evidence. Twenty-four ordered pinned context observations and fifteen executed result
+strings agree in both Stores, including bare try context and finally/catch/body
+macro expansion order. This is compiler-fact evidence; full source-level `&env`
+and M3 acceptance remain open. See
+[context and field facts](../runtime/compiled-macro-analysis-context.md).
+
+
+Actual named function scope records now retain declarations, origins, phase
+namespaces, shared parent scopes and lexical/field shadows. Definition hints
+create no lexical ID; explicit self names retain their actual compiler binding.
+Focused native execution and independent review cover macro expansion, scope
+restoration and unknown origins. Rich source-level `&env` remains unfinished; see
+[function scope facts](../runtime/compiled-macro-function-scopes.md).
+
+Physical method parameter slots now retain separate source role facts. Six exact
+pinned observations and four executed results cover receiver/argument/field
+shadows and nested scope restoration in both Stores. This is compiler-fact
+preparation, not source-level rich `&env` completion; see
+[method binding roles](../runtime/compiled-macro-method-roles.md).
+
+Actual analyzed syntax is now retained alongside HIR for rich environment
+preparation: [source analysis records](../runtime/compiled-macro-source-analysis.md).
+The records retain reader/expansion forms and actual context/phase/origin;
+compiler-only lowering nodes have no source record. Executing focused evidence
+passes 9 native macro and 38 compiler tests. This does not certify a complete
+source AST, inference, rich source-level `&env`, bootstrap or M3 acceptance.
+
+Source records now preserve immutable lexical/namespace snapshots and resolved
+declarations. Native bounded form construction preserves canonical data, sharing,
+metadata normalization, exact scalar storage and Store identity without compiling
+transport fragments. Sixteen focused native tests pass; a separate fresh upstream
+rich environment oracle checks sixteen observations and thirteen executed results.
+The required full workspace baseline passes 981 tests with zero failures and
+17 existing ignores across 101 groups, including all 47 runtime ABI tests.
+Source macro `&env`, memoized environment graph construction, complete AST/inference,
+original M3 acceptance remain unestablished. Subsequent focused set transport
+evidence is recorded below; it does not establish the complete environment schema. No
+inventory declaration is reclassified on this preparatory evidence.
+
+Queued native graph transport has three executing regressions for shared binding
+identity, a 96-binding chain, declaration environments, bounds and once-only
+effects. The native representation keeps explicit backend facts; it does not
+establish the portable source `&env` schema, AST inference or invocation contract.
+See [analysis graph](../runtime/compiled-macro-analysis-graph.md). Original M3
+acceptance remains open and no inventory declaration is reclassified.
+
+Staged declaration preparation now retains actual definition initializer syntax
+before body analysis and actual named function syntax before method expansion.
+An executing native graph query inspects both fixed and variadic bodies and then
+executes both signatures in each Store; it fails with the prior graph transport.
+This does not certify portable function metadata, inference or source `&env`.
+
+
+Retained set prerequisites now include pinned ISet/ITransientSet,
+PersistentHashSet/TransientHashSet, HashSetIter and KeySeq/keys selections with
+explicit source adaptations and retained EPL notices. Import verification covers
+261 files; each new review remains in-progress. Native construction and decoding
+retain canonical Store descriptor identity, metadata and bounded HAMT traversal.
+Namespace `:excludes` now carries a real persistent set. Literal sets above eight
+entries use the retained HAMT factory, while source effects preserve textual
+order (the accepted variance from pinned reader hash iteration).
+
+Expanded focused execution passes 18 tests: seven graph, four existing HAMT
+sequence, six set and one Error predicate regression. A separate ABI test rejects
+copied descriptor identity after GC. Generic ES6/printing helpers, exact duplicate
+error messages and arbitrary custom KeySeq cursors remain pending. A fresh force-compiled pinned ClojureScript corpus matches 39 observations
+exactly, and independently decoded native results agree in both Stores after GC.
+The first native attempt failed on unimported public empty/vec helpers; the final
+focused corpus invokes the retained -empty method and transports keys directly.
+Those public helpers remain pending. The required workspace baseline for this set prerequisite source passes
+998/0/17 across 105 groups. Original M3 environment/bootstrap acceptance remains open. No declaration is reclassified as fully implemented.
+
+
+Native compiler namespace data now preserves explicit source use/rename roles,
+including unchanged-name and dual-role referrals, required-library identity
+entries and separate macro import maps. Fresh pinned evidence preserves nullable
+shape and field presence across 18 map fields in three source namespaces; native
+compiled queries match the shared expected corpus in both phases after GC. See
+[namespace graph data](../runtime/compiled-macro-namespace-data.md). This does not
+certify default/reload/implicit namespace policy, full declaration/AST/inference
+schema or actual source macro &env invocation. No inventory declaration is
+reclassified and original M3 acceptance remains open.
+
+
+Macro graph namespace timing now preserves the enclosing top-level snapshot
+separately from the live resolution catalog. Fresh primary observations retain
+nested/redefinition timing, staged function metadata and exact named self binding
+records; executing native queries verify snapshot visibility and identity through
+initializer/function environments after GC. See
+[declaration observations](../runtime/compiled-macro-declaration-observations.md).
+Complete declaration schema, AST/inference and actual implicit &env remain open;
+no inventory declaration is reclassified as complete.
+
+Source callable preparation retains actual validated methods before runtime
+wrapping and duplicate-arity elimination, exposed as explicit backend graph
+facts. A focused executing regression checks metadata, signature order, aliases,
+shared identity and invocation in both Stores after GC. A separate development
+oracle records 32 pinned analyzer observations and 11 executed projections,
+showing why portable inferred tags must be independent of runtime storage types.
+See [source records](../runtime/compiled-macro-source-analysis.md). Native portable
+inference and complete function/declaration schemas remain pending; no inventory
+item or milestone gate is reclassified.
+
+Compiled source macros now receive actual rooted compiler graphs as implicit
+`&env` after `&form`. Executing lexical/function/snapshot regressions pass in both
+caller phases; a second fresh pinned source-macro fixture matches three shared
+projections and four runtime results. Actual definition syntax and analysis
+completion remain distinct from runtime initialization. See
+[source invocation](../runtime/compiled-macro-source-environment.md). Complete
+portable AST/declaration/inference and bootstrap/lifecycle acceptance remain open;
+no inventory definition is reclassified as complete.
+
+
+Compiled source macro tag projections now match 32 pinned source observations
+and 11 executed results in both caller Stores after GC. HIR retains source
+inference independently from storage, including unknown return-field presence.
+Quoted union sets now lower as data through existing retained constructors,
+with nested syntax, metadata and size-boundary execution. Complete source AST,
+declaration/function/method schema and remaining inference rules stay open; no
+inventory declaration is reclassified as complete. See
+[source inference](../runtime/compiled-macro-source-inference.md).
+
+## Compiled declaration metadata
+
+All 18 selected fields of the unchanged 29-case declaration corpus now have an
+executing snapshot/catalog comparison in both caller phases after GC. The
+projection distinguishes namespace records from resolved-var AST records,
+preserves provisional symbol metadata and completed reader provenance, and
+retains known direct-function return tags. Source paths are independently
+asserted before oracle normalization. No declaration is reclassified as fully
+implemented; complete AST/schema, caches, evaluator retirement and original M3
+acceptance remain open. See [declaration metadata](../runtime/compiled-macro-declaration-metadata.md).
+
+## Named function local method records
+
+Both unchanged pinned named-self observations now match all eight selected local
+fields in both caller phases after GC. Actual staged parameter bindings supply
+self callable flags, arity and method parameters; argument records retain unknown
+tags as present nil. Fixed/variadic calls execute correctly. The selected binding
+view does not certify whole ASTs or complete portable environments, and original
+M3 acceptance remains open. See [self-local method evidence](../runtime/compiled-macro-self-local-methods.md).
+
+## Compiled macro reader input metadata
+
+Eight exact pinned reader-metadata projections match executed native source
+macros in both Stores after GC, with a separate loaded-file provenance assertion.
+Ten focused tests cover location/prefix/conditional/tag behavior, absence on
+expanded syntax, snapshot errors, compile isolation and metadata expressions
+remaining data. Affected suites pass27/0/0; the reader passes30/0/0 and Python
+checks108/0. See [reader metadata evidence](../runtime/compiled-macro-reader-metadata.md).
+These are partial macro prerequisites; no inventory item or M3 acceptance gate
+is reclassified as complete. Full portable schema/inference, bootstrap and
+lifecycle remain open; independent review/full final-head checks are pending.
+
+Retained LazySeq/IPending are an executing dependency for compiled syntax quote.
+The complete pinned type/protocol declarations retain source hashes and EPL
+packaging. Twelve actual pinned/native shared observations cover deferred and
+repeated realization, metadata and failed-thunk retry in both caller Stores.
+Subsequent retained concat/chunked helpers and constructors now have50 fresh
+pinned/native observations. Compiled syntax quote has18 fresh shared execution
+observations, actual reader provenance and staged gensym state. Review inventory
+remains371 in-progress/694 unassessed; no declaration becomes completed from
+these tests. A live-cell coercion edge, full baseline/review/CI and original
+M3/M4 gates remain open; see [reader integration](../runtime/syntax-quote-reader.md)
+and [lazy sequence evidence](../runtime/lazy-sequences.md).
+
+
+Repeated declarations preserve selected source declaration records without replacing completed callable facts. Actual pinned/native evidence and remaining limits are recorded in [declaration preservation](../runtime/compiled-macro-repeated-declarations.md). This does not complete portable environments or M3 acceptance.
+
+Native expression/file execution and bounded canonical value display now have
+focused before/after evidence for compiled macro phases, GC data and runtime
+compile-error isolation. No declaration is reclassified as fully implemented;
+full printing, remaining frontend/evaluator migration and original M3 acceptance
+remain open. See [native entry points](../runtime/compiled-native-entrypoints.md).
+
+
+Selected source tag/return observations now distinguish false/nil metadata, dynamic scalar/function records and provisional/completed invocation information. Actual pinned/native before/after evidence and remaining limits are in [source hint boundaries](../runtime/compiled-macro-source-hint-boundaries.md). Full portable environments/inference remain open.
+
+The [source artifact cache](../runtime/source-artifact-cache.md) has four focused
+compiler checks and four executing native tests. Macro expansion effects run
+before every lookup; loaded source versions remain stable until explicit reload.
+The binary64 test executes two distinct NaN payloads and a real cache hit.
+This cache evidence does not certify published user artifact manifests, evaluator
+retirement or complete M3; independent review/full baseline/final CI are pending.
+
+[Artifact identity evidence](../runtime/artifact-identities.md) includes the
+actual before-fix acceptance of an incompatible compiler build, then rejection
+before bindings change, independently decoded old17, actual macro version
+records and compiled execution. Compiler3, native2+cache6, lifecycle6 and
+affected54 pass; Java-free bootstrap4 and Python118 pass. Review/full/final CI
+remain pending. This does not certify full published dependency loading or M3.
+
+[Core binding artifact preparation](../runtime/compiled-core-bindings.md) moves
+canonical bootstrap cell initialization into Wasm and includes unbound source
+cells for AOT assembly. Its three direct compiler tests,72 affected native
+tests,7 lifecycle guards and Java-free bootstrap4 pass. Independent review/full
+baseline/final CI remain pending; no declaration or M3 acceptance gate is
+reclassified. Existing retained-source provenance and
+upstream license obligations remain unchanged.
+
+[Native WIT data values](../runtime/wit-values.md) use persistent vectors/maps,
+keyword enums/flag sets and declared tagged variants. Generated codecs compose
+records, tuples, lists, options/results, maps and supported fixed-length lists.
+The separate six-test recursive-codec run and nine-test remaining-shapes run
+execute actual components, including exact IDs, Unicode, native core operations,
+GC retention, malformed values, core redefinitions and10,000 nested calls within
+one transfer-memory page. Their receipts preserve failures and source identities
+under `results/m5-wit-adapters/`. The77-test earlier adapter command retains its
+own frozen source. Arbitrary imports, resource/cancellation accounting and full
+workspace/CI validation have separate acceptance gates; no upstream declaration
+is reclassified by these interoperability controls.
+
+The public string/file map controls also execute native map updates and retain
+original values after GC. All29 public frontend and nine toolchain-profile
+controls pass in their separately recorded commands, including original Macro,
+compile-budget and recovery policies. Obsolete map-rejection fixtures now use
+unsupported future payloads; original failed CI logs and the interrupted full
+command remain retained. These focused results do not replace the fresh full
+baseline or final-head CI.
+
+[Portable AOT component assembly](../runtime/compiled-aot-components.md) now has
+five executing compiler tests for scalar component exports, source ordering/live
+cells, GC, phase guards and independently decoded boundary exceptions. A shared
+source-var export regression fails on the old duplicate import and passes after
+import sharing. This is a development scalar boundary; full selected-WIT adapters,
+CLI compile migration, evaluator retirement and original M3 acceptance remain open.
+
+[Shared script/AOT source preparation](../runtime/compiled-aot-source-preparation.md)
+has two executing source-to-component regressions for inline compiled macros,
+Runtime dependencies, provenance, effects/GC and deferred language throws.
+Twenty-four existing native tests pass, including script macro rollback and
+completed dependency preservation. This is focused preparation evidence; complete
+frontend/WIT and original M3 acceptance remain open. No declaration is reclassified.
+
+The original Rust AOT adapter now has focused executing small integer boundary
+evidence: six signed/unsigned types round-trip extrema through ordinary binary64
+values; fractional/nonfinite/out-of-range/nonnumeric results decode as boundary
+language errors. All8 compiler AOT tests pass, including old scalar expectations
+and exactly66 source calls after GC. Java-free reproduction/bootstrap4, Python118 and affected CLI60/compiler15 pass;
+full baseline/review/final CI remain pending. No upstream forms or shared GC layout changed; complete WIT/frontends
+and M3 acceptance remain open. See [AOT components](../runtime/compiled-aot-components.md).
+
+The scalar AOT adapter now preserves exported interface instances, including
+versioned package names and inline/named aliases. All11 compiler AOT and4 CLI
+source-preparation tests pass; the new source fixture executes a real compiled
+macro through a versioned interface. Empty instances, shared cells, initializer
+effects, fresh Stores and GC have executing evidence. Java-free reproduction,
+bootstrap4 and Python118 pass. Independent review/full baseline/final-head CI
+remain required. Interface types/external-id, complete WIT/frontends and M3
+acceptance remain open; no core declaration is reclassified. See
+[AOT components](../runtime/compiled-aot-components.md).
+
+Independent exported-interface review repaired named-alias `implements` metadata
+and rejects function external IDs instead of silently dropping them. All thirteen
+compiler AOT tests pass, including parsed-binary canonical-version assertions and
+actual alias execution. Named aliases require Wasmtime's component-model implements
+feature; the CLI component runner enables it. Full baseline and repaired-head CI
+remain pending. Interface types, external IDs, imports and complete M3 acceptance
+remain open; see [AOT components](../runtime/compiled-aot-components.md).
+
+Native CLI file compilation now uses isolated compiled source preparation and
+portable component assembly, with WIT package/world selection and explicit
+export mappings. Three actual command/artifact regressions pass, including typed
+interface invocation and rejection of malformed inputs previously coerced to zero.
+Affected CLI15, Python118 and Java-free reproduction/bootstrap4 pass. Independent
+review, unfiltered full baseline and final-head CI remain pending. Namespace,
+project, main and component-host migration, evaluator retirement and original M3
+acceptance remain open. See [native file compilation](../runtime/compiled-aot-source-preparation.md).
+
+Native namespace compilation now shares portable file-mode source preparation
+and component assembly. Three executing regressions pass for canonical source
+lookup, portable conditionals, imported compiled macros, separate phase effects,
+GC/fresh Stores, pre-effect declaration errors and deferred Runtime exceptions.
+Both regenerated bootstrap images reproduce without Java; bootstrap4 passes.
+Independent review/full baseline/exact-head CI remain pending. Explicit export
+mappings are required; project/main/component-host migration, evaluator retirement
+and original M3 acceptance remain open. See [namespace entrypoints](../runtime/compiled-aot-source-preparation.md).
+
+
+[Compiled export metadata](../runtime/compiled-export-metadata.md) has four executing
+native regressions and seven fresh pinned analyzer observations. File/namespace
+shorthand selects only unambiguous freestanding functions; interface mappings stay
+explicit. Raw macro namespace metadata remains separate from target export names.
+Both images reproduce without Java; bootstrap4 passes. Affected28 and Python118 pass; review/full
+baseline/final-head CI remain pending. No declaration or M3 gate is reclassified.
+
+
+[Native project compilation](../runtime/compiled-aot-projects.md) now shares staged
+compiled source preparation and selected-WIT assembly. Five actual command/artifact
+tests pass for configured entries/mappings, explicit core source, retained target groups/shared roots,
+output preservation and deferred exceptions. Affected CLI37, configuration4,
+Java-free reproduction/bootstrap4 and Python118 pass. Compiler module/phase14 and final image reproduction/bootstrap4 pass;
+independent review/full baseline/final-head CI remain pending. No core declaration
+or original M3 acceptance gate is reclassified.
+
+
+[Asynchronous scalar AOT exports](../runtime/compiled-aot-async-exports.md) now
+execute canonical callback completion over ordinary compiled source bodies. New
+compiler2 and native CLI2 tests pass, alongside existing compiler AOT13 and affected
+CLI24. Both phase bootstrap pairs reproduce without Java; bootstrap4 and Python118
+pass. Public async type flags, zero hidden imports, GC/fresh Stores, captured/live
+cells, scalar bits and independently decoded language errors are checked. Review,
+unfiltered full baseline and final-head CI remain pending. Suspension, official
+command arguments/bindings, evaluator retirement and M3 acceptance remain open.
+No inventory declaration is reclassified.
+
+[Official command compilation](../runtime/compiled-official-command.md) now has
+focused executing draft evidence for the exact `wasi:cli/run@0.3.1` async result,
+ordered string arguments, normal completion and uncaught source failure. Compiler3
+and native command5 pass, including Unicode retained in source cells across buffer
+reuse, GC and fresh Stores, compiled macros/source dependencies and output guards.
+Affected CLI31, allocator/core4, Java-free image reproduction/bootstrap4 and
+Python118 pass. Explicit exit status0/73/255 and initializer19 execute; invalid status
+values raise catchable language errors, and the compiled Macro phase rejects this
+Runtime capability. Complete capabilities, evaluator retirement,
+source suspension and original M3 lifecycle gates remain open. Independent review,
+unfiltered full baseline and final-head CI are pending for this draft. No declaration
+or milestone acceptance gate is reclassified.
+
+
+Compiled source metadata-free scalar initializer AST increment: retained nil/boolean/number/
+UTF-16/keyword forms expose `:op :const` and present `:val`, preserving nil/false
+and absent-field distinctions. The parent fails both new executed native macro
+regressions; after repair both pass in Runtime/Macro caller Stores after GC,
+including exact negative zero/nonfinite/UTF-16 data and once-only effect checks.
+Five fresh pinned scalar operation/value/children-presence observations match;
+all original32 tag observations and11 executed oracle projections remain intact.
+See [scalar source ASTs](../runtime/compiled-macro-constant-asts.md) and the
+[M3 audit](../roadmap/acceptance-m3.md). Metadata wrappers, compound/quote/variable/
+invocation/child AST schema, evaluator retirement and pending-I/O/live-heap
+lifecycle acceptance remain open. Independent review/full baseline/final CI are
+pending for this increment; no declaration, issue or milestone is closed.
+
+Source-local initializer ASTs now derive `:op :local`, declaration `:info` and
+selected binding fields from retained symbol resolution. Six fresh pinned
+projections (let/shadow/loop/fixed argument/rest argument/named self) agree with
+actual compiled macro execution in both caller phases, including GC and shared
+declaration/initializer identity. The parent native regression failed; the
+repair passes all39affected tests across7groups. No runtime value inference or
+initializer replay. [Scope and provenance](../runtime/compiled-macro-local-reference-asts.md)
+remain partial: global/field/quote/compound/invocation/children and complete source
+AST acceptance are open, as are the other original M3 gates. Independent review,
+full workspace baseline and final-head CI are required for the new increment.
+
+[Global source ASTs](../runtime/compiled-macro-global-reference-asts.md) now copy
+captured resolved declaration revisions into `:var` identity/info records without
+changing namespace catalog metadata. Eleven fresh pinned and executed projections
+match native queries in both caller phases after GC, including core aliases,
+raw metadata overrides and old/new declarations. The actual identity patch now
+retains its upstream docstring; both bootstrap phase pairs were regenerated and
+reproduced without Java. All58affected native and123Python checks pass; independent
+review, unfiltered full baseline and exact final-head CI remain required. Complete
+AST/constant-expression policy and all original M3 requirements remain open.
+
+Selected quote AST fields now have focused executing evidence: fourteen fresh
+pinned observations and Node projections match independently decoded native
+results in both caller phases after GC, with shared datum identity, metadata,
+nullable child tags and zero quoted effects. Quoted scalar lowering retains the
+enclosing source quote; both phase bootstrap pairs regenerate and reproduce
+without Java. See [quote AST evidence](../runtime/compiled-macro-quote-asts.md).
+Outer metadata wrappers and complete source schemas/constant-expression policy
+remain open. Independent review, full baseline and final-head CI are pending;
+no declaration, issue or M3 gate is reclassified.
+
+
+Source field references now retain local AST/info facts, raw nullable field flags,
+source hints/positions and shared lexical identity. Nine freshly compiled and
+executed pinned observations match native projections in both caller phases after
+GC. Complete portable AST schemas and original issue #14 acceptance remain open;
+full baseline/review/final-head CI are pending. See
+[field reference facts](../runtime/compiled-macro-field-reference-asts.md).
+
+
+Selected collection source ASTs now retain original vector/map/set entries before
+constructor/factory lowering, metadata expression/map children, and effectful
+`do`/global `set!`/invocation operands. Fourteen pinned projections agree with
+native compiled macro results in both caller phases after GC, using explicit
+textual-order and arithmetic adaptations while preserving raw reference evidence.
+Nine effectful set entries and nine map pairs execute once in textual order;
+all28affected native and150Python checks pass. Both bootstrap phase pairs
+regenerate and reproduce without Java. Full portable schemas, evaluator retirement
+and original M3 acceptance remain open; independent review, full workspace
+baseline and final-head CI are still required. See
+[collection source facts](../runtime/compiled-macro-collection-source-asts.md).
+
+
+## Control source analysis
+
+Fifteen selected pinned control AST observations have independently decoded
+compiled macro evidence in both caller phases after GC. Original source operands,
+binding/method declarations and analyzed synthetic bodies are retained before
+lowering. The raw reference corpus is unchanged; compiler-private catch names
+have one explicit, bounded alpha correspondence. Seven additional shared method
+observations check entry context, body markers and accepted own-target recurrence
+in both phases after GC, with separately executed42 results. This does not establish complete
+AST schemas/inference or classify additional inventory entries. Public compiler
+migration, evaluator retirement and the original M3 gates remain required. See
+[control source AST evidence](../runtime/compiled-macro-control-source-asts.md).
+
+
+Selected function-name source AST evidence now matches seven fresh pinned
+analyzer/Node cases and independently decoded native execution in both caller
+phases after GC. Presence, name/local/method-scope identity, shadows and raw
+false-versus-nil return tags are covered. This does not complete source schemas,
+inference, compiled macro acceptance or any inventory item; see
+[function scope facts](../runtime/compiled-macro-function-scopes.md).
+
+
+The new compiled Session expression harness executes all 201 unchanged reviewed
+cases successfully and independently observes ABI2 storage after GC. Twenty-three
+focused decoder regressions pass, including malformed ChunkedSeq rejection.
+All 56 fresh pinned numeric/stack/internal-string observations match. The original
+parity message regression now passes after the retained formatting dependency and
+immutable descriptor-checked Error.message read; private concatenation errors are
+catchable language errors with operands evaluated once in source order. Public
+expression/cache migration and production evaluator retirement remain incomplete.
+See [compiled expression observations](../runtime/compiled-expression-observations.md).
+
+
+The native cached-expression API now has executing shared-ABI artifact evidence:
+original201 inputs, fresh16 lossless differential expressions, and40 fresh pinned
+symbol/Var observations in both phases. The old7 oracle failure records were
+reconciled only after fresh exact agreement; parent88abea7 retains the historical
+red records. Six identifier tests, public/preflight/GC checks and Java/Node-free
+BOTHphase reproduction pass. The overlay remains partial388reviewed/677unassessed;
+review/full/final-head CI and original M3 acceptance remain pending. See
+[expression artifacts](../runtime/compiled-expression-artifacts.md).
+
+
+Uncached expression migration now retains fourteen additional pinned printing
+prerequisites: `IWriter`, `StringBufferWriter`, the complete `write-all` loop,
+seven dynamic printing variables and four private option helpers. Their source,
+patch and loader hashes and EPL notices are packaged by the importer. Two focused
+native regressions execute in both phases and independently decode after GC:
+ordered writes and throw recovery, dynamic option restoration, append identity and
+UTF-16 buffer contents. This is partial source-port evidence (402 reviewed,
+663 unassessed declarations), not full printing compatibility. The shared sixteen
+printing expressions match a fresh pinned oracle; native execution still fails
+at the first unresolved `pr-str` case. No declaration or M3 issue is complete.
+
+Private `char-escapes` and `quote-string` now retain all seven pinned replacements
+with string-keyed map storage and checked UTF-16 traversal replacing the original
+JS object/regex storage. A third focused regression matches exact escape units,
+lone surrogate and astral units in both phases after GC. Current provenance checks
+verify 307 packaged files and 404 reviewed / 661 unassessed declarations. The
+fresh Java/Node-free two-build bootstrap reproduction and four executing bootstrap
+tests pass; all 178 Python checks pass. The complete printer is still unfinished.
+
+
+Nine further printer dependencies are retained whole, including sequential
+formatting, metadata detection, configurable writer dispatch and public string
+entrypoints. Sequential limits/markers and alternate-writer effect ordering execute
+in both phases after GC. The full 16-case corpus now passes the empty case, but
+default printing remains unfinished. Provenance verifies316 files; overlay413
+reviewed/652 unassessed declarations. Rich retained-core macro environments exposed
+an aggregate graph-capacity failure: the complete graph measures66,474 recipes.
+A compile-only two-phase regression failed the old65,536 limit and passes the new
+bounded131,072 aggregate limit in that historical validation. These fixed graph,
+per-form, depth, string-storage, key-storage and traversal-work caps have since
+been replaced by metered operation work; structural validation remains. No full
+printing/M3 claim follows.
+
+
+Current default printer continuation supersedes the earlier unresolved-entrypoint
+results above. The complete pinned `pr-writer-impl` and `object?` declarations are
+retained with hashes, explicit adaptations and EPL notices:318 packaged files,
+415 reviewed/650 unassessed declarations, both new declarations in-progress.
+No default branch is deleted; unavailable host/storage/name and collection paths
+have explicit unfinished dependencies. A descriptor-owned type-value guard passes
+both-phase GC/redefinition tests. The public constructor-identity predicate has17
+fresh pinned observations matching both phases, including shadowing/null prototypes.
+The shared16 printing corpus passes its first seven Runtime cases and fails at
+collections; later cases and its Macro execution remain unverified. This is partial
+#14 progress, not complete printing, host-object compatibility or M3 acceptance.
+
+
+Map formatter continuation: the complete pinned `keyword`, `strip-ns`, `lift-ns`,
+`print-prefix-map` and `print-map` declarations are retained, with original source
+hashes/EPL notices and explicit in-progress adaptations. Provenance now verifies
+323 packaged files and420 reviewed/645 unassessed declarations. Keyword preserves
+both arities, identity/Symbol conversion, empty/trailing/multiple slash parts,
+namespace/name conversion, and UTF-16 units. Its fixed slash split uses original
+owned UTF-16 storage, not general JavaScript split interoperability.
+
+A fresh pinned oracle exposed the difference between multi-argument `str_` macro
+calls and its first-class runtime function: macro calls convert each argument
+before concatenation; runtime nil-first calls return empty. The retained keyword
+and map formatter call sites now expand the macro behavior to ordered single-
+argument conversions/concatenation. Runtime `str_` remains unchanged, and its
+nil-first behavior has fresh primary/native evidence. General analyzer-dependent
+`str_` macro implementation remains unfinished.
+
+The explicit loop binding expansion also preserves the pinned macro's distinct
+initial and per-iteration destructuring. The `(seq m)` initializer executes once;
+custom seq/first/next/nth callbacks expose both sets of bindings. A shared custom
+cursor/indexed-entry trace agrees with fresh pinned generated/executed code.
+Four shared fixture results match both Runtime/Macro phases after forced GC:
+15 keyword observations, seven map writer traces plus option restoration, three
+runtime string-function calls, and the custom cursor/indexed-entry trace. These
+checks cover formatting/namespace lifting and effects, not full collection
+`IPrintWithWriter` implementations or general lazy/chunked acceptance.
+
+The complete pinned `extend-protocol IPrintWithWriter` form (core.cljs
+10692–10810) is now retained by standalone loader provenance. Its bootstrap
+adapter expands the 20 stanzas for loaded source types into ordered `extend-type`
+forms with unchanged method bodies: LazySeq, IndexedSeq, RSeq, NodeSeq,
+ArrayNodeSeq, List, Cons, EmptyList, PersistentVector, ChunkedCons, ChunkedSeq,
+Subvec, MapEntry, KeySeq, PersistentArrayMapSeq, PersistentArrayMap,
+PersistentHashMap, PersistentHashSet, Atom and Var. The verifier rejects invented
+targets, changed methods, reordered stanzas and duplicates. The remaining 16
+stanzas are explicitly pending their source types: TransformerIterator,
+PersistentQueue, PersistentQueueSeq, PersistentTreeMapSeq, BlackNode, RedNode,
+ValSeq, PersistentTreeMap, PersistentTreeSet, Range, IntegerRange, Cycle, Repeat,
+Iterate, ES6IteratorSeq and Volatile. This source increment does not certify those
+types, complete printing or M3; execution evidence is recorded in [archived execution notes][execution-archive].
+The seven unchanged collection-related printing cases now execute and match
+pinned expectations in both phase Stores after forced GC (173.46s). This includes
+limits, nesting, metadata, dynamic recovery, the actual custom writer protocol and
+left-to-right effects. The custom writer exposed rejection of indexing-reader
+field metadata after compiled macro transport; file/position facts now remain on
+field declarations without changing mutability. Focused mutation checks still
+reject immutable assignment, false flags, local shadowing and unsupported options.
+The full sixteen-case corpus and later function/constructor printing remain open.
+
+Owned source-function names now have eight fresh pinned observations agreeing in
+both Stores after GC, including actual parent scopes, punctuation, arities,
+variadics, public core names and captured/redefined functions with property writes.
+The two original anonymous/named printing cases also agree in both phases. The
+backend adaptation records pinned source locations and the EPL notice. Empty
+labels represent genuine source anonymity; unknown kernel/delegate/foreign names
+are not converted to successful anonymous output. Closure properties and actual
+capture environments remain separate from the rooted UTF16 label. Fourteen
+closure-lowering tests and fifty ABI tests pass, including the owned-label and
+foreign raw-environment regressions. Complete printer constructor/storage/body
+behavior and original M3 acceptance remain open; no declaration is reclassified.
+
+The bundled `suss.async` runtime source now defines resolved/rejected futures,
+completion construction, first-terminal settlement and cooperative `cancel!` via
+private ABI2 callable adapters. Root executed all four `compiled_async_runtime_api` regressions successfully
+(9.27s), alongside seven Session lifecycle tests (11.19s). Java/Node-free
+bootstrap reproduction/identity verification and four execution tests passed
+(13.74s). Logs: `/private/tmp/suss-public-async-session-first.log` and
+`/private/tmp/suss-public-async-bootstrap-verify.log`. The subsequent host
+task-owned settlement guard still requires fresh regeneration and execution.
+This evidence does not establish complete async, canonical callback ABI or M3
+lifecycle acceptance.
+
+Original Suss bounded stream API (2026-10-07): `stream-pair`, `read-chunk`,
+`write-chunk`, `close!`, writer-only `fail!` and `stream-eof?` execute through
+compiled continuations. Reads return a nonempty immutable vector or a nominal
+EOF token; `[nil]` remains data. Capacity is 1–4096 elements and an operation
+is bounded to min(capacity, 256). One pending operation per endpoint, whole-chunk
+backpressure, accepted-data drainage on writer close, reader-close discard,
+first-terminal failure reason preservation and cancellation withdrawal are
+covered by 12/12 source tests (32.71s, no filters/ignores) on the current repair
+snapshot. Chunk copying yields inside the future under the default operation
+budget. Three display tests passed (7.00s), keeping streams/futures nominal and
+opaque; log `/private/tmp/suss-m3-cancel-display-focused.log`.
+
+Raw runtime stream tests passed 9/9 on the preceding stream snapshot, including
+cross-operation recovery ordering. The retained-receipt fixture reproduces
+publication state deterministically; it is not evidence of an observed exact
+post-publication engine fuel-trap window. Actual post-GC stream live bytes returned
+to a warmed baseline across three rounds while resident code remained unchanged
+(`/private/tmp/suss-stream-live-heap-first.log`). The source stream implementation
+is original Suss code, not a port of upstream core. Generic canonical WIT stream
+transport remains later interoperability work. Final integrated lifecycle,
+workspace, bootstrap and CI gates remain pending; a newly reviewed canonical
+export event-6 cancellation defect is being repaired.
+
+## Persistent queue source lane
+
+The complete pinned queue declarations, canonical EMPTY setup and printer stanzas
+are selected with source/license/patch provenance; see
+[queue evidence](../runtime/portable-queues.md). Fresh pinned comparison passes41
+public cases plus11 ordered iterator observations. All three native tests now
+pass in both phases with independent Boolean/numeric decoding, GC and actual
+sharing probes. Initial unresolved clone/last failures were repaired with the
+complete pinned public forms, preserving live dispatch, once-only traversal and
+macro nil-guard behavior. Bootstrap byte reproducibility and identity checks
+pass with Java/Node absent. Full baseline and final-head CI remain required. Queue imports remain in-progress evidence; this does not
+complete #18 or M4.
+
+## PR231 upstream suite classification checkpoint
+
+The [reviewed full-suite baseline delta](upstream-suite-baseline/README.md)
+records the executed comparator projection at PR231's integrated head: 150
+host-decided passes across 15 loading namespaces, 233 failed namespaces,
+5,684 unexecuted assertions and the 20 unchanged oracle skip mismatches as
+the only failures. `fnil` and `get` leave the failure map, the suite's two
+string-get assertions pass with the genuine `String.charAt` member, and the
+`group-by`/`with-out-str` missing dependencies advance to `range` and to
+`with-out-str` itself. No raw native operand fabrication, no
+unsupported-to-pass conversion and no milestone completion is claimed. The
+original five shared-collection gates, all 397 required operation rows,
+complete sorted/record integration and full source/printer/Error/ES6
+dependencies remain required.
+
+## Complete sorted node authoring checkpoint
+
+[Sorted tree node provenance](sorted-tree-nodes/README.md) retains seven complete
+pinned declarations and all original node methods, with 340 prior selections
+unchanged. The entire seven-target IComparable parent is authored in the loader;
+full ES6/printer parents and macro dependencies remain retained with explicit
+ledgers. Fresh pinned CLJS/Node passes 86 ordered cases. The later locked
+workspace validation 74237 executes all seven native node tests successfully,
+including raw values/effects, child sharing and receiver/call ordering. See the
+[execution receipt](sorted-tree-collections/evidence/validation-74237.json);
+the earlier authoring receipts retain their original unexecuted state.
+
+The [complete sorted tree collections authoring group](sorted-tree-collections/README.md)
+retains all constructors, algorithms, cursor/value sequences, iterator dependencies
+and both range arities, with complete macro/anonymous-parent provenance. Its 142
+fresh pinned raw observations are compared by the executed native collection
+test in both phases after GC. Validation 74237 passes all six tests in that
+target: three collection-contract tests and three shared decoder adversarial
+tests. The linked receipt records the exact tested source tree, log and hashes;
+it does not certify every host/prototype or printer interface. The prior 86
+tree assertions remain supplementary alongside the independently decoded
+tree-node observations.
+
+
+## Portable sequence capability predicate
+
+The [`seqable?` adaptation](seqability/README.md) retains the pinned portable nil, ISeqable, array, and string behavior. Its JavaScript Symbol.iterator branch is an explicit host-interoperability boundary; foreign JS iterables require a portable protocol wrapper.
+
+
+## Public collection reduction dispatch
+
+The [bounded dispatch corpus](reduction-dispatch/README.md) executes public
+`reduce-kv` on PersistentArrayMap and PersistentHashMap, and ordinary `reduce`
+with and without an initial value on records, queues and sets. Ten cases,
+including three source-argument-order supplements, produce 20 independently
+ABI-decoded Runtime/Macro results after GC that match pinned ClojureScript.
+Host checks preserve map multiplicity, accept undefined map/set iteration order,
+and require queue FIFO and `Reduced` stopping/unwrapping effects. Native
+rooted descriptor and owner-type comparisons verify the concrete input classes.
+The [focused receipt](reduction-dispatch/evidence/focused-native-receipt.json)
+is an uncommitted-source execution snapshot; it does not establish a new full
+workspace baseline, committed-head review, CI, or whole-suite conformance.
+
+## Numeric local hints and box reuse evidence
+
+Source numeric classes are distinct from primitive expression kinds and physical
+storage. The expanded local-hint matrix verifies48 values and eight diagnostics
+against fresh JVM Clojure1.12.6, with Runtime/Macro and actual AOT execution. Object
+locals retain their original values for ordinary reads/calls and convert at covered
+primitive uses; aliases, captures and initial loop diagnostic order are included.
+Selected primitive equality stays raw. Mixed-family equality/bitwise calls retain
+their original Objects when no static numeric overload matches; reflective result
+classes and primitive Boolean operands preserve subsequent conversion/effect order.
+See [local hint receipts](../../results/m12-local-hints/README.md).
+
+[Extrema evidence](../../results/m12-extrema/README.md) adds26 fresh JVM value
+observations and four diagnostics, executed in both phases and actual AOT. Source
+long/double overloads, mixed result types, nary effect order, generic raw-double
+zero/NaN behavior and redefined core aliases are covered. A separate redefinition
+case preserves ADR-0004's ordinary-IFn fallback and matches the frozen before
+compiler rather than JVM interface-cast behavior. The generated numeric loop
+components are inspected and executed, with their allocation/call limits retained.
+These observations do not establish the remaining numeric tower.
+
+[Primitive method evidence](../../results/m12-primitive-methods/README.md) adds17
+fresh JVM value observations and15 diagnostic checks for captured return hints
+and primitive-function recurrence. Runtime/Macro and actual AOT cover nested
+primitive parameters, named arities, widening, reflective bitwise results and
+initial loop diagnostics. WIT-only numeric storage does not invent source
+primitive-return/recur errors; separate compiled controls execute those paths.
+
+[Raw numeric core evidence](../../results/m12-raw-core/README.md) adds22 fresh
+JVM value assertions for quot/rem/abs and unchecked arithmetic, in Runtime/Macro
+and actual AOT. Direct source calls inline while aliases preserve replacement
+calls. Four separate ADR-0004 controls preserve boxed replacement values and
+match actual frozen-before component execution; JVM interface-cast behavior is
+recorded separately. Two inspected long/double loop components execute with no
+normal-path helper calls or loop-carried boxes and match fresh JVM loop results.
+These observations cover the listed operations, not every numeric core call.
+
+[Bitwise/cast evidence](../../results/m12-bits-casts/README.md) adds30 passing
+fresh JVM value assertions plus4 separate Suss replacement controls. Three
+exact inspected loop components execute;33 raw-return helper exports have scalar
+signatures and no numeric boxes. Ordinary bit functions observe var replacements,
+and source float(long) preserves direct rounding. A separate additional probe
+retains6 cast-overload mismatches and2 matching controls in its frozen before/
+current snapshots. [Cast overload evidence](../../results/m12-cast-overloads/README.md)
+extends the JVM matrix to48 passing values, executed in Runtime/Macro and actual
+AOT, including those six corrections. Object conversions, original error values,
+primitive float identity and float-to-int bounds remain distinct from source
+double conversions. These bounded observations do not establish complete conversion
+conformance.
+
+Lazy numeric GC copies now span blocks where materializations can repeat without
+redefinition. Checked sum bodies remain byte-identical and generated allocation
+checks pass. The [box reuse receipts](../../results/m12-box-reuse/README.md) retain
+47 focused passes, expanded value/NaN cases, frozen before/after allocation and
+instruction samples, both boxed controls and the initial broad-cache regression.
+The samples are not quiet timing acceptance. Historical mixed bitwise, equality,
+max/min and unchecked inc/dec mismatches retain their original source identities;
+the later overload/extrema receipts above record their bounded corrections. These
+observations do not establish the complete numeric tower or new inventory counts.
+
+[Local closure receipts](../../results/m12-escape/README.md) add30 fresh JVM value
+assertions in Runtime/Macro and actual AOT. Fixed-arity closures used exclusively
+by correctly sized calls can be removed after source typing; nested captures,
+primitive conversions, arity/escape controls, exceptions and source Object casts
+remain covered. The inspected loop executes1,234,591 iterations and matches JVM.
+Before/after closure allocation falls from about120 estimated bytes per iteration
+to below RSS resolution, with about1777 to28 instructions. The direct control and
+unchanged vector/MapEntry samples remain explicit. No new inventory classifications,
+complete escape coverage, `letfn`/`ifn?` support or quiet timing result is inferred.
+
+
+[Literal vector receipts](../../results/m12-vectors/README.md) add17 fresh JVM
+value assertions and separate boxed-baseline controls, with original failures
+retained. A guarded continuation preserves source Object casts while projected
+numbers stay raw. The measured loop falls from about168 estimated bytes per
+iteration to below RSS resolution, and1629 to449 instructions. Runtime/Macro
+vector `nth` rebinding now matches the recorded JVM result for the shipped core
+definition. The existing aliased-NaN equality/identity difference and MapEntry
+redefinition difference remain explicit; neither is a compatibility success.
+No new inventory classifications, complete escape coverage or quiet timing
+acceptance are inferred from these samples.
+
+
+[Inline nth fallback receipts](../../results/m12-vector-nth-oracle/README.md)
+correct two effect traces using fresh JVM Clojure1.12.6. The original39-case
+pinned corpus is unchanged; two exact source-qualified corrections retain their
+original pinned observations. All cases still execute in both phases. Native
+misses call the owned core nth body while preserving the public var in the
+source AST. The expanded21-value JVM matrix covers sequence/string/default and
+MapEntry rebinding in Runtime/Macro/AOT. MapEntry now returns JVM's3 in that
+probe; the older14 observation remains archived, not treated as conformance.
+The existing aliased-NaN difference remains a negative observation.
+
+
+[MapEntry scalar receipts](../../results/m12-mapentries/README.md) add16 fresh
+JVM assertions, executed in both phases and actual AOT. Canonical indexed reads
+and a guarded scalar continuation preserve Object conversions, field-expression
+effects and public/private constructor distinctions. The combined9-test gate
+passes, including vector and parameter controls. Measured MapEntry allocation
+falls from about136 bytes per iteration to below RSS resolution, and5579 to180
+instructions; vector/control/closure measurements remain explicit. This is
+bounded storage evidence, not complete escape support or quiet timing acceptance.
+
+
+[Numeric capture receipts](../../results/m12-numeric-captures/README.md) add18
+fresh JVM pairs executed in Runtime/Macro and actual AOT. The five-target run
+passes24 tests, including raw-field and maker-allocation checks. Private closure
+fields keep proven numeric-only captures raw while source overload facts stay
+unchanged; shared object uses retain object fields. The measured named-closure
+sample removes one numeric box (about920 to904 bytes per iteration), while
+closure/source-signature allocations remain. Instructions fall8547.45 to8463.61;
+object and direct controls remain explicit. These bounded observations do not
+establish letfn support, complete escape coverage or quiet timing acceptance.
+
+
+[Recursive lexical function receipts](../../results/m12-letfn/README.md) retain28
+fresh JVM values executed in Runtime/Macro and actual AOT. letfn/letfn* support
+forward references and mutual recursion, with explicit last-duplicate behavior.
+The focused checks also execute escaped groups after GC, a peer captured by a
+suspended future, and genuine macro binding/source snapshots. Numeric-only
+captures remain raw; recursive group/closure objects still allocate. These
+bounded observations do not establish complete escape or numeric-tower coverage.
+
+
+## Exact integer dispatch evidence
+
+[Integer receipts](../../results/m12-bigint-integers/README.md) record67 fresh
+JVM Clojure1.12.6 cases executed in both phases and actual AOT, plus renamed
+core-var promotion calls. Integers retain exact equality/order/hash and
+BigInteger's plain printing. Promoting arithmetic, checked/unchecked casts,
+runtime readers and signed quotient/remainder use GC-owned magnitudes. Numeric
+map-key equality spans small arrays and larger HAMTs, including public-var
+replacements. Source inlining preserves the oracle's nary evaluation order.
+The source-frozen focused/numeric/ABI/map/bootstrap gates pass156 tests, both
+bootstrap phases reproduce without Java, and import/helper manifests pass.
+These observations cover the retained cases; full Ratio values, exact generic
+division, rationalize, WIT integration and helper crossover remain outside them.
+They do not establish full numeric-tower acceptance or change inventory counts.
+
+
+## Exact Ratio execution evidence
+
+[Ratio receipts](../../results/m12-ratio-values/README.md) record88 fresh primary
+observations exercised in both phases and actual AOT, plus macro argument/result
+and retained-child GC checks. The preliminary five-target command passes41
+tests, including both existing BigInt matrices and runtime reader controls.
+Exact fraction dispatch preserves normalization, numeric categories, BigInteger
+projections and DECIMAL64 rounding on conversion to double. Runtime readers now
+produce Ratio values. The ABI11 Decimal reader evidence below supersedes the
+Decimal boundary recorded by this earlier capture.
+Combined-source numeric/ABI/map/bootstrap checks, complete numeric-suite
+acceptance, WIT integration and the production helper crossover remain separate
+gates. These bounded observations do not change inventory counts.
+
+
+## Scalar constant declarations
+
+Top-level scalar :const declarations retain their initialized value in a
+compiler-private revision cell. Ordinary redefinitions remain live; existing
+compiled readers retain the preceding constant. Source primitive classes remain
+separate from physical boxing for method-return and local-hint diagnostics.
+`results/m12-constant-definitions` retains primary JVM values/diagnostics,
+Runtime/Macro/AOT checks, original failures and source-qualified suite captures.
+Computed/collection constants and nested definitions involving constants remain
+explicit unsupported diagnostics. These probes do not change inventory counts
+or establish numeric-suite acceptance; newly executed failures remain failures.
+
+The final constant fixture executes19 primary values in Runtime/Macro and
+actual AOT, retaining primitive diagnostics in both phases. The source-qualified
+suite capture adds1202 primary matches and loads29 namespaces; all459 actual
+failures,2712 unexecuted assertions and92 failed namespaces stay explicit in
+the reviewed baseline. Existing loaded namespaces have no changed assertion
+outcomes. That capture predates native numeric class identities below.
+Decimal-dependent assertions and platform narrow-type/character differences
+remain failures.
+
+## Numeric type identities
+
+Long, Double, BigInt, BigInteger and Ratio have canonical, non-callable native
+class values, alongside Number and Class. ABI11 adds immutable Decimal instances
+with the canonical BigDecimal class; ABI10 supplied that class value only.
+The original class/ifn? adapters
+expose actual constructor identity and portable invocation capability. Numeric
+protocol dispatch checks the concrete class and Number inheritance before its
+existing native/default fallback, keeping different receiver classes separate
+in caches. No JVM dependency or general Java interop is introduced.
+
+`results/m12-numeric-classes` retains24 basic fresh JVM cases in Runtime/Macro/
+actual AOT, five protocol cases in those routes and eight extension/GC steps
+in both phases. Twelve required exact-operand behaviors execute on both raw
+long-parameter and boxed paths, with Wasm signature checks and actual AOT.
+The unchanged suite adds25 host matches and seven guest judgments, with zero
+changed assertions in previously loaded namespaces:3739 host/61 guest/459
+failures/2680 unexecuted/90 failed namespaces. BigInt's18 assertions execute;
+four primary opaque-Class recordings remain guest-judged, supplemented by
+independent fresh JVM boolean controls. The primary reference and skips are
+unchanged. That capture predates the native EDN refinement below. Captured protocol
+functions after extension remain a recorded JVM divergence. Inventory counts
+and full namespace/import support are not inferred from these checks.
+
+## Exact native EDN and analyzer data
+
+Native tooling EDN retains BigInt, Ratio and Decimal values directly and
+prints their canonical numeric tokens. Decimal stores an arbitrary-precision
+unscaled integer and signed 32-bit scale, preserving trailing zeros. Its structural Value model retains categories;
+runtime numeric equality is unchanged. Reader key identity coalesces Long and
+BigInt, and numerically equal Decimal scales, including nested keys, and the printer rejects data that could not read
+back because of duplicate numeric keys or an integral Ratio representation.
+Serde retains supported signed/unsigned128-bit integer bits and explicitly
+rejects unsupported exact primitive representations. Decimal source projection
+retains its numeric fields and emits ordinary `M` literals. Existing conversion
+still recognizes validated exact-number tags; new Decimal output uses native
+values. The separate BigInteger source carrier remains unchanged.
+
+BigInt/Ratio analyzer literals expose const-node val/type data. Numeric class
+references emit dotted class names instead of invalid slash-qualified vars.
+`results/m12-native-edn` records17 fresh JVM EDN cases, five duplicate-key
+controls,78 reader tests,11 final analyzer checks and29 final decoder/hook
+checks, plus numeric Runtime/Macro/AOT matrices and Java/Node-free bootstrap
+reproduction. Every workspace test target compiles. The full vendored capture
+retains4247 raw assertions and exactly the existing3739/61/459/2680 counts and90
+failed namespaces, with zero changed assertion or namespace diagnostics. No
+baseline, primary reference or skip change accompanies the EDN refinement.
+The expanded25-case class matrix adds independent unequal-class and distinct
+class-key controls. Broader interop and captured-protocol limits remain explicit;
+these observations do not reclassify inventory declarations.
+
+
+Thirty isolated controls also replay exact-number forms whose original cast
+tests remain blocked by whole-test count guards. They match fresh vendored JVM
+assertion reports in Runtime/Macro/actual AOT. The separate Float class form
+has no Suss equivalent under ADR-0003; its primary pass and platform limit stay
+explicit. No original count-guarded row is relabeled as a suite pass.
+
+## BigInteger compiler-data carrier
+
+The reserved `#suss/biginteger "decimal"` carrier preserves native BigInteger
+macro constants through canonical EDN and emitted source, within and beyond
+Long range. Compiler selection normalizes it to the existing exact datum;
+ordinary runtime printing stays plain. Native EDN and both shipped readers
+use the same decimal-string contract and preserve configured reader precedence.
+Unknown tags and malformed carriers remain errors. The accepted reader design
+records this additional built-in tag.
+
+`results/m12-promotion-fixes` retains the independent Ratio precision and
+BigInteger reconstruction failures. Exact unchecked-negate and the BigInteger
+abs-category fix pass33 fresh JVM cases in Runtime/Macro/actual AOT. Carrier
+controls add23 cases in those routes.80 reader,50 CLI and88 compiler/ABI checks
+pass, along with bootstrap reproduction and both manifests. The unchanged
+4247-row capture has zero outcome/diagnostic changes and needs no baseline
+rewrite. Inventory counts remain unchanged; the original reader helper adds
+no copied upstream body or Java dependency.
+
+
+Numeric class integration controls in `results/m12-class-integration` derive
+`nth` unsupported-number messages and Class-call evaluation order from fresh
+Clojure1.12.6. Numeric Classes are rejected before call arguments; callee effects
+and explicit `apply` argument effects are retained. Constructor-property
+formatting remains a separate platform adaptation for nonnumeric values.
+The original sorted-tree CLJS corpus is preserved; its scalar set callback's
+numeric diagnostic is checked against the primary `nth` message.
+
+
+The pre-argument Class rejection is emitted inline from a physical descriptor
+check. It reuses the canonical error descriptor and a pooled message while
+allocating a fresh error object. The unchanged calling-convention controls
+still require no argument array or runtime invoke at the call site and only
+the entry-cache lookup helper. `results/m12-class-call-inline` retains the
+original failed CI log, fresh JVM exception identity control and executed
+regressions; runtime globals/shared types/layouts are unchanged.
+
+
+## Decimal values and runtime readers
+
+ABI11 appends immutable arbitrary-precision unscaled-integer and signed32-bit
+scale fields. Compiler literals and macro transport retain those fields. Both
+shipped readers construct Decimal values without a floating coefficient; a
+nine-digit fold bounds the number of BigInt operations. Numeric class dispatch
+recognizes BigDecimal instances, including Number protocol inheritance.
+
+`results/m12-decimal-values` retains159 fresh JVM text/Double-bit controls and
+actual field/scale observations after GC. `results/m12-decimal-ci` adds169 fresh
+JVM literal/read-string/format/class/constant/protocol controls in Runtime,
+Macro and actual AOT. The focused five-target command passes28 tests, zero
+failed/ignored. The new large-coefficient session matrix uses100M fuel, matching
+the printer stress tests; its original10M exhaustion remains explicit. All
+existing test and production allowances stay unchanged.
+
+These observations cover values, formatting, conversion and the retained reader
+and class cases. Arithmetic, MathContext/with-precision, equality/hash/order,
+casts, bigdec and scale-sensitive case behavior remain gaps. Existing numeric
+fallbacks can still narrow Decimal to Double. This evidence does not establish
+complete Decimal semantics or alter the inventory's declaration counts.
+
+
+## Decimal arithmetic and context observations
+
+The ABI12 prototype adds immutable MathContext precision/mode fields and reads
+ordinary dynamic binding frames through a phase-owned native getter. The exact
+integer kernels support Decimal arithmetic and all eight rounding modes. The
+public str adapter recognizes MathContext; with-precision's EPL/source provenance
+and original bigdec conversion provenance are recorded under bootstrap.
+
+`results/m12-decimal-integration` retains56 fresh JVM arithmetic/context controls
+passing in both phases, and14 conversion plus19 equality/hash/order/case/sign
+controls passing in both phases. Decimal comparison avoids binary64 for non-Double
+pairs, hasheq ignores trailing zeros, and case preserves scale. Distant finite-
+precision addition uses a bounded sticky digit. Original failures and unchanged
+input hashes remain recorded. This does not certify the full numeric contract:
+subtraction overload/staging regressions, casts, independent suite Decimal
+observation, actual arithmetic AOT and complete acceptance remain required.
+
+### Decimal subtraction and field observation probes
+
+Source numeric overload facts preserve primitive versus boxed subtraction across
+captures, loops and macro transport. Boxed checked, promoting and unchecked
+operations negate the right operand in its original category before addition.
+The scoped integration receipts execute228 fresh JVM behavior controls in both
+phases and actual AOT, plus89 independently decoded coefficient/scale controls
+after GC in both phases. Strict suite observation comparison now preserves both
+Decimal fields, including preferred scale; malformed coefficients and mutable
+owner impostors are rejected. Existing numeric inference, box reuse, capture,
+primitive method and i31 regressions pass. The complete vendored capture, full
+workspace execution and Decimal cast acceptance still need fresh results. See
+`results/m12-decimal-integration/` for original failures and source-qualified runs.
+
+The complete arithmetic capture at45a20341 records4322 host matches,63 guest
+judgments,212 failures,2342 unexecuted assertions and84 failed namespaces, with
+no previously passing assertion regression. Of200 primary assertions containing
+Decimal operands,194 actually match and six remain unexecuted through namespace
+failures. A broader source-form scan retains58 unresolved Decimal candidates.
+The faithful failure baseline preserves these gaps. Explicitly widening JVM float
+results to the specified Suss Double representation leaves34 conversion mismatches
+out of109 actual CLI controls; direct rounding, narrowing, diagnostics and
+rationalization remain acceptance work. Full workspace execution and independent
+promotion review still require evidence.
+
+## Exact Decimal conversion and reload observations
+
+`results/m12-decimal-conversions` records137 fresh JVM conversion controls,
+including checked versus unchecked low-bit narrowing, direct binary32 rounding
+of Decimal/BigInteger values, aliases and ordinary functions. Eight additional
+controls distinguish pure coercion/comparison from operations requiring the
+dynamic MathContext. All145 controls execute in actual CLI AOT, with both-phase
+checks and13 independent widened Float-bit/retained Decimal-field observations
+after GC. These supersede the34 conversion mismatches recorded above. The
+standalone helper reproduces byte-identically and validates malformed scratch
+input without mutating the original Decimal value.
+
+Source-core reload replaces the validated phase-owned context getter. Four
+original reload regressions pass, and retained functions read live bindings
+after reload, GC and an initializer failure in both phases. Optional EDN padding
+is removed from per-fragment provenance; all13 fields, macro identities and
+unknown-versus-empty distinctions remain. Existing integrity/execution checks
+pass and Clojure reads all34 emitted component manifests. The unchanged AOT guard
+measures3895 bytes/form within3900, and96 extra code bytes per split form within128.
+
+The fresh complete capture records4585 actual rows:4326 host matches,63 guest
+judgments,208 failures,2342 unexecuted assertions and84 failed namespaces. Only
+four rationalize verdicts change, all to primary-confirmed success; no previously
+passing assertion regresses. Primary expectations, capture routing, count and
+skip guards are unchanged. All other baseline entries remain intact. There are
+still54 unresolved Decimal source-form candidates;194 of200 Decimal operand
+assertions match and six remain unexecuted through namespace failures. String/
+nil MathContext constructor behavior and complete suite acceptance still need
+work. This evidence does not certify complete BigDecimal semantics.
+
+### Constructor overload and raw diagnostic observations
+
+`results/m12-context-constructors` adds102 fresh JVM constructor controls passing
+Runtime/Macro/actual AOT. The one-argument MathContext constructor accepts its
+String grammar and has distinct overload rules from explicit-rounding checked
+int coercion. All eight modes, range errors, aliases, ordinary functions,
+evaluation order and binding recovery are covered. The native UTF-16 parser's
+370 digits match the complete65536-code-unit JVM domain; supplementary surrogate
+pairs are rejected. All18 additional diagnostic/range controls also match cold
+standalone CLI execution. Source provenance/EPL remains with the macro.
+
+`results/m12-decimal-raw-errors` records a new strict CI failure: a checked
+Decimal cast constructed a Double wrapper solely for its range diagnostic.
+The unchanged guard fails before repair and passes afterward. Raw f64 formatting
+is shared without numeric boxing, retaining scratch bounds/reset, UTF-16 copying
+and typed allocation failure. All37 scalar helper signatures and both numeric
+box-layout assertions remain.90 focused tests and364 Python foundation tests,
+bootstrap reproduction/execution and workspace test compilation pass. The
+unchanged AOT limits still measure3895/form and96 extra split-form code bytes.
+
+The fresh complete capture passes with all4585 observation rows byte-identical
+to the preceding capture:4326/63/208/2342/84. No primary, source-routing, count,
+skip, comparator or baseline change is made. Full workspace execution and
+independent final-head review/CI still require evidence; remaining suite gaps
+are retained rather than relabeled as successful.
+
+### Narrow cast suite profile
+
+Patch `0007-narrow-cast-suss-representations.patch` adds actual scalar-class
+assertions to the generated Suss suite, following ADR-0003: checked byte/short/
+int/long results are Long; float/double results are Double. It adds the same four
+short-range exception assertions as JVM Clojure. Vendored/JVM branches and all
+numeric value assertions remain intact. It does not claim JVM narrow scalar
+classes exist. The six full bodies execute152 assertions with zero failures,
+missing IDs or skips:140 host comparisons and12 explicit primary-opaque Class
+judgments. The latter12 additionally decode as Boolean true in the focused
+regression; they are not relabeled as host-value matches.
+
+The full capture in `results/m12-suite-platform` removes exactly124 count
+failures and one short namespace load failure, with zero previous-pass
+regressions and unchanged primary, count/skip/value-comparison guards. Counts
+are4466/75/84/2314/83 over4624 actual observations;26 Decimal source-form
+candidates and six unexecuted Decimal operands remain. This is suite-profile
+coverage evidence; compiler/runtime source is unchanged from a12b2796.
+
+### Binding effects in the persistent compiled host
+
+Fresh pinned Clojure1.12.6 controls distinguish initializer effects, active dynamic
+assignments and persistent root definitions. Current focused validation passes301
+native tests, including both phases/actual macros and real pending-await/GC
+regressions. Original suite primary, baseline and judgment rules stay unchanged.
+See `results/m12-eval/README.md` and `docs/runtime/dynamic-bindings.md` for commands,
+negative evidence and limits. Fresh broader/full/review/CI gates remain separate.
+
+Root redefinitions now retain the distinct Clojure semantics of `with-redefs`
+and `binding`, including existing thread-binding priority, root restoration,
+GC/fork ownership, pending async return/cancellation and trap recovery. Twelve
+fresh primary controls and318 focused native tests pass. Reproduction and
+limits are in `results/m12-eval/README.md` and `docs/runtime/dynamic-bindings.md`;
+full workspace, independent review and final-head CI remain separate gates.
+
+
+Recorded validation at code `133b7024` (2026-11-25): the exact two-thread workspace
+command returns actual 0 in 10,420.338 seconds with source/HEAD unchanged; all ten required
+CI 45586341822 checks pass on that code head. The run retains all original oracle,
+count/skip/opaque rules and 15 existing Rust-test ignores. Executed code/test/fixture
+conservation across the associated prose/evidence publication is checked by
+results/m12-eval/verify-133b-workspace-checkpoint.py. Full command receipts and
+limits remain in results/m12-eval/README.md; independent review and passing
+final-head CI remain separate requirements.
+
+
+Recorded validation at code `fa0da7ec`: exact
+`cargo test --workspace --locked -- --test-threads=2` returns actual Cargo 0 in
+10212.760 seconds with source/HEAD unchanged. The run records
+377 successful groups, 2578 passed test executions and
+15 existing ignores. All 336 focused controls and ten broader
+commands return 0. Separately, 176 prior CI-target passes across 34 targets are
+conserved from production-identical `3c4a59e8`, rather than fresh fa0da runs.
+The broader gates include Java/Node-free bootstrap, complete native execution
+and strict comparison of 5,564 rows with prior successes and explicit failures/
+guest judgments retained. Source conservation is checked by
+`python3 results/m12-eval/verify-fa0da-workspace-checkpoint.py`; receipts, real negative
+controls and limits remain under `results/m12-eval/`. Independent full-scope review
+and final published-head CI are separate requirements.
+
+
+The canonical source-Var/import follow-up preserves actual isolated transformer
+roots, caller Var identity, source-link/initializer boundaries, completed
+import prefixes, redefinition metadata and later caller rejection. The local
+frozen [checkpoint](../../results/m12-eval/source-import-checkpoint/summary.json)
+returns0 for all eleven commands: public eval101, ownership137, source58,
+ABI/structural71,
+named/calling/hash/sealing/display/namespace32,
+Python/provenance and Java/Node-free bootstrap. Historical negative receipts
+retain failures and mistaken target selections. Complete native/workspace,
+remaining issue acceptance, independent review, numeric integration and
+final published-head CI remain separate gates.
+
+
+The [root/metadata checkpoint](../../results/m12-eval/root-metadata-checkpoint/summary.json) records executable declaration metadata, real staged-source root effects, macro-to-ordinary reloads and authenticated imported-function body proofs. Fifteen successful command groups across two frozen batches return actual0: complete-public-eval=103, ci-macro-and-stream-targets=14, ownership-library=138, source-frontends=58, runtime-abi-and-structural-guards=71, named-calling-hash-sealing-and-ci-display=33, persistent-repl-display-controls=8, java-node-free-bootstrap=4. Only the REPL display test and its provenance verification files change between the two batches; production inputs are identical. The original display-target101 remains in its receipt. Python tests, original/source/core/sequence provenance and Java/Node-free bootstrap also return0. These local results do not replace fresh complete native conformance, the exact two-thread workspace baseline, issue acceptance, independent review or final-head CI.
+
+
+### Executable metadata fixture and native diagnostic validation
+
+The [declaration metadata checkpoint](../../results/m12-eval/declaration-metadata-checkpoint/summary.json)
+records fresh complete native0: all5,564 ordered assertion decisions are preserved,
+including the complete34-assertion eval body and229 BigInt/Ratio plus200 Decimal
+independent host matches. The actual native101 before review remains archived;
+only two blocked namespace diagnostics advance from `alter-var-root` to `ref`.
+All counts, skips, guest judgments and unrelated failures remain explicit.
+
+Pinned Clojure1.12.6 confirms declaration metadata executes. The original compiler
+projection fixtures now supply explicit symbol-value bindings for previously
+unbound metadata expressions; their raw declarations and all expected projections
+remain unchanged. Four original projection tests and a new six-control regression
+pass, as do core/eval provenance checks. A failed lexical-wrapper attempt remains
+archived because nesting declarations changed the catalog snapshots under test.
+Production inputs are identical to9222862b. Exact workspace, final acceptance
+audit, independent review and final-head CI remain separate gates.
+
+[execution-archive]: https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md
+
+The owned canonical allocator uses a private active-start bitmap and capacity
+classes to avoid repeatedly scanning live blocks. Checked alignment/growth,
+reallocation byte preservation, pointer/length validation and reuse retain
+executing allocator controls. The private header format and observer assumptions
+are documented with source-qualified evidence in
+`results/m5-wit-adapters/canonical-memory-normal-application/`. Those application
+captures execute published source2a779949 with a byte-identical allocator; they
+do not claim that this standalone branch provides the application or completes
+resource/asynchronous interoperability.
+
+The exact data-codec workspace baseline on8788d7a7 returns0:2,759 passed, zero
+failed and15 existing explicit ignores across393 Rust/doc-test summaries. Its
+frozen-source receipt conserves13,813 inputs and pinned external tools. The
+ignored opt-in Binaryen control remains separate execution work; existing
+unsupported/manual/doc cases are not counted as success. That published head
+has green full CI. Independent review and final-head publication checks remain
+required for the bounded native-data-codec issue; other M5 adapters retain their
+separate acceptance criteria.
+
+The ignored Binaryen control additionally executes and passes with the pinned
+tools on the data-codec source: one passed, zero failed/ignored, two filtered.
+Full-baseline counts/ignores remain unchanged; publication receipts preserve
+source/tool identity. Independent review and final-head CI remain promotion gates.
+
+[Independent WIT data review repairs](../../results/m5-wit-adapters/data-review-public-provider-and-packed/summary.json)
+execute23 affected controls with zero failures/ignores/filters. Schema-only
+imports preserve real named type-provider aliases and both public/random
+instance indices. Fixed numeric lists accept matching packed arrays with checked
+kind/length and exact raw bits; tuples retain their vector requirement. Original
+review failures and intermediate harness failures remain in adjacent evidence.
+The earlier full workspace result retains its8788 source qualification; fresh
+validation/review/CI of these repairs remains separate.
+
+[Fresh repaired-codec foundation](../../results/m5-wit-adapters/data-review-foundation/summary.json)
+returns0 for all20 commands:364 Python checks,368 Rust controls including
+bootstrap/core/reader/unit paths,zero failures/filters and two explicit doc
+ignores. The archived independent follow-up confirms both original P2 repairs
+with no new finding. The required fresh full baseline and final-head CI retain
+separate source qualifications.
+
+[Explicit WIT host functions](../runtime/wit-imports.md) map world and interface
+functions to qualified Runtime vars through file, namespace and project modes.
+Actual component controls execute versioned aliases, shared data types, native
+collection operations, imported/exported instances and canonical async exports
+calling synchronous providers. The data-codec baseline and earlier frontend
+commands retain their own source qualifications. Resource lifetimes, general
+async imports and full M5 interoperability retain separate acceptance gates.
+
+The complete affected import-adapter command executes60 passing controls across
+nine targets on bc7ce665. Its one existing Binaryen-dependent case then executes
+successfully in a separate explicit command. Four Java/Node-free bootstrap
+controls also pass on that production source. Source-frozen receipts retain all
+commands, ignored-versus-executed qualifications and earlier failures; these
+focused results do not replace the import head's required full baseline/CI or
+its remaining lifetime and interoperability gates.
+
+Resource declaration encoding and private carrier primitives have separately
+recorded executing Rust/GC controls. Their original unsupported-source regression
+and build failures remain retained; later source-level validation is described
+below. Encoder/unit evidence alone does not establish full lifetime acceptance.
+
+
+[Imported WIT resource handles](../runtime/wit-resources.md) have executing
+source constructor/method/static/explicit-close controls with exact values,
+borrowed receivers, GC, closed/forged/cross-type rejection and try/finally cleanup.
+The expanded five-test command passes on its recorded resource source; original
+unsupported and failed fixture/build observations remain retained. Contextual
+provider identities, exported handles and full lifetime/cancellation acceptance
+retain explicit guards and separate work.
+
+The [generated Rust resource oracle](../../tests/fixtures/wit-resource-rust/README.md)
+exercises canonical guest resource tables and destructors through direct Rust
+calls and compiled Suss. Independent guest counters check identity, ownership,
+borrows and destructor order; an exact-prefix read-only observer checks Suss
+canonical transfer allocations. `scripts/test-wit-interop.sh` rebuilds and
+executes both the data and resource guests from their locked sources.
+
+Imported own parameters have an executing source transfer control covering moved
+aliases, all-argument duplicate/mixed-alias rejection, malformed later arguments,
+nested transfers and physical Rust resource identity through an own roundtrip.
+The complete ten-test resource target passes on its recorded sources, including
+native named-record maps/owned result payloads, repeated borrows, an owner retained
+from Runtime initialization across exports/GC, and both10,000-call stress
+controls. The repaired exact CI foundation command passes346 tests, including
+the two host execution units; the generator retains its runtime-free build.
+Earlier failures remain recorded. These focused/foundation receipts do not
+replace the required full resource baseline, final-head CI/review or remaining
+scope, exported-borrow and cancellation adapters.
+
+
+Explicit `suss.resource/call-with-scope` executes a synchronous zero-arity body
+with lexical owner cleanup. Its complete13-test resource capture passes, including
+reverse/nested cleanup through exceptions, moved/already-closed owner exclusion,
+escaped owner rejection, destructor-triggered GC, Macro/Runtime authority and
+10,000 alternating successful/failed automatic scopes. The updated private
+carrier GC unit also passes. Exported borrow lifetimes, asynchronous suspension/
+cancellation, guest-defined resources and complete interoperability still require
+separate adapters and their acceptance evidence.
+
+
+Synchronous exported functions accept call-scoped borrowed handles, including
+records in exported interfaces. The complete four-test borrow capture passes
+with old-alias expiry during later calls, close/own-transfer rejection, physical
+Rust owner preservation, pointer/float/void results, the pinned uncaught-exception
+barrier plus retained original payload, and10,000 calls with bounded canonical
+transfer memory. Two executing core carrier/finally units also pass. Original
+unsupported, canonical-accounting and fixture-calibration failures remain
+recorded. Earlier resource/foundation captures retain their own sources; affected
+regressions and full resource/final-head acceptance gates remain required.
+
+The affected adapter command on the borrow-enabled source passes39 tests, zero
+failed/ignored, across resource ownership/scopes, composites, world/interface
+imports and public type exports. Its source-frozen receipt preserves the earlier
+unsupported, canonical-accounting and error-boundary calibration failures. The
+full resource baseline and new final-head CI/review remain required.
+
+
+Synchronous exports have executing owned-input/result controls: explicit
+retention across calls/GC, close on normal/caught-error paths, physical Rust
+identity across roundtrips, old-alias invalidation and nested/duplicate results.
+The seven-test result capture and five selected owned-input/result controls
+retain their exact source qualifications and include10,000 bounded transfers.
+Resource-only providers execute through public file compilation with no mapped
+functions, including an unused resource declaration and selected-import-count
+controls. Initial unsupported and missing Runtime lifetime binding failures remain
+recorded. The combined resource targets, full resource baseline and final-head
+CI/review retain separate acceptance gates; async/cancellation, contextual
+resource identities and complete M5 interoperability are not established.
+
+The complete combined resource capture now passes 24 controls, zero failed/ignored/filtered, including all owned/borrowed exports and13 constructor/move/scope regressions on the same frozen production source. All five 10,000-call resource controls execute. The publication audit records unchanged non-documentation/evidence inputs. Full resource baseline, new final-head CI/review and remaining lifetime/interoperability/application criteria remain open.
+
+
+The resource-only interface authority fixtures now distinguish valid declarations
+from unknown mappings and still-unsupported async borrowed exports. All ten
+interface controls execute and pass on unchanged production code. The original
+CI/old-fixture failures and deliberately interrupted baseline remain recorded;
+they are not passing full-baseline evidence.
+
+
+Handle-bearing canonical WIT map values now reject before source macros. The
+original invalid-component and late-macro failures remain recorded; no resource
+leak was established for a schema the pinned validator does not admit. The
+complete affected exported-handle/data-shape command passes21 controls on frozen
+sources, including ordinary duplicate-key maps and bounded stress/GC controls.
+Full resource baseline and final-head acceptance remain separate.
+
+A cross-interface resource dependency has an executing independent Rust fixture:
+a single imported owner declares the resource; a consumer uses a renamed alias.
+Source scopes call both providers, preserve exact integer payloads, and close only
+the owning destructor on success and language exceptions. Exported borrows and
+owned relay preserve the original Rust resource-table identity; the old source
+alias rejects after move. The one-test command passes191.71s execution
+(603.308s including compilation) with14,061 unchanged recorded inputs/HEAD.
+The original selection rejection remains in
+`results/m5-wit-adapters/resource-provider-dependencies-before/`; the repaired
+source is recorded in `resource-provider-dependencies-owner-alias/`. Repeated
+resource-owner aliases, borrowed results and async/cancellation remain separate
+guarded domains; this focused fixture does not replace broader acceptance.
+[Exact core parse-long](../runtime/number-parsing.md) has executing Runtime/Macro
+and actual component controls against783 pinned JVM Clojure1.12.6 cases, with
+exact longs, BMP decimal digits, nil-on-invalid strings and non-string rejection.
+An actual form parser raises/catches structured errors after its change-counter
+effect across10,000 varied calls with bounded canonical transfer memory and GC.
+Original unsupported and fixture failures remain retained. The reader's separate
+radix/literal parser is unchanged. These focused receipts do not establish
+UserManager persistence, full parser baseline, independent review or final CI.
+
+[Complete exact parsing controls](../../results/m5-wit-adapters/controller-parse-long-complete-platform-and-storage/summary.json)
+pass five tests including783 JVM cases, Runtime/Macro aliases/type guards,
+character-as-string platform behavior, real typed storage effects, GC and10,000
+mixed form calls. Malformed input never reaches storage and changes advance
+before parse/host errors. The
+[vendored-suite comparison](../../results/m5-wit-adapters/controller-parse-long-vendored-suite/summary.json)
+passes its narrow updated baseline with zero skipped assertions. Parse-long #28
+remains an explicit character platform failing verdict; all other existing suite
+failures/blocked namespaces remain visible. The e489 foundation capture and all
+later command/source qualifications are retained; full baseline/review/final-head
+CI remain separate gates.
+
+[UserManager and nested core execution](../../results/m5-wit-adapters/nested-associative-live-lookup-bootstrap-order/summary.json)
+passes two controls with zero failures/ignores/filters. get-in/assoc-in match37
+pinned JVM cases in Runtime/Macro, including rebinding and fresh sentinel identity.
+The actual typed component matches29 shared application scenarios, uses only its
+selected storage capability, retains exact/Unicode data across GC and persistence
+reopening, and closes both owners. Source provenance, original failures and raw
+JVM observations remain in the example/results directories. Larger lifetime,
+measurement, broad validation and review/CI requirements stay separate.
+
+[UserManager lifetime/allocation controls](../../results/m5-wit-adapters/usermanager-canonical-live-allocation-observer-locked/summary.json)
+pass four tests with zero failures/ignores/filters. Unmodified and explicitly
+observed artifacts each run10,000 mixed operations; two sessions remain isolated,
+retained values survive GC, and expired/moved/closed aliases fail. The observer
+preserves the original component as an exact prefix and reads the checked owned
+allocator without adding a user WIT API. Live canonical blocks/bytes return to
+zero after each checked call and final cleanup; canonical memory remains one
+page, while separate managed/numeric memories are recorded explicitly. Observer
+layout restrictions and remaining validation/measurement limits are in handoff.
+
+The owned canonical allocator maintains a private WasmGC active-start bitmap
+and a separate free list. It rejects fabricated/interior/stale allocation starts
+before reading linear metadata, and live blocks do not participate in reusable
+block searches. Its16-byte private headers retain capacity and active state;
+inactive length fields link the free list. Canonical exports remain memory,
+cabi_realloc and release. The direct10,000-live-varied-block regression and
+ownership/GC controls are recorded in the canonical-private-index-ownership-gc
+capture; this isolated module result does not establish generic cancellation
+cleanup or the large application measurements.
+
+An independent pinned generated Rust guest has an executing scalar/composite
+data corpus. Normal Cargo testing composes the actual Rust guest and compiled
+Suss component and passes48direct/through-Suss calls over24nested packets,
+with exact integer extrema, float-bit checks, Unicode/NUL, maps and fixed lists.
+A Rust-side counter proves malformed source flags reject before guest effects;
+retained packets survive GC and the composed pure fixture has no outer imports.
+`rust-wit-guest-normal-cargo/` retains actual command/source identity; earlier
+standalone evidence remains separately qualified under `rust-wit-guest-prototype/`.
+The checked fixture manifest conserves source/artifact identity and upstream
+licenses. Fresh rebuild execution and broader resource/asynchronous/host-memory
+corpora retain their separate acceptance commands and evidence.
+
+The independent raw canonical-response corpus validates and executes actual
+provider/Suss compositions. Four Rust harness tests pass all 31 calls at
+`0a1ad845` in 227.495 seconds: 13 valid provider responses, 14 exact canonical
+trap-code cases, three canonical encoding failures, and one caught source-language
+exception. Exact Rust values and provider/source effect traces distinguish these
+outcomes. The capture preserves all 14,875 inputs, HEAD and prerequisites;
+actual artifacts and hashes are in
+`results/m5-wit-adapters/malformed-responses-nested-controls/`. The initial harness
+iteration-order failure and earlier passing captures retain separate source
+qualifications. Commands, the pinned primary contract and limitations are in
+the [fixture guide](../../tests/fixtures/wit-malformed-responses/README.md).
+
+The complete interoperability acceptance script passes at `306ba06c` in
+437.446 seconds on the main baseline after the resource-member implementation
+merged. All six Rust harness tests pass, including the 31 fault/control calls,
+both freshly rebuilt generated guests and original/observed 10,000-scope resource
+corpora. Both rebuilt guests match their checked bytes. All 15,027 source
+inputs, HEAD and prerequisites remain unchanged; the raw receipt, actual
+artifacts and verified original-prefix resource observer are retained in
+`results/m5-wit-adapters/malformed-responses-current-main/`. Earlier pre-refresh
+captures retain their separate source qualifications and preserved history.
+
+All 10 existing interface-import controls also pass at `cdc837f6` in 120.809
+seconds, including authority-before-macro checks, nominal dependencies, exact
+provider indices, external annotations and nested return values. The raw receipt
+is `results/m5-wit-adapters/malformed-responses-import-regressions/`; all 15,089
+inputs, HEAD and prerequisites stayed unchanged during execution.
+
+
+Multiple explicitly mapped async imports retain their selected root/interface
+paths, canonical versions, provider aliases, named-data dependencies and distinct
+Runtime cells. Nine Rust-host controls at `d6158803` pass in378.558s with all3,811
+captured inputs/HEAD/prerequisites unchanged. Original/observed components execute
+both completion orders, live-continuation GC, zero/void and indirect signatures,
+exact export surfaces and external-ID/implements metadata; nine invalid mappings
+and schemas reject before a throwing Macro. The mixed-provider data fixture also
+executes10,000varied scopes in each component: exact native u64/s64/Unicode/nested
+data, independent3/4/7cycles, typed errors, pending cancellation, actual drops and
+awaited cleanup through another provider. Observed scopes retire canonical memory,
+operation roots and driver state to zero, with64bounded reusable slots per import.
+The two- and four-function controls measure128/256aggregate capacity explicitly.
+Eighteen executing blobs and nine exact observer-prefix proofs are retained in
+`results/m5-wit-adapters/async-import-group-surface/`.
+
+Four cancellation controls at `8601f247` pass in87.017s with all3,789inputs unchanged:
+new multi-import and existing single-import real Returned/source-cancellation
+races and canonical event6 cleanup-before-acknowledgment. The group controls drain
+a distinct native cleanup provider. The eighteen retained artifacts distinguish
+validated-only predecessors from executing observed callees/callers; six prefix
+proofs and four byte-identical-original-core-module proofs are preserved in
+`results/m5-wit-adapters/async-import-group-cancellation/`. These are focused
+observations; complete workspace verification and remaining async resource/endpoint
+transport retain their separate acceptance requirements. Supported mappings and
+serial limits are in [the async-data guide](../runtime/wit-async-data.md).
+
+
+Per-import real allocator-entry counters check first/later/nested/arity/startup
+rejection, source evaluation order and positive pending calls on both providers.
+Unexpected native faults and actual VM traps after recursive result FREE in each
+journal consume failed Stores without source recovery, observer reentry or replay.
+The retained instrumentation proofs identify exactly two counter-modified codecs
+or one fault-modified codec, with every other core module byte-identical. See
+`async-import-group-allocation-faults/` and `async-import-group-alias-authority/`
+for actual commands, nine executing artifacts/three prefix proofs, focused filters
+and the retained overly specific alias-diagnostic expectation failure. The fixed
+authority control confirms the earlier ambiguous-namespace rejection; Macro calls
+and overwrites of the second selected cell remain rejected. These focused checks
+do not substitute for complete workspace verification.
+
+
+All65affected regressions pass across14whole targets at `76e0b642` in1141.723s,
+with all3,850captured inputs/HEAD/prerequisites unchanged and no ignored/filtered
+cases. The command executes existing world/interface data and cancellation,
+source authority, scalar journal/bridge/I/O/order, synchronous interfaces,
+type/resource dependencies, nonpending async and independent Rust-guest controls.
+Original/observed data components each execute10,000varied scopes. Sixty-two fresh
+data/cancellation/interface artifacts, twenty-seven exact-prefix proofs and four
+unchanged-original-core-module proofs are retained in
+`results/m5-wit-adapters/async-import-group-affected/`; validated-only predecessors,
+nested callees/callers, counters and real-VM injections remain explicitly qualified.
+Other regression artifact identities remain log-only; no old blob substitutes for
+the current command. These affected results complement the twelve group controls;
+complete final-head workspace verification remains a separate gate.
