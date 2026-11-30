@@ -1,0 +1,19 @@
+{
+  "source": "e15947d35ef7c879af0fa7f4f63991a2fcb86cbe",
+  "artifact": "consumer.core.wasm.gz",
+  "bytes": 168832,
+  "sha256": "6a282bba636795f6c158255230d3ff162eea978c05a429f77f669c1d6d2aa4f1",
+  "fixture_inputs": {
+    "Cargo.lock": "cf5d4f4582f1ec23d83caaedd9b23a68a8c7806ee5d612eacb7971123d53c03a",
+    "Cargo.toml": "39ddc13593eed590dead901aaf5030a35a4ce68bb7688005b70989169ac59dc9",
+    "README.md": "9645291b011a488c53a1c92ab9e7d12ca2b2e5729b1b92253a38e5f55d7040b0",
+    "api.wit": "31067b65c46fcf8dc08da35f8e405da27b5d7ed0f4024de44a188d2d576abc4c",
+    "licenses/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+    "licenses/LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "licenses/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+    "src/lib.rs": "12ea349a84939d37d6ecb2c243f126969501ebabb5b5a3ceb8ec38b4536f2365"
+  },
+  "toolchain": "rustc1.99.1,wasm32-unknown-unknown,dev-unoptimized",
+  "generator": "wit-bindgen0.61.1 with WIT-declared async kinds",
+  "qualification": "Actual locked isolated Cargo buildPASS21.341s16537unchangedinputs/HEAD/prereqs. Fresh Rustconsumer core Wasm from compiling namedfixture package;allsource/lock/licenseshashed. Rootimports run/run-alt async,peek/gate sync,exercise async. Not componentization/validation,actualruntimeinterop,checkedcomponentmanifest,normalCIexecution,allshapes/metadata orM5acceptance."
+}
