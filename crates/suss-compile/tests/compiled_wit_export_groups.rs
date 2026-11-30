@@ -424,3 +424,6 @@ mod export_shapes;
 
 #[path = "support/export_metadata.rs"]
 mod export_metadata;
+
+#[path = "support/export_argument_guards.rs"]
+mod export_argument_guards;
