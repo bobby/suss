@@ -178,16 +178,17 @@ fn engine() -> &'static Engine {
     })
 }
 fn compile(body_work: u32, cleanup_work: u32) -> Vec<u8> {
-    let dir = tempfile::tempdir().unwrap();
-    let source = dir.path().join("app.sus");
-    let wit = dir.path().join("api.wit");
-    std::fs::write(
-        &source,
-        SOURCE
+    compile_source(
+        &SOURCE
             .replace("(spin 32)", &format!("(spin {body_work})"))
             .replace("(spin 4)", &format!("(spin {cleanup_work})")),
     )
-    .unwrap();
+}
+fn compile_source(program: &str) -> Vec<u8> {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("app.sus");
+    let wit = dir.path().join("api.wit");
+    std::fs::write(&source, program).unwrap();
     std::fs::write(&wit, WIT).unwrap();
     let options = AotOptions {
         imports: [
@@ -467,6 +468,236 @@ fn drive_cancel<F: std::future::Future>(future: F, seconds: u64) -> F::Output {
                 );
                 std::thread::yield_now();
             }
+        }
+    }
+}
+
+#[path = "async_owned_fault_injection.rs"]
+mod fault_injection;
+
+fn fault_source(cleanup: bool) -> String {
+    format!(
+        r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defn spin [n] (future (if (== n 0) nil (await (spin (dec n))))))
+(defn root-status [] 0) (defn cleanup-count [] 0) (defn stale [] false)
+(defn run [owner ticket]
+ (future
+  (try
+   (host/read owner)
+   (await (spin (if (== ticket 1) 8 128)))
+   (host/read owner)
+   {close}
+   owner
+   (catch :default error (host/open 123)))))
+(defn run-alt [owner ticket] (run owner ticket))"#,
+        close = if cleanup {
+            "(suss.resource/close! owner)"
+        } else {
+            "nil"
+        }
+    )
+}
+
+fn fault_linker(mode: &str) -> Linker<State> {
+    let mut linker = linker();
+    linker.allow_shadowing(true);
+    if mode == "native-read" {
+        linker
+            .instance(PROVIDER)
+            .unwrap()
+            .func_wrap(
+                "[method]counter.read",
+                |context: StoreContextMut<'_, State>, (handle,): (Resource<Box<Owner>>,)| {
+                    assert!(!handle.owned());
+                    let owner = context.data().table.get(&handle)?;
+                    let mut t = context.data().trace.lock().unwrap();
+                    assert_eq!(
+                        t.live[&owner.id],
+                        (owner.value, (&**owner as *const Owner) as usize)
+                    );
+                    t.reads.push(owner.id);
+                    if owner.id == 1 && t.reads.iter().filter(|id| **id == 1).count() == 2 {
+                        return Err(wasmtime::Error::msg("standalone-owned-native-read-fault"));
+                    }
+                    Ok((owner.value,))
+                },
+            )
+            .unwrap();
+    } else if mode == "native-close" {
+        linker
+            .instance(PROVIDER)
+            .unwrap()
+            .resource(
+                "counter",
+                ResourceType::host::<Box<Owner>>(),
+                |context: StoreContextMut<'_, State>, rep| {
+                    let owner = context
+                        .data()
+                        .table
+                        .get(&Resource::<Box<Owner>>::new_borrow(rep))?;
+                    context.data().trace.lock().unwrap().attempts.push(owner.id);
+                    // Backing stays in the native table until the entire Store is consumed.
+                    Err(wasmtime::Error::msg("standalone-owned-native-close-fault"))
+                },
+            )
+            .unwrap();
+    }
+    linker
+}
+
+fn fault_owner(store: &mut Store<State>, id: u32, value: u64) -> Resource<Box<Owner>> {
+    let trace = store.data().trace.clone();
+    let owner = Box::new(Owner {
+        id,
+        value,
+        trace: trace.clone(),
+    });
+    {
+        let mut t = trace.lock().unwrap();
+        assert_eq!(t.next + 1, id);
+        t.next = id;
+        assert!(
+            t.live
+                .insert(id, (value, (&*owner as *const Owner) as usize))
+                .is_none()
+        );
+    }
+    store.data_mut().table.push(owner).unwrap()
+}
+
+#[test]
+fn standalone_native_and_vm_faults_consume_pending_sibling_before_rust_trace() {
+    let production = compile_source(&fault_source(false));
+    let cleanup = compile_source(&fault_source(true));
+    for mode in [
+        "native-read",
+        "vm-export-allocation",
+        "vm-export-write",
+        "vm-export-commit",
+        "native-close",
+    ] {
+        let production = if mode == "native-close" {
+            &cleanup
+        } else {
+            &production
+        };
+        artifact(&format!("standalone-fault-{mode}-production"), production);
+        let after_calls = match mode {
+            "vm-export-allocation" => Some(1),
+            "vm-export-write" => Some(2),
+            "vm-export-commit" => Some(3),
+            _ => None,
+        };
+        let original = if let Some(after_calls) = after_calls {
+            let (bytes, function) =
+                fault_injection::trap_codec(production, "return-result", after_calls, 2);
+            println!(
+                "standalone-fault-injection mode={mode} codec=0 function={function} after-calls={after_calls} original-instructions-retained=true one-real-unreachable=true"
+            );
+            bytes
+        } else {
+            production.clone()
+        };
+        let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+            &canonical_stats::instrument(&original),
+        ));
+        assert!(observed.starts_with(&original));
+        for (observe, bytes) in [(false, original), (true, observed)] {
+            artifact(
+                &format!("standalone-fault-{mode}-observed-{observe}"),
+                &bytes,
+            );
+            let component = Component::new(engine(), &bytes).unwrap();
+            assert_eq!(
+                component
+                    .component_type()
+                    .imports(engine())
+                    .map(|(name, _)| name)
+                    .collect::<Vec<_>>(),
+                [PROVIDER]
+            );
+            let trace = Arc::new(Mutex::new(Trace::default()));
+            let mut store = Store::new(
+                engine(),
+                State {
+                    table: ResourceTable::new(),
+                    trace: trace.clone(),
+                    peak: 0,
+                },
+            );
+            store.set_fuel(100_000_000).unwrap();
+            let instance =
+                drive(fault_linker(mode).instantiate_async(&mut store, &component)).unwrap();
+            let run = instance
+                .get_typed_func::<(Resource<Box<Owner>>, u32), (Resource<Box<Owner>>,)>(
+                    &mut store, "run",
+                )
+                .unwrap();
+            let a_owner = fault_owner(&mut store, 1, u64::MAX - 17);
+            let b_owner = fault_owner(&mut store, 2, 9_007_199_254_740_995);
+            let result = drive(store.run_concurrent(async |accessor| {
+                let mut b = std::pin::pin!(run.call_concurrent(accessor, (b_owner, 2)));
+                let mut a = std::pin::pin!(run.call_concurrent(accessor, (a_owner, 1)));
+                std::future::poll_fn(|cx| {
+                    assert!(b.as_mut().poll(cx).is_pending());
+                    assert!(a.as_mut().poll(cx).is_pending());
+                    let t = trace.lock().unwrap();
+                    if t.reads.contains(&1) && t.reads.contains(&2) {
+                        Poll::Ready(())
+                    } else {
+                        cx.waker().wake_by_ref();
+                        Poll::Pending
+                    }
+                })
+                .await;
+                let _ = a.await?;
+                Err::<(), _>(wasmtime::Error::msg(
+                    "standalone fault did not abort target",
+                ))
+            }))
+            .and_then(|result| result);
+            // No source recovery, observation, GC or diagnostic guest entry after fault.
+            drop(store);
+            let message = format!("{:#}", result.unwrap_err());
+            let t = trace.lock().unwrap();
+            println!(
+                "standalone-failed-store-consumed mode={mode} observed={observe} reads={:?} canonical={:?} backing={:?} live={:?} next={} error={message}",
+                t.reads, t.attempts, t.drops, t.live, t.next
+            );
+            assert!(!message.contains("standalone fault did not abort target"));
+            if mode.starts_with("native-") {
+                assert!(
+                    message.contains(&format!("standalone-owned-{mode}-fault")),
+                    "{message}"
+                );
+            } else {
+                assert!(
+                    message.contains("unreachable"),
+                    "actual VM trap required: {message}"
+                );
+            }
+            assert_eq!(
+                t.next, 2,
+                "source catch must never run its recovery constructor"
+            );
+            assert!(t.live.is_empty());
+            let mut drops = t.drops.clone();
+            drops.sort();
+            assert_eq!(drops, [1, 2]);
+            assert_eq!(t.reads.iter().filter(|id| **id == 1).count(), 2);
+            assert_eq!(
+                t.reads.iter().filter(|id| **id == 2).count(),
+                1,
+                "sibling remains Pending before second source read"
+            );
+            assert_eq!(
+                t.attempts,
+                if mode == "native-close" {
+                    vec![1]
+                } else {
+                    vec![]
+                }
+            );
         }
     }
 }
