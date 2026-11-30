@@ -397,3 +397,6 @@ fn public_aot_same_export_keeps_overlapping_invocations_separate() {
 
 #[path = "support/export_values.rs"]
 mod export_values;
+
+#[path = "support/export_mapping_checks.rs"]
+mod export_mapping_checks;
