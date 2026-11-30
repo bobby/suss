@@ -1,3 +1,13 @@
+The complete owned handoff target passes its unmodified10000normal and10000
+Source-child cancellation scope defaults EACH original/observed variant at clean
+`9fbf155d`, in1319.887seconds with4190unchanged inputs. Independently varied wide
+values/outcomes, physical identity, moved aliases, native drops and GC pass.
+Observed canonical allocations, operation/driver state and actual lease rows
+return to baseline after every scope, at two reusable lease slots. All six actual
+components and three exact observer prefixes are retained in
+`async-owned-leases-stress/`. Broader canonical/cleanup/returned-unlifted, nested/
+context/authority/atomicity, Rust/fault/full-workspace acceptance remains separate.
+
 Owned async completion tests now reject source settlement while Pending and
 preserve false/no-op settlement after Ready. The actual earlier mismatch is
 retained in `async-owned-settled-before/`. Private lease observations in

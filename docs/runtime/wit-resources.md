@@ -471,3 +471,13 @@ invocation keys, including negative/high-bit values, without aliasing scope0/1.
 Its core artifact and all actual component/prefix identities are retained. This
 is not a WIT high-key caller or10000scope stress claim; the broader ownership and
 canonical-cancellation corpus remains required.
+
+
+The default `async-owned-leases-stress/` run executes10000normal pair scopes and
+10000Ready/unclaimed source-child cancellation scopes per original/observed
+variant, with independently varied exact wide values and normal outcomes. Actual
+physical identities, moved aliases, drops, GC and healthy observed retirement
+pass, including two reusable private lease slots after every scope. All six actual
+components, three exact observer prefixes and the clean-head input receipt are
+retained. This does not establish cleanup-created owned-future or canonical
+caller/returned-unlifted races, generated Rust/fault or full profile acceptance.
