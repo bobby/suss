@@ -1,3 +1,17 @@
+The complete affected command passes83tests across16whole targets at
+`df20b1fa` in1643.717s, with all3,683inputs/HEAD/prerequisites unchanged and
+zero failures/ignores/filters. It covers all provider-group/interface/data/public
+source controls, generated callbacks/order/cancellation, synchronous interface/
+type/resource dependencies, core/dynamic bindings and an independently generated
+Rust guest. All74fresh artifacts,33prefix relations and five precise counter/VM
+module changes are retained in `mixed-imports-current-affected/`. No previous
+bytes substitute for this command. The requested history-only rebase preserves
+the complete tested tree at `872e2b6e`; prior archived results removed by sparse
+checkout were restored byte-for-byte before final input verification. No
+production/test/docs input changed. This affected command plus the separate
+20mixed/cancellation tests provides current feature evidence; complete workspace
+verification and independent promotion review remain separate.
+
 All20current mixed/cancellation tests pass at `167b291b` in865.833s, with all
 3,623inputs/HEAD/prerequisites unchanged and no ignored/filtered cases. The two
 complete targets include14mixed tests and6cancellation controls: selected paths,
