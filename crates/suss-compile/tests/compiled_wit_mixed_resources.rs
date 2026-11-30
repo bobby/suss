@@ -23,6 +23,8 @@ mod canonical_stats;
 mod mixed_resource_authority;
 #[path = "support/mixed_resource_cancellation.rs"]
 mod mixed_resource_cancellation;
+#[path = "support/mixed_resource_faults.rs"]
+mod mixed_resource_faults;
 #[path = "support/mixed_resource_pairs.rs"]
 mod mixed_resource_pairs;
 #[path = "support/mixed_resource_rust.rs"]
