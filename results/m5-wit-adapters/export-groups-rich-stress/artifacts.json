@@ -1,0 +1,68 @@
+{
+  "source": "8069622724fd7704e34884feed777b5d600e28c6",
+  "rust_tests": 2,
+  "filtered_tests": 6,
+  "whole_target": false,
+  "scopes_per_variant": 10000,
+  "total_rich_scopes": 20000,
+  "total_native_primary_calls": 80000,
+  "fatal_store_cases": 9,
+  "fatal_native_owners_dropped": 36,
+  "artifacts": [
+    {
+      "name": "export-values-original",
+      "bytes": 4631243,
+      "sha256": "a2874fc0efb5bd16ff6f3c7658e72b661fc584e944d6a09882c3c5a9b2fc075f",
+      "qualification": "Actually executed original/observed rich interface+alias exports, 10000 overlapping scopes and 40000 native primary calls EACH. Independent payload/outcome cycles, exact integers/Unicode/nested data, per-task bindings, typed/source-caught errors, sync rich data/postreturn and finally-once probes. Observed live operation/driver roots retire with canonical allocations to zero at 128 reusable import-journal slots."
+    },
+    {
+      "name": "export-error-original",
+      "bytes": 4631243,
+      "sha256": "2337b8c53572f126ccdd14ab97eb04f553e76faa50b659b90d83fff23652ebae",
+      "qualification": "Actually executed three fresh failed Stores per variant, four genuinely pending native owners each. Immutable compiled Component reused only within a variant; every seed instantiates a new Store. Native or actual returned-data-free VM error consumes entire Store before Rust-only traces, all four owners drop, no source catch/finally probes, no replay or diagnostic Wasm reentry."
+    },
+    {
+      "name": "export-error-observed",
+      "bytes": 4631896,
+      "sha256": "606412e49ebb5dbc7b985ad66fd6f4cbfedbf364f46bad9eee94d0ccb01c0a10",
+      "qualification": "Actually executed three fresh failed Stores per variant, four genuinely pending native owners each. Immutable compiled Component reused only within a variant; every seed instantiates a new Store. Native or actual returned-data-free VM error consumes entire Store before Rust-only traces, all four owners drop, no source catch/finally probes, no replay or diagnostic Wasm reentry."
+    },
+    {
+      "name": "export-error-vm",
+      "bytes": 4631897,
+      "sha256": "feb9ea996907b7d9be383dcbdb2ccfdecb77d4eab6145672848b509ab95e5f1e",
+      "qualification": "Actually executed three fresh failed Stores per variant, four genuinely pending native owners each. Immutable compiled Component reused only within a variant; every seed instantiates a new Store. Native or actual returned-data-free VM error consumes entire Store before Rust-only traces, all four owners drop, no source catch/finally probes, no replay or diagnostic Wasm reentry."
+    },
+    {
+      "name": "export-values-observed",
+      "bytes": 4631896,
+      "sha256": "689c4d371b726c0cf1c5385ac867c554f0b6a80e5037f052c51753f6b98a8d00",
+      "qualification": "Actually executed original/observed rich interface+alias exports, 10000 overlapping scopes and 40000 native primary calls EACH. Independent payload/outcome cycles, exact integers/Unicode/nested data, per-task bindings, typed/source-caught errors, sync rich data/postreturn and finally-once probes. Observed live operation/driver roots retire with canonical allocations to zero at 128 reusable import-journal slots."
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "original": "export-values-original",
+      "observed": "export-values-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-error-original",
+      "observed": "export-error-observed",
+      "exact_prefix": true
+    }
+  ],
+  "instrumentation_module_proofs": [
+    {
+      "base": "export-error-observed",
+      "modified": "export-error-vm",
+      "changed_modules": [
+        24
+      ],
+      "extra_instruction": "unreachable after real returned-data free",
+      "all_other_modules_byte_identical": true,
+      "all_non_code_sections_of_modified_module_byte_identical": true
+    }
+  ],
+  "qualification": "Only the two export_values tests; six other target tests explicitly filtered. Not concurrent cancellation/fairness, full signature/metadata surface, generated Rust consumer, workspace acceptance, independent promotion review or M5 completion."
+}
