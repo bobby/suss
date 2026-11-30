@@ -542,3 +542,26 @@ passes both resource-export tests, retaining pre-Macro rejection and the positiv
 resource-member execution. The [older complete CI](../../results/m5-wit-adapters/async-owned-source-ci-2735/README.md)
 genuinely fails its obsolete expected diagnostic; its successful companion and
 other partitions do not turn that run into a passing workspace claim.
+
+
+Cancelling an owned export after its source future becomes Ready but before
+canonical result handoff preserves an owner that source has already claimed and
+retained. The source future keeps its Ready outcome; canonical cancellation
+intent still produces cancellation ACK. Source can read and explicitly close
+that retained owner after ACK. A sibling's own result can then transfer through
+actual canonical task.return into a typed host resource for caller disposal.
+The [Ready-root and paired export controls](../../results/m5-wit-adapters/async-owned-export-whole-control/README.md)
+execute64 same/different-export, original/observed cancellation scopes with
+independently varied wide values, real constructor inputs, exact physical Box
+identity and healthy final adapter roots. Neither source nor caller resource
+ownership is represented by a made-up numeric handle.
+
+The normal own-export control now executes overlapping typed caller round-trips
+with independent payload cycles, opposite completion orders, old-alias rejection
+before and after await, and caller-owned disposal without Source destructors.
+`SUSS_ASYNC_OWNED_EXPORT_SCOPES` defaults to10,000 and accepts at least16 scopes;
+the retained control explicitly runs16 per variant. The complete seven-test
+target passes at compiler27840529, with23 executing artifacts/nine Source
+observer prefixes and exact nested caller checks. Composed observed callers
+are not prefixes. This control does not certify the new10,000 default or the
+remaining nested/context/authority/fault/Rust interoperability contract.
