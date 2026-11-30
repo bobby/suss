@@ -401,3 +401,36 @@ and preserve exact effect counts after checked GC. See
 [selection evidence](../../results/m5-wit-adapters/ordinary-standalone-selection-profile-diagnostic/README.md)
 and the separately qualified
 [mutable control and initial diagnostic mismatch](../../results/m5-wit-adapters/ordinary-standalone-selection-mutable-initial/README.md).
+
+
+The ordinary fatal-error control uses exactly one synchronous probe import and
+zero async imports. Body and awaited-cleanup native failures, plus real VM traps
+after result WRITE and recursive FREE, consume the complete failed Store with an
+unreleased Pending sibling before native-only trace inspection. Source catch and
+recovery probes never run after a fatal error; healthy source-language catches
+and checked GC/retirement have separate positive controls. The
+[captured fault corpus](../../results/m5-wit-adapters/ordinary-native-vm-faults-flat-return/README.md)
+retains both original/observed runs and independent byte proofs for two actual
+unreachable instructions, preserving every original instruction and other core
+module. Observer queries and collection run only on healthy outcomes.
+
+The supported legacy optimized scalar profile has a separate executing
+[Binaryen matrix](../../results/m5-wit-adapters/ordinary-optimized-profile-canonical-exception/README.md):
+plain root/named-interface calls preserve exact wide integers, initialization and
+live effects. Source task futures require the unoptimized route; the legacy
+optimized bridge rejects them with an uncaught exception at the canonical
+boundary. An uncaught source exception crossing that boundary is reported as
+Wasmtime `Trap::UncaughtException`. The failed Store is consumed before native
+classification, without guest diagnostics. This is an explicit unsupported
+profile, not optimized pending transport.
+
+```sh
+SUSS_WASM_OPT=/path/to/wasm-opt BINARYEN_CORES=2 \
+cargo run --profile test --locked -p suss-compile \
+  --example wit_ordinary_optimized -- target/ordinary-optimized-artifacts
+```
+
+The example requires Binaryen and never skips unavailable tools. An optional
+second positional case name selects one focused case; omission runs all five.
+Its per-run source/tool hashes and actual component validation/execution remain
+separate from ordinary Cargo integration tests.

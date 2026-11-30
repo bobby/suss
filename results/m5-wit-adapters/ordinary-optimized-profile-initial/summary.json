@@ -1,0 +1,41 @@
+{
+  "prerequisite_tools": {
+    "/home/bobby/.codex-workspaces/worktrees/ios-cd7ccbc9-1c87-43fe-95e7-2b6b71168849/suss/target/probe/m11-binaryen/binaryen-version_133/bin/wasm-opt": "8f25e9fd5db0fc5f210003aaa432922feb2e52d309e430def2f929e34da9466b",
+    "/home/bobby/.codex-workspaces/worktrees/ios-cd7ccbc9-1c87-43fe-95e7-2b6b71168849/suss/target/probe/m11-binaryen/binaryen-version_133/bin/wasm-merge": "4b55992e09b833bcc6719dbc0540783dfdb05dba319c03eb1059ade20211c957"
+  },
+  "pinned_clojurescript": null,
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "cargo",
+    "run",
+    "--profile",
+    "test",
+    "--locked",
+    "-p",
+    "suss-compile",
+    "--example",
+    "wit_ordinary_optimized",
+    "--",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/ordinary-optimized-profile-initial-artifacts"
+  ],
+  "head": "77432e632e5b73574bd3473879ea19bcdda4d425",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p344353-i113556583.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable",
+    "SUSS_WASM_OPT": "/home/bobby/.codex-workspaces/worktrees/ios-cd7ccbc9-1c87-43fe-95e7-2b6b71168849/suss/target/probe/m11-binaryen/binaryen-version_133/bin/wasm-opt",
+    "BINARYEN_CORES": "2"
+  },
+  "complete": true,
+  "exit_code": 101,
+  "seconds": 65.55059939529747,
+  "log_sha256": "f86720f6b2c83d7f05794a0b65950666f291304dde0d6ca12e1b1e97be869c27",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "b73daa3dd3d0730a4d7b7e067acebe648e166f841919a6898e618306f6a48b73",
+  "inputs_count": 4812
+}

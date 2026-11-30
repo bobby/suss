@@ -1,0 +1,32 @@
+[
+  {
+    "artifact": "ordinary-optimized-future-optimized-rejected.wasm",
+    "bytes": 2711235,
+    "sha256": "1cc556290064bc7cb5fe928319747d7ecf76afbd9d750d71c80c65eadd5b6f58",
+    "retained": "ordinary-optimized-future-optimized-rejected.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-optimized-future-unoptimized.wasm",
+    "bytes": 3901086,
+    "sha256": "3beb88d3226878c3f84c8e779e33787c053a451d57e21437f9ff295fe9b95f12",
+    "retained": "ordinary-optimized-future-unoptimized.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-optimized-plain-interface-optimized.wasm",
+    "bytes": 2709941,
+    "sha256": "7cc7c4509303352f1340c8d285745200b7f2b715003ccc8099d113a2e8b172c8",
+    "retained": "ordinary-optimized-plain-interface-optimized.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-optimized-plain-root-optimized.wasm",
+    "bytes": 2709345,
+    "sha256": "8cff83b359b1b42b7c15b8ea9960ad20a7617819f6abd80c478af8e731137f24",
+    "retained": "ordinary-optimized-plain-root-optimized.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-optimized-plain-root-unoptimized.wasm",
+    "bytes": 3898333,
+    "sha256": "8e293359408cfcfdd17587bc15fc772991366acd59db1e85785dfe25fdd16e87",
+    "retained": "ordinary-optimized-plain-root-unoptimized.wasm.gz"
+  }
+]
