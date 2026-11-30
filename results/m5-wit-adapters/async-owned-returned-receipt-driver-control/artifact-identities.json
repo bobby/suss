@@ -1,0 +1,47 @@
+{
+  "artifacts": [
+    {
+      "name": "async-owned-receipt-hook-false-observed-false",
+      "bytes": 4100481,
+      "sha256": "b52c68730f4a38616da3839e6ee906f94738a68c7344d0b9b584929635d3ebe1",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-true",
+      "bytes": 4101000,
+      "sha256": "f58bd483aa95189275e4afeadd617fb9c5af9ed6b2d482dc1a066cd0b464ce47",
+      "archive": "artifacts/async-owned-receipt-hook-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-false",
+      "bytes": 4101076,
+      "sha256": "9e7633f0859d842c78257be8b6694fea578454bbe29aaff590f4c9bb1cc357da",
+      "archive": "artifacts/async-owned-receipt-hook-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-true",
+      "bytes": 4101595,
+      "sha256": "efe2d2515907b6fda330376126e1e3fd867ef59eb42c2f94c3f687089a55ec64",
+      "archive": "artifacts/async-owned-receipt-hook-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-production",
+      "bytes": 4100481,
+      "sha256": "b52c68730f4a38616da3839e6ee906f94738a68c7344d0b9b584929635d3ebe1",
+      "archive": "artifacts/async-owned-receipt-production.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "original": "async-owned-receipt-hook-false-observed-false",
+      "observed": "async-owned-receipt-hook-false-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "original": "async-owned-receipt-hook-true-observed-false",
+      "observed": "async-owned-receipt-hook-true-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Single-export receipt control/race experiment. Original production modules are retained unchanged by the callback-order wrapper; only append-only observations are an exact prefix of their respective base. Read the terminal log for actual reached coverage; no blanket success claim."
+}

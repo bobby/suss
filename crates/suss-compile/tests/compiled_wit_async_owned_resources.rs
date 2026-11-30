@@ -14,6 +14,8 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store, StoreContextMut,
     component::{Component, Linker, Resource, ResourceTable, ResourceType},
 };
+#[path = "support/async_receipt_race.rs"]
+mod async_receipt_race;
 #[path = "support/async_owned_result_stats.rs"]
 mod async_owned_result_stats;
 #[path = "support/async_ownership_stats.rs"]
@@ -1058,4 +1060,111 @@ fn cancelled_child_retires_ready_unclaimed_owner_while_sibling_stays_pending() {
 #[test]
 fn cancelled_finally_owns_new_results_until_claim_or_task_terminal() {
     for claim in [false, true] { check_cancelled_owned_profile(Some(claim)); }
+}
+
+
+const RECEIPT_OWNED_SOURCE: &str = r#"
+(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(def saved (atom nil))
+(def cancellations (atom 0))
+(defn cancel-saved []
+ (if (nil? @saved) nil
+  (if (suss.async/cancel! @saved) (swap! cancellations inc)
+   (throw "returned callback hook did not cancel a Pending completion"))))
+(defn run [ticket value mode]
+ (future
+  (let [owner (host/open value) request (host/relay owner ticket)]
+   (if (== ticket 1) (do (reset! cancellations 0) (reset! saved request)) nil)
+   (try
+    (let [returned (await request)]
+     (try [:ok [(host/identity returned) (host/read returned) true]]
+      (finally (suss.resource/close! returned))))
+    (catch :default error
+     (if (and (== ticket 1) (== @cancellations 1)) [:ok [0 value true]] (throw error)))
+    (finally (if (== ticket 1) (reset! saved nil) nil))))))"#;
+
+#[test]
+fn returned_owned_receipt_cancelled_before_copy_drops_once_with_pending_sibling() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("app.sus");
+    let wit = dir.path().join("api.wit");
+    std::fs::write(&source, RECEIPT_OWNED_SOURCE).unwrap();
+    let schema = WIT.replace(" export run-alt:async func(ticket:u32,value:u64,mode:u32)->result<tuple<u32,u64,bool>,string>;", "");
+    std::fs::write(&wit, schema).unwrap();
+    let options = AotOptions {
+        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        imports: [("[constructor]counter", "open"), ("[method]counter.read", "read"), ("[method]counter.identity", "identity")]
+            .into_iter().map(|(p,n)| (format!("{PROVIDER}#{p}"), Symbol::namespaced("host", n))).collect(),
+        async_imports: ["relay", "consume"].into_iter().map(|n| AsyncImportMapping {
+            wit_name: format!("{PROVIDER}#{n}"), source: Symbol::namespaced("host", n),
+        }).collect(),
+        ..Default::default()
+    };
+    println!("public-file-aot async-owned-receipt compiler-source-sha256={}", suss_compile::compiler_source_sha256());
+    let original = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    artifact("async-owned-receipt-production", &original);
+    for hooked in [false, true] {
+        // This wrapper changes callback ordering, preserves all original core
+        // modules, and runs real source cancellation before the production
+        // Returned callback. It is not an exact prefix of the original.
+        let base = if hooked { async_receipt_race::cancel_before_returned_callback(&original) } else { original.clone() };
+        let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(&canonical_stats::instrument(&base)));
+        assert!(observed.starts_with(&base));
+        for (observe, bytes) in [(false, base), (true, observed)] {
+            artifact(&format!("async-owned-receipt-hook-{hooked}-observed-{observe}"), &bytes);
+            let component = Component::new(engine(), &bytes).unwrap();
+            let trace = Arc::new(Mutex::new(Trace::default()));
+            let mut store = Store::new(engine(), State { table:ResourceTable::new(), trace:trace.clone(), next:1, peak_rep:0 });
+            store.set_fuel(100_000_000).unwrap();
+            let instance = drive(linker().instantiate_async(&mut store, &component)).unwrap();
+            type Reply = Result<(u32,u64,bool),String>;
+            let run = instance.get_typed_func::<(u32,u64,u32),(Reply,)>(&mut store,"run").unwrap();
+            for scope in 0..16usize {
+                store.set_fuel(100_000_000).unwrap();
+                { let mut s=trace.lock().unwrap();assert!(s.live.is_empty());*s=Trace::default(); }
+                let value=[u64::MAX,(1u64<<63)+7,9007199254740993,0,29][scope%5];
+                let sibling_value=[u64::MAX-17,(1u64<<63)+11,9007199254740995,1,88,1024,57][scope%7];
+                let execution=drive(store.run_concurrent(async |accessor| {
+                    let mut a=pin!(run.call_concurrent(accessor,(1,value,0)));
+                    let mut b=pin!(run.call_concurrent(accessor,(2,sibling_value,0)));
+                    std::future::poll_fn(|cx| {
+                        assert!(a.as_mut().poll(cx).is_pending());assert!(b.as_mut().poll(cx).is_pending());
+                        let mut s=trace.lock().unwrap();
+                        if s.polled.len()==2 {
+                            assert_eq!(s.live.len(),2);s.released.insert(1);
+                            for w in s.wakers.drain(..) { w.wake(); } Poll::Ready(())
+                        } else { s.wakers.push(cx.waker().clone());Poll::Pending }
+                    }).await;
+                    let reply=a.await?.0;
+                    assert_eq!(reply,if hooked { Ok((0,value,true)) } else { expected(&trace,1,value,0) });
+                    {
+                        let mut s=trace.lock().unwrap();let target=s.starts[&1].0;let sibling=s.starts[&2].0;
+                        assert_eq!(s.returned,[1]);assert_eq!(s.canonical_drops,[target]);assert_eq!(s.backing_drops,[target]);assert_eq!(s.io_drops,[1]);
+                        assert_eq!(s.live.keys().copied().collect::<Vec<_>>(),[sibling]);
+                        s.released.insert(2);for w in s.wakers.drain(..) { w.wake(); }
+                    }
+                    assert_eq!(b.await?.0,expected(&trace,2,sibling_value,0));
+                    Ok::<(),wasmtime::Error>(())
+                }));
+                if let Err(error)=execution {
+                    drop(store);let s=trace.lock().unwrap();
+                    eprintln!("failed-store-consumed returned={:?} canonical-drops={:?} backing-drops={:?} io-drops={:?} live={:?}",s.returned,s.canonical_drops,s.backing_drops,s.io_drops,s.live);
+                    panic!("owned receipt race failed: {error:#}");
+                }
+                store.gc(None).unwrap();assert!(store.data().table.is_empty());
+                {let s=trace.lock().unwrap();assert!(s.live.is_empty());assert_eq!(s.canonical_drops.len(),2);assert_eq!(s.backing_drops.len(),2);assert_eq!(s.io_drops.len(),2);}
+                assert!(store.data().peak_rep<=1);
+                if observe {
+                    for name in ["canonical-stats","async-ownership-stats","owned-result-stats"] {
+                        let f=instance.get_typed_func::<(),(u64,)>(&mut store,name).unwrap();let count=drive(f.call_async(&mut store,())).unwrap().0;
+                        if name=="canonical-stats" {assert_eq!(count,0);}else{assert_eq!(count&0xffff_ffff,0);assert!(count>>32<=if name=="owned-result-stats"{2}else{256});}
+                    }
+                    for name in ["async-retirement-stats"] {
+                        let f=instance.get_typed_func::<(),(u32,)>(&mut store,name).unwrap();assert_eq!(drive(f.call_async(&mut store,())).unwrap().0,0);
+                    }
+                }
+            }
+            println!("async-owned-receipt hooked={hooked} observed={observe} scopes=16 sibling-isolated=true physical-backing-drops=32 native-io-drops=32 canonical-drops=32 observed-healthy-roots=0-if-observed");
+        }
+    }
 }
