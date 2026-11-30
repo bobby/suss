@@ -1,11 +1,21 @@
 Pending-import AOT accepts explicitly selected mixed async/sync exports through
-the shared source environment. Its executing scalar overlap fixture covers same
-and distinct async exports, a synchronous read while four calls remain pending,
-exact results in both completion orders, live GC and native drops. See
-[the API and current limits](../runtime/wit-async-data.md) and the source-qualified
-raw `results/m5-wit-adapters/export-groups-initial/` capture. Rich-value,
-cancellation, failure-isolation and complete workspace evidence for this export
-route are separate requirements; resource and typed-endpoint adapters retain
+one shared source environment. Executing original/observed components overlap
+same and distinct async exports, use synchronous scalar and rich-data exports
+between suspensions, preserve per-task dynamic bindings and initialize once.
+The rich fixture checks exact u64/s64/Unicode/nested values, typed errors,
+source-caught exceptions, once-only finally effects, GC and native drops.
+`export-groups-rich-runtime-configured/` retains all eight complete export-target
+tests, 13 fresh artifact identities, five exact observer prefixes and one precise
+VM-fault module change. Its explicit focused override is 16 scopes per variant.
+Nine fresh failed Stores release all four pending native owners each, without
+source recovery, replay or diagnostic Wasm reentry. Complete 61-test affected
+coverage at the earlier scalar-export source is retained separately in
+`export-groups-current-affected/` and does not certify the later test additions.
+Worlds with only synchronous selected exports have an executing initialization
+control in `export-sync-only-initial/`. See
+[the API and limits](../runtime/wit-async-data.md). Cross-invocation cancellation,
+fairness, the complete signature/metadata surface and a generated Rust consumer
+need their own executing evidence; resource and typed-endpoint adapters retain
 their existing limits.
 
 The complete affected command passes83tests across16whole targets at
