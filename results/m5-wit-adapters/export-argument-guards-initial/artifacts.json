@@ -1,0 +1,62 @@
+{
+  "source": "ca61340ff140687dd1d719dcaa6b1cf71f5882ee",
+  "rust_tests": 1,
+  "filtered_tests": 15,
+  "variants": [
+    "original",
+    "observed",
+    "counted"
+  ],
+  "a_call_scopes_each_variant": 6,
+  "scopes_exercising_eight_invalid_cases_each_variant": 4,
+  "source_invalid_attempts": 96,
+  "valid_import_scopes_each_variant": 2,
+  "export_only_controls_each_variant": 2,
+  "native_async_owner_drops": 9,
+  "artifacts": [
+    {
+      "name": "export-argument-guards-original",
+      "bytes": 4148888,
+      "sha256": "ca2df21b8cf545e38fca4b1af90eb70b1abd8434800d235dacc0113d8a3c986c"
+    },
+    {
+      "name": "export-argument-guards-observed",
+      "bytes": 4149399,
+      "sha256": "a837d898dee85bf08b71d73911a26a2e3dacf149ffb2d8a602e71ddeaee760b3"
+    },
+    {
+      "name": "export-argument-guards-counted",
+      "bytes": 4149690,
+      "sha256": "d2aed355dce78e2d7facb66ae4aad07949c0fb2f1e0016520e690e333fba22d6"
+    }
+  ],
+  "original_observed_exact_prefix": true,
+  "counted_precise_module_proofs": [
+    {
+      "changed_module": 1,
+      "changed_existing_function_body": 2,
+      "private_counter_global": 4,
+      "added_instructions": "global.get counter; i64.const1; i64.add; global.set counter at actual function entry",
+      "all_original_instructions_and_locals_byte_identical": true,
+      "all_other_existing_function_bodies_byte_identical": true,
+      "one_appended_type_function_global_export_getter": true,
+      "unchanged_sections_byte_identical": true,
+      "before_sha256": "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+      "after_sha256": "b1c57fa39946118ba115d5b408274178cc494fb2d43052e5d1c5ae6f6fb1e583"
+    },
+    {
+      "changed_module": 19,
+      "changed_existing_function_body": 2,
+      "private_counter_global": 4,
+      "added_instructions": "global.get counter; i64.const1; i64.add; global.set counter at actual function entry",
+      "all_original_instructions_and_locals_byte_identical": true,
+      "all_other_existing_function_bodies_byte_identical": true,
+      "one_appended_type_function_global_export_getter": true,
+      "unchanged_sections_byte_identical": true,
+      "before_sha256": "f2f99528d3a12fc29acccf668160c4d5a83c93b442b4d2d9d4d1cf3aec0880e9",
+      "after_sha256": "85ebdb1ca8fd3cbcf4a97efdf3e69e7fcbe4283115bcecbe7376e8501eb7733d"
+    }
+  ],
+  "all_other_modules_byte_identical": true,
+  "qualification": "Actual earlier/later/nested/aritySync+Asyncinvalidarguments/sourceevaluationabcdefghijkl whileindependentexportownsrealPendingNativeIO. StartupSyncprepare1allowed/Asyncstartuprejectedbeforeprovider. Invalidcallsaddonlyexportbaseline2actualcanonicalallocations,0importframes;validcallsdelta27and1frame.Nosiblingreturn/dropduringall6Acalls,onlyBoperation/driverliveat128slots,thenexactB77/all3asyncownersDropandallcanonical/operation/driverroots0eachvariant.Countersmodifyexactlyallocator+selectedworkcodec0,appendprivategetterand4entryinstructions,alloriginalinstructions/othermodulesunchanged;countednotprefix.Invalidscopes4include2whichalsorunvalidcalls,not8disjointscopes. Onefocusedtest15othersfiltered,notworkspace/M5acceptance."
+}

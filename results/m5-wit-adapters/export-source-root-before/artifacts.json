@@ -1,0 +1,63 @@
+{
+  "source": "851812eac5e102d8c1dcfa81dcf989a41bb5ad50",
+  "rust_tests_pass": 1,
+  "rust_tests_fail": 1,
+  "filtered_tests": 10,
+  "artifacts": [
+    {
+      "name": "export-cancel-original-validated",
+      "bytes": 4007526,
+      "sha256": "3348ec489f9fa04eba5acbcb007dc595b0d886897cd92f4a964b5b121faba75d"
+    },
+    {
+      "name": "export-source-root-cancel-original-validated",
+      "bytes": 4048144,
+      "sha256": "48647d1cdf9719a425dc08d4d941078f28185afa97f910f27f982ceb30016b30"
+    },
+    {
+      "name": "export-cancel-original-callee",
+      "bytes": 4007526,
+      "sha256": "3348ec489f9fa04eba5acbcb007dc595b0d886897cd92f4a964b5b121faba75d"
+    },
+    {
+      "name": "export-source-root-cancel-original-callee",
+      "bytes": 4048144,
+      "sha256": "48647d1cdf9719a425dc08d4d941078f28185afa97f910f27f982ceb30016b30"
+    },
+    {
+      "name": "export-cancel-original-caller",
+      "bytes": 4009037,
+      "sha256": "63e3ebacbcd00274febeeabb334cf6b2bf8d7fdf4a5168986497e4102a6646a9"
+    },
+    {
+      "name": "export-source-root-cancel-original-caller",
+      "bytes": 4049698,
+      "sha256": "6d2a51c4f000bf6d5a7caf5fd2289c22d08eccf15209ba3549e886a672dcf66c"
+    },
+    {
+      "name": "export-cancel-observed-callee",
+      "bytes": 4008037,
+      "sha256": "e7617d1d8a091347268f002f15d557716ff9cb388a3c66f4a88b4af18abbde17"
+    },
+    {
+      "name": "export-cancel-observed-caller",
+      "bytes": 4009548,
+      "sha256": "d7858e7ce2e55389c39a4468c413f446e825ab96b20b4628ede787ce22d41742"
+    }
+  ],
+  "exact_nested_callers": [
+    {
+      "caller": "export-cancel-original-caller",
+      "exact_nested_callee": "export-cancel-original-callee"
+    },
+    {
+      "caller": "export-cancel-observed-caller",
+      "exact_nested_callee": "export-cancel-observed-callee"
+    },
+    {
+      "caller": "export-source-root-cancel-original-caller",
+      "exact_nested_callee": "export-source-root-cancel-original-callee"
+    }
+  ],
+  "qualification": "The canonical-request control passes all8original/observed same/different-export body/awaited-cleanup scopes. The source-root experiment fails on its first original same-export body-cancel case: an uncaught cancelled root has no ordinary u32 result and driver traps before cancellation acknowledgment. Observed source-root and later source-root cases are UNREACHED. Initial test expectation of unsolicited canonical cancellation was incorrect: official canonical ABI Task.cancel requires CANCEL_DELIVERED; pinned Wasmtime51.0.0-rc.1 concurrent.rs task_cancel requires cancel_request_delivered. No production repair is justified by this expectation. This failed command is retained; a corrected fatal-boundary test must consume the Store before Rust-only pending-owner traces, and never count this as sibling-success/cancellation isolation."
+}

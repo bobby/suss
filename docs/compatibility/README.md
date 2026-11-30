@@ -1,3 +1,73 @@
+Pending-import AOT accepts explicitly selected mixed async/sync exports through
+one shared source environment. Executing original/observed components overlap
+same and distinct async exports, use synchronous scalar and rich-data exports
+between suspensions, preserve per-task dynamic bindings and initialize once.
+The rich fixture checks exact u64/s64/Unicode/nested values, typed errors,
+source-caught exceptions, once-only finally effects, GC and native drops.
+`export-groups-rich-runtime-configured/` retains all eight complete export-target
+tests, 13 fresh artifact identities, five exact observer prefixes and one precise
+VM-fault module change. Its explicit focused override is 16 scopes per variant.
+The separate `export-groups-rich-stress/` capture passes both selected rich tests
+at `80696227` in 853.826s, preserving all 16,437 inputs/HEAD/prerequisites.
+Original and observed components each complete 10,000 varied overlapping scopes
+(80,000 native primary calls total); all nine fresh failed-Store cases also pass.
+All five fresh artifacts, two exact observer prefixes and the precise VM change
+are retained. Six other target tests are explicitly filtered in this stress run.
+Nine fresh failed Stores release all four pending native owners each, without
+source recovery, replay or diagnostic Wasm reentry. Complete 61-test affected
+coverage at the earlier scalar-export source is retained separately in
+`export-groups-current-affected/` and does not certify the later test additions.
+Worlds with only synchronous selected exports have an executing initialization
+control in `export-sync-only-initial/`. See
+[the API and limits](../runtime/wit-async-data.md). Real canonical event6
+cancellation isolates one of two pending exports in
+`export-canonical-pair-concurrent-observers/`: same/different exports and
+body/already-awaited-cleanup cancellation execute in both original/observed
+variants. Cleanup and native drops precede target acknowledgment; observers see
+only the still-pending sibling rooted, then all canonical/operation/driver state
+returns to zero after its exact result. Five fresh artifacts, two exact nested
+callers and one observer prefix are retained. The earlier capture preserves the
+rejected synchronous observer call; the fixed fixture queues those calls through
+the concurrent API after suspension. Source cancellation of an owned child,
+caught by its caller and returned as a typed result, also leaves the sibling
+pending through awaited cleanup. `export-source-cancel-stress/` retains 10,000
+varied pair scopes per original/observed variant (100,000 native owner drops),
+exact payload/binding/init checks and observed retirement at 192 bounded slots.
+`export-fairness-scaled-fuel/` executes 64/257/4,096 immediately Ready native calls
+per variant: completed sibling I/O resumes after one call in every case, handled
+sync API reentry rejects before source effects, and all observed state retires.
+Its prior fixed-fuel failure remains in `export-cancellation-fairness-current/`
+(11 passing tests, one failing fairness fixture); the separate corrected focused
+command passes without turning that earlier command into success. Uncaught
+cancellation of an exported root with an ordinary u32 result is a fatal boundary;
+Store disposal releases even unrelated pending native owners. Canonical
+`task.cancel` requires a delivered caller cancellation request, so source root
+cancellation alone cannot acknowledge a canonical cancellation. The corrected
+negative case and the initial wrong-expectation experiment remain qualified in
+those raw captures. An independent generated Rust consumer also executes the
+same/different Suss exports in both completion orders, with a synchronous source
+snapshot while two actual native operations remain pending. The original and
+observed compositions contain the exact checked Rust component and exact generated
+Suss components; all sixteen native owners drop and all observed state retires.
+`export-rust-consumer-execution-initial/` retains the eight pair scopes, five fresh
+artifacts, four exact nested-component proofs and an observer prefix. The checked
+component/source manifest is part of the normal integration target, with a rebuild
+command in its fixture README. Its allocator observation is packed count/bytes;
+the first raw log's canonical-bytes label is explicitly qualified as two live
+allocations totaling 16 bytes. `export-shapes-initial/` executes all ordinary
+value kinds with indirect records, maps/fixed lists, zero arguments, void async
+results and distinct multi-argument signatures while sibling calls stay pending.
+`export-metadata-initial/` executes root/interface combinations, versioned aliases,
+external IDs/implements, exact kinds and live function-Var rebind/restore while
+old continuations retain their captures. `export-argument-guards-initial/`
+compares eight early/late/nested/arity Sync/Async failures against actual allocator
+and frame controls while another export owns pending native I/O; invalid calls
+add no transfer allocations, preserve `abcdefghijkl` source order and leave the
+sibling live. The two counted modules retain every original instruction with
+four counter instructions added at entry, all other modules unchanged. The
+broader Rust lifetime/memory, resource and typed-endpoint corpora retain their
+separate acceptance criteria and supported limits.
+
 The complete affected command passes83tests across16whole targets at
 `df20b1fa` in1643.717s, with all3,683inputs/HEAD/prerequisites unchanged and
 zero failures/ignores/filters. It covers all provider-group/interface/data/public

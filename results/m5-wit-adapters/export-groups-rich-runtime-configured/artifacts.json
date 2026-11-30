@@ -1,0 +1,125 @@
+{
+  "source": "e83bb4df893c4744634971d7769c556ce86366cb",
+  "rust_tests": 8,
+  "whole_targets": 1,
+  "artifacts": [
+    {
+      "name": "context-zero-reference",
+      "bytes": 1047,
+      "sha256": "13d1c7d43b92b0dc76177e751a5cb5f91a6e4a800e64118f4acc7d10e2a1e19a",
+      "qualification": "Actually executed public AOT scalar/synchronous-only export or ABI context0 reference."
+    },
+    {
+      "name": "sync-only-exports-original",
+      "bytes": 3890787,
+      "sha256": "2fc40045d19ca9509c6304dadf0ab1a7d3beab5d4fd7ca897ee64d161886216c",
+      "qualification": "Actually executed public AOT scalar/synchronous-only export or ABI context0 reference."
+    },
+    {
+      "name": "export-values-original",
+      "bytes": 4631243,
+      "sha256": "142337458fb499dbffd529fac2dc2bc2792e7e5b7301b857590ee494baf33950",
+      "qualification": "Actually executed original/observed rich interface+alias exports;16overlapping scopes/64native calls EACH; exact integers/Unicode/nested data, per-task bindings, typed/source-caught errors, sync data/postreturn and finally-once native probes. Original and observed each use fresh Stores; observed checks4liveoperations/per-driver roots then canon/ops/roots0 at128reusable journal slots. No10000-scope claim."
+    },
+    {
+      "name": "sync-only-exports-observed",
+      "bytes": 3891082,
+      "sha256": "f2c6e75ffd02cbc1db57890e22701720376d7115ef098be19d02b50a958ae296",
+      "qualification": "Actually executed public AOT scalar/synchronous-only export or ABI context0 reference."
+    },
+    {
+      "name": "export-values-observed",
+      "bytes": 4631896,
+      "sha256": "746c10a55b2f6a00e152206a8672f746adb58327132bf823b8d94bf9755cb119",
+      "qualification": "Actually executed original/observed rich interface+alias exports;16overlapping scopes/64native calls EACH; exact integers/Unicode/nested data, per-task bindings, typed/source-caught errors, sync data/postreturn and finally-once native probes. Original and observed each use fresh Stores; observed checks4liveoperations/per-driver roots then canon/ops/roots0 at128reusable journal slots. No10000-scope claim."
+    },
+    {
+      "name": "export-groups-public-original",
+      "bytes": 3927796,
+      "sha256": "ce3bbc4e8dcb9191668dcb9c3578a934d38a2d96ce72ebfc04d8a0c08d308ebf",
+      "qualification": "Actually executed public AOT scalar/synchronous-only export or ABI context0 reference."
+    },
+    {
+      "name": "export-error-original",
+      "bytes": 4631243,
+      "sha256": "b028f06395b3af4243ab1d8df76e9ca984fe838c5acc449499beda1139961f64",
+      "qualification": "Actually executed three fresh failed Stores per variant, four genuinely pending native operations each. Native or real returned-data-free VM error consumes entire Store before Rust-only traces; all4native owners drop, no source catch/finally probes, no repeated calls or diagnostic Wasm reentry."
+    },
+    {
+      "name": "export-groups-public-observed",
+      "bytes": 3928307,
+      "sha256": "5d2f221d1cad326a83b13daaa7bcc81996e6c431d8f344f3c9a2b5400b6488ab",
+      "qualification": "Actually executed public AOT scalar/synchronous-only export or ABI context0 reference."
+    },
+    {
+      "name": "same-export-public-original",
+      "bytes": 3870163,
+      "sha256": "2e3f01a143cccf0ca46b243251c85bb85c39ad5f19bee4613f432d5c317b231d",
+      "qualification": "Actually executed public AOT scalar/synchronous-only export or ABI context0 reference."
+    },
+    {
+      "name": "same-export-public-observed",
+      "bytes": 3870604,
+      "sha256": "e8db7b2860b6d6b9fa3618760b9749ace2d6bc40c11082c9d734cf197630ad5a",
+      "qualification": "Actually executed public AOT scalar/synchronous-only export or ABI context0 reference."
+    },
+    {
+      "name": "context-one-rejected",
+      "bytes": 1114,
+      "sha256": "81283cb3330096a397ee65a74ad135b69316185cb58ca5f14a63b86724ca39bc",
+      "qualification": "Pinned runtime rejects slot1 before native execution."
+    },
+    {
+      "name": "export-error-observed",
+      "bytes": 4631896,
+      "sha256": "c1cfd95af1adb8962a8dc3aea8c07a8ef876ee9da8d2bafaf381c8a16faefc49",
+      "qualification": "Actually executed three fresh failed Stores per variant, four genuinely pending native operations each. Native or real returned-data-free VM error consumes entire Store before Rust-only traces; all4native owners drop, no source catch/finally probes, no repeated calls or diagnostic Wasm reentry."
+    },
+    {
+      "name": "export-error-vm",
+      "bytes": 4631897,
+      "sha256": "f6058c0039016ce3c68cbc421b1972a61a7ca41eb130ce7facaf3e19489720e5",
+      "qualification": "Actually executed three fresh failed Stores per variant, four genuinely pending native operations each. Native or real returned-data-free VM error consumes entire Store before Rust-only traces; all4native owners drop, no source catch/finally probes, no repeated calls or diagnostic Wasm reentry."
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "original": "same-export-public-original",
+      "observed": "same-export-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-groups-public-original",
+      "observed": "export-groups-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "sync-only-exports-original",
+      "observed": "sync-only-exports-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-values-original",
+      "observed": "export-values-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-error-original",
+      "observed": "export-error-observed",
+      "exact_prefix": true
+    }
+  ],
+  "instrumentation_module_proofs": [
+    {
+      "base": "export-error-observed",
+      "modified": "export-error-vm",
+      "changed_modules": [
+        24
+      ],
+      "extra_instruction": "unreachable after real returned-data free",
+      "all_other_modules_byte_identical": true,
+      "all_non_code_sections_of_modified_module_byte_identical": true
+    }
+  ],
+  "qualification": "All8complete target testsPASS818.618s16420unchangedinputs/HEAD/prereqs,0fail/ignore/filter. Includes15mapping/schema rejections and2effectfulMacro positive witnesses (noNative artifacts), root scalar/context fixtures, all-sync selected exports,16richscopes EACHoriginal/observed,9actualfailedStores with36accepted/dropped native owners. Rich use dependency retains canonical wire provider plus alias with distinct source cells; unused binding asserts no native calls. All13freshstdout identities verified and5exactprefixes+1preciseVMmodule change retained. Not10000rich scopes, concurrent cancellation/fairness/generated Rust consumer, affected or workspace verification, independent review/promotion or M5 completion."
+}

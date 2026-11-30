@@ -8,8 +8,8 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
         .unwrap();
     let counts = validated.as_ref();
     let names = ["suss.async.ownership-stats", "suss.async.retirement-stats"];
-    let mut selected_modules = [None; 2];
-    let mut selected_instances = [None; 2];
+    let mut selected_modules = [Vec::new(), Vec::new()];
+    let mut selected_instances = [Vec::new(), Vec::new()];
     let (mut depth, mut modules, mut instances) = (0, 0, 0);
     for payload in Parser::new(0).parse_all(bytes) {
         match payload.unwrap() {
@@ -27,10 +27,7 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
                             for (index, name) in names.iter().enumerate() {
                                 if export.name == *name {
                                     assert_eq!(export.kind, wasmparser::ExternalKind::Func);
-                                    assert!(
-                                        selected_modules[index].replace(modules).is_none(),
-                                        "ambiguous {name}"
-                                    );
+                                    selected_modules[index].push(modules);
                                 }
                             }
                         }
@@ -42,8 +39,8 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
                 for instance in section {
                     if let Instance::Instantiate { module_index, .. } = instance.unwrap() {
                         for (index, module) in selected_modules.iter().enumerate() {
-                            if Some(module_index) == *module {
-                                assert!(selected_instances[index].replace(instances).is_none());
+                            if module.contains(&module_index) {
+                                selected_instances[index].push(instances);
                             }
                         }
                     }
@@ -57,16 +54,30 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
     assert_eq!(instances, counts.core_instance_count());
     let mut result = bytes.to_vec();
     let mut aliases = ComponentAliasSection::new();
+    assert_eq!(
+        selected_instances[0].len(),
+        1,
+        "one shared ownership journal observation"
+    );
+    assert!(
+        !selected_instances[1].is_empty(),
+        "private driver observations"
+    );
     for (index, name) in names.iter().enumerate() {
-        aliases.alias(Alias::CoreInstanceExport {
-            instance: selected_instances[index].expect("private ownership observer instance"),
-            kind: ExportKind::Func,
-            name,
-        });
+        for instance in &selected_instances[index] {
+            aliases.alias(Alias::CoreInstanceExport {
+                instance: *instance,
+                kind: ExportKind::Func,
+                name,
+            });
+        }
     }
     aliases.append_to_component(&mut result);
     let mut types = ComponentTypeSection::new();
-    for ty in [PrimitiveValType::U64, PrimitiveValType::U32] {
+    for ty in std::iter::once(PrimitiveValType::U64).chain(std::iter::repeat_n(
+        PrimitiveValType::U32,
+        selected_instances[1].len(),
+    )) {
         types
             .function()
             .params([] as [(&str, ComponentValType); 0])
@@ -75,17 +86,23 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
     types.append_to_component(&mut result);
     let mut canonical = CanonicalFunctionSection::new();
     let mut exports = ComponentExportSection::new();
-    for (index, name) in ["async-ownership-stats", "async-retirement-stats"]
-        .into_iter()
-        .enumerate()
-    {
+    let public_names = std::iter::once("async-ownership-stats".to_owned()).chain(
+        (0..selected_instances[1].len()).map(|i| {
+            if i == 0 {
+                "async-retirement-stats".to_owned()
+            } else {
+                format!("async-retirement-stats-{i}")
+            }
+        }),
+    );
+    for (index, name) in public_names.enumerate() {
         canonical.lift(
             counts.function_count() + index as u32,
             counts.component_type_count() + index as u32,
             [],
         );
         exports.export(
-            name,
+            &name,
             ComponentExportKind::Func,
             counts.component_function_count() + index as u32,
             None,

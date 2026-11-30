@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuild both independent Rust guests and execute canonical fault controls.
+# Rebuild independent Rust providers/consumer and execute canonical controls.
 set -eu
 interop_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$interop_root"
@@ -12,6 +12,10 @@ rustup target add wasm32-unknown-unknown
 cargo build --locked --manifest-path tests/fixtures/wit-interop-rust/Cargo.toml --target wasm32-unknown-unknown --target-dir "$interop_guest_target"
 cargo run --profile test --locked -p suss-compile --example wit_interop_componentize -- "$interop_guest_target/wasm32-unknown-unknown/debug/suss_wit_rust_guest_fixture.wasm" "$interop_output/provider.wasm"
 SUSS_WIT_RUST_GUEST_COMPONENT="$interop_output/provider.wasm" cargo test -p suss-compile --locked --test wit_interop_rust_guest -- --test-threads=2 --nocapture
+
+cargo build --locked --manifest-path tests/fixtures/wit-export-consumer-rust/Cargo.toml --target wasm32-unknown-unknown --target-dir "$interop_guest_target"
+cargo run --profile test --locked -p suss-compile --example wit_interop_componentize -- "$interop_guest_target/wasm32-unknown-unknown/debug/suss_wit_export_consumer_fixture.wasm" "$interop_output/export-consumer.wasm"
+SUSS_WIT_EXPORT_RUST_COMPONENT="$interop_output/export-consumer.wasm" cargo test -p suss-compile --locked --test compiled_wit_export_groups export_rust_consumer:: -- --test-threads=2 --nocapture
 
 cargo build --locked --manifest-path tests/fixtures/wit-resource-rust/Cargo.toml --target wasm32-unknown-unknown --target-dir "$interop_guest_target"
 cargo run --profile test --locked -p suss-compile --example wit_interop_componentize -- "$interop_guest_target/wasm32-unknown-unknown/debug/suss_wit_rust_resource_fixture.wasm" "$interop_output/resource-provider.wasm"

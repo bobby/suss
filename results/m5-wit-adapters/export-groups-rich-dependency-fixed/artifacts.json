@@ -1,0 +1,83 @@
+{
+  "source": "122787ba08ca81e4ac748e049bd5ff415761f493",
+  "artifacts": [
+    {
+      "name": "context-zero-reference",
+      "bytes": 1047,
+      "sha256": "13d1c7d43b92b0dc76177e751a5cb5f91a6e4a800e64118f4acc7d10e2a1e19a",
+      "qualification": "Executed scalar/synchronous-only component or ABI context0 reference."
+    },
+    {
+      "name": "sync-only-exports-original",
+      "bytes": 3890789,
+      "sha256": "4780e9212e1d46d4f296c23cc30c2e8ea0969c45b70a6a9705729b8f1d00769b",
+      "qualification": "Executed scalar/synchronous-only component or ABI context0 reference."
+    },
+    {
+      "name": "export-values-original",
+      "bytes": 4631238,
+      "sha256": "98caaf20fd6044b51b779be2aa3fab68860650793186fc4f69356e75a2bb79bc",
+      "qualification": "Public AOT generated and wasmparser-validated; Component::new rejects because fixture engine did not enable cm-implements. No rich-data/native-fault execution."
+    },
+    {
+      "name": "export-error-original",
+      "bytes": 4631243,
+      "sha256": "de1d25589f2d5aa77d67f9aa490303768d12e89e344e221a82095bbaa6161ab5",
+      "qualification": "Public AOT generated and wasmparser-validated; Component::new rejects because fixture engine did not enable cm-implements. No rich-data/native-fault execution."
+    },
+    {
+      "name": "export-groups-public-original",
+      "bytes": 3927799,
+      "sha256": "07e58893edf6fed605da648ea15717dddca15313b5cfedac9d56750ecbe6e9d4",
+      "qualification": "Executed scalar/synchronous-only component or ABI context0 reference."
+    },
+    {
+      "name": "sync-only-exports-observed",
+      "bytes": 3891084,
+      "sha256": "04acded0651c8b5317c629f2f6dcb3367e9bcda08dbd19d0df1abfa3647444d4",
+      "qualification": "Executed scalar/synchronous-only component or ABI context0 reference."
+    },
+    {
+      "name": "export-groups-public-observed",
+      "bytes": 3928310,
+      "sha256": "9c9c3e90c01617c2d537def1cc66cd83fdd010f633d4680209b3651362c05928",
+      "qualification": "Executed scalar/synchronous-only component or ABI context0 reference."
+    },
+    {
+      "name": "context-one-rejected",
+      "bytes": 1114,
+      "sha256": "81283cb3330096a397ee65a74ad135b69316185cb58ca5f14a63b86724ca39bc",
+      "qualification": "Pinned runtime rejects slot1 before native execution."
+    },
+    {
+      "name": "same-export-public-original",
+      "bytes": 3870165,
+      "sha256": "0e2e23a54f00443b6dfa9e44f35cb41ac7697ebab8e3e60d7e7b708e38312b38",
+      "qualification": "Executed scalar/synchronous-only component or ABI context0 reference."
+    },
+    {
+      "name": "same-export-public-observed",
+      "bytes": 3870606,
+      "sha256": "fe1de6e782aa101ff570c6b739c007a8da6f95359e94bf626954fe6808b55a0f",
+      "qualification": "Executed scalar/synchronous-only component or ABI context0 reference."
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "original": "same-export-public-original",
+      "observed": "same-export-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "export-groups-public-original",
+      "observed": "export-groups-public-observed",
+      "exact_prefix": true
+    },
+    {
+      "original": "sync-only-exports-original",
+      "observed": "sync-only-exports-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Actual8test command5PASS3FAIL. Rich fixtures now bind all3selected callable paths including canonical wire type dependency; actual generated originals reject at pinned runtime feature configuration, no16scope or fatal-error execution. Mapping checks reach14negative cases plus first Macro witness, then expect wrong resource diagnostic; remaining positive witness unreached. Five scalar/context/sync-only tests pass. Inputs/HEAD/prerequisites unchanged; allfailures retained."
+}
