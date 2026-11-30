@@ -1,0 +1,9 @@
+{
+  "head": "635df029e8720ea11c5ebaa64cbc29881c187e1c",
+  "reviewer": "/root/review_574_standalone_owned",
+  "mode": "Read-only; no Cargo/JIT/build/edit or external mutation",
+  "result": "promotion blocked",
+  "findings": [{"priority": "P1", "title": "Passive source completions cannot wake standalone owned exports", "evidence": "The owned route selects the shared driver. Pending Source work without runnable continuations returns canonical WAIT; resolve/reject only update Source scheduler state, without a canonical wake. The archived ordinary deadlock's retained driver step exactly equals635's. Owned manual execution at635 remains unexecuted; the owned failure follows from that shared path.", "required": "Actual owned manual/direct-root regression, shared private wake fix on574, original/observed physical ownership and lifetime/cancellation/sibling checks, affected/final-head CI and re-review"}],
+  "independent_ci_verification": "All10jobs green;409 actual harnesses match locked complete disjoint metadata and source targets;2617PASS14existingignore0fail/filter;foundation355PASS2ignore;standalone target9PASS0filter414.39s;actual6a389de8 checkout has exact whole635 tree;compressed logs match raw audited logs",
+  "qualification": "Later child576 compiler evidence does not certify635. No other actionable finding identified. Keep574Draft/Refs573; CI success is not promotion approval."
+}

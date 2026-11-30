@@ -1,0 +1,60 @@
+{
+  "head": "f8d6a62a532be90369a6885fba0ff8126bd78c80",
+  "compiler": "bcc0979d4898cbf8dc82224d87bee3e4912b0fdf6b7342989114e7edbf09e3f0",
+  "seconds": 80.007846836932,
+  "unchanged_inputs": 4414,
+  "selected_tests": 1,
+  "filtered_tests": 8,
+  "canonical_cases": 64,
+  "artifacts": [
+    {
+      "artifact": "standalone-source-cancel-caller-observed-false.wasm",
+      "bytes": 4099476,
+      "sha256": "ad58c079184c415ced13c6165835b507fb2466a45f336be1c21a1059a26dc640",
+      "retained": "standalone-source-cancel-caller-observed-false.wasm.gz"
+    },
+    {
+      "artifact": "standalone-source-cancel-caller-observed-true.wasm",
+      "bytes": 4100065,
+      "sha256": "f5610f46da85ce1c7e70cbbc02518af7d1381e8f55905c5d30749d30982fd703",
+      "retained": "standalone-source-cancel-caller-observed-true.wasm.gz"
+    },
+    {
+      "artifact": "standalone-source-cancel-source-observed-false.wasm",
+      "bytes": 4097453,
+      "sha256": "ce3673efa96a5e5bb5121ca632b21ef3c0c14ce639f77490dbcb0f80912559d9",
+      "retained": "standalone-source-cancel-source-observed-false.wasm.gz"
+    },
+    {
+      "artifact": "standalone-source-cancel-source-observed-true.wasm",
+      "bytes": 4098042,
+      "sha256": "e53493a6d6fdf0e37b5818cf3e0cbf0f222e46233d0121c4b5fd8306cfd6fb4e",
+      "retained": "standalone-source-cancel-source-observed-true.wasm.gz"
+    },
+    {
+      "artifact": "standalone-source-cancel-template.wasm",
+      "bytes": 2054,
+      "sha256": "f8f2f62d827540e3990d84de89fd47995029ef75dbaae2986be7329920a2f861",
+      "retained": "standalone-source-cancel-template.wasm.gz"
+    }
+  ],
+  "exact_source_observer_prefix": true,
+  "exact_nested_sources": 2,
+  "rows": [
+    "standalone-source-cancel observed=false distinct=false scopes=16 body-work=32 cleanup-work=4 real-event6=true body-Pending=true source-finally-await=true close-before-ack=true sibling-Pending-at-ack=true exact-sibling-owner-return=true source-drops=16 caller-drops=16 all-roots=0-if-observed no-async-imports=true no-provider-io=true",
+    "standalone-source-cancel observed=false distinct=true scopes=16 body-work=32 cleanup-work=4 real-event6=true body-Pending=true source-finally-await=true close-before-ack=true sibling-Pending-at-ack=true exact-sibling-owner-return=true source-drops=16 caller-drops=16 all-roots=0-if-observed no-async-imports=true no-provider-io=true",
+    "standalone-source-cancel observed=true distinct=false scopes=16 body-work=32 cleanup-work=4 real-event6=true body-Pending=true source-finally-await=true close-before-ack=true sibling-Pending-at-ack=true exact-sibling-owner-return=true source-drops=16 caller-drops=16 all-roots=0-if-observed no-async-imports=true no-provider-io=true",
+    "standalone-source-cancel observed=true distinct=true scopes=16 body-work=32 cleanup-work=4 real-event6=true body-Pending=true source-finally-await=true close-before-ack=true sibling-Pending-at-ack=true exact-sibling-owner-return=true source-drops=16 caller-drops=16 all-roots=0-if-observed no-async-imports=true no-provider-io=true"
+  ],
+  "fuel_samples": [
+    14082058,
+    14077570,
+    14076830,
+    14076838,
+    14082058,
+    14077570,
+    14076830,
+    14076838
+  ],
+  "qualification": "Actual event6/awaited cleanup/source disposal before ACK while sibling pending; original/observed and same/different exports. The empty callee template is encoding only; test validates/executes completed caller compositions and asserts their original core modules. Only this selected cancellation test is covered; not whole ownership target or workspace verification."
+}

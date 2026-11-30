@@ -12,6 +12,8 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store,
     component::{Component, Linker},
 };
+#[path = "support/standalone_ordinary_shapes.rs"]
+mod shapes;
 #[path = "support/standalone_wake_stats.rs"]
 mod wake_stats;
 const WIT: &str = "package test:ordinary-standalone@1.0.0; world api {export run:async func(value:u64)->u64; export signal:func(value:u64)->bool;}";
@@ -26,6 +28,8 @@ fn engine() -> &'static Engine {
             .wasm_exceptions(true)
             .wasm_component_model_async(true)
             .wasm_component_model_implements(true)
+            .wasm_component_model_map(true)
+            .wasm_component_model_fixed_length_lists(true)
             .wasm_component_model_async_stackful(false)
             .wasm_component_model_more_async_builtins(true)
             .consume_fuel(true)

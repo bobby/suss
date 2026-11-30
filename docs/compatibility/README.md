@@ -9,6 +9,17 @@ helper's ignored GC Result remains qualified. Existing cancellation/default-
 stress/affected/workspace receipts do not certify this later compiler without
 separate execution.
 
+The [complete ordinary six-test capture](../../results/m5-wit-adapters/ordinary-standalone-current-six/README.md)
+passes at compiler `bcc0979d` in 214.160s with 4,488 unchanged inputs. Root, named
+aliases and canonical versioned interfaces execute 288 schema calls across all
+ordinary value categories, zero/void/distinct signatures and Source `assoc`/`conj`.
+The 64-scope EACH original/observed completion controls retain their separate
+root/GC checks; the schema compositions are unobserved. Fourteen actual artifacts,
+two exact embedded sources and an observer prefix remain retained. At the same
+published production source, 44 shared-runtime controls and 64 existing canonical
+owned-cancellation cases also pass, with their own qualified receipts. This does
+not replace concurrent completion/cancellation, Rust/stress or workspace gates.
+
 The [ordinary source-completion controls](../../results/m5-wit-adapters/ordinary-standalone-wake-unit-retirement/README.md)
 execute unoptimized zero-async-import exports at compiler `bcc0979d`: plain and
 nested future bodies, directly returned completions, canonical guest signaling,
