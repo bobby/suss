@@ -1,3 +1,13 @@
+Pending-import AOT accepts explicitly selected mixed async/sync exports through
+the shared source environment. Its executing scalar overlap fixture covers same
+and distinct async exports, a synchronous read while four calls remain pending,
+exact results in both completion orders, live GC and native drops. See
+[the API and current limits](../runtime/wit-async-data.md) and the source-qualified
+raw `results/m5-wit-adapters/export-groups-initial/` capture. Rich-value,
+cancellation, failure-isolation and complete workspace evidence for this export
+route are separate requirements; resource and typed-endpoint adapters retain
+their existing limits.
+
 The complete affected command passes83tests across16whole targets at
 `df20b1fa` in1643.717s, with all3,683inputs/HEAD/prerequisites unchanged and
 zero failures/ignores/filters. It covers all provider-group/interface/data/public

@@ -12,6 +12,10 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store,
     component::{Component, Linker, Val},
 };
+#[path = "support/async_ownership_stats.rs"]
+mod async_ownership_stats;
+#[path = "support/canonical_stats.rs"]
+mod canonical_stats;
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
@@ -77,7 +81,7 @@ fn artifact(name: &str, bytes: &[u8]) {
         .unwrap();
     }
 }
-fn exercise(bytes: &[u8], source: bool) {
+fn exercise(bytes: &[u8], source: bool, observed: bool) {
     let component = Component::new(engine(), bytes).unwrap();
     let trace = Arc::new(Mutex::new(Trace::default()));
     let state = trace.clone();
@@ -149,12 +153,38 @@ fn exercise(bytes: &[u8], source: bool) {
             .get_typed_func::<(), (u32,)>(&mut store, "count")
             .unwrap()
     });
+    let memory = observed.then(|| {
+        instance
+            .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
+            .unwrap()
+    });
+    let operations = observed.then(|| {
+        instance
+            .get_typed_func::<(), (u64,)>(&mut store, "async-ownership-stats")
+            .unwrap()
+    });
+    let drivers = if observed {
+        (0..if source { 2 } else { 1 })
+            .map(|i| {
+                let name = if i == 0 {
+                    "async-retirement-stats".to_owned()
+                } else {
+                    format!("async-retirement-stats-{i}")
+                };
+                instance
+                    .get_typed_func::<(), (u32,)>(&mut store, &name)
+                    .unwrap()
+            })
+            .collect::<Vec<_>>()
+    } else {
+        vec![]
+    };
     for (round, order) in [[4u32, 3, 2, 1], [1, 3, 2, 4]].into_iter().enumerate() {
         {
             let mut s = trace.lock().unwrap();
             *s = Trace {
                 order,
-                allow: !source,
+                allow: !(source || observed),
                 ..Default::default()
             };
         }
@@ -165,13 +195,49 @@ fn exercise(bytes: &[u8], source: bool) {
             let mut c = pin!(run.call_concurrent(accessor, (3,)));
             let mut d = pin!(alt.call_concurrent(accessor, (4,)));
             let mut control = pin!(async {
-                if let Some(count) = &count {
+                let value = if let Some(count) = &count {
                     Some(count.call_concurrent(accessor, ()).await.unwrap().0)
                 } else {
                     None
+                };
+                if observed {
+                    assert_ne!(
+                        memory
+                            .as_ref()
+                            .unwrap()
+                            .call_concurrent(accessor, ())
+                            .await
+                            .unwrap()
+                            .0,
+                        0,
+                        "pending canonical frames remain live"
+                    );
+                    assert_eq!(
+                        operations
+                            .as_ref()
+                            .unwrap()
+                            .call_concurrent(accessor, ())
+                            .await
+                            .unwrap()
+                            .0,
+                        (64u64 << 32) | 4,
+                        "four live native operations share one bounded journal"
+                    );
+                    for (i, driver) in drivers.iter().enumerate() {
+                        assert_eq!(
+                            driver.call_concurrent(accessor, ()).await.unwrap().0,
+                            if source {
+                                if i == 0 { 3 } else { 1 }
+                            } else {
+                                4
+                            },
+                            "each driver's pending roots remain live"
+                        );
+                    }
                 }
+                value
             });
-            let mut control_done = !source;
+            let mut control_done = !(source || observed);
             let mut values = [None; 4];
             std::future::poll_fn(|cx| {
                 for (i, f) in [&mut a, &mut b, &mut c, &mut d].into_iter().enumerate() {
@@ -185,7 +251,7 @@ fn exercise(bytes: &[u8], source: bool) {
                     if let Poll::Ready(value) = control.as_mut().poll(cx) {
                         assert_eq!(
                             value,
-                            Some(4 * (round as u32 + 1)),
+                            source.then_some(4 * (round as u32 + 1)),
                             "sync export sees shared state while four async exports remain pending"
                         );
                         control_done = true;
@@ -225,6 +291,33 @@ fn exercise(bytes: &[u8], source: bool) {
         );
         drop(s);
         store.gc(None).unwrap();
+        if observed {
+            assert_eq!(
+                drive(memory.as_ref().unwrap().call_async(&mut store, ()))
+                    .unwrap()
+                    .0,
+                0,
+                "retired canonical memory"
+            );
+            assert_eq!(
+                drive(operations.as_ref().unwrap().call_async(&mut store, ()))
+                    .unwrap()
+                    .0,
+                64u64 << 32,
+                "zero operation roots in bounded slots"
+            );
+            for driver in &drivers {
+                assert_eq!(
+                    drive(driver.call_async(&mut store, ())).unwrap().0,
+                    0,
+                    "retired driver state"
+                );
+            }
+            println!(
+                "export-context retired-memory=0 operations=0 driver-roots=0 drivers={} slots=64",
+                drivers.len()
+            );
+        }
     }
 }
 #[test]
@@ -232,7 +325,7 @@ fn canonical_context_zero_keeps_same_and_distinct_export_calls_separate() {
     // Executing low-level ABI reference only: this component contains no Suss code.
     let bytes = include_bytes!("fixtures/concurrent_context_zero.wasm");
     artifact("context-zero-reference", bytes);
-    exercise(bytes, false);
+    exercise(bytes, false, false);
 }
 #[test]
 fn public_context_one_is_reserved_in_the_pinned_runtime() {
@@ -272,7 +365,10 @@ fn public_aot_mixed_exports_overlap_and_share_one_source_environment() {
     };
     let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
     artifact("export-groups-public-original", &bytes);
-    exercise(&bytes, true);
+    exercise(&bytes, true, false);
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&bytes));
+    artifact("export-groups-public-observed", &observed);
+    exercise(&observed, true, true);
 }
 
 #[test]
@@ -293,5 +389,8 @@ fn public_aot_same_export_keeps_overlapping_invocations_separate() {
     };
     let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
     artifact("same-export-public-original", &bytes);
-    exercise(&bytes, false);
+    exercise(&bytes, false, false);
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&bytes));
+    artifact("same-export-public-observed", &observed);
+    exercise(&observed, false, true);
 }

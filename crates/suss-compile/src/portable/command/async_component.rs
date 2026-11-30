@@ -1,17 +1,12 @@
-//! Generated serial ordinary-data canonical async component assembly.
+//! Generated ordinary-data canonical async component assembly.
 //!
-//! This extracts the executing transport fixture into production generation,
-//! without claiming concurrent invocation, handle/endpoint transport or full async
-//! acceptance. Ordered prepared Runtime fragments, explicit imports and one export are
-//! supported. The entry rejects reentry before changing invocation roots.
-//! Source initialization runs once at instantiation; callbacks pump bounded
-//! source turns. The extracted driver still traps on failed terminal outcomes
-//! after draining outstanding imports at completion. Host trap recovery,
-//! invocation-key overflow and interrupted allocation retirement require further
-//! integration before broader acceptance. Do not use this for concurrent calls.
-//! Bridge resource errors propagate without dropping context or roots; the host
-//! must quarantine the invocation/retire its Store. Canonical calls are not
-//! replayed by this driver, and native traps cannot be caught as language errors.
+//! Prepared Runtime fragments and mapped imports share one environment and
+//! initialize once. Each async export uses the same driver generator, with
+//! rooted rows for overlapping canonical invocations and shared import journals.
+//! Synchronous exports reuse the ordinary AOT adapter. Callbacks pump bounded
+//! source turns; failed terminal outcomes trap after outstanding imports drain.
+//! Unexpected native/canonical errors require retiring the complete Store;
+//! uncertain calls and frees must never be replayed or caught as source errors.
 use super::{async_bridge, diagnostic};
 #[path = "async_import_group.rs"]
 mod async_import_group;
@@ -35,13 +30,13 @@ pub struct ImportMapping<'a> {
     pub global: &'a Global,
 }
 /// A resolved async export and the compiled source function cell.
-/// The source function returns a task future with the declared result value.
+/// Async source functions return a task future; sync functions return the declared value.
 pub struct ExportMapping<'a> {
     pub function: &'a wit_parser::Function,
     pub global: &'a Global,
 }
 
-/// Generate the bounded serial transport. Unsupported shapes are diagnostics,
+/// Generate ordinary-data transport with bounded invocation/operation storage. Unsupported shapes are diagnostics,
 /// not a fallback to synchronous invocation. Ordered bootstrap, dependency and
 /// source fragments share cells and initialize once, after bridge installation.
 pub fn component(

@@ -1107,8 +1107,9 @@ fn mem() -> MemArg {
     }
 }
 
-/// Single-slot canonical task-context registry. Pinned Wasmtime49 permits slot0
-/// without component threading; waitable ownership stays in rooted guest data.
+/// Canonical task-context registry using the pinned runtime's public slot 0.
+/// Waitable ownership stays in rooted guest data; next-key is shared by every
+/// exported driver, so distinct exports cannot reuse an invocation key.
 /// Instantiate before the import bridge. Driver registers (key,set) at entry and
 /// retires key only after all operation acknowledgments and set teardown.
 pub fn context_module() -> Vec<u8> {

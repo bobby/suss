@@ -1,7 +1,7 @@
 # Pending ordinary WIT data
 
 The Rust `portable_aot::compile_file_with_options` API compiles a source file
-with explicitly mapped asynchronous callable imports and one export, selected as
+with explicitly mapped asynchronous callable imports and callable exports, selected as
 world functions or interface members. Map every selected callable import to a
 distinct qualified Runtime source var. Multiple members, provider instances and
 aliases of one provider retain separate bindings. A host
@@ -62,7 +62,7 @@ package/interface key retains its version, for example
 `example:api/operations@1.0.0#exchange`. The generated component imports/exports
 those actual instances, including declared named data types and canonical `use`
 dependencies; it does not flatten their functions into root exports. Schema-only
-interfaces can accompany the callable imports and serial export. Every selected callable must
+interfaces can accompany the callable imports and exports. Every selected callable must
 still have its explicit mapping, and unsupported selected declarations reject
 before source macros run. `@external-id` metadata on world functions, imported or
 exported interfaces and their members is preserved. Public names remain the
@@ -149,9 +149,17 @@ and consume failed Stores in `mixed-imports-native-vm-errors/`; an error during 
 already running finally preserves its earlier legitimate effects. Full affected
 and workspace verification remain separate gates.
 
-The route is serial and rejects reentry. Multiple callable exports, resource
+At least one callable export must be asynchronous. Multiple async exports and
+ordinary synchronous exports share the same source environment and initialization.
+Calls to the same or different async exports may overlap after suspension; a sync
+export may run between those suspensions. The executing scalar fixture checks
+both completion orders, shared source globals, live GC and native operation drops
+(`export-groups-initial/`). The current context registry and each import journal
+have 64 slots; exhausted capacity and invocation-key exhaustion trap. Broader
+value, cancellation and failure-isolation acceptance remains separate from this
+initial overlap fixture. Worlds with only synchronous exports, resource
 ownership, typed future/stream/error-context transport and optimization need
-separate adapters. Source pending cancellation has executing retirement
+further adapters. Source pending cancellation has executing retirement
 coverage. A controlled Returned-receipt race invokes compiled source cancellation
 before the production callback: the source completion stays cancelled while the
 returned dynamic payload is freed. Its normal-callback control returns the data.
