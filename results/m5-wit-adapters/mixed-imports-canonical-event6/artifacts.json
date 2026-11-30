@@ -1,0 +1,77 @@
+{
+  "source": "979586bc9215b2a6dd9aa15f7f23fef9e2516073",
+  "artifacts": [
+    {
+      "name": "mixed-external-original-validated",
+      "bytes": 3963440,
+      "sha256": "8fb53889e46fa21ee52bdfb55fbcf320d8bd3730a7b8ee4349158165273537c4",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-external-witnessed-validated",
+      "bytes": 3963632,
+      "sha256": "576f8ff1e4a0e564dffe67a7931bccad55ea1d2fcbf49f0a427824db3b91f0ed",
+      "qualification": "validated predecessor; not independently executed"
+    },
+    {
+      "name": "mixed-external-observed-callee",
+      "bytes": 3964073,
+      "sha256": "ffcf84ef47ea449db41fcebc955eb040952fd4cf291b1905fb474941c091bcaf",
+      "qualification": "actually executed observed nested callee of retained outer caller"
+    },
+    {
+      "name": "mixed-external-caller",
+      "bytes": 3965487,
+      "sha256": "755b6bca8106a8ff97129309912eb88dfe4dfc9ab092f9226d3c531219c9ff28",
+      "qualification": "actually executed canonical cancellation caller; embeds the exact retained observed callee"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-external-witnessed-validated",
+      "observed": "mixed-external-observed-callee",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Actual canonical subtask cancellation delivers event6 to the generated callback. Three modes cancel pending body or awaited cleanup, including a final source throw. Every native Unicode argument/result and provider route is checked; all seven native operations drop and both awaited replies plus both synchronous cleanup calls precede each acknowledgment. GC runs while suspended and at synchronous stages. Source trace11/22/33 and zero canonical/operation-root/driver retirement with128bounded slots pass. The observer exposes read-only private counters; the witness adds one explicit test-only event6 import/wrapper around the unchanged production callback. All original core modules and the actual canonical caller core code are conserved; no canonical operation is mocked. Only the outer caller and nested observed callee actually execute; validated predecessors are separately qualified. Full mixed/affected/workspace acceptance remains separate.",
+  "core_module_proofs": [
+    {
+      "original": "mixed-external-original-validated",
+      "wrapped": "mixed-external-witnessed-validated",
+      "unchanged_original_modules": 20,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "73638ca8d31faa4050ee53d1e7e9f8f59f94d78b2318b52982aa1eb421578b26",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "714924c15a496735cc5219ab832388453cef331ee6318452555e6a00da97e92e",
+        "a3392b7ab79fcb1e55c7e8a61ccfec60f3b667dd6ccc5f16a111c1d657add63c",
+        "9d875bc024e7650248719381d514dcef2b68d804a95233694c410447caaf4e05",
+        "1f6e90e4cb210ce9e7f83ceec8d7b6c56caf57e76b2ba47ef3edd84966054422",
+        "4fd7d0d61036e04a4b7fc8e0369482f3e52f5f4195900f12629773fb376ca7b8",
+        "4ea18ed031145e6d618de281b8f801250bf1c405e20cb09c9f38e8ecb3fe485e",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "10c9c60335ae53526ce3f8213ad827498dcf3e375b28b8f53427556b4906bfa2",
+        "22e10c1e6069a76c30824797f64ff4054d653f19246c79d8cbb8b4a46bd59469",
+        "ecadbf262c365017e30d820237c14bfd341e572547866371409765468c3fea04",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "5bd1e569b2b6505be0a46b93d0bda71c16b37ab37536e30ac699ebdc5de1ccbe",
+        "5bd1e569b2b6505be0a46b93d0bda71c16b37ab37536e30ac699ebdc5de1ccbe",
+        "d8d8fd371384562332dacef834e6766194de4cfa84f141aefb09980cfa6094b7",
+        "56c54d5561bc7e99274576b79d57809f354f19ecb3de8818f1cb5e9287b3cbaf",
+        "9984649664c3b5b6fca1c65d041db52cc43f6419e6633e3f09fe0497b297e200"
+      ]
+    },
+    {
+      "legacy_template": "canonical_event6_group_caller.wasm",
+      "mixed_template": "canonical_event6_mixed_caller.wasm",
+      "actual_caller": "mixed-external-caller",
+      "all_caller_core_modules_byte_identical": true,
+      "core_module_sha256": [
+        "f077560d7236951a77dc2521ef05b4ae1c8e2cd05007e365e9f8329d5da3eacc",
+        "5a17af58dece3d34681c8901c25122eb32a0e4e0f71a635c8ccf02036c27429e"
+      ]
+    }
+  ]
+}

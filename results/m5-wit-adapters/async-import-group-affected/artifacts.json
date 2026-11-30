@@ -1,0 +1,639 @@
+{
+  "source": "76e0b642347affb6af7351ed3970c64da045a34a",
+  "rust_tests": 65,
+  "whole_targets": 14,
+  "artifacts": [
+    {
+      "name": "external-original-validated",
+      "bytes": 3894108,
+      "sha256": "fcaeaacee82f600a30f03f124140f759058d12655b97ca954925bc4ae4469989",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "external-witnessed-validated",
+      "bytes": 3894300,
+      "sha256": "b2c5547dcb134c060ca13ec4f3b5e88bad9cbc2db61fe258746891f0910e3674",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "external-observed-callee",
+      "bytes": 3894741,
+      "sha256": "92d29433bdd25810250bd5983970e6ba8372575af32622ce742d7f7edf39ab51",
+      "qualification": "actually executed nested callee of retained external caller"
+    },
+    {
+      "name": "external-caller",
+      "bytes": 3896056,
+      "sha256": "25e90eea84bed3aefde4952dec59cbfbc40f8a80dd55743f7c4c2ac3641d93f0",
+      "qualification": "actually executed canonical caller; real event6/subtask cancellation and acknowledgment"
+    },
+    {
+      "name": "group-external-original-validated",
+      "bytes": 3909092,
+      "sha256": "f3e4e32d0487f8226eeea5bccec0e098d96d7295e38cd95b709342a2a5f14097",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-external-witnessed-validated",
+      "bytes": 3909284,
+      "sha256": "dc47c4633b8a7c7144d9217622adef6a271afa170358aee5e565daa849c5547a",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-external-observed-callee",
+      "bytes": 3909725,
+      "sha256": "545eb41a00880e781cfc8086d056547da9b3e4a6d0c9dc7c9b0bf419ebdaac22",
+      "qualification": "actually executed nested callee of retained external caller"
+    },
+    {
+      "name": "group-external-caller",
+      "bytes": 3911094,
+      "sha256": "f34fc1b9ed815ca06363064f273db2184369daeb4dc89eee53b1e1e4e2d6fd2e",
+      "qualification": "actually executed canonical caller; real event6/subtask cancellation and acknowledgment"
+    },
+    {
+      "name": "receipt-original-validated",
+      "bytes": 3951030,
+      "sha256": "feec3e82ff1ab168443bbe9f193b0b027e4fff1c211bd22e21537e828d5f7a26",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-receipt-original-validated",
+      "bytes": 4017627,
+      "sha256": "90071d5887e86f1490bce8a35ffaa44646d45717be1dfd7b8e0c299f17a0947b",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "receipt-control-base",
+      "bytes": 3951030,
+      "sha256": "feec3e82ff1ab168443bbe9f193b0b027e4fff1c211bd22e21537e828d5f7a26",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "receipt-control-observed",
+      "bytes": 3951471,
+      "sha256": "7fce6712cef85499b510e05fc56143cc3949ef2b465c1f888a1519bfa2365870",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "group-receipt-control-base",
+      "bytes": 4017627,
+      "sha256": "90071d5887e86f1490bce8a35ffaa44646d45717be1dfd7b8e0c299f17a0947b",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-receipt-control-observed",
+      "bytes": 4018068,
+      "sha256": "41f00e5b2b98516f8c552b1493a9546b06e80cadb0ab46a61cc83fe59016444a",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "receipt-race-base",
+      "bytes": 3951625,
+      "sha256": "5c276394f50a4ca55b58e77a6925346c53ae88de7a4d94704df7fff877a30fb5",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "receipt-race-observed",
+      "bytes": 3952066,
+      "sha256": "70f8d0b59435eb43e0bcb052540beb574057f998f43650084d7c3f2f539f4e66",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "group-receipt-race-base",
+      "bytes": 4018222,
+      "sha256": "e0d360cd6a57ba40af82abc161bb8a95f6cf1649212e4213d8a179d3aef2f7bc",
+      "qualification": "validated only; source/ordering/observer predecessor, not directly executed"
+    },
+    {
+      "name": "group-receipt-race-observed",
+      "bytes": 4018663,
+      "sha256": "d5353ee23b5475e73748dec34991e3a22f2ebf0bcff0163141f975fa409d4880",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "release-interruption-original",
+      "bytes": 3963658,
+      "sha256": "42f3a93011c12feb23ed3e65f4563169695c14711188253901dff3a22c24b141",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "release-interruption-observed",
+      "bytes": 3964099,
+      "sha256": "6dbd6464f4948ccb7eecd8928cd314a58b4658906a649cd7877a255e96199283",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "guards-original",
+      "bytes": 4004135,
+      "sha256": "6fd5795dfb11f6655992c1d6db022ea1a09232c2322885edcb0231e37d8b94e6",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "guards-observed",
+      "bytes": 4004576,
+      "sha256": "72cbb79f8843c5e810b27378c13d9bcea41636dcacd9fe237e407f9b1f43b5db",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "release-interruption-faulted",
+      "bytes": 3964100,
+      "sha256": "875dc160e3c551db6e89af47b8b2a0774de9de006ce11b0406ac124c26af0678",
+      "qualification": "actually executed real VM trap after recursive returned-data FREE; failed Store consumed without Wasm reentry"
+    },
+    {
+      "name": "guards-counted",
+      "bytes": 4004721,
+      "sha256": "06babdc29801d00e089e508e579c75211804e2822176352acf05fa3f68c8b0f9",
+      "qualification": "actually executed test-only real allocator-entry counter; original target instructions retained after four-op prefix"
+    },
+    {
+      "name": "ordinary-original",
+      "bytes": 4066774,
+      "sha256": "aaa8a38abe6a565f07c4854b1e0d509df7924dc1f94075eb69e705a8c9f2c654",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "ordinary-observed",
+      "bytes": 4067215,
+      "sha256": "a38e26c16746e2c4b0cfde840ff160adaff9226f11132a37286138fc2d2ee693",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "packet-original",
+      "bytes": 3980226,
+      "sha256": "a707106be4ff6b836ad32e98d36203ad18d42207957a3b22e8b339543fc645f5",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "packet-observed",
+      "bytes": 3980667,
+      "sha256": "8b47d33a7edb5fe03acfd0cd63f8f2bdc6d5edb47a56f95f938b7b7d7c860483",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "multi-pending-original",
+      "bytes": 3990743,
+      "sha256": "83968c45e40dc5d549c527e4af8d198061c2a481f7e96ee11fbed35265b53b86",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "multi-pending-observed",
+      "bytes": 3991184,
+      "sha256": "11631c7ba77b9d4377ddce570e00e8fc4ee828974a1d379997875bffd0a27b57",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "indirect-original",
+      "bytes": 4003865,
+      "sha256": "3e0fb471f042784817e5351f5ff7dfb5126a8f0b29057b7ad7bb38f48dd6cb6b",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "indirect-observed",
+      "bytes": 4004306,
+      "sha256": "473e44f059539ad7e92f57cd8b34cd0e2b764b7e4c5a80353528694c839f7490",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "fault-retirement-original",
+      "bytes": 3963657,
+      "sha256": "cb810f7deb59f21a1180fd4b6735421e4c859e24a34d5a18b495124af95472a5",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "fault-retirement-observed",
+      "bytes": 3964098,
+      "sha256": "5474213105299708ea1842b30856de094e205a26eed89289022955555e160566",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "retirement-original",
+      "bytes": 3970514,
+      "sha256": "c02c53191f6b0a1da2cf0d65fe7c94b7325449677f7258e2f8e6ba10d0678f56",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "retirement-observed",
+      "bytes": 3970955,
+      "sha256": "14a630d6c308d4312d9f1768a24c86c4239f91e1937ba03befb141042deffee4",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "zero-import-original",
+      "bytes": 3907097,
+      "sha256": "85f1e1d7fac2bc0171e9b731ea5d21516a6af961557d0d5cf7b6a06b9f6cd4be",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "zero-import-observed",
+      "bytes": 3907538,
+      "sha256": "7cbf445bdbee4e93c9339b46ab4a1c7f6af141215a6fa21d0db250faa3cb97ce",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "void-import-original",
+      "bytes": 3872347,
+      "sha256": "63d7310b1a39b071dc71f05ff890f3ee43d7a5518a226935734125de24df0e2f",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "void-import-observed",
+      "bytes": 3872788,
+      "sha256": "f45f3f604543750aad9d3c0f7fe2e44cd5398a5066998488bb97caa37df69136",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "void-export-original",
+      "bytes": 3867759,
+      "sha256": "d4a5f9abe7f06ad57a35275c30ccd1f1612b4a61df7921e0bd726d744472d5a2",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "void-export-observed",
+      "bytes": 3868200,
+      "sha256": "c044eac27eff8175cfeee20259c2b356253297483e1fb4d5ec81ff57ceaa922e",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-both-original",
+      "bytes": 3871061,
+      "sha256": "07108f4bad6463c02598671807b02234b93150221e49879bc26332d1f59232fa",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-world-export-original",
+      "bytes": 3871016,
+      "sha256": "f035ebc189a05b458821662f8cb6408a1da500fcbbfe1670eea102c2c17e7813",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-both-observed",
+      "bytes": 3871502,
+      "sha256": "2dcdfdcac01e7f7788e93c2d5cd03e8d9c961c3b82fc3e372453fa0575bf465a",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-world-export-observed",
+      "bytes": 3871457,
+      "sha256": "4e30668cb9d7a5063574213b42d042ac1ae3f96838258ca71aca3166828e1ed2",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-world-import-original",
+      "bytes": 3870990,
+      "sha256": "aa24a78e4df00919e90d133c52873d6f9304ab713364bbf9dada7c55c6a0e2e4",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-world-both-original",
+      "bytes": 3870942,
+      "sha256": "b57fb277e4d89c0288322b4d6d8216f4a529cff75ef7223dc9dd35ba9f37ffbc",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "external-world-import-observed",
+      "bytes": 3871431,
+      "sha256": "500e6dbc50cff917df4cf677ed125c754285465e084a373457bc9e45dcf565ae",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "external-world-both-observed",
+      "bytes": 3871383,
+      "sha256": "c13f19d2d66fb00391e5a44f88f6767ef30e49c3f46cf8a6781dbd28d71c518c",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-signatures-original",
+      "bytes": 3883587,
+      "sha256": "d76d1520f8759e73223942d660482f1ade25c2ec5ddbaa1306e2c0bab76d79ad",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-export-original",
+      "bytes": 4012168,
+      "sha256": "b6e333e51729ff3db88b6b39b46b39e276d82d62941d498b0c33a92917e35a49",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-signatures-observed",
+      "bytes": 3884028,
+      "sha256": "7b157086bcbea92802938ca711cf884720e41da26f66ab8a8d8bc57efd211eb7",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-export-observed",
+      "bytes": 4012609,
+      "sha256": "cb0fa2a76869269c1f939b516b2f6278a4abf755b964883946b7bfa89ce5c5ce",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-canonical-original",
+      "bytes": 4012262,
+      "sha256": "9d39db41dc7c8b618298d7f9aa038380c5fcd59b5ab0f6eb7a9e138ddc05f6f7",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-both-original",
+      "bytes": 4012278,
+      "sha256": "b545d0c47b8ca54665c490e24219254778ff51c68ffb33b6146cc865de5c3848",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-canonical-observed",
+      "bytes": 4012703,
+      "sha256": "43fcc320eaa849a7874bca2d62190fb5390f0e2dfd5dd78953ff3ef7de4a5a1c",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-both-observed",
+      "bytes": 4012719,
+      "sha256": "e8642ef2ed3419d9d096c0dd01801ab5f6bdfa946c9783e22544552c79faf509",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-variant-original",
+      "bytes": 3931587,
+      "sha256": "f9377f5355d09c4ca51eb1b664ff385693698edce6e02f5e2f0115724a196488",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-import-original",
+      "bytes": 4012241,
+      "sha256": "e43c55b878eb462d55a22a6736417045eae26b35a9456b1685d48577ade95971",
+      "qualification": "actually executed original or observed native-host component"
+    },
+    {
+      "name": "interface-variant-observed",
+      "bytes": 3932028,
+      "sha256": "213fbcdb67ecd7e5c31d4c3148353474558aa346d77bfe3c80baaa0db99e6bd3",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    },
+    {
+      "name": "interface-import-observed",
+      "bytes": 4012682,
+      "sha256": "2567ea7611f39a2c46767e69cf6f9f77eefdd72313e9c678e5ed0a5e4538fc1d",
+      "qualification": "actually executed observed callee: real production callback with optional compiled-source ordering hook"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "receipt-control-base",
+      "observed": "receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "receipt-race-base",
+      "observed": "receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-witnessed-validated",
+      "observed": "external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-receipt-control-base",
+      "observed": "group-receipt-control-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-receipt-race-base",
+      "observed": "group-receipt-race-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-external-witnessed-validated",
+      "observed": "group-external-observed-callee",
+      "exact_prefix": true
+    },
+    {
+      "base": "release-interruption-original",
+      "observed": "release-interruption-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "guards-original",
+      "observed": "guards-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "ordinary-original",
+      "observed": "ordinary-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "packet-original",
+      "observed": "packet-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "multi-pending-original",
+      "observed": "multi-pending-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "indirect-original",
+      "observed": "indirect-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "fault-retirement-original",
+      "observed": "fault-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "retirement-original",
+      "observed": "retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "zero-import-original",
+      "observed": "zero-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "void-import-original",
+      "observed": "void-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "void-export-original",
+      "observed": "void-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-both-original",
+      "observed": "external-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-export-original",
+      "observed": "external-world-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-import-original",
+      "observed": "external-world-import-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-world-both-original",
+      "observed": "external-world-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-signatures-original",
+      "observed": "interface-signatures-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-export-original",
+      "observed": "interface-export-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-canonical-original",
+      "observed": "interface-canonical-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-both-original",
+      "observed": "interface-both-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-variant-original",
+      "observed": "interface-variant-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "interface-import-original",
+      "observed": "interface-import-observed",
+      "exact_prefix": true
+    }
+  ],
+  "core_module_proofs": [
+    {
+      "original": "receipt-original-validated",
+      "wrapped": "receipt-race-base",
+      "unchanged_original_modules": 16,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "fb4a74c5ec31c6da980b27de1091964337cad4288f3024a33b2ba9aba0f40d89",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "6a5dd87001427e86f0ac64628e8533d206b26068491cb8124c4dfa0682b34723",
+        "4df78f2bc3b23d1bea6b9888024252bb0d97f9a601f05eb09c1da3bf1032de3e",
+        "dbd463f313b6fd04603c1f4ce8e5bf3e25747dadd64b68d0142a18de1b5c0b06",
+        "4833304857bfe34e4882f8a43c1b43360dfbf023f14f80626e7ab6042eac728b",
+        "09d9e60de2a0eb6fe2238947667b9009c76e28d31d40ae843a5517205cb2be9e",
+        "80090e92232413034d6d204b6d5540b6354f672e7ac92db110ac7f3c3eb63dac",
+        "b24b8a06b65ee185c459e832e71c7168f4c2ed8c82f2ddc1d5e061a48f8d0333",
+        "1cf094934c8ff8391adccd89faab44a2c4393140e32b25a1f7e68d9fcdfb0b67",
+        "6fd27db7cca1e43f09a00a512b8fcf422c902a085201ac4e229dbb8931db9880",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "b963b6410f44723ea8bbeab51b536384578eb77cfe2d780562663b88d029e1ad",
+        "57acac553aec87f108e35d98bae65ce44188c153493dc249bd9b6280487bdbe7",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "6f902d5fe43cb52046bb0f27f28fedfea7bebda7ce9fd0938e9a1a9d056b7cf1"
+      ]
+    },
+    {
+      "original": "external-original-validated",
+      "wrapped": "external-witnessed-validated",
+      "unchanged_original_modules": 14,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "fb4a74c5ec31c6da980b27de1091964337cad4288f3024a33b2ba9aba0f40d89",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "a415c91c1cc322b2fe0112f542bc73ffe80a3326a9556ee988c8d70b5e24c29e",
+        "4df78f2bc3b23d1bea6b9888024252bb0d97f9a601f05eb09c1da3bf1032de3e",
+        "dbd463f313b6fd04603c1f4ce8e5bf3e25747dadd64b68d0142a18de1b5c0b06",
+        "5fbb5ead3f9eeed5a3dd76e4fc8792fb3deb1d3b3f785e57949cd1cb00f307ab",
+        "d53d7fcb227d7f731789b002cb42fb8c97b8b803baea5e1ca7041fdf4d2c2dd7",
+        "3cd26a92b3d1bfa96123a5d9f32e5be74dc15f402fd559208cfbb65c947fe261",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "38c75fb5d8ecbfb1c914a8adbfd46342905ce32cae68f5d986534dab8fc93c11",
+        "cecf50df67c216473906c60e33c9f717c30e8e90702e928d68c1108e6a182fac",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "d26b9e0a8f049e9aa301d0e3d1f42a39e69c268dbd5457e99a517ec099d48c25"
+      ]
+    },
+    {
+      "original": "group-receipt-original-validated",
+      "wrapped": "group-receipt-race-base",
+      "unchanged_original_modules": 21,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "fb4a74c5ec31c6da980b27de1091964337cad4288f3024a33b2ba9aba0f40d89",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "54c8b0d650ef24120ccbc42adc592dc3fbcbe980e1c299b8b0805c0487cfad67",
+        "4df78f2bc3b23d1bea6b9888024252bb0d97f9a601f05eb09c1da3bf1032de3e",
+        "dbd463f313b6fd04603c1f4ce8e5bf3e25747dadd64b68d0142a18de1b5c0b06",
+        "0f3fc23518571680e92cdeab579c00648f39ecd16ee1229cc31cd64348c3212f",
+        "44c85cc945e0ec03c386d86fb4b31eb1512543aaf418814bf5cebdfd2cd1f6a5",
+        "2c2d9b6397d664ec11d2d586dc8e87cdec445b590f8b7d6c8bcc5d373627bc9c",
+        "dac8a8888ebd62cc49ac33796588967d34cd93991783ec45a539a07d7a9cba2e",
+        "e374ce50b991558082570b2ed4ed64f97e454ed7ed80aadcfdbe1b11fd922019",
+        "e69a980643c4ffaaf14f79d6d67f0254b42e274abf95fcd86a9e96662aa0312b",
+        "35d15628a2f69a5c6e113f8b522bcd0b9deee18327bb219b71bd72b2a39b9a8f",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "16ae59f049cc839dc5f0c20d58248a47e3ce5d7fc32944c9b2bee1df56fae361",
+        "c1c7db862174b35acd5740ece5dfe12d763a5bde9fec2855c97e8386da6c5f37",
+        "ec46b132181611423134e49aef44377e92ee93df42e30d4fd19acd5f97e711c3",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "61537f22c5383a0906fd5da257e1153c504f1c9ef723d4284ca250eb1a910462",
+        "6f902d5fe43cb52046bb0f27f28fedfea7bebda7ce9fd0938e9a1a9d056b7cf1",
+        "6f902d5fe43cb52046bb0f27f28fedfea7bebda7ce9fd0938e9a1a9d056b7cf1",
+        "f63c5817553213c484eea411c6a2bc18b0bf8fb3ec127999d4ffa0673598aa6c"
+      ]
+    },
+    {
+      "original": "group-external-original-validated",
+      "wrapped": "group-external-witnessed-validated",
+      "unchanged_original_modules": 18,
+      "added_wrapper_modules": 1,
+      "original_module_sha256": [
+        "fb4a74c5ec31c6da980b27de1091964337cad4288f3024a33b2ba9aba0f40d89",
+        "758fb89432bd562feae56796ca75817c340ed188ce32ac7de2799677b71d9abb",
+        "1558bf1b7530cce89fce106633e11d5f42dfda50b49dbb0f139b9fe982bcfd42",
+        "4df78f2bc3b23d1bea6b9888024252bb0d97f9a601f05eb09c1da3bf1032de3e",
+        "dbd463f313b6fd04603c1f4ce8e5bf3e25747dadd64b68d0142a18de1b5c0b06",
+        "b18a070e7f1609d1f40baddd394e90125e421aee838e0a75a7d26f0be70c5f2c",
+        "37c73a22ab4722d2481e3045b38c4d7e5759fd2bf67b90c7e2b4120e9884b4af",
+        "60a9e093009b76c1fcd4ca805b589a9c2faa972a08f9c8dffe5f0bcc2433952c",
+        "e06444b25f0111200c88c2b39ebc2880237c1f625ae620d4c366348c5a8e3011",
+        "42ec184b23f76e309357c17c5e49bb721fbc1f015843dbdaab534e77b4c02124",
+        "192a0f02250f3f6b35efdc1b0bbc9693f5db9c0557bb55f8c19f405b38819ae8",
+        "0342a764c3159fcbcaee72936e119d040a40cec8d924bcc1b6666707b4e0be8e",
+        "6c1ca6b69e0b530ab9a0df3b2a01a6a83cbc273f6e7a69867a224485cb8b6501",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "493ae790e302ea32d0dac2627067e4e2ce951302fc2c589a7c82b5a5c9052b49",
+        "d26b9e0a8f049e9aa301d0e3d1f42a39e69c268dbd5457e99a517ec099d48c25",
+        "d26b9e0a8f049e9aa301d0e3d1f42a39e69c268dbd5457e99a517ec099d48c25",
+        "f63c5817553213c484eea411c6a2bc18b0bf8fb3ec127999d4ffa0673598aa6c"
+      ]
+    }
+  ],
+  "instrumentation_module_proofs": [
+    {
+      "base": "guards-observed",
+      "modified": "guards-counted",
+      "changed_codec_modules": [
+        16
+      ],
+      "all_other_core_modules_byte_identical": true
+    },
+    {
+      "base": "release-interruption-observed",
+      "modified": "release-interruption-faulted",
+      "changed_codec_modules": [
+        11
+      ],
+      "all_other_core_modules_byte_identical": true
+    }
+  ],
+  "log_only_artifacts": [],
+  "qualification": "Complete14-target affected command passes65Rusttests; no ignored/filtered tests. Fresh raw data/cancellation/interface bytes retained; other regression identities remain log-only. Validated-only predecessor, nested callee/outer caller, allocator counter and real VM trap qualifications are explicit. The two group cancellation controls and old single-import controls execute. Historical results/next sparse-worktree notes are not substitutes for current raw bytes; full final-head workspace CI remains separate."
+}

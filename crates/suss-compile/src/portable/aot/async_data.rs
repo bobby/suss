@@ -79,10 +79,11 @@ pub(crate) fn check(resolve: &Resolve, function: &wit_parser::Function) -> Resul
             "Pending async data transport requires an asynchronous freestanding function",
         ));
     }
+    check_values(resolve, function)
+}
+pub(crate) fn check_values(resolve: &Resolve, function: &wit_parser::Function) -> Result<(), Diagnostic> {
     let mut registry = composite::Registry::new(resolve);
-    for ty in function.params.iter().map(|p| p.ty).chain(function.result) {
-        registry.add(ty)?;
-    }
+    for ty in function.params.iter().map(|p| p.ty).chain(function.result) { registry.add(ty)?; }
     Ok(())
 }
 /// Validate schema-only world declarations before any user Macro preparation.

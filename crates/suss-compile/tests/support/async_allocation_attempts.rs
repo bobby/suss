@@ -38,7 +38,7 @@ fn append_entry(original: &[u8], entry: &[u8]) -> Vec<u8> {
     result
 }
 
-fn counted_module(bytes: &[u8]) -> Vec<u8> {
+fn counted_module(bytes: &[u8], entry: &str) -> Vec<u8> {
     let (mut type_count, mut imports, mut imported_globals, mut functions, mut globals) =
         (0, 0, 0, 0, 0);
     let mut allocate = None;
@@ -66,7 +66,7 @@ fn counted_module(bytes: &[u8]) -> Vec<u8> {
             Payload::ExportSection(section) => {
                 for export in section {
                     let export = export.unwrap();
-                    if export.name == "allocate-arguments" {
+                    if export.name == entry {
                         assert_eq!(export.kind, wasmparser::ExternalKind::Func);
                         assert!(allocate.replace(export.index).is_none());
                     }
@@ -154,12 +154,31 @@ fn counted_module(bytes: &[u8]) -> Vec<u8> {
 }
 
 pub fn instrument(bytes: &[u8]) -> Vec<u8> {
+    instrument_impl(
+        bytes,
+        None,
+        "import-allocation-attempts",
+        "allocate-arguments",
+    )
+}
+/// Select one actual codec module by its WIT callable ordinal. Separate named
+/// getters distinguish per-provider allocation attempts from aggregate memory.
+pub fn instrument_import(bytes: &[u8], ordinal: usize, export: &str) -> Vec<u8> {
+    instrument_impl(bytes, Some(ordinal), export, "allocate-arguments")
+}
+/// Count actual calls to the shared canonical allocator, including synchronous
+/// transfer allocations. This is not an invoker-entry or net-memory counter.
+pub fn instrument_canonical_allocator(bytes: &[u8]) -> Vec<u8> {
+    instrument_impl(bytes, None, "canonical-allocation-attempts", "cabi_realloc")
+}
+fn instrument_impl(bytes: &[u8], ordinal: Option<usize>, export: &str, entry: &str) -> Vec<u8> {
     let validated = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(bytes)
         .unwrap();
     let counts = validated.as_ref();
     let (mut depth, mut modules, mut instances) = (0, 0, 0);
     let (mut target_module, mut target_instance) = (None, None);
+    let mut matching_modules = 0;
     let mut component = Component::new();
     for payload in Parser::new(0).parse_all(bytes) {
         let payload = payload.unwrap();
@@ -174,15 +193,18 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
                 for payload in Parser::new(0).parse_all(module) {
                     if let Payload::ExportSection(section) = payload.unwrap() {
                         for export in section {
-                            if export.unwrap().name == "allocate-arguments" {
+                            if export.unwrap().name == entry {
                                 selected = true;
                             }
                         }
                     }
                 }
                 if selected {
-                    assert!(target_module.replace(modules).is_none());
-                    replacement = Some(counted_module(module));
+                    if matching_modules == ordinal.unwrap_or(0) {
+                        assert!(target_module.replace(modules).is_none());
+                        replacement = Some(counted_module(module, entry));
+                    }
+                    matching_modules += 1;
                 }
                 modules += 1;
             }
@@ -211,6 +233,12 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
             _ => (),
         }
     }
+    if ordinal.is_none() {
+        assert_eq!(
+            matching_modules, 1,
+            "allocator observer requires exactly one selected module"
+        );
+    }
     assert_eq!(modules, counts.module_count());
     assert_eq!(instances, counts.core_instance_count());
     let mut aliases = ComponentAliasSection::new();
@@ -231,7 +259,7 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
     component.section(&canonical);
     let mut exports = ComponentExportSection::new();
     exports.export(
-        "import-allocation-attempts",
+        export,
         ComponentExportKind::Func,
         counts.component_function_count(),
         None,
@@ -247,6 +275,13 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
 /// Test-only real VM trap after recursive returned-data FREE completes, while
 /// argument buffers/frame remain owned. All original instructions are retained.
 pub fn trap_after_returned_data_free(bytes: &[u8]) -> (Vec<u8>, u32) {
+    trap_impl(bytes, None)
+}
+/// Inject into one actual import codec while leaving its siblings untouched.
+pub fn trap_import_returned_data_free(bytes: &[u8], ordinal: usize) -> (Vec<u8>, u32) {
+    trap_impl(bytes, Some(ordinal))
+}
+fn trap_impl(bytes: &[u8], ordinal: Option<usize>) -> (Vec<u8>, u32) {
     fn patch(module: &[u8]) -> (Vec<u8>, u32) {
         let (mut imports, mut release) = (0, None);
         let mut bodies = Vec::new();
@@ -345,6 +380,7 @@ pub fn trap_after_returned_data_free(bytes: &[u8]) -> (Vec<u8>, u32) {
     }
     let mut depth = 0;
     let mut selected = None;
+    let mut matching_modules = 0;
     let mut component = Component::new();
     for payload in Parser::new(0).parse_all(bytes) {
         let payload = payload.unwrap();
@@ -366,9 +402,12 @@ pub fn trap_after_returned_data_free(bytes: &[u8]) -> (Vec<u8>, u32) {
                     }
                 }
                 if codec {
-                    let (patched, function) = patch(module);
-                    assert!(selected.replace(function).is_none());
-                    replacement = Some(patched);
+                    if matching_modules == ordinal.unwrap_or(0) {
+                        let (patched, function) = patch(module);
+                        assert!(selected.replace(function).is_none());
+                        replacement = Some(patched);
+                    }
+                    matching_modules += 1;
                 }
             }
             if let Some((id, range)) = payload.as_section() {
@@ -385,6 +424,12 @@ pub fn trap_after_returned_data_free(bytes: &[u8]) -> (Vec<u8>, u32) {
             Payload::End(_) if depth > 0 => depth -= 1,
             _ => (),
         }
+    }
+    if ordinal.is_none() {
+        assert_eq!(
+            matching_modules, 1,
+            "legacy fault injection requires one import"
+        );
     }
     let bytes = component.finish();
     wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())

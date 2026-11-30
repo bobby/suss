@@ -1,0 +1,31 @@
+{
+  "source": "1a713f76c2ac7092930f744416db7cae9b1cc4b4",
+  "artifacts": [
+    {
+      "name": "mixed-argument-guards-original",
+      "bytes": 4057511,
+      "sha256": "8f333272e764950b928c1a4779174dd4808b5f3346d2c0f90ce2e2c0a0b4b637",
+      "qualification": "actually executed fixture; whole Rust test failed in counted variant"
+    },
+    {
+      "name": "mixed-argument-guards-observed",
+      "bytes": 4057952,
+      "sha256": "ff4488d54682f92d785e2afce5260fc72d76396419534e3e0d4043b4f3fa0f94",
+      "qualification": "actually executed fixture; whole Rust test failed in counted variant"
+    },
+    {
+      "name": "mixed-argument-guards-counted",
+      "bytes": 4058243,
+      "sha256": "068ebca2a7cc7e6ff03d0d4d3918d4170b1cfe136875788741fc08f53c0855df",
+      "qualification": "actually executed fixture; whole Rust test failed in counted variant"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-argument-guards-original",
+      "observed": "mixed-argument-guards-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Zero Rust tests passed. Original/observed controls complete all five calls, checking source argument order, rejections, allowed sync initialization, denied async initialization, provider counts, native drops and observed retirement. The counted component fails on its first invalid call: total shared allocator entries increase9to11, but that counter also includes the exported argument/result frames. No absence/presence of invalid import transfer allocation is established until compared with an identical exported control call. Counter instrumentation is test-only prefixes at actual allocator and import-frame entries; no canonical call is mocked."
+}

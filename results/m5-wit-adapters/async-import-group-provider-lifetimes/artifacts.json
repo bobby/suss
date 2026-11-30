@@ -1,0 +1,127 @@
+{
+  "source": "b25fabb70ffb4c485135015a49ce3a7706b01a39",
+  "artifacts": [
+    {
+      "name": "two-functions-original",
+      "bytes": 3971839,
+      "sha256": "ad97814d6af0e44eb92bff1395fba015162b36d0c9426abe8906d7627e550562",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "aliases-left-right-original",
+      "bytes": 4070318,
+      "sha256": "48cbdb3a5fe7c75e8813e30fa9c41b161079a3033373097e669a8be4ad6bd294",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "two-functions-observed",
+      "bytes": 3972280,
+      "sha256": "68879e364c0938099d4b576b0238b3d2cfab8b928e3c1835bc151780dd1cd1e8",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "aliases-left-right-observed",
+      "bytes": 4070759,
+      "sha256": "e5ab5e8e0862686278285a8ef92ccb9f0938126005850f11b545654604b4676c",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "aliases-right-left-original",
+      "bytes": 4070319,
+      "sha256": "ba95126c144b0576e93ad59dab0868872a59381fc2a2baf2c4cd6186e1bebbbd",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "same-interface-original",
+      "bytes": 3971936,
+      "sha256": "4348f7b07e8f02580a77b09ce2eb8d960f064ad45144187c031860c1514e88fb",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "same-interface-observed",
+      "bytes": 3972377,
+      "sha256": "46d2210318a97bcfd5d36662e7897da149b5ba2b77913a645aa8bb156a245324",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "aliases-right-left-observed",
+      "bytes": 4070760,
+      "sha256": "8d33b2436bebf4d2b54aa53f24f82af77e6e3583c79bb64acc359178b3d5fdb3",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-imports-original",
+      "bytes": 3971915,
+      "sha256": "76c2717693e073e213ec80ca0452cca10271b257ade68c2930fe749184ab5291",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "group-retirement-original",
+      "bytes": 4110357,
+      "sha256": "cce9a95b97c5b8783d3895f2904c43e4b1d98ed0540c11c537430741613751c6",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-imports-observed",
+      "bytes": 3972356,
+      "sha256": "4559c24154faef384670cf3ee70808dac3db196623381608837ae6158e6e4d73",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "canonical-providers-original",
+      "bytes": 3971983,
+      "sha256": "b746a879aedb02eda7dde2a2f9eec145f469adec6743fe687375ab2c07e2d0ec",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "canonical-providers-observed",
+      "bytes": 3972424,
+      "sha256": "fab1a2e0c69dc5ea3b58b307046171ae3e4f3a2096301b368ca7a8a1ffcde920",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "group-retirement-observed",
+      "bytes": 4110798,
+      "sha256": "d82fd218d45398d0361fed25f1a3ee830133a338ae040ccfa06e7c219370a817",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "two-functions-original",
+      "observed": "two-functions-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "aliases-left-right-original",
+      "observed": "aliases-left-right-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "aliases-right-left-original",
+      "observed": "aliases-right-left-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "same-interface-original",
+      "observed": "same-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-imports-original",
+      "observed": "mixed-imports-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-retirement-original",
+      "observed": "group-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "canonical-providers-original",
+      "observed": "canonical-providers-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Original and append-only observed components both execute. Observers expose only existing private read-only canonical, aggregate operation-root and driver-state counters; no canonical calls or production modules replaced. Sparse checkout includes all workspace members/code/runtime/vendor and pinned CLJS; historical archived results absent. Raw command qualifies full input set; focused verification does not establish full workspace acceptance."
+}

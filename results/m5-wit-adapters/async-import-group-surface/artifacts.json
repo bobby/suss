@@ -1,0 +1,161 @@
+{
+  "source": "d61588030d6d5c7eb0fa05fbb94931f80d69cd42",
+  "artifacts": [
+    {
+      "name": "two-functions-original",
+      "bytes": 3971840,
+      "sha256": "bf9e1ea65be37180f36ebaa2c84a00df8ae7f67be1a15333aa7b58a00ef7abff",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "aliases-left-right-original",
+      "bytes": 4070319,
+      "sha256": "7c0e60353d4df7a8466b1847447efbb9dfd9e37e19828b3b2f00be949fee86c4",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "aliases-left-right-observed",
+      "bytes": 4070760,
+      "sha256": "d061435c498fad85bc1fdbafac3b898960b64a45bffdca51b9e8d5e0f2962494",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "two-functions-observed",
+      "bytes": 3972281,
+      "sha256": "00ea7920f6ca7d0976cd1f7b739b1569e883543e56fe67b5f25a390226528574",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "external-metadata-original",
+      "bytes": 3972027,
+      "sha256": "99273bf530ec8b7544560776736e8335f0086a6f95032287afc38732c588c20b",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "aliases-right-left-original",
+      "bytes": 4070319,
+      "sha256": "f1158718ad9b647492d75c7657a11565b91dd497f8f94a5faf1417dcafdc3825",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "aliases-right-left-observed",
+      "bytes": 4070760,
+      "sha256": "da95f7d38a2221b8c4391b0ef7c55ad1f94fffd5dd98775cee636498aa0873ee",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "external-metadata-observed",
+      "bytes": 3972468,
+      "sha256": "51dab4f76fc278bd070be1609e94b062e6773dc92e0bb4a0a926ed6376654ece",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "same-interface-original",
+      "bytes": 3971935,
+      "sha256": "15eb4bbc97986bacbe3b409a0e75060416c115ead47e9462fbb360af6e1bf4fb",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-imports-original",
+      "bytes": 3971913,
+      "sha256": "8e55a9e1abe6548fd85987cb9bca75f60f34c2836da3b46f68fa18b98b5e8a8b",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-imports-observed",
+      "bytes": 3972354,
+      "sha256": "d4ad4e724fbc72ac8b2e3cce27e495520a56b823562508e9bb7a91269306c220",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "same-interface-observed",
+      "bytes": 3972376,
+      "sha256": "e4414ff0299d5080318c0198f85500763025020e3e5c76a6b190191dc2101408",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "canonical-providers-original",
+      "bytes": 3971984,
+      "sha256": "7fd6740081c4c20b77d745405f9f3ef10fbe9559c50a5fe92ec12979c173b6b7",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "group-retirement-original",
+      "bytes": 4110358,
+      "sha256": "94fa0fe863c85c3c6fd17849098f883be45f0bea1c9a53601cd86bc81d890264",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "canonical-providers-observed",
+      "bytes": 3972425,
+      "sha256": "58dcd92241a37dab42aa1fb2ac2e356cc619ae30747d8b53a92c5ff31f888718",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "group-indirect-void-original",
+      "bytes": 4018808,
+      "sha256": "ffea3ddcbb6fd5eda93e1ea3172c0e021915608a6f4fa4144b75416534367d81",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "group-indirect-void-observed",
+      "bytes": 4019249,
+      "sha256": "fdb3bc209d2e43bb181d92cdff016ff5220103ae0966adbe0d82d82d95d57a08",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "group-retirement-observed",
+      "bytes": 4110799,
+      "sha256": "c34f397bd0e87c71d87d66d50dfae32d63d033519d75a6b2b9b42774bcdb159e",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "two-functions-original",
+      "observed": "two-functions-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "aliases-left-right-original",
+      "observed": "aliases-left-right-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "external-metadata-original",
+      "observed": "external-metadata-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "aliases-right-left-original",
+      "observed": "aliases-right-left-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "same-interface-original",
+      "observed": "same-interface-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "mixed-imports-original",
+      "observed": "mixed-imports-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "canonical-providers-original",
+      "observed": "canonical-providers-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-retirement-original",
+      "observed": "group-retirement-observed",
+      "exact_prefix": true
+    },
+    {
+      "base": "group-indirect-void-original",
+      "observed": "group-indirect-void-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Original and append-only observed components both execute. Observers expose only existing private read-only canonical, aggregate operation-root and driver-state counters; no canonical calls or production modules replaced. Sparse checkout includes all workspace members/code/runtime/vendor and pinned CLJS; historical archived results absent. Raw command qualifies full input set; focused verification does not establish full workspace acceptance."
+}

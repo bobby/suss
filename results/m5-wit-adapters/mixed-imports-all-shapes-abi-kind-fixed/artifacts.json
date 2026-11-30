@@ -1,0 +1,25 @@
+{
+  "source": "7dbf4ae502e31ab22d5e14c2405dd0f7993d36e2",
+  "artifacts": [
+    {
+      "name": "mixed-shapes-original",
+      "bytes": 4262974,
+      "sha256": "2242a13f8e1eca3df7e5cee05bb0e0a2f83463fa321349026763b4ada2dce75e",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-shapes-observed",
+      "bytes": 4263415,
+      "sha256": "6b5d907662f0f332e84387982bd74f6973dd5fb778e17f1306e70cecddc888a5",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-shapes-original",
+      "observed": "mixed-shapes-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Original and append-only observed components both actually execute 24 cases. Observers expose only existing private read-only canonical-memory, operation-root and driver-state counters; no canonical operations or production modules are replaced. Ordinary nested values use an independent native comparator that normalizes unordered maps/flags, preserves float bits except NaN semantics, and checks exact option/result/variant alternatives. Resolver assertions require indirect parameter/result layouts. The fixture is source-qualified, not complete mixed-import or workspace acceptance. Sparse checkout includes code/runtime/vendor/lock inputs, excluding historical archives."
+}

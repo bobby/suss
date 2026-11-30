@@ -1,0 +1,25 @@
+{
+  "source": "4306f611f73d3c60d45a391abb3eb65528d32baf",
+  "artifacts": [
+    {
+      "name": "mixed-basic-original",
+      "bytes": 4053354,
+      "sha256": "20f95a50f3c3c7643aac82e486f5e8c0d3abd6c4d92252b9fc69921f773b74d1",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "mixed-basic-observed",
+      "bytes": 4053795,
+      "sha256": "31e0187ed19f41a09044677a17616fccbdc0f2a004b35bdc3b10f0b7689ddb2d",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "mixed-basic-original",
+      "observed": "mixed-basic-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Initial mixed-import native fixture passes at4306 in184.067998s including build, with all3577 sparse-checkout inputs/HEAD/prerequisites unchanged;1test,noignored/filtered. Original and exact-prefix observed components both execute6calls. Per component,13synchronous native calls include one Runtime initializer plus before/after pairs;12async operations return in both completion orders and drop. Native callbacks trigger25live GC collections, with6additional post-call collections. Exactu64(MAX-5and9007199254740993),Unicode/NUL,source vectors,Sync/Async initializer-write denial and invocation with-redefs restoration pass. Observed canonical allocations/operation roots/driver state are zero after each retirement with128aggregate journal slots. Only the observed component adds read-only counters; no production module or canonical call is replaced. This initial scalar/tuple root-function corpus does not establish interface/composite/signature/WASI variants,20kstress,cancellation,faults,full authority matrix,affected/fullCI or issue564 acceptance."
+}

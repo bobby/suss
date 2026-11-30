@@ -1,0 +1,25 @@
+{
+  "source": "23be324d721a3298b0ac6e9bae1a3efa8230f649",
+  "artifacts": [
+    {
+      "name": "two-functions-original",
+      "bytes": 3971839,
+      "sha256": "2d4da066669ba64c5933ca609a9757494c24dda0210e4f7f89ec59d53bb2cb76",
+      "qualification": "actually executed by the successful native-host fixture"
+    },
+    {
+      "name": "two-functions-observed",
+      "bytes": 3972280,
+      "sha256": "dc46fc4c0a225f3d811916282b502ad134e7a9dc3f62c0807dd522b161e0bfdd",
+      "qualification": "actually executed by the successful native-host fixture"
+    }
+  ],
+  "prefix_proofs": [
+    {
+      "base": "two-functions-original",
+      "observed": "two-functions-observed",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Original and append-only observed components both execute. Observers expose only existing private read-only canonical, aggregate operation-root and driver-state counters; no canonical calls or production modules replaced. Sparse checkout includes all workspace members/code/runtime/vendor and pinned CLJS; historical archived results absent. Raw command qualifies full input set; focused verification does not establish full workspace acceptance."
+}

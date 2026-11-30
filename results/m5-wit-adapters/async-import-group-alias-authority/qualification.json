@@ -1,0 +1,3 @@
+{
+  "qualification": "All three second-import authority checks pass after correcting only the expected alias diagnostic. Macro code cannot call the Runtime host cell; source overwrite is rejected; namespace alias redirects reject earlier as Ambiguous namespace alias alias. 1 focused Rust test passes,11filtered; prior5-test capture remains4passed1failed7filtered rather than being relabeled a success. No production change."
+}

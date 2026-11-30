@@ -11,9 +11,47 @@ pub(crate) struct Function<'a> {
     pub wit: &'a wit_parser::Function,
     interface: Option<InterfaceId>,
 }
-pub(crate) struct Selected<'a> {
-    pub import: Function<'a>,
+pub(crate) struct Group<'a> {
+    pub imports: Vec<Function<'a>>,
     pub export: Function<'a>,
+}
+pub(crate) fn selected_group(resolve: &Resolve, world: WorldId) -> Result<Group<'_>, Diagnostic> {
+    let imports = functions(resolve, world, true);
+    let mut exports = functions(resolve, world, false);
+    if imports.is_empty() || exports.len() != 1 {
+        return Err(error(
+            "Serial async AOT requires explicit callable imports and one export",
+        ));
+    }
+    Ok(Group {
+        imports,
+        export: exports.remove(0),
+    })
+}
+pub(crate) fn encode_imports(
+    resolve: &Resolve,
+    world: WorldId,
+    selected: &[Function<'_>],
+    sources: &[suss_reader::Symbol],
+    component: &mut Component,
+    types: &mut Types<'_>,
+) -> Result<(u32, Vec<Option<u32>>, u32), Diagnostic> {
+    if selected.len() != sources.len() {
+        return Err(error(
+            "Async import mappings must cover the selected callable paths",
+        ));
+    }
+    let imports = selected
+        .iter()
+        .zip(sources)
+        .map(|(selected, source)| imports::Import {
+            name: selected.path.clone(),
+            source: source.clone(),
+            wit: selected.wit.clone(),
+            interface: selected.interface,
+        })
+        .collect::<Vec<_>>();
+    imports::encode_interfaces(resolve, world, &imports, component, types)
 }
 fn functions(resolve: &Resolve, world: WorldId, importing: bool) -> Vec<Function<'_>> {
     let selected = &resolve.worlds[world];
@@ -44,50 +82,6 @@ fn functions(resolve: &Resolve, world: WorldId, importing: bool) -> Vec<Function
     }
     functions
 }
-pub(crate) fn selected(resolve: &Resolve, world: WorldId) -> Result<Selected<'_>, Diagnostic> {
-    let mut imports = functions(resolve, world, true);
-    let mut exports = functions(resolve, world, false);
-    if imports.len() != 1 || exports.len() != 1 {
-        return Err(error(
-            "Serial async AOT requires one explicit callable import and export",
-        ));
-    }
-    Ok(Selected {
-        import: imports.remove(0),
-        export: exports.remove(0),
-    })
-}
-
-/// Reuse actual provider type publication and aliases. No host source mapping
-/// is synthesized: this is the already validated, predeclared Runtime cell.
-pub(crate) fn encode_import(
-    resolve: &Resolve,
-    world: WorldId,
-    selected: &Function<'_>,
-    source: suss_reader::Symbol,
-    component: &mut Component,
-    types: &mut Types<'_>,
-) -> Result<(u32, bool), Diagnostic> {
-    let import = imports::Import {
-        name: selected.path.clone(),
-        source,
-        wit: selected.wit.clone(),
-        interface: selected.interface,
-    };
-    let (instances, functions, next_function) =
-        imports::encode_interfaces(resolve, world, &[import], component, types)?;
-    let aliased = functions[0].is_some();
-    if aliased != selected.interface.is_some()
-        || functions[0].is_some_and(|index| index != 0)
-        || next_function != u32::from(aliased)
-    {
-        return Err(error(
-            "Serial async import did not retain its selected function identity",
-        ));
-    }
-    Ok((instances, aliased))
-}
-
 /// Publish every declared export type, including schema-only interfaces. The
 /// callable signatures and instance bags then refer to those same identities.
 pub(crate) fn export_types(
