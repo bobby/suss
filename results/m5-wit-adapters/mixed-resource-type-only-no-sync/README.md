@@ -1,0 +1,3 @@
+# Type-only resource provider with no synchronous callable imports
+
+At b2b562c7, one selected test passes in52.305seconds, all4336inputs/HEAD/prerequisites unchanged; ten other tests filtered. Original/observed each instantiate exactly the type-only resource provider and ordinary async wait. Resource call-with-scope executes in user Runtime initialization, before any public call, despite no selected synchronous callable. Exact u64MAX survives real pending I/O and GC; both native operations drop, and observed healthy allocations/operation/driver roots retire. No resource values are constructed by this type-only schema. Both fresh actual components and their exact prefix are retained; this focused command is not the full11test target/workspace.

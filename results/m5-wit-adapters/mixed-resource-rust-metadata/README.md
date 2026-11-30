@@ -1,0 +1,3 @@
+Standalone Rust metadata check of the generated-provider integration regression
+
+The command reads existing pinned RLIBs and writes only to a separate metadata directory; it does not use Cargo, write the shared build cache, parse WIT, compile public AOT or execute any component. The initial command failed on the parser Range<u64> versus Rust slice Range<usize> mismatch (and reported an unused import). The separate fixed command passes after checked usize conversions and import removal. Neither command provides the actual unsupported AOT baseline or passing resource/GC/owning-transfer interoperability evidence. The checked generated Rust provider and its source/manifest are unchanged.

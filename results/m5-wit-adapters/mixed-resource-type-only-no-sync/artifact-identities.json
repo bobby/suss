@@ -1,0 +1,17 @@
+{
+  "source_head": "b2b562c732f22f54acbda3b8962a18ecd32546f4",
+  "qualification": "Original/observed each execute world with type-onlyresourceprovider+ordinaryasyncwait and ZERO synchronouscallableimports. Trusted resource call-with-scope works in Runtime initializer beforeexportedcall. Actual pendingI/O/GC preserves exactu64MAX,2nativeoperations drop; no resourceobjectsareconstructed. Exact2publicimports and observed healthyretirement verified. Ten other tests filtered; notwhole11target/workspace pass.",
+  "blobs": {
+    "mixed-resource-type-only-original": {
+      "bytes": 3923768,
+      "sha256": "d7f4621bbb90b5e24f6e7491d9c722351443f2e22b225110ceeab6ec41ef2ff5",
+      "qualification": "fresh actual validated/executed component"
+    },
+    "mixed-resource-type-only-observed": {
+      "bytes": 3924209,
+      "sha256": "8ce5763506a8fc8bf673b6352e3d837357bad1342b95f698544bbb5ff211ac9f",
+      "qualification": "fresh actual validated/executed component"
+    }
+  },
+  "exact_observer_prefix_bytes": 3923768
+}

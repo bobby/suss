@@ -1,9 +1,9 @@
-//! Bind synchronous selected functions inside the existing serial async assembly.
+//! Bind synchronous selected functions inside the pending-import assembly.
 //! Value projection, transfer and retirement reuse the synchronous AOT invokers.
-use super::{Diagnostic, composite, error, imports};
-use crate::portable::resolve::Global;
+use super::{Diagnostic, composite, error, imports, resources};
+use crate::portable::resolve::{Environment, Global, Phase};
 use suss_reader::Symbol;
-use wit_parser::{FunctionKind, Resolve};
+use wit_parser::{FunctionKind, Resolve, WorldId};
 
 pub(crate) const SCHEMA_MODULE: &str = "suss.sync.schema";
 pub(crate) struct Binding<'a> {
@@ -16,18 +16,92 @@ pub(crate) struct Plan<'a> {
     imports: Vec<imports::Import>,
     globals: Vec<Global>,
     exports: Vec<super::Export>,
+    resources: Option<resources::Plan>,
+    resource_bindings: Vec<Global>,
+}
+
+/// The same resource/member selection and recursive codecs used by synchronous
+/// AOT, checked before effectful Macro preparation in the mixed frontend.
+pub(crate) fn check(
+    resolve: &Resolve,
+    world: WorldId,
+    function: &wit_parser::Function,
+) -> Result<(), Diagnostic> {
+    let resources = resources::Plan::selected(resolve, world)?;
+    if function.kind != FunctionKind::Freestanding
+        && !resources
+            .as_ref()
+            .is_some_and(|plan| plan.synchronous_member(resolve, function))
+    {
+        return Err(error(
+            "Synchronous mapping requires a synchronous freestanding function or selected resource member",
+        ));
+    }
+    let mut registry = composite::Registry::new(resolve);
+    if resources.is_some() {
+        registry = registry.permit_resources();
+    }
+    for ty in function.params.iter().map(|p| p.ty).chain(function.result) {
+        registry.add(ty)?;
+    }
+    if resolve
+        .wasm_signature(wit_parser::abi::AbiVariant::GuestImport, function)
+        .indirect_params
+    {
+        super::parameters::Layout::new(resolve, function)?;
+    }
+    Ok(())
 }
 impl<'a> Plan<'a> {
     pub fn new(
         resolve: &'a Resolve,
+        world: Option<WorldId>,
         bindings: &[Binding<'_>],
         exported: &[Binding<'_>],
+        environment: &Environment,
     ) -> Result<Self, Diagnostic> {
+        let resources = world
+            .map(|world| resources::Plan::selected(resolve, world))
+            .transpose()?
+            .flatten();
+        if resources
+            .as_ref()
+            .is_some_and(|plan| !plan.local_ordinals().is_empty())
+        {
+            return Err(error(
+                "Asynchronous resource function lifetimes remain unimplemented for local resource declarations",
+            ));
+        }
+        let resource_bindings = resources
+            .as_ref()
+            .map(|plan| {
+                plan.operations()
+                    .into_iter()
+                    .map(|name| {
+                        environment
+                            .resolve(
+                                Phase::Runtime,
+                                &Symbol::namespaced("suss.resource", name),
+                                0..0,
+                            )
+                            .map(|binding| binding.global().clone())
+                    })
+                    .collect::<Result<Vec<_>, Diagnostic>>()
+            })
+            .transpose()?
+            .unwrap_or_default();
         let mut registry = composite::Registry::new(resolve);
+        if resources.is_some() {
+            registry = registry.permit_resources();
+        }
         let mut imports = Vec::new();
         let mut globals = Vec::new();
         for binding in bindings {
-            if binding.function.kind != FunctionKind::Freestanding {
+            if binding.function.kind != FunctionKind::Freestanding
+                && !resources
+                    .as_ref()
+                    .is_some_and(|plan| plan.synchronous_member(resolve, binding.function))
+            {
                 return Err(error(
                     "Synchronous mixed import requires a freestanding function",
                 ));
@@ -98,7 +172,24 @@ impl<'a> Plan<'a> {
             imports,
             globals,
             exports,
+            resources,
+            resource_bindings,
         })
+    }
+    pub fn resource_bindings(&self) -> &[Global] {
+        &self.resource_bindings
+    }
+    pub fn resource_drops(&self) -> Vec<(String, wit_parser::TypeId)> {
+        self.resources
+            .as_ref()
+            .map(|plan| {
+                plan.resources
+                    .iter()
+                    .enumerate()
+                    .map(|(i, resource)| (resources::drop_name(i), resource.id))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
     pub fn schema_source(&self) -> Option<String> {
         (!self.registry.nodes.is_empty()).then(|| self.registry.source())
@@ -122,8 +213,8 @@ impl<'a> Plan<'a> {
             &self.registry,
             &self.imports,
             &self.globals,
-            None,
-            &[],
+            self.resources.as_ref(),
+            &self.resource_bindings,
             super::AdapterInitialization::Bindings,
         )
     }

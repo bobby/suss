@@ -1,0 +1,39 @@
+{
+  "head": "92d3961732da19e7b0f229d61d06adbd3ab68930",
+  "command": [
+    "rustc",
+    "+stable",
+    "--edition=2024",
+    "--test",
+    "crates/suss-compile/tests/compiled_wit_mixed_resources.rs",
+    "--emit=metadata",
+    "-L",
+    "dependency=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps",
+    "--out-dir",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/mixed-resource-rust-metadata-fixed",
+    "--extern",
+    "suss_compile=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libsuss_compile-eacd3b495e585863.rlib",
+    "--extern",
+    "suss_reader=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libsuss_reader-2d4228b357890f9a.rlib",
+    "--extern",
+    "wasmtime=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libwasmtime-6dac808114cae8a2.rlib",
+    "--extern",
+    "sha2=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libsha2-d441a6c9559b3a5d.rlib",
+    "--extern",
+    "wasm_encoder=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libwasm_encoder-0ca795981cba27c6.rlib",
+    "--extern",
+    "wasmparser=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libwasmparser-d54bd7dcfed2f0c3.rlib",
+    "--extern",
+    "tempfile=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libtempfile-57d9f0a978200b91.rlib",
+    "--extern",
+    "wit_parser=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libwit_parser-a3b3609ada01b1b6.rlib",
+    "--extern",
+    "serde_json=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libserde_json-7c0cf1daff913698.rlib"
+  ],
+  "environment": {
+    "CARGO_MANIFEST_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-export-verification/crates/suss-compile"
+  },
+  "qualification": "Standalone Rust metadata-only check against existing pinned rlibs. No Cargo/cache writes, WIT parsing, public AOT or Native/Wasm execution. Not resource interoperability acceptance or unsupported baseline evidence.",
+  "exit_code": 0,
+  "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

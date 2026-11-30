@@ -1,0 +1,89 @@
+{
+  "source_head": "e3c43523432d62b4d188ac530d8010471f432333",
+  "qualification": "One selected test, eight filtered. Original/observed/counted each execute20 invalid completeargument cases pluscontrols while another export retains a live physical Rust owner and native pending I/O. Wrongtype, closed/movedaliases, duplicateown, ownborrowconflict, missing/later/nested arguments preserve exact independent Rust counters and all earlier owners; source argument order is checked. Onlycounted variant measures allocatorattempts: invalid delta equals exported no-opcontrol, valid nestedmove adds realtransferallocations. The common raw terminal label allocation-delta=control is NOT a measurement on original/observed. Successful nestedtransfer commits3owners; typedErrcommitsitsowner and rejectsoldalias. Across3variants21resources and3nativeoperationsretire; observed/counted canonical/operation/driverrootsretire. CheckedRustprovider isnotrebuilt here; separatefreshbuildretained. No contextual/typeonly-provider/fulltarget/workspace certification.",
+  "blobs": {
+    "mixed-resource-rust-provider": {
+      "bytes": 101511,
+      "sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+      "qualification": "unchanged checked independent Rust provider"
+    },
+    "mixed-resource-arguments-original": {
+      "bytes": 4118560,
+      "sha256": "24b995360673ad2d69f08cfaf5f29795a49e524ccc7585753e9b6e70c8451f4d",
+      "qualification": "fresh actually executed"
+    },
+    "mixed-resource-arguments-composed-original": {
+      "bytes": 4220237,
+      "sha256": "8f2a85ca23b396eb3c40faf1a79ba2917c30f17f2510922f41c75d5af4a7cdef",
+      "qualification": "fresh actually executed"
+    },
+    "mixed-resource-arguments-observed": {
+      "bytes": 4119001,
+      "sha256": "5352bd8405f41beaef7ca768730066174fb0362c4335ef47a3e2c1633ca435a4",
+      "qualification": "fresh actually executed"
+    },
+    "mixed-resource-arguments-composed-observed": {
+      "bytes": 4220678,
+      "sha256": "8ec5956e72683dc559b7133240115150437da53e56aa711557ab8adca9493b10",
+      "qualification": "fresh actually executed"
+    },
+    "mixed-resource-arguments-counted": {
+      "bytes": 4119148,
+      "sha256": "a3a5fcbdfd9a478df6bb9e9a9110ad96c1ea9b54f43852a8a861b0c7e4dcbd91",
+      "qualification": "fresh actually executed; counted variant modifies one real canonical allocator with counter entry instructions"
+    },
+    "mixed-resource-arguments-composed-counted": {
+      "bytes": 4220825,
+      "sha256": "9388d0102330e630cd53f483c75b4308a6425a5a31fd00867f1461925574a7a0",
+      "qualification": "fresh actually executed; counted variant modifies one real canonical allocator with counter entry instructions"
+    }
+  },
+  "prefix_proofs": [
+    {
+      "original": "mixed-resource-arguments-original",
+      "observed": "mixed-resource-arguments-observed",
+      "exact_prefix_bytes": 4118560
+    }
+  ],
+  "nested_proofs": [
+    {
+      "outer": "mixed-resource-arguments-composed-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "24b995360673ad2d69f08cfaf5f29795a49e524ccc7585753e9b6e70c8451f4d"
+      ]
+    },
+    {
+      "outer": "mixed-resource-arguments-composed-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "5352bd8405f41beaef7ca768730066174fb0362c4335ef47a3e2c1633ca435a4"
+      ]
+    },
+    {
+      "outer": "mixed-resource-arguments-composed-counted",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "a3a5fcbdfd9a478df6bb9e9a9110ad96c1ea9b54f43852a8a861b0c7e4dcbd91"
+      ]
+    }
+  ],
+  "outer_non_component_sections_identical": true,
+  "counter_module_proof": {
+    "observed_core_modules": 31,
+    "changed_modules": [
+      1
+    ],
+    "all_other_modules_byte_identical": true,
+    "changed_existing_function_bodies": [
+      2
+    ],
+    "all_other_existing_bodies_byte_identical": true,
+    "one_getter_body_appended": true,
+    "original_target_body_retained_exactly_with_counter_prefix": {
+      "insert_offset": 3,
+      "counter_global": 4,
+      "four_instruction_prefix_hex": "230442017c2404"
+    }
+  }
+}

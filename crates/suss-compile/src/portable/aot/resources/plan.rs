@@ -160,6 +160,17 @@ impl Plan {
             for function in funcs {
                 match function.kind {
                     FunctionKind::Freestanding => {}
+                    // Ordinary pending I/O does not carry a canonical resource
+                    // across the async ABI. Its source continuation may retain
+                    // an opaque owner created by a synchronous resource call.
+                    FunctionKind::AsyncFreestanding
+                        if !function
+                            .params
+                            .iter()
+                            .any(|p| has_handle(resolve, p.ty, None))
+                            && !function
+                                .result
+                                .is_some_and(|ty| has_handle(resolve, ty, None)) => {}
                     FunctionKind::Constructor(id)
                     | FunctionKind::Method(id)
                     | FunctionKind::Static(id)

@@ -594,7 +594,7 @@ fn unsupported_resource_domains_reject_before_source_macro_effects() {
         (
             "interface store { resource item; wait: async func(); } world api { import store; export run: func(); }",
             vec![("test:resource-guards/store#wait", "host/wait")],
-            "Asynchronous resource function lifetimes",
+            "Synchronous WIT imports require freestanding functions",
         ),
         (
             "interface store { resource item; peek: func() -> borrow<item>; } world api { import store; export run: func(); }",

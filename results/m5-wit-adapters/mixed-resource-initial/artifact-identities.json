@@ -1,0 +1,68 @@
+{
+  "qualification": "Five fresh Suss/composed executing blobs plus one unchanged checked independent Rust provider. The ordinary Native fixture is original only. Rust provider fixture executes original/allocator-observed Suss in exact nested compositions. No capacity/stress/cancellation/context-alias or malformed-complete-argument claim follows from this initial three-test run.",
+  "source_head": "f1ebb7506babc07c2e49503bcf6b7115756c1c96",
+  "blobs": {
+    "mixed-resource-await-original": {
+      "bytes": 3966736,
+      "sha256": "4824eae31ccd34d51150f17ae918182390cf54af8b321ae7a94517623ebdc3f4",
+      "qualification": "fresh generated and actually executed in the captured tests"
+    },
+    "mixed-resource-rust-composed-observed": {
+      "bytes": 4118081,
+      "sha256": "478366533d0bb2b0af75e34ab610d62df539e1ca146eec9fbc9d7d853d6992aa",
+      "qualification": "fresh generated and actually executed in the captured tests"
+    },
+    "mixed-resource-rust-composed-original": {
+      "bytes": 4117786,
+      "sha256": "d96dc475af05c063d641ced3a54b31a83e833a5fcfe3337f42c4804340f2265d",
+      "qualification": "fresh generated and actually executed in the captured tests"
+    },
+    "mixed-resource-rust-observed": {
+      "bytes": 4016404,
+      "sha256": "7b702b88bbf284c5118f52240588f7a973beb3ff6ab79de212f30eb5c34bca1a",
+      "qualification": "fresh generated and actually executed in the captured tests"
+    },
+    "mixed-resource-rust-original": {
+      "bytes": 4016109,
+      "sha256": "ba412a13cfc904fac9ea10047341188db1bd3da1bf8b3ef72d07135a0515d509",
+      "qualification": "fresh generated and actually executed in the captured tests"
+    },
+    "mixed-resource-rust-provider": {
+      "bytes": 101511,
+      "sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+      "qualification": "unchanged checked generated Rust component (not freshly rebuilt)"
+    }
+  },
+  "prefix_proofs": [
+    {
+      "original": "mixed-resource-rust-original",
+      "observed": "mixed-resource-rust-observed",
+      "exact_original_prefix_bytes": 4016109
+    }
+  ],
+  "nested_proofs": [
+    {
+      "outer": "mixed-resource-rust-composed-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "ba412a13cfc904fac9ea10047341188db1bd3da1bf8b3ef72d07135a0515d509"
+      ],
+      "nested_order": [
+        "unchanged Rust provider",
+        "exact executing Suss original"
+      ]
+    },
+    {
+      "outer": "mixed-resource-rust-composed-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "7b702b88bbf284c5118f52240588f7a973beb3ff6ab79de212f30eb5c34bca1a"
+      ],
+      "nested_order": [
+        "unchanged Rust provider",
+        "exact executing Suss observed"
+      ]
+    }
+  ],
+  "outer_non_component_sections_identical": true
+}

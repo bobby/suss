@@ -1,0 +1,3 @@
+# Parent export-group final-head CI
+
+Actual final-head CI46375353635 at reviewed31ac434c passes alltenjobs. Eight locked Cargo metadata plans and terminal summaries cover406uniqueintegrationtargets:2580passes14existingignores0failed/filtered. Actualcheckout162e8edf tree1078be5a equals complete reviewed31actree. Full16testexporttarget passes1171.66seconds with normal10kdefaults. Required independentreview approves31ac withnoactionablefindings; PR568 promotedready underexistinguserauthorization, notmerged. These parent-source logs are retained here to preserve provenance without pushing another CI-only commit to the already verified parent. This is not verification of later resource/owned-transport code.

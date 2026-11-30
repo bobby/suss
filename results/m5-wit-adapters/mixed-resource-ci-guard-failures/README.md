@@ -1,0 +1,3 @@
+# Actual failed CI guard cases
+
+CI46380930333 at e4bf9be7 fails integration1 and3. The synchronous resource guard expected a broad resource rejection but now reaches the correct synchronous-import function-kind rejection. The interface guard treats a supported type-only declaration as invalid, so its throwing user Macro is reached. These are actual failed tests, not skipped or relabeled success. New b2 focused controls correct the negative scope without removing pre-Macro enforcement, and execute the valid zero-synchronous-callable type-only profile positively. Raw full failed job logs and exact source/job metadata are retained. Other jobs in this snapshot were still running; no complete CI success is claimed.

@@ -1,0 +1,65 @@
+{
+  "source_head": "653f4df248321dbe46ede60cbfc2b3e971d3e9e7",
+  "qualification": "Actual canonical event6 caller + independent generated Rust resource provider. Eight original/observed same/different-export body/already-awaited-cleanup pair scopes execute. Four fresh Suss/caller blobs plus one unchanged checked Rust provider. Source-child cancellation, fault retirement, malformed arguments/provider contexts and full target/workspace are not certified by this selected test.",
+  "blobs": {
+    "mixed-resource-rust-provider": {
+      "bytes": 101511,
+      "sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+      "qualification": "unchanged checked generated Rust provider"
+    },
+    "mixed-resource-cancel-original": {
+      "bytes": 4070673,
+      "sha256": "a406c5893f3f5509d6de43c16eb8317dbce8b4306be01e61c4cc59b02d747cfa",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-cancel-caller-original": {
+      "bytes": 4173855,
+      "sha256": "182e148b52f1aeae86b3215a9fb6ce4f92d3450b12d1c6cad64b0cd91a690cff",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-cancel-observed": {
+      "bytes": 4071184,
+      "sha256": "9b4dc7f2a59c59fd94702502fbae8c0fc8990ffd61d08197fe471aa766d4df83",
+      "qualification": "fresh generated and actually executed"
+    },
+    "mixed-resource-cancel-caller-observed": {
+      "bytes": 4174366,
+      "sha256": "4c81f9f6f7bf4f0657b8bb325ea5a963fc25a9fb514eccb17a659e8510aec678",
+      "qualification": "fresh generated and actually executed"
+    }
+  },
+  "exact_suss_prefix_bytes": 4070673,
+  "nested_proofs": [
+    {
+      "outer": "mixed-resource-cancel-caller-original",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "a406c5893f3f5509d6de43c16eb8317dbce8b4306be01e61c4cc59b02d747cfa"
+      ]
+    },
+    {
+      "outer": "mixed-resource-cancel-caller-observed",
+      "exact_nested_sha256": [
+        "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
+        "9b4dc7f2a59c59fd94702502fbae8c0fc8990ffd61d08197fe471aa766d4df83"
+      ]
+    }
+  ],
+  "caller_core_modules_identical_to_original_event6_fixture": [
+    "f077560d7236951a77dc2521ef05b4ae1c8e2cd05007e365e9f8329d5da3eacc",
+    "b9fdfdfff269a8ae14f1616c8cfc5e647d4d15d45207d369cfde72bb253b0680"
+  ],
+  "template_parser": {
+    "command": [
+      "target/probe/m5-wat-parse",
+      "crates/suss-compile/tests/fixtures/canonical_resource_event6_export_pair.wat",
+      "crates/suss-compile/tests/fixtures/canonical_resource_event6_export_pair.wasm"
+    ],
+    "tool_sha256": "852ea4def9c2d0bf335ffacbe6db7e49c4c5c6e50b32daf861f7fb98586613fb",
+    "tool_source_sha256": "b0f3721977ff68c475e86d9fd0ca9a5bbfce10f19b563d898b2b28271a011fa4",
+    "wat_sha256": "37260666a3e1d798f818c7396137c847f944f0be89c8ba188107d99e994c3aff",
+    "template_wasm_sha256": "f9fd86a0d1139de712a4312ec050189b75181932ea60086c0e25b195ab016d09",
+    "qualification": "Tool encodes syntax-only placeholder template; it is NOT itself a validated/executed binding. Actual final composed bytes validate with pinned wasmparser and execute in the captured normal Cargo test."
+  },
+  "outer_non_component_sections_identical": true
+}

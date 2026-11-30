@@ -1,0 +1,12 @@
+{
+  "mixed-resource-fault-core-unreachable": {
+    "bytes": 36,
+    "sha256": "f9fe3a70228af24d587b1785a404ace699ac75ad5bcf7f5478e126318ef12bf1",
+    "qualification": "unreachable body NOT reached: synchronous call API rejects async Store"
+  },
+  "mixed-resource-faults-original": {
+    "bytes": 3988237,
+    "sha256": "e101edfd2b097f0773b3b6b3a4c62d3f39ba0ebd50f74d38473f127d3e6a7fe5",
+    "qualification": "executing original: first3nativecasespass; VMreadAPIerror fails; latercasesunreached"
+  }
+}
