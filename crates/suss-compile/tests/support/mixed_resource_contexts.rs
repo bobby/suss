@@ -490,3 +490,138 @@ fn contextual_and_type_only_resource_providers_preserve_identity_while_pending()
         );
     }
 }
+#[test]
+fn type_only_resources_install_runtime_lifetimes_without_sync_callable_imports() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("app.sus");
+    let wit = dir.path().join("api.wit");
+    std::fs::write(
+        &wit,
+        r#"package test:type-only-async@1.0.0;
+interface types { resource item; }
+world api { import types; import wait:async func(value:u64)->u64;
+ export run:async func(value:u64)->tuple<u32,u64>; }"#,
+    )
+    .unwrap();
+    std::fs::write(&source, r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(def seed (suss.resource/call-with-scope (fn [] 17)))
+(defn run [value] (future [seed (await (host/wait value))]))"#).unwrap();
+    let original = compile_file_with_options(
+        &source,
+        &wit,
+        Some("api"),
+        &[],
+        &AotOptions {
+            exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+            async_imports: vec![AsyncImportMapping {
+                wit_name: "wait".into(),
+                source: Symbol::namespaced("host", "wait"),
+            }],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&original)
+        .unwrap();
+    let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
+    assert!(observed.starts_with(&original));
+    for (observe, bytes) in [(false, original), (true, observed)] {
+        artifact(
+            if observe {
+                "mixed-resource-type-only-observed"
+            } else {
+                "mixed-resource-type-only-original"
+            },
+            &bytes,
+        );
+        let component = Component::new(engine(), &bytes).unwrap();
+        let mut names = component
+            .component_type()
+            .imports(engine())
+            .map(|(name, _)| name.to_owned())
+            .collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, ["test:type-only-async/types@1.0.0", "wait"]);
+        let trace = Arc::new(Mutex::new(Trace::default()));
+        let mut linker = Linker::<State>::new(engine());
+        resource::<Marker>(&mut linker, "test:type-only-async/types@1.0.0", "item");
+        linker
+            .root()
+            .func_wrap_concurrent("wait", |accessor, (value,): (u64,)| {
+                Box::pin(async move {
+                    let trace = accessor.with(|mut a| a.as_context_mut().data().trace.clone());
+                    {
+                        let mut s = trace.lock().unwrap();
+                        assert!(!s.wait_started);
+                        s.wait_started = true;
+                    }
+                    let _operation = Operation(trace.clone());
+                    let mut first = true;
+                    std::future::poll_fn(|cx| {
+                        if first {
+                            first = false;
+                            trace.lock().unwrap().wait_polled = true;
+                            cx.waker().wake_by_ref();
+                            Poll::Pending
+                        } else {
+                            Poll::Ready(())
+                        }
+                    })
+                    .await;
+                    accessor.with(|mut a| a.as_context_mut().gc(None)).unwrap();
+                    Ok((value,))
+                })
+            })
+            .unwrap();
+        let mut store = Store::new(
+            engine(),
+            State {
+                table: ResourceTable::new(),
+                trace: trace.clone(),
+                next: 1,
+            },
+        );
+        store.set_fuel(100_000_000).unwrap();
+        let instance = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let run = instance
+            .get_typed_func::<(u64,), ((u32, u64),)>(&mut store, "run")
+            .unwrap();
+        let result = drive(
+            store.run_concurrent(async |accessor| run.call_concurrent(accessor, (u64::MAX,)).await),
+        )
+        .unwrap()
+        .unwrap()
+        .0;
+        assert_eq!(result, (17, u64::MAX));
+        store.gc(None).unwrap();
+        {
+            let s = trace.lock().unwrap();
+            assert!(s.wait_started && s.wait_polled);
+            assert_eq!(s.io_drops, 1);
+            assert!(s.live.is_empty() && s.canonical.is_empty() && s.drops.is_empty());
+        }
+        assert!(store.data().table.is_empty());
+        if observe {
+            for name in ["canonical-stats", "async-ownership-stats"] {
+                let f = instance
+                    .get_typed_func::<(), (u64,)>(&mut store, name)
+                    .unwrap();
+                let value = drive(f.call_async(&mut store, ())).unwrap().0;
+                if name == "canonical-stats" {
+                    assert_eq!(value, 0);
+                } else {
+                    assert_eq!(value & 0xffff_ffff, 0);
+                    assert!(value >> 32 <= 128);
+                }
+            }
+            let f = instance
+                .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                .unwrap();
+            assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+        }
+        println!(
+            "mixed-resource-type-only observed={observe} selected-sync-imports=0 resource-types=1 runtime-scope-initializer=true exact-u64=true actual-pending-io=true io-drops=1"
+        );
+    }
+}
