@@ -28,9 +28,24 @@ only the still-pending sibling rooted, then all canonical/operation/driver state
 returns to zero after its exact result. Five fresh artifacts, two exact nested
 callers and one observer prefix are retained. The earlier capture preserves the
 rejected synchronous observer call; the fixed fixture queues those calls through
-the concurrent API after suspension. Source-cancellation isolation, fairness, the
-complete signature/metadata surface and a generated Rust consumer need their own
-executing evidence; resource and typed-endpoint adapters retain
+the concurrent API after suspension. Source cancellation of an owned child,
+caught by its caller and returned as a typed result, also leaves the sibling
+pending through awaited cleanup. `export-source-cancel-stress/` retains 10,000
+varied pair scopes per original/observed variant (100,000 native owner drops),
+exact payload/binding/init checks and observed retirement at 192 bounded slots.
+`export-fairness-scaled-fuel/` executes 64/257/4,096 immediately Ready native calls
+per variant: completed sibling I/O resumes after one call in every case, handled
+sync API reentry rejects before source effects, and all observed state retires.
+Its prior fixed-fuel failure remains in `export-cancellation-fairness-current/`
+(11 passing tests, one failing fairness fixture); the separate corrected focused
+command passes without turning that earlier command into success. Uncaught
+cancellation of an exported root with an ordinary u32 result is a fatal boundary;
+Store disposal releases even unrelated pending native owners. Canonical
+`task.cancel` requires a delivered caller cancellation request, so source root
+cancellation alone cannot acknowledge a canonical cancellation. The corrected
+negative case and the initial wrong-expectation experiment remain qualified in
+those raw captures. The complete signature/metadata surface and generated Rust
+consumer need their own executing evidence; resource and typed-endpoint adapters retain
 their existing limits.
 
 The complete affected command passes83tests across16whole targets at
