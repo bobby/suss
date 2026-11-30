@@ -455,3 +455,19 @@ workspace verification remain required. Borrowed asynchronous handles, async
 resource members/local definitions and task-spanning lexical scopes still require
 their separate adapters. An owned async export without selected async imports rejects before user Macro
 effects with a qualified diagnostic for its missing standalone lifetime adapter.
+
+
+Imports with a declared owned result protect their Pending completion from source
+`resolve!`/`reject!`. Once Ready, later resolve/reject/cancel attempts return false
+without replacing or claiming the result. Task cancellation still retires an
+unclaimed owner; an already claimed carrier follows its explicit close lifetime.
+
+`async-owned-full-key-controls/` executes16normal and16Ready/unclaimed cancellation
+scopes per original/observed variant. The observed variant reads actual private
+lease rows and retained capacity: two before cancellation, one for the pending
+sibling, zero after cleanup, at no more than two reusable slots. Export round-trip
+retirement is also observed. A separate core Runtime test preserves every bit of
+invocation keys, including negative/high-bit values, without aliasing scope0/1.
+Its core artifact and all actual component/prefix identities are retained. This
+is not a WIT high-key caller or10000scope stress claim; the broader ownership and
+canonical-cancellation corpus remains required.
