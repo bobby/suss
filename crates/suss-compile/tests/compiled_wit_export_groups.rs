@@ -409,3 +409,6 @@ mod export_sync_only;
 
 #[path = "support/export_cancellation.rs"]
 mod export_cancellation;
+
+#[path = "support/export_source_cancel.rs"]
+mod export_source_cancel;
