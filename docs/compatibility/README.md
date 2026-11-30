@@ -2743,6 +2743,17 @@ unsupported and failed fixture/build observations remain retained. Contextual
 provider identities, exported handles and full lifetime/cancellation acceptance
 retain explicit guards and separate work.
 
+Mixed ordinary async worlds also reuse the synchronous imported-resource
+carrier and codecs. The executing `mixed-resource-initial/` corpus preserves
+physical identity and exact wide values through pending I/O and GC, checks an
+owning relay and moved-carrier rejection against the independent generated Rust
+provider, and closes resources in explicit source `finally`. Its three tests
+include nine pre-Macro negative cases and one effectful positive witness. Actual
+original/observed/nested-component identities are retained with the command.
+Async handle transport/members, local async resources and concurrent-owner,
+cancellation, fault and stress acceptance remain separate; see
+[the supported API and limits](../runtime/wit-resources.md#imported-resources-around-ordinary-async-io).
+
 The [generated Rust resource oracle](../../tests/fixtures/wit-resource-rust/README.md)
 exercises canonical guest resource tables and destructors through direct Rust
 calls and compiled Suss. Independent guest counters check identity, ownership,
