@@ -1,3 +1,18 @@
+All20current mixed/cancellation tests pass at `167b291b` in865.833s, with all
+3,623inputs/HEAD/prerequisites unchanged and no ignored/filtered cases. The two
+complete targets include14mixed tests and6cancellation controls: selected paths,
+aliases/metadata, all ordinary shapes/indirect layouts, locked generic WASI,
+public Var initialization and invocation rebinding, complete argument allocation
+checks, native/VM error handling, Returned/source-cancel and canonical event6.
+Original/observed components each retire10,000varied composite scopes with exact
+data, source collection operations, typed errors/exceptions/cancellation, native
+drops/GC and zero live canonical allocations/operation roots/driver state. All56
+actual emitted artifacts,22prefix relations,6unchanged generated-module wrapper
+proofs,3exact nested callers and3precise counter/VM instrumentation variants are
+retained in `mixed-imports-current-complete/`. Validated predecessors, nested
+execution and instrumentation remain individually qualified. Appropriate
+affected and complete final-head workspace verification/review remain separate.
+
 Mixed canonical event6 cleanup passes at `979586bc` in21.465s, with all3,615
 inputs/HEAD/prerequisites unchanged (one focus, five filtered). The actual
 canonical caller cancels pending body or awaited cleanup in three modes,
