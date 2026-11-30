@@ -181,11 +181,12 @@ fn component_impl(
     let grouped = n > 1 || synchronous;
     // Imports retain one journal/codec each. Additional export codecs never
     // duplicate import journals or source binding installation.
+    let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
     let data = async_imports
         .iter()
-        .map(|import| async_data::Plan::new(resolve, import.function, reference_export))
+        .map(|import| async_data::Plan::with_resources(resolve, import.function, reference_export, resource_plan.clone()))
         .chain(async_exports.iter().skip(1).map(|(_, export)| {
-            async_data::Plan::new(resolve, async_imports[0].function, export.function)
+            async_data::Plan::with_resources(resolve, async_imports[0].function, export.function, resource_plan.clone())
         }))
         .collect::<Result<Vec<_>, _>>()?;
     let c = data.len() as u32;
@@ -608,9 +609,7 @@ fn component_impl(
         instances.instantiate(sync_module, args);
     }
     for index in 0..c {
-        instances.instantiate(
-            codec_module + index,
-            [
+        let mut args = vec![
                 ("suss.runtime", ModuleArg::Instance(0)),
                 ("suss.memory", ModuleArg::Instance(1)),
                 (
@@ -621,8 +620,11 @@ fn component_impl(
                     "suss.canonical",
                     ModuleArg::Instance(canonical_instance + index),
                 ),
-            ],
-        );
+        ];
+        if data[index as usize].uses_resources() {
+            args.push((async_data::RESOURCE_MODULE, ModuleArg::Instance(sync_instance)));
+        }
+        instances.instantiate(codec_module + index, args);
     }
     instances.instantiate(
         context_module,

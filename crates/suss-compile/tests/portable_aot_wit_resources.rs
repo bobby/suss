@@ -604,7 +604,7 @@ fn unsupported_resource_domains_reject_before_source_macro_effects() {
         (
             "interface store { resource item { constructor(); } } world api { import store; use store.{item}; export run: async func(x: own<item>); }",
             vec![("test:resource-guards/store#[constructor]item", "host/open")],
-            "Exported resource handles",
+            "Portable AOT resource function adapters",
         ),
     ] {
         std::fs::write(

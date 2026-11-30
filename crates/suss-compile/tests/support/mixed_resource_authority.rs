@@ -101,9 +101,9 @@ fn mixed_resource_mapping_and_schema_checks_precede_effectful_macros() {
     for (label, original, replacement) in [
         ("async resource method", "read:func()", "read:async func()"),
         (
-            "async owned transport",
+            "async nested borrowed transport",
             "wait:async func(value:u64)",
-            "wait:async func(value:own<counter>)",
+            "wait:async func(value:list<borrow<counter>>)",
         ),
         (
             "async borrowed transport",
