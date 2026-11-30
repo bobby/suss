@@ -1,0 +1,10 @@
+{
+  "head": "12bc6e777da2e1a5f6020f1f59821f95c0dde1cc",
+  "run": 46522809019,
+  "job": 142216032479,
+  "source_sha256": {
+    "crates/suss-compile/src/portable_aot.rs": "939eba6d06d0f87839efa4e02831b371ef0d1fca70c7e0cd155e14c298cdee83",
+    "crates/suss-compile/tests/compiled_async_wit_interfaces.rs": "c8363563c80252971b96c624ae02ce6765f173c65809566444816d52d415e79d"
+  },
+  "raw_log_sha256": "1071badfd5c20e7ac0219f9e6a72f7f46d8616eef378324850662ff3247dbf9b"
+}

@@ -12,6 +12,12 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store,
     component::{Component, Linker},
 };
+#[path = "support/canonical_stats.rs"]
+mod canonical_stats;
+#[path = "support/standalone_ordinary_completions.rs"]
+mod completions;
+#[path = "support/standalone_ordinary_cancel.rs"]
+mod manual_cancel;
 #[path = "support/standalone_ordinary_shapes.rs"]
 mod shapes;
 #[path = "support/standalone_wake_stats.rs"]

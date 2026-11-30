@@ -322,15 +322,14 @@ caller compositions preserve both caller core modules and embed the exact source
 component. See [the source-qualified capture](../../results/m5-wit-adapters/ordinary-standalone-wake-unit-retirement/README.md),
 including the earlier deadlock, joined-read cancellation and unwritten-writer
 failures. The ordinary source-future route requires unoptimized AOT; its legacy
-optimized bridge does not schedule returned source futures. The focused controls
-do not establish concurrent completion/cancellation, complete ordinary schemas,
-independent generated Rust or long-running memory behavior.
+optimized bridge does not schedule returned source futures. The focused controls have separate source qualifications below. Independent
+generated Rust and long-running memory behavior require their own execution.
 
 ```sh
 cargo test -p suss-compile --locked --test compiled_async_wit_standalone -- --test-threads=2
 ```
 
-The [complete current six-test control](../../results/m5-wit-adapters/ordinary-standalone-current-six/README.md)
+The [checked-GC six-test control](../../results/m5-wit-adapters/ordinary-restacked-checked-gc-current-six/README.md)
 also executes all ordinary value categories through root functions, two named
 aliases and a versioned canonical interface, with exactly the selected callable
 and type bags. The 288 independently decoded native calls cover signed/unsigned
@@ -338,10 +337,33 @@ extremes, float bits, Unicode/NUL, flags/enums/variants, nested records/tuples/l
 options/results, maps and fixed lists. Source uses standard `assoc`, `str` and
 `conj`; zero/void signatures and once-only initialization execute. These schema
 components are unobserved; the separate repeated scalar completion variant retains
-its wake/driver counters. Concurrent completion/cancellation, generated Rust,
-long-running memory and complete workspace acceptance remain separate.
+its wake/driver counters. Generated Rust, long-running memory and complete
+workspace acceptance remain separate.
 
 Earlier ordinary native/schema captures invoked asynchronous GC while discarding
 its Result; their per-run README qualifies GC as invocation rather than checked
 successful collection. The current helpers propagate GC errors and retire a
 failed Store before Rust-only error reporting. Original raw evidence is retained.
+
+
+The source-only completion corpus executes two concurrent calls to the same or
+different exports. A synchronous control settles their body gates in either
+order, then settles awaited cleanup gates in the opposite order. Source dynamic
+bindings, nested wide-integer/Unicode data, typed errors, caught body exceptions
+and rejected completions remain isolated. Settlement checks that continuations
+do not run inline and a second settlement returns false. Native checks perform
+successful collections while both bodies and both cleanups are Pending, then
+after return, and observe zero retained source gates, wake/driver rows and
+canonical allocations. The default stress command uses10,000 pairs for each
+same/different and original/observed configuration; the
+[small executing control](../../results/m5-wit-adapters/ordinary-manual-concurrent-catch-fixed/README.md)
+explicitly overrides that count to16 pairs and does not certify the stress count.
+
+[The manual cancellation caller](../../results/m5-wit-adapters/ordinary-manual-canonical-cancel-fixture-fixed/README.md)
+executes64 real canonical event6 cases across the same four configurations. A
+Pending task enters finally and awaits a separate completion before acknowledging
+cancellation; the sibling remains Pending at acknowledgment and subsequently
+returns its exact value. Original and observed complete compositions preserve
+both caller core modules and the exact nested Source component. The Source world
+has zero imports; only the outer test caller imports a successful-GC observer.
+These bounded controls keep the separate stress and complete verification gates.

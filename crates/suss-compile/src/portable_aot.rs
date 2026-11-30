@@ -369,9 +369,11 @@ pub(crate) fn compile_inputs_with_options(
     // Only the legacy standalone profile supports retained ^:export shorthand.
     // Validate all known mappings and every selected schema before expansion;
     // infer missing world-function declarations from the prepared source later.
+    if options.exports.iter().any(|(path, _)| !selected.exports.iter().any(|export| export.path == *path)) {
+        return Err(CompileError::ExportMismatch("Async export mapping does not name the selected callable path exactly once".into()));
+    }
     if (!standalone_ordinary && options.exports.len() != selected.exports.len())
-        || options.exports.len() > selected.exports.len()
-        || options.exports.iter().any(|(path, _)| !selected.exports.iter().any(|export| export.path == *path)) {
+        || options.exports.len() > selected.exports.len() {
         return Err(CompileError::ExportMismatch("Async export mappings must name every selected callable exactly once".into()));
     }
     let mut export_symbols = Vec::new();
