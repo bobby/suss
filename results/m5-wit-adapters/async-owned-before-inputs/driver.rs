@@ -3,7 +3,7 @@ use suss_compile::portable_aot::{AotOptions,AsyncImportMapping,compile_file_with
 use suss_reader::Symbol;
 fn main(){
  let args=std::env::args().collect::<Vec<_>>();let expected=&args[1];let dir=Path::new(&args[2]);
- let actual=suss_compile::compiler_source_sha256();println!("compiled-library-source-sha256={actual}");assert_eq!(&actual,expected,"must use the exact implementation being inspected");
+ let actual=suss_compile::compiler_source_sha256();println!("compiled-library-source-sha256={actual}");assert_eq!(actual,expected.as_str(),"must use the exact implementation being inspected");
  const PROVIDER:&str="test:async-owned/storage@1.0.0";
  let options=AotOptions{exports:["run","run-alt"].into_iter().map(|n|(n.into(),Symbol::namespaced("app",n))).collect(),imports:[("[constructor]counter","open"),("[method]counter.read","read"),("[method]counter.identity","identity")].into_iter().map(|(p,n)|(format!("{PROVIDER}#{p}"),Symbol::namespaced("host",n))).collect(),async_imports:["relay","consume"].into_iter().map(|n|AsyncImportMapping{wit_name:format!("{PROVIDER}#{n}"),source:Symbol::namespaced("host",n)}).collect(),..Default::default()};
  let schema=std::fs::read_to_string(dir.join("api.wit")).unwrap();let mut resolve=wit_parser::Resolve::default();let package=resolve.push_str("api.wit",&schema).unwrap();let world=resolve.select_world(&[package],Some("api")).unwrap();let mut paths=vec![];
