@@ -247,3 +247,6 @@ fn async_resource_static_exports_authority_precedes_user_macros() {
 
 #[path = "async_resource_static_export_nested.rs"]
 mod nested;
+
+#[path = "async_resource_static_export_nominal.rs"]
+mod nominal;

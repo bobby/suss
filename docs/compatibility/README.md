@@ -1,3 +1,14 @@
+The [nominal static-export provider control](../../results/m5-wit-adapters/async-resource-static-exports-nominal-providers-initial/README.md)
+passes64calls across both aliases and four main-provider/observer configurations.
+Two different imported interfaces/resource types use independent native wrappers.
+All256foreign-owner relay attempts reject before provider entry, before and after
+valid relays; correct owners remain usable and main physical id/address/wide
+values survive. All128backings/256operations retire with checked Pending/return
+GC, bounded observed lifetimes and all six driver queries. Four actual components
+two prefixes and exact sources are retained. This is a16-scope-per-configuration
+control with different types, separate from same-interface generative aliases,
+generated Rust, whole-heap bounds and complete workspace/review gates.
+
 The [static argument allocation-attempt matrix](../../results/m5-wit-adapters/async-resource-static-exports-allocation-attempts-observer-order/README.md)
 passes120matched valid/invalid pairs across15cases, both aliases and four
 provider/lifetime-observer configurations. All240calls/480backings retire.
