@@ -1392,3 +1392,16 @@ separates catchable Source errors from native operation/destructor errors and
 actual result WRITE/READ/FREE traps. Its caller-owned backings have no callee
 canonical destructor; a separate Source-owned cleanup resource supplies the
 native destructor fault. Fixed cases and default stress retain separate evidence.
+
+
+An independent generated Rust consumer can own resources through a Suss-exported
+interface and call its constructor/getters, implicit async receivers and static
+members with recursive borrowed packets. The [recursive/member fixture](../../results/m5-wit-adapters/async-borrowed-export-nested-rust-active-leaves/README.md)
+routes the complete service API through Suss, independently checks actual guest
+addresses and validates every saved borrowed leaf active before release and expired
+after return. Typed/caught Source errors and ordinary projected assoc/conj reports
+preserve exact Rust data. Caller disposal keeps a Pending sibling independent.
+The focused command uses SUSS_ASYNC_BORROWED_EXPORT_NESTED_RUST_SCOPES=16; its
+default is 10,000 per method/static variant. Build/componentization and actual
+runtime captures remain separate. Zero async imports and genuine default stress
+require their own evidence.
