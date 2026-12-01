@@ -1415,3 +1415,13 @@ same/different exports. Native async wait is forbidden; GC gates run only after
 the caller sees both real completions queued, and later after target disposal.
 Use SUSS_ASYNC_BORROWED_EXPORT_ZERO_RUST_SCOPES=16 for focused evidence; its
 10,000-scope default and complete acceptance retain separate gates.
+
+
+An incoming asynchronous borrowed view cannot be returned as an owning WIT
+result, directly or inside result<own<resource>,string>. A newly created owner
+can be returned. The [owning-result control](../../results/m5-wit-adapters/async-borrowed-export-owning-result-resource-guard/README.md)
+executes both cases and identifies the actual ownership guard. An uncaught
+component exception consumes the failed Store before native-only diagnostics;
+caller backing teardown does not imply a callee owner destructor. Run the
+async_borrowed_exports::lifetimes::own_result:: filter in the
+compiled_wit_async_owned_resources integration target for these fixed controls.

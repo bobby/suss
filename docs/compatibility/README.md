@@ -1,3 +1,11 @@
+[Incoming borrowed owning-result controls](../../results/m5-wit-adapters/async-borrowed-export-owning-result-resource-guard/README.md)
+execute two safe distinct-owner results and four rejected direct/nested attempts
+at unchanged compiler 379cf2c. The actual parsed ownership guard matches the first
+native failure frame. Every failed Store is consumed before native-only traces;
+eight caller backings retire without callee canonical destruction. Two artifacts
+and one exact prefix verify. The initial textual-expectation failure is separate.
+Fixed controls do not establish stress or complete workspace acceptance.
+
 [Independent Rust recursive zero-import calls](../../results/m5-wit-adapters/async-borrowed-export-zero-rust-prepared/README.md)
 execute 64 overlapping pairs across original/observed and same/different exports
 at unchanged compiler 379cf2c. Both calls park on actual Source completions, with
