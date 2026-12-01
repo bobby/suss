@@ -1,3 +1,11 @@
+The [ordinary static-data control](../../results/m5-wit-adapters/async-resource-static-data-inline/README.md)
+passes64scopes at unchanged compiler `6f1c0a9b`, checking independent native Rust
+decoding of wide integers, Unicode/NUL and nested option/list/tuple data, typed
+host errors and caught Source errors. Its four actual components/two prefixes
+and checked Pending/return GC have separate qualifications from owned static
+cancellation, authority, faults and default stress. Both preceding fixture
+failures remain retained with their actual unreached phases.
+
 Imported asynchronous resource static functions use explicit selected-world
 paths and the existing owned-data continuation adapter. The
 [executing static control](../../results/m5-wit-adapters/async-resource-statics-borrowed-kind/README.md)
