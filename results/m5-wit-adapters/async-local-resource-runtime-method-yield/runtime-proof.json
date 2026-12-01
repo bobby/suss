@@ -1,0 +1,29 @@
+{
+  "head": "ee6f4570e0c58320c1e56e156e30c6db457663c2",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 38.10814314009622,
+  "unchanged_inputs": 4979,
+  "scope_mode": "explicit override",
+  "scopes_per_variant": 16,
+  "variants": 2,
+  "pairs": 32,
+  "actual_Source_destructor_calls_by_caller": 64,
+  "callee_caller_disposals": 0,
+  "native_IO": 64,
+  "wait_callback_entry_GC": 64,
+  "destructor_callback_GC": 64,
+  "actual_post_Pending_GC": 64,
+  "return_GC": 32,
+  "local_backing_live_sequence": [
+    2,
+    1,
+    0
+  ],
+  "local_backing_slot_bound": 2,
+  "every_private_driver_retired": true,
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "qualification": "First actual local async method/native caller control through one named defining interface. Source map identity survives suspension/GC; real guest canonical destruction occurs while the sibling stays Pending. Saved views expire before a Native read probe, caller backing stays readable until explicit resource_drop_concurrent, and pool/driver state reuses bounded slots. Counts describe Source destructor calls, not imported Rust Box allocation identities or whole heaps. This focused override does not certify other local shapes, genuine defaults, cancellation, independent Rust, failures or workspace/review acceptance."
+}

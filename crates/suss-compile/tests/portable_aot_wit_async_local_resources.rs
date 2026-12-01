@@ -258,3 +258,6 @@ fn public_aot_accepts_async_local_methods_statics_and_freestanding_transfers() {
         "public AOT refused local asynchronous resource profiles: {failures:?}"
     );
 }
+
+#[path = "support/async_local_resource_lifetimes.rs"]
+mod lifetimes;

@@ -1474,3 +1474,28 @@ override; two artifacts, one exact prefix and the complete Source/WIT profile
 verify. This supplements the earlier native and SDK captures with the additional
 incoming-view/Ready-owned-result combination, without reclassifying their scopes
 or claiming complete workspace/review acceptance.
+
+Asynchronous methods over Source-defined resources can retain their Source state
+and incoming borrowed views across native suspension and GC. The caller keeps
+ownership and uses canonical destruction; the callee's saved views expire at
+return. A borrowed view cannot acquire close or owned-waiter authority. The
+[executed local method control](../../results/m5-wit-adapters/async-local-resource-runtime-method-yield/README.md)
+checks real guest destruction while another call is Pending, Source state identity,
+independent expiry and reuse of two backing slots. Its focused command is:
+
+```sh
+SUSS_ASYNC_LOCAL_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes:: \
+  -- --test-threads=2 --nocapture
+```
+
+The runtime control currently covers one named local defining interface and an
+async method with native I/O. Its default is 10,000 scopes per original/observed
+variant, separate from the explicit focused evidence. The [sixteen-profile AOT
+matrix](../../results/m5-wit-adapters/async-local-resource-first-backing-adapter/README.md)
+also validates method/static and borrowed/owning freestanding signatures through
+named/canonical interfaces, with/without pending imports. That matrix executes
+no program runtime and does not establish the other variants' lifetime behavior.
+Local recursive data, cancellation/ACK, invalid inputs, native/VM failures and
+independent Rust require their executing controls. The synchronous lexical scope
+API is unchanged; it does not become a general asynchronous cleanup scope.
