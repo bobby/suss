@@ -1,0 +1,25 @@
+{
+  "head": "0b19140cc8ef8745a089fe421b97695c993dbcf6",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 76.42776831518859,
+  "unchanged_inputs": 6137,
+  "genuine_defaults": false,
+  "scopes_per_variant": 16,
+  "variants": 2,
+  "pairs": 32,
+  "native_operations": 64,
+  "physical_backing_drops": 128,
+  "callee_canonical_owned_donor_drops": 64,
+  "Source_local_destructors": 64,
+  "Source_destructor_canonical_imported_backing_drops": 64,
+  "Source_claim_cases": 16,
+  "Source_cancel_cases": 16,
+  "measured_Ready_unclaimed_rows": 16,
+  "post_Pending_GC": 64,
+  "return_GC": 32,
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "qualification": "Actual Source-local incoming borrowed scopes coexist with a nested imported owning result Ready/unclaimed. Source state map and physical imported backing identity remain live through cleanup. Original/observed Native callers destroy their local owners after scope retirement; real Source destructors canonically close imported backing. Ownership-result claim/cancel, active/expired views, no-inline control, duplicate no-op and separate Pending sibling are checked. This test does not by itself certify canonical event6/ACK, independent SDK, other profiles, complete workspace or promotion/review acceptance; existing evidence retains its own qualifiers."
+}

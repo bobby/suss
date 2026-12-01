@@ -1,0 +1,20 @@
+{
+  "observed_at": "2026-12-01T22:23:28.986667+00:00",
+  "head": "0b19140cc8ef8745a089fe421b97695c993dbcf6",
+  "label": "async-local-resource-independent-rust-default-corpus",
+  "live_process": {
+    "pid": 2306981,
+    "exe": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_async_local_resources-290b2decbf2f1a61",
+    "exe_sha256": "d6354741358ff1eb45a24bbfba208ba007b1662a49d337990050edae078d3c8f",
+    "argv": [
+      "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_async_local_resources-290b2decbf2f1a61",
+      "lifetimes::generated_rust::",
+      "--test-threads=2",
+      "--nocapture"
+    ],
+    "cwd": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-local-resources/crates/suss-compile",
+    "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2306936-i115525459.scope\n",
+    "scope_overrides": {}
+  },
+  "qualification": "Direct live /proc observation of exact test argv, actual package cwd, executable hash, selected-scope environment and command cgroup. Terminal per-variant counters and frozen-source receipt are separate; this unfinished command is not acceptance."
+}

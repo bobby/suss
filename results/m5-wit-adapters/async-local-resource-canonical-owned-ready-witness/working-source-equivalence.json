@@ -1,0 +1,48 @@
+{
+  "current_head": "0b19140cc8ef8745a089fe421b97695c993dbcf6",
+  "focused_helpers": [
+    {
+      "file": "crates/suss-compile/tests/support/async_local_resource_ready_owned.rs",
+      "capture": "async-local-resource-ready-owned-focused",
+      "captured_sha256": "01735586885313a0f13937c808a94b08aac097aa7887e9b54e978d0f08173d36",
+      "working_sha256": "b94277012f916a5bef89a245df10022f156011a99ceae7f9db8232afdf6a404b",
+      "only_initial_documentation_comments_differ": true,
+      "exact_nonheader_bytes_equal": true
+    },
+    {
+      "file": "crates/suss-compile/tests/support/async_local_resource_canonical_owned.rs",
+      "capture": "async-local-resource-canonical-owned-ready-witness",
+      "captured_sha256": "c8f554ec98313316117c8dd96b2518fda4b003ea914aefe73aa602282dd88b3e",
+      "working_sha256": "08413b84ab706fcf1bb547822ccdfaf8c265de5b494f7877b35442e4970ca9dd",
+      "only_initial_documentation_comments_differ": true,
+      "exact_nonheader_bytes_equal": true
+    },
+    {
+      "file": "crates/suss-compile/tests/support/async_local_resource_nested_owned.rs",
+      "capture": "async-local-resource-nested-owned-focused",
+      "captured_sha256": "131dd3270dab6bbceae94057d0da15c46461ce974bcab12bd118cb567e965b26",
+      "working_sha256": "ba57db713af2a6d4b6a19d1dc5b256d1a8a83d2588d7fba4bb2e2259114f5b9b",
+      "only_initial_documentation_comments_differ": true,
+      "exact_nonheader_bytes_equal": true
+    },
+    {
+      "file": "crates/suss-compile/tests/support/async_local_resource_authority.rs",
+      "capture": "async-local-resource-authority-route-diagnostics",
+      "captured_sha256": "83668753d6cdbc70124269f5d3d14d380236d69c0a9af29ed8f733197cdf6a91",
+      "working_sha256": "a382fe11a582d9ed57b7f32e1fb08f12bab67d48bfb7f88775a451aef5622a3a",
+      "only_initial_documentation_comments_differ": true,
+      "exact_nonheader_bytes_equal": true
+    }
+  ],
+  "canonical_caller_binary_sha256": "55b0df056e4ab6bdeec31abc55d714b85e8f156790ee714fcae3d042f32e76f6",
+  "canonical_WAT_change_only_preparation_comment": true,
+  "actual_parser_command": [
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/wat-parse",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-local-resources/crates/suss-compile/tests/fixtures/canonical_local_owned_event6_export_pair.wat",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/canonical-owned-final-comment-check.wasm"
+  ],
+  "actual_parser_exit": 0,
+  "actual_parser_bytes_equal_tested_binary": true,
+  "current_SDK_inputs_byte_equal_default_capture": 23,
+  "qualification": "Post-run documentation header cleanup only for the four selected focused helpers; nonheader Source/WIT/test bytes equal their actual successful captures. WAT only removes a preparation comment; actual parser output and current binary equal the successfully executed caller. Existing SDK helper/fixture bytes remain identical to its default capture. Added test registrations, docs/results and complete final-head CI retain separate scope; no wider test execution is inferred."
+}

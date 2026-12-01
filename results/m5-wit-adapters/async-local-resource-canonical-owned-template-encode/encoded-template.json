@@ -1,0 +1,8 @@
+{
+  "tool_sha256": "12dc753844d356f08d063b0a8ea7d3bebe04256d21f27779b181e28ab175d832",
+  "tool_source_sha256": "f2c768cbb31dad1808f729623cc4d06ecd11de3d98d71651cc50bf118d2f066f",
+  "WAT_sha256": "100f2b806c8d7abd3ee80305c466132e5237efa7db55317933611c266f6049b0",
+  "wasm_sha256": "6256bc68ff4a1bcc12798fa3a9a6f83b9359897a49b019c90b33723cd2175dbd",
+  "bytes": 2533,
+  "qualification": "Actual pure WAT encoding only, with unchanged frozen inputs/HEAD. No Rust compilation, complete composed-component validation, JIT/Store/runtime or ownership acceptance occurs in this command."
+}

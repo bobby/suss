@@ -1,0 +1,7 @@
+{
+  "WAT_sha256": "39e44253ec7360fda6103e09e0066a343b488b7a80865a7391eb1096f07abd66",
+  "wasm_sha256": "55b0df056e4ab6bdeec31abc55d714b85e8f156790ee714fcae3d042f32e76f6",
+  "bytes": 2610,
+  "tool_sha256": "12dc753844d356f08d063b0a8ea7d3bebe04256d21f27779b181e28ab175d832",
+  "qualification": "Actual pure encoding of the amended pre-cancel Source-Ready witness template. Empty Source placeholder; no composition/JIT/Store/runtime acceptance."
+}
