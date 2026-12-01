@@ -201,6 +201,30 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   async_borrowed_imports::faults:: -- --test-threads=2 --nocapture
 ```
 
+An imported asynchronous method can borrow its receiver while moving a distinct
+owning argument and returning ownership. The receiver loan and returned owner
+have independent lifetimes. Awaiting the result claims the returned owner, which
+must be moved onward or explicitly closed. Task retirement disposes an unclaimed
+Ready owning payload. The future keeps its first Ready status; awaiting it later
+does not restore a resource whose ownership has already retired.
+
+The [Ready owning-result control](../../results/m5-wit-adapters/async-borrowed-own-result-producer-rows/README.md)
+executes 32 overlapping pairs across original/observed components, alternating
+normal claim and Source-child cancellation after the import is Ready. The target
+receiver and actual returned donor dispose before the Pending sibling is
+released. All 128 physical backings and 64 native operations retire. The observed
+result rows include producers whose operations are still Pending: two before
+target control, one after target retirement, and zero after sibling completion.
+The preserved first run expected the wrong row count. These explicit 16-scope
+variants establish this Source-cancellation profile; generated Rust, default
+stress and external canonical cancellation of this combination need their own
+executing evidence.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_borrowed_imports::owned_results:: -- --test-threads=2 --nocapture
+```
+
 `(suss.resource/await-borrows owner)` returns a Source future that yields nil
 when all outstanding canonical loans on that owner have retired. An owner with
 no loans returns an already-ready future. It accepts a live, unscoped owned
