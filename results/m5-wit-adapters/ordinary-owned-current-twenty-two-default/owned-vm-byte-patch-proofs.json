@@ -1,0 +1,32 @@
+[
+  {
+    "mode": "vm-export-allocation",
+    "component_section": 22,
+    "function": 8,
+    "inserted_byte": "00",
+    "matching_offsets": [
+      13
+    ],
+    "all_other_original_bytes_retained": true
+  },
+  {
+    "mode": "vm-export-write",
+    "component_section": 22,
+    "function": 8,
+    "inserted_byte": "00",
+    "matching_offsets": [
+      29
+    ],
+    "all_other_original_bytes_retained": true
+  },
+  {
+    "mode": "vm-export-commit",
+    "component_section": 22,
+    "function": 8,
+    "inserted_byte": "00",
+    "matching_offsets": [
+      41
+    ],
+    "all_other_original_bytes_retained": true
+  }
+]

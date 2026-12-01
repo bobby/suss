@@ -1,0 +1,192 @@
+[
+  {
+    "caller": "ordinary-manual-cancel-observed-caller.wasm",
+    "nested_source": "ordinary-manual-cancel-observed-source.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-manual-cancel-original-caller.wasm",
+    "nested_source": "ordinary-manual-cancel-original-source.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-standalone-direct-completion-caller.wasm",
+    "nested_source": "ordinary-standalone-direct-completion.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-standalone-manual-completion-caller.wasm",
+    "nested_source": "ordinary-standalone-manual-completion.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "observed": "ordinary-standalone-native-observed-observed.wasm",
+    "prefix_source": "ordinary-standalone-native-observed.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-Healthy-observed-true.wasm",
+    "prefix_source": "ordinary-fault-Healthy-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-NativeBody-observed-true.wasm",
+    "prefix_source": "ordinary-fault-NativeBody-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-NativeCleanup-observed-true.wasm",
+    "prefix_source": "ordinary-fault-NativeCleanup-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-VmFree-observed-true.wasm",
+    "prefix_source": "ordinary-fault-VmFree-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-VmWrite-observed-true.wasm",
+    "prefix_source": "ordinary-fault-VmWrite-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-manual-pair-observed-true.wasm",
+    "prefix_source": "ordinary-manual-pair-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-mutable-observed-true.wasm",
+    "prefix_source": "ordinary-mutable-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-rust-source-observed-true.wasm",
+    "prefix_source": "ordinary-rust-source-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "owned-passive-source-observed-true.wasm",
+    "prefix_source": "owned-passive-source-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-contexts-observed-true.wasm",
+    "prefix_source": "standalone-contexts-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-fault-native-close-observed-true.wasm",
+    "prefix_source": "standalone-fault-native-close-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-fault-native-read-observed-true.wasm",
+    "prefix_source": "standalone-fault-native-read-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-fault-vm-export-allocation-observed-true.wasm",
+    "prefix_source": "standalone-fault-vm-export-allocation-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-fault-vm-export-commit-observed-true.wasm",
+    "prefix_source": "standalone-fault-vm-export-commit-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-fault-vm-export-write-observed-true.wasm",
+    "prefix_source": "standalone-fault-vm-export-write-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-malformed-results-observed-true.wasm",
+    "prefix_source": "standalone-malformed-results-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-owned-observed-true.wasm",
+    "prefix_source": "standalone-owned-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-rust-source-observed-true.wasm",
+    "prefix_source": "standalone-rust-source-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-source-cancel-source-observed-true.wasm",
+    "prefix_source": "standalone-source-cancel-source-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "standalone-sync-owned-observed-true.wasm",
+    "prefix_source": "standalone-sync-owned-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-manual-cancel-observed-source.wasm",
+    "prefix_source": "ordinary-manual-cancel-original-source.wasm",
+    "exact_prefix": true
+  },
+  {
+    "caller": "ordinary-rust-composed-observed-false.wasm",
+    "nested_component": "ordinary-rust-source-observed-false.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-rust-composed-observed-false.wasm",
+    "nested_component": "ordinary-rust-consumer.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-rust-composed-observed-true.wasm",
+    "nested_component": "ordinary-rust-source-observed-true.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "ordinary-rust-composed-observed-true.wasm",
+    "nested_component": "ordinary-rust-consumer.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "standalone-rust-composed-observed-false.wasm",
+    "nested_component": "standalone-rust-provider.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "standalone-rust-composed-observed-false.wasm",
+    "nested_component": "standalone-rust-consumer.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "standalone-rust-composed-observed-false.wasm",
+    "nested_component": "standalone-rust-source-observed-false.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "standalone-source-cancel-caller-observed-false.wasm",
+    "nested_component": "standalone-source-cancel-source-observed-false.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "standalone-rust-composed-observed-true.wasm",
+    "nested_component": "standalone-rust-provider.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "standalone-rust-composed-observed-true.wasm",
+    "nested_component": "standalone-rust-consumer.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "standalone-rust-composed-observed-true.wasm",
+    "nested_component": "standalone-rust-source-observed-true.wasm",
+    "exact_occurrences": 1
+  },
+  {
+    "caller": "standalone-source-cancel-caller-observed-true.wasm",
+    "nested_component": "standalone-source-cancel-source-observed-true.wasm",
+    "exact_occurrences": 1
+  }
+]
