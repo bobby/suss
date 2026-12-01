@@ -1,0 +1,8 @@
+{
+  "head": "776c93471854d51ccc52bb2cb6846f1c8be7029e",
+  "run": 46575492207,
+  "job": 142396836054,
+  "source_sha256": "fbe30916142c851b1bf4aa763ad06bf583e125fa6673ba28f421f6249f448811",
+  "log_sha256": "57c5e950ca6725d1a2549bbb5d1d6943f5337464ccf923abcb3aacf19a425b7d",
+  "qualification": "Actual CI: nine interface tests pass; async interface export cannot parse subtask.cancel without more_async_builtins. No runtime execution of that failed case. Seven other integration partitions pass; full workspace remains failed."
+}
