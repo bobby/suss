@@ -566,3 +566,6 @@ mod source_cancel;
 
 #[path = "async_local_resource_event6.rs"]
 mod event6;
+
+#[path = "async_local_resource_mixed.rs"]
+mod mixed;

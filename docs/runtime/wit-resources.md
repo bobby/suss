@@ -1615,3 +1615,23 @@ cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resource
 
 Source cancellation defaults to10,000pairs per variant when its override is
 omitted; the linked command executes16. The canonical matrix has16fixed cases.
+
+
+[Repeated local async aliases with imported backing](../../results/m5-wit-adapters/async-local-resource-mixed-alias-two-drivers/README.md)
+execute32focused pairs at unchanged compiler a46ca886. Two aliases of one WIT
+schema become distinct runtime local types, each backed by actual imported
+Box owners. Sixty-four caller Source destructors and64physical backing destructors
+execute; exact id/value/address, Source map identity, nominal guards, independent
+expiry and real destruction with a Pending sibling pass. Two artifacts, one
+prefix and both private-driver bounds verify. The initial inherited one-driver
+observer assertion remains a failed command; the fixture now requires exactly
+two. These focused results do not establish the separate genuine-default, SDK,
+cancellation/input/Native-VM or full-workspace/review gates.
+
+```sh
+SUSS_ASYNC_LOCAL_MIXED_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::mixed:: \
+  -- --test-threads=2 --nocapture
+```
+
+Omit the mixed-scope override to select10,000pairs per original/observed variant.
