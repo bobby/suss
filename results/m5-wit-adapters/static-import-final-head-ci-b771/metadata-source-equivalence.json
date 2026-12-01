@@ -1,0 +1,16 @@
+{
+  "current_head": "b771a4bdc39f4f9266e8c45d746211e78abe7c0a",
+  "previous_tree": "09ed5fcba38c1df2c104078a7c85eefec2a80d0c",
+  "current_tree": "09ed5fcba38c1df2c104078a7c85eefec2a80d0c",
+  "metadata_sha256": "17218ecc88c6c362a8b1e4905dbc6182ade222c9a4ad71eb2dec8a0135097417",
+  "command": [
+    "cargo",
+    "metadata",
+    "--locked",
+    "--offline",
+    "--no-deps",
+    "--format-version=1"
+  ],
+  "integration_targets": 410,
+  "qualification": "Fresh actual locked/offline metadata on this exact tracked-clean head. Before/after full trees equal; no build, JIT or guest is executed. Previous CI results are not reused as this-head success."
+}

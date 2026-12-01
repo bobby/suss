@@ -252,3 +252,6 @@ fn public_aot_accepts_incoming_borrows_for_pending_functions_methods_and_statics
 
 #[path = "async_borrowed_export_lifetimes.rs"]
 mod lifetimes;
+
+#[path = "async_borrowed_export_rust.rs"]
+mod generated_rust;

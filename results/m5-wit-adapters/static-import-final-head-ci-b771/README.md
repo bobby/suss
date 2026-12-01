@@ -1,0 +1,5 @@
+# Complete final-head CI for static exports prerequisite #578
+
+Run 46614372248 succeeds at b771a4bdc39f4f9266e8c45d746211e78abe7c0a in all ten required jobs. All 410 unique actual integration harnesses match the complete disjoint locked Cargo metadata plans: 2638 pass, 14 existing ignores, zero failures/filters. The complete current twelve-test ordinary and twenty-two-test imported owned/static targets pass. Foundation records 355 pass and 2 existing ignores, plus successful scanner/static and Java-free bootstrap reproduction/execution steps.
+
+Actual checkout 7196c6111b9be16e76ba5f9d9757f876ca6d22ef has complete tree 09ed5fcba38c1df2c104078a7c85eefec2a80d0c, equal to the entire published head tree. All ten compressed job logs and source/log/metadata/harness proofs remain retained. Individual executing component bytes retain their separate local source qualifications; they are not included in CI logs. This proof does not replace independent promotion review or certify a descendant compiler. The archive remains outside the audited source head to preserve its CI identity; it can be published on a later meaningful child change.
