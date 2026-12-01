@@ -572,3 +572,6 @@ mod mixed;
 
 #[path = "async_local_resource_faults.rs"]
 mod faults;
+
+#[path = "async_local_resource_dispose.rs"]
+mod dispose;
