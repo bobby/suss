@@ -1,0 +1,9 @@
+{
+  "before_head": "ac6d21b24e3bdd0ea42ac59809db494ec318063a",
+  "after_head": "ac6d21b24e3bdd0ea42ac59809db494ec318063a",
+  "production_inputs": 263,
+  "changed_production_files": [
+    "crates/suss-compile/src/portable/aot/async_world.rs"
+  ],
+  "qualification": "Actual frozen input receipts differ in only the named-member wrapper selection. Other executing fixture/test additions remain independently source-qualified; this is not runtime equivalence or descendant acceptance."
+}

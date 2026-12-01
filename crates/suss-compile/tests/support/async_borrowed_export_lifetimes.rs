@@ -524,3 +524,6 @@ mod no_imports;
 
 #[path = "async_borrowed_export_methods.rs"]
 mod methods;
+
+#[path = "async_borrowed_export_nested.rs"]
+mod nested;
