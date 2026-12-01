@@ -1,0 +1,47 @@
+[
+  {
+    "pr": 576,
+    "file": "pr-576/foundation-proof.json",
+    "sha256": "297c08e44ace6efdbd0b6476ef72e766fd1fc5246d38705c895b87c5b6a149b8"
+  },
+  {
+    "pr": 576,
+    "file": "pr-576/foundation.log.gz",
+    "sha256": "9b69876e7a920c7870d2860285d45024a7cc855d397056c0818322fcd43f5147"
+  },
+  {
+    "pr": 576,
+    "file": "pr-576/verified-bootstrap-script.sh",
+    "sha256": "63cc1261a89e627e5659084be1dfbc96adba4ba71cc7b3cc45b2d13046b37074"
+  },
+  {
+    "pr": 578,
+    "file": "pr-578/foundation-proof.json",
+    "sha256": "af483de2fcd043522961b7b728b3088e3752e1801539567dcdf4d73bc8d4518a"
+  },
+  {
+    "pr": 578,
+    "file": "pr-578/foundation.log.gz",
+    "sha256": "dca3e85e6b4b9b27022e01ccbedec2bb3f1868cda70f2971a9dfb348e3b47e2e"
+  },
+  {
+    "pr": 578,
+    "file": "pr-578/verified-bootstrap-script.sh",
+    "sha256": "63cc1261a89e627e5659084be1dfbc96adba4ba71cc7b3cc45b2d13046b37074"
+  },
+  {
+    "pr": 580,
+    "file": "pr-580/foundation-proof.json",
+    "sha256": "ea87f9597b4d26f8f3a869c9dba31c3370bb376ec92124dce1bf67e712eda85a"
+  },
+  {
+    "pr": 580,
+    "file": "pr-580/foundation.log.gz",
+    "sha256": "ddb11c9bc78907d0f00911fc8e3aa93485218ca5f40508993f49d8f7c3e6edf6"
+  },
+  {
+    "pr": 580,
+    "file": "pr-580/verified-bootstrap-script.sh",
+    "sha256": "63cc1261a89e627e5659084be1dfbc96adba4ba71cc7b3cc45b2d13046b37074"
+  }
+]

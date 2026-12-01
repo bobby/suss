@@ -1,0 +1,5 @@
+# Complete final-head CI for parent #574
+
+Run 46542748063 succeeds at 576c53869b91fe25a82ac4cfd5e95665b8b61586 in all ten required jobs. All 409 unique actual integration harnesses match the complete disjoint locked Cargo metadata plans: 2619 pass, 14 existing ignores, zero failures/filters. The complete current eleven-test standalone owned target passes. Foundation records 355 pass and 2 existing ignores, plus successful scanner/static and Java-free bootstrap reproduction/execution steps.
+
+Actual checkout db3a859f30a4a09c7e25bb4a8fc1f45494ad12b6 has complete tree 835d5c4adc733c9b585b3eed015faf520db12d2a, equal to the entire published head tree. All ten compressed job logs and source/log/metadata/harness proofs remain retained. Individual executing component bytes retain their separate local source qualifications; they are not included in CI logs. This proof does not replace independent promotion review or certify the later child576 compiler. The archive remains outside the576c source head to preserve its CI identity; it can be published on a later meaningful child change.

@@ -244,3 +244,6 @@ fn async_resource_static_exports_data_preserves_nested_values_and_error_outcomes
 fn async_resource_static_exports_authority_precedes_user_macros() {
     super::authority::check_authority(true);
 }
+
+#[path = "async_resource_static_export_nested.rs"]
+mod nested;

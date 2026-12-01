@@ -121,9 +121,33 @@ also rejects moved aliases before/after results and enforces initialization
 async authority and mapped-root seals. Its ordinary-data profile sends nested
 tuple/list/option values and Unicode/NUL through both static export instances,
 with Source transformations, typed host errors and caught Source exceptions.
-The authority matrix checks20invalid configurations before Macro effects and
+The authority matrix checks 20 invalid configurations before Macro effects and
 two valid named/canonical Macro witnesses. Observed ownership checks all six
 export drivers; the data profile checks both of its drivers.
+
+The [default three-test run](../../results/m5-wit-adapters/async-resource-static-exports-current-three-default/README.md)
+executes 10,000 scopes per original/observed and named/canonical configuration:
+40,000 physical owning lifecycles plus 40,000 ordinary-data scopes. All 80,000 data
+Pending/return collections succeed, and the authority matrix passes in the same
+command. Exact source/artifact and source-preserving restack proofs are retained.
+This run precedes the separate nested-owning test below.
+
+The [nested-owner native control](../../results/m5-wit-adapters/async-resource-static-exports-nested-typed-poll/README.md)
+transfers optional lists of records with owned resources and tuple data through
+both static export interfaces. None, empty, single and paired owners preserve
+physical identity and exact wide/Unicode/NUL fields. Typed errors consume moved
+owners; a caught Source exception closes claimed returned owners in finally.
+Old aliases stay invalid before/after completion. The 16-scope control checks
+Pending/return GC, two reusable native slots and both observed driver counters.
+Set `SUSS_ASYNC_STATIC_EXPORT_NESTED_SCOPES=16` for this focused control; the
+fixture default is 10,000, which this small control does not certify.
+
+```sh
+SUSS_ASYNC_STATIC_EXPORT_NESTED_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_nested_owners -- --test-threads=2
+```
+
 
 Leave the scope override unset for the fixture's 10,000-scope default. The linked
 executed control uses 16 per configuration. Borrowed asynchronous methods, local
