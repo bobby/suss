@@ -1,0 +1,3 @@
+# Intermediate phase-control repair
+
+Actual failed command atdcf894c1 plus recorded test edits,144.268seconds/10,020unchangedinputs. The corrected ordinary standalone phase test passes1/11filtered, including the incoming-borrow positive Macro witness. The old local phase check fails0/1 with4filtered: its obsolete exported-handle diagnostic now reaches the still-unsupported ordinary resource-function adapter on this parent compiler379. The selected general-resource phase check is unreached because Cargo stops at that failed target. Zero artifacts. No complete three-test, workspace, local-async or runtime acceptance is inferred. The later corrected command remains separate.

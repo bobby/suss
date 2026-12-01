@@ -1,0 +1,40 @@
+{
+  "sha": "59d9b35aa23194e1936be3dd5cc224a1b958620b",
+  "node_id": "C_kwDOQsffidoAKDU5ZDliMzVhYTIzMTk0ZTE5MzZiZTNkZDVjYzIyNGExYjk1ODYyMGI",
+  "url": "https://api.github.com/repos/bobby/suss/git/commits/59d9b35aa23194e1936be3dd5cc224a1b958620b",
+  "html_url": "https://github.com/bobby/suss/commit/59d9b35aa23194e1936be3dd5cc224a1b958620b",
+  "author": {
+    "name": "Bobby Calderwood",
+    "email": "8336+bobby@users.noreply.github.com",
+    "date": "2026-12-01T13:12:40Z"
+  },
+  "committer": {
+    "name": "GitHub",
+    "email": "noreply@github.com",
+    "date": "2026-12-01T13:12:40Z"
+  },
+  "tree": {
+    "sha": "f878098942b29fd768e17b97bb86e331b613c701",
+    "url": "https://api.github.com/repos/bobby/suss/git/trees/f878098942b29fd768e17b97bb86e331b613c701"
+  },
+  "message": "Merge 9f01c0692b585a5fb63c55da50f35923a1d79a81 into 2aaa61e6bdc0a07dc81863e9f02d198e32cc89be",
+  "parents": [
+    {
+      "sha": "2aaa61e6bdc0a07dc81863e9f02d198e32cc89be",
+      "url": "https://api.github.com/repos/bobby/suss/git/commits/2aaa61e6bdc0a07dc81863e9f02d198e32cc89be",
+      "html_url": "https://github.com/bobby/suss/commit/2aaa61e6bdc0a07dc81863e9f02d198e32cc89be"
+    },
+    {
+      "sha": "9f01c0692b585a5fb63c55da50f35923a1d79a81",
+      "url": "https://api.github.com/repos/bobby/suss/git/commits/9f01c0692b585a5fb63c55da50f35923a1d79a81",
+      "html_url": "https://github.com/bobby/suss/commit/9f01c0692b585a5fb63c55da50f35923a1d79a81"
+    }
+  ],
+  "verification": {
+    "verified": true,
+    "reason": "valid",
+    "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrDsfICRC1aQ7uu5UhlAAA++cQAGT04jmmZoJ7VLwgQ09XhNMH\nvUJ5mObolhgs/DferHpWLcIXp1xr1kxKjwL6PM8Ru0sLuvUZvnHW+ixTZGqESkKn\nQa/hwVCUGy1qiVfXIg/Upxf+QML/uYWOEPC+hjhsIrBF/5y2TxEPBnbJne2OkfN3\nFBdZcZwE0PN58sG0pL8tgKSnuPAb0qSB5iNLkVXD4V5Cm7njOk/XJGrwVDKglf03\nakb1xzlEoUjLEQYqAkP51Zt/b5xwLNkDBe01+e26m2JMT7mju/PJVa9wVrEM3i9r\nW3SdAwvTdm4SXQW4Kqn9UB2zWrWSLhHDuO5oj8JfrNBaqdgxVErcYljPlhJpxP6q\nQ4n4WGXiwfzYeJ45awlWv6LtAaXwTfrbJkYTCWJSXV/olh2j2cQRLk8WABGa2OqM\neDXxNNXwufDjqne60EZxEOQ9SltW3iM23tfz9NS2ySpUaMLrsmBXNLT/inC1W1LJ\njTqy4NjUgRCIw1BJIr81WGdRxZQNcWTCWGg22s6Rtj9wAvG27i8zkoxH5GidgHUX\nT7aDL9DtbBgK+muzd1Yg3yiF5TF4loRYLwld8EB81hnVpxAFPisti8v/ieVPOXxu\ngoeeJZ/elKgJJhNoeATAEkJM31czE7AvWl1XZll6OXrRnUaZpCIhDZQNJdTiKyER\n1AJCVwQ90ZO61JxfZy3X\n=FWxr\n-----END PGP SIGNATURE-----\n",
+    "payload": "tree f878098942b29fd768e17b97bb86e331b613c701\nparent 2aaa61e6bdc0a07dc81863e9f02d198e32cc89be\nparent 9f01c0692b585a5fb63c55da50f35923a1d79a81\nauthor Bobby Calderwood <8336+bobby@users.noreply.github.com> 1796130760 +0000\ncommitter GitHub <noreply@github.com> 1796130760 +0000\n\nMerge 9f01c0692b585a5fb63c55da50f35923a1d79a81 into 2aaa61e6bdc0a07dc81863e9f02d198e32cc89be\n",
+    "verified_at": "2026-12-01T13:12:41Z"
+  }
+}

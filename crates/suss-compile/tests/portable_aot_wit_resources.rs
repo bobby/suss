@@ -604,17 +604,17 @@ fn unsupported_resource_domains_reject_before_source_macro_effects() {
         (
             "interface store { resource item { constructor(); } } world api { import store; use store.{item}; export run: async func(x: own<item>, y:borrow<item>); }",
             vec![("test:resource-guards/store#[constructor]item", "host/open")],
-            "Exported resource handles require call-scope ownership adapters",
+            "compiled macro invocation",
         ),
         (
             "interface store { resource item { constructor(); } } world api { import store; use store.{item}; export run: async func(x:borrow<item>)->list<own<item>>; }",
             vec![("test:resource-guards/store#[constructor]item", "host/open")],
-            "Exported resource handles require call-scope ownership adapters",
+            "compiled macro invocation",
         ),
         (
             "interface store { resource item { constructor(); } record batch { items:list<own<item>>, borrowed:option<borrow<item>>, } } world api { import store; use store.{batch}; export run: async func(x:batch); }",
             vec![("test:resource-guards/store#[constructor]item", "host/open")],
-            "Exported resource handles require call-scope ownership adapters",
+            "compiled macro invocation",
         ),
     ] {
         std::fs::write(
@@ -638,7 +638,15 @@ fn unsupported_resource_domains_reject_before_source_macro_effects() {
         )
         .unwrap_err();
         assert!(error.contains(expected), "{error}");
-        assert!(!error.contains("compiled macro invocation"), "{error}");
+        let supported_async_borrow = expected == "compiled macro invocation";
+        assert_eq!(
+            error.contains("compiled macro invocation"),
+            supported_async_borrow,
+            "{error}"
+        );
+        println!(
+            "resource-selection supported-async-borrow={supported_async_borrow} reached-Macro={supported_async_borrow} diagnostic={error}"
+        );
     }
     std::fs::write(
         &wit,

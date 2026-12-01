@@ -1,0 +1,35 @@
+{
+  "sha": "dcf894c1f8cd78156c8674e66cb730af595c0b22",
+  "node_id": "C_kwDOQsffidoAKGRjZjg5NGMxZjhjZDc4MTU2Yzg2NzRlNjZjYjczMGFmNTk1YzBiMjI",
+  "url": "https://api.github.com/repos/bobby/suss/git/commits/dcf894c1f8cd78156c8674e66cb730af595c0b22",
+  "html_url": "https://github.com/bobby/suss/commit/dcf894c1f8cd78156c8674e66cb730af595c0b22",
+  "author": {
+    "name": "Bobby Calderwood",
+    "email": "8336+bobby@users.noreply.github.com",
+    "date": "2026-12-01T18:09:23Z"
+  },
+  "committer": {
+    "name": "Bobby Calderwood",
+    "email": "8336+bobby@users.noreply.github.com",
+    "date": "2026-12-01T18:09:23Z"
+  },
+  "tree": {
+    "sha": "4e6ba7f99e15a6c9cea4cc915bb003aa8bd35e4b",
+    "url": "https://api.github.com/repos/bobby/suss/git/trees/4e6ba7f99e15a6c9cea4cc915bb003aa8bd35e4b"
+  },
+  "message": "test(wit): align export guards and retain native borrow defaults",
+  "parents": [
+    {
+      "sha": "a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+      "url": "https://api.github.com/repos/bobby/suss/git/commits/a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+      "html_url": "https://github.com/bobby/suss/commit/a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4"
+    }
+  ],
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}
