@@ -1335,3 +1335,13 @@ and64Source completions. Thirty actual components, nine exact Source prefixes,
 nine pinned Rust source hashes and two exact Rust compositions verify. This is
 selected focused coverage;47other tests are filtered. It is not complete workspace,
 genuine default stress, cancellation/ACK, invalid-input allocation or fault acceptance.
+
+The incoming async argument fixture also checks18paired invalid-input rows in
+original/observed native variants, including actually expired async views,
+actually moved/closed Source owners, nominal foreign resources and illegal own
+transfers of incoming views. Source evaluation order and exact canonical/frame
+allocator entry deltas match each valid control; incoming backing remains caller-
+owned across two real Pending nested imports. The [fixed matrix and byte-level
+allocator proofs](../../results/m5-wit-adapters/async-borrowed-export-argument-allocation-split-source/README.md)
+retain their complete command/source qualification. Cancellation/ACK, VM faults,
+independent Rust matrix/default stress and full acceptance are separate.

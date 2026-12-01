@@ -653,3 +653,8 @@ mod owned_results;
 
 #[path = "async_borrowed_generated.rs"]
 mod generated;
+
+// Reuse the actual nominal native provider for incoming async call-scope tests.
+pub(super) fn incoming_argument_linker() -> Linker<State> {
+    nominal::linker()
+}

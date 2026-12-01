@@ -1,0 +1,6 @@
+{
+  "production_inputs": 263,
+  "all_production_input_hashes_unchanged": true,
+  "reference": "async-borrowed-export-current-seven-controls",
+  "qualification": "Production source identity only; each executing test and result retains its own frozen receipt."
+}
