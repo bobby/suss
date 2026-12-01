@@ -246,6 +246,18 @@ with checked GC. Actual16-scope controls and the four existing loan/five phase
 guards retain their compiler d3750145 qualifications;10,000defaults and complete
 workspace evidence remain separate. See the [resource contract](../runtime/wit-resources.md).
 
+The [borrowed native/VM controls](../../results/m5-wit-adapters/async-borrowed-native-vm-faults-initial/README.md)
+execute ten failed Stores across operation/destructor and actual WRITE/READ/FREE
+faults, each with a genuinely Pending sibling. All40backings/20operations retire
+before native-only traces; no guest recovery or replay follows. Four separately
+healthy Source-catch/normal controls retain their own counters. Thirteen artifacts,
+six observer prefixes and three independent one-byte VM proofs remain qualified.
+The [default-provider regression](../../results/m5-wit-adapters/async-borrowed-fault-helper-ordinary-control/README.md)
+executes96unmodified original/observed named/canonical argument calls after the
+optional fault fixture refactor, disposing288backings/96operations. These are
+focused failure/affected controls; Ready/unclaimed owning results, independent
+Rust, varied defaults and complete workspace/review evidence are separate.
+
 The [static import authority matrix](../../results/m5-wit-adapters/async-resource-static-authority-initial/README.md)
 checks15invalid selections/declarations before user Macro effects and two
 supported named/canonical positive witnesses at compiler `6f1c0a9b`. No component

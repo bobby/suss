@@ -137,13 +137,29 @@ fn compile(canonical: bool) -> Vec<u8> {
     bytes
 }
 pub(super) fn linker(canonical: bool) -> Linker<State> {
+    linker_with_fault(canonical, None)
+}
+pub(super) fn linker_with_fault(canonical: bool, fault: Option<&'static str>) -> Linker<State> {
     let mut linker = Linker::<State>::new(engine());
     let mut instance = linker.instance(provider(canonical)).unwrap();
     instance
         .resource(
             "counter",
             ResourceType::host::<HostCounter>(),
-            |mut ctx: StoreContextMut<'_, State>, rep| {
+            move |mut ctx: StoreContextMut<'_, State>, rep| {
+                if fault == Some("native-cleanup") {
+                    let owner = ctx
+                        .data()
+                        .table
+                        .get(&Resource::<HostCounter>::new_borrow(rep))?;
+                    ctx.data()
+                        .trace
+                        .lock()
+                        .unwrap()
+                        .canonical_drops
+                        .push(owner.id);
+                    return Err(wasmtime::Error::msg("borrowed-native-cleanup-fault"));
+                }
                 let owner = ctx
                     .data_mut()
                     .table
@@ -163,7 +179,12 @@ pub(super) fn linker(canonical: bool) -> Linker<State> {
     instance
         .func_wrap(
             "[constructor]counter",
-            |mut ctx: StoreContextMut<'_, State>, (value,): (u64,)| Ok((fresh(&mut ctx, value)?,)),
+            move |mut ctx: StoreContextMut<'_, State>, (value,): (u64,)| {
+                if fault.is_some() && value == 123 {
+                    ctx.data().trace.lock().unwrap().reads.push(999);
+                }
+                Ok((fresh(&mut ctx, value)?,))
+            },
         )
         .unwrap();
     instance
@@ -178,11 +199,11 @@ pub(super) fn linker(canonical: bool) -> Linker<State> {
     instance
         .func_wrap_concurrent(
             "mixed",
-            |accessor, (taken, views, ticket): (Option<Resource<HostCounter>>, Vec<View>, u32)| {
+            move |accessor, (taken, views, ticket): (Option<Resource<HostCounter>>, Vec<View>, u32)| {
                 let trace = accessor.with(|mut a| a.get().trace.clone());
                 trace.lock().unwrap().reads.push(1000 + ticket);
                 Box::pin(async move {
-                    wasmtime::ensure!(ticket == 10, "invalid argument reached native entry");
+                    wasmtime::ensure!(ticket == 10 || (fault.is_some() && ticket == 20), "invalid argument reached native entry");
                     let taken =
                         taken.ok_or_else(|| wasmtime::Error::msg("missing valid owned donor"))?;
                     wasmtime::ensure!(taken.owned() && views.len() == 2, "wrong ownership/shape");
@@ -247,6 +268,9 @@ pub(super) fn linker(canonical: bool) -> Linker<State> {
                         }
                     })
                     .await?;
+                    if fault == Some("native-operation") && ticket == 10 {
+                        return Err(wasmtime::Error::msg("borrowed-native-operation-fault"));
+                    }
                     io.healthy_return = true;
                     trace.lock().unwrap().returned.push(ticket);
                     drop(io);
