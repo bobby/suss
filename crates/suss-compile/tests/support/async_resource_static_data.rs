@@ -178,6 +178,9 @@ fn linker(canonical: bool) -> Linker<State> {
 
 #[test]
 fn ordinary_static_data_preserves_exact_nested_values_typed_errors_and_caught_source_errors() {
+    let scopes = std::env::var("SUSS_ASYNC_STATIC_DATA_SCOPES")
+        .map_or(10_000usize, |value| value.parse().unwrap());
+    assert!(scopes >= 16);
     for canonical in [false, true] {
         let original = compile(canonical);
         let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
@@ -210,7 +213,7 @@ fn ordinary_static_data_preserves_exact_nested_values_typed_errors_and_caught_so
             let run = instance
                 .get_typed_func::<(Packet, u32), (Result<Packet, String>,)>(&mut store, "run")
                 .unwrap();
-            for scope in 0..16usize {
+            for scope in 0..scopes {
                 let wide = [u64::MAX, (1u64 << 63) + 7, 9007199254740993, 0, 29][scope % 5];
                 let text = format!("scope-{} λ\u{0}🦀", scope % 7);
                 let nested = (0..scope % 4)
@@ -329,9 +332,12 @@ fn ordinary_static_data_preserves_exact_nested_values_typed_errors_and_caught_so
                     };
                     assert_eq!(count, 0);
                 }
+                if scope % 1000 == 999 {
+                    println!("static-data-progress canonical={canonical} observed={observe} completed={}", scope + 1);
+                }
             }
             println!(
-                "static-data canonical={canonical} observed={observe} scopes=16 exact-wide-unicode-nested=true native-root-Pending=true checked-Pending-GC=16 checked-return-GC=16 native-operation-drops=16 typed-error-and-caught-source-error=true observed-canonical-journal-driver=0-if-observed"
+                "static-data canonical={canonical} observed={observe} scopes={scopes} exact-wide-unicode-nested=true native-root-Pending=true checked-Pending-GC={scopes} checked-return-GC={scopes} native-operation-drops={scopes} typed-error-and-caught-source-error=true observed-canonical-journal-driver=0-if-observed"
             );
         }
     }

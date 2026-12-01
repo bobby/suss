@@ -137,6 +137,13 @@ exercise the shared fixture's existing selection with explicit small overrides.
 cargo test --locked -p suss-compile --test compiled_wit_async_owned_resources async_resource_statics:: -- --test-threads=2
 ```
 
+`SUSS_ASYNC_STATIC_SCOPES` and `SUSS_ASYNC_STATIC_DATA_SCOPES` set the owned and
+ordinary-data test scope counts; both default to 10,000 per original/observed and
+named/canonical variant and require at least 16. Earlier 16-scope captures retain
+their executed source qualification. The authority matrix separately checks
+complete selected mappings, kind/schema declarations and namespace ownership
+before user Macro effects, with positive witnesses for both provider forms.
+
 ## Imported resources around ordinary async I/O
 
 The embedding file-AOT API can combine synchronous imported resource operations

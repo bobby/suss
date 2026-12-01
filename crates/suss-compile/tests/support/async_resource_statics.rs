@@ -218,6 +218,8 @@ fn linker(canonical_provider: bool) -> Linker<State> {
 }
 #[test]
 fn async_resource_static_factories_relays_and_consumers_preserve_nominal_identity() {
+    let scopes = std::env::var("SUSS_ASYNC_STATIC_SCOPES").map_or(10_000usize, |value| value.parse().unwrap());
+    assert!(scopes >= 16);
     for canonical_provider in [false, true] {
         let original = compile(canonical_provider);
         let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
@@ -247,7 +249,7 @@ fn async_resource_static_factories_relays_and_consumers_preserve_nominal_identit
             let run = instance
                 .get_typed_func::<(u64, bool), (u64,)>(&mut store, "run")
                 .unwrap();
-            for scope in 0..16usize {
+            for scope in 0..scopes {
                 let value = [u64::MAX, (1u64 << 63) + 7, 9007199254740993, 0, 29][scope % 5];
                 let close = scope % 3 == 0;
                 *trace.lock().unwrap() = Trace {
@@ -349,9 +351,12 @@ fn async_resource_static_factories_relays_and_consumers_preserve_nominal_identit
                     assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
                 }
                 assert_eq!(store.data().peak_rep, 0);
+                if scope % 1000 == 999 {
+                    println!("static-owned-progress canonical={canonical_provider} observed={observe} completed={}", scope + 1);
+                }
             }
             println!(
-                "async-resource-statics canonical-provider={canonical_provider} observed={observe} scopes=16 zero-sync-mappings=true selected-static-provider=true actual-static-kinds=true native-and-root-Pending-before-release=true checked-Pending-GC=true exact-physical-owner=true source-close-and-native-consume=true old-aliases-rejected=true initializer-authority-and-seal=true live=0 native-slots=1 lease-slots<=1-if-observed"
+                "async-resource-statics canonical-provider={canonical_provider} observed={observe} scopes={scopes} zero-sync-mappings=true selected-static-provider=true actual-static-kinds=true native-and-root-Pending-before-release=true checked-Pending-GC=true exact-physical-owner=true source-close-and-native-consume=true old-aliases-rejected=true initializer-authority-and-seal=true live=0 native-slots=1 lease-slots<=1-if-observed"
             );
         }
     }
@@ -362,3 +367,6 @@ mod data;
 
 #[path = "async_resource_static_cancel.rs"]
 mod cancellation;
+
+#[path = "async_resource_static_authority.rs"]
+mod authority;
