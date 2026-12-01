@@ -1,0 +1,17 @@
+{
+  "head": "9c2d0512274c694e8caf4c46ceb222b868237540",
+  "seconds": 23.127098478842527,
+  "unchanged_inputs": 5719,
+  "passed": 1,
+  "filtered": 3,
+  "Source_and_WIT_digests_equal_failed_status_control": true,
+  "all231compiler_Rust_hashes_equal_failed_status_control": true,
+  "Native_trace": [
+    11,
+    22,
+    99
+  ],
+  "Source_result": 7,
+  "repair": "Native harness explicitly yields Pending once to the Wasmtime concurrent driver after polling/yielding through tick.",
+  "qualification": "Actual runtime PASS at unchanged production a46 and exact Source/WIT inputs. Actual AOT component bytes have separate recorded hashes and are not asserted byte-identical. The earlier Ready-only polling commands remain failures. This diagnoses a host harness scheduling issue, not a Source compiler/adapter repair or resource-lifetime/default acceptance."
+}

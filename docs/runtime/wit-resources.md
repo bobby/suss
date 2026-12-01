@@ -1439,9 +1439,10 @@ The [native default capture](../../results/m5-wit-adapters/async-borrowed-export
 executes all 18 stress variants and the fixed input/cancellation/ownership/fault
 matrices. It retains exact sources, outcomes, component bytes and standalone
 proofs. Generated Rust variants use the separate async_borrowed_exports::generated_rust::
-filter; they are excluded from this native command. Supported incoming borrowed
-root exports reach ordinary user Macro expansion, while unsupported local async
-members still reject before Source effects. The [complete resource-export guard
+filter; they are excluded from this native command. At the parent compiler379cf2c, supported incoming borrowed
+root exports reach ordinary user Macro expansion, while local async members still
+reject before Source effects; that earlier capture does not certify the later
+local adapter. The [complete resource-export guard
 control](../../results/m5-wit-adapters/async-borrowed-export-resource-guard-current/README.md)
 retains both that phase distinction and the existing synchronous runtime behavior.
 
@@ -1485,17 +1486,42 @@ independent expiry and reuse of two backing slots. Its focused command is:
 
 ```sh
 SUSS_ASYNC_LOCAL_SCOPES=16 cargo test -p suss-compile --locked \
-  --test portable_aot_wit_async_local_resources lifetimes:: \
+  --test portable_aot_wit_async_local_resources \
+  lifetimes::caller_owns_local_state_while_borrowed_methods_suspend_and_expire \
   -- --test-threads=2 --nocapture
 ```
 
-The runtime control currently covers one named local defining interface and an
-async method with native I/O. Its default is 10,000 scopes per original/observed
-variant, separate from the explicit focused evidence. The [sixteen-profile AOT
-matrix](../../results/m5-wit-adapters/async-local-resource-first-backing-adapter/README.md)
-also validates method/static and borrowed/owning freestanding signatures through
-named/canonical interfaces, with/without pending imports. That matrix executes
-no program runtime and does not establish the other variants' lifetime behavior.
-Local recursive data, cancellation/ACK, invalid inputs, native/VM failures and
-independent Rust require their executing controls. The synchronous lexical scope
-API is unchanged; it does not become a general asynchronous cleanup scope.
+The method control uses one named local defining interface and native I/O.
+Its default is 10,000 scopes per original/observed variant, separate from its
+explicit focused evidence. The [recursive local control](../../results/m5-wit-adapters/async-local-resource-recursive-cooperative-controls/README.md)
+also executes static and freestanding borrowed calls through named/canonical
+interfaces, with native I/O or Source completions and zero selected async imports.
+Records containing repeated borrowed leaves in options, lists, results and tuples
+retain their state and nominal identity. Independently decoded wide/Unicode/NUL
+fields, normal/typed/caught Source outcomes, both completion orders, all saved
+leaf expirations and real caller destruction with a Pending sibling execute.
+Its focused command selects 16 pairs for each of 16 original/observed variants:
+
+```sh
+SUSS_ASYNC_LOCAL_RECURSIVE_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::recursive:: \
+  -- --test-threads=2 --nocapture
+```
+
+Omitting this override selects 10,000 pairs per variant; the linked command
+executes 16. The native Rust embedding yields Pending between scheduling probes,
+so canonical callbacks for Source loop backedges can run. Repeated Ready-only
+synchronous probes can starve that driver; the [minimal ordinary-loop control](../../results/m5-wit-adapters/async-local-resource-minimal-future-doseq-host-yield-actual/README.md)
+executes the same Source/WIT inputs at unchanged compiler after a test-only host
+yield. The original inline Source loops remain in the resource regression.
+
+The complete-mapping local method/static selections reach positive Macro
+witnesses; incomplete mappings still reject before Macro effects. The current
+resource-export guard and synchronous implementation both pass in the linked
+recursive/phase command. Earlier failures retain their own heads and unreached
+cases. The [sixteen-profile AOT matrix](../../results/m5-wit-adapters/async-local-resource-first-backing-adapter/README.md)
+validates additional owning/method signatures, but encoding/validation does not
+establish their runtime lifetime behavior. Local owning transport, cancellation/
+ACK, invalid inputs, native/VM failures and independent Rust require executing
+controls. The synchronous lexical scope API does not provide a general
+asynchronous cleanup scope.

@@ -18,15 +18,21 @@ donor drops, invalid late claims and expired-view rejection before Native access
 pass. Two artifacts and one exact prefix verify. The explicit 16-scope override
 is separate from genuine defaults and canonical ACK/SDK/full-workspace acceptance.
 
-[Source-defined async resource methods](../../results/m5-wit-adapters/async-local-resource-runtime-method-yield/README.md)
-execute 32 focused original/observed pairs at compiler a46ca886, with 64 real
-caller-invoked Source destructors, no callee disposal, actual suspension/GC and
-independent saved-view expiry. The backing pool reuses two slots and every
-observed driver retires. Source state identity is distinct from a Rust allocation
-address. The [sixteen local AOT profiles](../../results/m5-wit-adapters/async-local-resource-first-backing-adapter/README.md)
-validate but do not execute. The prior public-AOT refusal and initial scheduler
-harness failure remain separately qualified. Other local shapes and defaults
-require their own executing evidence.
+[Recursive Source-defined async resources](../../results/m5-wit-adapters/async-local-resource-recursive-cooperative-controls/README.md)
+execute 256 focused overlapping pairs at compiler a46ca886: static/freestanding,
+named/canonical defining interfaces, Native I/O/Source completions and
+original/observed components. All 1,360 nested borrowed leaves are checked active
+and expired; normal/typed/caught errors, exact wide/Unicode/NUL values and Source
+map identity survive suspension/GC. All 512 caller canonical Source destructors
+execute, with no callee disposal; the pool goes2→1→0, reuses two slots and every
+private driver retires. Corrected phase checks and the synchronous resource-export
+implementation also execute. The separate borrowed-method control retains its
+32-pair qualification. Sixteen AOT profiles validate other signatures without
+executing them. Genuine defaults, local owning transport, cancellation/ACK,
+invalid input/native-VM matrices and independent Rust require their own evidence.
+The earlier Ready-only Rust polling failures are preserved; a genuine host yield
+lets queued canonical CPU continuations run without a compiler change. These
+counters do not measure whole heaps or imported Rust allocation addresses.
 
 [Native incoming async-borrow defaults](../../results/m5-wit-adapters/async-borrowed-export-native-default-corpus/README.md)
 execute all 11 selected native tests at compiler 379cf2c. Eighteen variants each

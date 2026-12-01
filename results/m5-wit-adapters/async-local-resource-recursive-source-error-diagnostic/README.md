@@ -1,0 +1,3 @@
+# Source-error diagnostic did not reach the suspension checkpoint
+
+Actual failed command70.938seconds/4,815unchangedinputs at the user-rebased9c2d0512 plus recorded test edits/compilera46. The complete tree is identical to the prior911dac source head before diagnostic edits. Outer Source try/catch and a Native-only early-reply diagnostic do not change the observed outcome: both futures enter/project state (1010,2010,1020,2020), neither reaches3000+ticket, and both-completion readiness remains false after32driver turns. The whole Store is consumed before traces; no recovery or GC follows. One actual component,0pass/1fail/2filtered; all later variants unreached. This is failed diagnostic evidence, not recursive lifetime or error-path acceptance.
