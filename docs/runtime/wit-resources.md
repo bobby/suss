@@ -149,6 +149,15 @@ SUSS_ASYNC_STATIC_EXPORT_NESTED_SCOPES=16 cargo test -p suss-compile --locked \
 ```
 
 
+The [nested default run](../../results/m5-wit-adapters/async-resource-static-exports-nested-default/README.md)
+leaves `SUSS_ASYNC_STATIC_EXPORT_NESTED_SCOPES` unset and passes 10,000 scopes
+per four provider/observer configurations. All 40,000 Pending transfers and
+return collections pass, with 30,000 physical backings disposed. Both export
+aliases, none/empty/single/pair shapes, wide/Unicode/NUL data, independent typed
+and caught Source errors, stale aliases and healthy lifetime bounds execute.
+Four actual components retain exact per-run identities, separate from the
+earlier small control. This measures boundary retirement and native-slot reuse; whole heaps/RSS are unmeasured.
+
 The [complete argument matrix](../../results/m5-wit-adapters/async-resource-static-exports-argument-order-fifteen/README.md)
 checks 15 malformed-input cases through both static export aliases and all four
 provider/observer configurations. Every rejected call is followed by a real

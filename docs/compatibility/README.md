@@ -1,3 +1,14 @@
+The [default nested-own static export stress](../../results/m5-wit-adapters/async-resource-static-exports-nested-default/README.md)
+passes 10,000 scopes in each original/observed × named/canonical configuration:
+40,000 scopes, 30,000 physical backings, 40,000 native operations and 80,000
+checked Pending/return collections. None/empty/single/pair packets preserve exact
+physical identities and wide/Unicode/NUL fields through both static aliases.
+Typed/caught errors, moved aliases, finally/caller disposal and bounded observed
+allocations/operation records/result leases/drivers pass with two reusable native
+slots. Four actual components/two prefixes retain their exact per-run identities.
+The earlier16-scope control has distinct hashes and source/command qualifications;
+this is not a whole-heap/RSS or full-workspace claim.
+
 The [static export canonical cancellation controls](../../results/m5-wit-adapters/async-resource-static-exports-canonical-event6-rooted-records/README.md)
 pass two tests: 12 Pending/cleanup pairs and 64 Ready-owning pairs across
 original/observed and same/distinct export paths. Real event6 cancellation waits
