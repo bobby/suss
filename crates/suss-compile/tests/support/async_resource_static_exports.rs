@@ -250,3 +250,6 @@ mod nested;
 
 #[path = "async_resource_static_export_nominal.rs"]
 mod nominal;
+
+#[path = "async_resource_static_export_rust.rs"]
+mod rust;
