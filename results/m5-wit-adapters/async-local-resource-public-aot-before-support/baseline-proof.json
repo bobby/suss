@@ -1,0 +1,114 @@
+{
+  "head": "ddbcec35ca370aa6cb0c4901caf0e5258ae1bf85",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 133.74389726901427,
+  "unchanged_inputs": 4348,
+  "actual_public_AOT_calls": 16,
+  "actual_refusals": {
+    "ordinary_resource_adapter": 4,
+    "local_lifetime_adapter": 12
+  },
+  "components": 0,
+  "runtime_cases": 0,
+  "source_and_WIT_reconstructed_against_actual_hashes": [
+    {
+      "profile": "local-probe-method-canonical-false-pending-false",
+      "source_sha256": "ca351b2217a9f67b964e5ac188b8f9fde2be138b6143d84b6d058818dc7bf422",
+      "wit_sha256": "99752f934b035e3815e0055e9d29b1a15f323e6d1eb3786d0cdd3651c6c56527",
+      "actual_diagnostic": "Unsupported feature: Portable AOT resource function adapters remain unimplemented at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-method-canonical-false-pending-true",
+      "source_sha256": "5b69a665cc8c57417f9b02dd8cbc9e2b8cfcbd3b2a7c65581de0fa528c39679c",
+      "wit_sha256": "7f389e97911a8c2aa9a7b109b71414a077d0124517031610cd1ca9728bc9808b",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-method-canonical-true-pending-false",
+      "source_sha256": "bb24a4e591a8b12503d89dab269b1255b301929ab9acb5fe3acac9c23e07b1ae",
+      "wit_sha256": "ebfc6079182b47d1c9dd18b36c433740e07e839eeb1f08423ac5f416c778b12e",
+      "actual_diagnostic": "Unsupported feature: Portable AOT resource function adapters remain unimplemented at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-method-canonical-true-pending-true",
+      "source_sha256": "23714c6224273338625eb837a9746c66337657d4067dcde5b0eac8c562756cc4",
+      "wit_sha256": "8f589864c287b8c99be18df269f80cb0513aea4078667a8433ce3011012aa048",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-static-canonical-false-pending-false",
+      "source_sha256": "ca351b2217a9f67b964e5ac188b8f9fde2be138b6143d84b6d058818dc7bf422",
+      "wit_sha256": "4e21adfabc508d030b15c50cea35211a373c8d1db71fc81d431f2a59e6d8810b",
+      "actual_diagnostic": "Unsupported feature: Portable AOT resource function adapters remain unimplemented at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-static-canonical-false-pending-true",
+      "source_sha256": "5b69a665cc8c57417f9b02dd8cbc9e2b8cfcbd3b2a7c65581de0fa528c39679c",
+      "wit_sha256": "f7409a28f6bfce5e8355058605de65055a219ece9a7bcb61f1d894cc57f1460b",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-static-canonical-true-pending-false",
+      "source_sha256": "bb24a4e591a8b12503d89dab269b1255b301929ab9acb5fe3acac9c23e07b1ae",
+      "wit_sha256": "86d7808f2e9c085b2d15981f450fa0b74be7db7d1b8eb8712cd44845dd5d98d8",
+      "actual_diagnostic": "Unsupported feature: Portable AOT resource function adapters remain unimplemented at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-static-canonical-true-pending-true",
+      "source_sha256": "23714c6224273338625eb837a9746c66337657d4067dcde5b0eac8c562756cc4",
+      "wit_sha256": "1f15117e3d709ac253efe320b6de7fd3e93b1587e7cbd04e7afa4150c5298a8c",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-borrow-canonical-false-pending-false",
+      "source_sha256": "ca351b2217a9f67b964e5ac188b8f9fde2be138b6143d84b6d058818dc7bf422",
+      "wit_sha256": "501c145c764ec6cf6dec21ab6e723f09eaea272c72e25a9417fa4820459a3394",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-borrow-canonical-false-pending-true",
+      "source_sha256": "5b69a665cc8c57417f9b02dd8cbc9e2b8cfcbd3b2a7c65581de0fa528c39679c",
+      "wit_sha256": "62a489a3929c0dad737673ccf1d2dc643be570d549bc5b9c1f163d4db19faf1f",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-borrow-canonical-true-pending-false",
+      "source_sha256": "bb24a4e591a8b12503d89dab269b1255b301929ab9acb5fe3acac9c23e07b1ae",
+      "wit_sha256": "417cacadc74c09bcc4f7069e351c2c48a9cc77ccda31f71e9fc782bb1143a05d",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-borrow-canonical-true-pending-true",
+      "source_sha256": "23714c6224273338625eb837a9746c66337657d4067dcde5b0eac8c562756cc4",
+      "wit_sha256": "894aeb3191221174337903ca4005562d8863718f2e0d5b99f72d4a29ab479c15",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-own-canonical-false-pending-false",
+      "source_sha256": "ca351b2217a9f67b964e5ac188b8f9fde2be138b6143d84b6d058818dc7bf422",
+      "wit_sha256": "bfdad7582bcb20fb7b2426fddab9a9bccc601b617ce55aa7018936b569d53e1b",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-own-canonical-false-pending-true",
+      "source_sha256": "5b69a665cc8c57417f9b02dd8cbc9e2b8cfcbd3b2a7c65581de0fa528c39679c",
+      "wit_sha256": "84dc58f28005dbe1f9090b675508dee05d7c065d74f6fc66cd7e220104000718",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-own-canonical-true-pending-false",
+      "source_sha256": "bb24a4e591a8b12503d89dab269b1255b301929ab9acb5fe3acac9c23e07b1ae",
+      "wit_sha256": "26405544e024ed89863228a1d81888b224c03c9ff200ab3960e9ea7c2d929dec",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    },
+    {
+      "profile": "local-probe-own-canonical-true-pending-true",
+      "source_sha256": "23714c6224273338625eb837a9746c66337657d4067dcde5b0eac8c562756cc4",
+      "wit_sha256": "c4b50f06443f0072273752d6131d2d5f797a5983ad124c72f8cb260e039b74c1",
+      "actual_diagnostic": "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    }
+  ],
+  "qualification": "Actual preimplementation public file-AOT refusal after upstream kinds/implicit receivers/local defining contexts/complete mappings are checked. Four no-pending-import method/static cases stop at the ordinary adapter gate, twelve at the local lifetime gate. No component/program runtime executes; these diagnostics do not establish deeper lifetime behavior or encoding/runtime success."
+}
