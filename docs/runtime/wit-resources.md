@@ -185,6 +185,22 @@ SUSS_ASYNC_BORROWED_SCOPES=16 cargo test -p suss-compile --locked \
   -- --test-threads=2 --nocapture
 ```
 
+The [borrowed-call fault controls](../../results/m5-wit-adapters/async-borrowed-native-vm-faults-initial/README.md)
+execute native operation/destructor errors and real result WRITE, READ and FREE
+traps while an unrelated sibling remains Pending. Consume the entire failed
+Store before native-only diagnostics; guest recovery, GC or replay after these
+unexpected failures is unsupported. Both physical owners and owning donors
+retire exactly once on Store disposal. Separately healthy controls exercise
+ordinary Source catch/finally and measure healthy boundary state. Independent
+byte proofs retain the exact single-instruction VM patches. The
+[default-provider control](../../results/m5-wit-adapters/async-borrowed-fault-helper-ordinary-control/README.md)
+preserves the complete12-case argument matrix after the test fixture refactor.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_borrowed_imports::faults:: -- --test-threads=2 --nocapture
+```
+
 `(suss.resource/await-borrows owner)` returns a Source future that yields nil
 when all outstanding canonical loans on that owner have retired. An owner with
 no loans returns an already-ready future. It accepts a live, unscoped owned

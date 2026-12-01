@@ -644,3 +644,6 @@ mod arguments;
 
 #[path = "async_borrowed_nominal.rs"]
 mod nominal;
+
+#[path = "async_borrowed_faults.rs"]
+mod faults;
