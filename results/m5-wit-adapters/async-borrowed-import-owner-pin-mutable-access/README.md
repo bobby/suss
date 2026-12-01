@@ -1,0 +1,5 @@
+# Pending borrowed-method owner-pin regression before implementation
+
+The focused desired-behavior test fails at public file AOT in26.188s with4297unchanged inputs/HEAD and compiler2fd805f4. It first resolves the real AsyncMethod borrowed receiver and verifies all six explicit synchronous/asynchronous import paths, then receives the existing unsupported asynchronous-resource-lifetime diagnostic. One test fails;34other tests are filtered. Zero components/Stores/runtime checks execute.
+
+The prepared native provider requires an actual borrowed receiver, checks exact physical id/address/wide value while genuinely Pending, and keeps ownership in the native table. The Source regression must reject close and own-transfer attempts while the loan is live, then retain synchronous read access and close exactly once after await. Healthy I/O-drop assertions require the physical owner to survive until borrowed I/O ends. These are intended assertions, not baseline successes. The earlier Rust-only Access mutability fixture failure is retained separately. Raw log/receipt and exact controller/carrier/codec/journal sources are archived before production edits.
