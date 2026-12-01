@@ -430,3 +430,6 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
         );
     }
 }
+
+#[path = "async_borrowed_export_no_imports.rs"]
+mod no_imports;

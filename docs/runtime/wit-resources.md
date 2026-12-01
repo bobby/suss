@@ -122,6 +122,25 @@ matrices and10,000-scope defaults remain separate validation. Local async resour
 implementations, task-spanning lexical scopes and typed boundary endpoints retain
 their separate adapters.
 
+Incoming borrowed root exports also work with zero selected async imports.
+A caller can keep two calls pending on `suss.async/completion`, resolve them
+through synchronous exports and dispose each caller-owned resource after its
+borrow scope retires. The adapter adds no private external wake import.
+The [native Source-completion control](../../results/m5-wit-adapters/async-borrowed-export-no-async-imports-initial/README.md)
+executes16overlapping pairs per original/observed variant at compiler5917f74a,
+including no inline/duplicate completion, checked GC, expiry before native reads,
+explicit caller disposal with a Pending sibling and empty observed private state.
+It performs no native async I/O. This command selects that focused control:
+
+```sh
+SUSS_ASYNC_BORROWED_EXPORT_NO_IMPORT_SCOPES=16 cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_borrowed_exports::lifetimes::no_imports:: -- --test-threads=2 --nocapture
+```
+
+Omitting the override selects10,000pairs per variant; the retained command above
+establishes16, not the default stress count. Generated Rust in this zero-async-import
+profile, nested/member borrowed program runtime and cancellation/fault matrices
+retain separate validation.
+
 The [public-AOT preimplementation probe](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
 retains the earlier unsupported diagnostic with zero components/Stores. The
 [executing owner-pin control](../../results/m5-wit-adapters/async-borrowed-import-owner-pin-export-visibility/README.md),
