@@ -1,0 +1,12 @@
+[
+  {
+    "name": "standalone-malformed-results-observed-false",
+    "bytes": 4088599,
+    "sha256": "9d36d972ed4faeb2737f503e049834bad503d2453b4eab789a54b0c2b88a1c21"
+  },
+  {
+    "name": "standalone-malformed-results-observed-true",
+    "bytes": 4089118,
+    "sha256": "54e1b833d372dc43a93d1ad5047be24ea0b5671909d12fd711f8d0d9285c103c"
+  }
+]

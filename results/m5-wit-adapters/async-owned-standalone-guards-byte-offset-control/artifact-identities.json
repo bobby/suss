@@ -1,0 +1,24 @@
+{
+  "artifacts": [
+    {
+      "name": "standalone-owned-production",
+      "bytes": 3999014,
+      "sha256": "c93b6e0a729fb2dab7aecd63067a43aedeea775999f338266b48a2d2720617c0",
+      "file": "artifacts/standalone-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-false",
+      "bytes": 3999014,
+      "sha256": "c93b6e0a729fb2dab7aecd63067a43aedeea775999f338266b48a2d2720617c0",
+      "file": "artifacts/standalone-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-true",
+      "bytes": 3999603,
+      "sha256": "609bb70abc2715f15608f775c3951bcebdea68f64598870ef7def7489a89f763",
+      "file": "artifacts/standalone-owned-observed-true.wasm.gz"
+    }
+  ],
+  "exact_observer_prefix": true,
+  "qualification": "Actual standalone artifacts from the successful three-target command; duplicate production/observed-false bytes stored once. Other targets do not save additional Wasm in this run."
+}

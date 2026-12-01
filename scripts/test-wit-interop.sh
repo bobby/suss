@@ -27,4 +27,7 @@ cargo run --profile test --locked -p suss-compile --example wit_interop_componen
 cargo run --profile test --locked -p suss-compile --example wit_interop_componentize -- "$interop_guest_target/wasm32-unknown-unknown/debug/suss_wit_async_owned_consumer_fixture.wasm" "$interop_output/async-owned-consumer.wasm"
 SUSS_ASYNC_OWNED_RUST_PROVIDER="$interop_output/async-owned-provider.wasm" SUSS_ASYNC_OWNED_RUST_CONSUMER="$interop_output/async-owned-consumer.wasm" cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_owned_nested::generated_rust_caller_and_provider_preserve_nested_owners_through_suss -- --test-threads=2 --nocapture
 
+python3 tests/fixtures/wit-standalone-owned-rust/build.py --guest-target "$interop_guest_target" --output "$interop_output/standalone-owned"
+SUSS_STANDALONE_OWNED_RUST_PROVIDER="$interop_output/standalone-owned/provider.wasm" SUSS_STANDALONE_OWNED_RUST_CONSUMER="$interop_output/standalone-owned/consumer.wasm" cargo test -p suss-compile --locked --test compiled_wit_async_owned_standalone standalone_owned_rust:: -- --test-threads=2 --nocapture
+
 cargo test -p suss-compile --locked --test wit_interop_malformed_responses -- --test-threads=2 --nocapture

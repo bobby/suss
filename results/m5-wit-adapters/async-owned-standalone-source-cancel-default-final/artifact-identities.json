@@ -1,0 +1,68 @@
+{
+  "head": "840f5102b57d5ac27fd74f34a803f3e1ac8894f3",
+  "compiler_source_sha256": "84162ddc46eff86004aa2f6f25fa62361c80b61d7d5281ae20bbb5581e9261b3",
+  "cases": 64,
+  "body_work": 32,
+  "cleanup_work": 4,
+  "fuel_budget_per_case": 100000000,
+  "sampled_fuel_used": [
+    13779493,
+    13775005,
+    13774265,
+    13774273,
+    13779493,
+    13775005,
+    13774265,
+    13774273
+  ],
+  "source_canonical_drops": 64,
+  "caller_explicit_backing_drops": 64,
+  "artifacts": [
+    {
+      "name": "standalone-source-cancel-source-observed-false",
+      "bytes": 4095519,
+      "sha256": "516c8b4cc57ec6d3fbac3c86951b3c516ebba8ec6826ee73376ededee65f4313",
+      "archive": "artifacts/standalone-source-cancel-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-template",
+      "bytes": 2054,
+      "sha256": "f8f2f62d827540e3990d84de89fd47995029ef75dbaae2986be7329920a2f861",
+      "archive": "artifacts/standalone-source-cancel-template.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-caller-observed-false",
+      "bytes": 4097542,
+      "sha256": "009c69eef63796e2938cd0b45b7d2ee39ea30e3821826a7c1114dab3a958cae2",
+      "archive": "artifacts/standalone-source-cancel-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-source-observed-true",
+      "bytes": 4096108,
+      "sha256": "9011994fdc8bac4fa83a9d253f54df1bbb91d0e5194a0b5f232f7e4778011dfa",
+      "archive": "artifacts/standalone-source-cancel-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-caller-observed-true",
+      "bytes": 4098131,
+      "sha256": "200aa492ad2a3f6e5c581fc0870a4e83f6cb5f910b2d5190c1f5b5d4e293e30c",
+      "archive": "artifacts/standalone-source-cancel-caller-observed-true.wasm.gz"
+    }
+  ],
+  "exact_nested_components": [
+    {
+      "caller": "standalone-source-cancel-caller-observed-false",
+      "source": "standalone-source-cancel-source-observed-false",
+      "exact_occurrences": 1,
+      "outer_is_source_prefix": false
+    },
+    {
+      "caller": "standalone-source-cancel-caller-observed-true",
+      "source": "standalone-source-cancel-source-observed-true",
+      "exact_occurrences": 1,
+      "outer_is_source_prefix": false
+    }
+  ],
+  "source_observer_prefix": true,
+  "qualification": "Actual canonical event6 and awaited source finally with no async imports/provider I/O. Test validates completed compositions and exact original caller core modules. Empty callee WAT template alone is encoding-only. Observations measure Suss canonical/journal/driver/result-lease state, not whole guest heaps. Large diagnostic covers only original/same-export/one case; no observed-root claim for that diagnostic. Earlier failed fuel limits remain separately archived. Four other Rust tests filtered; no workspace/review/M5 completion claim."
+}

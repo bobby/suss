@@ -380,9 +380,9 @@ fn unsupported_resource_export_domains_reject_before_source_macros() {
             "Exported resource handles require call-scope ownership adapters",
         ),
         (
-            "package test:resource-export-guards; interface counters { resource counter; } world api { import counters; use counters.{counter}; export run: async func(value: own<counter>); }",
+            "package test:resource-export-guards; interface counters { resource counter; } world api { import counters; use counters.{counter}; export run: async func(value: borrow<counter>); }",
             "run",
-            "Async owned resource exports without selected async imports require their standalone adapter",
+            "Exported resource handles require call-scope ownership adapters",
         ),
     ] {
         std::fs::write(&wit, schema).unwrap();

@@ -1,0 +1,13 @@
+(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(def saved (atom nil))
+(def catches (atom 0))
+(defn caught-count [] @catches)
+(defn relay [owner] (future (host/read owner) (reset! saved owner) (await (future owner))))
+(defn stale [] (try (do (suss.resource/close! @saved) false) (catch :default error true)))
+(defn close-packet [packet]
+ (if (= (nth packet 0) :some)
+  (doseq [parcel (nth packet 1)] (suss.resource/close! (:owner parcel))) nil))
+(defn nested [value fail caught]
+ (future (let [packet (await (future value))]
+  (if fail (do (close-packet packet) [:err "typed-error-λ𝄞"])
+   (if caught (try (throw packet) (catch :default error (swap! catches inc) [:ok error])) [:ok packet])))))

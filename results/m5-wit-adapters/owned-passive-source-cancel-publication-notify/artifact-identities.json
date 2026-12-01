@@ -1,0 +1,32 @@
+{
+  "head": "f812f276307c62a26042bca2960c374b1e4c7319",
+  "exit_code": 0,
+  "seconds": 200.00650243181735,
+  "inputs": 4909,
+  "compiler_identities": [
+    "588a0c9bde7ce1ac50da7ab35a1d2cb65532e8b3e8785af149a26f45ec6d4552"
+  ],
+  "actual_artifacts": [
+    {
+      "artifact": "owned-passive-cancel-parking-observer-base.wasm",
+      "bytes": 4155169,
+      "sha256": "02cc1522d8dc4d33e7d06aa4e62bb523d3bfef4cac04d9ddf92f1e77b8ff0ccb",
+      "retained": "owned-passive-cancel-parking-observer-base.wasm.gz"
+    },
+    {
+      "artifact": "owned-passive-cancel-source-observed-false.wasm",
+      "bytes": 4154928,
+      "sha256": "b3843b6bd360df50ce751396cc69a3d3460995a495945c696463815c39f7118a",
+      "retained": "owned-passive-cancel-source-observed-false.wasm.gz"
+    },
+    {
+      "artifact": "owned-passive-cancel-source-observed-true.wasm",
+      "bytes": 4155742,
+      "sha256": "28539dc08dcc2ffa93be55656e9518e95905d4bdd51439130a8e46d81d253c0f",
+      "retained": "owned-passive-cancel-source-observed-true.wasm.gz"
+    }
+  ],
+  "source_observer_prefix": false,
+  "internally_observed_component": true,
+  "qualification": "Original/observed and run/direct outcomes must be read from the raw log; artifact presence or a compiled driver is not a runtime success. Unexpected failed Stores are consumed before Rust-only error formatting, without guest diagnostics/replay."
+}

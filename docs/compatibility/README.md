@@ -1,3 +1,65 @@
+The [owned passive-completion regression](../../results/m5-wit-adapters/owned-passive-completion-repeated-wake-counts/README.md)
+passes at compiler `6df1b5e9` in 49.181s with 4,762 unchanged inputs. All 256
+original/observed x task/direct-root scopes check GC while pending and after
+return, preserve the physical native backing, reuse one native slot and retire
+observed private wake/driver/canonical/journal/lease state. Two exact Source
+artifacts and their observer prefix remain retained. Four original failures at
+unchanged `635`/`efa101b1` demonstrate the repaired passive-wakeup gap; the first
+helper's ignored GC Result remains qualified. Existing cancellation/default-
+stress/affected/workspace receipts do not certify this later compiler without
+separate execution.
+
+The [complete current seven-test capture](../../results/m5-wit-adapters/async-owned-standalone-current-seven-controls/README.md)
+passes at compiler `efa101b1` in 419.512s with 4,596 unchanged inputs. Both
+native/Rust 10,000-scope defaults, context validation, cancellation and native/VM
+fault cleanup execute. All 34 actual artifacts, eight exact component nesting
+relationships and three independent one-byte VM patch comparisons are retained.
+
+The [standalone authority/result capture](../../results/m5-wit-adapters/async-owned-standalone-runtime-only-qualified/README.md)
+passes three focused tests at the same compiler: 17 pre-Macro rejections, two
+Runtime-only lifetime API names unavailable in Macro execution, a positive quoted
+synchronous Runtime scope, and initialization seals. Ten malformed output cases
+per original/observed variant fail before typed owner return; twenty failed Stores
+retire 80 backings, including two explicit source closes. Two valid controls
+return the original owners with healthy observed roots. Failed Macro dependency
+preparation and the unplanned unchanged-source repeat remain separately qualified.
+This focused capture adds two tests beyond the preceding seven-test target;
+current workspace and independent review retain their own gates.
+
+The [standalone context regression](../../results/m5-wit-adapters/async-owned-standalone-contexts-driver-counted/README.md)
+executes 16 scopes per original/observed variant at compiler `efa101b1`. The
+upstream resolved world and generated component both export only the named
+`entry` interface; interface records retain their scope. Two canonical providers,
+three independent Rust nominal resource types and four physical owners check
+aliases, exact values/address, nine argument rejection cases before a valid move,
+evaluation order, stale aliases and 128 explicit caller disposals. Healthy
+canonical/journal/single-driver/result-lease roots retire with four native slots.
+The actual pre-fix shape failure and observer-count fixture failure remain retained.
+
+The earlier [complete six-test standalone capture](../../results/m5-wit-adapters/async-owned-standalone-complete-fault-controls/README.md)
+passes at compiler `84162ddc`, before the interface type-scope fix. It includes
+both genuine 10,000-scope default corpora, 64 cancellation cases and ten failed
+native/VM Stores. All 32 actual artifacts, eight exact component nesting relations
+and three independent one-byte VM patch comparisons are retained. The
+[focused fault matrix](../../results/m5-wit-adapters/async-owned-standalone-faults-initial/README.md)
+consumes each whole failed Store before Rust-only traces, including pending
+sibling backing and a source recovery constructor that never executes. Current
+full-target/workspace verification has separate source qualifications.
+
+Standalone owned async exports are exercised without asynchronous imports by
+[the canonical cancellation matrix](../../results/m5-wit-adapters/async-owned-standalone-source-cancel-default-final/README.md):
+real event6, Pending source work, awaited finally, source close before ACK,
+sibling isolation and exact physical owner return. Original/observed and
+same/different export variants execute 64 total cases. The
+[larger fuel diagnostic](../../results/m5-wit-adapters/async-owned-standalone-source-cancel-larger-fuel/README.md)
+completes one original case at depth 128/16 using 209,570,059 fuel; the earlier
+100-million allowance remains an archived failure. The
+[independent Rust default corpus](../../results/m5-wit-adapters/async-owned-standalone-rust-default-stress/README.md)
+executes 10,000 scopes per original/observed variant with 33,336 total guest backing
+drops, typed errors, independently observed source catches and bounded Suss
+canonical/task state. Counters do not measure entire guest heaps; unexpected
+faults and the remaining boundary/context criteria require separate evidence.
+
 The [nested Returned-callback cancellation control](../../results/m5-wit-adapters/async-owned-nested-receipt-initial/README.md)
 executes16scopes EACH control/race x original/observed. Two owners per nested
 returned record/list are cancelled before production callback lifting/copy;
@@ -143,13 +205,24 @@ complete affected future/scheduler/invocation/stream/source/bridge targets at
 `87b897b6`, retained in `async-owned-result-leases-affected-restored/`. The first
 attempt's missing sparse oracle fixtures and actual compile failure stay separate;
 the restored files exactly match that HEAD. Public Macro guards then exposed an
-async owned export without selected async imports reaching user effects. The
-standalone route now rejects before Macros: six focused checks pass, and extended
+async owned export without selected async imports reaching user effects. At that source the
+standalone route rejects before Macros: six focused checks pass, and extended
 direct/nested owned-parameter and owned-result guards pass separately. All three
 native owned tests pass again with the explicit 16-scope override at the corrected
 implementation in `async-owned-standalone-handoff-control/`; six fresh artifacts
 and three exact observer prefixes are retained. These source qualifications and
 filtered/small-scope limits do not replace broader owned-async acceptance.
+
+Standalone imported-owner async exports execute through the shared continuation
+driver without async imports. Type-only and synchronous resource providers
+preserve physical backing, exact nested u64/Unicode and explicit caller/source
+close lifetimes. Independent pinned Rust caller/provider components execute
+interface `use` dependencies, typed-error disposal and observable caught-source
+error effects, with zero live guest owners and observed Suss roots after cleanup.
+The [resource API](../runtime/wit-resources.md) links the actual artifacts, default
+relay stress and source-qualified controls. Ready source futures do not establish
+provider I/O, standalone cancellation/fault or complete workspace conformance.
+The actual unsupported preimplementation baseline remains retained separately.
 
 Experimental asynchronous freestanding owned-resource transport executes direct
 import/export handoffs using the shared opaque carrier. In
@@ -3206,7 +3279,7 @@ captured inputs/HEAD/prerequisites unchanged. Original/observed components execu
 both completion orders, live-continuation GC, zero/void and indirect signatures,
 exact export surfaces and external-ID/implements metadata; nine invalid mappings
 and schemas reject before a throwing Macro. The mixed-provider data fixture also
-executes10,000varied scopes in each component: exact native u64/s64/Unicode/nested
+executes 10,000varied scopes in each component: exact native u64/s64/Unicode/nested
 data, independent3/4/7cycles, typed errors, pending cancellation, actual drops and
 awaited cleanup through another provider. Observed scopes retire canonical memory,
 operation roots and driver state to zero, with64bounded reusable slots per import.
@@ -3253,3 +3326,21 @@ nested callees/callers, counters and real-VM injections remain explicitly qualif
 Other regression artifact identities remain log-only; no old blob substitutes for
 the current command. These affected results complement the twelve group controls;
 complete final-head workspace verification remains a separate gate.
+
+
+Public Source task cancellation from a synchronous export has a parked runtime
+regression. At f812/6df, all four configurations accept cancellation but fail to
+reach cleanup after startup events drain; observed wake-written/Source-dispatch
+counts are zero beforehand, native close count stays zero, and failed Stores
+consume eight backings before Rust-only reporting. Earlier immediate controls
+really pass and remain qualified. Two successful cancellation publication sites
+now notify; compiler588a0c9b passes64 pairs for each original/internally-observed
+and same/different configuration,256 pairs/512 exact backing disposals, awaited
+cleanup before target return with a Pending sibling, no-inline/no-op repeats,
+checked GC and bounded healthy state. Raw failed/passing commands, all three
+actual components and complete sources are retained under
+`owned-passive-source-cancel-*`. The internal observer adds one read-only private
+function while retaining all original function bodies and is NOT a production
+component prefix. Complete prior f812 CI and its blocking review remain retained
+in `async-owned-standalone-final-ci-f812-review/`; neither certifies the repaired
+compiler without separate execution.

@@ -1,0 +1,43 @@
+{
+  "head": "840f5102b57d5ac27fd74f34a803f3e1ac8894f3",
+  "compiler_source_sha256": "84162ddc46eff86004aa2f6f25fa62361c80b61d7d5281ae20bbb5581e9261b3",
+  "cases": 1,
+  "body_work": 128,
+  "cleanup_work": 16,
+  "fuel_budget_per_case": 1000000000,
+  "sampled_fuel_used": [
+    209570059
+  ],
+  "source_canonical_drops": 1,
+  "caller_explicit_backing_drops": 1,
+  "artifacts": [
+    {
+      "name": "standalone-source-cancel-source-observed-false",
+      "bytes": 4095528,
+      "sha256": "7e7103f315a1b5eb8ced87e1c9dfcf433619323241cbbb7171685e5faf899d74",
+      "archive": "artifacts/standalone-source-cancel-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-template",
+      "bytes": 2054,
+      "sha256": "f8f2f62d827540e3990d84de89fd47995029ef75dbaae2986be7329920a2f861",
+      "archive": "artifacts/standalone-source-cancel-template.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-caller-observed-false",
+      "bytes": 4097551,
+      "sha256": "dd03393e3e5bc2444f200e1974498ee951f81f0ff921aeaef50b275f9f4349b2",
+      "archive": "artifacts/standalone-source-cancel-caller-observed-false.wasm.gz"
+    }
+  ],
+  "exact_nested_components": [
+    {
+      "caller": "standalone-source-cancel-caller-observed-false",
+      "source": "standalone-source-cancel-source-observed-false",
+      "exact_occurrences": 1,
+      "outer_is_source_prefix": false
+    }
+  ],
+  "source_observer_prefix": false,
+  "qualification": "Actual canonical event6 and awaited source finally with no async imports/provider I/O. Test validates completed compositions and exact original caller core modules. Empty callee WAT template alone is encoding-only. Observations measure Suss canonical/journal/driver/result-lease state, not whole guest heaps. Large diagnostic covers only original/same-export/one case; no observed-root claim for that diagnostic. Earlier failed fuel limits remain separately archived. Four other Rust tests filtered; no workspace/review/M5 completion claim."
+}

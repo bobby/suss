@@ -10,6 +10,13 @@ Arguments and results use the [native WIT mappings](wit-values.md), including
 exact integers, Unicode strings, vectors/maps, enums/flags, nested tagged
 variants/options/results, maps and fixed lists.
 
+Owned-resource async exports also select this continuation pipeline when no
+async imports exist. Their source functions return task futures; type-only
+resource providers and synchronous resource mappings retain the shared carrier
+and Runtime initialization seals. See the [owned resource API](wit-resources.md)
+for explicit return ownership, the standalone test command and qualified evidence.
+Worlds without owned async exports and without async imports retain their existing route.
+
 For example, the executing packet fixture selects:
 
 ```wit
