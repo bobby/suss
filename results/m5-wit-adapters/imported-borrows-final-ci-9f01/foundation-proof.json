@@ -1,0 +1,25 @@
+{
+  "pr": 583,
+  "head": "9f01c0692b585a5fb63c55da50f35923a1d79a81",
+  "run": 46653946950,
+  "job": 142665483195,
+  "job_success": true,
+  "actual_checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b",
+  "actual_tree": "f878098942b29fd768e17b97bb86e331b613c701",
+  "expected_head_tree": "f878098942b29fd768e17b97bb86e331b613c701",
+  "exact_complete_head_tree": true,
+  "log_sha256": "ddc631e4e6b950db361bf077a265989a08d389438a10b73baf158bae9e7b2762",
+  "bootstrap_script_sha256": "63cc1261a89e627e5659084be1dfbc96adba4ba71cc7b3cc45b2d13046b37074",
+  "passed": 355,
+  "failed": 0,
+  "existing_ignored": 2,
+  "filtered": 0,
+  "bootstrap_summary": "2026-12-01T13:17:34.9909434Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.63s",
+  "successful_steps": [
+    "Reproduce and execute versioned bootstrap without Java",
+    "Test libraries, binaries, examples and documentation",
+    "Verify upstream inventory and scanner"
+  ],
+  "complete_workspace": false,
+  "qualification": "Completed foundation only. Source-exact successful script requires Java/Node absent, reproduces runtime/macro wasm/edn twice, compares artifacts, verifies identity and executes4bootstrap tests. Integration partitions/final aggregate remain separate; this is not full workspace or promotion acceptance. No Cargo/JIT/source mutation performed."
+}

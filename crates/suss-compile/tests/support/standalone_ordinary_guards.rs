@@ -36,6 +36,27 @@ fn ordinary_standalone_selection_rejects_before_effectful_source_macros() {
         );
     }
     let borrowed = "package test:standalone-guard; interface storage {resource counter;} world api {import storage; use storage.{counter}; export run:async func(value:borrow<counter>)->u32;}";
+    // Incoming async borrows now have their own adapters. A complete selection
+    // must reach the same throwing Macro as the ordinary positive witnesses.
+    std::fs::write(&wit, borrowed).unwrap();
+    let error = compile_file_with_options(
+        &source,
+        &wit,
+        Some("api"),
+        &[],
+        &AotOptions {
+            exports: mapping("run"),
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(
+        error.contains("Compiled macro expansion failed"),
+        "supported borrowed selection did not reach Macro: {error}"
+    );
+    println!(
+        "ordinary-selection label=borrowed-resource supported=true reached-Macro=true diagnostic={error}"
+    );
     let cases = vec![
         (
             "wrong-root-path",
@@ -93,12 +114,6 @@ fn ordinary_standalone_selection_rejects_before_effectful_source_macros() {
             ),
             mapping("public#run"),
             "future boundary adapters remain unimplemented",
-        ),
-        (
-            "borrowed-resource",
-            borrowed.to_owned(),
-            mapping("run"),
-            "Exported resource handles require call-scope ownership adapters",
         ),
     ];
     for (label, selected, exports, expected) in cases {

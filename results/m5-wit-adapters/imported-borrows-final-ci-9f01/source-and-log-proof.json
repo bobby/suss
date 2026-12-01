@@ -1,0 +1,121 @@
+{
+  "head": "9f01c0692b585a5fb63c55da50f35923a1d79a81",
+  "run": 46653946950,
+  "head_tree": "f878098942b29fd768e17b97bb86e331b613c701",
+  "actual_checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b",
+  "exact_complete_head_tree": true,
+  "jobs": [
+    {
+      "name": "foundation",
+      "id": 142665483195,
+      "log_sha256": "ddc631e4e6b950db361bf077a265989a08d389438a10b73baf158bae9e7b2762",
+      "checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b"
+    },
+    {
+      "name": "integration (5)",
+      "id": 142665483719,
+      "log_sha256": "4dc6fe1d9f28c118b9a14bc8527ec97f5b25f68e4254c94adc3d576e19fee7e0",
+      "checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b"
+    },
+    {
+      "name": "integration (3)",
+      "id": 142665483745,
+      "log_sha256": "1bfb6b1f5740579f45561595989b51d62bd14973e902b4d5b494823b4815abce",
+      "checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b"
+    },
+    {
+      "name": "integration (6)",
+      "id": 142665483760,
+      "log_sha256": "9e3e202852f354c344c39d711145552eb4df7b07f99687a3ff592ee9ca0cbfa7",
+      "checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b"
+    },
+    {
+      "name": "integration (0)",
+      "id": 142665483774,
+      "log_sha256": "cd6f74547259f7ceacf62d52965d870ae531f9cfa1b1d31a6f274f1a5273c0ab",
+      "checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b"
+    },
+    {
+      "name": "integration (4)",
+      "id": 142665483790,
+      "log_sha256": "3b9251d33183e6a8b650b142af827d1b53cec38a9885398060fbf0e122618d02",
+      "checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b"
+    },
+    {
+      "name": "integration (1)",
+      "id": 142665483887,
+      "log_sha256": "45cfcbdc038e9e697815d3c5fae706e9cf5df95d08308b5d485ae3b30d8d09ed",
+      "checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b"
+    },
+    {
+      "name": "integration (7)",
+      "id": 142665483981,
+      "log_sha256": "4f0d2a2339660a0e7353ff245074d6430e06d61c46d70b83a45056f5df902382",
+      "checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b"
+    },
+    {
+      "name": "integration (2)",
+      "id": 142665484168,
+      "log_sha256": "f8c62ea9868b23f174a330a880850c00b22958eaa7aaa072fdcb746fbf6c0f8c",
+      "checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b"
+    },
+    {
+      "name": "test",
+      "id": 142917005766,
+      "log_sha256": "3bca43a7496a1f5cdc7fd18543d790d7dbe01d91ffdb1dbec4d481c4590e8a12",
+      "checkout": null
+    }
+  ],
+  "integration": {
+    "head": "9f01c0692b585a5fb63c55da50f35923a1d79a81",
+    "run": 46653946950,
+    "successful_partitions": 8,
+    "metadata_total_targets": 410,
+    "actual_unique_harnesses": 410,
+    "passed": 2663,
+    "existing_ignored": 14,
+    "failed": 0,
+    "filtered": 0,
+    "actual_checkout_trees_equal_current_head": true,
+    "complete_integration": true,
+    "qualification": "Read-only primary audit of completed successful partitions only. Pending partitions/aggregate and independent review are separate; incomplete coverage is not complete workspace verification."
+  },
+  "foundation": {
+    "pr": 583,
+    "head": "9f01c0692b585a5fb63c55da50f35923a1d79a81",
+    "run": 46653946950,
+    "job": 142665483195,
+    "job_success": true,
+    "actual_checkout": "59d9b35aa23194e1936be3dd5cc224a1b958620b",
+    "actual_tree": "f878098942b29fd768e17b97bb86e331b613c701",
+    "expected_head_tree": "f878098942b29fd768e17b97bb86e331b613c701",
+    "exact_complete_head_tree": true,
+    "log_sha256": "ddc631e4e6b950db361bf077a265989a08d389438a10b73baf158bae9e7b2762",
+    "bootstrap_script_sha256": "63cc1261a89e627e5659084be1dfbc96adba4ba71cc7b3cc45b2d13046b37074",
+    "passed": 355,
+    "failed": 0,
+    "existing_ignored": 2,
+    "filtered": 0,
+    "bootstrap_summary": "2026-12-01T13:17:34.9909434Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.63s",
+    "successful_steps": [
+      "Reproduce and execute versioned bootstrap without Java",
+      "Test libraries, binaries, examples and documentation",
+      "Verify upstream inventory and scanner"
+    ],
+    "complete_workspace": false,
+    "qualification": "Completed foundation only. Source-exact successful script requires Java/Node absent, reproduces runtime/macro wasm/edn twice, compares artifacts, verifies identity and executes4bootstrap tests. Integration partitions/final aggregate remain separate; this is not full workspace or promotion acceptance. No Cargo/JIT/source mutation performed."
+  },
+  "key_targets": [
+    {
+      "job": "integration (5)",
+      "target": "2026-12-01T14:22:10.4722946Z      Running tests/compiled_wit_async_owned_resources.rs (target/debug/build/suss-compile/1bcf4402a2418448/out/compiled_wit_async_owned_resources-1bcf4402a2418448)",
+      "summary": "2026-12-01T19:04:48.6986810Z test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16958.22s"
+    },
+    {
+      "job": "integration (4)",
+      "target": "2026-12-01T13:46:40.1670825Z      Running tests/compiled_async_wit_standalone.rs (target/debug/build/suss-compile/c296e909120b607a/out/compiled_async_wit_standalone-c296e909120b607a)",
+      "summary": "2026-12-01T13:58:28.9130268Z test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 708.74s"
+    }
+  ],
+  "qualification": "Complete successful source-exact workspace CI equivalent at the parent583 head only. All410actual disjoint integration harnesses plus foundation/bootstrap/static checks pass. Individual component byte proofs retain their separate local execution heads. This does not certify descendant585/587, independent review or merge."
+}
