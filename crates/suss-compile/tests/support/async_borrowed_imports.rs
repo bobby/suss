@@ -13,6 +13,9 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
       (if (== answer (host/read owner)) answer (throw "pending borrowed value changed"))))
     (finally (suss.resource/close! owner))))))"#;
 fn compile_borrowed(source_text: &str) -> Vec<u8> {
+    compile_borrowed_with_cancel(source_text, false)
+}
+fn compile_borrowed_with_cancel(source_text: &str, cancellation: bool) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
@@ -20,10 +23,29 @@ fn compile_borrowed(source_text: &str) -> Vec<u8> {
         "identity:func()->u32;}",
         "identity:func()->u32;read-async:async func(ticket:u32)->u64;}",
     ) + "world api { import storage; export run:async func(value:u64,ticket:u32)->u64; }";
+    let schema = if cancellation {
+        schema.replace(
+            "export run:",
+            "export cancel-first:func()->tuple<bool,u32,u32>; export verify-protected:func()->bool; export run:",
+        )
+    } else {
+        schema
+    };
+    let mut exports = vec![("run".into(), Symbol::namespaced("app", "run"))];
+    if cancellation {
+        exports.push((
+            "cancel-first".into(),
+            Symbol::namespaced("app", "cancel-first"),
+        ));
+        exports.push((
+            "verify-protected".into(),
+            Symbol::namespaced("app", "verify-protected"),
+        ));
+    }
     std::fs::write(&source, source_text).unwrap();
     std::fs::write(&wit, schema).unwrap();
     let options = AotOptions {
-        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        exports,
         imports: [
             ("[constructor]counter", "open"),
             ("[method]counter.read", "read"),
@@ -96,7 +118,10 @@ struct BorrowedIo {
 }
 impl Drop for BorrowedIo {
     fn drop(&mut self) {
-        let mut s = self.trace.lock().unwrap();
+        let mut s = self
+            .trace
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if self.healthy_return {
             assert!(
                 s.live.contains_key(&self.id),
@@ -585,3 +610,6 @@ fn invalid_later_arguments_and_synchronous_scoped_owners_reject_before_borrow_en
 
 #[path = "async_borrowed_nested.rs"]
 mod nested;
+
+#[path = "async_borrowed_cancel.rs"]
+mod source_cancel;

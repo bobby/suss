@@ -1,0 +1,5 @@
+# Cancellation observation before native retirement
+
+The concurrent-control correction reaches actual Source cancellation after both native loans are Pending. In56.388s with4,606unchanged inputs/HEAD, the first original scope reaches its Source catch/read while native io_drops is still empty. The harness prematurely expected[10] at that point and panicked while holding its trace mutex. BorrowedIo::drop then unwraps the poisoned mutex during unwinding, producing SIGABRT. Zero completed scopes, no observed variant and no successful native retirement/Store-before-report claim is made.
+
+Exact sources/raw log and the original executing component are retained. This is a failed harness timing/destructor attempt, not evidence that owner protection or native cancellation succeeded. The next harness waits for both the Source progress marker and actual first native I/O disposal, checks the observed journal has only its Pending sibling, then rechecks Source close/move protection. Its trace destructor tolerates a poisoned native mutex so assertion cleanup cannot double-panic. No guest replay or recovery of this failed Store occurs.

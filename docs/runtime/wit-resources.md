@@ -133,6 +133,17 @@ Eight original/observed components and four exact prefixes are retained. This is
 16scopes per configuration; cancellation, malformed/nominal/allocator-entry,
 fault, generated-Rust/default and complete workspace gates remain separate.
 
+The [Source-requested cancellation control](../../results/m5-wit-adapters/async-borrowed-source-cancel-native-retirement/README.md)
+executes32scopes across original/observed components. Cancellation of one imported
+method leaves the second native loan Pending. After the first native operation
+retires and the observed import journal contains only its sibling, Source still
+cannot close or move the owner. Duplicate cancellation is false and Source
+progress does not advance inline. Releasing the sibling permits final close;
+all32backings/64operations retire with checked GC. This is16scopes per variant,
+with earlier host-API and timing/poisoned-destructor failures retained. It does
+not establish an external composed caller's canonical event6/ACK or awaited
+cancellation-cleanup profile.
+
 ## Asynchronous static exports
 
 An exported interface can expose asynchronous static resource functions backed
