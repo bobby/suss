@@ -3326,3 +3326,21 @@ nested callees/callers, counters and real-VM injections remain explicitly qualif
 Other regression artifact identities remain log-only; no old blob substitutes for
 the current command. These affected results complement the twelve group controls;
 complete final-head workspace verification remains a separate gate.
+
+
+Public Source task cancellation from a synchronous export has a parked runtime
+regression. At f812/6df, all four configurations accept cancellation but fail to
+reach cleanup after startup events drain; observed wake-written/Source-dispatch
+counts are zero beforehand, native close count stays zero, and failed Stores
+consume eight backings before Rust-only reporting. Earlier immediate controls
+really pass and remain qualified. Two successful cancellation publication sites
+now notify; compiler588a0c9b passes64 pairs for each original/internally-observed
+and same/different configuration,256 pairs/512 exact backing disposals, awaited
+cleanup before target return with a Pending sibling, no-inline/no-op repeats,
+checked GC and bounded healthy state. Raw failed/passing commands, all three
+actual components and complete sources are retained under
+`owned-passive-source-cancel-*`. The internal observer adds one read-only private
+function while retaining all original function bodies and is NOT a production
+component prefix. Complete prior f812 CI and its blocking review remain retained
+in `async-owned-standalone-final-ci-f812-review/`; neither certifies the repaired
+compiler without separate execution.

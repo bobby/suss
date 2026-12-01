@@ -756,3 +756,18 @@ state after every return. The original four-case failure on compiler `efa101b1`
 and the first helper's unchecked GC Result remain explicitly qualified. Existing
 cancellation, default stress and whole-workspace receipts retain their own exact
 source qualifications.
+
+
+A synchronous export calling public `suss.async/cancel!` on a Source task also
+publishes a private canonical wake after accepting cancellation. The cooperative
+scheduler then runs its finally block, including awaited cleanup, without inline
+continuation evaluation. Protected cleanup requeue publication signals as well;
+false/repeated cancellation remains a no-op. The
+[parked Source-cancellation regression](../../results/m5-wit-adapters/owned-passive-source-cancel-publication-notify/README.md)
+checks exact owner disposal before the target result while an unrelated sibling
+stays Pending, both same/different exports, checked Pending/return GC, two reused
+native slots and zero healthy Source/driver/wake/canonical/journal state. Its
+internally instrumented variant retains all original production instructions but
+is explicitly not an original component prefix. Startup wake events can mask this
+path, so the control drains quiet guest-fuel turns and additionally observes zero
+written wake flags/Source dispatch work before cancelling.
