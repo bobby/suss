@@ -1,3 +1,15 @@
+The [async static export native control](../../results/m5-wit-adapters/async-resource-static-exports-named-interface-wrapper/README.md)
+executes two resource-member export instances backed by named/canonical imported
+providers at compiler `2fd805f4`: 16 scopes EACH original/observed x provider,
+64 physical lifecycles total. Actual Pending I/O, cross-interface owner moves,
+exact wide values, checked Pending/return GC, native consumption/caller disposal
+and queried lifetime bounds pass. Four actual components and two exact observer
+prefixes are retained. The source-qualified original ownership-guard and subsequent
+plain-instance naming failures remain separate; no runtime is claimed for either.
+This focused pass does not establish default stress, cancellation/fault/authority,
+generated Rust or complete workspace acceptance. See the supported mappings and
+limits in [resource handles](../runtime/wit-resources.md).
+
 The [complete then-current four-static-test default run](../../results/m5-wit-adapters/async-resource-static-current-four-default/README.md)
 passes at compiler `6f1c0a9b` with 40,000 owned and 40,000 ordinary-data scopes,
 96 Source cancellation cases and the authority matrix. Its 14 actual artifacts,

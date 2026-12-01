@@ -390,7 +390,7 @@ pub(crate) fn compile_inputs_with_options(
             export_symbols.push(source.clone());
         }
         match export.wit.kind {
-            wit_parser::FunctionKind::AsyncFreestanding => portable::aot::async_data::check_in_world(&resolve, world, export.wit),
+            wit_parser::FunctionKind::AsyncFreestanding | wit_parser::FunctionKind::AsyncStatic(_) => portable::aot::async_data::check_in_world(&resolve, world, export.wit),
             wit_parser::FunctionKind::Freestanding => portable::aot::async_data::check_values_in_world(&resolve, world, export.wit),
             _ => return Err(CompileError::Unsupported("Async worlds require freestanding ordinary exports".into())),
         }.map_err(|error| CompileError::Unsupported(error.to_string()))?;

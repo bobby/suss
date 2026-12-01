@@ -1,0 +1,40 @@
+{
+  "head": "483bbf928cf2ced54ef751f99e51850879c3661e",
+  "compiler_identities": [
+    "6f1c0a9b93dc938aabe6405f78b590390c42feff620581064d3e1532b6e98a8f"
+  ],
+  "exit_code": 101,
+  "seconds": 144.72538639325649,
+  "unchanged_inputs": 4235,
+  "executed_sources": {
+    "crates/suss-compile/src/portable/aot/async_data.rs": "53bd3fbad0b865a17556728c1d49188d58ad222a5f151295f2f8a2f9b5518cac",
+    "crates/suss-compile/src/portable/aot/async_world.rs": "7c65c52485988c5a766f448981e009bd0a34fe8f72ff5c831779ed015d8ef284",
+    "crates/suss-compile/src/portable/aot/resources/plan.rs": "525f9c46f84efffb770dfab7d5e6f4e2cafbc9c2598c5574450a18a052eb2293",
+    "crates/suss-compile/src/portable/command/async_component.rs": "c482379bba4350bf34d7de72bf3bf173c9e8aad7b470ca004c08839f657b3886",
+    "crates/suss-compile/src/portable/command/async_wake.rs": "587944c53d05e3b940c5d3463399f02ce4316fae7d781f051a5337b614962b3c",
+    "crates/suss-compile/src/portable_aot.rs": "82e98bcfc650afa56d923a7d1619fa6d5ae5d7f7341a4346f1245a04c1996f9a",
+    "crates/suss-compile/src/runtime_abi/async.rs": "44c3a83617ec69295ea7cc88efdbfd44324a7abcfa2951b1f9bd852a7dcd3b04",
+    "crates/suss-compile/tests/compiled_wit_async_owned_resources.rs": "955a59aeb91dc9c14d55793d21e319ef896ba75972672c07ae1afa88352ac3b8",
+    "crates/suss-compile/tests/support/async_owned_authority.rs": "a60c5e4e86ada971b5aa964e840d0118f7e013ea1e909cdb8aa4d5d93c25b38f",
+    "crates/suss-compile/tests/support/async_owned_contexts.rs": "7cd2ae9c6552f9d92a3b38e4f0a22c36a3b4a78cf415bedff1e52e4e6a380b0e",
+    "crates/suss-compile/tests/support/async_owned_event6.rs": "8f1ac4d2b6a4cef86bc9504619e0028d3f9caaf43c7fde2d5f1ee8b7b69b3deb",
+    "crates/suss-compile/tests/support/async_owned_export_cancel.rs": "16378466a72382654a93823b9c2619aa419ccc41bc52e36d69b398ac1fb65918",
+    "crates/suss-compile/tests/support/async_owned_fault_injection.rs": "e25bc030c5b9b90a9f5d977a834ae8be4b9d3d220b589bc5eaa5dfce5a4f5ce5",
+    "crates/suss-compile/tests/support/async_owned_faults.rs": "42179fe4b6702cf6cc2b41002d1c8484b912cd254ddad64631bc85d7ba5ba8e9",
+    "crates/suss-compile/tests/support/async_owned_nested.rs": "2b1dd70aa5f6d58873147e09f79d6e04f8de7fc99acf8ad9f0f88d587911f6e6",
+    "crates/suss-compile/tests/support/async_owned_nested_receipt.rs": "e9f98785d0cfc5e79ea153c8f4e8ba4e50e3a1e7a8b83e2eca5335c441926115",
+    "crates/suss-compile/tests/support/async_owned_result_stats.rs": "0797525b104b0ae9eb0cfcdbc48ca32ae9e17e16b30ba2e9ad9425e8d88f5900",
+    "crates/suss-compile/tests/support/async_owned_type_only.rs": "302b652e6e74fed06a89dc5ea3ee06d32188d788fcf1eabcb8a9282906d5ccb3",
+    "crates/suss-compile/tests/support/async_ownership_stats.rs": "d4e7efbfe69f8b0d2235f99bf07e84f1c9433de6aa6ba1d7b85e8d1afcc67243",
+    "crates/suss-compile/tests/support/async_resource_static_authority.rs": "60dd6acebd4dca342fea9ab9e062b268010c13ce8ce9ef8716a5c8e5dbe49b4e",
+    "crates/suss-compile/tests/support/async_resource_static_cancel.rs": "3aed3407c5b477df8296b31fd03713c6e7da7da62da733f7f7f262294c73a4b5",
+    "crates/suss-compile/tests/support/async_resource_static_data.rs": "1c3eb73e64a46f521b4adfdb9bf69f095c2f0a1092e0a47196ebb77b7680b0b1",
+    "crates/suss-compile/tests/support/async_resource_static_exports.rs": "b1cc5c26d2888242a00490aca3a6b7e22b80cba44dd1ec05f40a11314a8d103d",
+    "crates/suss-compile/tests/support/async_resource_static_nested.rs": "9e23786b99af8ccabb9c8b4316c977d0216edb446c7503ab4b3880cb1c136360",
+    "crates/suss-compile/tests/support/async_resource_statics.rs": "22ac901ba20320c628485597caf887d9d29add680a88eb1c8776a38de86d58ec",
+    "crates/suss-compile/tests/support/canonical_stats.rs": "9a5dab01f8976499ef91096d3b8f25dca889297d21187a9f86f4184c086cb979"
+  },
+  "artifacts": [],
+  "observer_prefixes": [],
+  "qualification": "Raw execution outcomes govern acceptance; artifact presence alone is not a runtime pass. Complete workspace, independent review and broader M5 acceptance are separate. Snapshots match actual unchanged executing inputs."
+}

@@ -373,3 +373,6 @@ mod authority;
 
 #[path = "async_resource_static_nested.rs"]
 mod nested;
+
+#[path = "async_resource_static_exports.rs"]
+mod exports;

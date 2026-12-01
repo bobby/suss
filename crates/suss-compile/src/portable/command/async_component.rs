@@ -115,7 +115,7 @@ fn component_impl(
     let async_exports = exports
         .iter()
         .enumerate()
-        .filter(|(_, export)| export.function.kind == FunctionKind::AsyncFreestanding)
+        .filter(|(_, export)| matches!(export.function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_)))
         .collect::<Vec<_>>();
     let sync_exports = exports
         .iter()
@@ -964,7 +964,7 @@ fn component_impl(
             imported_instances,
             &public_types,
             &mut component,
-        );
+        )?;
     } else {
         let mut published = ComponentExportSection::new();
         for export in exports {
