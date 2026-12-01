@@ -205,6 +205,26 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   -- --test-threads=1
 ```
 
+The [independently generated Rust consumer](../../results/m5-wit-adapters/async-resource-static-exports-generated-rust-default/README.md)
+uses pinned wit-bindgen0.61.1 resource-associated async make/relay/consume and Rust
+resource drop. Two instances bind to the selected service/mirror exports. Native
+providers establish actual Pending I/O and independently witness physical
+id/address/type and wide values. The default executes10,000scopes per four
+provider/observer configurations, retaining exact Source/Rust embeddings and
+checked fixture source/build identities. Source boundary lifetimes and all six
+drivers retire per scope; the whole generated Rust guest heap/RSS is unmeasured.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_generated_rust_calls -- --test-threads=1
+```
+
+For a small control, set `SUSS_ASYNC_STATIC_EXPORT_RUST_SCOPES=16`; the linked
+[executed control](../../results/m5-wit-adapters/async-resource-static-exports-generated-rust-control/README.md)
+records64Rust calls. The checked fixture's `build.py` rebuilds the locked guest and
+standard componentization separately; successful build/encoding alone is not a
+runtime pass.
+
 The [Source cancellation control](../../results/m5-wit-adapters/async-resource-static-exports-source-cancel-same-and-cleanup/README.md)
 uses explicit synchronous `cancel`/`status` exports beside two owning static
 transfer interfaces. Two calls remain Pending together. Cancelling one Source

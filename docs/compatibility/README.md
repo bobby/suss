@@ -1,3 +1,16 @@
+The [independent generated Rust static-export default stress](../../results/m5-wit-adapters/async-resource-static-exports-generated-rust-default/README.md)
+passes10,000scopes in each original/observed × named/canonical configuration:
+40,000Rust calls/backing disposals,106,664true Pending operations/collections and
+40,000return collections. Pinned wit-bindgen0.61.1 calls actual resource static
+make/relay/consume and Rust drop through both selected Source aliases. Independently
+decoded wide values and physical native id/address/type survive; Source stale
+aliases reject. Healthy Source canonical/journal/lease and all six driver counters
+retire with one reused native slot. Nine artifacts, two Source prefixes, four exact
+Source/Rust compositions and eleven checked fixture source hashes are retained.
+The separate locked SDK build and64-call control preserve their own qualifications.
+These Source boundary counters do not bound the whole Rust guest heap or RSS;
+complete workspace/final-head CI and independent review remain separate.
+
 The [nominal static-export provider control](../../results/m5-wit-adapters/async-resource-static-exports-nominal-providers-initial/README.md)
 passes64calls across both aliases and four main-provider/observer configurations.
 Two different imported interfaces/resource types use independent native wrappers.
