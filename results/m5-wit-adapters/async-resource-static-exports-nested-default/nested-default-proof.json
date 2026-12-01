@@ -1,0 +1,18 @@
+{
+  "head": "1078743aa961ca67210dce3512f017064e30b9d1",
+  "compiler": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "seconds": 457.300998584833,
+  "unchanged_inputs": 4389,
+  "configurations": 4,
+  "scopes_per_configuration": 10000,
+  "total_scopes": 40000,
+  "physical_backings": 30000,
+  "operation_drops": 40000,
+  "checked_pending_gc": 40000,
+  "checked_return_gc": 40000,
+  "actual_artifacts": 4,
+  "exact_observer_prefixes": 2,
+  "qualification": "Actual default nested static-export native corpus. Independently decoded wide/Unicode/NUL and exact physical native identities, none/empty/single/pair shapes, typed/caught errors, stale aliases, bounded observed lifetime counters and two reusable native slots. No whole-heap/RSS bound, generated Rust, allocator-attempt/nominal-wrong-provider or full workspace/review gate claim."
+}
