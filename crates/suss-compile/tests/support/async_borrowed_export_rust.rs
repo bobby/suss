@@ -479,3 +479,6 @@ fn generated_rust_caller_preserves_ownership_while_suss_borrows_and_forwards() {
         );
     }
 }
+
+#[path = "async_borrowed_export_nested_rust.rs"]
+mod nested;

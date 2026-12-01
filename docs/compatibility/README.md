@@ -1,3 +1,16 @@
+[Independent recursive/member Rust callers](../../results/m5-wit-adapters/async-borrowed-export-nested-rust-active-leaves/README.md)
+execute constructors/getters/async receiver methods/statics through the Suss service
+at unchanged compiler 379cf2c. Original/observed method/static variants each run
+16 pairs: 64 total, 128 caller backings/128 I/O, at least 672 saved borrowed leaves
+checked active before release and expired after return. Native guest addresses,
+wide/Unicode/NUL data, typed/caught Source errors and projected assoc/conj reports
+are independently decoded. Caller target disposal preserves a Pending sibling.
+Both private drivers/boundary state retire. Separate GC counts are 128 entry,
+128 actual post-Pending gates and 64 after return. Six artifacts/one Source prefix,
+nine pinned SDK source hashes and two exact compositions verify. The scalar oracle
+stays unchanged; zero async imports, genuine defaults and full acceptance remain
+separate profiles.
+
 [Incoming borrowed scopes under native/VM failure](../../results/m5-wit-adapters/async-borrowed-export-native-vm-faults-entry-counts/README.md)
 execute four healthy controls and ten fatal cases at unchanged compiler 379cf2c.
 Both real mixed-own/borrow imports are Pending before failure; the sibling is
