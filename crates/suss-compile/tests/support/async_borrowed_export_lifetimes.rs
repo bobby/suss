@@ -82,8 +82,11 @@ impl Drop for BorrowIo {
     }
 }
 fn linker() -> Linker<State> {
+    linker_for(STORAGE)
+}
+fn linker_for(provider: &str) -> Linker<State> {
     let mut linker = Linker::<State>::new(engine());
-    let mut storage = linker.instance(STORAGE).unwrap();
+    let mut storage = linker.instance(provider).unwrap();
     storage
         .resource(
             "counter",
@@ -187,11 +190,26 @@ fn linker() -> Linker<State> {
             },
         )
         .unwrap();
+    storage
+        .func_wrap_concurrent(
+            "[method]counter.inspect",
+            |_, (_, _): (Resource<HostCounter>, u32)| {
+                Box::pin(async {
+                    Err::<((u32, u64),), _>(wasmtime::Error::msg(
+                        "unused imported inspect entered native provider",
+                    ))
+                })
+            },
+        )
+        .unwrap();
     linker
 }
 #[test]
 fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_caller() {
-    let original = compile();
+    execute_lifetimes(compile(), false, STORAGE);
+}
+fn execute_lifetimes(original: Vec<u8>, methods: bool, provider: &str) {
+    let canonical = provider == STORAGE;
     let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
         &canonical_stats::instrument(&original),
     ));
@@ -201,7 +219,14 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
     assert!(scopes >= 16);
     for (observe, bytes) in [(false, original), (true, observed)] {
         artifact(
-            &format!("incoming-borrow-lifetime-observed-{observe}"),
+            &format!(
+                "incoming-borrow-{}lifetime-observed-{observe}",
+                if methods {
+                    format!("method-canonical-{canonical}-")
+                } else {
+                    String::new()
+                }
+            ),
             &bytes,
         );
         let drivers = if observe {
@@ -209,8 +234,23 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
         } else {
             vec![]
         };
-        assert_eq!(drivers.len(), if observe { 2 } else { 0 });
+        assert_eq!(
+            drivers.len(),
+            if observe {
+                if methods { 4 } else { 2 }
+            } else {
+                0
+            }
+        );
         let component = Component::new(engine(), &bytes).unwrap();
+        assert_eq!(
+            component
+                .component_type()
+                .imports(engine())
+                .map(|(name, _)| name)
+                .collect::<Vec<_>>(),
+            [provider]
+        );
         let trace = Arc::new(Mutex::new(Trace::default()));
         let mut store = Store::new(
             engine(),
@@ -223,13 +263,44 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
         );
         store.set_fuel(100_000_000).unwrap();
         macro_rules! healthy {($r:expr)=>{match $r {Ok(value)=>value,Err(error)=>{drop(store);let state=trace.lock().unwrap_or_else(std::sync::PoisonError::into_inner);eprintln!("incoming-borrow-failed-Store-consumed live={:?} returned={:?} IO={:?} physical={:?} canonical={:?}",state.live,state.returned,state.io_drops,state.backing_drops,state.canonical_drops);panic!("incoming borrow failed after Store retirement: {error:#}")}}};}
-        let instance = healthy!(drive(linker().instantiate_async(&mut store, &component)));
-        let run = instance
-            .get_typed_func::<(Resource<HostCounter>, u32), ((u32, u64),)>(&mut store, "run")
-            .unwrap();
-        let alt = instance
-            .get_typed_func::<(Resource<HostCounter>, u32), ((u32, u64),)>(&mut store, "run-alt")
-            .unwrap();
+        let instance = healthy!(drive(
+            linker_for(provider).instantiate_async(&mut store, &component)
+        ));
+        let (run, alt) = if methods {
+            let service = instance
+                .get_export_index(&mut store, None, "service")
+                .unwrap();
+            let mirror = instance
+                .get_export_index(&mut store, None, "mirror")
+                .unwrap();
+            let run = instance
+                .get_export_index(&mut store, Some(&service), "[method]counter.inspect")
+                .unwrap();
+            let alt = instance
+                .get_export_index(&mut store, Some(&mirror), "[method]counter.inspect")
+                .unwrap();
+            (
+                instance
+                    .get_typed_func::<(Resource<HostCounter>, u32), ((u32, u64),)>(&mut store, run)
+                    .unwrap(),
+                instance
+                    .get_typed_func::<(Resource<HostCounter>, u32), ((u32, u64),)>(&mut store, alt)
+                    .unwrap(),
+            )
+        } else {
+            (
+                instance
+                    .get_typed_func::<(Resource<HostCounter>, u32), ((u32, u64),)>(
+                        &mut store, "run",
+                    )
+                    .unwrap(),
+                instance
+                    .get_typed_func::<(Resource<HostCounter>, u32), ((u32, u64),)>(
+                        &mut store, "run-alt",
+                    )
+                    .unwrap(),
+            )
+        };
         let retained = instance
             .get_typed_func::<(u32,), (Result<u64, String>,)>(&mut store, "retained")
             .unwrap();
@@ -402,15 +473,32 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
             if observe {
                 for (name, bound) in [
                     ("canonical-stats", 0),
-                    ("async-ownership-stats", 64),
+                    // Each selected async import owns one fixed 64-slot journal;
+                    // the private group observation sums capacities and roots.
+                    ("async-ownership-stats", 64 * if methods { 2 } else { 1 }),
                     ("owned-result-stats", 2),
                 ] {
                     let f = instance
                         .get_typed_func::<(), (u64,)>(&mut store, name)
                         .unwrap();
                     let n = healthy!(drive(f.call_async(&mut store, ()))).0;
-                    assert_eq!(n & 0xffff_ffff, 0);
-                    assert!(n >> 32 <= bound);
+                    if scope == 0 {
+                        println!(
+                            "incoming-borrow-counter methods={methods} canonical={canonical} name={name} live={} high-word={} expected-bound={bound}",
+                            n & 0xffff_ffff,
+                            n >> 32
+                        );
+                    }
+                    assert_eq!(n & 0xffff_ffff, 0, "{name}: live state did not retire");
+                    if name == "async-ownership-stats" {
+                        assert_eq!(n >> 32, bound, "exact fixed journal capacity");
+                    } else {
+                        assert!(
+                            n >> 32 <= bound,
+                            "{name}: high word {} exceeds {bound}",
+                            n >> 32
+                        );
+                    }
                 }
                 for name in &drivers {
                     let f = instance
@@ -422,7 +510,7 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
         }
         assert!(store.data().peak_rep <= 1);
         println!(
-            "incoming-borrow-lifetime observed={observe} scopes={scopes} pairs={scopes} caller-physical-drops={} native-IO={} checked-Pending-GC={} checked-return-GC={scopes} borrowed-forwarding=true owner-only-waiter-API-rejected=true same-and-distinct-export-rows=true caller-ownership-preserved=true target-sibling-scopes-independent=true expired-before-native=true canonical-owner-destructor-calls=0 incoming-driver-queries-per-pair={} live=0 native-slots<=2",
+            "incoming-borrow-lifetime methods={methods} canonical={canonical} observed={observe} scopes={scopes} pairs={scopes} caller-physical-drops={} native-IO={} checked-Pending-GC={} checked-return-GC={scopes} borrowed-forwarding=true owner-only-waiter-API-rejected=true same-and-distinct-export-rows=true caller-ownership-preserved=true target-sibling-scopes-independent=true expired-before-native=true canonical-owner-destructor-calls=0 incoming-driver-queries-per-pair={} live=0 native-slots<=2",
             2 * scopes,
             2 * scopes,
             2 * scopes,
@@ -433,3 +521,6 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
 
 #[path = "async_borrowed_export_no_imports.rs"]
 mod no_imports;
+
+#[path = "async_borrowed_export_methods.rs"]
+mod methods;

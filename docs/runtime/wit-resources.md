@@ -141,6 +141,25 @@ establishes16, not the default stress count. Generated Rust in this zero-async-i
 profile, nested/member borrowed program runtime and cancellation/fault matrices
 retain separate validation.
 
+Exported `AsyncMethod` functions receive the implicit borrowed receiver through
+the same incoming invocation scope. The [native method control](../../results/m5-wit-adapters/async-borrowed-export-methods-native-provider-aliases/README.md)
+executes `inspect` through `service`/`mirror` aliases and named/canonical imported
+providers, forwarding that view into real Pending native borrowed `read-async`.
+It covers16pairs per original/observed/provider configuration (64pairs total),
+independent caller disposal/expiry, same/distinct aliases, both completion orders,
+wide values, checked GC and empty private state. Two selected async imports give
+an exact fixed journal capacity128; live operation records still return to0.
+The other exported read-async methods in this fixture validate but are unexecuted.
+
+```sh
+SUSS_ASYNC_BORROWED_EXPORT_SCOPES=16 cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_borrowed_exports::lifetimes::methods:: -- --test-threads=2 --nocapture
+```
+
+The retained command also executes affected root and zero-async-import controls
+with their own16-pair overrides. These focused native cases are separate from
+its generated Rust method callers, nested/static borrowed runtime, cancellation/
+ACK, malformed/nominal/allocator/fault and10,000default acceptance.
+
 The [public-AOT preimplementation probe](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
 retains the earlier unsupported diagnostic with zero components/Stores. The
 [executing owner-pin control](../../results/m5-wit-adapters/async-borrowed-import-owner-pin-export-visibility/README.md),
