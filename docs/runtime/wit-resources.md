@@ -190,6 +190,21 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   -- --test-threads=1
 ```
 
+The [nominal-provider control](../../results/m5-wit-adapters/async-resource-static-exports-nominal-providers-initial/README.md)
+uses a second explicit static provider with a different resource type and an
+independent native wrapper. Passing its owner to the main relay, or the main
+owner to that provider's relay, rejects before native entry both before and after
+valid moves. Correct owners remain usable; the main id/address/wide payload is
+independently checked after export. Both aliases and all provider/observer
+configurations execute with true Pending I/O, GC and exact disposal. This differs
+from two generative instances of the same interface.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_reject_distinct_nominal_provider_owners \
+  -- --test-threads=1
+```
+
 The [Source cancellation control](../../results/m5-wit-adapters/async-resource-static-exports-source-cancel-same-and-cleanup/README.md)
 uses explicit synchronous `cancel`/`status` exports beside two owning static
 transfer interfaces. Two calls remain Pending together. Cancelling one Source
