@@ -1,0 +1,7 @@
+{
+  "compiler": "4a6941651bb1930dd75b915fd56c4ba3ae0c0bb4abf254fa1df2c56f6cda1f71",
+  "reference_capture": "async-borrowed-quiescence-promise-epochs",
+  "all_crate_src_inputs_identical": true,
+  "src_inputs": 261,
+  "qualification": "Current target does not print compiler identity. Every captured crate/src input matches the separately executing printed4a694 capture; sparse test data restoration is separate. Component bytes are not claimed."
+}

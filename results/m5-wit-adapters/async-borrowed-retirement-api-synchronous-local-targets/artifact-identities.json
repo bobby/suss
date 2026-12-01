@@ -1,0 +1,143 @@
+{
+  "head": "cb863e04f9178a458ab43873f2b59d30712514c6",
+  "exit_code": 0,
+  "seconds": 989.4632937368006,
+  "unchanged_inputs": 5004,
+  "compiler": [],
+  "executed_sources": [
+    "crates/suss-compile/src/portable/aot.rs",
+    "crates/suss-compile/src/portable/aot/async_data.rs",
+    "crates/suss-compile/src/portable/aot/async_world.rs",
+    "crates/suss-compile/src/portable/aot/resources.rs",
+    "crates/suss-compile/src/portable/aot/resources/borrows.rs",
+    "crates/suss-compile/src/portable/aot/resources/loans.rs",
+    "crates/suss-compile/src/portable/aot/resources/local.rs",
+    "crates/suss-compile/src/portable/aot/resources/local_pool.rs",
+    "crates/suss-compile/src/portable/aot/resources/plan.rs",
+    "crates/suss-compile/src/portable/aot/resources/scopes.rs",
+    "crates/suss-compile/src/portable/aot/resources/tests.rs",
+    "crates/suss-compile/src/portable/aot/resources/wait.rs",
+    "crates/suss-compile/src/portable/command/async_bridge.rs",
+    "crates/suss-compile/src/portable/command/async_component.rs",
+    "crates/suss-compile/src/portable_aot.rs",
+    "crates/suss-compile/tests/compiled_async_wit_interfaces.rs",
+    "crates/suss-compile/tests/compiled_wit_async_owned_resources.rs",
+    "crates/suss-compile/tests/compiled_wit_mixed_imports.rs",
+    "crates/suss-compile/tests/compiled_wit_mixed_resources.rs",
+    "crates/suss-compile/tests/fixtures/canonical_borrowed_event6_export_pair.wasm",
+    "crates/suss-compile/tests/fixtures/canonical_borrowed_event6_export_pair.wat",
+    "crates/suss-compile/tests/fixtures/canonical_owned_event6_export_pair.wasm",
+    "crates/suss-compile/tests/fixtures/canonical_owned_event6_export_pair.wat",
+    "crates/suss-compile/tests/portable_aot_wit_borrows.rs",
+    "crates/suss-compile/tests/portable_aot_wit_local_resource_contexts.rs",
+    "crates/suss-compile/tests/portable_aot_wit_local_resources.rs",
+    "crates/suss-compile/tests/portable_aot_wit_resources.rs",
+    "crates/suss-compile/tests/support/async_borrowed_cancel.rs",
+    "crates/suss-compile/tests/support/async_borrowed_event6.rs",
+    "crates/suss-compile/tests/support/async_borrowed_imports.rs",
+    "crates/suss-compile/tests/support/async_borrowed_nested.rs",
+    "crates/suss-compile/tests/support/async_owned_authority.rs",
+    "crates/suss-compile/tests/support/async_owned_result_stats.rs",
+    "crates/suss-compile/tests/support/async_ownership_stats.rs",
+    "crates/suss-compile/tests/support/async_resource_static_authority.rs",
+    "crates/suss-compile/tests/support/canonical_stats.rs",
+    "crates/suss-compile/tests/support/local_resource_stats.rs",
+    "crates/suss-compile/tests/support/mixed_authority.rs",
+    "crates/suss-compile/tests/support/mixed_resource_authority.rs"
+  ],
+  "artifacts": [],
+  "reported_artifacts_not_captured": [
+    {
+      "name": "canonical-original-validated",
+      "bytes": 3919001,
+      "sha256": "b716fe6c2428faa5c6a4603f7a5b8978f7489ec68344362b5c0432766b2f3f7b",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "canonical-observed",
+      "bytes": 3919186,
+      "sha256": "9f2a39732398ccd9a5ced8e76301c72d7bd4001aaafc923ac7f2d71cb5ad7689",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "mixed-original-validated",
+      "bytes": 3934183,
+      "sha256": "1b530d617dafff9c41a3a49fd5675954afbc3113801a8225df55c3e6f065a24e",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "mixed-observed",
+      "bytes": 3934368,
+      "sha256": "863970af9c305cdce7fed8693309c2683d6c644e267cf325144f308f8d19913f",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "resource-only",
+      "bytes": 3831547,
+      "sha256": "7a5073a028c60138eaa2c8bff50385aeb93f8e8ce4ebe8c4cf6a1cd9fc7a5ec4",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "original",
+      "bytes": 4055858,
+      "sha256": "34e7dda0b9a35413eaa9fdbcdf5688d4fa45ac480a05388217192cdf67559955",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "observed",
+      "bytes": 4056338,
+      "sha256": "9400d3e04a4a55f23d568a7f347399eb6b91d5b3374217e951a1e2fc63c9003e",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "backing-original-validated",
+      "bytes": 3984684,
+      "sha256": "0c0798fdb61323fd54cec49b5c7e68d81ef0c495f1dd9ca22b296c66ca3046ab",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "backing-observed",
+      "bytes": 3984869,
+      "sha256": "1933a3c6bd63c6eef9170f85c5d17fc11e1559b459ddc267b03b94ec95cc9d6d",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "pure",
+      "bytes": 3863581,
+      "sha256": "8ef1f0e1eb90e6e0f4699f3780639cb77fe847af111e153bcb50c4b9da6e37bf",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "consumer-original-validated",
+      "bytes": 3882737,
+      "sha256": "1eff78b716cabf9bba2ed01812a049478a44380b95f8cf3aa0fd8bd352a1e4c6",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "consumer-observed",
+      "bytes": 3882922,
+      "sha256": "6c16be43f6332aeae7d525a535485c2541037b316b373d896fb588babecf80f4",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "simple",
+      "bytes": 3922656,
+      "sha256": "2342fe1defef0db41930ee37cc7739f27cf400239d71174b005076c62540ed66",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "scope-original",
+      "bytes": 3990658,
+      "sha256": "f4147a27906de3dc89a47c7b276440b59e00e07f511766af41730941d05fe120",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    },
+    {
+      "name": "scope-observed",
+      "bytes": 3991138,
+      "sha256": "e79734bbb5e080e9859503b8bbd0bb1f44e14bf0f4bc109ffbe948d2def90514",
+      "qualification": "Printed identity only; existing target capture environment was unset. Exact executing source/raw command retained, component bytes not captured."
+    }
+  ],
+  "observer_prefixes": [],
+  "qualification": "Raw command outcomes govern acceptance. Source snapshots match actual frozen inputs. No artifact/build result is treated as runtime success; whole workspace, issue acceptance, independent review and final-head CI are separate."
+}

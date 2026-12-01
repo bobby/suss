@@ -207,6 +207,19 @@ pass four affected tests with explicit 64-scope limits; their exact nested
 components, source qualifications and allocator/trap instrumentation are retained.
 Neither nested control is a 10,000-scope or complete workspace claim.
 
+The [borrowed canonical cancellation control](../../results/m5-wit-adapters/async-borrowed-canonical-event6-retirement-future/README.md)
+executes twelve actual event6/ACK cases with a Pending sibling and awaited
+borrowed cleanup, retaining exact Source/caller/core identities. Source cleanup
+explicitly cancels the imported request, awaits `suss.resource/await-borrows`
+and closes its owner after canonical retirement. The
+[waiter epoch control](../../results/m5-wit-adapters/async-borrowed-quiescence-promise-epochs/README.md)
+checks two simultaneous loans in both completion orders, abandoned/settled
+waiters, concurrent replacements and already-idle owners. Close/move guards
+remain active independently of waiter settlement. Both captures retain precise
+small-scope/source qualifications; native/VM faults, nominal/allocator guards,
+generated Rust, default stress and complete workspace acceptance are separate.
+See the [resource contract](../runtime/wit-resources.md).
+
 The [static import authority matrix](../../results/m5-wit-adapters/async-resource-static-authority-initial/README.md)
 checks15invalid selections/declarations before user Macro effects and two
 supported named/canonical positive witnesses at compiler `6f1c0a9b`. No component

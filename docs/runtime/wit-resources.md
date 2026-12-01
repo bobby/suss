@@ -144,6 +144,49 @@ with earlier host-API and timing/poisoned-destructor failures retained. It does
 not establish an external composed caller's canonical event6/ACK or awaited
 cancellation-cleanup profile.
 
+`(suss.resource/await-borrows owner)` returns a Source future that yields nil
+when all outstanding canonical loans on that owner have retired. An owner with
+no loans returns an already-ready future. It accepts a live, unscoped owned
+handle, using the same checks as an asynchronous borrowed input. Closing or
+moving the owner still rejects while any loan remains; settling or canceling a
+waiter does not release a loan. A later call can wait again after an abandoned
+waiter. Concurrent callers can share a waiter; future identity is unspecified.
+
+Source cancellation can reach `finally` before the imported operation's
+canonical borrow retires. Request cancellation of the import, await loan
+retirement, then close the owner explicitly:
+
+```clojure
+(defn run [value ticket]
+  (future
+    (let [owner (host/open value)
+          request (host/read-async owner ticket)]
+      (try
+        (await request)
+        (finally
+          (suss.async/cancel! request)
+          (await (suss.resource/await-borrows owner))
+          (suss.resource/close! owner))))))
+```
+
+The wait does not itself cancel an operation or close an owner. A new borrow
+started after the future resolves needs its own retirement wait. Awaited cleanup
+may start another borrowed operation on the same owner after the previous loan
+retires. Synchronous lexical scopes keep their synchronous lifetime.
+
+The [canonical cancellation control](../../results/m5-wit-adapters/async-borrowed-canonical-event6-retirement-future/README.md)
+executes twelve original/observed, same/distinct-export cases with an unrelated
+Pending sibling. Actual canonical cancellation/ACK waits for owner disposal,
+including cleanup that starts after cancellation or was already awaiting native
+I/O. The preceding failed close-order probes and unresolved API attempt remain
+retained. Exact Source embeddings and the caller's original core modules are
+checked separately from encoding-only templates.
+The [waiter epoch control](../../results/m5-wit-adapters/async-borrowed-quiescence-promise-epochs/README.md)
+checks both loan completion orders, abandoned/manually settled waiters, concurrent
+replacement waiters and an already-idle owner. These are focused controls;
+malformed/nominal/allocator-entry, fatal faults, generated Rust, default stress
+and complete workspace verification retain their own evidence requirements.
+
 ## Asynchronous static exports
 
 An exported interface can expose asynchronous static resource functions backed

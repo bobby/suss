@@ -10,7 +10,7 @@ impl Carrier {
     }
     fn loan_entries(&self, acquire: bool) -> Function {
         use Instruction::*;
-        let mut body = Function::new([(2, VALUE)]);
+        let mut body = Function::new([(3, VALUE)]);
         emit(
             &mut body,
             &[
@@ -73,6 +73,14 @@ impl Carrier {
                 I32Const(if acquire { 2 } else { 3 }),
                 RefI31,
                 ArraySet(runtime_abi::ARGS),
+            ],
+        );
+        if !acquire {
+            self.notify_unborrowed(&mut body, 2, 3);
+        }
+        emit(
+            &mut body,
+            &[
                 End,
                 LocalGet(1),
                 RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
