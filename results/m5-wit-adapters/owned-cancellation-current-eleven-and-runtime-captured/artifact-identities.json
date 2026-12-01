@@ -1,0 +1,456 @@
+{
+  "head": "576c53869b91fe25a82ac4cfd5e95665b8b61586",
+  "compiler_source_sha256": "588a0c9bde7ce1ac50da7ab35a1d2cb65532e8b3e8785af149a26f45ec6d4552",
+  "seconds": 678.3721361909993,
+  "unchanged_inputs": 4955,
+  "rust_tests": 11,
+  "failed": 0,
+  "ignored": 0,
+  "filtered": 0,
+  "native_default_scopes_each_original_observed": 10000,
+  "generated_rust_default_scopes_each_original_observed": 10000,
+  "passive_owned_scopes": 256,
+  "checked_pending_gc": 256,
+  "checked_return_gc": 256,
+  "canonical_cancellation_cases": 64,
+  "artifacts": [
+    {
+      "name": "standalone-fault-native-read-production",
+      "bytes": 4059634,
+      "sha256": "a6d251db2efaafbadef2f8af2653ef4703edd76ad0864b8b225a95b8451160b5",
+      "retained": "standalone-fault-native-read-production.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-source-observed-false",
+      "bytes": 4097466,
+      "sha256": "ac7bbe2cedf24d589033f4af5859bcd8de69b8bd1c7585ec51b989a6e6a49bea",
+      "retained": "standalone-source-cancel-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-read-observed-false",
+      "bytes": 4059634,
+      "sha256": "a6d251db2efaafbadef2f8af2653ef4703edd76ad0864b8b225a95b8451160b5",
+      "retained": "standalone-fault-native-read-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-template",
+      "bytes": 2054,
+      "sha256": "f8f2f62d827540e3990d84de89fd47995029ef75dbaae2986be7329920a2f861",
+      "retained": "standalone-source-cancel-template.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-read-observed-true",
+      "bytes": 4060223,
+      "sha256": "77e25cc66773dfbf81025204052b9ccace2cb3048a5c87c405f33e279aa7ea8e",
+      "retained": "standalone-fault-native-read-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-caller-observed-false",
+      "bytes": 4099489,
+      "sha256": "cfb78c84fe0be4378e6f69dac4ca29cbb33a3921ff69125f30922bfa0478a65d",
+      "retained": "standalone-source-cancel-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-allocation-production",
+      "bytes": 4059634,
+      "sha256": "a6d251db2efaafbadef2f8af2653ef4703edd76ad0864b8b225a95b8451160b5",
+      "retained": "standalone-fault-vm-export-allocation-production.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-allocation-observed-false",
+      "bytes": 4059635,
+      "sha256": "33c01f75aef095d78b7cb6f3d5bec746eb9ef02e43c629215e922cbdf72e34a0",
+      "retained": "standalone-fault-vm-export-allocation-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-source-observed-true",
+      "bytes": 4098055,
+      "sha256": "83ffcec13a48b09857149d9d1490c4eba4d6fd39e2557c45fa5738eb7aaff828",
+      "retained": "standalone-source-cancel-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-allocation-observed-true",
+      "bytes": 4060224,
+      "sha256": "9419901c92322922eae65cef1b0b91b3b3d1849869ab05c135bc575c9ad274fc",
+      "retained": "standalone-fault-vm-export-allocation-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-caller-observed-true",
+      "bytes": 4100078,
+      "sha256": "c580ff48515b0f67cebfd078cff97cfea7071ab9b6822409007e9aed68efde6e",
+      "retained": "standalone-source-cancel-caller-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-write-production",
+      "bytes": 4059634,
+      "sha256": "a6d251db2efaafbadef2f8af2653ef4703edd76ad0864b8b225a95b8451160b5",
+      "retained": "standalone-fault-vm-export-write-production.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-write-observed-false",
+      "bytes": 4059635,
+      "sha256": "126225f8d3a26a058e4e1dea2609a6884e1e4635af97a4a13ea3117fc058c650",
+      "retained": "standalone-fault-vm-export-write-observed-false.wasm.gz"
+    },
+    {
+      "name": "owned-passive-source-observed-false",
+      "bytes": 3993363,
+      "sha256": "f88f6ef454ec768315d0866c98c58f0e9b757b85f81244a0e6e5253e6075d6b1",
+      "retained": "owned-passive-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-write-observed-true",
+      "bytes": 4060224,
+      "sha256": "27a9c312d9bcc8c87602b277ae47c3e909b7f1e0eb541e8238b7f3d7dfa9df35",
+      "retained": "standalone-fault-vm-export-write-observed-true.wasm.gz"
+    },
+    {
+      "name": "owned-passive-source-observed-true",
+      "bytes": 3994014,
+      "sha256": "c0372c85416953ffb6535e38e2c5dd02eb72ed4db3b88d5167cbd49a85e45ead",
+      "retained": "owned-passive-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-commit-production",
+      "bytes": 4059634,
+      "sha256": "a6d251db2efaafbadef2f8af2653ef4703edd76ad0864b8b225a95b8451160b5",
+      "retained": "standalone-fault-vm-export-commit-production.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-commit-observed-false",
+      "bytes": 4059635,
+      "sha256": "adbba9614c0a2fbe1db50d37424aff7e488b22d09ecb536296e1cda3a01dc138",
+      "retained": "standalone-fault-vm-export-commit-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-malformed-results-observed-false",
+      "bytes": 4090322,
+      "sha256": "b360bb5dbe939ac4f1602d8640c1a167d81321bcb343b7967582465708a622d6",
+      "retained": "standalone-malformed-results-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-commit-observed-true",
+      "bytes": 4060224,
+      "sha256": "2a423d9d4cd2dfc12976fc84194d9609ebb83bcbd806692449c817c7a5e04b1c",
+      "retained": "standalone-fault-vm-export-commit-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-malformed-results-observed-true",
+      "bytes": 4090841,
+      "sha256": "26fa1e0ae886a0ebf90ad19453581cb6e2d5d9a951bf6fabab897a3e6f2bd55e",
+      "retained": "standalone-malformed-results-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-close-production",
+      "bytes": 4060109,
+      "sha256": "cca08f40f195df755adbdaff56e697e0ceb86393e3b9b26dc0f1b14881c9ce1d",
+      "retained": "standalone-fault-native-close-production.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-close-observed-false",
+      "bytes": 4060109,
+      "sha256": "cca08f40f195df755adbdaff56e697e0ceb86393e3b9b26dc0f1b14881c9ce1d",
+      "retained": "standalone-fault-native-close-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-contexts-observed-false",
+      "bytes": 4108435,
+      "sha256": "0ac906240ba8ed2c3e3e0460b8fff14350136dbe1cbc87959b1106ba281c089a",
+      "retained": "standalone-contexts-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-close-observed-true",
+      "bytes": 4060698,
+      "sha256": "eeaf6c11bfb754f9b9f1aab8049df0f9a37b01ceff7975c629f4f0db38d6ad7a",
+      "retained": "standalone-fault-native-close-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-contexts-observed-true",
+      "bytes": 4108954,
+      "sha256": "2f37089c0321c89fccefe933d78b0393a5f15bce4e33f3e8d927f6487e16d7f5",
+      "retained": "standalone-contexts-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-provider",
+      "bytes": 45113,
+      "sha256": "1140bf48a949f5d3b38194a4707e1ae738971f04767069ffed45cadc77d39689",
+      "retained": "standalone-rust-provider.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-consumer",
+      "bytes": 266604,
+      "sha256": "f7d35b469d97d4c8856ed6a552835089842f3cedaee447f80ad13e1c443c9ec9",
+      "retained": "standalone-rust-consumer.wasm.gz"
+    },
+    {
+      "name": "owned-passive-cancel-parking-observer-base",
+      "bytes": 4155176,
+      "sha256": "15b9e2af5218ff4484c616485aa182122e955019f5f8c08629bcff8f8ffbdf1b",
+      "retained": "owned-passive-cancel-parking-observer-base.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-source-observed-false",
+      "bytes": 4111747,
+      "sha256": "b6543327ac76316a24a688a343f75f0b5537b2fbba8e5956820d1604732d45ec",
+      "retained": "standalone-rust-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "owned-passive-cancel-source-observed-false",
+      "bytes": 4154935,
+      "sha256": "26cab97252c2ed63a9e937a522fb4d1d072b2e1b5448da000650352b2c2e9214",
+      "retained": "owned-passive-cancel-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-composed-observed-false",
+      "bytes": 4423775,
+      "sha256": "c541db60cde45e4c0f9df91d6b80c6b9bab9db10f84f1e5b1ad5216577be7d49",
+      "retained": "standalone-rust-composed-observed-false.wasm.gz"
+    },
+    {
+      "name": "owned-passive-cancel-source-observed-true",
+      "bytes": 4155749,
+      "sha256": "933a2d5557e3ea41667b02302f0e80a0236c75516d6fb503ce7d16949471feac",
+      "retained": "owned-passive-cancel-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-sync-owned-production",
+      "bytes": 4082792,
+      "sha256": "d09b7a3ceec3ed7799d31442cac5a36c859a2e551817d4c739feec0d366219a2",
+      "retained": "standalone-sync-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-sync-owned-observed-false",
+      "bytes": 4082792,
+      "sha256": "d09b7a3ceec3ed7799d31442cac5a36c859a2e551817d4c739feec0d366219a2",
+      "retained": "standalone-sync-owned-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-sync-owned-observed-true",
+      "bytes": 4083452,
+      "sha256": "2db9ade4379906f3136a3d02eb3ca0edc73592ab349a4f4d9c7c96743b84fa9a",
+      "retained": "standalone-sync-owned-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-production",
+      "bytes": 4000954,
+      "sha256": "e5b529a31930a35a42918faba57267de85eb0799796c41db085bca3127529eed",
+      "retained": "standalone-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-source-observed-true",
+      "bytes": 4112336,
+      "sha256": "33d277cd3892a7843df1cb192318dce81c8031588fad2c811261812c28b0d71e",
+      "retained": "standalone-rust-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-false",
+      "bytes": 4000954,
+      "sha256": "e5b529a31930a35a42918faba57267de85eb0799796c41db085bca3127529eed",
+      "retained": "standalone-owned-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-composed-observed-true",
+      "bytes": 4424364,
+      "sha256": "1abf66440ef3e81f77f17b6fa9ccdd44d0738068ad4ae62c4e364dff59b45d62",
+      "retained": "standalone-rust-composed-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-true",
+      "bytes": 4001543,
+      "sha256": "f4dfb67694e7b76d11b7b113a33a16a772bfa0a16f3dfecfc03dd1ddd5e5b4a3",
+      "retained": "standalone-owned-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "base": "standalone-fault-native-read-observed-false",
+      "observed": "standalone-fault-native-read-observed-true",
+      "bytes": 4059634
+    },
+    {
+      "base": "standalone-fault-vm-export-allocation-observed-false",
+      "observed": "standalone-fault-vm-export-allocation-observed-true",
+      "bytes": 4059635
+    },
+    {
+      "base": "standalone-fault-vm-export-write-observed-false",
+      "observed": "standalone-fault-vm-export-write-observed-true",
+      "bytes": 4059635
+    },
+    {
+      "base": "standalone-fault-vm-export-commit-observed-false",
+      "observed": "standalone-fault-vm-export-commit-observed-true",
+      "bytes": 4059635
+    },
+    {
+      "base": "standalone-fault-native-close-observed-false",
+      "observed": "standalone-fault-native-close-observed-true",
+      "bytes": 4060109
+    },
+    {
+      "base": "standalone-contexts-observed-false",
+      "observed": "standalone-contexts-observed-true",
+      "bytes": 4108435
+    },
+    {
+      "base": "standalone-source-cancel-source-observed-false",
+      "observed": "standalone-source-cancel-source-observed-true",
+      "bytes": 4097466
+    },
+    {
+      "base": "standalone-rust-source-observed-false",
+      "observed": "standalone-rust-source-observed-true",
+      "bytes": 4111747
+    },
+    {
+      "base": "owned-passive-source-observed-false",
+      "observed": "owned-passive-source-observed-true",
+      "bytes": 3993363
+    }
+  ],
+  "exact_nested_components": [
+    {
+      "parent": "standalone-rust-composed-observed-false",
+      "child": "standalone-rust-provider",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "standalone-rust-composed-observed-false",
+      "child": "standalone-rust-consumer",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "standalone-rust-composed-observed-false",
+      "child": "standalone-rust-source-observed-false",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "standalone-source-cancel-caller-observed-false",
+      "child": "standalone-source-cancel-source-observed-false",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "standalone-rust-composed-observed-true",
+      "child": "standalone-rust-provider",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "standalone-rust-composed-observed-true",
+      "child": "standalone-rust-consumer",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "standalone-rust-composed-observed-true",
+      "child": "standalone-rust-source-observed-true",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "standalone-source-cancel-caller-observed-true",
+      "child": "standalone-source-cancel-source-observed-true",
+      "exact_occurrences": 1
+    }
+  ],
+  "independent_vm_one_byte_patches": [
+    {
+      "mode": "vm-export-allocation",
+      "component_section": 22,
+      "function": 8,
+      "inserted_byte": "00",
+      "matching_offsets": [
+        13
+      ],
+      "all_other_original_bytes_retained": true
+    },
+    {
+      "mode": "vm-export-write",
+      "component_section": 22,
+      "function": 8,
+      "inserted_byte": "00",
+      "matching_offsets": [
+        29
+      ],
+      "all_other_original_bytes_retained": true
+    },
+    {
+      "mode": "vm-export-commit",
+      "component_section": 22,
+      "function": 8,
+      "inserted_byte": "00",
+      "matching_offsets": [
+        41
+      ],
+      "all_other_original_bytes_retained": true
+    }
+  ],
+  "qualification": "Complete current ownership target, not complete workspace. Actual logs explicitly assert 10000 native and generated-Rust scopes per original/observed variant and 64 pairs per passive cancellation configuration. The runner records a limited environment subset; no complete environment capture is claimed. Unexpected native/VM failures consume whole Stores before Rust-only traces; healthy counters are separate. Only actual explicitly captured artifacts are retained. Full M5 and independent promotion review remain separate.",
+  "internal_parking_observer": {
+    "prefix_of_extended_base": true,
+    "prefix_of_original_source": false,
+    "qualification": "Private wake module gains one readonly function; original function bodies and other original modules retained. Observed configurations measure written=0 and dispatch-needed=0 before cancellation. Original configurations use stable-fuel quiescence only."
+  },
+  "passive_cancellation_pairs": 256,
+  "log_only_runtime_artifacts": [
+    {
+      "name": "owned-runtime-finally",
+      "bytes": 306617,
+      "sha256": "0075bf4fb1c3fce00a29f7ec9111df9f313964da9fbef2d577740e6715dff5e2",
+      "qualification": "Runtime control emits a hash but its separate artifact-output environment was unset; executing bytes are not separately retained."
+    },
+    {
+      "name": "owned-pending-factory",
+      "bytes": 464,
+      "sha256": "59f0dfdc04c622b49a2d7ddcae85581b940fa86380de463eac2c662f98a6252c",
+      "qualification": "Runtime control emits a hash but its separate artifact-output environment was unset; executing bytes are not separately retained."
+    },
+    {
+      "name": "owned-runtime-contexts",
+      "bytes": 306617,
+      "sha256": "0075bf4fb1c3fce00a29f7ec9111df9f313964da9fbef2d577740e6715dff5e2",
+      "qualification": "Runtime control emits a hash but its separate artifact-output environment was unset; executing bytes are not separately retained."
+    }
+  ],
+  "affected_harness_summaries": [
+    [
+      "1",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "5",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "12",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "11",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "4",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "5",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "28",
+      "0",
+      "0",
+      "0"
+    ]
+  ]
+}

@@ -89,6 +89,41 @@ raise a boundary error. Owners created outside the scope keep their explicit
 close/move lifetime. This API executes a synchronous body; it does not extend a
 scope across asynchronous suspension or provide cancellation cleanup.
 
+## Asynchronous static imports
+
+An imported resource may declare asynchronous static functions:
+
+```wit
+interface storage {
+  resource counter {
+    make: static async func(value: u64) -> own<counter>;
+    relay: static async func(value: own<counter>) -> own<counter>;
+  }
+}
+world api { import storage; export run: async func(value: u64) -> u64; }
+```
+
+The file-AOT API maps these through `AotOptions::async_imports`, using paths such
+as `storage#[static]counter.make`. The mapped Runtime function returns a Source
+task future. Await it inside `suss.async/future`; ownership transfers use the
+same opaque handle, move checks, canonical journal and explicit close API as
+freestanding async calls. Named and versioned canonical provider paths retain
+their selected resource identity. A type and static functions can share one
+provider without synchronous callable mappings.
+
+This route supports imported static calls without borrowed signatures. Async
+receiver methods, local implementations, exported static calls and public typed
+endpoints retain their separate diagnostics. The executing
+[static-import control](../../results/m5-wit-adapters/async-resource-statics-borrowed-kind/README.md)
+checks factories, owning relays and consumers, actual Pending I/O, wide values,
+physical identity, GC and normal cleanup in 16 scopes per original/observed and
+named/canonical configuration. It has separate qualifications from stress,
+errors and cancellation.
+
+```sh
+cargo test --locked -p suss-compile --test compiled_wit_async_owned_resources async_resource_statics:: -- --test-threads=2
+```
+
 ## Imported resources around ordinary async I/O
 
 The embedding file-AOT API can combine synchronous imported resource operations

@@ -1,0 +1,48 @@
+{
+  "head": "d0ee893151d04ec5f8d4abb81b28bbec2c54ff4a",
+  "compiler_identities": [
+    "6f1c0a9b93dc938aabe6405f78b590390c42feff620581064d3e1532b6e98a8f"
+  ],
+  "exit_code": 0,
+  "seconds": 227.9240965838544,
+  "unchanged_inputs": 19806,
+  "artifacts": [
+    {
+      "name": "async-resource-statics-canonical-false-observed-false",
+      "bytes": 4054179,
+      "sha256": "02bbe998bd9d9043109da7216a89de9a689d39e621904cc1098f46842dd5d092",
+      "retained": "async-resource-statics-canonical-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-resource-statics-canonical-false-observed-true",
+      "bytes": 4054698,
+      "sha256": "8d836d221182d6cc3d3a11b9a23a0882a00eb6c9edaf1046c751aede3fc8af0d",
+      "retained": "async-resource-statics-canonical-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-resource-statics-canonical-true-observed-false",
+      "bytes": 4054173,
+      "sha256": "d22a261a2ed6adfd967f5b1e47de9953c3d96204e2f46bc9f500539298a85b5f",
+      "retained": "async-resource-statics-canonical-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-resource-statics-canonical-true-observed-true",
+      "bytes": 4054692,
+      "sha256": "501a60017ad007c095f3247c80d166b0975c3ffdba365dc9f05abe6f1b8936b6",
+      "retained": "async-resource-statics-canonical-true-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "base": "async-resource-statics-canonical-false-observed-false",
+      "observed": "async-resource-statics-canonical-false-observed-true",
+      "exact_prefix_bytes": 4054179
+    },
+    {
+      "base": "async-resource-statics-canonical-true-observed-false",
+      "observed": "async-resource-statics-canonical-true-observed-true",
+      "exact_prefix_bytes": 4054173
+    }
+  ],
+  "qualification": "Actual runtime/compile outcomes are the raw log, not artifact presence. This capture does not claim full target/workspace or broader borrowed/member/local/typed endpoint support. Source snapshots and failures remain source-qualified."
+}

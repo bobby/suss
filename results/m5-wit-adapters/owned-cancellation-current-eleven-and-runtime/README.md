@@ -1,0 +1,1 @@
+The command fails during Rust test compilation in 1.240s because two tracked include_str fixtures are absent from the sparse worktree. No test harness runs. Restoring the exact HEAD versions repairs the checkout; no production/test code is changed. Both raw commands/logs, exact unchanged input hashes and HEAD qualifications remain retained.
