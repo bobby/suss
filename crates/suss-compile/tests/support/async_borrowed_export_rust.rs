@@ -13,6 +13,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
   (let [id (host/identity owner) value (host/read owner)]
    (try
     (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "incoming borrow acquired ownership"))
+    (when-not (rejected (fn [] (suss.resource/await-borrows owner))) (throw "incoming view acquired owner-only waiter API"))
     (let [reply (await (host/inspect owner ticket label fail))]
      (when-not (and (== (host/read owner) value) (== (host/identity owner) id))
       (throw "incoming Rust borrow changed"))
@@ -470,7 +471,7 @@ fn generated_rust_caller_preserves_ownership_while_suss_borrows_and_forwards() {
             }
         }
         println!(
-            "incoming-borrow-rust observed={observe} scopes={scopes} scope-pairs={scopes} physical-backing-drops={} native-io={} checked-Pending-GC={} checked-return-GC={scopes} both-generated-Rust-components=true both-directions=true healthy-roots-empty=true drivers={} live=0",
+            "incoming-borrow-rust observed={observe} scopes={scopes} scope-pairs={scopes} physical-backing-drops={} native-io={} checked-Pending-GC={} checked-return-GC={scopes} both-generated-Rust-components=true owner-only-waiter-API-rejected=true both-directions=true healthy-roots-empty=true drivers={} live=0",
             2 * scopes,
             2 * scopes,
             2 * scopes,

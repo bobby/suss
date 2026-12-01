@@ -25,6 +25,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
   (swap! held assoc ticket owner)
   (let [id (host/identity owner) before (host/read owner)]
    (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "incoming view acquired ownership"))
+    (when-not (rejected (fn [] (suss.resource/await-borrows owner))) (throw "incoming view acquired owner-only waiter API"))
    (let [answer (await (host/read-async owner ticket))]
     (when-not (and (== before answer) (== before (host/read owner)) (== id (host/identity owner)))
      (throw "incoming borrow changed across suspension"))
@@ -421,7 +422,7 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
         }
         assert!(store.data().peak_rep <= 1);
         println!(
-            "incoming-borrow-lifetime observed={observe} scopes={scopes} pairs={scopes} caller-physical-drops={} native-IO={} checked-Pending-GC={} checked-return-GC={scopes} borrowed-forwarding=true same-and-distinct-export-rows=true caller-ownership-preserved=true target-sibling-scopes-independent=true expired-before-native=true canonical-owner-destructor-calls=0 incoming-driver-queries-per-pair={} live=0 native-slots<=2",
+            "incoming-borrow-lifetime observed={observe} scopes={scopes} pairs={scopes} caller-physical-drops={} native-IO={} checked-Pending-GC={} checked-return-GC={scopes} borrowed-forwarding=true owner-only-waiter-API-rejected=true same-and-distinct-export-rows=true caller-ownership-preserved=true target-sibling-scopes-independent=true expired-before-native=true canonical-owner-destructor-calls=0 incoming-driver-queries-per-pair={} live=0 native-slots<=2",
             2 * scopes,
             2 * scopes,
             2 * scopes,
