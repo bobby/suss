@@ -2,9 +2,24 @@
 //! Execute unchanged upstream AsyncStatic kinds through selected export instances.
 use super::super::*;
 const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(defn make [value ticket] (future (await (host/make value ticket))))
-(defn relay [value ticket] (future (await (host/relay value ticket))))
-(defn consume [value ticket] (future (await (host/consume value ticket))))"#;
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(def init-authority (rejected (fn [] (host/make 1 900))))
+(def init-sealed (rejected (fn [] (set! host/make identity))))
+(defn check-init []
+ (when-not (and init-authority init-sealed) (throw "static export initialization authority/seal failed")))
+(defn stale [owner]
+ (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "static export revived moved owner")))
+(defn make [value ticket] (future (check-init) (await (host/make value ticket))))
+(defn relay [value ticket]
+ (future
+  (let [request (host/relay value ticket)]
+   (stale value)
+   (let [returned (await request)] (stale value) returned))))
+(defn consume [value ticket]
+ (future
+  (let [request (host/consume value ticket)]
+   (stale value)
+   (let [returned (await request)] (stale value) returned))))"#;
 
 fn compile(canonical: bool) -> Vec<u8> {
     let temp = tempfile::tempdir().unwrap();
@@ -204,15 +219,28 @@ fn async_resource_static_exports_preserve_imported_owner_identity() {
                         if name == "canonical-stats" { assert_eq!(n, 0); }
                         else { assert_eq!(n & 0xffff_ffff, 0); assert!(n >> 32 <= if name == "owned-result-stats" { 1 } else { 256 }); }
                     }
-                    let f = instance.get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats").unwrap();
-                    assert_eq!(healthy!(drive(f.call_async(&mut store, ()))).0, 0);
+                    for driver in 0..6 {
+                        let name = if driver == 0 { "async-retirement-stats".to_owned() } else { format!("async-retirement-stats-{driver}") };
+                        let f = instance.get_typed_func::<(), (u32,)>(&mut store, &name).unwrap();
+                        assert_eq!(healthy!(drive(f.call_async(&mut store, ()))).0, 0);
+                    }
                 }
                 assert_eq!(store.data().peak_rep, 0);
                 if scope % 1000 == 999 {
                     println!("static-export-owned-progress canonical={canonical} observed={observe} completed={}", scope+1);
                 }
             }
-            println!("async-resource-static-exports canonical-provider={canonical} observed={observe} scopes={scopes} selected-interfaces=2 actual-static-kinds=true native-and-root-Pending=true checked-Pending-and-return-GC=true exact-physical-owner=true cross-interface-relay=true native-consume-and-caller-close=true live=0 native-slots=1");
+            println!("async-resource-static-exports canonical-provider={canonical} observed={observe} scopes={scopes} selected-interfaces=2 actual-static-kinds=true native-and-root-Pending=true checked-Pending-and-return-GC=true exact-physical-owner=true cross-interface-relay=true native-consume-and-caller-close=true initializer-authority-and-seal=true old-aliases-rejected-before-and-after-result=true queried-export-drivers=6-if-observed live=0 native-slots=1");
         }
     }
+}
+
+#[test]
+fn async_resource_static_exports_data_preserves_nested_values_and_error_outcomes() {
+    super::data::check_data(true);
+}
+
+#[test]
+fn async_resource_static_exports_authority_precedes_user_macros() {
+    super::authority::check_authority(true);
 }

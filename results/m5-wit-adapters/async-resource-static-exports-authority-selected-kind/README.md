@@ -1,0 +1,5 @@
+# Selected static export authority
+
+All three authority tests pass in22.845s with4448unchanged inputs/HEAD at compiler2fd805f4, zero failures/ignores and22other tests filtered. The export-static profile checks20invalid complete schema/mapping/namespace/kind/borrow/unused-endpoint selections before user Macro effects. Named/canonical positive configurations both reach the throwing compiled Macro. Existing15-row imported-static/two-positive and owned-resource authority controls pass in the same command.
+
+The new export-specific cases cover missing/duplicate/unknown static paths, unqualified source vars and attempts to export protected resource lifetime bindings. When a shared declared member becomes synchronous, its export-kind diagnostic runs before import-kind validation; the earlier expectation mismatch remains separately retained. No production behavior was changed to fit this diagnostic. No component runtime/artifact is claimed by this compile-time authority capture. Runtime/stress/fault/cancellation and complete workspace gates remain separate.

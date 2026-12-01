@@ -106,15 +106,24 @@ instances. Returned owners can move to the other exported interface while
 retaining their original physical backing. Named and versioned canonical
 providers both execute with exactly the selected public imports/exports, no
 synchronous callable mappings, exact wide integers, externally gated Pending I/O,
-checked GC, native consumption and explicit caller disposal. The observed variant
-queries canonical/journal/lease and first-driver retirement; other driver rows
-and whole heaps are not measured by this control.
+checked GC, native consumption and explicit caller disposal. The initial observed control queries canonical/journal/lease and first-driver
+retirement. The complete current control linked below checks all six drivers;
+whole heaps remain unmeasured.
 
 ```sh
 SUSS_ASYNC_STATIC_EXPORT_SCOPES=16 cargo test -p suss-compile --locked \
   --test compiled_wit_async_owned_resources \
   async_resource_static_exports_preserve_imported_owner_identity -- --test-threads=2
 ```
+
+The [complete current control](../../results/m5-wit-adapters/async-resource-static-exports-current-three-control/README.md)
+also rejects moved aliases before/after results and enforces initialization
+async authority and mapped-root seals. Its ordinary-data profile sends nested
+tuple/list/option values and Unicode/NUL through both static export instances,
+with Source transformations, typed host errors and caught Source exceptions.
+The authority matrix checks20invalid configurations before Macro effects and
+two valid named/canonical Macro witnesses. Observed ownership checks all six
+export drivers; the data profile checks both of its drivers.
 
 Leave the scope override unset for the fixture's 10,000-scope default. The linked
 executed control uses 16 per configuration. Borrowed asynchronous methods, local

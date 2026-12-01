@@ -1,3 +1,15 @@
+The [complete three-test async static export control](../../results/m5-wit-adapters/async-resource-static-exports-current-three-control/README.md)
+passes at compiler2fd805f4:64physical-owner plus64ordinary-data scopes across
+original/observed x named/canonical providers, with all six owning and both data
+export drivers checked. Moved aliases reject before/after results; initialization
+authority/seals, exact wide/Unicode/NUL/nested ordinary values, typed/caught Source
+outcomes, actual Pending I/O and checked GC pass. Twenty invalid authority rows
+reject before Macros; two positive witnesses execute. Eight actual artifacts and
+four exact prefixes retain exact sources. Earlier observer-export and selected-kind
+diagnostic fixture failures remain separately qualified. These16-scope controls
+do not replace default stress, nested owners, cancellation/fault/generated-Rust
+or full-workspace/independent review acceptance.
+
 The [async static export native control](../../results/m5-wit-adapters/async-resource-static-exports-named-interface-wrapper/README.md)
 executes two resource-member export instances backed by named/canonical imported
 providers at compiler `2fd805f4`: 16 scopes EACH original/observed x provider,

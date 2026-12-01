@@ -1,0 +1,81 @@
+{
+  "configurations": [
+    [
+      "static-export-data",
+      "false",
+      "false",
+      "16",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "static-data",
+      "false",
+      "false",
+      "16",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "static-export-data",
+      "false",
+      "true",
+      "16",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "static-data",
+      "false",
+      "true",
+      "16",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "static-data",
+      "true",
+      "false",
+      "16",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "static-export-data",
+      "true",
+      "false",
+      "16",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "static-data",
+      "true",
+      "true",
+      "16",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "static-export-data",
+      "true",
+      "true",
+      "16",
+      "16",
+      "16",
+      "16"
+    ]
+  ],
+  "data_tests_passed": 2,
+  "total_scopes": 128,
+  "artifacts": 8,
+  "exact_prefixes": 4,
+  "qualification": "Two data tests pass, including64export-static scopes and both export-driver observer queries. The encompassing sequential command FAILS its later new authority test on diagnostic expectation, so this is not an overall passing capture or complete authority acceptance."
+}
