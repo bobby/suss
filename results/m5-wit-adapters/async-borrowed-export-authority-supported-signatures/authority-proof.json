@@ -1,0 +1,16 @@
+{
+  "head": "a6a8315bff95999b3e37083cdc0b783e2cfde57f",
+  "compiler": [
+    "5917f74a464c5181bddbb7d959dcb8142e2317d5921323070c63cf9d801cc9d8"
+  ],
+  "seconds": 27.203538231085986,
+  "unchanged_inputs": 5195,
+  "selected_tests_passed": 6,
+  "incoming_profiles": 8,
+  "incoming_positive_Macro_witnesses": 8,
+  "incoming_invalid_cases_before_Macro": 40,
+  "standalone_positive_witnesses": 3,
+  "standalone_invalid_cases": 15,
+  "source_qualified_static_controls": true,
+  "qualification": "Phase-only evidence. Both requested actual harnesses complete their selected controls; other tests are explicitly filtered. No component/program runtime, full workspace or issue acceptance is claimed."
+}
