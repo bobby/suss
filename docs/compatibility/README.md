@@ -34,6 +34,18 @@ The earlier Ready-only Rust polling failures are preserved; a genuine host yield
 lets queued canonical CPU continuations run without a compiler change. These
 counters do not measure whole heaps or imported Rust allocation addresses.
 
+[Local owning parameters/results](../../results/m5-wit-adapters/async-local-resource-owning-state-first-control/README.md)
+execute32focused pairs at compilera46,with64returned-owner canonical Source
+destructors,exact Source state identity and moved-alias expiration. The
+[independent pinned Rust caller](../../results/m5-wit-adapters/async-local-resource-independent-rust-first-runtime/README.md)
+executes128focused method/static pairs through the real Source service,with
+Native I/O or Source completions,256caller destructors and808saved leaves checked
+active/expired. It independently decodes wide/Unicode/NUL/report/errors; no Rust
+resource provider substitutes for Source state. Nine components,two prefixes,
+eight SDK hashes and four exact compositions verify. Genuine defaults,other
+owning/data/SDK profiles,cancellation and invalid-input/native-VM matrices retain
+separate acceptance. The locked SDK build is a separate non-runtime capture.
+
 [Native incoming async-borrow defaults](../../results/m5-wit-adapters/async-borrowed-export-native-default-corpus/README.md)
 execute all 11 selected native tests at compiler 379cf2c. Eighteen variants each
 run 10,000 varied scope pairs, including recursive/member/root calls, Source

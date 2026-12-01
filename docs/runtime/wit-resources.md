@@ -1521,7 +1521,40 @@ resource-export guard and synchronous implementation both pass in the linked
 recursive/phase command. Earlier failures retain their own heads and unreached
 cases. The [sixteen-profile AOT matrix](../../results/m5-wit-adapters/async-local-resource-first-backing-adapter/README.md)
 validates additional owning/method signatures, but encoding/validation does not
-establish their runtime lifetime behavior. Local owning transport, cancellation/
-ACK, invalid inputs, native/VM failures and independent Rust require executing
-controls. The synchronous lexical scope API does not provide a general
+establish their runtime lifetime behavior. Other local owning/data profiles,cancellation/ACK,invalid inputs and native/VM
+failures require their own executing controls; the first owning and independent
+Rust profiles are described below. The synchronous lexical scope API does not provide a general
 asynchronous cleanup scope.
+
+The [local owning-transfer control](../../results/m5-wit-adapters/async-local-resource-owning-state-first-control/README.md)
+executes a named local `own<counter>` parameter and result across Pending native
+I/O. Source retains its actual map while it owns the transferred resource, then
+moves that alias into the returned caller owner. The caller reads and canonically
+drops the returned owner while its sibling remains Pending; saved Source aliases
+stay moved. This focused command selects16pairs per original/observed variant:
+
+```sh
+SUSS_ASYNC_LOCAL_OWN_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::owned:: \
+  -- --test-threads=2 --nocapture
+```
+
+The [independent Rust caller](../../results/m5-wit-adapters/async-local-resource-independent-rust-first-runtime/README.md)
+uses pinned generated bindings to call the real Source service's constructors,
+getters,async borrowed receiver methods and statics. Recursive data,normal/typed/
+caught Source results,exact wide/Unicode/NUL data,active/expired saved leaves and
+real caller Drop with a Pending sibling execute both with Native I/O and with
+zero selected async imports. Its actual Source maps are not imported Rust Boxes.
+The locked build and the four exact Source/consumer compositions retain separate
+proofs. Select its16-pair override with:
+
+```sh
+SUSS_ASYNC_LOCAL_RUST_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::generated_rust:: \
+  -- --test-threads=2 --nocapture
+```
+
+Both controls default to10,000pairs per variant when their overrides are omitted;
+the linked focused captures execute16. They do not establish Source/canonical
+cancellation,invalid-input/native-VM matrices,other owning/data/SDK profiles or a
+general task-spanning lexical scope API.

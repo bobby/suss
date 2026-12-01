@@ -554,3 +554,9 @@ async fn yield_to_store() {
     })
     .await;
 }
+
+#[path = "async_local_resource_owned.rs"]
+mod owned;
+
+#[path = "async_local_resource_rust.rs"]
+mod generated_rust;

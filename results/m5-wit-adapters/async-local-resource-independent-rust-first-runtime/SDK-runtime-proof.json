@@ -1,0 +1,28 @@
+{
+  "head": "251c2e6476599f335424218d20393c3d7619c992",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 265.53309234883636,
+  "unchanged_inputs": 6379,
+  "passed": 1,
+  "filtered": 5,
+  "explicit_scopes_per_variant": 16,
+  "variants": 8,
+  "pairs": 128,
+  "caller_canonical_Source_destructors": 256,
+  "native_IO": 128,
+  "Source_completions": 128,
+  "wait_entry_GC": 128,
+  "actual_post_Pending_GC": 256,
+  "Source_destructor_GC": 256,
+  "return_GC": 128,
+  "borrowed_leaves": 808,
+  "Source_profiles_reconstructed": 2,
+  "SDK_source_hashes": 8,
+  "artifacts": 9,
+  "Source_exact_prefixes": 2,
+  "exact_two_component_compositions": 4,
+  "Rust_resource_provider": false,
+  "qualification": "Focused independently generated Rust caller of real Source-defined local constructors/getters/async receiver methods and statics. Recursive local borrow lifetimes, exact wide/Unicode/NUL/report/errors, real caller Drop with a Pending sibling, Source map identity and private bounded observations execute with NativePending or zero-async Source completions. This does not establish owning SDK transfer, cancellation/fault/input matrices, genuine10000defaults or full workspace/issue/review acceptance."
+}

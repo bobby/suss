@@ -1,0 +1,13 @@
+from pathlib import Path
+import gzip,json,re,subprocess,sys
+p=Path(__file__).resolve().parent;subprocess.run([sys.executable,str(p/'verify.py')],check=True)
+r=json.loads(gzip.decompress((p/'command.json.gz').read_bytes()));a=json.loads((p/'artifact-identities.json').read_text());log=gzip.decompress((p/'command.log.gz').read_bytes()).decode();assert r['exit_code']==0
+assert 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out'in log
+assert a['compiler']==['a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446']and len(a['artifacts'])==2 and len(a['observer_prefixes'])==1
+assert 'SUSS_ASYNC_LOCAL_OWN_SCOPES=16'in r['command']
+rows=re.findall(r'^local-own observed=(false|true) scopes=16 pairs=16 Source-caller-destructors=32 native-IO=32 callback-entry-GC=32 actual-post-Pending-GC=32 checked-return-GC=16 callee-disposals=0 owning-param-result=true Source-move-aliases-expired=true one-selected-local-type=true drivers=(\d+) live=0$',log,re.M);assert sorted(rows)==[('false','0'),('true','1')]
+source=(p/'executed-source/crates/suss-compile/tests/support/async_local_resource_owned.rs').read_text();c=lambda s:re.sub(r'\s+','',s)
+for text in ['owner:own<counter>','->own<counter>','returned.owned()','returned.resource_drop_concurrent(accessor).await?','read.call_concurrent(accessor, (returned,))','previous moved local owner revived','identical? before (suss.resource/state owner)','yield_to_store().await;','drop(store);']:assert c(text)in c(source),text
+assert 'ResourceTable'not in source and 'table.delete'not in source
+proof=dict(head=r['head'],compiler=a['compiler'],seconds=r['seconds'],unchanged_inputs=len(r['inputs']),passed=1,filtered=4,explicit_scopes_per_variant=16,variants=2,pairs=32,caller_canonical_Source_destructors=64,callee_disposals=0,native_IO=64,wait_entry_GC=64,destructor_GC=64,actual_post_Pending_GC=64,return_GC=32,pool_live=[2,1,0],pool_slots_bound=2,artifacts=2,exact_prefixes=1,qualification='Focused Native local owning parameter/result transport at one named defining interface. Source owns the transferred backing while Pending, preserves actual Source state identity, then moves its alias into the returned caller owner. The caller never reuses a handed-off canonical handle; returned ownership/nominality/exact wide payload and moved-alias expiry are checked. Real returned-owner destruction leaves a Pending sibling. This does not certify other local owning/data/zero-import/cancellation/fault/SDK/default/workspace profiles.')
+(p/'owning-proof.json').write_text(json.dumps(proof,indent=2)+'\n');print(json.dumps(proof))
