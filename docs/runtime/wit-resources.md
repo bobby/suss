@@ -160,6 +160,31 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   async_borrowed_imports::arguments:: -- --test-threads=2 --nocapture
 ```
 
+A world with pending imports can also export synchronous functions that receive
+or return imported resources, through the same explicit `AotOptions::exports` mappings. A synchronous export
+can return an owned handle or receive a call-scoped borrowed handle, using the
+existing carrier, move rules and synchronous scope adapter. Its Source function
+returns an ordinary value. An incoming view expires when the call returns;
+retaining it in an atom does not grant an asynchronous loan.
+
+The [mixed synchronous boundary control](../../results/m5-wit-adapters/async-borrowed-nominal-shared-sync-boundaries/README.md)
+executes a physical owning round trip and a real borrowed export before each
+pending Source task. The moved Source alias stays invalid. After the borrowed
+call returns and GC runs, Source rejects reads, retirement waits and pending
+handoffs of its retained view. A separately declared interface and native wrapper
+check wrong nominal owning and borrowed inputs before and after a valid pending
+transfer. The preceding public-AOT refusal remains retained. The separate
+[nominal/expired allocator control](../../results/m5-wit-adapters/async-borrowed-nominal-expired-allocation-attempts/README.md)
+checks actual entry counts with matched healthy calls and independent patch
+proofs. Both executing captures use16scopes per original/observed variant;
+10,000-scope defaults and other boundary profiles retain separate evidence.
+
+```sh
+SUSS_ASYNC_BORROWED_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources async_borrowed_imports::nominal:: \
+  -- --test-threads=2 --nocapture
+```
+
 `(suss.resource/await-borrows owner)` returns a Source future that yields nil
 when all outstanding canonical loans on that owner have retired. An owner with
 no loans returns an already-ready future. It accepts a live, unscoped owned

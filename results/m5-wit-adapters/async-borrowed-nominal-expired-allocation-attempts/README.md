@@ -1,0 +1,9 @@
+# Nominal and actually expired borrow guards: allocator entries
+
+The counted test passes in 46.987 seconds with 4,502 unchanged inputs/HEAD at compiler d3750145. One test passes, 43 others are filtered. Original/observed-derived variants execute 16 paired scopes each: 32 pairs/64 actual async calls. All measured rows have canonical delta27/frame delta1; rejected nominal/expired calls add zero actual entries beyond identical valid payload and healthy host calls.
+
+Actual synchronous owning round trips retain physical type/id/value/address and invalidate Source aliases. Genuine incoming borrowed exports expire before the async task tests them. Both wrong nominal owning/borrowed values and expired views reject before and after valid Pending I/O. Each command executes64owning round trips/64incoming borrows,64wrong-nominal and192expired refusals;256backings/64native operations retire with64borrow-return/64Pending/64final collections. Native-origin resources stay live until explicit native disposal, with four reused slots and empty healthy queried state.
+
+Four artifacts retain two unexecuted production inputs and two executed counted derivatives; one production lifetime observer prefix is exact. Four independent core-module reconstructions prove only appended counter/getter declarations and four entry instructions in one function each, preserving all prior instructions, functions/modules and component sections. Counted derivatives are not production prefixes; unmodified original/observed runtime is retained separately in async-borrowed-nominal-shared-sync-boundaries/.
+
+Raw commands/logs, frozen source/input receipts and all actual artifacts are retained before later edits. Standalone verifiers check byte and runtime summary qualifications. This explicit16-scope control is separate from10,000defaults, fatal faults, independent Rust and complete final-head workspace/review acceptance.
