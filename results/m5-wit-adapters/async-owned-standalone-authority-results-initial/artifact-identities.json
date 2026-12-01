@@ -1,0 +1,45 @@
+{
+  "head": "2bc6432547f9bc828595132c6381fbd6881d369a",
+  "compiler_source_sha256": "efa101b1e3dbc15faf87a8d72bf03478a177c53a56b60ec54b6711f9ccd896a6",
+  "tests": 3,
+  "filtered": 6,
+  "artifacts": [
+    {
+      "name": "standalone-malformed-results-observed-false",
+      "bytes": 4088597,
+      "sha256": "d0f6b760dd151926817f5d154652425c4e447daa0148435a7f53575f46fc71ae",
+      "archive": "artifacts/standalone-malformed-results-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-contexts-observed-false",
+      "bytes": 4105874,
+      "sha256": "f5894e0bd38f8135179c95562b036197b6e3bbb4ec6fe340f277a3b4dbd42641",
+      "archive": "artifacts/standalone-contexts-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-contexts-observed-true",
+      "bytes": 4106393,
+      "sha256": "23b077c4372c6d96f817d3e2cd39783cf3995f1d5e74b3b02ac0fcfdf1b046ba",
+      "archive": "artifacts/standalone-contexts-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-malformed-results-observed-true",
+      "bytes": 4089116,
+      "sha256": "a28b2e91b491d2a563dd5db09dba3c9bdbeeb82e571d2f2b4015a7571f4704a5",
+      "archive": "artifacts/standalone-malformed-results-observed-true.wasm.gz"
+    }
+  ],
+  "source_observer_prefixes": 2,
+  "pre_macro_invalid_cases": 17,
+  "positive_macro_witness": 1,
+  "context_scopes_each_variant": 16,
+  "context_physical_backing_drops": 128,
+  "initialization_import_seal_asserted": true,
+  "malformed_result_modes_each_variant": 10,
+  "malformed_result_whole_stores_consumed": 20,
+  "malformed_result_backing_drops": 80,
+  "source_close_attempts": 2,
+  "valid_result_controls": 2,
+  "valid_result_explicit_caller_disposals": 8,
+  "qualification": "Actual publicAOT original/observed context and result components; actual malformed output shape/duplicate/context/type/numeric/string/missing/extra/moved/closed rejects before typed owner return. Whole failed Store consumed before Rust-only trace; no guest recovery/diagnostic/replay. Two closed-owner modes explicitly dispose their other resource before boundary failure; remaining backing retires on Store teardown. Native trace checks no canonical disposal except those two explicit source closes. Macro guards are phase evidence, not component execution. Healthy counters measure Suss canonical/task/resource state, not complete guest heaps. Six other tests filtered; not full current9target/workspace/independentreview."
+}

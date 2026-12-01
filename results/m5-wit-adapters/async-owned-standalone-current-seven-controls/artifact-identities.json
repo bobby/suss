@@ -1,0 +1,333 @@
+{
+  "head": "2bc6432547f9bc828595132c6381fbd6881d369a",
+  "compiler_source_sha256": "efa101b1e3dbc15faf87a8d72bf03478a177c53a56b60ec54b6711f9ccd896a6",
+  "failed_stores_consumed": 10,
+  "physical_backing_drops": 20,
+  "sibling_pending_before_second_read": true,
+  "source_recovery_constructor_never_entered": true,
+  "artifacts": [
+    {
+      "name": "standalone-fault-native-read-production",
+      "bytes": 4057682,
+      "sha256": "f7eedfb2b5b4e350a0b96de791dac1395155ba8a2f02a6e84578748273a44392",
+      "archive": "artifacts/standalone-fault-native-read-production.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-source-observed-false",
+      "bytes": 4095519,
+      "sha256": "6f2b59012e7df8528d93cd9fdf75826b516529787ba164ed2beaaea3e3562f26",
+      "archive": "artifacts/standalone-source-cancel-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-read-observed-false",
+      "bytes": 4057682,
+      "sha256": "f7eedfb2b5b4e350a0b96de791dac1395155ba8a2f02a6e84578748273a44392",
+      "archive": "artifacts/standalone-fault-native-read-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-template",
+      "bytes": 2054,
+      "sha256": "f8f2f62d827540e3990d84de89fd47995029ef75dbaae2986be7329920a2f861",
+      "archive": "artifacts/standalone-source-cancel-template.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-read-observed-true",
+      "bytes": 4058271,
+      "sha256": "bee28ec5aa92fa26d4445f22842d8b4874842731899e4a3cedafa3ee4af92429",
+      "archive": "artifacts/standalone-fault-native-read-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-caller-observed-false",
+      "bytes": 4097542,
+      "sha256": "7a0ceb4e0e4528f2ca013cde0fec4a4aa4075af28b85a75c32fd356b9472d317",
+      "archive": "artifacts/standalone-source-cancel-caller-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-allocation-production",
+      "bytes": 4057682,
+      "sha256": "f7eedfb2b5b4e350a0b96de791dac1395155ba8a2f02a6e84578748273a44392",
+      "archive": "artifacts/standalone-fault-vm-export-allocation-production.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-allocation-observed-false",
+      "bytes": 4057683,
+      "sha256": "6ff156df2663d829ccdb888e6aebc618994fd97f78d8239b6a8c2caf664b2394",
+      "archive": "artifacts/standalone-fault-vm-export-allocation-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-source-observed-true",
+      "bytes": 4096108,
+      "sha256": "56b1f85cebc0791048e11a8124a5ce83aadd88310ecd7a4eac4a060b936190ae",
+      "archive": "artifacts/standalone-source-cancel-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-allocation-observed-true",
+      "bytes": 4058272,
+      "sha256": "076fb7ffb7a87a8b411692bc2352ffd7be0d5bc622dd4fcac4ee691a21b04b05",
+      "archive": "artifacts/standalone-fault-vm-export-allocation-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-source-cancel-caller-observed-true",
+      "bytes": 4098131,
+      "sha256": "69d6f72d6a20b1efbe841122dc449e29b83f16899ddf0e7bbc9ac2630732a73c",
+      "archive": "artifacts/standalone-source-cancel-caller-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-write-production",
+      "bytes": 4057682,
+      "sha256": "f7eedfb2b5b4e350a0b96de791dac1395155ba8a2f02a6e84578748273a44392",
+      "archive": "artifacts/standalone-fault-vm-export-write-production.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-write-observed-false",
+      "bytes": 4057683,
+      "sha256": "c3439bc0c8cedd2a25cd91d9f555171298e586c52cabde05eff1d42dd72ec957",
+      "archive": "artifacts/standalone-fault-vm-export-write-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-contexts-observed-false",
+      "bytes": 4098505,
+      "sha256": "c5d940ac7761abfba2adb339905208ce5b7e75b3b4f1e58728b2b64521a47557",
+      "archive": "artifacts/standalone-contexts-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-write-observed-true",
+      "bytes": 4058272,
+      "sha256": "1852ced525c69d3f2ce3d76954e3a0f03f9c553668a9677cbb236be0cc28c79e",
+      "archive": "artifacts/standalone-fault-vm-export-write-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-contexts-observed-true",
+      "bytes": 4099024,
+      "sha256": "26280ec2123e72396d0f16457d59fde8cc7982c3e05480c122d19827235f6e56",
+      "archive": "artifacts/standalone-contexts-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-commit-production",
+      "bytes": 4057682,
+      "sha256": "f7eedfb2b5b4e350a0b96de791dac1395155ba8a2f02a6e84578748273a44392",
+      "archive": "artifacts/standalone-fault-vm-export-commit-production.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-provider",
+      "bytes": 45113,
+      "sha256": "1140bf48a949f5d3b38194a4707e1ae738971f04767069ffed45cadc77d39689",
+      "archive": "artifacts/standalone-rust-provider.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-consumer",
+      "bytes": 266604,
+      "sha256": "f7d35b469d97d4c8856ed6a552835089842f3cedaee447f80ad13e1c443c9ec9",
+      "archive": "artifacts/standalone-rust-consumer.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-commit-observed-false",
+      "bytes": 4057683,
+      "sha256": "b398cdea28f093b1eef31e2921b37581c95fad67a8a1b620806eeb621712086b",
+      "archive": "artifacts/standalone-fault-vm-export-commit-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-source-observed-false",
+      "bytes": 4109812,
+      "sha256": "2db6eb9e2ddd3b8cb26873e89a92f3ec08547229647bb18bf3bce5c58787e217",
+      "archive": "artifacts/standalone-rust-source-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-vm-export-commit-observed-true",
+      "bytes": 4058272,
+      "sha256": "fd936c03cc123f591db11e63a72ae68ab7896870ecd81bc29198a9b7861dcac9",
+      "archive": "artifacts/standalone-fault-vm-export-commit-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-composed-observed-false",
+      "bytes": 4421840,
+      "sha256": "7c68a8f6f8fc6f0dd65e45567cf5eb0ffee68b386f096947fa9697bfaaf3f44b",
+      "archive": "artifacts/standalone-rust-composed-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-close-production",
+      "bytes": 4058169,
+      "sha256": "d1bf677a0e1d7589457651f90b2a08085c35d4e6a68ce94b1a4936293c0b4be6",
+      "archive": "artifacts/standalone-fault-native-close-production.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-close-observed-false",
+      "bytes": 4058169,
+      "sha256": "d1bf677a0e1d7589457651f90b2a08085c35d4e6a68ce94b1a4936293c0b4be6",
+      "archive": "artifacts/standalone-fault-native-close-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-fault-native-close-observed-true",
+      "bytes": 4058758,
+      "sha256": "8d74bf5c6abadc420f074165a628171fe612316ac2d5ab58b23d4bb883f6446c",
+      "archive": "artifacts/standalone-fault-native-close-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-source-observed-true",
+      "bytes": 4110401,
+      "sha256": "908db6e18e473ad2a152e72703d720dcb7aa2eea09e9feae36eec2810231b3eb",
+      "archive": "artifacts/standalone-rust-source-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-sync-owned-production",
+      "bytes": 4080643,
+      "sha256": "db0f38d658eb270d05118070a7f77cfb4e84846a48b768f4e7f2656bc620848a",
+      "archive": "artifacts/standalone-sync-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-sync-owned-observed-false",
+      "bytes": 4080643,
+      "sha256": "db0f38d658eb270d05118070a7f77cfb4e84846a48b768f4e7f2656bc620848a",
+      "archive": "artifacts/standalone-sync-owned-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-sync-owned-observed-true",
+      "bytes": 4081303,
+      "sha256": "eacd9b2668b193262972ba22083c749ba431de5211fb4e2ba7b0953f98ffb725",
+      "archive": "artifacts/standalone-sync-owned-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-rust-composed-observed-true",
+      "bytes": 4422429,
+      "sha256": "5ad54f8f0b51fc0c5fff6148b2e130cb4ac5cec53203bec7b9471b2c1f2eadda",
+      "archive": "artifacts/standalone-rust-composed-observed-true.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-production",
+      "bytes": 3999014,
+      "sha256": "b9bc314adc27fb128f5a31209738e08a3336342c180849c44f082b2cedb95733",
+      "archive": "artifacts/standalone-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-false",
+      "bytes": 3999014,
+      "sha256": "b9bc314adc27fb128f5a31209738e08a3336342c180849c44f082b2cedb95733",
+      "archive": "artifacts/standalone-owned-observed-false.wasm.gz"
+    },
+    {
+      "name": "standalone-owned-observed-true",
+      "bytes": 3999603,
+      "sha256": "7029d9899f64022bc28e350e96d06cb8998f890d18dd1955c760ff1a5cc4fa66",
+      "archive": "artifacts/standalone-owned-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "mode": "native-read",
+      "instrumented_base_sha256": "f7eedfb2b5b4e350a0b96de791dac1395155ba8a2f02a6e84578748273a44392",
+      "observed_sha256": "bee28ec5aa92fa26d4445f22842d8b4874842731899e4a3cedafa3ee4af92429",
+      "exact_prefix_bytes": 4057682
+    },
+    {
+      "mode": "vm-export-allocation",
+      "instrumented_base_sha256": "6ff156df2663d829ccdb888e6aebc618994fd97f78d8239b6a8c2caf664b2394",
+      "observed_sha256": "076fb7ffb7a87a8b411692bc2352ffd7be0d5bc622dd4fcac4ee691a21b04b05",
+      "exact_prefix_bytes": 4057683
+    },
+    {
+      "mode": "vm-export-write",
+      "instrumented_base_sha256": "c3439bc0c8cedd2a25cd91d9f555171298e586c52cabde05eff1d42dd72ec957",
+      "observed_sha256": "1852ced525c69d3f2ce3d76954e3a0f03f9c553668a9677cbb236be0cc28c79e",
+      "exact_prefix_bytes": 4057683
+    },
+    {
+      "mode": "vm-export-commit",
+      "instrumented_base_sha256": "b398cdea28f093b1eef31e2921b37581c95fad67a8a1b620806eeb621712086b",
+      "observed_sha256": "fd936c03cc123f591db11e63a72ae68ab7896870ecd81bc29198a9b7861dcac9",
+      "exact_prefix_bytes": 4057683
+    },
+    {
+      "mode": "native-close",
+      "instrumented_base_sha256": "d1bf677a0e1d7589457651f90b2a08085c35d4e6a68ce94b1a4936293c0b4be6",
+      "observed_sha256": "8d74bf5c6abadc420f074165a628171fe612316ac2d5ab58b23d4bb883f6446c",
+      "exact_prefix_bytes": 4058169
+    }
+  ],
+  "independent_vm_byte_diffs": [
+    {
+      "mode": "vm-export-allocation",
+      "changed_component_section": 22,
+      "changed_local_function": 8,
+      "inserted_byte": "00",
+      "matching_insertion_offsets": [
+        13
+      ],
+      "all_other_sections_bodies_and_original_bytes_identical": true,
+      "qualification": "Independent binary section/body diff. Executing helper identifies the call boundary with wasmparser; actual runtime reports an executed unreachable instruction. Patched base is not a production prefix."
+    },
+    {
+      "mode": "vm-export-write",
+      "changed_component_section": 22,
+      "changed_local_function": 8,
+      "inserted_byte": "00",
+      "matching_insertion_offsets": [
+        29
+      ],
+      "all_other_sections_bodies_and_original_bytes_identical": true,
+      "qualification": "Independent binary section/body diff. Executing helper identifies the call boundary with wasmparser; actual runtime reports an executed unreachable instruction. Patched base is not a production prefix."
+    },
+    {
+      "mode": "vm-export-commit",
+      "changed_component_section": 22,
+      "changed_local_function": 8,
+      "inserted_byte": "00",
+      "matching_insertion_offsets": [
+        41
+      ],
+      "all_other_sections_bodies_and_original_bytes_identical": true,
+      "qualification": "Independent binary section/body diff. Executing helper identifies the call boundary with wasmparser; actual runtime reports an executed unreachable instruction. Patched base is not a production prefix."
+    }
+  ],
+  "qualification": "All seven standalone tests execute at compilerEFA101b1 with genuine default10000 scopes EACH original/observed native/Rust corpus, cancellation64cases, context32scopes and ten failedStores. Current production includes root-type scope fix. Not complete workspace/independent review/M5 acceptance.",
+  "complete_rust_target_tests": 7,
+  "filtered_tests": 0,
+  "native_default_scopes_each_variant": 10000,
+  "generated_rust_default_scopes_each_variant": 10000,
+  "exact_nested_components": [
+    {
+      "outer": "standalone-rust-composed-observed-false",
+      "child": "standalone-rust-provider",
+      "exact_occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-false",
+      "child": "standalone-rust-consumer",
+      "exact_occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-false",
+      "child": "standalone-rust-source-observed-false",
+      "exact_occurrences": 1
+    },
+    {
+      "outer": "standalone-source-cancel-caller-observed-false",
+      "child": "standalone-source-cancel-source-observed-false",
+      "exact_occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-true",
+      "child": "standalone-rust-provider",
+      "exact_occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-true",
+      "child": "standalone-rust-consumer",
+      "exact_occurrences": 1
+    },
+    {
+      "outer": "standalone-rust-composed-observed-true",
+      "child": "standalone-rust-source-observed-true",
+      "exact_occurrences": 1
+    },
+    {
+      "outer": "standalone-source-cancel-caller-observed-true",
+      "child": "standalone-source-cancel-source-observed-true",
+      "exact_occurrences": 1
+    }
+  ],
+  "context_scopes": 32,
+  "context_backing_drops": 128,
+  "context_exact_upstream_resolved_exports": [
+    "entry"
+  ]
+}

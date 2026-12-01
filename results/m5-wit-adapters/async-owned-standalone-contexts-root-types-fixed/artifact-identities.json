@@ -1,0 +1,12 @@
+[
+  {
+    "name": "standalone-contexts-observed-false",
+    "bytes": 4098505,
+    "sha256": "cc505cb9f84c2e64e4891eae14e8314853f537aa5b19ae7cee3cc1965b5c71a1"
+  },
+  {
+    "name": "standalone-contexts-observed-true",
+    "bytes": 4099024,
+    "sha256": "9615cb593664e64dbef12a8e149f15425254e781f1286af8722f4f8b3736323a"
+  }
+]

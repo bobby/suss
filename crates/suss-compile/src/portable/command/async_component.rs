@@ -14,6 +14,8 @@ mod async_import_group;
 mod async_initialization;
 #[path = "async_invocations.rs"]
 mod async_invocations;
+#[path = "async_wake.rs"]
+mod async_wake;
 use crate::portable::aot::{async_data, async_world, sync_imports};
 use crate::{
     portable::{
@@ -66,7 +68,7 @@ fn component_impl(
     imports: &[ImportMapping<'_>],
     exports: &[ExportMapping<'_>],
 ) -> Result<Vec<u8>, Diagnostic> {
-    if fragments.is_empty() || imports.is_empty() {
+    if fragments.is_empty() || (imports.is_empty() && world.is_none()) {
         return Err(diagnostic(
             "Serial async assembly requires prepared fragments and imports",
         ));
@@ -105,7 +107,7 @@ fn component_impl(
         .filter(|(_, import)| !import.function.kind.is_async())
         .map(|(index, _)| index)
         .collect::<Vec<_>>();
-    if async_indices.is_empty() || async_indices.len() + sync_indices.len() != imports.len() {
+    if async_indices.len() + sync_indices.len() != imports.len() {
         return Err(diagnostic(
             "Serial async assembly requires async imports and ordinary freestanding functions",
         ));
@@ -132,9 +134,12 @@ fn component_impl(
         .first()
         .map_or(exports[0].function, |(_, export)| export.function);
     let returns = m.max(1);
-    let resource_symbols = world.map(|world| crate::portable::aot::resource_api_symbols(resolve, world))
-        .transpose()?.unwrap_or_default();
-    let synchronous = !sync_indices.is_empty() || !sync_exports.is_empty() || !resource_symbols.is_empty();
+    let resource_symbols = world
+        .map(|world| crate::portable::aot::resource_api_symbols(resolve, world))
+        .transpose()?
+        .unwrap_or_default();
+    let synchronous =
+        !sync_indices.is_empty() || !sync_exports.is_empty() || !resource_symbols.is_empty();
     // Type-only resource providers still need canonical drops and the one
     // shared source carrier/API, even without a selected synchronous function.
     let synchronous_imports = !sync_indices.is_empty() || !resource_symbols.is_empty();
@@ -167,7 +172,15 @@ fn component_impl(
         .collect::<Result<Vec<_>, Diagnostic>>()?;
     let environment = &fragments.last().expect("nonempty fragments").environment;
     let sync = synchronous
-        .then(|| sync_imports::Plan::new(resolve, world, &sync_bindings, &sync_export_bindings, environment))
+        .then(|| {
+            sync_imports::Plan::new(
+                resolve,
+                world,
+                &sync_bindings,
+                &sync_export_bindings,
+                environment,
+            )
+        })
         .transpose()?;
     let async_imports = async_indices
         .iter()
@@ -178,26 +191,54 @@ fn component_impl(
     n.checked_mul(64)
         .filter(|capacity| *capacity <= i32::MAX as u32)
         .ok_or_else(|| diagnostic("Async import journal capacity exceeds memory32"))?;
-    let grouped = n > 1 || synchronous;
+    let grouped = n != 1 || synchronous;
     // Imports retain one journal/codec each. Additional export codecs never
     // duplicate import journals or source binding installation.
     let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
-    let data = async_imports
-        .iter()
-        .map(|import| async_data::Plan::with_resources(resolve, import.function, reference_export, resource_plan.clone()))
-        .chain(async_exports.iter().skip(1).map(|(_, export)| {
-            async_data::Plan::with_resources(resolve, async_imports[0].function, export.function, resource_plan.clone())
-        }))
-        .collect::<Result<Vec<_>, _>>()?;
+    let data = if n == 0 {
+        async_exports
+            .iter()
+            .map(|(_, export)| {
+                async_data::Plan::export_only(resolve, export.function, resource_plan.clone())
+            })
+            .collect::<Result<Vec<_>, _>>()?
+    } else {
+        async_imports
+            .iter()
+            .map(|import| {
+                async_data::Plan::with_resources(
+                    resolve,
+                    import.function,
+                    reference_export,
+                    resource_plan.clone(),
+                )
+            })
+            .chain(async_exports.iter().skip(1).map(|(_, export)| {
+                async_data::Plan::with_resources(
+                    resolve,
+                    async_imports[0].function,
+                    export.function,
+                    resource_plan.clone(),
+                )
+            }))
+            .collect::<Result<Vec<_>, _>>()?
+    };
     let c = data.len() as u32;
-    let export_codecs = if m == 0 {
+    let export_codecs = if n == 0 {
+        (0..c).collect::<Vec<_>>()
+    } else if m == 0 {
         vec![]
     } else {
         std::iter::once(0).chain(n..c).collect::<Vec<_>>()
     };
+    // With no import journals, every export codec needs explicit initialization.
+    let extra_codec_start = u32::from(n != 0);
     let mut mapped = std::collections::BTreeSet::new();
-    for global in imports.iter().map(|import| import.global)
-        .chain(sync.iter().flat_map(|plan| plan.resource_bindings())) {
+    for global in imports
+        .iter()
+        .map(|import| import.global)
+        .chain(sync.iter().flat_map(|plan| plan.resource_bindings()))
+    {
         if global.phase() != Phase::Runtime || !mapped.insert(global) {
             return Err(diagnostic("Async mappings require distinct Runtime cells"));
         }
@@ -223,14 +264,15 @@ fn component_impl(
             ));
         }
     }
-    for global in imports.iter().map(|import| import.global)
-        .chain(sync.iter().flat_map(|plan| plan.resource_bindings())) {
-        if fragments.iter().any(|fragment| {
-            fragment
-                .environment
-                .definition_info(global)
-                .is_some()
-        }) {
+    for global in imports
+        .iter()
+        .map(|import| import.global)
+        .chain(sync.iter().flat_map(|plan| plan.resource_bindings()))
+    {
+        if fragments
+            .iter()
+            .any(|fragment| fragment.environment.definition_info(global).is_some())
+        {
             return Err(diagnostic(
                 "Async import cell must not have a source definition",
             ));
@@ -259,7 +301,11 @@ fn component_impl(
         cells.extend(fragment.cells.iter().cloned());
     }
     cells.extend(imports.iter().map(|import| import.global.clone()));
-    cells.extend(sync.iter().flat_map(|plan| plan.resource_bindings()).cloned());
+    cells.extend(
+        sync.iter()
+            .flat_map(|plan| plan.resource_bindings())
+            .cloned(),
+    );
     cells.extend(exports.iter().map(|export| export.global.clone()));
     let mut schemas = data
         .iter()
@@ -319,7 +365,7 @@ fn component_impl(
                 grouped,
                 index == 0,
                 &if index == 0 {
-                    (1..m)
+                    (extra_codec_start..m)
                         .map(|i| format!("suss.export.codec.{i}"))
                         .collect::<Vec<_>>()
                 } else {
@@ -349,8 +395,10 @@ fn component_impl(
     let context_instance = codec_instance + c;
     let bridge_instance = context_instance + 1;
     let group_instance = bridge_instance + n;
-    let driver_instance = group_instance + u32::from(grouped);
+    let wake_instance = group_instance + u32::from(grouped);
+    let driver_instance = wake_instance + 1;
     let initializer_module = sync_module + u32::from(synchronous);
+    let wake_module = initializer_module + u32::from(m == 0);
     let mut component = wasm_encoder::Component::new();
     let mut types = super::shape::Types::new(resolve);
     let (imported_instances, mut functions, mut next_function) =
@@ -374,6 +422,22 @@ fn component_impl(
         } else {
             (0, vec![None; imports.len()], 0)
         };
+    // Interface types are published inside their instance bags below. Only
+    // world-level functions may require additional root type publication, as
+    // on the synchronous AOT route; flattening interface functions here leaks
+    // their private named records into the public world export surface.
+    let root_exports = world
+        .map(|world| {
+            resolve.worlds[world]
+                .exports
+                .values()
+                .filter_map(|item| match item {
+                    wit_parser::WorldItem::Function(function) => Some(function),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_else(|| exports.iter().map(|export| export.function).collect());
     crate::portable::aot::encode_root_types(
         resolve,
         world,
@@ -381,10 +445,7 @@ fn component_impl(
             .iter()
             .map(|import| import.function)
             .collect::<Vec<_>>(),
-        &exports
-            .iter()
-            .map(|export| export.function)
-            .collect::<Vec<_>>(),
+        &root_exports,
         &mut component,
         &mut types,
     )?;
@@ -413,6 +474,8 @@ fn component_impl(
             .map(|(_, export)| export.function.result.map(|ty| types.value(ty)).transpose())
             .collect::<Result<Vec<_>, _>>()?
     };
+    let wake_type = types.len();
+    types.section.defined_type().future(None);
     types.flush(&mut component);
     let mut section = ComponentImportSection::new();
     for (index, import) in imports.iter().enumerate() {
@@ -455,6 +518,8 @@ fn component_impl(
         debug_assert_eq!(modules.len() as u32, initializer_module);
         modules.push(async_initialization::module(&initialization.names, grouped));
     }
+    debug_assert_eq!(modules.len() as u32, wake_module);
+    modules.push(async_wake::module());
     for bytes in &modules {
         component.section(&RawSection {
             id: ComponentSectionId::CoreModule.into(),
@@ -538,22 +603,40 @@ fn component_impl(
         );
     }
     canonical.task_cancel();
-    let resource_drops = sync.as_ref().map(|plan| plan.resource_drops()).unwrap_or_default();
+    let resource_drops = sync
+        .as_ref()
+        .map(|plan| plan.resource_drops())
+        .unwrap_or_default();
     let first_resource_drop = 2 + canonical.len();
     for (_, resource) in &resource_drops {
-        canonical.resource_drop(types.existing(*resource)
-            .ok_or_else(|| diagnostic("Resource provider type identity is missing"))?);
+        canonical.resource_drop(
+            types
+                .existing(*resource)
+                .ok_or_else(|| diagnostic("Resource provider type identity is missing"))?,
+        );
     }
+    let first_wake_core = 2 + canonical.len();
+    canonical
+        .future_new(wake_type)
+        .future_read(wake_type, [CanonicalOption::Async])
+        .future_write(wake_type, [CanonicalOption::Async])
+        .future_cancel_read(wake_type, false)
+        .future_drop_readable(wake_type)
+        .future_drop_writable(wake_type);
     component.section(&canonical);
     let mut instances = InstanceSection::new();
     // Every codec/bridge sees its own lowered call, while invocation builtins
     // and the canonical waitable set are shared across the complete group.
     for index in 0..c {
-        let mut items = vec![(
-            "call",
-            ExportKind::Func,
-            2 + if index < n { index } else { 0 },
-        )];
+        let mut items = if n == 0 {
+            vec![]
+        } else {
+            vec![(
+                "call",
+                ExportKind::Func,
+                2 + if index < n { index } else { 0 },
+            )]
+        };
         items.extend(
             [
                 "context",
@@ -571,25 +654,57 @@ fn component_impl(
         items.push((
             "return",
             ExportKind::Func,
-            2 + total_imports + 7 + if index < n { 0 } else { 1 + index - n },
+            2 + total_imports
+                + 7
+                + if n == 0 {
+                    index
+                } else if index < n {
+                    0
+                } else {
+                    1 + index - n
+                },
         ));
         items.push((
             "task-cancel",
             ExportKind::Func,
             2 + total_imports + 7 + returns,
         ));
+        items.extend(
+            [
+                "wake-new",
+                "wake-read",
+                "wake-write",
+                "wake-cancel-read",
+                "wake-drop-readable",
+                "wake-drop-writable",
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(offset, name)| (name, ExportKind::Func, first_wake_core + offset as u32)),
+        );
         instances.export_items(items);
     }
     if synchronous_imports {
-        instances.export_items(sync_bindings.iter().enumerate().map(|(index, binding)| {
-            (
-                binding.path.as_str(),
-                ExportKind::Func,
-                2 + n + index as u32,
-            )
-        }).chain(resource_drops.iter().enumerate().map(|(index, (name, _))|
-            (name.as_str(), ExportKind::Func, first_resource_drop + index as u32)))
-            .collect::<Vec<_>>());
+        instances.export_items(
+            sync_bindings
+                .iter()
+                .enumerate()
+                .map(|(index, binding)| {
+                    (
+                        binding.path.as_str(),
+                        ExportKind::Func,
+                        2 + n + index as u32,
+                    )
+                })
+                .chain(resource_drops.iter().enumerate().map(|(index, (name, _))| {
+                    (
+                        name.as_str(),
+                        ExportKind::Func,
+                        first_resource_drop + index as u32,
+                    )
+                }))
+                .collect::<Vec<_>>(),
+        );
     }
     component.section(&instances);
     let mut instances = InstanceSection::new();
@@ -612,19 +727,22 @@ fn component_impl(
     }
     for index in 0..c {
         let mut args = vec![
-                ("suss.runtime", ModuleArg::Instance(0)),
-                ("suss.memory", ModuleArg::Instance(1)),
-                (
-                    "suss.async.schema",
-                    ModuleArg::Instance(schema_instance + index),
-                ),
-                (
-                    "suss.canonical",
-                    ModuleArg::Instance(canonical_instance + index),
-                ),
+            ("suss.runtime", ModuleArg::Instance(0)),
+            ("suss.memory", ModuleArg::Instance(1)),
+            (
+                "suss.async.schema",
+                ModuleArg::Instance(schema_instance + index),
+            ),
+            (
+                "suss.canonical",
+                ModuleArg::Instance(canonical_instance + index),
+            ),
         ];
         if data[index as usize].uses_resources() {
-            args.push((async_data::RESOURCE_MODULE, ModuleArg::Instance(sync_instance)));
+            args.push((
+                async_data::RESOURCE_MODULE,
+                ModuleArg::Instance(sync_instance),
+            ));
         }
         instances.instantiate(codec_module + index, args);
     }
@@ -665,8 +783,16 @@ fn component_impl(
         }
         instances.instantiate(group_module, args);
     }
+    instances.instantiate(
+        wake_module,
+        [
+            ("suss.runtime", ModuleArg::Instance(0)),
+            ("suss.canonical", ModuleArg::Instance(canonical_instance)),
+        ],
+    );
     for (ordinal, codec) in export_codecs.iter().enumerate() {
         let mut args = vec![
+            ("suss.wake".to_owned(), ModuleArg::Instance(wake_instance)),
             (
                 "suss.codecs".to_owned(),
                 ModuleArg::Instance(codec_instance + *codec),
@@ -703,7 +829,7 @@ fn component_impl(
                     ModuleArg::Instance(3 + count),
                 ));
             }
-            for index in 1..m {
+            for index in extra_codec_start..m {
                 args.push((
                     format!("suss.export.codec.{index}"),
                     ModuleArg::Instance(codec_instance + export_codecs[index as usize]),
@@ -754,7 +880,7 @@ fn component_impl(
     }
     // Canonical resource drops precede these driver aliases in the core
     // function space. Derive the base from the emitted canonical section.
-    let first_export_core = first_resource_drop + resource_drops.len() as u32;
+    let first_export_core = first_wake_core + 6;
     let mut next_core = first_export_core + 2 * m;
     let mut sync_cores = Vec::new();
     for (index, binding) in sync_export_bindings.iter().enumerate() {
@@ -986,6 +1112,18 @@ fn driver_with_data_initialization(
         vec![ValType::I32],
         vec![],
     );
+    let wake = concurrent.then(|| {
+        (
+            add("suss.wake", "arm", vec![ValType::I32; 2], vec![]),
+            add(
+                "suss.wake",
+                "complete-event",
+                vec![ValType::I32; 4],
+                vec![ValType::I32],
+            ),
+            add("suss.wake", "retire", vec![ValType::I32], vec![]),
+        )
+    });
     let initializers: Vec<_> = initializers
         .iter()
         .map(|name| add(name, "eval", vec![], vec![value]))
@@ -1171,8 +1309,13 @@ fn driver_with_data_initialization(
     next_type += 1;
     types.ty().function([], [ValType::I32]);
     functions.function(ty);
-    // The result is a long or a double; check it as a double below.
-    let mut body = vec![
+    // Arm before polling or pumping: either may publish the last runnable turn.
+    // A later WAIT must already have a signal for that publication.
+    let mut body = Vec::new();
+    if let Some((arm, _, _)) = wake {
+        body.extend([GlobalGet(3), GlobalGet(2), Call(arm)]);
+    }
+    body.extend([
         GlobalGet(1),
         Call(status),
         I32Eqz,
@@ -1321,7 +1464,7 @@ fn driver_with_data_initialization(
         End,
         GlobalGet(1),
         Call(result),
-    ];
+    ]);
     body.extend([LocalSet(6)]);
     if let Some(project) = project_result {
         body.extend([LocalGet(6), Call(project), LocalSet(6), End]);
@@ -1350,6 +1493,9 @@ fn driver_with_data_initialization(
             LocalSet(1),
             End,
         ]);
+    }
+    if let Some((_, _, retire)) = wake {
+        body.extend([GlobalGet(3), Call(retire)]);
     }
     body.extend([
         // All fallible resource retirement precedes the canonical receipt.
@@ -1454,8 +1600,8 @@ fn driver_with_data_initialization(
             },
         ]);
     }
+    entry_body.push(Call(invoke));
     entry_body.extend([
-        Call(invoke),
         GlobalSet(1),
         GlobalGet(5),
         Call(enter_scope),
@@ -1490,6 +1636,17 @@ fn driver_with_data_initialization(
     let mut callback_body = Vec::new();
     if concurrent {
         callback_body.push(Call(restore_row));
+    }
+    if let Some((_, complete, _)) = wake {
+        callback_body.extend([
+            Block(BlockType::Empty),
+            GlobalGet(3),
+            LocalGet(0),
+            LocalGet(1),
+            LocalGet(2),
+            Call(complete),
+            BrIf(0),
+        ]);
     }
     callback_body.extend([
         GlobalGet(7),
@@ -1528,8 +1685,11 @@ fn driver_with_data_initialization(
         End,
         End,
         End,
-        Call(step),
     ]);
+    if wake.is_some() {
+        callback_body.push(End);
+    }
+    callback_body.push(Call(step));
     if concurrent {
         callback_body.push(Call(save_row));
     }

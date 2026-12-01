@@ -453,9 +453,56 @@ nested/authority/atomicity coverage, canonical caller and cleanup races, private
 lease capacity,10000scope stress, generated Rust/fault and complete affected/
 workspace verification remain required. Borrowed asynchronous handles, async
 resource members/local definitions and task-spanning lexical scopes still require
-their separate adapters. An owned async export without selected async imports rejects before user Macro
-effects with a qualified diagnostic for its missing standalone lifetime adapter.
+their separate adapters.
 
+Public file AOT accepts imported owned handles on asynchronous freestanding
+exports with no selected asynchronous imports. These worlds use the continuation
+driver and shared carrier; source async functions return task futures. Type-only
+providers and synchronous constructor/method mappings are supported. No dummy
+host call or hidden import is introduced. Results belong to the caller; returning
+an owner invalidates old source aliases. Source `close!` rejects moved/closed
+aliases and retires a live owner through its declared canonical destructor.
+
+Run `cargo test -p suss-compile --locked --test compiled_wit_async_owned_standalone -- --test-threads=2`.
+`SUSS_STANDALONE_OWNED_SCOPES=16` selects a small relay control; its default is
+10,000 per original/observed variant. The independent Rust fixture uses
+`SUSS_STANDALONE_OWNED_RUST_SCOPES` with the same bounds/default. Its caller
+checks physical guest state, exact nested values, explicit destructor counts,
+typed-error disposal and observable caught-source-error effects. Rebuild commands
+and upstream license provenance are in
+[the fixture README](../../tests/fixtures/wit-standalone-owned-rust/README.md).
+The canonical cancellation control suspends on pure source futures, cancels a
+Pending invocation through event6, awaits its source `finally` and closes its
+owner before acknowledgment while a sibling remains Pending. The sibling then
+returns its original physical owner for explicit caller disposal. Its default
+matrix uses body depth 32/cleanup depth 4 and 100 million fuel per call.
+`SUSS_STANDALONE_CANCEL_HIGH_WORK=1` selects a separate original/same-export,
+one-call depth 128/16 diagnostic with 1 billion fuel. Earlier failures at larger
+work depths retain their recorded fuel limits. Native read/destructor errors and
+real VM traps at export allocation/write/commit boundaries retire the complete
+failed Store before Rust-only trace inspection, including a pending sibling.
+Source catch handlers do not recover native/VM failures or replay ownership.
+Observed counters measure Suss canonical/task roots and resource backing, not
+whole Rust guest heaps.
+
+Named exported interfaces preserve their own type scope: declaring a record
+inside an interface does not add that record to the world root exports.
+Canonical provider versions and resource aliases retain nominal identity across
+source futures. Complete argument validation precedes ownership moves, including
+duplicate owners, wrong provider/type, malformed nested data and invalid later
+arguments. Rejected calls leave earlier owners usable; successful transfers
+invalidate all old aliases. Argument expressions retain source evaluation order.
+Malformed export results are rejected before a typed caller receives owners.
+Discard the failed Store before inspecting native traces; do not reenter it for
+recovery or diagnostics. Declared typed `result::err` values remain normal results.
+
+Lifetime operations remain unavailable to Macro execution. An inline Macro can
+quote a synchronous Runtime scope call; the fixture uses explicit qualified AOT
+mappings for provider vars, rather than requiring Runtime-only providers as Macro
+source namespaces. Such a quoted synchronous scope does not establish a scope
+whose lifetime spans suspension.
+Borrowed async handles, async resource members/local definitions and typed
+endpoints retain their explicit unsupported diagnostics.
 
 Imports with a declared owned result protect their Pending completion from source
 `resolve!`/`reject!`. Once Ready, later resolve/reject/cancel attempts return false
@@ -683,3 +730,44 @@ The [complete14-test control](../../results/m5-wit-adapters/async-owned-complete
 passes with explicit16scope overrides at unchanged compiler27840529. It precedes
 the separate nested two-owner callback test and does not replace the genuine
 10,000default stress receipts or complete workspace verification.
+
+Standalone execution qualifications and actual artifacts are retained separately:
+[small observed/legacy resource controls](../../results/m5-wit-adapters/async-owned-standalone-guards-byte-offset-control/README.md),
+[default relay stress](../../results/m5-wit-adapters/async-owned-standalone-default-stress/README.md),
+[synchronous-provider lifetime control](../../results/m5-wit-adapters/async-owned-standalone-sync-provider-control/README.md),
+[independent Rust/caught-error control](../../results/m5-wit-adapters/async-owned-standalone-rust-catch-witness-control/README.md),
+and [existing async regressions](../../results/m5-wit-adapters/async-owned-standalone-current-affected/README.md).
+The original unsupported baseline and earlier fixture experiments preserve their
+own sources and unreached-step qualifications in the adjacent per-run records.
+
+Standalone owned exports can await a source-created completion and resume when a
+selected synchronous export settles it. This also applies when an export returns
+the completion directly. Settlement queues work without evaluating its waiting
+continuation inline. The shared driver arms a private canonical `future<void>`
+signal before pumping/polling; it consumes read events and retires both signal
+ends before dropping the invocation's waitable set. The private signal introduces
+no WIT imports and does not implement public typed future transport.
+
+The [owned passive-completion control](../../results/m5-wit-adapters/owned-passive-completion-repeated-wake-counts/README.md)
+executes 64 scopes EACH original/observed and task/direct-root variant. It checks
+GC while a gate is Pending and after return, exact native backing address/value,
+one reused native slot, and zero observed wake/driver/canonical/journal/lease
+state after every return. The original four-case failure on compiler `efa101b1`
+and the first helper's unchecked GC Result remain explicitly qualified. Existing
+cancellation, default stress and whole-workspace receipts retain their own exact
+source qualifications.
+
+
+A synchronous export calling public `suss.async/cancel!` on a Source task also
+publishes a private canonical wake after accepting cancellation. The cooperative
+scheduler then runs its finally block, including awaited cleanup, without inline
+continuation evaluation. Protected cleanup requeue publication signals as well;
+false/repeated cancellation remains a no-op. The
+[parked Source-cancellation regression](../../results/m5-wit-adapters/owned-passive-source-cancel-publication-notify/README.md)
+checks exact owner disposal before the target result while an unrelated sibling
+stays Pending, both same/different exports, checked Pending/return GC, two reused
+native slots and zero healthy Source/driver/wake/canonical/journal state. Its
+internally instrumented variant retains all original production instructions but
+is explicitly not an original component prefix. Startup wake events can mask this
+path, so the control drains quiet guest-fuel turns and additionally observes zero
+written wake flags/Source dispatch work before cancelling.

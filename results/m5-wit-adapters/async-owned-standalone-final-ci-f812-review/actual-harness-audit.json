@@ -1,0 +1,12 @@
+{
+  "head": "f812f276307c62a26042bca2960c374b1e4c7319",
+  "run": 46522372680,
+  "metadata_integration_targets": 409,
+  "actual_running_harnesses": 409,
+  "all_actual_harnesses_match_complete_disjoint_metadata_plans": true,
+  "passed": 2618,
+  "failed": 0,
+  "existing_ignored": 14,
+  "filtered": 0,
+  "qualification": "Read-only primary audit of actual successful integration harnesses and complete disjoint metadata plans; foundation/lib/bin/example/doc/static/bootstrap verification and independent review are separate gates."
+}

@@ -1,0 +1,25 @@
+{
+  "head": "635df029e8720ea11c5ebaa64cbc29881c187e1c",
+  "exit_code": 0,
+  "seconds": 49.181220137979835,
+  "inputs": 4762,
+  "compiler_identities": [
+    "6df1b5e90deb4e22a994b64405a32dd7672584196920ede8991b91d42ea3e4f1"
+  ],
+  "actual_artifacts": [
+    {
+      "artifact": "owned-passive-source-observed-false.wasm",
+      "bytes": 3993360,
+      "sha256": "a02dd9ab58ac55f3465dafd4783962a1c2572d58285b9b49f9ac6709f8f6e15c",
+      "retained": "owned-passive-source-observed-false.wasm.gz"
+    },
+    {
+      "artifact": "owned-passive-source-observed-true.wasm",
+      "bytes": 3994011,
+      "sha256": "fdda799bff5c5cf62e4c83282205c6835792705d13fc6e13aed87bde7886998c",
+      "retained": "owned-passive-source-observed-true.wasm.gz"
+    }
+  ],
+  "source_observer_prefix": true,
+  "qualification": "Original/observed and run/direct outcomes must be read from the raw log; artifact presence or a compiled driver is not a runtime success. Unexpected failed Stores are consumed before Rust-only error formatting, without guest diagnostics/replay."
+}

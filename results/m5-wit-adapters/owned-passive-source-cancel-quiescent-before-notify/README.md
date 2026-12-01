@@ -1,0 +1,3 @@
+# Repeated initial cancellation control (quiescence edit was not applied)
+
+This command PASSES the same four one-pair cancellation controls as the prior run in40.540s,4,853 unchanged inputs/HEAD at f812/6df. Its label is not quiescence evidence: the planned quiet-turn edit failed its assertion before writing, and the unchanged helper was accidentally rerun. Complete executed source/artifacts/receipts preserve that fact. No additional parking or deadlock claim is made. No production fix exists yet. The next control uses a qualified read-only private-module observer to measure written wake rows and Source dispatch-needed before cancellation, retaining all original function bodies and explicitly NOT claiming an original-component prefix.

@@ -20,6 +20,31 @@ const INVOCATION_GLOBAL: u32 = DEPENDENCY_CANCEL_GLOBAL + 1;
 const OWNED_RESULTS_GLOBAL: u32 = INVOCATION_GLOBAL + 1;
 pub(super) const STREAM_GLOBAL_BASE: u32 = OWNED_RESULTS_GLOBAL + 1;
 
+// Appended after existing optional native hooks, without moving ABI globals.
+const WAKE_GLOBAL: u32 = MAP_ENTRY_DESCRIPTOR_GLOBAL + 9;
+
+pub(super) fn declare_wake(b: &mut Builder) -> u32 {
+    use Instruction::*;
+    let ty = b.next_type;
+    b.next_type += 1;
+    b.types.ty().function([], []);
+    b.function("async-wake-install", &[ValType::FUNCREF], &[], &[
+        LocalGet(0), RefCastNullable(HeapType::Concrete(ty)), GlobalSet(WAKE_GLOBAL),
+    ]);
+    b.function("async-wake-notify", &[], &[], &[
+        GlobalGet(WAKE_GLOBAL), RefIsNull, If(BlockType::Empty), Return, End,
+        GlobalGet(WAKE_GLOBAL), RefAsNonNull, CallRef(ty),
+    ]);
+    ty
+}
+pub(super) fn append_wake(globals: &mut GlobalSection, ty: u32) {
+    assert_eq!(globals.len(), WAKE_GLOBAL);
+    globals.global(GlobalType {
+        val_type: ValType::Ref(RefType { nullable: true, heap_type: HeapType::Concrete(ty) }),
+        mutable: true, shared: false,
+    }, &ConstExpr::ref_null(HeapType::Concrete(ty)));
+}
+
 fn fields(body: &mut Vec<Instruction<'static>>) {
     use Instruction::*;
     body.extend([
@@ -255,6 +280,7 @@ pub(super) fn intrinsics(b: &mut Builder) {
             ArraySet(ARGS),
             Call(refresh),
             Drop,
+            Call(b.names["async-wake-notify"]),
             I32Const(1),
         ]);
         let params = if payload {
@@ -965,6 +991,7 @@ fn scheduler_queue(b: &mut Builder, predicate: u32, status: u32) -> (u32, u32) {
         LocalSet(5),
     ]);
     snapshot(&mut body, 1, 4, 5);
+    body.push(Call(b.names["async-wake-notify"]));
     body.push(I32Const(1));
     let cancellation_enqueue = b.function_with_locals(
         "async-cancellation-enqueue",
@@ -1098,6 +1125,7 @@ fn scheduler_queue(b: &mut Builder, predicate: u32, status: u32) -> (u32, u32) {
     ]);
     body.extend([LocalGet(4), LocalGet(0), Call(append), LocalSet(4)]);
     snapshot(&mut body, 2, 6, 4);
+    body.push(Call(b.names["async-wake-notify"]));
     body.push(I32Const(1));
     let enqueue = b.function_with_locals(
         "async-registration-enqueue",
@@ -1848,6 +1876,7 @@ fn cancellation_exports(b: &mut Builder) {
     // One publication simultaneously invalidates old awaits and roots the
     // cancellation request. Fuel interruption has no partially accepted request.
     snapshot(&mut body, 1, 8, 9);
+    body.push(Call(b.names["async-wake-notify"]));
     body.push(I32Const(1));
     b.function_with_locals(
         "async-task-cancel",

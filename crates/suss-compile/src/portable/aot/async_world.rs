@@ -18,9 +18,9 @@ pub(crate) struct Group<'a> {
 pub(crate) fn selected_group(resolve: &Resolve, world: WorldId) -> Result<Group<'_>, Diagnostic> {
     let imports = functions(resolve, world, true);
     let exports = functions(resolve, world, false);
-    if imports.is_empty() || exports.is_empty() {
+    if exports.is_empty() {
         return Err(error(
-            "Async AOT requires explicit callable imports and exports",
+            "Async AOT requires explicit callable exports",
         ));
     }
     Ok(Group { imports, exports })

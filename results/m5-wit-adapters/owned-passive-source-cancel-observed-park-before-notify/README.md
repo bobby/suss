@@ -1,0 +1,3 @@
+# Parking observer initial Rust fixture failure
+
+The build fails in0.839s with all4,872 inputs/HEAD unchanged at f812/6df, before any Source compilation/component/runtime. The test observer initially referenced crate-private ARGS and used u64 parser ranges as slice indexes. No parking, cancellation or runtime failure/success is established here. Complete new observer/test/production sources and raw receipt/log are retained. The next revision derives the array type from the actual private module initializer, converts parser ranges to usize and corrects the existing runtime export name to async-scheduler-dispatch-needed. No production change is made.

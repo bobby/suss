@@ -1,0 +1,25 @@
+{
+  "artifacts": [
+    {
+      "name": "standalone-sync-owned-production",
+      "bytes": 4080635,
+      "sha256": "352a3d3151c81ae6620cdcc2453321ec2ea1609d69e8ffab3127909df06c114e",
+      "file": "artifacts/standalone-sync-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-sync-owned-observed-false",
+      "bytes": 4080635,
+      "sha256": "352a3d3151c81ae6620cdcc2453321ec2ea1609d69e8ffab3127909df06c114e",
+      "file": "artifacts/standalone-sync-owned-production.wasm.gz"
+    },
+    {
+      "name": "standalone-sync-owned-observed-true",
+      "bytes": 4081295,
+      "sha256": "0ce275777af81a66977bd908879a1c2f9ff71ffab45f3d94ab1fe98f52a52c81",
+      "file": "artifacts/standalone-sync-owned-observed-true.wasm.gz"
+    }
+  ],
+  "exact_observer_prefix": true,
+  "existing_two_tests_unchanged_from_41d": true,
+  "qualification": "Actual focused sync-provider artifacts. Two older tests are filtered in this command; their unchanged prefix and separate complete default stress remain qualified."
+}

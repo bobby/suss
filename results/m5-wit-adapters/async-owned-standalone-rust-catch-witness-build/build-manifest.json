@@ -1,0 +1,40 @@
+{
+  "wit_bindgen": "0.61.1",
+  "target": "wasm32-unknown-unknown",
+  "sources": {
+    "Cargo.toml": "6905f4dd2d107ffa5e3b542f21c808cdc21ae88085ee9343b3dac574f1a60400",
+    "Cargo.lock": "e8e61112d5e569ab51f14da5e84880fbddb7a815d341aea622ac0cf99d374677",
+    "api.wit": "fde4fe065b7026177975c3efae3597922dd6d17bf9718d9ab252eaf0f0855880",
+    "app.sus": "fcf354d1948b7f135d060a1e5365d768d724babccef1cf5cbeac0a8a7a469e0d",
+    "build.py": "4980e6b897f10ef4d384073e649b2b4c05e6fe0523a1ffa4514cab80e6209f48",
+    "provider/Cargo.toml": "9513aed51ab686f5e107e88b4693ace13f7309d2257b58cf24f999dba1dd695e",
+    "provider/src/lib.rs": "e9081cb1afeb2d91b2fb7adf296f7364fef8efb6bb44fd1d3874bdc5e76605b8",
+    "consumer/Cargo.toml": "d5913c2fe8356a2556c6a38cedf8929f6a3db8eb732394864f840b8006730f46",
+    "consumer/src/lib.rs": "6f912963fad84261d82cbc6daa860e59b326b080a997f3b961c2d14041cdd085"
+  },
+  "components": {
+    "provider": {
+      "file": "provider.wasm",
+      "bytes": 45113,
+      "sha256": "1140bf48a949f5d3b38194a4707e1ae738971f04767069ffed45cadc77d39689"
+    },
+    "consumer": {
+      "file": "consumer.wasm",
+      "bytes": 266604,
+      "sha256": "f7d35b469d97d4c8856ed6a552835089842f3cedaee447f80ad13e1c443c9ec9"
+    }
+  },
+  "cores": {
+    "provider": {
+      "file": "provider.core.wasm",
+      "bytes": 43155,
+      "sha256": "12cc6b7fbbff6376379b180af77c00a9033d0e4e92a5cde185b2ba3a69f21941"
+    },
+    "consumer": {
+      "file": "consumer.core.wasm",
+      "bytes": 264024,
+      "sha256": "0f8347cfe595b0ea5dbfe07c5672261af6d06adfdd8efdde738c19a9724deb66"
+    }
+  },
+  "qualification": "Actual locked builds and standard validated componentization; execution is a separate gate."
+}

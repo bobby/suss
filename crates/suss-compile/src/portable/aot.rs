@@ -391,6 +391,20 @@ fn scalar(resolve: &Resolve, mut ty: Type) -> Result<Scalar, Diagnostic> {
     Err(error("WIT scalar alias nesting exceeds 64"))
 }
 
+/// Owned async exports use the continuation driver even without async imports.
+pub(crate) fn has_owned_async_exports(resolve: &Resolve, world: WorldId) -> Result<bool, Diagnostic> {
+    let Some(plan) = resources::Plan::selected(resolve, world)? else { return Ok(false); };
+    Ok(resolve.worlds[world].exports.values().any(|item| {
+        let functions = match item {
+            WorldItem::Function(function) => vec![function],
+            WorldItem::Interface { id, .. } => resolve.interfaces[*id].functions.values().collect(),
+            WorldItem::Type { .. } => vec![],
+        };
+        functions.into_iter().any(|function| function.kind == FunctionKind::AsyncFreestanding
+            && (plan.owned_parameters(resolve, function) || plan.owned_result(resolve, function)))
+    }))
+}
+
 // World-local aliases appear as type imports in the resolved WIT graph.
 // Supported value types introduce no runtime capability import; their adapters
 // use the resolved underlying type. Function/interface/resource imports remain
