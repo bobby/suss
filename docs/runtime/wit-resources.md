@@ -1345,3 +1345,11 @@ owned across two real Pending nested imports. The [fixed matrix and byte-level
 allocator proofs](../../results/m5-wit-adapters/async-borrowed-export-argument-allocation-split-source/README.md)
 retain their complete command/source qualification. Cancellation/ACK, VM faults,
 independent Rust matrix/default stress and full acceptance are separate.
+
+
+The [affected argument/nominal command](../../results/m5-wit-adapters/async-borrowed-export-argument-affected-controls/README.md)
+passes all five selected tests at compiler379cf2c, checking the shared provider
+with the incoming18-row and existing12-row matrices plus explicitly16nominal
+scopes per variant. Exact allocator deltas,22retained components/seven observer
+prefixes and16allocator instrument reconstructions verify. Fifty other tests are
+filtered; default stress and full workspace acceptance retain separate gates.
