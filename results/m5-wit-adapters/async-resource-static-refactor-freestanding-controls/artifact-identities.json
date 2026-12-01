@@ -1,0 +1,105 @@
+{
+  "head": "ea03893814b5bcd3964be438883ce5a692373fa2",
+  "compiler_identities": [
+    "6f1c0a9b93dc938aabe6405f78b590390c42feff620581064d3e1532b6e98a8f"
+  ],
+  "exit_code": 0,
+  "seconds": 178.25557193905115,
+  "unchanged_inputs": 19925,
+  "artifacts": [
+    {
+      "name": "async-owned-finally-claim-false-observed-false",
+      "bytes": 4344780,
+      "sha256": "76b905766fcd06d9b1376c7c0d9c5fa84d8a8a373038b8ce67a15102b21b7afe",
+      "retained": "async-owned-finally-claim-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-false",
+      "bytes": 4354436,
+      "sha256": "0c0ee577b77aea0738888d9d943554f47f10cb66ba622496388028417d7fb72d",
+      "retained": "async-owned-unclaimed-body-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-unclaimed-body-observed-true",
+      "bytes": 4355096,
+      "sha256": "af9977be32f22ae6cee939b3cb652a7966be8c7f9321d85dfd251af0885c211c",
+      "retained": "async-owned-unclaimed-body-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-false-observed-true",
+      "bytes": 4345440,
+      "sha256": "153bed2835a168e54753a9821f2fd579b1827d430f60d042d76a78df56a0ed28",
+      "retained": "async-owned-finally-claim-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-production",
+      "bytes": 4102588,
+      "sha256": "c08c337c34d42dd94fd393b9c4b2a64cf8e77ff029a9eb009d9b87b72a23e03d",
+      "retained": "async-owned-receipt-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-false",
+      "bytes": 4102588,
+      "sha256": "c08c337c34d42dd94fd393b9c4b2a64cf8e77ff029a9eb009d9b87b72a23e03d",
+      "retained": "async-owned-receipt-hook-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-false",
+      "bytes": 4349894,
+      "sha256": "0e1be3cb924fe5982a8499ea82a3c15f4e93e0b21f577c3a6cf84ccd2c4ebdb4",
+      "retained": "async-owned-finally-claim-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-false-observed-true",
+      "bytes": 4103107,
+      "sha256": "1bebf5e1e23a4a6444b47ee89e061288dd9c7319fa5bb1a80fbd68ad32fb0765",
+      "retained": "async-owned-receipt-hook-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-finally-claim-true-observed-true",
+      "bytes": 4350554,
+      "sha256": "ae7ed031ffcb1ec50507108477ca6e3b774253149be8870c533f76f8bf0eabca",
+      "retained": "async-owned-finally-claim-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-false",
+      "bytes": 4103183,
+      "sha256": "f4437e059d8939eb03673648ba7de2a648064cf869b9118d401d3238550fe7f8",
+      "retained": "async-owned-receipt-hook-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-receipt-hook-true-observed-true",
+      "bytes": 4103702,
+      "sha256": "301f52c9526056eb5938e697e4c552e6c9857e75ed1f6a620d9fe743fccf937b",
+      "retained": "async-owned-receipt-hook-true-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "base": "async-owned-unclaimed-body-observed-false",
+      "observed": "async-owned-unclaimed-body-observed-true",
+      "exact_prefix_bytes": 4354436
+    },
+    {
+      "base": "async-owned-finally-claim-false-observed-false",
+      "observed": "async-owned-finally-claim-false-observed-true",
+      "exact_prefix_bytes": 4344780
+    },
+    {
+      "base": "async-owned-receipt-hook-false-observed-false",
+      "observed": "async-owned-receipt-hook-false-observed-true",
+      "exact_prefix_bytes": 4102588
+    },
+    {
+      "base": "async-owned-finally-claim-true-observed-false",
+      "observed": "async-owned-finally-claim-true-observed-true",
+      "exact_prefix_bytes": 4349894
+    },
+    {
+      "base": "async-owned-receipt-hook-true-observed-false",
+      "observed": "async-owned-receipt-hook-true-observed-true",
+      "exact_prefix_bytes": 4103183
+    }
+  ],
+  "qualification": "Actual runtime/compile outcomes are the raw log, not artifact presence. This capture does not claim full target/workspace or broader borrowed/member/local/typed endpoint support. Source snapshots and failures remain source-qualified."
+}

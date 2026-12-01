@@ -121,7 +121,17 @@ named/canonical configuration. The separate [ordinary-data control](../../result
 executes exact wide/Unicode nested tuple/list/option values, typed errors and a
 caught Source exception through a static call, with Pending/return GC and
 read-only lifetime observations. Both controls retain separate qualifications
-from default stress, owned cancellation, siblings and unexpected faults.
+from default stress, authority and unexpected faults.
+
+Owned static results retain the shared task lease through Source cancellation.
+Ready unclaimed results retire at task completion; a finally body may create and
+await a new owned result, claim/close it, or leave it for terminal cleanup. The
+[Source cancellation matrix](../../results/m5-wit-adapters/async-resource-static-owned-cancellation-applied/README.md)
+checks these paths with an unrelated Pending sibling, exact physical disposal,
+GC and bounded reusable state. This is Source-task cancellation; it is not a
+separate composed canonical event6 caller result. The
+[freestanding affected controls](../../results/m5-wit-adapters/async-resource-static-refactor-freestanding-controls/README.md)
+exercise the shared fixture's existing selection with explicit small overrides.
 
 ```sh
 cargo test --locked -p suss-compile --test compiled_wit_async_owned_resources async_resource_statics:: -- --test-threads=2
