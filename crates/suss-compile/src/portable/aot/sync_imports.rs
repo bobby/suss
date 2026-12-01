@@ -64,14 +64,6 @@ impl<'a> Plan<'a> {
             .map(|world| resources::Plan::selected(resolve, world))
             .transpose()?
             .flatten();
-        if resources
-            .as_ref()
-            .is_some_and(|plan| !plan.local_ordinals().is_empty())
-        {
-            return Err(error(
-                "Asynchronous resource function lifetimes remain unimplemented for local resource declarations",
-            ));
-        }
         let resource_bindings = resources
             .as_ref()
             .map(|plan| {
@@ -199,6 +191,23 @@ impl<'a> Plan<'a> {
                     .collect()
             })
             .unwrap_or_default()
+    }
+    /// Resolved local ordinals/type identities and the existing new/rep names.
+    /// This is assembly metadata derived from the common resource plan.
+    pub fn local_definitions(&self) -> Vec<(u32, wit_parser::TypeId, String, String)> {
+        self.resources.as_ref().map(|plan| {
+            plan.local_ordinals().into_iter().map(|ordinal| (
+                ordinal,
+                plan.resources[ordinal as usize].id,
+                resources::new_name(ordinal),
+                resources::rep_name(ordinal),
+            )).collect()
+        }).unwrap_or_default()
+    }
+    pub fn local_backing_module(&self) -> Option<Vec<u8>> {
+        let plan = self.resources.as_ref()?;
+        let ordinals = plan.local_ordinals();
+        (!ordinals.is_empty()).then(|| resources::backing_module(&ordinals))
     }
     pub fn schema_source(&self) -> Option<String> {
         (!self.registry.nodes.is_empty()).then(|| self.registry.source())
