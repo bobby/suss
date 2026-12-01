@@ -1,0 +1,3 @@
+# Compile-only check of the argument alias label fix
+
+Cargo --no-run succeeds in22.323s with4457unchanged inputs/HEAD. No guest component/runtime or new test pass is claimed. The only code change since the actual passing15-case matrix binds its existing alias-selection expression to export_index, uses that variable to select the same typed function and prints it. Inputs, Source program, semantic assertions and production code are unchanged. This compile-only capture verifies the logging edit builds; prior runtime captures retain exact executing source and all printed-label qualifications. Future final-head CI must execute the corrected version.

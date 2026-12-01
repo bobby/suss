@@ -149,6 +149,22 @@ SUSS_ASYNC_STATIC_EXPORT_NESTED_SCOPES=16 cargo test -p suss-compile --locked \
 ```
 
 
+The [complete argument matrix](../../results/m5-wit-adapters/async-resource-static-exports-argument-order-fifteen/README.md)
+checks 15 malformed-input cases through both static export aliases and all four
+provider/observer configurations. Every rejected call is followed by a real
+Pending transfer of surviving owners. Missing/unknown fields, malformed nested
+data, duplicate/closed/nil/numeric owners and bad later arguments reject before
+native handoff. Source argument order remains `ptm` for a bad later value and
+`pt` when the second argument throws. The closed-second-owner case retains the
+first owner for a valid transfer. Allocator attempt counts and distinct nominal
+wrong-provider inputs are separate checks. The receipt explicitly qualifies an
+old printed alias-index error; call routing used the correct 15-case grouping.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_nested_arguments -- --test-threads=1
+```
+
 Leave the scope override unset for the fixture's 10,000-scope default. The linked
 executed control uses 16 per configuration. Borrowed asynchronous methods, local
 asynchronous resource implementations and public typed endpoints require their
