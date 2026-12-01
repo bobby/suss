@@ -1,0 +1,56 @@
+{
+  "head": "a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 2494.2012531538494,
+  "unchanged_inputs": 9448,
+  "healthy_controls": 4,
+  "healthy_backing_disposals": 10,
+  "healthy_native_IO": 2,
+  "failed_Stores_consumed": 10,
+  "failed_backing_disposals": 42,
+  "failed_native_IO": 20,
+  "verified_native_entries": 20,
+  "each_target_and_sibling_enters_exactly_once": true,
+  "caller_backings_consumed_by_failed_Store": 20,
+  "only_canonical_destructor_attempts": "Source-owned cleanup resource5 in the two native-cleanup failures; never caller1/2",
+  "artifacts": 13,
+  "observer_prefixes": 6,
+  "vm_patch_proofs": [
+    {
+      "mode": "export-write",
+      "only_changed_component_section": 22,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        21
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "import-read",
+      "only_changed_component_section": 22,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 4,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        8
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "returned-free",
+      "only_changed_component_section": 22,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        31
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    }
+  ],
+  "qualification": "This profile executes within the complete native default command. Raw command and full artifact/test audit are shared; profile artifacts are explicitly selected. Native stress defaults are 10000, fixed matrices keep fixed counts. Independent generated Rust, full workspace and issue/review acceptance remain separate."
+}

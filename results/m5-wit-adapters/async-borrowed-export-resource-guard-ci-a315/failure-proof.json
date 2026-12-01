@@ -1,0 +1,42 @@
+{
+  "head": "a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "run": 46702461570,
+  "job": 142839736256,
+  "actual_checkout": "fda635cd91d60ed9858d53c25500d38d45197d0d",
+  "full_head_tree": "4df72a0001059fa36c33e2beb442ab2615e26e5e",
+  "actual_checkout_tree": "4df72a0001059fa36c33e2beb442ab2615e26e5e",
+  "exact_full_tree": true,
+  "log_sha256": "c7d20b3e5024fb4742efcc3feb90efc728a92cb21cb2d879476b9af9c23afbb0",
+  "target_summary": "2026-12-01T17:52:50.1427254Z test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.80s",
+  "sources": {
+    "crates/suss-compile/tests/portable_aot_wit_resource_exports.rs": {
+      "sha256": "48dafac3278d9b0c70524ead82f12305c272c3b0cddccea957762c9a422e6eb0",
+      "git_blob_sha1": "80086e0ea0dc7ba464f0f043928c07008d3f0d6e"
+    },
+    "crates/suss-compile/src/portable/aot/resources/plan.rs": {
+      "sha256": "4e7be79126d9d104b9ce33b5a12336a8c80fe4e6c316efd140dda41f422c0033",
+      "git_blob_sha1": "74574382a6dec9f0f92dfb93241dc4844a06bc0c"
+    },
+    "crates/suss-compile/src/portable/aot/async_data.rs": {
+      "sha256": "9f9930f003440b143aa1496444c743e6da2556bfc4518bc3307410f5649b5777",
+      "git_blob_sha1": "aa7315185b84b30e7cbe8a0ebb555eceeeb9affd"
+    },
+    "crates/suss-compile/src/portable/aot.rs": {
+      "sha256": "accbc19f07573fd7b1899e8f607feaecfafee457721ce198b6d9ddf5c0934df6",
+      "git_blob_sha1": "2a23bfd5fa2c9d83458f230bf3c5a3029107a577"
+    },
+    "crates/suss-compile/src/portable_aot.rs": {
+      "sha256": "931e4f99112095fb53a1b2b72fb34cfcdf061b1f55a85c308e4ad5ffe8182142",
+      "git_blob_sha1": "824f90ff90fb21c980c9af45156450bc0e345f71"
+    },
+    "crates/suss-compile/src/portable_aot/resource_contexts.rs": {
+      "sha256": "ac94c34db71002177b1b0c1bf402262d6728dc7507cb8f1864221703ccf6788e",
+      "git_blob_sha1": "144f2fc2c060793af897c0021faedbbe74611ac1"
+    },
+    ".github/workflows/ci.yml": {
+      "sha256": "91f04e06e12730ef3b4083f07d7a0dd3066523f42380c3aa16b3fd70adb5bb49",
+      "git_blob_sha1": "31e8f7d90e658b26c46805b07c1cc1b0b4ce0cc2"
+    }
+  },
+  "qualification": "Actual failed final-head CI partition/complete resource-export target:1pass1failure,0ignore/filter. The local async-member row expects an old call-scope rejection but now reaches the unsupported ordinary resource-function adapter. The following imported incoming-async-borrow row is supported and needs a positive Macro witness rather than the obsolete unsupported-feature expectation; it is unreached in this failed command. No production repair or runtime failure is inferred. Other workflow jobs may still run; this is not successful workspace evidence."
+}

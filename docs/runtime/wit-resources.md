@@ -1425,3 +1425,22 @@ component exception consumes the failed Store before native-only diagnostics;
 caller backing teardown does not imply a callee owner destructor. Run the
 async_borrowed_exports::lifetimes::own_result:: filter in the
 compiled_wit_async_owned_resources integration target for these fixed controls.
+
+
+Run the native incoming-borrow corpus at its 10,000-scope defaults with:
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_borrowed_exports:: -- --skip async_borrowed_exports::generated_rust:: \
+  --test-threads=2 --nocapture
+```
+
+The [native default capture](../../results/m5-wit-adapters/async-borrowed-export-native-default-corpus/README.md)
+executes all 18 stress variants and the fixed input/cancellation/ownership/fault
+matrices. It retains exact sources, outcomes, component bytes and standalone
+proofs. Generated Rust variants use the separate async_borrowed_exports::generated_rust::
+filter; they are excluded from this native command. Supported incoming borrowed
+root exports reach ordinary user Macro expansion, while unsupported local async
+members still reject before Source effects. The [complete resource-export guard
+control](../../results/m5-wit-adapters/async-borrowed-export-resource-guard-current/README.md)
+retains both that phase distinction and the existing synchronous runtime behavior.
