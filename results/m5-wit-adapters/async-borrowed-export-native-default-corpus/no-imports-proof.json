@@ -1,0 +1,20 @@
+{
+  "head": "a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 2494.2012531538494,
+  "unchanged_inputs": 9448,
+  "scope_mode": "default",
+  "scopes_per_variant": 10000,
+  "pairs": 20000,
+  "caller_physical_drops": 40000,
+  "Source_completions": 40000,
+  "native_async_IO": 0,
+  "canonical_owner_destructor_calls": 0,
+  "checked_pending_gc": 40000,
+  "checked_return_gc": 20000,
+  "artifacts": 2,
+  "observer_prefixes": 1,
+  "qualification": "This profile executes within the complete native default command. Raw command and full artifact/test audit are shared; profile artifacts are explicitly selected. Native stress defaults are 10000, fixed matrices keep fixed counts. Independent generated Rust, full workspace and issue/review acceptance remain separate."
+}

@@ -1,0 +1,34 @@
+{
+  "head": "a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 2494.2012531538494,
+  "unchanged_inputs": 9448,
+  "canonical_event6_cases": 16,
+  "modes": 4,
+  "actual_Source_Ready_unclaimed_cases": 4,
+  "caller_physical_disposals": 32,
+  "native_IO": 44,
+  "checked_Pending_GC": 32,
+  "checked_return_GC": 16,
+  "artifacts": 5,
+  "observer_prefixes": 1,
+  "exact_compositions": [
+    {
+      "observed": "false",
+      "exact_source_embedded_once": true,
+      "all_non_component_sections_and_both_new_caller_cores_retained": true,
+      "source_sha256": "ae10c959b6a2bc00e12f1d07e2e736974365996065bbeb3a6864ba600adc6613",
+      "caller_sha256": "859c5f8d63b646813a8154b3c1f56cc78ccad0b92a501eb72dfd3cecac9af580"
+    },
+    {
+      "observed": "true",
+      "exact_source_embedded_once": true,
+      "all_non_component_sections_and_both_new_caller_cores_retained": true,
+      "source_sha256": "e4504b28c37f1179ec98b5f07b5547075668388f2082c9e2fc976e514522cd6a",
+      "caller_sha256": "9166bddd4491d12c58af971ff3b84d583e5641a6459778c12e870cd4bcc6c5b7"
+    }
+  ],
+  "qualification": "This profile executes within the complete native default command. Raw command and full artifact/test audit are shared; profile artifacts are explicitly selected. Native stress defaults are 10000, fixed matrices keep fixed counts. Independent generated Rust, full workspace and issue/review acceptance remain separate."
+}

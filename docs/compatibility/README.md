@@ -1,3 +1,13 @@
+[Native incoming async-borrow defaults](../../results/m5-wit-adapters/async-borrowed-export-native-default-corpus/README.md)
+execute all 11 selected native tests at compiler 379cf2c. Eighteen variants each
+run 10,000 varied scope pairs, including recursive/member/root calls, Source
+completions and cancellation. Fixed input, owning-result, canonical ACK and
+native/VM matrices retain separate counts and proofs. The complete native command
+explicitly excludes three generated Rust tests and other workspace targets.
+[Resource-export phase guards](../../results/m5-wit-adapters/async-borrowed-export-resource-guard-current/README.md)
+also pass their complete two-test target with the actual synchronous component;
+the earlier failed CI expectation remains separately retained.
+
 [Incoming borrowed owning-result controls](../../results/m5-wit-adapters/async-borrowed-export-owning-result-resource-guard/README.md)
 execute two safe distinct-owner results and four rejected direct/nested attempts
 at unchanged compiler 379cf2c. The actual parsed ownership guard matches the first
