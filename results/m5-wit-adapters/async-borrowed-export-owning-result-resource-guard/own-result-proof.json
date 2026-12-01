@@ -1,0 +1,22 @@
+{
+  "head": "eea0c976be6288bfdb98c26f031058f0eacf2f94",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 74.10124238301069,
+  "unchanged_inputs": 9296,
+  "safe_new_owner_controls": 2,
+  "explicit_caller_disposals": 4,
+  "illegal_direct_and_nested_results": 4,
+  "failed_Stores_consumed_before_native_only_trace": 4,
+  "caller_backings_released_only_by_Store": 8,
+  "callee_caller_canonical_destructors": 0,
+  "native_async_IO": 0,
+  "actual_resource_guard_indices": {
+    "incoming-own-result-observed-false": 54,
+    "incoming-own-result-observed-true": 54
+  },
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "qualification": "Fixed positive/negative runtime controls. Wasmtime hides the Source exception payload; the actual parsed core guard export and first native backtrace frame establish refusal at the ownership check. Separate pending sibling is consumed with the failed Store. No stress, whole-workspace or issue-completion claim."
+}

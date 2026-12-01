@@ -533,3 +533,6 @@ mod source_cancel;
 
 #[path = "async_borrowed_export_event6.rs"]
 mod event6;
+
+#[path = "async_borrowed_export_own_result.rs"]
+mod own_result;
