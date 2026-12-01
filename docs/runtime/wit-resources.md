@@ -174,6 +174,22 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   async_resource_static_exports_nested_arguments -- --test-threads=1
 ```
 
+The [paired allocation-attempt control](../../results/m5-wit-adapters/async-resource-static-exports-allocation-attempts-observer-order/README.md)
+compares every malformed call against the same valid payload/shape/outcome.
+All120pairs have equal real canonical allocator entry deltas. Each valid call
+enters its import-frame allocator once, with no entries in the other export codec;
+invalid calls add no attempts. Lifetime observers run before counters change the
+allocator's shape. The counted variants intentionally add a counter global/getter
+and four instructions at each allocator entry; independent byte checks preserve
+all original instructions and all other functions. This measures allocation
+attempts rather than net memory.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_invalid_arguments_allocate_no_extra_transfer \
+  -- --test-threads=1
+```
+
 The [Source cancellation control](../../results/m5-wit-adapters/async-resource-static-exports-source-cancel-same-and-cleanup/README.md)
 uses explicit synchronous `cancel`/`status` exports beside two owning static
 transfer interfaces. Two calls remain Pending together. Cancelling one Source
