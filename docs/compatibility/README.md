@@ -255,8 +255,8 @@ six observer prefixes and three independent one-byte VM proofs remain qualified.
 The [default-provider regression](../../results/m5-wit-adapters/async-borrowed-fault-helper-ordinary-control/README.md)
 executes96unmodified original/observed named/canonical argument calls after the
 optional fault fixture refactor, disposing288backings/96operations. These are
-focused failure/affected controls; Ready/unclaimed owning results, independent
-Rust, varied defaults and complete workspace/review evidence are separate.
+focused failure/affected controls; independent Rust, varied defaults and complete
+workspace/review evidence are separate.
 
 The [static import authority matrix](../../results/m5-wit-adapters/async-resource-static-authority-initial/README.md)
 checks15invalid selections/declarations before user Macro effects and two
@@ -3733,3 +3733,14 @@ hashes, complete sources and raw receipts are retained in
 `ordinary-optimized-profile-canonical-exception/`. Earlier engine-feature and
 exception-classification fixture failures remain retained. This does not claim
 optimized pending transport or replace whole-target/affected/workspace evidence.
+
+The [borrowed-method Ready owning-result control](../../results/m5-wit-adapters/async-borrowed-own-result-producer-rows/README.md)
+executes 32 original/observed overlapping pairs, alternating claim and Source-child
+cancellation of an already Ready import. The actual borrowed receiver and moved,
+returned donor retire independently while the sibling remains Pending. All 128
+physical backings and 64 native operations dispose; a late await/read cannot
+restore the retired payload or reach native read. Observed producer rows include
+Pending operations and fall from two to one to zero. The initial incorrect row
+expectation remains a failed capture. These explicit 16-scope variants retain
+compiler d3750145; generated Rust, varied defaults, external canonical
+cancellation of this combination and complete workspace evidence are separate.

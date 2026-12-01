@@ -647,3 +647,6 @@ mod nominal;
 
 #[path = "async_borrowed_faults.rs"]
 mod faults;
+
+#[path = "async_borrowed_owned_results.rs"]
+mod owned_results;

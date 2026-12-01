@@ -1,0 +1,7 @@
+# Ready borrowed-method owning results: initial observation expectation
+
+The command exits101 in67.930seconds with4,791unchanged inputs/HEAD at compilerd3750145: one test fails,45other tests are filtered. The uninstrumented component completes16pair scopes/32operations/64backing disposals, alternating normal claim and Source-child cancellation while an unrelated sibling remains Pending. Ready owned futures retain their first status, retired payloads reject later native reads, and final healthy physical tables empty.
+
+The observed variant reaches its first Ready/unclaimed import, then the readiness gate fails before control because the test expects one rooted owned-result row. The counter implementation registers rows before canonical handoff: the unrelated Pending producer also has a row. This is a test observation-contract error; it does not demonstrate a production resource leak or an observed cancellation pass. The exact counter implementation is retained with the attempted source before correction. Zero observed pair scopes complete, and subsequent observed control/lifetime assertions are unreached.
+
+The entire stopped Store is consumed before native-only trace/error formatting, disposing all four physical owners and both native operations. Two actual components and one exact observer prefix, raw command/log/input receipts and exact relevant source remain retained. Standalone verification preserves the failed outcome and artifact identities. This is not complete test, default stress, Rust or workspace acceptance.
