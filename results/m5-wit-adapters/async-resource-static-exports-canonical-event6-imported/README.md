@@ -1,0 +1,5 @@
+# Imported static canonical cancellation, initial counter assertion
+
+The two-test command exits 101 in 90.012s with 4,279 unchanged inputs/HEAD. The Ready-owning test passes all 64 pairs (original/observed × same/distinct × 16). The Pending test completes all six unobserved mode/path combinations, then fails the first observed assertion: the shared ownership observation counts rooted operation records, including the scalar static blocker, and correctly reports two sibling operations; the fixture expected one owner-carrying operation. The source comment in the shared observer and async bridge distinguishes this count from physical owner counts. This is an assertion error, not a guest VM error or recovery test.
+
+All eight actual components, two exact Source observer prefixes, the executing sources and all four original/adapted WAT/Wasm templates are archived before restoring the expectation of two rooted operations. The selected static namespace is explicitly imported and Source actually invokes its native operation; local resource implementations are not enabled. Ready success does not certify the failing complete command. No production change is made.

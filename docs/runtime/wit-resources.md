@@ -197,6 +197,22 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   async_resource_static_exports_native_vm_faults -- --test-threads=1
 ```
 
+The [canonical cancellation controls](../../results/m5-wit-adapters/async-resource-static-exports-canonical-event6-rooted-records/README.md)
+execute actual `subtask.cancel`/event6 and cancellation acknowledgment through
+same and distinct static export aliases. A Pending target drains owning cleanup
+before ACK; a Ready owning root preserves its first Source outcome until explicit
+close. Both keep an unrelated sibling Pending. The sibling later transfers the
+same physical storage counter through the caller's canonical `task.return`.
+Checked Pending/final GC and healthy allocation/operation/lease/driver bounds
+pass. The explicit storage and static namespace providers both participate in
+Source execution; marker namespace handles are not instantiated. Original caller
+core bytes and exact Source embeddings are verified independently.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_export_event6 -- --test-threads=1
+```
+
 Leave the scope override unset for the fixture's 10,000-scope default. The linked
 executed control uses 16 per configuration. Borrowed asynchronous methods, local
 asynchronous resource implementations and public typed endpoints require their
