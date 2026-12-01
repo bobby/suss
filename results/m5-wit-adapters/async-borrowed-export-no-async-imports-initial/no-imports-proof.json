@@ -1,0 +1,20 @@
+{
+  "head": "d4ee59cf78c12d4e2ae3744f25193562f5c79dc0",
+  "compiler": [
+    "5917f74a464c5181bddbb7d959dcb8142e2317d5921323070c63cf9d801cc9d8"
+  ],
+  "seconds": 74.84695179807022,
+  "unchanged_inputs": 5441,
+  "scope_mode": "explicit override",
+  "scopes_per_variant": 16,
+  "pairs": 32,
+  "caller_physical_drops": 64,
+  "Source_completions": 64,
+  "native_async_IO": 0,
+  "canonical_owner_destructor_calls": 0,
+  "checked_pending_gc": 64,
+  "checked_return_gc": 32,
+  "artifacts": 2,
+  "observer_prefixes": 1,
+  "qualification": "Actual public file-AOT/native caller with zero selected async imports, externally resolved Source completions, overlapping calls to the same export, independent expiry and caller disposal while sibling Pending. This is not generated Rust/cancellation/fault/nested/member/default/full workspace acceptance."
+}

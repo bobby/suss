@@ -1,3 +1,17 @@
+[Incoming borrows without async imports](../../results/m5-wit-adapters/async-borrowed-export-no-async-imports-initial/README.md)
+execute16same-export overlapping pairs per original/observed variant at
+compiler5917f74a. Actual Source completions remain Pending until native caller
+signals, preserving first outcomes/no-inline/duplicate rejection, independently
+expiring views and caller-only physical disposal while a sibling remains Pending.
+Across both variants64caller backings/64Source completions retire with64Pending/
+32return collections, zero native async I/O and zero callee canonical owner
+destructors. Both actual components import only the selected storage provider;
+private-driver/canonical/journal/result observations retire within their asserted
+bounds. Raw74.847s/5,441unchanged-input sources/log/receipts, two components and
+one exact prefix are retained. These16-pair native controls are separate from
+zero-async-import generated Rust, nested/member program runtime, cancellation/ACK,
+nominal/allocator/fault matrices,10,000defaults and full workspace/review acceptance.
+
 [Incoming asynchronous borrow controls](../../results/m5-wit-adapters/async-borrowed-export-first-native-rust-controls/README.md)
 execute16overlapping pairs per native and independent generated Rust
 original/observed variant at compiler4f4f3910. Caller ownership and exact physical
