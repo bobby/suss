@@ -1,3 +1,14 @@
+[Incoming canonical cancellation/ACK](../../results/m5-wit-adapters/async-borrowed-export-canonical-event6-encoded-caller/README.md)
+executes12fixed original/observed cases at unchanged379cf2c. The caller owns two
+native resources and borrows them into independent Suss subtasks. Real canceled
+status4precedes a native live-backing/no-disposal witness, explicit caller target
+drop and ACK. Target body/new/already-Pending cleanup loans retire while the
+sibling stays Pending; expired views reject before native entry. All24caller
+backings/32I/O retire with24Pending/12return collections. Five artifacts/one prefix,
+exact Source embeddings and both NEW caller cores independently verify. The new
+caller intentionally differs from older owner-backed fixtures. Ready/unclaimed,
+faults, broader Rust/default stress and full workspace/review are separate.
+
 [Incoming views through Source child cancellation](../../results/m5-wit-adapters/async-borrowed-export-source-cancel-independent-shapes/README.md)
 execute16scopes per original/observed native variant at unchanged compiler379cf2c.
 All eight target/cleanup/same-distinct shapes run independently. Target body I/O

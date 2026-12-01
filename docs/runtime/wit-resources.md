@@ -1364,3 +1364,14 @@ executes all eight independent target/cleanup/same-distinct shapes in original/
 observed native variants, explicitly16scopes each. External canonical event6/ACK,
 Ready/unclaimed, native/VM failures, generated Rust and default stress retain
 separate qualifications.
+
+
+The [incoming canonical cancellation fixture](../../results/m5-wit-adapters/async-borrowed-export-canonical-event6-encoded-caller/README.md)
+executes real subtask.cancel/event6/ACK with a caller that owns both resources and
+borrows them into Suss. A native witness after canceled status4requires both
+backings still alive, no callee disposal and drained target/cleanup I/O. The
+caller then explicitly drops its target before ACK, preserving the Pending sibling.
+Saved target views are expired by ACK and reject before native access; all private
+driver/adapter bounds retire. Twelve fixed original/observed cases cover same/
+different exports and body/new/already-Pending cleanup cancellation. Ready/
+unclaimed, faults, broader Rust/default stress and full acceptance remain separate.
