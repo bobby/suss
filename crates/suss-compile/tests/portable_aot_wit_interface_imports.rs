@@ -20,6 +20,7 @@ fn engine() -> &'static Engine {
             .wasm_exceptions(true)
             .wasm_component_model(true)
             .wasm_component_model_async(true)
+            .wasm_component_model_more_async_builtins(true)
             .wasm_component_model_map(true)
             .wasm_component_model_fixed_length_lists(true)
             .wasm_component_model_implements(true)
