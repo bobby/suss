@@ -1,0 +1,8 @@
+(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defn run [value ticket]
+ (future
+  (let [owner (host/open value)]
+   (try
+    (let [answer (await (host/read-async owner ticket))]
+     (if (== answer (host/read owner)) answer (throw "borrowed owner/value changed")))
+    (finally (suss.resource/close! owner))))))

@@ -136,12 +136,17 @@ impl<'a> Plan<'a> {
                 .function
                 .params
                 .iter()
-                .map(|param| Ok((param.name.clone(), ordinary(resolve, param.ty)?)))
+                .map(|param| {
+                    Ok((
+                        param.name.clone(),
+                        ordinary(resolve, param.ty, resources.is_some())?,
+                    ))
+                })
                 .collect::<Result<Vec<_>, Diagnostic>>()?;
             let result = binding
                 .function
                 .result
-                .map(|ty| ordinary(resolve, ty))
+                .map(|ty| ordinary(resolve, ty, resources.is_some()))
                 .transpose()?;
             // The shared adapter's generic schema includes both imported and
             // exported ordinary values, captured before user initialization.
@@ -176,7 +181,9 @@ impl<'a> Plan<'a> {
             resource_bindings,
         })
     }
-    pub fn resource_plan(&self) -> Option<resources::Plan> { self.resources.clone() }
+    pub fn resource_plan(&self) -> Option<resources::Plan> {
+        self.resources.clone()
+    }
     pub fn resource_bindings(&self) -> &[Global] {
         &self.resource_bindings
     }
@@ -221,10 +228,16 @@ impl<'a> Plan<'a> {
     }
 }
 
-fn ordinary(resolve: &Resolve, ty: wit_parser::Type) -> Result<super::Boundary, Diagnostic> {
+fn ordinary(
+    resolve: &Resolve,
+    ty: wit_parser::Type,
+    resources: bool,
+) -> Result<super::Boundary, Diagnostic> {
+    // Use the installed carrier and the existing scoped synchronous adapter.
+    // Pending exports retain their separate asynchronous lifetime validation.
     if matches!(ty, wit_parser::Type::Id(_)) {
-        super::generic_boundary(resolve, ty, false)
+        super::generic_boundary(resolve, ty, resources)
     } else {
-        super::boundary(resolve, ty, false)
+        super::boundary(resolve, ty, resources)
     }
 }

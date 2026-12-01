@@ -1,0 +1,144 @@
+{
+  "head": "8939b6199bb781c8334445c027bfac26cdd2eef5",
+  "compiler": [
+    "d37501451d56c90268d045a1b2bd6f53efa5bc03974e477f5dc777559b4ec727"
+  ],
+  "seconds": 206.94285505684093,
+  "unchanged_inputs": 4667,
+  "healthy_controls": 4,
+  "healthy_backing_drops": 10,
+  "healthy_io_drops": 2,
+  "failed_stores_consumed": 10,
+  "failed_store_backing_drops": 40,
+  "failed_store_io_drops": 20,
+  "failed_store_rows": [
+    [
+      "native-operation",
+      "false",
+      "{10: (3, 18446744073709551615, 140651612766848), 20: (1, 9223372036854775815, 140651847088528)}",
+      "[]",
+      "[]",
+      "[1, 2, 3, 4]",
+      "[10, 20]"
+    ],
+    [
+      "native-operation",
+      "true",
+      "{10: (3, 18446744073709551615, 140651700360928), 20: (1, 9223372036854775815, 140651807538288)}",
+      "[]",
+      "[]",
+      "[1, 2, 3, 4]",
+      "[10, 20]"
+    ],
+    [
+      "native-cleanup",
+      "false",
+      "{10: (3, 18446744073709551615, 140651838974752), 20: (1, 9223372036854775815, 140651525518080)}",
+      "[10]",
+      "[3]",
+      "[4, 1, 2, 3]",
+      "[10, 20]"
+    ],
+    [
+      "native-cleanup",
+      "true",
+      "{10: (3, 18446744073709551615, 140651528408800), 20: (1, 9223372036854775815, 140651585291568)}",
+      "[10]",
+      "[3]",
+      "[4, 1, 2, 3]",
+      "[10, 20]"
+    ],
+    [
+      "export-write",
+      "false",
+      "{10: (3, 18446744073709551615, 140651531202768), 20: (1, 9223372036854775815, 140651825975168)}",
+      "[10]",
+      "[3]",
+      "[4, 3, 1, 2]",
+      "[10, 20]"
+    ],
+    [
+      "export-write",
+      "true",
+      "{10: (3, 18446744073709551615, 140651766002960), 20: (1, 9223372036854775815, 140651566788912)}",
+      "[10]",
+      "[3]",
+      "[4, 3, 1, 2]",
+      "[10, 20]"
+    ],
+    [
+      "import-read",
+      "false",
+      "{10: (3, 18446744073709551615, 140651658512048), 20: (1, 9223372036854775815, 140651760941296)}",
+      "[10]",
+      "[]",
+      "[4, 1, 2, 3]",
+      "[10, 20]"
+    ],
+    [
+      "import-read",
+      "true",
+      "{10: (3, 18446744073709551615, 140651730492432), 20: (1, 9223372036854775815, 140651682565248)}",
+      "[10]",
+      "[]",
+      "[4, 1, 2, 3]",
+      "[10, 20]"
+    ],
+    [
+      "returned-free",
+      "false",
+      "{10: (3, 18446744073709551615, 140651585283200), 20: (1, 9223372036854775815, 140651808727120)}",
+      "[10]",
+      "[3]",
+      "[4, 3, 1, 2]",
+      "[10, 20]"
+    ],
+    [
+      "returned-free",
+      "true",
+      "{10: (3, 18446744073709551615, 140651590260944), 20: (1, 9223372036854775815, 140651828853712)}",
+      "[10]",
+      "[3]",
+      "[4, 3, 1, 2]",
+      "[10, 20]"
+    ]
+  ],
+  "independent_one_byte_vm_patch_proofs": [
+    {
+      "mode": "export-write",
+      "only_changed_component_section": 21,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        21
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "import-read",
+      "only_changed_component_section": 21,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 4,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        8
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "returned-free",
+      "only_changed_component_section": 21,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        31
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    }
+  ],
+  "artifacts": 13,
+  "exact_observer_prefixes": 6,
+  "qualification": "Native/VM failures actually execute after both calls genuinely Pending. Entire failed Store is consumed before native-only error/trace formatting; no guest recovery/replay/GC afterward. Failed-Store disposal is not a healthy allocation/driver observation. Four separately healthy Source-catch/normal controls retain queried state assertions. Not default stress, Rust or complete workspace/review acceptance."
+}

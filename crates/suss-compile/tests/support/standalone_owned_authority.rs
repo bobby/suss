@@ -152,11 +152,14 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
             "run:async func(value:stream<own<lc>>)",
             "boundary adapters",
         ),
+        // Imported async borrowed methods are supported when completely mapped.
+        // This fixture keeps zero async mappings and must reject the missing path
+        // before the effectful Macro witness, rather than reject the method kind.
         (
-            "async resource member",
+            "unmapped async borrowed method",
             "resource counter;",
             "resource counter {read:async func()->u64;}",
-            "resource",
+            "Async import mappings",
         ),
         (
             "local resource implementation",

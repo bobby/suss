@@ -1,0 +1,82 @@
+{
+  "tests": 3,
+  "filtered": 37,
+  "actual_summary_rows": {
+    "method": [
+      [
+        "false",
+        "16"
+      ],
+      [
+        "true",
+        "16"
+      ]
+    ],
+    "nested": [
+      [
+        "false",
+        "false",
+        "false",
+        "16"
+      ],
+      [
+        "false",
+        "false",
+        "true",
+        "16"
+      ],
+      [
+        "false",
+        "true",
+        "false",
+        "16"
+      ],
+      [
+        "false",
+        "true",
+        "true",
+        "16"
+      ],
+      [
+        "true",
+        "false",
+        "false",
+        "16"
+      ],
+      [
+        "true",
+        "false",
+        "true",
+        "16"
+      ],
+      [
+        "true",
+        "true",
+        "false",
+        "16"
+      ],
+      [
+        "true",
+        "true",
+        "true",
+        "16"
+      ]
+    ],
+    "cancel": [
+      [
+        "false",
+        "16"
+      ],
+      [
+        "true",
+        "16"
+      ]
+    ]
+  },
+  "total_scopes": 192,
+  "backing_drops": 192,
+  "io_drops": 224,
+  "checked_pending_gc": 224,
+  "checked_return_gc": 192,
+  "qualification": "Three affected borrowed controls only. The other overlap/guard/event6 cases are separately retained, not counted in this command. Explicit16scopes per variant, not10000defaults or whole workspace."
+}

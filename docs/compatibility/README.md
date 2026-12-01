@@ -1,3 +1,51 @@
+[Source cancellation of one loan](../../results/m5-wit-adapters/async-borrowed-source-cancel-native-retirement/README.md)
+passes32scopes at compiler871a0d1b. Two native borrowed methods share one owner;
+the first is canceled without host release and actually disposes. Its observed
+journal retires to the one unreleased sibling before Source rechecks close/move
+protection. Duplicate cancellation is false, no-inline progress holds, and final
+sibling release preserves physical identity and permits close. All32backings and
+64operations retire with64checked Pending and32return collections. Raw57.564s/
+4642unchanged-input/source receipts, two components and one prefix are retained.
+Earlier API/timing/poisoned-destructor failures are separately qualified. This is
+16scopes per variant, separate from external event6/ACK, awaited cleanup, faults,
+allocator/nominal/Rust/default and complete workspace/review acceptance.
+
+[Nested imported borrows](../../results/m5-wit-adapters/async-borrowed-nested-explicit-inputs/README.md)
+execute128scopes across freestanding/static × named/canonical × original/observed
+configurations at compiler871a0d1b. Actual repeated borrowed resources in records,
+lists, options, results and tuples preserve native type/id/address/wide values
+through Pending I/O and checked GC. Five-value and seven-label Unicode/NUL cycles
+combine four shapes with ordinary, typed and caught Source-error outcomes.
+All128backings/operations and healthy boundary state retire; eight components,
+four exact prefixes and raw451.564s/4526unchanged-input receipts are retained.
+These16-scope controls do not establish cancellation/ACK, invalid-input allocation
+attempts, generated Rust,10,000defaults or full workspace/review acceptance.
+
+Imported borrowed-method controls execute actual Source owners and borrowed native
+receivers at compiler871a0d1b, with exact physical id/address/wide values, genuine
+Pending I/O and checked GC. Separate16-scope-per-original/observed commands retain
+[normal owner pinning](../../results/m5-wit-adapters/async-borrowed-import-owner-pin-export-visibility/README.md),
+[two overlapping loans and both retirement orders](../../results/m5-wit-adapters/async-borrowed-overlap-both-orders/README.md)
+and [scoped/later-argument refusals](../../results/m5-wit-adapters/async-borrowed-scope-and-later-argument-guards/README.md).
+Ending one loan preserves the other owner's protection; final close disposes once.
+The complete existing synchronous resource/borrow targets pass25tests at their
+existing default stress counts. Eight selected phase tests preserve negative
+mapping/export/endpoint checks and add positive Macro witnesses for fully mapped
+borrowed method/scalar/nested/static imports; Macro reachability is not runtime
+interop evidence. Raw receipts and exact sources preserve per-run qualifications,
+including the failed phase baseline's evidence-only post-launch file addition.
+Explicit nested runtime cases, cancellation/ACK, errors/faults, generated Rust,
+10,000borrowed scopes and complete workspace/review remain separate acceptance.
+
+The [pending borrowed-method public-AOT probe](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
+resolves one actual upstream AsyncMethod with implicit borrow<counter> receiver
+and all three explicit import paths at compiler2fd805f4. Public AOT rejects the
+borrowed-lifetime profile before producing any component/Store. The140.742s
+command retains4257unchanged inputs/HEAD, exact Source/WIT/example/compiler
+sources and raw failure. This is a preimplementation refusal, with no runtime,
+lifetime, cleanup or Macro-effect success claimed. Existing synchronous borrows,
+static pending calls and owning transport retain separate executing evidence.
+
 The [independent generated Rust static-export default stress](../../results/m5-wit-adapters/async-resource-static-exports-generated-rust-default/README.md)
 passes10,000scopes in each original/observed × named/canonical configuration:
 40,000Rust calls/backing disposals,106,664true Pending operations/collections and
@@ -158,6 +206,57 @@ The [existing freestanding/generated-Rust controls](../../results/m5-wit-adapter
 pass four affected tests with explicit 64-scope limits; their exact nested
 components, source qualifications and allocator/trap instrumentation are retained.
 Neither nested control is a 10,000-scope or complete workspace claim.
+
+The [borrowed canonical cancellation control](../../results/m5-wit-adapters/async-borrowed-canonical-event6-retirement-future/README.md)
+executes twelve actual event6/ACK cases with a Pending sibling and awaited
+borrowed cleanup, retaining exact Source/caller/core identities. Source cleanup
+explicitly cancels the imported request, awaits `suss.resource/await-borrows`
+and closes its owner after canonical retirement. The
+[waiter epoch control](../../results/m5-wit-adapters/async-borrowed-quiescence-promise-epochs/README.md)
+checks two simultaneous loans in both completion orders, abandoned/settled
+waiters, concurrent replacements and already-idle owners. Close/move guards
+remain active independently of waiter settlement. Both captures retain precise
+small-scope/source qualifications; native/VM faults, nominal/allocator guards,
+generated Rust, default stress and complete workspace acceptance are separate.
+See the [resource contract](../runtime/wit-resources.md).
+
+The [mixed own/borrow argument matrix](../../results/m5-wit-adapters/async-borrowed-mixed-arguments-initial/README.md)
+executes 96 calls across named/canonical and original/observed components. Twelve
+invalid cases preserve earlier owners and evaluation order; only valid transfers
+enter native code. The separate
+[allocator-entry matrix](../../results/m5-wit-adapters/async-borrowed-mixed-arguments-allocation-attempts/README.md)
+executes 48 paired controls/96 calls: invalid attempts add zero actual canonical
+or import-frame allocator entries. Eight independent core-module byte proofs
+qualify the intentional entry counters and getters. Both commands retire all 288
+backings/96 operations with checked GC. These fixed guard matrices retain their
+own source/artifact qualifications and do not replace nominal/expired-view,
+fault, generated Rust, default stress or complete workspace acceptance.
+
+Mixed pending worlds reuse the existing scoped synchronous resource adapter.
+The [executing boundary control](../../results/m5-wit-adapters/async-borrowed-nominal-shared-sync-boundaries/README.md)
+retains the earlier public-AOT refusal and executes64physical owning round trips
+and64real incoming borrowed calls after the permission repair. Source aliases
+stay moved; retained incoming views expire before active async tasks reject them.
+Distinct native nominal types reject both owning and borrowed mismatches before
+and after valid Pending I/O. The separate
+[allocator-entry control](../../results/m5-wit-adapters/async-borrowed-nominal-expired-allocation-attempts/README.md)
+proves zero extra canonical/frame entries across32paired scopes, with four
+independent core-module patch proofs. Each capture retires256backings/64operations
+with checked GC. Actual16-scope controls and the four existing loan/five phase
+guards retain their compiler d3750145 qualifications;10,000defaults and complete
+workspace evidence remain separate. See the [resource contract](../runtime/wit-resources.md).
+
+The [borrowed native/VM controls](../../results/m5-wit-adapters/async-borrowed-native-vm-faults-initial/README.md)
+execute ten failed Stores across operation/destructor and actual WRITE/READ/FREE
+faults, each with a genuinely Pending sibling. All40backings/20operations retire
+before native-only traces; no guest recovery or replay follows. Four separately
+healthy Source-catch/normal controls retain their own counters. Thirteen artifacts,
+six observer prefixes and three independent one-byte VM proofs remain qualified.
+The [default-provider regression](../../results/m5-wit-adapters/async-borrowed-fault-helper-ordinary-control/README.md)
+executes96unmodified original/observed named/canonical argument calls after the
+optional fault fixture refactor, disposing288backings/96operations. These are
+focused failure/affected controls; independent Rust, varied defaults and complete
+workspace/review evidence are separate.
 
 The [static import authority matrix](../../results/m5-wit-adapters/async-resource-static-authority-initial/README.md)
 checks15invalid selections/declarations before user Macro effects and two
@@ -3634,3 +3733,38 @@ hashes, complete sources and raw receipts are retained in
 `ordinary-optimized-profile-canonical-exception/`. Earlier engine-feature and
 exception-classification fixture failures remain retained. This does not claim
 optimized pending transport or replace whole-target/affected/workspace evidence.
+
+The [borrowed-method Ready owning-result control](../../results/m5-wit-adapters/async-borrowed-own-result-producer-rows/README.md)
+executes 32 original/observed overlapping pairs, alternating claim and Source-child
+cancellation of an already Ready import. The actual borrowed receiver and moved,
+returned donor retire independently while the sibling remains Pending. All 128
+physical backings and 64 native operations dispose; a late await/read cannot
+restore the retired payload or reach native read. Observed producer rows include
+Pending operations and fall from two to one to zero. The initial incorrect row
+expectation remains a failed capture. These explicit 16-scope variants retain
+compiler d3750145; generated Rust, varied defaults, external canonical
+cancellation of this combination and complete workspace evidence are separate.
+
+The [independent generated Rust borrowed-method control](../../results/m5-wit-adapters/async-borrowed-generated-rust-driver-names/README.md)
+executes 32 original/observed pairs across Rust caller, exact Suss AOT and Rust
+provider components. The actual generated async method borrows its receiver and
+moves/returns a distinct donor across externally suspended I/O. Wide values,
+Unicode/NUL typed errors, caught Source errors and both completion orders vary
+independently. Target disposal precedes sibling release; 128 physical backings
+and 64 native operations retire with checked GC and empty healthy observations.
+Six executing artifacts, one exact Source observer prefix and two independently
+verified exact component compositions retain compiler d3750145. The locked build
+and preceding compile failures remain separate receipts. This is explicit
+16-pair coverage per variant; genuine defaults and complete workspace/review
+acceptance require their own commands.
+
+The [strengthened generated Rust borrowed-method defaults](../../results/m5-wit-adapters/async-borrowed-generated-rust-suspended-gc-default/README.md)
+execute 10,000 pairs per original/observed variant: 80,000 physical resource drops,
+40,000 native operations, 40,000 explicit collections after actual suspension,
+40,000 callback-entry collections and 20,000 final collections. Exact independent
+Rust/Source/Rust compositions, physical receiver/donor identities, wide/Unicode/NUL
+values, outcome cycles and sibling disposal ordering pass. Healthy observed roots
+and drivers empty after every pair with bounded capacities. The earlier focused
+and callback-entry-only default receipts retain their precise GC qualifications.
+Production compiler d3750145 is unchanged; native defaults and complete final-head
+workspace/review evidence remain separate.

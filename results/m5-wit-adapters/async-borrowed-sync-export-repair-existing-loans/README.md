@@ -1,0 +1,7 @@
+# Existing loan controls after mixed synchronous boundary repair
+
+All four selected existing tests pass in 120.138 seconds with 4,559 unchanged inputs/HEAD at compiler d3750145. Forty other target tests are filtered. The raw command explicitly selects the borrowed module and excludes nested, argument, nominal and event6 cases with separate source-qualified captures. This is affected verification, not a whole target/workspace run or 10,000 defaults.
+
+Original/observed variants each execute16scopes for normal imported methods, overlapping loans in both completion orders, scoped/invalid-later/API-owner guards and Source cancellation with a Pending sibling. Exact physical owners and wide values, explicit close/move protection, waiter epochs, source ordering/authority, native loan retirement, false duplicate cancellation and no-inline Source progress remain asserted. Source-cancellation control exports exercise existing scalar synchronous bindings in the repaired mixed builder.
+
+All160physical backings/192native operations retire across128scope cases, with192checked Pending/128return collections. Healthy tables and queried canonical/journal/result/driver state return to their bounds. Eight actual components/four exact observer prefixes and exact executing source/raw receipt/log are retained before later edits. No whole-heap/RSS claim is made. New synchronous owning/borrowed nominal execution and actual allocator-entry proof remain separately qualified.

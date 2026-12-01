@@ -1,0 +1,108 @@
+{
+  "head": "5b13570249954a21ed245063c987e1227ef3243c",
+  "exit_code": 0,
+  "seconds": 447.45927849411964,
+  "unchanged_inputs": 4319,
+  "compiler": [
+    "4a6941651bb1930dd75b915fd56c4ba3ae0c0bb4abf254fa1df2c56f6cda1f71"
+  ],
+  "executed_sources": [
+    "crates/suss-compile/src/portable/aot.rs",
+    "crates/suss-compile/src/portable/aot/async_data.rs",
+    "crates/suss-compile/src/portable/aot/async_world.rs",
+    "crates/suss-compile/src/portable/aot/resources.rs",
+    "crates/suss-compile/src/portable/aot/resources/borrows.rs",
+    "crates/suss-compile/src/portable/aot/resources/loans.rs",
+    "crates/suss-compile/src/portable/aot/resources/local.rs",
+    "crates/suss-compile/src/portable/aot/resources/local_pool.rs",
+    "crates/suss-compile/src/portable/aot/resources/plan.rs",
+    "crates/suss-compile/src/portable/aot/resources/scopes.rs",
+    "crates/suss-compile/src/portable/aot/resources/tests.rs",
+    "crates/suss-compile/src/portable/aot/resources/wait.rs",
+    "crates/suss-compile/src/portable/command/async_bridge.rs",
+    "crates/suss-compile/src/portable/command/async_component.rs",
+    "crates/suss-compile/src/portable_aot.rs",
+    "crates/suss-compile/tests/compiled_async_wit_interfaces.rs",
+    "crates/suss-compile/tests/compiled_wit_async_owned_resources.rs",
+    "crates/suss-compile/tests/compiled_wit_mixed_imports.rs",
+    "crates/suss-compile/tests/compiled_wit_mixed_resources.rs",
+    "crates/suss-compile/tests/fixtures/canonical_borrowed_event6_export_pair.wasm",
+    "crates/suss-compile/tests/fixtures/canonical_borrowed_event6_export_pair.wat",
+    "crates/suss-compile/tests/fixtures/canonical_owned_event6_export_pair.wasm",
+    "crates/suss-compile/tests/fixtures/canonical_owned_event6_export_pair.wat",
+    "crates/suss-compile/tests/portable_aot_wit_borrows.rs",
+    "crates/suss-compile/tests/portable_aot_wit_local_resource_contexts.rs",
+    "crates/suss-compile/tests/portable_aot_wit_local_resources.rs",
+    "crates/suss-compile/tests/portable_aot_wit_resources.rs",
+    "crates/suss-compile/tests/support/async_allocation_attempts.rs",
+    "crates/suss-compile/tests/support/async_borrowed_arguments.rs",
+    "crates/suss-compile/tests/support/async_borrowed_cancel.rs",
+    "crates/suss-compile/tests/support/async_borrowed_event6.rs",
+    "crates/suss-compile/tests/support/async_borrowed_imports.rs",
+    "crates/suss-compile/tests/support/async_borrowed_nested.rs",
+    "crates/suss-compile/tests/support/async_owned_authority.rs",
+    "crates/suss-compile/tests/support/async_owned_result_stats.rs",
+    "crates/suss-compile/tests/support/async_ownership_stats.rs",
+    "crates/suss-compile/tests/support/async_resource_static_authority.rs",
+    "crates/suss-compile/tests/support/canonical_stats.rs",
+    "crates/suss-compile/tests/support/local_resource_stats.rs",
+    "crates/suss-compile/tests/support/mixed_authority.rs",
+    "crates/suss-compile/tests/support/mixed_resource_authority.rs"
+  ],
+  "artifacts": [
+    {
+      "name": "borrowed-arguments-counted-true-canonical-false-observed-false-production",
+      "bytes": 4196523,
+      "sha256": "99e1497855f660e7ec61813684ba0e845ed6802b1e4b3a6d605e5e03dfa9ed24"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-false-observed-false-executed",
+      "bytes": 4196813,
+      "sha256": "075c99a81cdfe2f97eb0bc8b48072f6386a3dac0a595d870a6e58a3527016be8"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-false-observed-true-production",
+      "bytes": 4197042,
+      "sha256": "3670033cf43338239158b07b0d733c69fad60cc631aa2e1f5448471322eac23e"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-false-observed-true-executed",
+      "bytes": 4197332,
+      "sha256": "55335727739872cb405b6bd618d015c1d56ab4193d15514f245bbf9aa6603f9e"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-true-observed-false-production",
+      "bytes": 4196644,
+      "sha256": "0e59efe695f7982a761a08205054d9c1a9608a5f44297c7f7ec5608430208ffc"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-true-observed-false-executed",
+      "bytes": 4196934,
+      "sha256": "2d1c5889987873dff676bd03a70acef74129ccdbc9b728acbe1a19911242042c"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-true-observed-true-production",
+      "bytes": 4197163,
+      "sha256": "064f8710f0e0c080d2d073893b0f50dca9abafd585cd0f4d36d0a622f50b25a7"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-true-observed-true-executed",
+      "bytes": 4197453,
+      "sha256": "e78dbc36749629cdfceb9fb8028a3ef91dbab7ab7e01069e6859b34d351f057d"
+    }
+  ],
+  "reported_artifacts_not_captured": [],
+  "observer_prefixes": [
+    {
+      "base": "borrowed-arguments-counted-true-canonical-false-observed-false-production",
+      "observed": "borrowed-arguments-counted-true-canonical-false-observed-true-production",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-arguments-counted-true-canonical-true-observed-false-production",
+      "observed": "borrowed-arguments-counted-true-canonical-true-observed-true-production",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Raw command outcomes govern acceptance. Source snapshots match actual frozen inputs. No artifact/build result is treated as runtime success; whole workspace, issue acceptance, independent review and final-head CI are separate."
+}

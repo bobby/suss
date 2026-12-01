@@ -4,19 +4,23 @@ use wasm_encoder::*;
 
 use super::VALUE;
 mod borrows;
+mod loans;
+mod wait;
 pub(super) use borrows::Context as BorrowContext;
 mod local;
 mod local_pool;
 mod scopes;
 pub(super) use local::emit as emit_local_operations;
 pub(super) use local_pool::module as backing_module;
-pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope"];
+pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope", "await-borrows"];
 const TYPE: u32 = 0;
 const HANDLE: u32 = 1;
 const STATUS: u32 = 2;
 const OWNED: u32 = 3;
 const DROP: u32 = 4;
 const SCOPE_OR_TOKEN: u32 = 5;
+const BORROWS: u32 = 6;
+const WAITERS: u32 = 7;
 const MOVED: i32 = 1;
 const CLOSED: i32 = 2;
 
@@ -72,6 +76,14 @@ impl Types {
                 element_type: StorageType::Val(VALUE),
                 mutable: false,
             },
+            FieldType {
+                element_type: StorageType::Val(ValType::I32),
+                mutable: true,
+            },
+            FieldType {
+                element_type: StorageType::Val(VALUE),
+                mutable: true,
+            },
         ]);
         let token = next_type(types);
         types.ty().struct_([
@@ -115,12 +127,19 @@ impl Types {
 }
 
 #[derive(Clone, Copy)]
+pub(super) struct FutureHelpers {
+    pub pending: u32,
+    pub status: u32,
+    pub resolve: u32,
+}
+#[derive(Clone, Copy)]
 pub(super) struct Helpers {
     pub object_new: u32,
     pub string_new: u32,
     pub string_set: u32,
     pub error_new: u32,
     pub error_tag: u32,
+    pub futures: Option<FutureHelpers>,
 }
 /// The descriptor is a closed, nonconstructible native class with one private
 /// state slot. State is neither a source number nor a source-visible collection.
@@ -208,6 +227,8 @@ impl Carrier {
                 I32Const(i32::from(owned)),
                 LocalGet(2),
                 GlobalGet(if owned { self.scope } else { self.borrow_scope }),
+                I32Const(0), // no outstanding asynchronous loans
+                runtime_abi::sentinel_value(runtime_abi::NIL), // no borrow-retirement waiters
                 StructNew(self.types.state),
                 LocalTee(3),
                 ArrayNewFixed {
@@ -351,7 +372,7 @@ impl Carrier {
         );
         self.require(&mut body, "Borrowed WIT resource escaped its call");
         body.instruction(&End);
-        emit(&mut body, &[LocalGet(2), If(BlockType::Empty)]);
+        emit(&mut body, &[LocalGet(2), I32Const(1), I32Eq, If(BlockType::Empty)]);
         self.state(&mut body, 4);
         emit(
             &mut body,
@@ -365,6 +386,17 @@ impl Carrier {
             ],
         );
         self.require(&mut body, "WIT resource operation requires ownership");
+        self.state(&mut body, 4);
+        emit(&mut body, &[StructGet { struct_type_index: self.types.state, field_index: BORROWS }, I32Eqz]);
+        self.require(&mut body, "WIT resource owner has outstanding asynchronous borrows");
+        body.instruction(&End);
+        emit(&mut body, &[LocalGet(2), I32Const(2), I32Eq, If(BlockType::Empty)]);
+        self.state(&mut body, 4);
+        emit(&mut body, &[StructGet { struct_type_index: self.types.state, field_index: OWNED }, I32Const(1), I32Eq]);
+        self.require(&mut body, "Asynchronous WIT borrow requires a source owner");
+        self.state(&mut body, 4);
+        emit(&mut body, &[StructGet { struct_type_index: self.types.state, field_index: SCOPE_OR_TOKEN }, RefIsNull]);
+        self.require(&mut body, "Asynchronous WIT borrow cannot escape a synchronous resource scope");
         body.instruction(&End);
         self.state(&mut body, 4);
         body.instruction(&End);
@@ -508,6 +540,7 @@ impl Carrier {
                         ArrayGet(runtime_abi::ARGS),
                         RefCastNonNull(HeapType::I31),
                         I31GetU,
+                        I32Const(1), I32Eq,
                         If(BlockType::Empty),
                     ],
                 );
@@ -583,7 +616,7 @@ pub(super) use plan::Plan;
 /// codecs must share its descriptor and scopes instead of constructing another
 /// nominal class for the same selected canonical resource.
 pub(super) const SHARED_MODULE: &str = "suss.resource.adapter";
-fn shared_name(name: &str) -> String {
+pub(super) fn shared_name(name: &str) -> String {
     format!("{}suss.resource.adapter.{name}", char::from(0_u8))
 }
 pub(super) struct Shared {
@@ -594,6 +627,8 @@ pub(super) struct Shared {
     pub close: u32,
     pub reserve: u32,
     pub commit: u32,
+    pub acquire_borrows: u32,
+    pub release_borrows: u32,
     pub drop_calls: Vec<u32>,
     pub import_count: u32,
 }
@@ -620,6 +655,9 @@ impl Shared {
             imports.import(SHARED_MODULE, &drop_name(index), EntityType::Function(shared.drop));
             drop_calls.push(first + 6 + index as u32);
         }
+        let acquire_borrows = first + 6 + resources as u32;
+        imports.import(SHARED_MODULE, &shared_name("acquire-borrows"), EntityType::Function(shared.commit));
+        imports.import(SHARED_MODULE, &shared_name("release-borrows"), EntityType::Function(shared.commit));
         Self {
             types: shared,
             make: first,
@@ -628,8 +666,10 @@ impl Shared {
             close: first + 3,
             reserve: first + 4,
             commit: first + 5,
+            acquire_borrows,
+            release_borrows: acquire_borrows + 1,
             drop_calls,
-            import_count: 6 + resources as u32,
+            import_count: 8 + resources as u32,
         }
     }
     pub fn export(exports: &mut ExportSection, base: u32, drop_calls: &[u32]) {
@@ -660,8 +700,10 @@ pub(super) struct Codec<'a> {
     pub check_function: u32,
     pub state_type: u32,
     pub local_borrow_drop: Option<u32>,
+    pub async_borrow: bool,
 }
 impl Codec<'_> {
+    fn check_mode(&self, owned: bool) -> i32 { if owned { 1 } else if self.async_borrow { 2 } else { 0 } }
     fn ordinal(&self, id: wit_parser::TypeId) -> u32 {
         self.plan
             .ordinal(self.resolve, id)
@@ -711,7 +753,7 @@ impl Codec<'_> {
             &[
                 LocalGet(0),
                 I32Const(self.ordinal(id) as i32),
-                I32Const(i32::from(owned)),
+                I32Const(self.check_mode(owned)),
                 Call(self.check_function),
                 Drop,
             ],
@@ -724,7 +766,7 @@ impl Codec<'_> {
             &[
                 LocalGet(0),
                 I32Const(self.ordinal(id) as i32),
-                I32Const(i32::from(owned)),
+                I32Const(self.check_mode(owned)),
                 Call(self.check_function),
                 I32Const(i32::from(owned)),
                 LocalGet(1),
@@ -741,7 +783,7 @@ impl Codec<'_> {
                 LocalGet(1),
                 LocalGet(0),
                 I32Const(self.ordinal(id) as i32),
-                I32Const(i32::from(owned)),
+                I32Const(self.check_mode(owned)),
                 Call(self.check_function),
                 StructGet {
                     struct_type_index: self.state_type,
@@ -764,6 +806,7 @@ pub(super) struct Wiring {
     pub descriptor_new: u32,
     pub object_new: u32,
     pub try_invoke: u32,
+    pub futures: FutureHelpers,
     pub drop_calls: Vec<u32>,
     pub local: Option<local::Wiring>,
     pub import_count: u32,
@@ -799,8 +842,21 @@ pub(super) fn wire(
     let import_count = 3
         + plan.resources.len() as u32
         + local.as_ref().map_or(0, |l| 2 + 2 * l.calls.len() as u32);
+    // Append future helpers after existing drop/local imports, preserving their
+    // established indices. These are private runtime imports, not WIT endpoints.
+    let futures = FutureHelpers { pending: first + import_count, status: first + import_count + 1, resolve: first + import_count + 2 };
+    for (name, params, results) in [
+        ("future-pending-new", vec![], vec![VALUE]),
+        ("future-status", vec![VALUE], vec![ValType::I32]),
+        ("future-resolve", vec![VALUE, VALUE], vec![ValType::I32]),
+    ] {
+        let ty = next_type(types); types.ty().function(params, results);
+        imports.import("suss.runtime", name, EntityType::Function(ty));
+    }
+    let import_count = import_count + 3;
     Wiring {
         local,
+        futures,
         import_count,
         descriptor_new: first,
         object_new: first + 1,
