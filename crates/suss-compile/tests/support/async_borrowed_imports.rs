@@ -582,3 +582,6 @@ fn invalid_later_arguments_and_synchronous_scoped_owners_reject_before_borrow_en
         );
     }
 }
+
+#[path = "async_borrowed_nested.rs"]
+mod nested;

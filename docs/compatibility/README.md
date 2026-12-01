@@ -1,3 +1,14 @@
+[Nested imported borrows](../../results/m5-wit-adapters/async-borrowed-nested-explicit-inputs/README.md)
+execute128scopes across freestanding/static × named/canonical × original/observed
+configurations at compiler871a0d1b. Actual repeated borrowed resources in records,
+lists, options, results and tuples preserve native type/id/address/wide values
+through Pending I/O and checked GC. Five-value and seven-label Unicode/NUL cycles
+combine four shapes with ordinary, typed and caught Source-error outcomes.
+All128backings/operations and healthy boundary state retire; eight components,
+four exact prefixes and raw451.564s/4526unchanged-input receipts are retained.
+These16-scope controls do not establish cancellation/ACK, invalid-input allocation
+attempts, generated Rust,10,000defaults or full workspace/review acceptance.
+
 Imported borrowed-method controls execute actual Source owners and borrowed native
 receivers at compiler871a0d1b, with exact physical id/address/wide values, genuine
 Pending I/O and checked GC. Separate16-scope-per-original/observed commands retain
