@@ -1,37 +1,24 @@
-[Canonical cancellation with actual Ready/unclaimed imports](../../results/m5-wit-adapters/async-borrowed-export-canonical-ready-source-completion/README.md)
-executes16fixed original/observed cases at unchanged379cf2c, including4measured
-Source-Ready/unclaimed cases. The parent remains parked on a Source completion;
-its incoming view is readable at actual Ready observation, through cancellation
-and awaited cleanup. A native witness after canceled status4requires both caller
-backings alive, zero callee disposal and drained target loans. Caller disposal/
-ACK preserves a Pending sibling; saved expired views reject before native access.
-All32caller backings/44I/O retire with32Pending/16return collections. Five artifacts/
-one prefix/two exact Source embeddings preserve the new caller's cores. The earlier
-wrong completion-expression fixture remains a failed whole-Store capture. This
-fixed matrix is separate from native/VM faults, wider Rust, default stress and
-complete workspace/review acceptance.
+[Incoming views through Source cancellation](../../results/m5-wit-adapters/async-borrowed-export-source-cancel-independent-shapes/README.md)
+execute all eight independent target, cleanup and same/different-export shapes
+in original/observed native variants at compiler 379cf2c. Each variant runs 16
+scopes: 64 caller disposals and 80 I/O retirements total, with 16 awaited cleanups,
+48 Pending and 32 return collections. Views stay live through cleanup and expire
+before native access after return. Caller-only disposal preserves the Pending
+sibling; both private drivers and adapter observations retire. Two components and
+one exact prefix verify. These focused overrides do not establish default stress.
 
-[Incoming canonical cancellation/ACK](../../results/m5-wit-adapters/async-borrowed-export-canonical-event6-encoded-caller/README.md)
-executes12fixed original/observed cases at unchanged379cf2c. The caller owns two
-native resources and borrows them into independent Suss subtasks. Real canceled
-status4precedes a native live-backing/no-disposal witness, explicit caller target
-drop and ACK. Target body/new/already-Pending cleanup loans retire while the
-sibling stays Pending; expired views reject before native entry. All24caller
-backings/32I/O retire with24Pending/12return collections. Five artifacts/one prefix,
-exact Source embeddings and both NEW caller cores independently verify. The new
-caller intentionally differs from older owner-backed fixtures. Ready/unclaimed,
-faults, broader Rust/default stress and full workspace/review are separate.
-
-[Incoming views through Source child cancellation](../../results/m5-wit-adapters/async-borrowed-export-source-cancel-independent-shapes/README.md)
-execute16scopes per original/observed native variant at unchanged compiler379cf2c.
-All eight target/cleanup/same-distinct shapes run independently. Target body I/O
-is never released; entered/awaited cleanup preserves live physical borrowed
-identity, then target views expire before native access while the sibling stays
-Pending. All64caller backings/80native I/O retire with16awaited cleanups,
-48Pending/32return collections and zero callee owner destructors. Two components/
-one exact prefix and frozen source/log receipts verify. This is focused Source
-cancellation, separate from canonical event6/ACK, Ready/unclaimed, native/VM faults,
-generated Rust, default stress and complete workspace/review acceptance.
+[Incoming canonical cancellation and Ready imports](../../results/m5-wit-adapters/async-borrowed-export-canonical-ready-source-completion/README.md)
+execute 16 fixed original/observed cases at the same compiler, including four
+measured Source Ready/unclaimed cases. The enclosing call stays parked on an
+independent Source completion. Its incoming view stays readable at Ready and
+through awaited cleanup. After real canceled status (4), a native witness requires
+both caller backings alive, no callee disposal and drained target loans. Caller
+disposal/ACK preserves the Pending sibling; expired views reject before native
+entry. All 32 caller backings and 44 I/O retire with 32 Pending and 16 return
+collections. Five artifacts, one Source prefix and two exact compositions preserve
+the new caller's core modules. The earlier incorrect completion expression stays
+a failed whole-Store capture. Native/VM faults, wider Rust, default stress and full
+workspace/review acceptance remain separately qualified.
 
 [Incoming async argument boundaries](../../results/m5-wit-adapters/async-borrowed-export-argument-allocation-split-source/README.md)
 execute18paired invalid-input rows in original/observed native variants at

@@ -1354,11 +1354,11 @@ executes both orders, cleanup modes and same/different exports independently.
 
 Canonical cancellation uses the same scope retirement boundary. The
 [canonical caller fixture](../../results/m5-wit-adapters/async-borrowed-export-canonical-ready-source-completion/README.md)
-owns two native resources and borrows them into Suss subtasks. After real canceled
-status4a native witness requires both backings still alive and target/cleanup
+owns two native resources and borrows them into Suss subtasks. After the canceled
+status (4), a native witness requires both backings still alive and target/cleanup
 I/O drained; only then does the caller drop its target and observe ACK. Its
 sibling remains Pending and readable. A nested import becoming Ready does not
-expire the parent incoming view:the fixture measures actual Source Ready status
+expire the parent incoming view: the fixture measures actual Source Ready status
 while the parent awaits an independent Source completion, then cancels it and
 awaits cleanup. Both private drivers and canonical/journal/result state retire.
 The new caller deliberately adds ownership parameters and explicit drops; each
@@ -1374,7 +1374,7 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   async_borrowed_exports::lifetimes::event6:: -- --test-threads=2 --nocapture
 ```
 
-The Source cancellation test defaults to10,000scopes per variant; the explicit
+The Source cancellation test defaults to 10,000 scopes per variant; the explicit
 16-scope evidence does not establish that default. The canonical test has a fixed
 four-mode matrix and is not a stress counter. Per-run sources retain exact native/
 GC/artifact qualifications. Native/VM fault handling, wider independent Rust
