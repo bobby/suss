@@ -1,3 +1,20 @@
+[Recursive incoming borrowed inputs](../../results/m5-wit-adapters/async-borrowed-export-nested-named-member-scope/README.md)
+execute actual freestanding/static interface exports through named/canonical
+providers, two aliases and original/observed native callers at compiler379cf2c.
+Eight16-pair configurations total128pairs,1,216borrowed leaves,256caller disposals/
+256native I/O and256Pending/128return collections. Each record/list/option/result/
+tuple leaf is checked live across Pending/GC and individually expired before
+native read; Source finally, typed/caught Source errors, assoc/conj, exact physical
+identity/wide/Unicode/NUL data, both completion orders and caller-only disposal
+with a Pending sibling pass. All observed driver/adapter state retires. Eight
+actual components/four exact prefixes and412.931s/5,985unchanged-input source/log/
+receipts verify. The preserved failing command exposed synchronous resource-member
+publication beside async freestanding functions; selecting the existing named
+wrapper is the sole changed production source file. These16-pair native controls
+are separate from generated Rust recursive/static,10,000defaults, malformed/
+nominal/allocator, cancellation/ACK, native/VM fault and full workspace/review
+acceptance. Source boundary observations do not measure guest heaps/RSS.
+
 [Exported borrowed receiver methods](../../results/m5-wit-adapters/async-borrowed-export-methods-native-provider-aliases/README.md)
 execute actual `inspect` calls through two exported aliases and named/canonical
 providers at compiler5917f74a. Each original/observed/provider configuration runs

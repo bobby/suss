@@ -160,6 +160,29 @@ with their own16-pair overrides. These focused native cases are separate from
 its generated Rust method callers, nested/static borrowed runtime, cancellation/
 ACK, malformed/nominal/allocator/fault and10,000default acceptance.
 
+Incoming views can also appear repeatedly in records, lists, options, results
+and tuples. [Recursive native controls](../../results/m5-wit-adapters/async-borrowed-export-nested-named-member-scope/README.md)
+execute freestanding and static `inspect` exports through both interface aliases
+and named/canonical providers:16pairs in each original/observed/provider/kind
+configuration. All1,216incoming leaves stay live through nested Pending I/O and
+Source finally, then individually expire before native access. Normal typed
+results, caught Source errors, wide/Unicode/NUL data and assoc/conj on projected
+reports preserve independently decoded values; caller-only disposal, GC and an
+unrelated Pending sibling pass. All private driver/adapter state retires.
+
+An async interface containing synchronous resource constructors/readers uses the
+same named-resource retyping wrapper as async resource members. The retained
+pre-repair command executes static controls, then fails actual freestanding AOT
+because its constructor lacked that name scope; it is not a passing full test.
+
+```sh
+SUSS_ASYNC_BORROWED_EXPORT_NESTED_SCOPES=16 cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_borrowed_exports::lifetimes::nested:: -- --test-threads=2 --nocapture
+```
+
+This retained native command establishes128pairs/256caller disposals/256native
+I/O, not10,000defaults. Generated Rust recursive/static callers, malformed/nominal/
+allocator, cancellation/ACK and fault matrices remain separate validation.
+
 The [public-AOT preimplementation probe](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
 retains the earlier unsupported diagnostic with zero components/Stores. The
 [executing owner-pin control](../../results/m5-wit-adapters/async-borrowed-import-owner-pin-export-visibility/README.md),

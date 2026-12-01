@@ -128,7 +128,12 @@ pub(crate) fn encode_exports(
             } => {
                 let interface = &resolve.interfaces[*id];
                 let index = imported_instances + instances.len();
-                if interface.functions.values().any(|f| matches!(f.kind, wit_parser::FunctionKind::AsyncStatic(_) | wit_parser::FunctionKind::AsyncMethod(_))) {
+                // Every resource member needs its named interface scope, even
+                // when the only asynchronous member is a freestanding function.
+                if interface.functions.values().any(|f| matches!(f.kind,
+                    wit_parser::FunctionKind::Constructor(_) | wit_parser::FunctionKind::Method(_)
+                    | wit_parser::FunctionKind::Static(_) | wit_parser::FunctionKind::AsyncStatic(_)
+                    | wit_parser::FunctionKind::AsyncMethod(_))) {
                     let declarations = interface.types.iter().map(|(name, id)| (name.clone(), *id)).collect::<Vec<_>>();
                     let members = interface.functions.iter().map(|(member, wit)| (
                         member.as_str(), wit, functions[&format!("{name}#{member}")],
