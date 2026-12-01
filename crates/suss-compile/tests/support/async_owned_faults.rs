@@ -1,5 +1,5 @@
 //! Actual native/VM faults consume the failed Store before Rust-only inspection.
-use super::async_owned_nested::{Packet, Reply, WORLD, compile_source, packet};
+use super::async_owned_nested::{Packet, Reply, WORLD, packet};
 use super::*;
 
 #[path = "async_owned_fault_injection.rs"]
@@ -23,13 +23,13 @@ fn source(cleanup: bool) -> String {
         (catch :default error (host/open 123)))
    returned)))"#
 }
-fn native_linker(mode: &str) -> Linker<State> {
+fn native_linker(mode: &str, static_imports: bool) -> Linker<State> {
     let mut linker =
-        super::async_owned_nested::native_linker_with_failure(if mode == "native-operation" {
+        super::async_owned_nested::native_linker_with_failure_and_static(if mode == "native-operation" {
             Some(10)
         } else {
             None
-        });
+        }, static_imports);
     if mode == "native-cleanup" {
         linker.allow_shadowing(true);
         linker
@@ -59,8 +59,12 @@ fn native_linker(mode: &str) -> Linker<State> {
 }
 #[test]
 fn owned_nested_faults_abort_operation_serialization_lift_and_cleanup_with_pending_sibling() {
-    let production = compile_source(&source(false), WORLD, &["run"]);
-    let cleanup = compile_source(&source(true), WORLD, &["run"]);
+    check_owned_nested_faults_with_static(false);
+}
+pub(super) fn check_owned_nested_faults_with_static(static_imports: bool) {
+    let label = if static_imports { "async-static-fault" } else { "async-owned-fault" };
+    let production = super::async_owned_nested::compile_source_with_static(&source(false), WORLD, &["run"], static_imports);
+    let cleanup = super::async_owned_nested::compile_source_with_static(&source(true), WORLD, &["run"], static_imports);
     for mode in [
         "native-operation",
         "export-serialization",
@@ -73,7 +77,7 @@ fn owned_nested_faults_abort_operation_serialization_lift_and_cleanup_with_pendi
         } else {
             &production
         };
-        artifact(&format!("async-owned-fault-{mode}-production"), production);
+        artifact(&format!("{label}-{mode}-production"), production);
         let (original, target) = match mode {
             "export-serialization" => {
                 let (b, f) = trap_codec(production, "return-result", 2, 3);
@@ -91,7 +95,7 @@ fn owned_nested_faults_abort_operation_serialization_lift_and_cleanup_with_pendi
         };
         if let Some(function) = target {
             println!(
-                "async-owned-fault-injection mode={mode} codec=0 function={function} original-instructions-retained=true one-real-unreachable=true"
+                "{label}-injection mode={mode} codec=0 function={function} original-instructions-retained=true one-real-unreachable=true"
             );
         }
         let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
@@ -100,7 +104,7 @@ fn owned_nested_faults_abort_operation_serialization_lift_and_cleanup_with_pendi
         assert!(observed.starts_with(&original));
         for (observe, bytes) in [(false, original), (true, observed)] {
             artifact(
-                &format!("async-owned-fault-{mode}-observed-{observe}"),
+                &format!("{label}-{mode}-observed-{observe}"),
                 &bytes,
             );
             let component = Component::new(engine(), &bytes).unwrap();
@@ -115,8 +119,10 @@ fn owned_nested_faults_abort_operation_serialization_lift_and_cleanup_with_pendi
                 },
             );
             store.set_fuel(100_000_000).unwrap();
-            let instance =
-                drive(native_linker(mode).instantiate_async(&mut store, &component)).unwrap();
+            let instance = match drive(native_linker(mode, static_imports).instantiate_async(&mut store, &component)) {
+                Ok(instance) => instance,
+                Err(error) => { drop(store); panic!("fault fixture instantiation Store consumed: {error:#}"); }
+            };
             let run = instance
                 .get_typed_func::<(Packet, u32, bool), (Reply,)>(&mut store, "run")
                 .unwrap();
@@ -126,8 +132,8 @@ fn owned_nested_faults_abort_operation_serialization_lift_and_cleanup_with_pendi
                 let mut a = pin!(run.call_concurrent(accessor, (a_packet, 10, false)));
                 let mut b = pin!(run.call_concurrent(accessor, (b_packet, 20, false)));
                 std::future::poll_fn(|cx| {
-                    assert!(b.as_mut().poll(cx).is_pending());
-                    assert!(a.as_mut().poll(cx).is_pending());
+                    if let Err(error) = super::async_owned_nested::require_pending(b.as_mut(), cx) { return Poll::Ready(Err(error)); }
+                    if let Err(error) = super::async_owned_nested::require_pending(a.as_mut(), cx) { return Poll::Ready(Err(error)); }
                     let mut s = trace.lock().unwrap();
                     if s.polled.contains(&10) && s.polled.contains(&20) {
                         assert_eq!(s.live.len(), 4);
@@ -135,13 +141,13 @@ fn owned_nested_faults_abort_operation_serialization_lift_and_cleanup_with_pendi
                         for w in s.wakers.drain(..) {
                             w.wake();
                         }
-                        Poll::Ready(())
+                        Poll::Ready(Ok::<(), wasmtime::Error>(()))
                     } else {
                         s.wakers.push(cx.waker().clone());
                         Poll::Pending
                     }
                 })
-                .await;
+                .await?;
                 let _ = a.await?;
                 Err::<(), _>(wasmtime::Error::msg("fault injection did not abort A"))
             }))

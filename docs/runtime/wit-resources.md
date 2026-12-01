@@ -137,6 +137,19 @@ exercise the shared fixture's existing selection with explicit small overrides.
 cargo test --locked -p suss-compile --test compiled_wit_async_owned_resources async_resource_statics:: -- --test-threads=2
 ```
 
+Static owning parameters/results may nest in the supported record, tuple, list,
+option and result projections. Complete argument validation precedes move commit
+and transfer allocation, preserving earlier owners after malformed or later
+argument failures and preserving source evaluation order. The
+[nested static controls](../../results/m5-wit-adapters/async-resource-static-nested-boundaries-wrapper/README.md)
+execute independent native identities, typed/caught Source outcomes, pending
+siblings, 14 complete-argument cases and actual native/VM failures. Fatal failures
+consume the whole Store before native-only diagnostics; guest recovery or replay
+is not supported. The counted allocator and trap variants retain separate
+instrumentation qualifications. Existing
+[freestanding and generated-Rust controls](../../results/m5-wit-adapters/async-resource-static-nested-freestanding-controls/README.md)
+exercise the shared test fixtures with explicit small overrides.
+
 `SUSS_ASYNC_STATIC_SCOPES` and `SUSS_ASYNC_STATIC_DATA_SCOPES` set the owned and
 ordinary-data test scope counts; both default to 10,000 per original/observed and
 named/canonical variant and require at least 16. Earlier 16-scope captures retain

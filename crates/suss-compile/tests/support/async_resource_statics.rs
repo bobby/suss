@@ -370,3 +370,6 @@ mod cancellation;
 
 #[path = "async_resource_static_authority.rs"]
 mod authority;
+
+#[path = "async_resource_static_nested.rs"]
+mod nested;

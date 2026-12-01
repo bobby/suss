@@ -1,3 +1,18 @@
+The [complete then-current four-static-test default run](../../results/m5-wit-adapters/async-resource-static-current-four-default/README.md)
+passes at compiler `6f1c0a9b` with 40,000 owned and 40,000 ordinary-data scopes,
+96 Source cancellation cases and the authority matrix. Its 14 actual artifacts,
+seven prefixes and unchanged input/head proof retain the precise support-module
+selection; other target tests and full workspace gates are separate.
+
+The [nested static boundary controls](../../results/m5-wit-adapters/async-resource-static-nested-boundaries-wrapper/README.md)
+pass positive owner aggregates, 14 complete-argument cases per variant and ten
+fatal Stores with whole-Store teardown before native-only traces. Twenty actual
+artifacts and three independent VM byte/core/function proofs remain retained.
+The [existing freestanding/generated-Rust controls](../../results/m5-wit-adapters/async-resource-static-nested-freestanding-controls/README.md)
+pass four affected tests with explicit 64-scope limits; their exact nested
+components, source qualifications and allocator/trap instrumentation are retained.
+Neither nested control is a 10,000-scope or complete workspace claim.
+
 The [static import authority matrix](../../results/m5-wit-adapters/async-resource-static-authority-initial/README.md)
 checks15invalid selections/declarations before user Macro effects and two
 supported named/canonical positive witnesses at compiler `6f1c0a9b`. No component
