@@ -1,3 +1,14 @@
+[Incoming views through Source child cancellation](../../results/m5-wit-adapters/async-borrowed-export-source-cancel-independent-shapes/README.md)
+execute16scopes per original/observed native variant at unchanged compiler379cf2c.
+All eight target/cleanup/same-distinct shapes run independently. Target body I/O
+is never released; entered/awaited cleanup preserves live physical borrowed
+identity, then target views expire before native access while the sibling stays
+Pending. All64caller backings/80native I/O retire with16awaited cleanups,
+48Pending/32return collections and zero callee owner destructors. Two components/
+one exact prefix and frozen source/log receipts verify. This is focused Source
+cancellation, separate from canonical event6/ACK, Ready/unclaimed, native/VM faults,
+generated Rust, default stress and complete workspace/review acceptance.
+
 [Incoming async argument boundaries](../../results/m5-wit-adapters/async-borrowed-export-argument-allocation-split-source/README.md)
 execute18paired invalid-input rows in original/observed native variants at
 compiler379cf2c:72run calls plus72completed async remember calls. Actually expired
