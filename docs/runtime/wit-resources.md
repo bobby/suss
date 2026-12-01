@@ -225,6 +225,23 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   async_borrowed_imports::owned_results:: -- --test-threads=2 --nocapture
 ```
 
+The [generated Rust borrowed-method control](../../results/m5-wit-adapters/async-borrowed-generated-rust-driver-names/README.md)
+executes an independent Rust caller through exact Source AOT bytes to a Rust
+provider's generated async method. Both receiver and donor retain their actual
+physical identity across Pending I/O. Wide results, Unicode/NUL typed errors and
+caught Source errors are decoded independently. Target disposal precedes release
+of a two-resource sibling. Original/observed variants each execute 16 pairs,
+retiring 128 backings and 64 native operations overall. Exact nested component
+bytes, SDK source hashes and the one observed driver are verified separately.
+The locked SDK build is a separate receipt and establishes no runtime behavior.
+The following test defaults to 10,000 pairs per variant; the linked focused
+receipt uses an explicit 16-pair override.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_borrowed_imports::generated:: -- --test-threads=2 --nocapture
+```
+
 `(suss.resource/await-borrows owner)` returns a Source future that yields nil
 when all outstanding canonical loans on that owner have retired. An owner with
 no loans returns an already-ready future. It accepts a live, unscoped owned

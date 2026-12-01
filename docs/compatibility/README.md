@@ -3744,3 +3744,16 @@ Pending operations and fall from two to one to zero. The initial incorrect row
 expectation remains a failed capture. These explicit 16-scope variants retain
 compiler d3750145; generated Rust, varied defaults, external canonical
 cancellation of this combination and complete workspace evidence are separate.
+
+The [independent generated Rust borrowed-method control](../../results/m5-wit-adapters/async-borrowed-generated-rust-driver-names/README.md)
+executes 32 original/observed pairs across Rust caller, exact Suss AOT and Rust
+provider components. The actual generated async method borrows its receiver and
+moves/returns a distinct donor across externally suspended I/O. Wide values,
+Unicode/NUL typed errors, caught Source errors and both completion orders vary
+independently. Target disposal precedes sibling release; 128 physical backings
+and 64 native operations retire with checked GC and empty healthy observations.
+Six executing artifacts, one exact Source observer prefix and two independently
+verified exact component compositions retain compiler d3750145. The locked build
+and preceding compile failures remain separate receipts. This is explicit
+16-pair coverage per variant; genuine defaults and complete workspace/review
+acceptance require their own commands.
