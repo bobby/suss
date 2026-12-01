@@ -1,3 +1,12 @@
+The [pending borrowed-method public-AOT probe](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
+resolves one actual upstream AsyncMethod with implicit borrow<counter> receiver
+and all three explicit import paths at compiler2fd805f4. Public AOT rejects the
+borrowed-lifetime profile before producing any component/Store. The140.742s
+command retains4257unchanged inputs/HEAD, exact Source/WIT/example/compiler
+sources and raw failure. This is a preimplementation refusal, with no runtime,
+lifetime, cleanup or Macro-effect success claimed. Existing synchronous borrows,
+static pending calls and owning transport retain separate executing evidence.
+
 The [independent generated Rust static-export default stress](../../results/m5-wit-adapters/async-resource-static-exports-generated-rust-default/README.md)
 passes10,000scopes in each original/observed × named/canonical configuration:
 40,000Rust calls/backing disposals,106,664true Pending operations/collections and

@@ -89,6 +89,22 @@ raise a boundary error. Owners created outside the scope keep their explicit
 close/move lifetime. This API executes a synchronous body; it does not extend a
 scope across asynchronous suspension or provide cancellation cleanup.
 
+The pending imported-method probe resolves upstream `AsyncMethod` and its
+implicit borrowed receiver, then calls public file AOT with complete explicit
+mappings. The [preimplementation capture](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
+records the current unsupported borrowed-lifetime diagnostic, before any
+component or Store exists. It does not establish pending borrow or cleanup
+behavior. The synchronous borrow/scope contracts above remain the supported API.
+
+```sh
+cargo run --profile test --locked -p suss-compile \
+  --example wit_async_borrowed_import_probe
+```
+
+The current compiler rejects that proposed profile; success will require an
+adapter that retains the owner and blocks close/move until canonical loan
+retirement. Source tasks do not extend synchronous borrow tokens implicitly.
+
 ## Asynchronous static exports
 
 An exported interface can expose asynchronous static resource functions backed
