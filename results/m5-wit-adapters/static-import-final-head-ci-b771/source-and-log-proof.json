@@ -1,0 +1,89 @@
+{
+  "head": "b771a4bdc39f4f9266e8c45d746211e78abe7c0a",
+  "run": 46614372248,
+  "actual_checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef",
+  "actual_tree": "09ed5fcba38c1df2c104078a7c85eefec2a80d0c",
+  "expected_head_tree": "09ed5fcba38c1df2c104078a7c85eefec2a80d0c",
+  "exact_complete_head_tree": true,
+  "jobs": [
+    {
+      "job": "foundation",
+      "conclusion": "success",
+      "log_sha256": "e163bb68907a80d6c9a6edef108d186d6a4dc3ba958689dedf3a1872a9aeac0e",
+      "checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef"
+    },
+    {
+      "job": "integration (0)",
+      "conclusion": "success",
+      "log_sha256": "f3a905f58b97c9fb7ae70ca1650f2f266df78c248ae5211291521df66cd4dda0",
+      "checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef"
+    },
+    {
+      "job": "integration (4)",
+      "conclusion": "success",
+      "log_sha256": "18f10795793ccc1a14a9ba6bffad28b91cb8c9c8be1c4a25ecef90d94daf1792",
+      "checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef"
+    },
+    {
+      "job": "integration (6)",
+      "conclusion": "success",
+      "log_sha256": "ed52943bb248058d21b34fb46ac2e1b78b40185d0cf499a3bb472f0918bc792d",
+      "checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef"
+    },
+    {
+      "job": "integration (3)",
+      "conclusion": "success",
+      "log_sha256": "c341cccea8977d9f90b732cd753a345a5cf6514cc622df6867437340ffa0fb3b",
+      "checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef"
+    },
+    {
+      "job": "integration (2)",
+      "conclusion": "success",
+      "log_sha256": "076574eab8b8722f304aaca0b3b4f2b8e23d336ba6511884341e7bed8b3b1a26",
+      "checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef"
+    },
+    {
+      "job": "integration (5)",
+      "conclusion": "success",
+      "log_sha256": "f211f4019abcf789a43f2abd0f776c64362b3a058f7e4b078e3899149dec04f1",
+      "checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef"
+    },
+    {
+      "job": "integration (1)",
+      "conclusion": "success",
+      "log_sha256": "5ba564eda4f115284a8d1290cffc2abf36f75e50e6c4d6647b717c30a9f34444",
+      "checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef"
+    },
+    {
+      "job": "integration (7)",
+      "conclusion": "success",
+      "log_sha256": "abb69a4c0b559e33f6ae867092535be8d74bc78edd451f9929d1f8498c54846c",
+      "checkout": "7196c6111b9be16e76ba5f9d9757f876ca6d22ef"
+    },
+    {
+      "job": "test",
+      "conclusion": "success",
+      "log_sha256": "8fec788461c7c8147d08c8389a363ab1d2d533143a6b3a3b7c9e64dd77935896",
+      "checkout": null
+    }
+  ],
+  "foundation": {
+    "passed": 355,
+    "failed": 0,
+    "ignored": 2,
+    "filtered": 0
+  },
+  "standalone_owned_target": [
+    {
+      "job": "integration (5)",
+      "summary": "2026-12-01T12:38:40.0562821Z test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7183.11s"
+    }
+  ],
+  "ordinary_standalone_target": [
+    {
+      "job": "integration (4)",
+      "summary": "2026-12-01T09:56:35.4766112Z test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 740.28s"
+    }
+  ],
+  "qualification": "All ten final-head jobs succeed. The actual checkout tree equals the entire published current head tree. Complete disjoint locked metadata and actual harnesses are verified separately. This does not replace independent review or certify a descendant compiler; individual artifact bytes are not captured by CI logs."
+}
