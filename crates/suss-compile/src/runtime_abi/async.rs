@@ -991,6 +991,7 @@ fn scheduler_queue(b: &mut Builder, predicate: u32, status: u32) -> (u32, u32) {
         LocalSet(5),
     ]);
     snapshot(&mut body, 1, 4, 5);
+    body.push(Call(b.names["async-wake-notify"]));
     body.push(I32Const(1));
     let cancellation_enqueue = b.function_with_locals(
         "async-cancellation-enqueue",
@@ -1875,6 +1876,7 @@ fn cancellation_exports(b: &mut Builder) {
     // One publication simultaneously invalidates old awaits and roots the
     // cancellation request. Fuel interruption has no partially accepted request.
     snapshot(&mut body, 1, 8, 9);
+    body.push(Call(b.names["async-wake-notify"]));
     body.push(I32Const(1));
     b.function_with_locals(
         "async-task-cancel",
