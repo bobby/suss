@@ -280,3 +280,6 @@ fn driver_exports(bytes: &[u8]) -> Vec<String> {
 
 #[path = "async_borrowed_export_authority.rs"]
 mod authority;
+
+#[path = "async_borrowed_export_arguments.rs"]
+mod arguments;

@@ -119,7 +119,7 @@ fn compile() -> Vec<u8> {
         .unwrap();
     bytes
 }
-fn linker() -> Linker<State> {
+pub(super) fn linker() -> Linker<State> {
     let mut linker = super::arguments::linker(true);
     let mut foreign = linker.instance("foreign").unwrap();
     foreign

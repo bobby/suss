@@ -1,3 +1,15 @@
+[Incoming async argument boundaries](../../results/m5-wit-adapters/async-borrowed-export-argument-allocation-split-source/README.md)
+execute18paired invalid-input rows in original/observed native variants at
+compiler379cf2c:72run calls plus72completed async remember calls. Actually expired
+async views, moved/closed owners, forged shapes, distinct nominal providers,
+illegal owning transfers and later-argument/evaluation-order failures reject
+before native entry. Exact canonical/frame allocation deltas match controls in
+every row. Caller-owned physical backing survives two real Pending nested loans;
+all observed drivers/adapter state retires. Four actual components, one exact
+observer prefix and four independently reconstructed allocator instruments verify.
+The fixed matrix remains separate from default stress, generated Rust,
+cancellation/ACK, native/VM faults and complete workspace/review acceptance.
+
 [Recursive incoming borrowed inputs](../../results/m5-wit-adapters/async-borrowed-export-nested-named-member-scope/README.md)
 execute actual freestanding/static interface exports through named/canonical
 providers, two aliases and original/observed native callers at compiler379cf2c.
