@@ -1,0 +1,8 @@
+{
+  "only_changed_crate_input": [
+    "crates/suss-compile/tests/support/async_borrowed_export_event6.rs"
+  ],
+  "production_inputs": 263,
+  "production_unchanged": true,
+  "qualification": "Actual frozen receipts differ only in the fixture Source expression await(nth(completion)0) -> await(completion); proof/results/docs retain separate per-run qualifications."
+}
