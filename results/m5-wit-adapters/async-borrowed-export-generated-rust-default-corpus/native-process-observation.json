@@ -1,0 +1,17 @@
+{
+  "observed_utc": "2026-12-01T18:21:43.700567+00:00",
+  "pid": 2205347,
+  "proc_start_ticks": "346899481",
+  "actual_executable": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/compiled_wit_async_owned_resources-5c180bb3a67150fa",
+  "executable_sha256": "3fc8c2eaaec8b90085293a12476c14628d61fb1e56f5a0d8063d720b07ed5bd8",
+  "actual_argv": [
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/compiled_wit_async_owned_resources-5c180bb3a67150fa",
+    "async_borrowed_exports::generated_rust::",
+    "--test-threads=2",
+    "--nocapture"
+  ],
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2204587-i115412710.scope\n",
+  "scope_environment": {},
+  "head_at_observation": "dcf894c1f8cd78156c8674e66cb730af595c0b22",
+  "qualification": "Direct confirmed live three-test generated Rust corpus process, no inherited SUSS_*_SCOPES variables. Read-only observation outside the frozen worktree. Not a terminal result, full acceptance or heap/RSS bound."
+}

@@ -1,0 +1,24 @@
+{
+  "head": "dcf894c1f8cd78156c8674e66cb730af595c0b22",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 1904.2640011999756,
+  "unchanged_inputs": 9834,
+  "passed": 3,
+  "filtered": 58,
+  "default_variants": 10,
+  "scopes_per_variant": 10000,
+  "pairs": 100000,
+  "caller_physical_disposals": 200000,
+  "native_IO": 120000,
+  "Source_completions": 80000,
+  "callback_entry_GC": 120000,
+  "post_Pending_gate_GC": 200000,
+  "return_GC": 100000,
+  "SDK_source_hashes": 27,
+  "actual_artifacts": 18,
+  "Source_prefixes": 3,
+  "exact_compositions": 6,
+  "qualification": "Complete selected scalar/member-recursive/zero-async-import generated Rust corpus at genuine defaults. Separate immutable SDK manifests and exact provider/Source/consumer compositions are checked per profile. Native input/ownership/cancellation/fault matrices and other workspace targets remain separately qualified; this is not full workspace, issue completion or promotion/review acceptance. GC categories distinguish callback entry from actual suspended gates and final returns; boundary counters do not measure heaps/RSS."
+}
