@@ -219,6 +219,7 @@ fn generated_fixtures() -> (Vec<u8>, Vec<u8>) {
 struct RustGate {
     first: u32,
     pending_gc: u32,
+    suspended_gc: u32,
     started: BTreeSet<u32>,
     polled: BTreeSet<u32>,
     released: BTreeSet<u32>,
@@ -278,8 +279,19 @@ fn generated_linker() -> Linker<Arc<Mutex<RustGate>>> {
         .root()
         .func_wrap(
             "gate",
-            |ctx: StoreContextMut<'_, Arc<Mutex<RustGate>>>, (): ()| {
-                let mut s = ctx.data().lock().unwrap();
+            |mut ctx: StoreContextMut<'_, Arc<Mutex<RustGate>>>, (): ()| {
+                let trace = ctx.data().clone();
+                {
+                    let s = trace.lock().unwrap();
+                    if s.acknowledgments == 0 && s.polled.len() != 2 {
+                        return Ok((false,));
+                    }
+                }
+                // Both operations have actually polled Pending at the first gate;
+                // the unrelated sibling is still Pending at the second gate.
+                ctx.gc(None)?;
+                let mut s = trace.lock().unwrap();
+                s.suspended_gc += 1;
                 if s.acknowledgments == 0 {
                     if s.polled.len() != 2 {
                         return Ok((false,));
@@ -404,6 +416,7 @@ fn generated_rust_caller_and_borrowed_provider_preserve_owners_through_suss() {
                 assert_eq!(state.dropped, state.returned);
                 assert_eq!(state.started.len(), 2);
                 assert_eq!(state.pending_gc, 2);
+                assert_eq!(state.suspended_gc, 2);
             }
             if observe {
                 for (name, bound) in [

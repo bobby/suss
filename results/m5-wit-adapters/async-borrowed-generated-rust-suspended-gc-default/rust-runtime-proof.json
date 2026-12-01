@@ -1,0 +1,52 @@
+{
+  "scope_mode": "default",
+  "scopes_per_variant": 10000,
+  "head": "b9e581eb7ac3ab6959223d1bfeb2339e501b5bbf",
+  "compiler": [
+    "d37501451d56c90268d045a1b2bd6f53efa5bc03974e477f5dc777559b4ec727"
+  ],
+  "seconds": 282.11679614009336,
+  "unchanged_inputs": 5343,
+  "scope_pairs": 20000,
+  "physical_rust_backing_drops": 80000,
+  "native_io": 40000,
+  "checked_pending_gc": 40000,
+  "checked_final_gc": 20000,
+  "composition": [
+    {
+      "observed": "false",
+      "exact_nested_components": [
+        {
+          "bytes": 209793,
+          "sha256": "f5f727229f5184091790ba1a4f9af7401a65e07031a137b51bbc340c7a8a6fe7"
+        },
+        {
+          "bytes": 4048161,
+          "sha256": "b0b3509256313da81a720cb5f4ee6374f2a9d7cf3f9188001b0c21d7cbaf9a90"
+        },
+        {
+          "bytes": 200576,
+          "sha256": "22f47d373031142d083de44396b47de4f1af5e48a32d3093406218d097a40754"
+        }
+      ]
+    },
+    {
+      "observed": "true",
+      "exact_nested_components": [
+        {
+          "bytes": 209793,
+          "sha256": "f5f727229f5184091790ba1a4f9af7401a65e07031a137b51bbc340c7a8a6fe7"
+        },
+        {
+          "bytes": 4048680,
+          "sha256": "3505afb22170b29030fbd204e0f34f6db58469b6070ccacb1929ff319e19912f"
+        },
+        {
+          "bytes": 200576,
+          "sha256": "22f47d373031142d083de44396b47de4f1af5e48a32d3093406218d097a40754"
+        }
+      ]
+    }
+  ],
+  "qualification": "Actual original/observed Rust caller -> exact Suss -> Rust borrowed provider, externally suspended and independently checked. Actual command scope mode and counts verified separately. This is not full workspace/review acceptance. Byte identity alone is not execution."
+}

@@ -3757,3 +3757,14 @@ verified exact component compositions retain compiler d3750145. The locked build
 and preceding compile failures remain separate receipts. This is explicit
 16-pair coverage per variant; genuine defaults and complete workspace/review
 acceptance require their own commands.
+
+The [strengthened generated Rust borrowed-method defaults](../../results/m5-wit-adapters/async-borrowed-generated-rust-suspended-gc-default/README.md)
+execute 10,000 pairs per original/observed variant: 80,000 physical resource drops,
+40,000 native operations, 40,000 explicit collections after actual suspension,
+40,000 callback-entry collections and 20,000 final collections. Exact independent
+Rust/Source/Rust compositions, physical receiver/donor identities, wide/Unicode/NUL
+values, outcome cycles and sibling disposal ordering pass. Healthy observed roots
+and drivers empty after every pair with bounded capacities. The earlier focused
+and callback-entry-only default receipts retain their precise GC qualifications.
+Production compiler d3750145 is unchanged; native defaults and complete final-head
+workspace/review evidence remain separate.
