@@ -1,0 +1,83 @@
+{
+  "head": "ca82a81db1f8564d4332ffe68010bf4b125553e1",
+  "seconds": 283.8806129093282,
+  "unchanged_inputs": 20118,
+  "tests": 4,
+  "filtered_by_harness": [
+    19,
+    21
+  ],
+  "failed_stores_consumed": 10,
+  "actual_backing_drops_after_failed_stores": 40,
+  "actual_native_operation_drops": 20,
+  "independent_one_byte_vm_patch_proofs": [
+    {
+      "mode": "export-serialization",
+      "only_changed_component_section": 24,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        29
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "lift-before-receipt",
+      "only_changed_component_section": 24,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 4,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        10
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "returned-free",
+      "only_changed_component_section": 24,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 5,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        45
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    }
+  ],
+  "argument_cases_each_original_observed_counted": 14,
+  "positive_nested_scopes_each_original_observed": 64,
+  "qualification": "Existing freestanding nested, argument, generated-Rust and fault regression after shared test fixture refactor. Explicit64nested/Rust scope overrides, not their10000defaults. Actual failures consume whole Stores before native-only trace; no guest recovery/replay/GC after fatal errors. Full target/workspace and independent review separate.",
+  "exact_generated_rust_nested_components": [
+    {
+      "parent": "async-owned-generated-composed-observed-false",
+      "child": "async-owned-generated-provider",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "async-owned-generated-composed-observed-false",
+      "child": "async-owned-generated-consumer",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "async-owned-generated-composed-observed-false",
+      "child": "async-owned-generated-source-observed-false",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "async-owned-generated-composed-observed-true",
+      "child": "async-owned-generated-provider",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "async-owned-generated-composed-observed-true",
+      "child": "async-owned-generated-consumer",
+      "exact_occurrences": 1
+    },
+    {
+      "parent": "async-owned-generated-composed-observed-true",
+      "child": "async-owned-generated-source-observed-true",
+      "exact_occurrences": 1
+    }
+  ]
+}

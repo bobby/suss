@@ -85,6 +85,15 @@ fn export_mapping_checks_precede_effectful_source_macros() {
         WIT.to_owned(),
         value,
         false,
+        "export mapping does not name the selected callable path exactly once",
+    ));
+    let mut value = baseline.clone();
+    value.exports.push(value.exports[0].clone());
+    cases.push((
+        "excess selected export mapping",
+        WIT.to_owned(),
+        value,
+        false,
         "export mappings must name every selected callable exactly once",
     ));
     for (label, path) in [

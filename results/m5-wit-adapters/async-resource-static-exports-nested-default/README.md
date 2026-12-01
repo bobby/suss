@@ -1,0 +1,9 @@
+# Default nested-own static export stress
+
+One focused test passes in 457.301s at clean `1078743a`, compiler `2fd805f4`, with all 4,389 inputs and HEAD unchanged. The nested scope override is explicitly unset. All four original/observed × named/canonical configurations execute 10,000 scopes each: 40,000 total scopes, 30,000 physical backing disposals, 40,000 native-operation drops, 40,000 checked Pending collections and 40,000 checked return collections. Thirty other integration-target tests are filtered.
+
+Both selected AsyncStatic export aliases carry optional lists of records containing owning handles and wide/Unicode/NUL tuples. Independently decoded none/empty/single/pair packet shapes, exact native type/id/address, wide values and ordinary fields survive the move and return. Independent shape and typed/caught Source outcome cycles exercise native typed errors, caught Source exceptions/finally cleanup and native caller disposal; moved aliases remain rejected. Every call enters genuine externally released Pending I/O. Observed canonical allocations, import operation records, result leases and both export drivers retire per scope; native slots reuse within two. These are observed boundary/lifetime and slot bounds, not whole-heap or RSS bounds.
+
+All four actual components and two exact append-only observer prefixes remain retained with raw receipt/logs and executing sources. The earlier16-scope control retains its own distinct component hashes and command/source qualification; byte equality across separate compilations is not claimed. Run `python3 verify.py` to independently check actual summary rows and artifact identities.
+
+This is complete default stress for the nested native profile, separate from the earlier three-test80,000-scope run, cancellation/fault matrices, allocator-attempt and nominal wrong-provider checks, generated Rust, complete workspace CI and independent review. No production change was required.

@@ -1,0 +1,1 @@
+Initial fault fixture fails Rust compilation in1.214s with4640unchanged inputs/HEAD: component Linker exposes root-level functions through root(), not directly through func_wrap. No component/public AOT/runtime. Raw code/log retained before the SDK call-site correction; production remains unchanged.

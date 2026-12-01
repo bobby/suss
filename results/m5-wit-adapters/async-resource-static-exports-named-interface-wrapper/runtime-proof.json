@@ -1,0 +1,31 @@
+{
+  "compiler": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "configurations": [
+    [
+      "false",
+      "false",
+      "16"
+    ],
+    [
+      "false",
+      "true",
+      "16"
+    ],
+    [
+      "true",
+      "false",
+      "16"
+    ],
+    [
+      "true",
+      "true",
+      "16"
+    ]
+  ],
+  "total_scopes": 64,
+  "actual_artifacts": 4,
+  "exact_prefixes": 2,
+  "qualification": "Initial native Rust control only. Each scope has one actual host factory/relay plus native consume or caller table disposal; checked pending/return GC and queried counters. Internal driver observer targets its declared first driver; other private driver rows are not measured. This is not 10000 scopes, the negative/cancellation/fault corpus, independent generated Rust or complete workspace acceptance."
+}

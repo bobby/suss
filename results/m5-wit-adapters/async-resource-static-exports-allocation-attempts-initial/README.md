@@ -1,0 +1,3 @@
+# Initial allocator-observer composition
+
+The focused command fails in31.854s with4434unchanged inputs/HEAD. Public AOT produces one validated production component, retained exactly; no Store or argument cases execute. Applying entry counters before the existing strict canonical-lifetime observer changes the checked allocator's export/function/global shape, so that observer deliberately rejects it. Exact controllers, both observer implementations, source and raw failure are archived before reversing their order. Production is unchanged; this is an observer-composition failure, not an allocator semantic result.

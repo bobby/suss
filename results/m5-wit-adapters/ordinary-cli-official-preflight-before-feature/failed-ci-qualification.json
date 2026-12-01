@@ -1,0 +1,7 @@
+{
+  "run": 46542958801,
+  "job": 142286338017,
+  "head": "d0ee893151d04ec5f8d4abb81b28bbec2c54ff4a",
+  "raw_log_sha256": "7ed576f8635355752bbad7ed4676adfefe3b662d78f588a5ea4d6b89c73e314f",
+  "qualification": "One known failed official-command preflight test; not a complete successful workspace result."
+}

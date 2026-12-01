@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wat-parse",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-standalone-data/crates/suss-compile/tests/fixtures/canonical_standalone_completion.wat",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-standalone-data/crates/suss-compile/tests/fixtures/canonical_standalone_completion.wasm"
+  ],
+  "parser_binary_sha256": "852ea4def9c2d0bf335ffacbe6db7e49c4c5c6e50b32daf861f7fb98586613fb",
+  "parser_embedded_version_strings": [
+    "wat-1.263.0"
+  ],
+  "parser_source_sha256": "b0f3721977ff68c475e86d9fd0ca9a5bbfce10f19b563d898b2b28271a011fa4",
+  "wat_sha256": "cac7865680ab116451ce2f45537b8136578fb2041b20725fddd9f7451baf96b3",
+  "wasm_sha256": "07047ebd9572ac1c928177931b03549cfd7f1286543d5c50bde0f0038254a7b5",
+  "wasm_bytes": 975,
+  "qualification": "WAT encoding only. Empty callee placeholder is not a validated/executed Source component; completed composition must be checked by pinned wasmparser and actual Wasmtime execution."
+}

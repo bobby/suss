@@ -1,0 +1,74 @@
+{
+  "head": "5f408846f2af43563e59dae28c6f5ac3455f958b",
+  "exit_code": 0,
+  "seconds": 140.63014324288815,
+  "unchanged_inputs": 4344,
+  "focused_pass": true,
+  "negative_rows": [
+    [
+      "missing selected export",
+      "Export mismatch: Async export mappings must name every selected callable exactly once"
+    ],
+    [
+      "extra export",
+      "Export mismatch: Async export mapping does not name the selected callable path exactly once"
+    ],
+    [
+      "excess selected export mapping",
+      "Export mismatch: Async export mappings must name every selected callable exactly once"
+    ],
+    [
+      "duplicate export path",
+      "Export mismatch: Async export mapping does not name the selected callable path exactly once"
+    ],
+    [
+      "unknown export path",
+      "Export mismatch: Async export mapping does not name the selected callable path exactly once"
+    ],
+    [
+      "unqualified member path",
+      "Export mismatch: Async export mapping does not name the selected callable path exactly once"
+    ],
+    [
+      "unqualified source",
+      "Semantic error: Async exports require qualified source vars"
+    ],
+    [
+      "empty namespace",
+      "Semantic error: Async exports require qualified source vars"
+    ],
+    [
+      "empty source name",
+      "Semantic error: Async exports require qualified source vars"
+    ],
+    [
+      "async import used as export",
+      "Semantic error: Async mappings require distinct qualified source vars outside core imports"
+    ],
+    [
+      "sync import used as export",
+      "Semantic error: Async mappings require distinct qualified source vars outside core imports"
+    ],
+    [
+      "source owned provider",
+      "Semantic error: Async host namespace owned is owned by a source module; import mapping would hide its initialization"
+    ],
+    [
+      "unused exported future",
+      "Unsupported feature: Portable AOT future boundary adapters remain unimplemented at bytes 0..0"
+    ],
+    [
+      "unused exported stream",
+      "Unsupported feature: Portable AOT stream boundary adapters remain unimplemented at bytes 0..0"
+    ],
+    [
+      "unused exported error context",
+      "Unsupported feature: Unsupported WIT value ErrorContext at bytes 0..0"
+    ],
+    [
+      "unused exported resource",
+      "Unsupported feature: Asynchronous resource function lifetimes remain unimplemented for local resource declarations at bytes 0..0"
+    ]
+  ],
+  "qualification": "Focused diagnostic/pre-Macro regression, not full target/workspace verification. Current frozen parent576 production; test-only correction. Actual prior child CI failure retained separately."
+}

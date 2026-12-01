@@ -1,0 +1,14 @@
+[
+  {
+    "artifact": "ordinary-manual-pair-observed-false.wasm",
+    "bytes": 4292070,
+    "sha256": "3065057d1acc8df99193b916d7579f4c84efb19b4f0391e580af5740877a9f1d",
+    "retained": "ordinary-manual-pair-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-manual-pair-observed-true.wasm",
+    "bytes": 4292545,
+    "sha256": "f410dbe39bfb51ac5185d1ff4f2b481136075276075d4ca45328bcd3d9273ebe",
+    "retained": "ordinary-manual-pair-observed-true.wasm.gz"
+  }
+]

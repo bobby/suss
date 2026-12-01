@@ -1,0 +1,48 @@
+{
+  "head": "81c6679a808e7416deb3a1fb6f5e7cb19abf00e1",
+  "compiler_identities": [
+    "6f1c0a9b93dc938aabe6405f78b590390c42feff620581064d3e1532b6e98a8f"
+  ],
+  "exit_code": 0,
+  "seconds": 87.33338637603447,
+  "unchanged_inputs": 19861,
+  "artifacts": [
+    {
+      "name": "static-data-canonical-false-observed-false",
+      "bytes": 4003473,
+      "sha256": "5f41d250a6cf3bfbd316369bf1bb8d9906c58d686e95cecb577aee5d06e3bbfb",
+      "retained": "static-data-canonical-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "static-data-canonical-false-observed-true",
+      "bytes": 4003914,
+      "sha256": "57d695d37098efc918c054cb3df5a5dab48a7075ac8be33a3b0cfb7fcdc93e5b",
+      "retained": "static-data-canonical-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "static-data-canonical-true-observed-false",
+      "bytes": 4003465,
+      "sha256": "47001244c7b34f5f97e1e4e1feb84a8b8f412bc2b00b074159b4880993bbae52",
+      "retained": "static-data-canonical-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "static-data-canonical-true-observed-true",
+      "bytes": 4003906,
+      "sha256": "073c3b329b7541dc820c55de6e2d73971cd7ec2e70840d3cbc6183a8ea58d854",
+      "retained": "static-data-canonical-true-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "base": "static-data-canonical-false-observed-false",
+      "observed": "static-data-canonical-false-observed-true",
+      "exact_prefix_bytes": 4003473
+    },
+    {
+      "base": "static-data-canonical-true-observed-false",
+      "observed": "static-data-canonical-true-observed-true",
+      "exact_prefix_bytes": 4003465
+    }
+  ],
+  "qualification": "Actual runtime/compile outcomes are the raw log, not artifact presence. This capture does not claim full target/workspace or broader borrowed/member/local/typed endpoint support. Source snapshots and failures remain source-qualified."
+}

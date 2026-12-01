@@ -1,0 +1,116 @@
+{
+  "head": "0fc01db04cc09d26c21b4a4606c002c9510d663a",
+  "compiler": "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46",
+  "seconds": 591.9086643517949,
+  "unchanged_inputs": 4417,
+  "cases": 15,
+  "export_aliases": 2,
+  "provider_observer_configurations": 4,
+  "actual_checked_rows": 120,
+  "physical_backings": 240,
+  "pending_GC": 120,
+  "return_GC": 120,
+  "native_operations": 120,
+  "actual_artifacts": 4,
+  "exact_observer_prefixes": 2,
+  "printed_alias_mismatches": [
+    {
+      "canonical": "true",
+      "observed": "true",
+      "scope": 14,
+      "case": 14,
+      "printed_export": 1,
+      "actual_export_from_executed_loop": 0
+    },
+    {
+      "canonical": "true",
+      "observed": "true",
+      "scope": 28,
+      "case": 13,
+      "printed_export": 0,
+      "actual_export_from_executed_loop": 1
+    },
+    {
+      "canonical": "true",
+      "observed": "true",
+      "scope": 29,
+      "case": 14,
+      "printed_export": 0,
+      "actual_export_from_executed_loop": 1
+    },
+    {
+      "canonical": "true",
+      "observed": "false",
+      "scope": 14,
+      "case": 14,
+      "printed_export": 1,
+      "actual_export_from_executed_loop": 0
+    },
+    {
+      "canonical": "true",
+      "observed": "false",
+      "scope": 28,
+      "case": 13,
+      "printed_export": 0,
+      "actual_export_from_executed_loop": 1
+    },
+    {
+      "canonical": "true",
+      "observed": "false",
+      "scope": 29,
+      "case": 14,
+      "printed_export": 0,
+      "actual_export_from_executed_loop": 1
+    },
+    {
+      "canonical": "false",
+      "observed": "true",
+      "scope": 14,
+      "case": 14,
+      "printed_export": 1,
+      "actual_export_from_executed_loop": 0
+    },
+    {
+      "canonical": "false",
+      "observed": "true",
+      "scope": 28,
+      "case": 13,
+      "printed_export": 0,
+      "actual_export_from_executed_loop": 1
+    },
+    {
+      "canonical": "false",
+      "observed": "true",
+      "scope": 29,
+      "case": 14,
+      "printed_export": 0,
+      "actual_export_from_executed_loop": 1
+    },
+    {
+      "canonical": "false",
+      "observed": "false",
+      "scope": 14,
+      "case": 14,
+      "printed_export": 1,
+      "actual_export_from_executed_loop": 0
+    },
+    {
+      "canonical": "false",
+      "observed": "false",
+      "scope": 28,
+      "case": 13,
+      "printed_export": 0,
+      "actual_export_from_executed_loop": 1
+    },
+    {
+      "canonical": "false",
+      "observed": "false",
+      "scope": 29,
+      "case": 14,
+      "printed_export": 0,
+      "actual_export_from_executed_loop": 1
+    }
+  ],
+  "source_selection_proof_sha256": "ee046d265620e38423646cefc6ba3b65feab7e6328f37a0f7fa579ccbf6e0517",
+  "qualification": "One focused Rust test,26other tests filtered. Twelve stdout export-index labels are wrong because the printer divides by14 while actual routing divides by15; actual routes are derived from the unchanged executed controller source and checked scope/case order. Raw logs remain unchanged. Every rejected Source argument call is followed by genuine Pending valid handoff proving earlier owner survival. Closed-second-owner row forwards the first owner; pair inputs, no None/empty input claim. This does not measure allocator attempts, wrong nominal provider types, Pending siblings, cancellation/fault cleanup, generated Rust, default stress or complete workspace."
+}

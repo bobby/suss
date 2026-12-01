@@ -1,0 +1,52 @@
+{
+  "head": "42b99b8784ff49655f884cbcb1877ffcdf1c9600",
+  "compiler": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "configurations": [
+    [
+      "false",
+      "false",
+      "16",
+      "12",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "false",
+      "true",
+      "16",
+      "12",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "true",
+      "false",
+      "16",
+      "12",
+      "16",
+      "16",
+      "16"
+    ],
+    [
+      "true",
+      "true",
+      "16",
+      "12",
+      "16",
+      "16",
+      "16"
+    ]
+  ],
+  "total_scopes": 64,
+  "total_physical_backings": 48,
+  "pending_gc": 64,
+  "return_gc": 64,
+  "native_operation_drops": 64,
+  "actual_artifacts": 4,
+  "exact_prefixes": 2,
+  "qualification": "Focused1test/25filtered native Rust control,16each not10000. Original/observed x named/canonical; actual AsyncStatic exports and imported statics use real pending native I/O. Old alias failure, typed error and Source catch/finally cleanup, no-extra-public-imports and both driver/canonical/journal/lease bounds execute. No pending sibling/cancellation/fault/negative-argument/generated-Rust/full-workspace or whole-heap claim."
+}

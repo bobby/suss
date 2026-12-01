@@ -1,0 +1,46 @@
+{
+  "configurations": [
+    [
+      "false",
+      "false",
+      "16",
+      "64",
+      "64",
+      "48",
+      "16"
+    ],
+    [
+      "false",
+      "true",
+      "16",
+      "64",
+      "64",
+      "48",
+      "16"
+    ],
+    [
+      "true",
+      "false",
+      "16",
+      "64",
+      "64",
+      "48",
+      "16"
+    ],
+    [
+      "true",
+      "true",
+      "16",
+      "64",
+      "64",
+      "48",
+      "16"
+    ]
+  ],
+  "total_pairs": 64,
+  "physical_backings": 256,
+  "native_operations": 256,
+  "pending_GC": 192,
+  "return_GC": 64,
+  "qualification": "Source-child cancellation only; each pair uses distinct exported interfaces and alternates target alias. No same-export, repeated-during-cleanup or real canonical event6ACK claim by this initial runtime capture."
+}

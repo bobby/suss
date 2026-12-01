@@ -1,3 +1,205 @@
+The [independent generated Rust static-export default stress](../../results/m5-wit-adapters/async-resource-static-exports-generated-rust-default/README.md)
+passes10,000scopes in each original/observed × named/canonical configuration:
+40,000Rust calls/backing disposals,106,664true Pending operations/collections and
+40,000return collections. Pinned wit-bindgen0.61.1 calls actual resource static
+make/relay/consume and Rust drop through both selected Source aliases. Independently
+decoded wide values and physical native id/address/type survive; Source stale
+aliases reject. Healthy Source canonical/journal/lease and all six driver counters
+retire with one reused native slot. Nine artifacts, two Source prefixes, four exact
+Source/Rust compositions and eleven checked fixture source hashes are retained.
+The separate locked SDK build and64-call control preserve their own qualifications.
+These Source boundary counters do not bound the whole Rust guest heap or RSS;
+complete workspace/final-head CI and independent review remain separate.
+
+The [nominal static-export provider control](../../results/m5-wit-adapters/async-resource-static-exports-nominal-providers-initial/README.md)
+passes64calls across both aliases and four main-provider/observer configurations.
+Two different imported interfaces/resource types use independent native wrappers.
+All256foreign-owner relay attempts reject before provider entry, before and after
+valid relays; correct owners remain usable and main physical id/address/wide
+values survive. All128backings/256operations retire with checked Pending/return
+GC, bounded observed lifetimes and all six driver queries. Four actual components
+two prefixes and exact sources are retained. This is a16-scope-per-configuration
+control with different types, separate from same-interface generative aliases,
+generated Rust, whole-heap bounds and complete workspace/review gates.
+
+The [static argument allocation-attempt matrix](../../results/m5-wit-adapters/async-resource-static-exports-allocation-attempts-observer-order/README.md)
+passes120matched valid/invalid pairs across15cases, both aliases and four
+provider/lifetime-observer configurations. All240calls/480backings retire.
+Invalid preflight calls add zero actual canonical or frame-allocation attempts
+beyond controls with the same payload, shape and outcome. Every valid transfer
+enters the import-frame allocator once; the other export codec enters zero times.
+Eight artifacts/two production lifetime prefixes and12independent counter byte
+proofs retain the explicit code-changing instrumentation qualification; all original
+instructions remain. The first observer-order failure has zero Store/runtime.
+This is actual entry counting, separate from net memory, nominal wrong-provider,
+generated Rust and complete workspace/review gates.
+
+The [default nested-own static export stress](../../results/m5-wit-adapters/async-resource-static-exports-nested-default/README.md)
+passes 10,000 scopes in each original/observed × named/canonical configuration:
+40,000 scopes, 30,000 physical backings, 40,000 native operations and 80,000
+checked Pending/return collections. None/empty/single/pair packets preserve exact
+physical identities and wide/Unicode/NUL fields through both static aliases.
+Typed/caught errors, moved aliases, finally/caller disposal and bounded observed
+allocations/operation records/result leases/drivers pass with two reusable native
+slots. Four actual components/two prefixes retain their exact per-run identities.
+The earlier16-scope control has distinct hashes and source/command qualifications;
+this is not a whole-heap/RSS or full-workspace claim.
+
+The [static export canonical cancellation controls](../../results/m5-wit-adapters/async-resource-static-exports-canonical-event6-rooted-records/README.md)
+pass two tests: 12 Pending/cleanup pairs and 64 Ready-owning pairs across
+original/observed and same/distinct export paths. Real event6 cancellation waits
+for protected cleanup before ACK, preserving the unrelated Pending sibling.
+A Ready root keeps its first owning outcome in Source until explicit close;
+the sibling returns its exact physical counter through canonical task.return.
+All 312 physical backings/operations retire with checked Pending/final GC and
+bounded observed allocations/journals/leases/drivers. The selected world includes
+explicit storage and static namespace providers, both used by Source; namespace
+marker handles are not instantiated. Eight artifacts, two exact Source prefixes,
+four exact embeddings and unchanged original caller cores are retained. Initial
+local-resource validation and counter-assertion failures remain source-qualified.
+These controls do not certify nested packet/named-provider cancellation, generated
+Rust, nested defaults or full workspace acceptance.
+
+The [static export native/VM failure matrix](../../results/m5-wit-adapters/async-resource-static-exports-native-vm-faults-root-linker/README.md)
+passes four healthy controls and ten failed Stores at compiler `2fd805f4`.
+Five modes execute original/observed components with a distinct Pending sibling:
+native operation/destructor failures and actual traps during export serialization,
+lift before receipt and returned-value free. Whole-Store retirement precedes
+native-only diagnostics; all 40 physical backings and 20 native operations dispose.
+Source catch is observable in healthy controls and never recovers fatal cases;
+normal finally precedes the later export-serialization trap. Seventeen artifacts,
+six exact observer prefixes and three independent byte-patch proofs are retained.
+This is the canonical-provider fault profile with an explicit root probe; named
+fault providers, event-6ACK, generated Rust and full workspace gates are separate.
+
+The [static export Source-cancellation control](../../results/m5-wit-adapters/async-resource-static-exports-source-cancel-same-and-cleanup/README.md)
+passes 64 overlapping pairs at compiler2fd805f4: 32 same-export and 32 distinct
+export pairs across original/observed x named/canonical configurations. All 256
+physical backings and native operations dispose; 192 Pending and 64 return
+collections succeed. Finally genuinely awaits a separate owning transfer and
+closes its result before target return, while the sibling retains its Pending
+owners and later exact outcome. Repeated cancellation during cleanup is false,
+with no inline continuation; observed lifetime counters and two drivers retire
+within four reused native slots. Four actual components/two exact prefixes retain
+executing sources. Original export-order and Rust temporary-borrow fixture
+failures remain separately unreached. This does not certify canonical event-6ACK,
+native/VM faults, generated Rust, nested defaults or full-workspace acceptance.
+
+The [static export argument matrix](../../results/m5-wit-adapters/async-resource-static-exports-argument-order-fifteen/README.md)
+passes 15 cases through both export aliases and all four named/canonical x
+original/observed configurations: 120 calls, 240 physical backings and checked
+Pending/return GC. Malformed nested records/tuples/options/lists, duplicate,
+closed/nil/numeric owners, wrong later types and unknown fields reject before
+native handoff; surviving earlier owners then complete a valid transfer.
+Source argument ordering and skipping after a thrown later argument pass.
+Four actual components/two exact prefixes retain their executing sources.
+Twelve printed alias indices are wrong in the raw receipt; its verifier derives
+actual routing from the captured controller and sequential scope records. The
+logging-only follow-up shares the same index for calls/printing. The earlier
+14-case/positive capture retains its inherited shape-label qualification. These
+checks do not claim allocator-attempt, nominal wrong-provider, cancellation,
+fault, Pending-sibling, generated-Rust or full-workspace acceptance.
+
+The [default async static export run](../../results/m5-wit-adapters/async-resource-static-exports-current-three-default/README.md)
+passes all three then-current tests at clean255a/compiler2fd805f4:40000physical
+owning lifecycles plus40000ordinary-data scopes,10000EACH original/observed x
+named/canonical configuration. All4521inputs/HEAD remain unchanged. Allsix owning
+and both data export drivers, canonical/journal/lease bounds, old-alias rejection,
+initialization seals and20invalid/two positive Macro witnesses pass. Eight actual
+components/four exact observer prefixes and complete-tree restack proof retain
+precise source identities.
+
+The later [nested-owning control](../../results/m5-wit-adapters/async-resource-static-exports-nested-typed-poll/README.md)
+passes16scopes per four configurations:64scopes,48physical backings and64native
+operations with checked Pending/return GC. Optional lists of resource-bearing
+records preserve None/empty/single/pair shapes and exact wide/Unicode/NUL tuple
+fields. Typed errors and caught Source finally cleanup dispose correctly; old
+aliases reject, two native slots reuse and both observed drivers retire. Four
+actual components/two exact prefixes are retained. Its initial Rust-only type
+inference build failure remains separate with zero runtime. The80,000-scope run
+predates this fourth test; neither receipt replaces nested defaults, malformed
+arguments, cancellation/fault/sibling/generated-Rust or complete workspace gates.
+
+The [complete three-test async static export control](../../results/m5-wit-adapters/async-resource-static-exports-current-three-control/README.md)
+passes at compiler2fd805f4:64physical-owner plus64ordinary-data scopes across
+original/observed x named/canonical providers, with all six owning and both data
+export drivers checked. Moved aliases reject before/after results; initialization
+authority/seals, exact wide/Unicode/NUL/nested ordinary values, typed/caught Source
+outcomes, actual Pending I/O and checked GC pass. Twenty invalid authority rows
+reject before Macros; two positive witnesses execute. Eight actual artifacts and
+four exact prefixes retain exact sources. Earlier observer-export and selected-kind
+diagnostic fixture failures remain separately qualified. These16-scope controls
+do not replace default stress, nested owners, cancellation/fault/generated-Rust
+or full-workspace/independent review acceptance.
+
+The [async static export native control](../../results/m5-wit-adapters/async-resource-static-exports-named-interface-wrapper/README.md)
+executes two resource-member export instances backed by named/canonical imported
+providers at compiler `2fd805f4`: 16 scopes EACH original/observed x provider,
+64 physical lifecycles total. Actual Pending I/O, cross-interface owner moves,
+exact wide values, checked Pending/return GC, native consumption/caller disposal
+and queried lifetime bounds pass. Four actual components and two exact observer
+prefixes are retained. The source-qualified original ownership-guard and subsequent
+plain-instance naming failures remain separate; no runtime is claimed for either.
+This focused pass does not establish default stress, cancellation/fault/authority,
+generated Rust or complete workspace acceptance. See the supported mappings and
+limits in [resource handles](../runtime/wit-resources.md).
+
+The [complete then-current four-static-test default run](../../results/m5-wit-adapters/async-resource-static-current-four-default/README.md)
+passes at compiler `6f1c0a9b` with 40,000 owned and 40,000 ordinary-data scopes,
+96 Source cancellation cases and the authority matrix. Its 14 actual artifacts,
+seven prefixes and unchanged input/head proof retain the precise support-module
+selection; other target tests and full workspace gates are separate.
+
+The [nested static boundary controls](../../results/m5-wit-adapters/async-resource-static-nested-boundaries-wrapper/README.md)
+pass positive owner aggregates, 14 complete-argument cases per variant and ten
+fatal Stores with whole-Store teardown before native-only traces. Twenty actual
+artifacts and three independent VM byte/core/function proofs remain retained.
+The [existing freestanding/generated-Rust controls](../../results/m5-wit-adapters/async-resource-static-nested-freestanding-controls/README.md)
+pass four affected tests with explicit 64-scope limits; their exact nested
+components, source qualifications and allocator/trap instrumentation are retained.
+Neither nested control is a 10,000-scope or complete workspace claim.
+
+The [static import authority matrix](../../results/m5-wit-adapters/async-resource-static-authority-initial/README.md)
+checks15invalid selections/declarations before user Macro effects and two
+supported named/canonical positive witnesses at compiler `6f1c0a9b`. No component
+runtime is claimed by that compile-time capture. Runtime argument/fault and
+10,000-scope defaults retain their own executing gates.
+
+The [owned static Source-cancellation matrix](../../results/m5-wit-adapters/async-resource-static-owned-cancellation-applied/README.md)
+executes 96 scopes at unchanged compiler `6f1c0a9b`, including Ready unclaimed
+results, owners created in awaited finally cleanup and an unrelated Pending
+sibling. All 512 physical backings/512 native operations dispose, checked GC and
+observed lifetimes retire, and six actual components/three prefixes are retained.
+The separate [freestanding fixture controls](../../results/m5-wit-adapters/async-resource-static-refactor-freestanding-controls/README.md)
+pass three existing tests with explicit 16-scope overrides. Neither capture is
+10,000-scope or additional canonical event6 acceptance; the empty-selection
+preparation mistake remains explicitly a non-result.
+
+The [ordinary static-data control](../../results/m5-wit-adapters/async-resource-static-data-inline/README.md)
+passes64scopes at unchanged compiler `6f1c0a9b`, checking independent native Rust
+decoding of wide integers, Unicode/NUL and nested option/list/tuple data, typed
+host errors and caught Source errors. Its four actual components/two prefixes
+and checked Pending/return GC have separate qualifications from owned static
+cancellation, authority, faults and default stress. Both preceding fixture
+failures remain retained with their actual unreached phases.
+
+Imported asynchronous resource static functions use explicit selected-world
+paths and the existing owned-data continuation adapter. The
+[executing static control](../../results/m5-wit-adapters/async-resource-statics-borrowed-kind/README.md)
+validates and executes named/canonical providers with actual Pending native I/O,
+physical owner identity, exact integers and GC at compiler `6f1c0a9b`. Its64scopes
+and four artifacts do not establish default stress, cancellation/error coverage,
+borrowed receivers, local resources, exported statics or typed endpoints.
+The [resource contract](../runtime/wit-resources.md#asynchronous-static-imports)
+contains mappings and the supported command.
+
+The [CLI runner feature regression](../../results/m5-wit-adapters/ordinary-cli-official-preflight-feature-enabled/README.md)
+passes all seven official-command tests at compiler `c238edc7`. The one-line
+extended-async engine flag repair accepts exactly the same two component byte
+sequences that previously failed to load, allowing strict invalid-command
+preflight before initialization. The preceding local failure and failed CI log
+remain retained; this focused result is not complete workspace verification.
+
 The [owned passive-completion regression](../../results/m5-wit-adapters/owned-passive-completion-repeated-wake-counts/README.md)
 passes at compiler `6df1b5e9` in 49.181s with 4,762 unchanged inputs. All 256
 original/observed x task/direct-root scopes check GC while pending and after
@@ -8,6 +210,28 @@ unchanged `635`/`efa101b1` demonstrate the repaired passive-wakeup gap; the firs
 helper's ignored GC Result remains qualified. Existing cancellation/default-
 stress/affected/workspace receipts do not certify this later compiler without
 separate execution.
+
+The [complete ordinary six-test capture](../../results/m5-wit-adapters/ordinary-standalone-current-six/README.md)
+passes at compiler `bcc0979d` in 214.160s with 4,488 unchanged inputs. Root, named
+aliases and canonical versioned interfaces execute 288 schema calls across all
+ordinary value categories, zero/void/distinct signatures and Source `assoc`/`conj`.
+The 64-scope EACH original/observed completion controls retain their separate
+root/GC checks; the schema compositions are unobserved. Fourteen actual artifacts,
+two exact embedded sources and an observer prefix remain retained. At the same
+published production source, 44 shared-runtime controls and 64 existing canonical
+owned-cancellation cases also pass, with their own qualified receipts. This does
+not replace concurrent completion/cancellation, Rust/stress or workspace gates.
+
+The [ordinary source-completion controls](../../results/m5-wit-adapters/ordinary-standalone-wake-unit-retirement/README.md)
+execute unoptimized zero-async-import exports at compiler `bcc0979d`: plain and
+nested future bodies, directly returned completions, canonical guest signaling,
+and64 native scopes EACH original/observed with exact wide values and GC. A
+private canonical wake signal resumes source work without provider I/O or inline
+continuation evaluation. Observed wake/driver roots retire after each native
+success. Eleven actual artifacts, two exact nested sources and one observer
+prefix remain retained, as do all earlier failed experiments. Shared-adapter,
+concurrency/cancellation, full schemas/Rust/stress and workspace verification
+retain separate source-qualified gates; these controls are not10,000-scope proof.
 
 The [complete current seven-test capture](../../results/m5-wit-adapters/async-owned-standalone-current-seven-controls/README.md)
 passes at compiler `efa101b1` in 419.512s with 4,596 unchanged inputs. Both
@@ -3344,3 +3568,69 @@ function while retaining all original function bodies and is NOT a production
 component prefix. Complete prior f812 CI and its blocking review remain retained
 in `async-owned-standalone-final-ci-f812-review/`; neither certifies the repaired
 compiler without separate execution.
+
+Earlier ordinary native/schema captures invoked asynchronous GC while discarding
+its Result; their per-run README qualifies GC as invocation rather than checked
+successful collection. The current helpers propagate GC errors and retire a
+failed Store before Rust-only error reporting. Original raw evidence is retained.
+
+
+Ordinary standalone source-only completion controls execute simultaneous calls to
+the same/different exports, opposite body/awaited-cleanup completion orders, exact
+nested wide/Unicode outcomes, dynamic bindings, typed/caught/rejected outcomes and
+checked Pending/return GC. The16-pair control for each original/observed and
+same/different configuration is retained in `ordinary-manual-concurrent-catch-fixed/`;
+it is explicitly below the default10,000-pair stress count. The canonical caller
+executes64 actual Pending cancellation cases with awaited cleanup before ACK and
+an unrelated Pending sibling, checking Source gate and observed wake/driver/canonical
+retirement. Five source/template/composed artifacts, exact nested/prefix/core
+identities and raw receipts are retained in
+`ordinary-manual-canonical-cancel-fixture-fixed/`. Pinned composition validation
+and execution are distinct from the encoding-only caller build manifest. The
+checked restacked six-test suite remains separately source-qualified. A CI
+authority diagnostic regression and its passing17-row focused fix are retained
+in `ordinary-interface-authority-ci-regression/` and
+`ordinary-interface-authority-path-diagnostic/`. None substitutes for the remaining
+stress, generated Rust or complete final-head workspace acceptance.
+
+
+The ordinary standalone default native corpus passes all eight complete tests at
+published `0082c357` / compiler `37599763`: 80,000 concurrent calls, opposite body/cleanup
+orders, exact independent outcomes, checked Pending/return GC and empty Source
+and observed boundary roots, plus cancellation/scalar/schema controls. Actual
+commands and 21 source/template/composed artifacts retain their qualifications in
+`ordinary-concurrent-current-eight-default/`. The separate pinned generated Rust
+caller executes 10,000 actual Source-only Pending scopes EACH original/observed,
+with exact wide/Unicode/nested values, independent outcome cycles, awaited cleanup,
+checked collections and bounded observed retirement. Its five output artifacts
+match the small control exactly, with four exact nested relationships and one
+Source observer prefix. Locked core/component build, initial fixture type error
+and control/default execution remain separately captured under
+`ordinary-generated-rust-*`. These counts do not measure process RSS or the full
+Rust guest heap. Pre-Macro selection checks pass ten negative and two positive
+controls; mutable metadata returns plain 5 → future 14 → plain 5 with one initialization
+and three effects in each independent Store. Their diagnostic expectation failure
+is retained rather than reclassified. These focused captures do not replace
+complete final-head workspace verification or unsupported optimization/adapter
+acceptance.
+
+
+Ordinary async fatal-error controls execute eight failed Stores across original/
+observed native body/cleanup faults and real VM traps after result WRITE/FREE,
+consuming the unrelated Pending sibling before native-only reporting and proving
+no Source recovery/replay with external probe traces. Two healthy controls check
+exact wide/Unicode/composite values, awaited cleanup, successful GC and observed
+wake/both-driver/canonical retirement. Eleven artifacts, five observer prefixes
+and two independent one-byte/function/core reconstruction proofs are retained in
+`ordinary-native-vm-faults-flat-return/`; the initial flat-return injector failure
+remains separately qualified. Existing owned injector entry points keep mandatory
+commit assertions; ordinary injection uses a separate explicit entry point.
+
+The separate mandatory-tool Binaryen133 example passes all five optimized-profile
+configurations at the same compiler37599763, including12 positive calls/checked
+collections and actual legacy optimized Source-future rejection with canonical
+`UncaughtException`, after consuming its Store. All five components, exact tool
+hashes, complete sources and raw receipts are retained in
+`ordinary-optimized-profile-canonical-exception/`. Earlier engine-feature and
+exception-classification fixture failures remain retained. This does not claim
+optimized pending transport or replace whole-target/affected/workspace evidence.

@@ -1,0 +1,32 @@
+[
+  {
+    "artifact": "ordinary-standalone-completion-caller.wasm",
+    "bytes": 3882615,
+    "sha256": "dfd9bebeeb4c43dab42419524968ed496a151536ae6fd6bc011d9acb7f2e133c",
+    "retained": "ordinary-standalone-completion-caller.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-completion-template.wasm",
+    "bytes": 975,
+    "sha256": "07047ebd9572ac1c928177931b03549cfd7f1286543d5c50bde0f0038254a7b5",
+    "retained": "ordinary-standalone-completion-template.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-manual-completion.wasm",
+    "bytes": 3881671,
+    "sha256": "df380d1a3d40782aa97194c4fa33406881a2df7aa25d591e5fa1730a2d72db56",
+    "retained": "ordinary-standalone-manual-completion.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-nested-future.wasm",
+    "bytes": 3881563,
+    "sha256": "4b8758439419db2ce99b9dbc79f3dc2e7d5039b0732854793983ba9460fe3efe",
+    "retained": "ordinary-standalone-nested-future.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-plain.wasm",
+    "bytes": 3879097,
+    "sha256": "50b54d69c1e6de8cde063cce0e722e0cd9b780448bf72828f976075f68e30e03",
+    "retained": "ordinary-standalone-plain.wasm.gz"
+  }
+]

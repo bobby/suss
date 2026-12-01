@@ -1,0 +1,73 @@
+{
+  "head": "255a0a9d7a2025f5944038ba7337a0743657a216",
+  "compiler": "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46",
+  "seconds": 1479.6935191848315,
+  "unchanged_inputs": 4521,
+  "scopes_each": 10000,
+  "own_configurations": [
+    [
+      "false",
+      "false",
+      "10000"
+    ],
+    [
+      "false",
+      "true",
+      "10000"
+    ],
+    [
+      "true",
+      "false",
+      "10000"
+    ],
+    [
+      "true",
+      "true",
+      "10000"
+    ]
+  ],
+  "data_configurations": [
+    [
+      "false",
+      "false",
+      "10000",
+      "10000",
+      "10000",
+      "10000"
+    ],
+    [
+      "false",
+      "true",
+      "10000",
+      "10000",
+      "10000",
+      "10000"
+    ],
+    [
+      "true",
+      "false",
+      "10000",
+      "10000",
+      "10000",
+      "10000"
+    ],
+    [
+      "true",
+      "true",
+      "10000",
+      "10000",
+      "10000",
+      "10000"
+    ]
+  ],
+  "physical_owner_lifecycles": 40000,
+  "data_scopes": 40000,
+  "data_pending_GC": 40000,
+  "data_return_GC": 40000,
+  "data_native_operations": 40000,
+  "authority_invalid_rows": 20,
+  "positive_macro_witnesses": 2,
+  "actual_artifacts": 8,
+  "exact_observer_prefixes": 4,
+  "qualification": "Complete current three exported-static tests only, 22 other target tests filtered. Own checks six driver aliases; data checks both. Exact raw command/source/artifacts remain authoritative. Not nested-owner/cancellation/fault/generated-Rust/full-workspace or complete M5 acceptance; whole heaps/RSS unmeasured."
+}

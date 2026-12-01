@@ -1,0 +1,12 @@
+package test:async-resource-statics@1.0.0;
+interface factory {
+ resource marker {
+  make:static async func(value:u64,ticket:u32)->own<marker>;
+  relay:static async func(value:own<marker>,ticket:u32)->own<marker>;
+  consume:static async func(value:own<marker>,ticket:u32)->u64;
+ }
+}
+world rust-consumer {
+ import factory;
+ export exercise:async func(scope:u32)->u64;
+}

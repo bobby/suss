@@ -14,6 +14,8 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store, StoreContextMut,
     component::{Component, Linker, Resource, ResourceTable, ResourceType},
 };
+#[path = "support/async_resource_static_export_event6.rs"]
+mod async_resource_static_export_event6;
 #[path = "support/async_owned_export_cancel.rs"]
 mod async_owned_export_cancel;
 #[path = "support/async_owned_event6.rs"]
@@ -28,6 +30,8 @@ mod async_owned_faults;
 mod async_owned_authority;
 #[path = "support/async_owned_contexts.rs"]
 mod async_owned_contexts;
+#[path = "support/async_resource_statics.rs"]
+mod async_resource_statics;
 #[path = "support/async_owned_type_only.rs"]
 mod async_owned_type_only;
 #[path = "support/async_owned_nested.rs"]
@@ -137,6 +141,9 @@ fn compile_profile(roundtrip: bool, cancellation: bool) -> Vec<u8> {
     compile_profile_with_source(roundtrip, cancellation, UNCLAIMED_SOURCE)
 }
 fn compile_profile_with_source(roundtrip: bool, cancellation: bool, cancellation_source: &str) -> Vec<u8> {
+    compile_profile_with_static_imports(roundtrip, cancellation, cancellation_source, false)
+}
+fn compile_profile_with_static_imports(roundtrip: bool, cancellation: bool, cancellation_source: &str, static_imports: bool) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
@@ -154,6 +161,13 @@ fn compile_profile_with_source(roundtrip: bool, cancellation: bool, cancellation
     } else {
         WIT.into()
     };
+    if static_imports {
+        assert!(schema.contains("identity:func()->u32;}"));
+        schema = schema.replace("identity:func()->u32;}", "identity:func()->u32;")
+            .replace("relay:async func", "relay:static async func")
+            .replace("consume:async func(value:own<counter>,ticket:u32,fail:bool)->result<u64,string>;",
+                     "consume:static async func(value:own<counter>,ticket:u32,fail:bool)->result<u64,string>;}");
+    }
     if cancellation {
         schema = schema.replace(" export run:", " export unclaimed-status:func()->u32;\n export cancel-unclaimed:async func(value:u64)->result<tuple<u32,u64,bool>,string>;\n export run:");
     }
@@ -192,7 +206,7 @@ fn compile_profile_with_source(roundtrip: bool, cancellation: bool, cancellation
         async_imports: ["relay", "consume"]
             .into_iter()
             .map(|n| AsyncImportMapping {
-                wit_name: format!("{PROVIDER}#{n}"),
+                wit_name: format!("{PROVIDER}#{}", pending_import_name(n, static_imports)),
                 source: Symbol::namespaced("host", n),
             })
             .collect(),
@@ -220,7 +234,14 @@ fn compile_profile_with_source(roundtrip: bool, cancellation: bool, cancellation
         .collect::<Vec<_>>();
     mapped.sort();
     assert_eq!(paths, mapped);
-    println!("selected-public-import-paths={paths:?}");
+    if static_imports {
+        let kinds = resolve.worlds[world].imports.values().filter_map(|item| {
+            if let wit_parser::WorldItem::Interface { id, .. } = item { Some(*id) } else { None }
+        }).flat_map(|id| resolve.interfaces[id].functions.values())
+            .filter(|function| matches!(function.kind, wit_parser::FunctionKind::AsyncStatic(_))).count();
+        assert_eq!(kinds, 2, "both pending callables retain upstream static kinds");
+    }
+    println!("selected-public-import-paths={paths:?} static-imports={static_imports}");
     let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
     wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&bytes)
@@ -305,7 +326,11 @@ fn fresh(
     ctx.data_mut().peak_rep = ctx.data().peak_rep.max(r.rep());
     Ok(r)
 }
-fn linker() -> Linker<State> {
+fn pending_import_name(name: &str, static_imports: bool) -> String {
+    if static_imports { format!("[static]counter.{name}") } else { name.to_owned() }
+}
+fn linker() -> Linker<State> { linker_with_static_imports(false) }
+fn linker_with_static_imports(static_imports: bool) -> Linker<State> {
     let mut linker = Linker::<State>::new(engine());
     let mut provider = linker.instance(PROVIDER).unwrap();
     provider
@@ -356,7 +381,7 @@ fn linker() -> Linker<State> {
         .unwrap();
     provider
         .func_wrap_concurrent(
-            "relay",
+            &pending_import_name("relay", static_imports),
             |accessor, (r, ticket): (Resource<HostCounter>, u32)| {
                 let mut op = take(accessor, r, ticket);
                 Box::pin(async move {
@@ -380,7 +405,7 @@ fn linker() -> Linker<State> {
         .unwrap();
     provider
         .func_wrap_concurrent(
-            "consume",
+            &pending_import_name("consume", static_imports),
             |accessor, (r, ticket, fail): (Resource<HostCounter>, u32, bool)| {
                 let mut op = take(accessor, r, ticket);
                 Box::pin(async move {
@@ -799,6 +824,9 @@ const UNCLAIMED_SOURCE: &str = r#"
    (catch :default error [:err (str "source guard: " error)]))))"#;
 
 fn check_cancelled_owned_profile(cleanup: Option<bool>) {
+    check_cancelled_owned_profile_with_static(cleanup, false);
+}
+fn check_cancelled_owned_profile_with_static(cleanup: Option<bool>, static_imports: bool) {
     let source = match cleanup {
         None => UNCLAIMED_SOURCE.into(),
         Some(claim) => FINALLY_OWNED_SOURCE.replace("CLEANUP_ACTION", if claim {
@@ -806,14 +834,19 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
         } else { "nil" }),
     };
     let profile = cleanup.map_or_else(|| "unclaimed-body".to_owned(), |claim| format!("finally-claim-{claim}"));
+    let profile = if static_imports { format!("static-{profile}") } else { profile };
     let drops = if cleanup.is_some() { 6 } else { 4 };
-    let original = compile_profile_with_source(false, true, &source);
+    let original = compile_profile_with_static_imports(false, true, &source, static_imports);
     let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
         &canonical_stats::instrument(&original),
     ));
     assert!(observed.starts_with(&original));
-    let scopes = std::env::var(if cleanup.is_some() { "SUSS_ASYNC_OWNED_CLEANUP_SCOPES" } else { "SUSS_ASYNC_OWNED_CANCEL_SCOPES" })
-        .map_or(if cleanup.is_some() { 16 } else { 10_000 }, |value| value.parse::<u32>().unwrap());
+    let scopes = if static_imports {
+        std::env::var("SUSS_ASYNC_STATIC_CANCEL_SCOPES").map_or(16, |value| value.parse::<u32>().unwrap())
+    } else {
+        std::env::var(if cleanup.is_some() { "SUSS_ASYNC_OWNED_CLEANUP_SCOPES" } else { "SUSS_ASYNC_OWNED_CANCEL_SCOPES" })
+            .map_or(if cleanup.is_some() { 16 } else { 10_000 }, |value| value.parse::<u32>().unwrap())
+    };
     assert!(scopes >= 16);
     for (observe, bytes) in [(false, original), (true, observed)] {
         artifact(&format!("async-owned-{profile}-observed-{observe}"), &bytes);
@@ -829,7 +862,10 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
             },
         );
         store.set_fuel(100_000_000).unwrap();
-        let instance = drive(linker().instantiate_async(&mut store, &component)).unwrap();
+        let instance = match drive(linker_with_static_imports(static_imports).instantiate_async(&mut store, &component)) {
+            Ok(instance) => instance,
+            Err(error) => { drop(store); panic!("cancellation instantiation Store consumed: {error:#}"); }
+        };
         type Reply = Result<(u32, u64, bool), String>;
         let cancel = instance
             .get_typed_func::<(u64,), (Reply,)>(&mut store, "cancel-unclaimed")
@@ -866,8 +902,16 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
             let mut a = pin!(cancel.call_concurrent(accessor, (value,)));
             let mut b = pin!(sibling.call_concurrent(accessor, (2, sibling_value, 0)));
             std::future::poll_fn(|cx| {
-                assert!(a.as_mut().poll(cx).is_pending());
-                assert!(b.as_mut().poll(cx).is_pending());
+                match a.as_mut().poll(cx) {
+                    Poll::Ready(Err(error)) => return Poll::Ready(Err(error)),
+                    Poll::Ready(Ok(_)) => return Poll::Ready(Err(wasmtime::Error::msg("cancellation control returned before release"))),
+                    Poll::Pending => (),
+                }
+                match b.as_mut().poll(cx) {
+                    Poll::Ready(Err(error)) => return Poll::Ready(Err(error)),
+                    Poll::Ready(Ok(_)) => return Poll::Ready(Err(wasmtime::Error::msg("cancellation control returned before release"))),
+                    Poll::Pending => (),
+                }
                 let mut s = trace.lock().unwrap();
                 if s.polled.len() == 4 {
                     assert_eq!(s.live.len(), 4);
@@ -876,7 +920,7 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
                         w.wake();
                     }
                     if s.returned.contains(&1) {
-                        Poll::Ready(())
+                        Poll::Ready(Ok::<(), wasmtime::Error>(()))
                     } else {
                         s.wakers.push(cx.waker().clone());
                         Poll::Pending
@@ -886,18 +930,19 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
                     Poll::Pending
                 }
             })
-            .await;
+            .await?;
+            accessor.with(|mut access| access.as_context_mut().gc(None))?;
             let mut ready = false;
             for _ in 0..64 {
-                if probe.call_concurrent(accessor, ()).await.unwrap().0 == 1 { ready = true; break; }
+                if probe.call_concurrent(accessor, ()).await?.0 == 1 { ready = true; break; }
                 let mut first = true;
                 std::future::poll_fn(|cx| {
-                    if first { first = false; cx.waker().wake_by_ref(); Poll::Pending } else { Poll::Ready(()) }
-                }).await;
+                    if first { first = false; cx.waker().wake_by_ref(); Poll::Pending } else { Poll::Ready(Ok::<(), wasmtime::Error>(())) }
+                }).await?;
             }
             assert!(ready, "native return never became Ready in the guest");
             if let Some(stats) = lease_stats {
-                let value = stats.call_concurrent(accessor, ()).await.unwrap().0;
+                let value = stats.call_concurrent(accessor, ()).await?.0;
                 assert_eq!(value, (2u64 << 32) | 2, "two unclaimed owned results before cancellation");
             }
             if scope < 4 || scope % 1000 == 999 { println!("async-owned-{profile} observed={observe} scope={scope} guest-probe-ready-before-parent-release=true"); }
@@ -908,28 +953,37 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
             }
             if cleanup.is_some() {
             std::future::poll_fn(|cx| {
-                assert!(a.as_mut().poll(cx).is_pending(), "parent must await its finally");
-                assert!(b.as_mut().poll(cx).is_pending());
+                match a.as_mut().poll(cx) {
+                    Poll::Ready(Err(error)) => return Poll::Ready(Err(error)),
+                    Poll::Ready(Ok(_)) => return Poll::Ready(Err(wasmtime::Error::msg("cancellation control returned before release"))),
+                    Poll::Pending => (),
+                }
+                match b.as_mut().poll(cx) {
+                    Poll::Ready(Err(error)) => return Poll::Ready(Err(error)),
+                    Poll::Ready(Ok(_)) => return Poll::Ready(Err(wasmtime::Error::msg("cancellation control returned before release"))),
+                    Poll::Pending => (),
+                }
                 let mut s = trace.lock().unwrap();
                 if s.polled.contains(&301) && s.polled.contains(&401) {
                     s.released.insert(301);
                     for w in s.wakers.drain(..) { w.wake(); }
-                    if s.returned.contains(&301) { return Poll::Ready(()); }
+                    if s.returned.contains(&301) { return Poll::Ready(Ok::<(), wasmtime::Error>(())); }
                 }
                 s.wakers.push(cx.waker().clone());
                 Poll::Pending
-            }).await;
+            }).await?;
             let mut cleanup_ready = false;
             for _ in 0..64 {
-                if probe.call_concurrent(accessor, ()).await.unwrap().0 == 1 { cleanup_ready = true; break; }
+                if probe.call_concurrent(accessor, ()).await?.0 == 1 { cleanup_ready = true; break; }
                 let mut first = true;
                 std::future::poll_fn(|cx| {
-                    if first { first = false; cx.waker().wake_by_ref(); Poll::Pending } else { Poll::Ready(()) }
-                }).await;
+                    if first { first = false; cx.waker().wake_by_ref(); Poll::Pending } else { Poll::Ready(Ok::<(), wasmtime::Error>(())) }
+                }).await?;
             }
             assert!(cleanup_ready, "finally-created result must become Ready under a consumed latch");
+            accessor.with(|mut access| access.as_context_mut().gc(None))?;
             if let Some(stats) = lease_stats {
-                assert_eq!(stats.call_concurrent(accessor, ()).await.unwrap().0, (2u64 << 32) | 2);
+                assert_eq!(stats.call_concurrent(accessor, ()).await?.0, (2u64 << 32) | 2);
             }
             {
                 let mut s = trace.lock().unwrap();
@@ -944,9 +998,9 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
                 for w in s.wakers.drain(..) { w.wake(); }
             }
             }
-            assert_eq!(a.await.unwrap().0, Ok((0, value, true)));
+            assert_eq!(a.await?.0, Ok((0, value, true)));
             if let Some(stats) = lease_stats {
-                let value = stats.call_concurrent(accessor, ()).await.unwrap().0;
+                let value = stats.call_concurrent(accessor, ()).await?.0;
                 assert_eq!(value, (2u64 << 32) | 1, "only the sibling's pending result remains leased");
             }
             {
@@ -971,8 +1025,9 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
                     w.wake();
                 }
             }
-            assert_eq!(b.await.unwrap().0, expected(&trace, 2, sibling_value, 0));
-        }));
+            assert_eq!(b.await?.0, expected(&trace, 2, sibling_value, 0));
+            Ok::<(), wasmtime::Error>(())
+        })).and_then(|result| result);
             if let Err(error) = execution {
                 drop(store);
                 let s = trace.lock().unwrap();
@@ -988,7 +1043,7 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
                 );
                 panic!("owned cancellation execution failed: {error:#}");
             }
-            store.gc(None).unwrap();
+            if let Err(error) = store.gc(None) { drop(store); panic!("cancellation return GC Store consumed: {error:#}"); }
             assert!(store.data().table.is_empty());
             let s = trace.lock().unwrap();
             assert!(s.live.is_empty());
@@ -1004,7 +1059,10 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
                     let f = instance
                         .get_typed_func::<(), (u64,)>(&mut store, name)
                         .unwrap();
-                    let value = drive(f.call_async(&mut store, ())).unwrap().0;
+                    let value = match drive(f.call_async(&mut store, ())) {
+                        Ok((value,)) => value,
+                        Err(error) => { drop(store); panic!("cancellation observer Store consumed: {error:#}"); }
+                    };
                     if name == "canonical-stats" {
                         assert_eq!(value, 0);
                     } else {
@@ -1020,7 +1078,11 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
                     let f = instance
                         .get_typed_func::<(), (u32,)>(&mut store, name)
                         .unwrap();
-                    assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+                    let value = match drive(f.call_async(&mut store, ())) {
+                        Ok((value,)) => value,
+                        Err(error) => { drop(store); panic!("cancellation driver observer Store consumed: {error:#}"); }
+                    };
+                    assert_eq!(value, 0);
                 }
             }
             assert!(
@@ -1029,7 +1091,7 @@ fn check_cancelled_owned_profile(cleanup: Option<bool>) {
             );
             if scope < 4 || scope % 1000 == 999 {
                 println!(
-                    "async-owned-{profile} observed={observe} scope={scope} exact-value={value} sibling-value={sibling_value} source-child-cancel=true sibling-isolated=true backing-drops={drops} io-drops={drops} lease-slots<=2-if-observed native-slots<=4"
+                    "async-owned-{profile} observed={observe} scope={scope} exact-value={value} sibling-value={sibling_value} source-child-cancel=true sibling-isolated=true checked-Pending-GC={} checked-return-GC=1 backing-drops={drops} io-drops={drops} lease-slots<=2-if-observed native-slots<=4", if cleanup.is_some() { 2 } else { 1 }
                 );
             }
         }

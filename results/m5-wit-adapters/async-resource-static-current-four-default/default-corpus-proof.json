@@ -1,0 +1,103 @@
+{
+  "head": "ca82a81db1f8564d4332ffe68010bf4b125553e1",
+  "seconds": 1299.1546941050328,
+  "unchanged_inputs": 20007,
+  "rust_tests": 4,
+  "filtered_other_tests": 15,
+  "actual_owned_summary_rows": [
+    [
+      "false",
+      "false",
+      "10000"
+    ],
+    [
+      "false",
+      "true",
+      "10000"
+    ],
+    [
+      "true",
+      "false",
+      "10000"
+    ],
+    [
+      "true",
+      "true",
+      "10000"
+    ]
+  ],
+  "actual_ordinary_summary_rows": [
+    [
+      "false",
+      "false",
+      "10000"
+    ],
+    [
+      "false",
+      "true",
+      "10000"
+    ],
+    [
+      "true",
+      "false",
+      "10000"
+    ],
+    [
+      "true",
+      "true",
+      "10000"
+    ]
+  ],
+  "owned_total_scopes": 40000,
+  "ordinary_total_scopes": 40000,
+  "actual_cancellation_summary_rows": [
+    [
+      "unclaimed-body",
+      "false",
+      "16",
+      "64",
+      "64"
+    ],
+    [
+      "unclaimed-body",
+      "true",
+      "16",
+      "64",
+      "64"
+    ],
+    [
+      "finally-claim-false",
+      "false",
+      "16",
+      "96",
+      "96"
+    ],
+    [
+      "finally-claim-false",
+      "true",
+      "16",
+      "96",
+      "96"
+    ],
+    [
+      "finally-claim-true",
+      "false",
+      "16",
+      "96",
+      "96"
+    ],
+    [
+      "finally-claim-true",
+      "true",
+      "16",
+      "96",
+      "96"
+    ]
+  ],
+  "cancellation_total_scopes": 96,
+  "cancellation_backing_drops": 512,
+  "cancellation_native_operation_drops": 512,
+  "authority_invalid_cases": 15,
+  "authority_positive_macro_witnesses": 2,
+  "qualification": "Actual complete summary rows and checked assertions, not artifact presence. Static support-module selection only; fifteen other tests filtered. This does not replace runtime argument/fault acceptance, complete affected/workspace CI or independent review. Whole guest heap/RSS is not measured."
+}

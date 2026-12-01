@@ -1,0 +1,121 @@
+{
+  "head": "8cdd01a6d1f357489ea9685222df9a387e4e8799",
+  "compiler_identities": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "exit_code": 0,
+  "seconds": 84.09150295611471,
+  "unchanged_inputs": 4641,
+  "executed_sources": {
+    "crates/suss-compile/src/portable/aot/async_data.rs": "53bd3fbad0b865a17556728c1d49188d58ad222a5f151295f2f8a2f9b5518cac",
+    "crates/suss-compile/src/portable/aot/async_world.rs": "eb8e3b9ef25c25f0de8a0f91bc1ed1bcaa50c1b770fbebf622cb710ffb787816",
+    "crates/suss-compile/src/portable/aot/interface_exports.rs": "f7150010ff8b73faeb29bfb4a2bcdb10b2486f3672e2cc80a62f116b2e9201f4",
+    "crates/suss-compile/src/portable/aot/resources/plan.rs": "c6c0e62d8360582fb3c58e3f92d48afb9feaa9cc0ecfd8b3ebce160bb6c6298a",
+    "crates/suss-compile/src/portable/command/async_bridge.rs": "817ae22099a087b226ff893882fe044c86908e263c4f74c42322273ed47107d9",
+    "crates/suss-compile/src/portable/command/async_component.rs": "3fdd4bd5997947c752d18e6b671319057e8d88417b8a655cdac79551e53bf431",
+    "crates/suss-compile/src/portable/command/async_import_group.rs": "0ebb3d97bb9a18f84423fb57d80c1c69330187b4089b194611519b9393fa8e40",
+    "crates/suss-compile/src/portable/command/async_wake.rs": "587944c53d05e3b940c5d3463399f02ce4316fae7d781f051a5337b614962b3c",
+    "crates/suss-compile/src/portable_aot.rs": "68673100b00fb8a68fb8d8911541bf14397c5ea8c613174af28c9204f268b871",
+    "crates/suss-compile/src/runtime_abi/async.rs": "44c3a83617ec69295ea7cc88efdbfd44324a7abcfa2951b1f9bd852a7dcd3b04",
+    "crates/suss-compile/tests/compiled_wit_async_owned_resources.rs": "065c51cd3739dbb7890ba266600c455727bc457efd74c8efd451a9f3885d1bdc",
+    "crates/suss-compile/tests/support/async_owned_authority.rs": "a60c5e4e86ada971b5aa964e840d0118f7e013ea1e909cdb8aa4d5d93c25b38f",
+    "crates/suss-compile/tests/support/async_owned_contexts.rs": "7cd2ae9c6552f9d92a3b38e4f0a22c36a3b4a78cf415bedff1e52e4e6a380b0e",
+    "crates/suss-compile/tests/support/async_owned_event6.rs": "8f1ac4d2b6a4cef86bc9504619e0028d3f9caaf43c7fde2d5f1ee8b7b69b3deb",
+    "crates/suss-compile/tests/support/async_owned_export_cancel.rs": "16378466a72382654a93823b9c2619aa419ccc41bc52e36d69b398ac1fb65918",
+    "crates/suss-compile/tests/support/async_owned_fault_injection.rs": "e25bc030c5b9b90a9f5d977a834ae8be4b9d3d220b589bc5eaa5dfce5a4f5ce5",
+    "crates/suss-compile/tests/support/async_owned_faults.rs": "42179fe4b6702cf6cc2b41002d1c8484b912cd254ddad64631bc85d7ba5ba8e9",
+    "crates/suss-compile/tests/support/async_owned_nested.rs": "2b1dd70aa5f6d58873147e09f79d6e04f8de7fc99acf8ad9f0f88d587911f6e6",
+    "crates/suss-compile/tests/support/async_owned_nested_receipt.rs": "e9f98785d0cfc5e79ea153c8f4e8ba4e50e3a1e7a8b83e2eca5335c441926115",
+    "crates/suss-compile/tests/support/async_owned_result_stats.rs": "0797525b104b0ae9eb0cfcdbc48ca32ae9e17e16b30ba2e9ad9425e8d88f5900",
+    "crates/suss-compile/tests/support/async_owned_type_only.rs": "302b652e6e74fed06a89dc5ea3ee06d32188d788fcf1eabcb8a9282906d5ccb3",
+    "crates/suss-compile/tests/support/async_ownership_stats.rs": "d4e7efbfe69f8b0d2235f99bf07e84f1c9433de6aa6ba1d7b85e8d1afcc67243",
+    "crates/suss-compile/tests/support/async_resource_static_authority.rs": "ecbac166e2ba3b0486180404da8bc9e1d338016ec2f3a18a27e061323b5ce805",
+    "crates/suss-compile/tests/support/async_resource_static_cancel.rs": "3aed3407c5b477df8296b31fd03713c6e7da7da62da733f7f7f262294c73a4b5",
+    "crates/suss-compile/tests/support/async_resource_static_data.rs": "9eea281601dc7e1e3bc735911eda59bd2dd29536c4bd794cf098137589c0c8b0",
+    "crates/suss-compile/tests/support/async_resource_static_export_allocations.rs": "3079400bd0a95d03619bb8d3635bef1112bc9f21f4e1e5c7d75a2c60bd3630f3",
+    "crates/suss-compile/tests/support/async_resource_static_export_cancel.rs": "29b41b601f617568c420f47ad744076904d9ca4bf922d1f143fcfd036d44f25e",
+    "crates/suss-compile/tests/support/async_resource_static_export_event6.rs": "7fa5a23410f8231be328605ecb300e5bc32c34427d8ee2ffcf86cd91b3898a93",
+    "crates/suss-compile/tests/support/async_resource_static_export_faults.rs": "5be0a6c7440ebc24f30ef4d12843163893afc42b461a6b1362a88021f986301c",
+    "crates/suss-compile/tests/support/async_resource_static_export_nested.rs": "7583b2056fb65c373a38f293bc08151794eb66a24b0e7c245afac1e2e548a9d4",
+    "crates/suss-compile/tests/support/async_resource_static_export_nominal.rs": "407354325527f8de47ad98be6f0657c03ec9f9dd72a3550adaa2a786d1f67fd9",
+    "crates/suss-compile/tests/support/async_resource_static_export_rust.rs": "1f949fe0bb42e698855449a12c57703260ed69e32f85ef8cb82da20ee613729b",
+    "crates/suss-compile/tests/support/async_resource_static_exports.rs": "f91efe70c15dbcf14389448b68420690286e470c448aa752a65759f16cc75fc8",
+    "crates/suss-compile/tests/support/async_resource_static_nested.rs": "9e23786b99af8ccabb9c8b4316c977d0216edb446c7503ab4b3880cb1c136360",
+    "crates/suss-compile/tests/support/async_resource_statics.rs": "22ac901ba20320c628485597caf887d9d29add680a88eb1c8776a38de86d58ec",
+    "crates/suss-compile/tests/support/canonical_stats.rs": "9a5dab01f8976499ef91096d3b8f25dca889297d21187a9f86f4184c086cb979",
+    "tests/fixtures/wit-static-export-rust/Cargo.lock": "4625140f87ad1ac54a0e59c7acc1c10c1661902a8f7998ddcf1e8cb79aaf3d2e",
+    "tests/fixtures/wit-static-export-rust/Cargo.toml": "56ebd18fed330b5a9e866bd6fe32f1a7c494968722bab7d4b5c10f8e550be12b",
+    "tests/fixtures/wit-static-export-rust/README.md": "22f6365f739669585019cf23a359bbe534e476584fc7292dcd3a202613e23a12",
+    "tests/fixtures/wit-static-export-rust/api.wit": "f6746b815772d34a296c7b21cb8a55fc5780a0c06ac3b8695d1f5191b3631ba5",
+    "tests/fixtures/wit-static-export-rust/build.py": "7e04eb12e70981e6ca68e178211a677675246a248f041d319fa820b810518e97",
+    "tests/fixtures/wit-static-export-rust/compose-canonical-false.wasm": "8efef48d718bb037fce83ade80a0c10b2aeca0e31418a68cf8800b12a7d3a0df",
+    "tests/fixtures/wit-static-export-rust/compose-canonical-false.wat": "873f1269e1a1f967eb77bc590c79cae4e2e7221114bc1d329191900965d0f153",
+    "tests/fixtures/wit-static-export-rust/compose-canonical-true.wasm": "2ac19cfff2000670109f2a39f4e7dda83a944c5d9e7175d0ee603ba57da54980",
+    "tests/fixtures/wit-static-export-rust/compose-canonical-true.wat": "41f371d0c95a6a18299e3cdba193d127c0fa842f77da0c1f15d00d3f848e67a4",
+    "tests/fixtures/wit-static-export-rust/consumer.core.wasm": "2e3e33d3844882b3745155e9c816062b2130f66454dac42f8e9ef21dfcf82e60",
+    "tests/fixtures/wit-static-export-rust/consumer.wasm": "2d131a106ce2deb65568658806ade9f9ed8665b5c65d48ceba4959a878e02714",
+    "tests/fixtures/wit-static-export-rust/consumer/Cargo.toml": "ae55a753d9abe84191689374c251011f2bd6f6d4251814b92bad57efddcac64a",
+    "tests/fixtures/wit-static-export-rust/consumer/src/lib.rs": "aa26be4e5991583f2fa8797f09c1f7a0be29851e6669a41708fc7fb3eff79799",
+    "tests/fixtures/wit-static-export-rust/manifest.json": "86f0c6538354639f8bb9c6deef89ff49afef71e77a02e8ef207bd295630dc57e"
+  },
+  "artifacts": [
+    {
+      "name": "static-export-rust-consumer",
+      "bytes": 198119,
+      "sha256": "2d131a106ce2deb65568658806ade9f9ed8665b5c65d48ceba4959a878e02714"
+    },
+    {
+      "name": "static-export-rust-source-canonical-false-observed-false",
+      "bytes": 4324936,
+      "sha256": "cc59920ca741e47a8ed0c17003ab5196cd27a3f954cea1e2709c902fc96972fe"
+    },
+    {
+      "name": "static-export-rust-composed-canonical-false-observed-false",
+      "bytes": 4523542,
+      "sha256": "46d46ac5906f47168b486089c0b7c0ee1965c8871ce178069b1ddb48c4dd1be4"
+    },
+    {
+      "name": "static-export-rust-source-canonical-false-observed-true",
+      "bytes": 4325807,
+      "sha256": "2c903346808c362d44321e5bab89119759d073eb7fdf6b22c6a42fdb33cd69e2"
+    },
+    {
+      "name": "static-export-rust-composed-canonical-false-observed-true",
+      "bytes": 4524413,
+      "sha256": "5dfa4bf75e28484ba6cfec3bec51ad9033629b81ad3b8298b7ca5759a221901c"
+    },
+    {
+      "name": "static-export-rust-source-canonical-true-observed-false",
+      "bytes": 4324940,
+      "sha256": "a5ff7f519675b4f4fb8ff2987b6ffd0b0510b2d5c6ae416be71ff3ea8ef15439"
+    },
+    {
+      "name": "static-export-rust-composed-canonical-true-observed-false",
+      "bytes": 4523618,
+      "sha256": "5638c26e8148a657d9868ebc3738befd5ec20bac779e763f5928252ed85308f3"
+    },
+    {
+      "name": "static-export-rust-source-canonical-true-observed-true",
+      "bytes": 4325811,
+      "sha256": "f041b81c2e7ce3ff87a5535bf5a6849f93f4dbeb3f1bc2c46d1a17ec887325b4"
+    },
+    {
+      "name": "static-export-rust-composed-canonical-true-observed-true",
+      "bytes": 4524489,
+      "sha256": "edee2cc8f64f552707e63ae5ee7015fab61ba54ccd3d5b5e13de625fa0812fda"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "base": "static-export-rust-source-canonical-false-observed-false",
+      "observed": "static-export-rust-source-canonical-false-observed-true",
+      "exact_prefix_bytes": 4324936
+    },
+    {
+      "base": "static-export-rust-source-canonical-true-observed-false",
+      "observed": "static-export-rust-source-canonical-true-observed-true",
+      "exact_prefix_bytes": 4324940
+    }
+  ],
+  "qualification": "Raw execution outcomes govern acceptance; artifact presence alone is not a runtime pass. Complete workspace, independent review and broader M5 acceptance are separate. Snapshots match actual unchanged executing inputs."
+}

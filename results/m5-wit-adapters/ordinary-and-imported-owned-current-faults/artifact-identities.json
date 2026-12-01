@@ -1,0 +1,158 @@
+[
+  {
+    "artifact": "async-owned-fault-export-serialization-observed-false.wasm",
+    "bytes": 4263240,
+    "sha256": "39205b7d75abd1f2a2e68bacb946b2ee314ef75b0e49a52d8a5baac9f2c6ef7d",
+    "retained": "async-owned-fault-export-serialization-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-export-serialization-observed-true.wasm",
+    "bytes": 4263759,
+    "sha256": "6e530ba51193feca678f405a82c7b85c8a37e0789d758a157fbfd1593ab12970",
+    "retained": "async-owned-fault-export-serialization-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-export-serialization-production.wasm",
+    "bytes": 4263239,
+    "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+    "retained": "async-owned-fault-export-serialization-production.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-lift-before-receipt-observed-false.wasm",
+    "bytes": 4263240,
+    "sha256": "bfd295b06e4f40aac0853646b8519fca2c1732ad0dacd7c848896a099fa07973",
+    "retained": "async-owned-fault-lift-before-receipt-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-lift-before-receipt-observed-true.wasm",
+    "bytes": 4263759,
+    "sha256": "847a7727daa8c17d7226b8ad8e043a4e9c5735e3bbfad2d143639ca5d755b0a2",
+    "retained": "async-owned-fault-lift-before-receipt-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-lift-before-receipt-production.wasm",
+    "bytes": 4263239,
+    "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+    "retained": "async-owned-fault-lift-before-receipt-production.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-native-cleanup-observed-false.wasm",
+    "bytes": 4286110,
+    "sha256": "67007f6249c8bbf7259fbbcef52ce7c58b9c7150231ebf87cf80d21294ea62d8",
+    "retained": "async-owned-fault-native-cleanup-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-native-cleanup-observed-true.wasm",
+    "bytes": 4286629,
+    "sha256": "888956f927a63d68b98aac310ce26e154dd0797a368baef2dc6cd89c39f7fd33",
+    "retained": "async-owned-fault-native-cleanup-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-native-cleanup-production.wasm",
+    "bytes": 4286110,
+    "sha256": "67007f6249c8bbf7259fbbcef52ce7c58b9c7150231ebf87cf80d21294ea62d8",
+    "retained": "async-owned-fault-native-cleanup-production.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-native-operation-observed-false.wasm",
+    "bytes": 4263239,
+    "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+    "retained": "async-owned-fault-native-operation-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-native-operation-observed-true.wasm",
+    "bytes": 4263758,
+    "sha256": "75cac903664d1aa3d1512f9dd6e6062b8c73fb8e04b710197aa96cc4de448efa",
+    "retained": "async-owned-fault-native-operation-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-native-operation-production.wasm",
+    "bytes": 4263239,
+    "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+    "retained": "async-owned-fault-native-operation-production.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-returned-free-observed-false.wasm",
+    "bytes": 4263240,
+    "sha256": "51ddcccec7d47d74989e9eee9ef159f279f8d2401e8f7921ebec5d691193bd6e",
+    "retained": "async-owned-fault-returned-free-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-returned-free-observed-true.wasm",
+    "bytes": 4263759,
+    "sha256": "b257794f46cd5a0d5542d9738429d7491e5da6f0c5b451d1b19681b17abe5183",
+    "retained": "async-owned-fault-returned-free-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "async-owned-fault-returned-free-production.wasm",
+    "bytes": 4263239,
+    "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+    "retained": "async-owned-fault-returned-free-production.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-Healthy-observed-false.wasm",
+    "bytes": 4141213,
+    "sha256": "a644f74087a90242cf61f1d981283bb96f3be7d6e7d6a7663d3b2b638df15f57",
+    "retained": "ordinary-fault-Healthy-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-Healthy-observed-true.wasm",
+    "bytes": 4141688,
+    "sha256": "f0881f6954426ed64ec7344f29c9cee8c60902b27f84ccdf5ac33c4f342e3262",
+    "retained": "ordinary-fault-Healthy-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-NativeBody-observed-false.wasm",
+    "bytes": 4141213,
+    "sha256": "a644f74087a90242cf61f1d981283bb96f3be7d6e7d6a7663d3b2b638df15f57",
+    "retained": "ordinary-fault-NativeBody-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-NativeBody-observed-true.wasm",
+    "bytes": 4141688,
+    "sha256": "f0881f6954426ed64ec7344f29c9cee8c60902b27f84ccdf5ac33c4f342e3262",
+    "retained": "ordinary-fault-NativeBody-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-NativeCleanup-observed-false.wasm",
+    "bytes": 4141213,
+    "sha256": "a644f74087a90242cf61f1d981283bb96f3be7d6e7d6a7663d3b2b638df15f57",
+    "retained": "ordinary-fault-NativeCleanup-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-NativeCleanup-observed-true.wasm",
+    "bytes": 4141688,
+    "sha256": "f0881f6954426ed64ec7344f29c9cee8c60902b27f84ccdf5ac33c4f342e3262",
+    "retained": "ordinary-fault-NativeCleanup-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-VmFree-observed-false.wasm",
+    "bytes": 4141214,
+    "sha256": "8ca0ce87f40fe9349be5fe137850241dff5985ff111fa5624028d49ea60d16ba",
+    "retained": "ordinary-fault-VmFree-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-VmFree-observed-true.wasm",
+    "bytes": 4141689,
+    "sha256": "7b497d1f2afe14725d6e4e7df77fa309bbff43b7f23f51b17553a7eed12beb56",
+    "retained": "ordinary-fault-VmFree-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-VmWrite-observed-false.wasm",
+    "bytes": 4141214,
+    "sha256": "f1404a8345b78a96a1b48de02c044600454a0a6cde7f0971ec61ee73fb88bc17",
+    "retained": "ordinary-fault-VmWrite-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-VmWrite-observed-true.wasm",
+    "bytes": 4141689,
+    "sha256": "6d9bae7c3d79851fba03c5070bd35f619ba53cf73d5c346c3595c3a3de9a9e6b",
+    "retained": "ordinary-fault-VmWrite-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-production.wasm",
+    "bytes": 4141213,
+    "sha256": "a644f74087a90242cf61f1d981283bb96f3be7d6e7d6a7663d3b2b638df15f57",
+    "retained": "ordinary-fault-production.wasm.gz"
+  }
+]

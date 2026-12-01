@@ -1,0 +1,83 @@
+{
+  "head": "635df029e8720ea11c5ebaa64cbc29881c187e1c",
+  "run": 46499718603,
+  "actual_checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391",
+  "actual_tree": "14246ea5d01fc3909f64b68fb486ea7bf1823688",
+  "expected_head_tree": "14246ea5d01fc3909f64b68fb486ea7bf1823688",
+  "exact_complete_head_tree": true,
+  "jobs": [
+    {
+      "job": "foundation",
+      "conclusion": "success",
+      "log_sha256": "4553aaafcbd128c8bcac20370e318e38a3e10506af09977cf4869f7096908853",
+      "checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391"
+    },
+    {
+      "job": "integration (4)",
+      "conclusion": "success",
+      "log_sha256": "8bfd02d75b4fa5aacc09870fbd9cbfb4cd241a3b17a5e4a300424ba472b37968",
+      "checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391"
+    },
+    {
+      "job": "integration (2)",
+      "conclusion": "success",
+      "log_sha256": "4eec69b08444a9fe26be57ab83e1725574b3ab60af65a287a73af550f429a1ff",
+      "checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391"
+    },
+    {
+      "job": "integration (3)",
+      "conclusion": "success",
+      "log_sha256": "690096922f460ffa26323c177f76ddfc4ca76e4062dc285062afba9fe4a80f65",
+      "checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391"
+    },
+    {
+      "job": "integration (6)",
+      "conclusion": "success",
+      "log_sha256": "e01b7fda6218dbaa84397c5cef0de80d473e10b2151472615e1113e6c6afb67a",
+      "checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391"
+    },
+    {
+      "job": "integration (1)",
+      "conclusion": "success",
+      "log_sha256": "7a4a41e3c31e3bce133e42bf197d75c2d6c9ffab193fc11cce3e4b0b6b123f0a",
+      "checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391"
+    },
+    {
+      "job": "integration (0)",
+      "conclusion": "success",
+      "log_sha256": "40bd44ff66ad42a2434105b4ef2d59fa45f3f76e38e2d6f7b6a111242ee51cbe",
+      "checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391"
+    },
+    {
+      "job": "integration (5)",
+      "conclusion": "success",
+      "log_sha256": "2fe6b109d2f9dc4f4ba6b86c46062c3a93f5136fb6447c509f25758e5c217677",
+      "checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391"
+    },
+    {
+      "job": "integration (7)",
+      "conclusion": "success",
+      "log_sha256": "96555df2313f9cf2b96cdd6cb4e8f9b6eb0d76f56f27f069fe6567c404564bd2",
+      "checkout": "6a389de83ae2ec4a784ed9679e296c842fab2391"
+    },
+    {
+      "job": "test",
+      "conclusion": "success",
+      "log_sha256": "1f3f54096ca1f0109fb0c862be22f1c2563448e89105f688f19b01e5358137a7",
+      "checkout": null
+    }
+  ],
+  "foundation": {
+    "passed": 355,
+    "failed": 0,
+    "ignored": 2,
+    "filtered": 0
+  },
+  "standalone_owned_target": [
+    {
+      "job": "integration (5)",
+      "summary": "2026-11-30T20:56:55.6140039Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 414.39s"
+    }
+  ],
+  "qualification": "All ten final-head jobs succeed. The actual checkout tree equals the entire published635 head tree. Complete disjoint locked metadata and actual harnesses are verified separately. This does not replace independent review or certify the child576 compiler; individual artifact bytes are not captured by CI logs."
+}

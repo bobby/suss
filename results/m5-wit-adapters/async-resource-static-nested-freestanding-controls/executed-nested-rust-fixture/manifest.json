@@ -1,0 +1,27 @@
+{
+  "generator": "wit-bindgen=0.61.1; canonical component encoder from locked wit-component",
+  "upstream": "https://github.com/bytecodealliance/wit-bindgen/tree/v0.61.1",
+  "source_hashes": {
+    "Cargo.toml": "6905f4dd2d107ffa5e3b542f21c808cdc21ae88085ee9343b3dac574f1a60400",
+    "Cargo.lock": "a7feee80867db3c070397675344155b0ef77ca01fecfaa68e58850ee0d90e86b",
+    "api.wit": "70b9fee3146a7b4d8ceb115b14d3275ca2037c0d5dc32db3b7d8489d37c2faba",
+    "provider/Cargo.toml": "f2a8c0422d13efbc3a14a952f7a2dc2c38f903cfcb8b2861b8c51900a9d81043",
+    "provider/src/lib.rs": "1ff04b09ef4882f37daaf46b5d239a4899337601ab71c3c86c010f4ac084a0f8",
+    "consumer/Cargo.toml": "36fde0d6b8b1fe0633908ccd04e09971df443c57b402dd68b4c1534d2a717306",
+    "consumer/src/lib.rs": "f16f3f0c885e3a6abb763a4a618eb3c89b90d84199605b5243556062ab252a84"
+  },
+  "qualification": "Fresh locked generated Rust fixtures; actual composed execution remains a separate test gate.",
+  "provider": {
+    "component_bytes": 249216,
+    "component_sha256": "9697c1ac8ab6264beadfeeaea04b3ce1c63a2badff96df94f99d65639a207cd5",
+    "core_bytes": 245106,
+    "core_sha256": "3798771a28eab8b947a131ed6303a465aab98b812dec976aa84faa77fbdbb05b"
+  },
+  "consumer": {
+    "component_bytes": 245667,
+    "component_sha256": "b65ead944d8741438c06b81aba889517fdbce9f70072fa26441cc6d645e6cb34",
+    "core_bytes": 243822,
+    "core_sha256": "51a2a92b7e7f51f07f759ad52f1d3c3000f97551d9383f4705330e96d7f58bdb"
+  },
+  "consumer_comment_cleanup_component_bit_identical": true
+}

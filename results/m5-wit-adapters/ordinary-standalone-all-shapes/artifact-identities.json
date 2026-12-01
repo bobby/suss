@@ -1,0 +1,8 @@
+[
+  {
+    "artifact": "ordinary-standalone-all-shapes.wasm",
+    "bytes": 4646850,
+    "sha256": "1d8bde3b7a618d01c52aa75e96209724657266b3750fce3ac6523367cf083ce0",
+    "retained": "ordinary-standalone-all-shapes.wasm.gz"
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "cases": 14,
+  "export_aliases": 2,
+  "configurations": 4,
+  "actual_checked_rows": 112,
+  "positive_scopes": 64,
+  "argument_scopes": 112,
+  "argument_physical_backings": 224,
+  "actual_artifacts": 8,
+  "exact_prefixes": 4,
+  "qualification": "Two tests pass overall. The argument profile is pair input with a closed-second-owner/single-forward row; its inherited None/empty/single/pair summary label is INCORRECT and must not be used to claim those argument input shapes. Those shapes apply only to the separate positive test. Source snapshots and each per-row actual check govern interpretation."
+}

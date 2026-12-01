@@ -1,0 +1,1 @@
+Initial nested owning static-export test build fails in1.073s with4274unchanged inputs/HEAD: Poll::Ready(Ok(())) lacks an explicit error type after propagating require_pending. No component/public AOT/runtime is reached. Exact fixture/compiler source snapshots and raw command/log retained before the one-line type annotation repair.

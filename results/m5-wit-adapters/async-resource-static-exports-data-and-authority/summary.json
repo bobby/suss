@@ -1,0 +1,32 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": null,
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "env",
+    "SUSS_ASYNC_STATIC_DATA_SCOPES=16",
+    "SUSS_ASYNC_STATIC_EXPORT_DATA_SCOPES=16",
+    "SUSS_ASYNC_OWNED_ARTIFACT_DIR=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/async-resource-static-exports-data-and-authority-artifacts",
+    "python3",
+    "-c",
+    "import subprocess; filters=[\"data\", \"authority\"]; commands=[[\"cargo\",\"test\",\"-p\",\"suss-compile\",\"--locked\",\"--test\",\"compiled_wit_async_owned_resources\",f,\"--\",\"--test-threads=2\",\"--nocapture\"] for f in filters]; [subprocess.run(c,check=True) for c in commands]"
+  ],
+  "head": "da9ae51bce7de3dea05da8f8c2f8ce29644bb7ba",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p735007-i113941001.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 1,
+  "seconds": 153.29498671600595,
+  "log_sha256": "c07ebe3afa622504b5a2aed59ba4b705753856f73cf7fd9a83d9b6dd00ef30d7",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "a20aab6251bdab4a68115e603af153526c8adb93fa574a39b45af7fb63d3b1c8",
+  "inputs_count": 4407
+}

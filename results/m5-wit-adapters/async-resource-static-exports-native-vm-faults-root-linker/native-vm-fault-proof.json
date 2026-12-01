@@ -1,0 +1,50 @@
+{
+  "head": "b9fb23e32ac3fdf0bf6465451f66e0133aecf3ea",
+  "compiler": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "seconds": 244.42877434007823,
+  "unchanged_inputs": 4675,
+  "healthy_controls": 4,
+  "failed_stores": 10,
+  "physical_backing_drops_after_failed_stores": 40,
+  "native_operation_drops": 20,
+  "actual_artifacts": 17,
+  "exact_prefixes": 6,
+  "vm_patch_proofs": [
+    {
+      "mode": "export-serialization",
+      "only_changed_component_section": 20,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_byte": 0,
+      "matching_insertion_offsets": [
+        29
+      ],
+      "all_original_instructions_other_functions_modules_retained": true
+    },
+    {
+      "mode": "lift-before-receipt",
+      "only_changed_component_section": 20,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 4,
+      "one_inserted_byte": 0,
+      "matching_insertion_offsets": [
+        10
+      ],
+      "all_original_instructions_other_functions_modules_retained": true
+    },
+    {
+      "mode": "returned-free",
+      "only_changed_component_section": 20,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 5,
+      "one_inserted_byte": 0,
+      "matching_insertion_offsets": [
+        44
+      ],
+      "all_original_instructions_other_functions_modules_retained": true
+    }
+  ],
+  "qualification": "Canonical-provider native/VM matrix only, original/observed with distinct AS export sibling. Healthy Source catch is observable; fatal errors never invoke catch/recovery. Finally777 legitimately runs before the later export serialization trap. Stores consume before native-only traces, with no guest reentry/GC/replay afterward. Byte reconstruction and actual executing traps are separate proof. Not event6ACK/generated-Rust/nested-default/full-workspace or full M5 acceptance."
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "observed": "async-owned-fault-export-serialization-observed-true.wasm",
+    "prefix_source": "async-owned-fault-export-serialization-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "async-owned-fault-lift-before-receipt-observed-true.wasm",
+    "prefix_source": "async-owned-fault-lift-before-receipt-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "async-owned-fault-native-cleanup-observed-true.wasm",
+    "prefix_source": "async-owned-fault-native-cleanup-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "async-owned-fault-native-operation-observed-true.wasm",
+    "prefix_source": "async-owned-fault-native-operation-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "async-owned-fault-returned-free-observed-true.wasm",
+    "prefix_source": "async-owned-fault-returned-free-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-Healthy-observed-true.wasm",
+    "prefix_source": "ordinary-fault-Healthy-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-NativeBody-observed-true.wasm",
+    "prefix_source": "ordinary-fault-NativeBody-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-NativeCleanup-observed-true.wasm",
+    "prefix_source": "ordinary-fault-NativeCleanup-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-VmFree-observed-true.wasm",
+    "prefix_source": "ordinary-fault-VmFree-observed-false.wasm",
+    "exact_prefix": true
+  },
+  {
+    "observed": "ordinary-fault-VmWrite-observed-true.wasm",
+    "prefix_source": "ordinary-fault-VmWrite-observed-false.wasm",
+    "exact_prefix": true
+  }
+]

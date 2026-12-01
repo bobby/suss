@@ -1,0 +1,32 @@
+[
+  {
+    "artifact": "ordinary-manual-cancel-observed-caller.wasm",
+    "bytes": 4003976,
+    "sha256": "e973de5b7407280b27724d98e97474a13144a7842f6983a17693f82cc20ba90d",
+    "retained": "ordinary-manual-cancel-observed-caller.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-manual-cancel-observed-source.wasm",
+    "bytes": 4002422,
+    "sha256": "2cb8f91621077f4202a3c02a79f776c4889d99a28e7bf2e29271b377fcdf7b23",
+    "retained": "ordinary-manual-cancel-observed-source.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-manual-cancel-original-caller.wasm",
+    "bytes": 4003501,
+    "sha256": "bd883b745592ce64a53dc175d542b2bdb9c6b052b93b4f75c8dc6acfb2c775ff",
+    "retained": "ordinary-manual-cancel-original-caller.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-manual-cancel-original-source.wasm",
+    "bytes": 4001947,
+    "sha256": "b4bb51ee142de97ef663d87dbb0ff33e579ee580eca16ad9ab96321f2c2a3882",
+    "retained": "ordinary-manual-cancel-original-source.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-manual-cancel-template.wasm",
+    "bytes": 1585,
+    "sha256": "dd9ed53128015b433703b9b048e9774bbb11c38ba1514c329abefd4ba3527a2e",
+    "retained": "ordinary-manual-cancel-template.wasm.gz"
+  }
+]

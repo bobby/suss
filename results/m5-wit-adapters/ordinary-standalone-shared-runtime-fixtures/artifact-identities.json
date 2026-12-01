@@ -1,0 +1,20 @@
+[
+  {
+    "artifact": "owned-pending-factory.wasm",
+    "bytes": 464,
+    "sha256": "59f0dfdc04c622b49a2d7ddcae85581b940fa86380de463eac2c662f98a6252c",
+    "retained": "owned-pending-factory.wasm.gz"
+  },
+  {
+    "artifact": "owned-runtime-contexts.wasm",
+    "bytes": 306611,
+    "sha256": "eb37b509c295cfd8f3a8eead1babdbddaf1e273c0d1cedbcee4245284d2ad970",
+    "retained": "owned-runtime-contexts.wasm.gz"
+  },
+  {
+    "artifact": "owned-runtime-finally.wasm",
+    "bytes": 306611,
+    "sha256": "eb37b509c295cfd8f3a8eead1babdbddaf1e273c0d1cedbcee4245284d2ad970",
+    "retained": "owned-runtime-finally.wasm.gz"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "artifact": "ordinary-standalone-all-shapes-canonical.wasm",
+    "bytes": 4647045,
+    "sha256": "9ef501f36a39938aedea943c46b871cdac36dfe391996be6db59e24018a2eecd",
+    "retained": "ordinary-standalone-all-shapes-canonical.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-all-shapes-named.wasm",
+    "bytes": 5103871,
+    "sha256": "8b4f2bf049948e97379ef7bcba37a4392ff43cf66d8212a381625d743f9ac8ea",
+    "retained": "ordinary-standalone-all-shapes-named.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-all-shapes-root.wasm",
+    "bytes": 4646856,
+    "sha256": "b567e5349e4817825e2890e3faaa231e54f5ced27e7cbeea95dc4b468940a3f1",
+    "retained": "ordinary-standalone-all-shapes-root.wasm.gz"
+  }
+]

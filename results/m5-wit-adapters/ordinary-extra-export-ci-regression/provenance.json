@@ -1,0 +1,8 @@
+{
+  "ci_run": 46563515646,
+  "ci_job": 142356685849,
+  "ci_head": "8545329877be0ca622aa451c1362952183d53076",
+  "local_parent_head": "5f408846f2af43563e59dae28c6f5ac3455f958b",
+  "log_sha256": "8b092e16d91865fddadff142ab7da6b39179a099050c6016f22954b9a57fc873",
+  "qualification": "Actual failed child CI; shared test and validator inherited from parent576. Exact before-source copied from current parent5f4088; not a local baseline execution."
+}

@@ -36,11 +36,28 @@ fn compile() -> Vec<u8> {
     compile_source(SOURCE, WORLD, &["run"])
 }
 pub(super) fn compile_source(source_text: &str, world: &str, exports: &[&str]) -> Vec<u8> {
+    compile_source_with_static(source_text, world, exports, false)
+}
+pub(super) fn compile_source_with_static(source_text: &str, world: &str, exports: &[&str], static_imports: bool) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
-    let schema=WIT[..WIT.find("world api").unwrap()].replace(" relay:async", " record parcel { owner:own<counter>,info:tuple<u64,string>, }\n nested:async func(value:option<list<parcel>>,ticket:u32,fail:bool)->result<option<list<parcel>>,string>;\n relay:async")
-        + world;
+    let prefix = if static_imports {
+        r#"package test:async-owned@1.0.0;
+interface storage {
+ resource counter {
+  constructor(value:u64);read:func()->u64;identity:func()->u32;
+  nested:static async func(value:option<list<parcel>>,ticket:u32,fail:bool)->result<option<list<parcel>>,string>;
+  relay:static async func(value:own<counter>,ticket:u32)->own<counter>;
+  consume:static async func(value:own<counter>,ticket:u32,fail:bool)->result<u64,string>;
+ }
+ record parcel { owner:own<counter>,info:tuple<u64,string>, }
+}
+"#.to_owned()
+    } else {
+        WIT[..WIT.find("world api").unwrap()].replace(" relay:async", " record parcel { owner:own<counter>,info:tuple<u64,string>, }\n nested:async func(value:option<list<parcel>>,ticket:u32,fail:bool)->result<option<list<parcel>>,string>;\n relay:async")
+    };
+    let schema = prefix + world;
     std::fs::write(&source, source_text).unwrap();
     std::fs::write(&wit, &schema).unwrap();
     let options = AotOptions {
@@ -59,14 +76,35 @@ pub(super) fn compile_source(source_text: &str, world: &str, exports: &[&str]) -
         async_imports: ["relay", "consume", "nested"]
             .into_iter()
             .map(|n| AsyncImportMapping {
-                wit_name: format!("{PROVIDER}#{n}"),
+                wit_name: format!("{PROVIDER}#{}", pending_import_name(n, static_imports)),
                 source: Symbol::namespaced("host", n),
             })
             .collect(),
         ..Default::default()
     };
+    let mut selected = wit_parser::Resolve::default();
+    let package = selected.push_str("api.wit", &schema).unwrap();
+    let selected_world = selected.select_world(&[package], Some("api")).unwrap();
+    let mut paths = Vec::new();
+    let mut pending_kinds = 0;
+    for (key, item) in &selected.worlds[selected_world].imports {
+        if let wit_parser::WorldItem::Interface { id, .. } = item {
+            for (name, function) in &selected.interfaces[*id].functions {
+                paths.push(format!("{}#{name}", selected.name_world_key(key)));
+                if function.kind.is_async() {
+                    if static_imports { assert!(matches!(function.kind, wit_parser::FunctionKind::AsyncStatic(_))); }
+                    else { assert!(matches!(function.kind, wit_parser::FunctionKind::AsyncFreestanding)); }
+                    pending_kinds += 1;
+                }
+            }
+        }
+    }
+    let mut mappings = options.imports.iter().map(|(path, _)| path.clone())
+        .chain(options.async_imports.iter().map(|mapping| mapping.wit_name.clone())).collect::<Vec<_>>();
+    paths.sort(); mappings.sort(); assert_eq!(paths, mappings); assert_eq!(pending_kinds, 3);
+    println!("nested-owned-resolved-paths={paths:?} static-imports={static_imports}");
     println!(
-        "public-file-aot nested-owned compiler-source-sha256={}",
+        "public-file-aot nested-owned static-imports={static_imports} compiler-source-sha256={}",
         suss_compile::compiler_source_sha256()
     );
     let b = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
@@ -79,11 +117,14 @@ fn native_linker() -> Linker<State> {
     native_linker_with_failure(None)
 }
 pub(super) fn native_linker_with_failure(fail_ticket: Option<u32>) -> Linker<State> {
-    let mut l = linker();
+    native_linker_with_failure_and_static(fail_ticket, false)
+}
+pub(super) fn native_linker_with_failure_and_static(fail_ticket: Option<u32>, static_imports: bool) -> Linker<State> {
+    let mut l = linker_with_static_imports(static_imports);
     l.instance(PROVIDER)
         .unwrap()
         .func_wrap_concurrent(
-            "nested",
+            &pending_import_name("nested", static_imports),
             move |accessor, (packet, ticket, fail): (Packet, u32, bool)| {
                 let (owned, trace) = accessor.with(|mut access| {
                     let mut ctx = access.as_context_mut();
@@ -200,6 +241,15 @@ async fn wait_packet(op: &mut Operation, packet: &NativePacket) {
     })
     .await;
 }
+/// Propagate an early guest error to the owner that consumes the entire Store.
+pub(super) fn require_pending<F, T>(future: std::pin::Pin<&mut F>, cx: &mut Context<'_>) -> wasmtime::Result<()>
+where F: Future<Output = wasmtime::Result<T>> + ?Sized {
+    match future.poll(cx) {
+        Poll::Pending => Ok(()),
+        Poll::Ready(Err(error)) => Err(error),
+        Poll::Ready(Ok(_)) => Err(wasmtime::Error::msg("nested call returned before external release")),
+    }
+}
 pub(super) fn packet(store: &mut Store<State>, ticket: u32, scope: u32, kind: u32) -> Packet {
     if kind == 1 {
         return Some(vec![]);
@@ -280,16 +330,23 @@ pub(super) fn dispose(
 }
 #[test]
 fn nested_owned_records_options_lists_tuples_results_cross_both_async_directions() {
-    let original = compile();
+    check_nested_owned_with_static(false);
+}
+pub(super) fn check_nested_owned_with_static(static_imports: bool) {
+    let original = compile_source_with_static(SOURCE, WORLD, &["run"], static_imports);
+    let label = if static_imports { "async-static-nested" } else { "async-owned-nested" };
     let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
         &canonical_stats::instrument(&original),
     ));
     assert!(observed.starts_with(&original));
-    let scopes = std::env::var("SUSS_ASYNC_OWNED_NESTED_SCOPES")
-        .map_or(10_000, |value| value.parse::<u32>().unwrap());
+    let scopes = if static_imports {
+        std::env::var("SUSS_ASYNC_STATIC_NESTED_SCOPES").map_or(64, |value| value.parse::<u32>().unwrap())
+    } else {
+        std::env::var("SUSS_ASYNC_OWNED_NESTED_SCOPES").map_or(10_000, |value| value.parse::<u32>().unwrap())
+    };
     assert!(scopes >= 16);
     for (observe, bytes) in [(false, original), (true, observed)] {
-        artifact(&format!("async-owned-nested-observed-{observe}"), &bytes);
+        artifact(&format!("{label}-observed-{observe}"), &bytes);
         let component = Component::new(engine(), &bytes).unwrap();
         let trace = Arc::new(Mutex::new(Trace::default()));
         let mut store = Store::new(
@@ -302,7 +359,10 @@ fn nested_owned_records_options_lists_tuples_results_cross_both_async_directions
             },
         );
         store.set_fuel(100_000_000).unwrap();
-        let instance = drive(native_linker().instantiate_async(&mut store, &component)).unwrap();
+        let instance = match drive(native_linker_with_failure_and_static(None, static_imports).instantiate_async(&mut store, &component)) {
+            Ok(instance) => instance,
+            Err(error) => { drop(store); panic!("nested control instantiation Store consumed: {error:#}"); }
+        };
         let run = instance
             .get_typed_func::<(Packet, u32, bool), (Reply,)>(&mut store, "run")
             .unwrap();
@@ -329,8 +389,8 @@ fn nested_owned_records_options_lists_tuples_results_cross_both_async_directions
                 let mut a = pin!(run.call_concurrent(accessor, (a_packet, 10, fail_a)));
                 let mut b = pin!(run.call_concurrent(accessor, (b_packet, 20, fail_b)));
                 std::future::poll_fn(|cx| {
-                    assert!(a.as_mut().poll(cx).is_pending());
-                    assert!(b.as_mut().poll(cx).is_pending());
+                    if let Err(error) = require_pending(a.as_mut(), cx) { return Poll::Ready(Err(error)); }
+                    if let Err(error) = require_pending(b.as_mut(), cx) { return Poll::Ready(Err(error)); }
                     let mut s = trace.lock().unwrap();
                     if s.polled.contains(&10) && s.polled.contains(&20) {
                         assert_eq!(s.live.len(), resource_count);
@@ -338,13 +398,14 @@ fn nested_owned_records_options_lists_tuples_results_cross_both_async_directions
                         for w in s.wakers.drain(..) {
                             w.wake();
                         }
-                        Poll::Ready(())
+                        Poll::Ready(Ok::<(), wasmtime::Error>(()))
                     } else {
                         s.wakers.push(cx.waker().clone());
                         Poll::Pending
                     }
                 })
-                .await;
+                .await?;
+                accessor.with(|mut access| access.as_context_mut().gc(None))?;
                 let reply = if first == 10 {
                     a.as_mut().await?.0
                 } else {
@@ -396,7 +457,7 @@ fn nested_owned_records_options_lists_tuples_results_cross_both_async_directions
                 );
                 panic!("nested ownership failed: {error:#}");
             }
-            store.gc(None).unwrap();
+            if let Err(error) = store.gc(None) { drop(store); panic!("nested control GC Store consumed: {error:#}"); }
             assert!(store.data().table.is_empty());
             {
                 let s = trace.lock().unwrap();
@@ -414,7 +475,10 @@ fn nested_owned_records_options_lists_tuples_results_cross_both_async_directions
                     let f = instance
                         .get_typed_func::<(), (u64,)>(&mut store, name)
                         .unwrap();
-                    let n = drive(f.call_async(&mut store, ())).unwrap().0;
+                    let n = match drive(f.call_async(&mut store, ())) {
+                        Ok((value,)) => value,
+                        Err(error) => { drop(store); panic!("nested control observer Store consumed: {error:#}"); }
+                    };
                     if name == "canonical-stats" {
                         assert_eq!(n, 0);
                     } else {
@@ -425,13 +489,17 @@ fn nested_owned_records_options_lists_tuples_results_cross_both_async_directions
                 let f = instance
                     .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
                     .unwrap();
-                assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+                let n = match drive(f.call_async(&mut store, ())) {
+                    Ok((value,)) => value,
+                    Err(error) => { drop(store); panic!("nested control driver observer Store consumed: {error:#}"); }
+                };
+                assert_eq!(n, 0);
             }
             assert!(store.data().peak_rep <= 3);
             total_backing += resource_count;
             if scope < 4 || (scope + 1) % 1000 == 0 {
                 println!(
-                    "async-owned-nested observed={observe} scope={scope} kinds=[{a_kind},{b_kind}] errors=[{fail_a},{fail_b}] first={first} backing-drops={resource_count} native-io-drops=2 source-canonical-drops=0 live=0 slots<=4"
+                    "{label} observed={observe} scope={scope} kinds=[{a_kind},{b_kind}] errors=[{fail_a},{fail_b}] first={first} backing-drops={resource_count} native-io-drops=2 source-canonical-drops=0 live=0 slots<=4"
                 );
             }
         }
@@ -444,7 +512,7 @@ fn nested_owned_records_options_lists_tuples_results_cross_both_async_directions
             );
         }
         println!(
-            "async-owned-nested observed={observe} scopes={scopes} backing-drops={total_backing} nested-resource-shapes=some-full/some-empty/none native-io={} source-canonical-drops=0 both-async-directions=true options-lists-records-tuples-results=true typed-error-move-committed=true caught-source-error-with-owned-payload=true",
+            "{label} observed={observe} scopes={scopes} backing-drops={total_backing} nested-resource-shapes=some-full/some-empty/none native-io={} source-canonical-drops=0 both-async-directions=true options-lists-records-tuples-results=true typed-error-move-committed=true caught-source-error-with-owned-payload=true",
             scopes * 2
         );
     }
@@ -493,9 +561,13 @@ const ARGUMENT_SOURCE: &str = r#"
 
 #[test]
 fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation() {
+    check_malformed_arguments_with_static(false);
+}
+pub(super) fn check_malformed_arguments_with_static(static_imports: bool) {
+    let label = if static_imports { "async-static-arguments" } else { "async-owned-arguments" };
     let world = WORLD.replace("export run:async", "export check:async func(kind:u32)->bool; export peek:func()->tuple<u64,u64>; export finish:func(); export run:async");
     let source = format!("{SOURCE}\n{ARGUMENT_SOURCE}");
-    let original = compile_source(&source, &world, &["run", "check", "peek", "finish"]);
+    let original = compile_source_with_static(&source, &world, &["run", "check", "peek", "finish"], static_imports);
     let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
         &canonical_stats::instrument(&original),
     ));
@@ -508,7 +580,7 @@ fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation
         ("observed", observed),
         ("counted", counted),
     ] {
-        artifact(&format!("async-owned-arguments-{kind}"), &bytes);
+        artifact(&format!("{label}-{kind}"), &bytes);
         let component = Component::new(engine(), &bytes).unwrap();
         let trace = Arc::new(Mutex::new(Trace {
             mode: 1,
@@ -524,7 +596,10 @@ fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation
             },
         );
         store.set_fuel(100_000_000).unwrap();
-        let instance = drive(native_linker().instantiate_async(&mut store, &component)).unwrap();
+        let instance = match drive(native_linker_with_failure_and_static(None, static_imports).instantiate_async(&mut store, &component)) {
+            Ok(instance) => instance,
+            Err(error) => { drop(store); panic!("nested control instantiation Store consumed: {error:#}"); }
+        };
         let run = instance
             .get_typed_func::<(Packet, u32, bool), (Reply,)>(&mut store, "run")
             .unwrap();
@@ -546,16 +621,17 @@ fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation
         let execution = drive(store.run_concurrent(async |accessor| {
             let mut pending = pin!(run.call_concurrent(accessor, (packet, 10, false)));
             std::future::poll_fn(|cx| {
-                assert!(pending.as_mut().poll(cx).is_pending());
+                if let Err(error) = require_pending(pending.as_mut(), cx) { return Poll::Ready(Err(error)); }
                 let mut s = trace.lock().unwrap();
                 if s.polled.contains(&10) {
-                    Poll::Ready(())
+                    Poll::Ready(Ok::<(), wasmtime::Error>(()))
                 } else {
                     s.wakers.push(cx.waker().clone());
                     Poll::Pending
                 }
             })
-            .await;
+            .await?;
+            accessor.with(|mut access| access.as_context_mut().gc(None))?;
             let (live, canonical, backing, starts) = {
                 let s = trace.lock().unwrap();
                 assert_eq!(s.live.len(), 4);
@@ -575,7 +651,7 @@ fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation
                 };
                 if let Some(count) = control_start {
                     assert!(count > 0, "positive pending nested transfer must exercise the actual canonical allocator");
-                    if case == 0 { println!("async-owned-arguments-allocation-positive pending-valid-transfer-attempts={count}"); }
+                    if case == 0 { println!("{label}-allocation-positive pending-valid-transfer-attempts={count}"); }
                 }
                 assert!(check.call_concurrent(accessor, (14,)).await?.0);
                 let control_delta = if let Some(alloc) = alloc {
@@ -595,7 +671,7 @@ fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation
                 if let Some(alloc) = alloc {
                     let invalid_delta = alloc.call_concurrent(accessor, ()).await?.0 - before.unwrap();
                     assert_eq!(Some(invalid_delta), control_delta, "allocated before validation case {case}");
-                    println!("async-owned-arguments-allocation case={case} async-noop-delta={} invalid-call-delta={invalid_delta} no-extra-transfer-allocation=true", control_delta.unwrap());
+                    println!("{label}-allocation case={case} async-noop-delta={} invalid-call-delta={invalid_delta} no-extra-transfer-allocation=true", control_delta.unwrap());
                 }
                 assert_eq!(
                     peek.call_concurrent(accessor, ()).await?.0,
@@ -631,7 +707,7 @@ fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation
             );
             panic!("async argument ownership failed: {error:#}");
         }
-        store.gc(None).unwrap();
+        if let Err(error) = store.gc(None) { drop(store); panic!("nested control GC Store consumed: {error:#}"); }
         assert!(store.data().table.is_empty());
         {
             let s = trace.lock().unwrap();
@@ -649,7 +725,10 @@ fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation
                 let f = instance
                     .get_typed_func::<(), (u64,)>(&mut store, name)
                     .unwrap();
-                let n = drive(f.call_async(&mut store, ())).unwrap().0;
+                let n = match drive(f.call_async(&mut store, ())) {
+                        Ok((value,)) => value,
+                        Err(error) => { drop(store); panic!("nested control observer Store consumed: {error:#}"); }
+                    };
                 if name == "canonical-stats" {
                     assert_eq!(n, 0)
                 } else {
@@ -659,15 +738,23 @@ fn malformed_async_owned_arguments_preserve_all_earlier_owners_before_allocation
             let f = instance
                 .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
                 .unwrap();
-            assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+            let n = match drive(f.call_async(&mut store, ())) {
+                    Ok((value,)) => value,
+                    Err(error) => { drop(store); panic!("nested control driver observer Store consumed: {error:#}"); }
+                };
+                assert_eq!(n, 0);
             let f = instance
                 .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats-1")
                 .unwrap();
-            assert_eq!(drive(f.call_async(&mut store, ())).unwrap().0, 0);
+            let n = match drive(f.call_async(&mut store, ())) {
+                    Ok((value,)) => value,
+                    Err(error) => { drop(store); panic!("nested control driver observer Store consumed: {error:#}"); }
+                };
+                assert_eq!(n, 0);
         }
         assert!(store.data().peak_rep <= 3);
         println!(
-            "async-owned-arguments variant={kind} cases=14 complete-validation-before-transfer=true source-evaluation-order=true earlier-owners-live=true allocation-delta-vs-async-noop-only-counted=true pending-owned-sibling-isolated=true live=0"
+            "{label} variant={kind} cases=14 complete-validation-before-transfer=true source-evaluation-order=true earlier-owners-live=true allocation-delta-vs-async-noop-only-counted=true pending-owned-sibling-isolated=true live=0"
         );
     }
 }
