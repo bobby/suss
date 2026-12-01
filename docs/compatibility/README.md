@@ -1,3 +1,15 @@
+[Source cancellation of one loan](../../results/m5-wit-adapters/async-borrowed-source-cancel-native-retirement/README.md)
+passes32scopes at compiler871a0d1b. Two native borrowed methods share one owner;
+the first is canceled without host release and actually disposes. Its observed
+journal retires to the one unreleased sibling before Source rechecks close/move
+protection. Duplicate cancellation is false, no-inline progress holds, and final
+sibling release preserves physical identity and permits close. All32backings and
+64operations retire with64checked Pending and32return collections. Raw57.564s/
+4642unchanged-input/source receipts, two components and one prefix are retained.
+Earlier API/timing/poisoned-destructor failures are separately qualified. This is
+16scopes per variant, separate from external event6/ACK, awaited cleanup, faults,
+allocator/nominal/Rust/default and complete workspace/review acceptance.
+
 [Nested imported borrows](../../results/m5-wit-adapters/async-borrowed-nested-explicit-inputs/README.md)
 execute128scopes across freestanding/static × named/canonical × original/observed
 configurations at compiler871a0d1b. Actual repeated borrowed resources in records,

@@ -1,0 +1,5 @@
+# Source-cancel harness host-API refusal
+
+The first focused cancellation attempt fails in44.942s with4,570unchanged inputs/HEAD, compiler871a0d1b. The one original component validates and executes into two actual native Pending borrowed methods on the same physical wide-value owner. A checked Pending collection completes, then the harness incorrectly invokes the control export with TypedFunc::call while the Store requires asynchronous APIs. Wasmtime refuses before the Source cancellation body executes. Zero completed cancellation scopes and no observed variant are claimed.
+
+The entire failed Store is consumed before Rust-only error/trace formatting, disposing both native operations and its backing. No guest recovery, observer reentry, GC after error or replay occurs. Exact raw receipts/source and the one actual component are retained; its teardown is not normal Source cleanup or canonical cancellation/ACK evidence. The subsequent correction uses TypedFunc::call_concurrent through the existing Accessor; production and Source bodies are unchanged.
