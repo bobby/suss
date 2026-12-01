@@ -1,0 +1,75 @@
+{
+  "head": "9fabd38209ba4eeca17000e0431589fdbdbdf734",
+  "compiler_identities": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "exit_code": 0,
+  "seconds": 101.09531598584726,
+  "unchanged_inputs": 4599,
+  "executed_sources": {
+    "crates/suss-compile/src/portable/aot/async_data.rs": "53bd3fbad0b865a17556728c1d49188d58ad222a5f151295f2f8a2f9b5518cac",
+    "crates/suss-compile/src/portable/aot/async_world.rs": "eb8e3b9ef25c25f0de8a0f91bc1ed1bcaa50c1b770fbebf622cb710ffb787816",
+    "crates/suss-compile/src/portable/aot/interface_exports.rs": "f7150010ff8b73faeb29bfb4a2bcdb10b2486f3672e2cc80a62f116b2e9201f4",
+    "crates/suss-compile/src/portable/aot/resources/plan.rs": "c6c0e62d8360582fb3c58e3f92d48afb9feaa9cc0ecfd8b3ebce160bb6c6298a",
+    "crates/suss-compile/src/portable/command/async_component.rs": "3fdd4bd5997947c752d18e6b671319057e8d88417b8a655cdac79551e53bf431",
+    "crates/suss-compile/src/portable/command/async_wake.rs": "587944c53d05e3b940c5d3463399f02ce4316fae7d781f051a5337b614962b3c",
+    "crates/suss-compile/src/portable_aot.rs": "68673100b00fb8a68fb8d8911541bf14397c5ea8c613174af28c9204f268b871",
+    "crates/suss-compile/src/runtime_abi/async.rs": "44c3a83617ec69295ea7cc88efdbfd44324a7abcfa2951b1f9bd852a7dcd3b04",
+    "crates/suss-compile/tests/compiled_wit_async_owned_resources.rs": "955a59aeb91dc9c14d55793d21e319ef896ba75972672c07ae1afa88352ac3b8",
+    "crates/suss-compile/tests/support/async_owned_authority.rs": "a60c5e4e86ada971b5aa964e840d0118f7e013ea1e909cdb8aa4d5d93c25b38f",
+    "crates/suss-compile/tests/support/async_owned_contexts.rs": "7cd2ae9c6552f9d92a3b38e4f0a22c36a3b4a78cf415bedff1e52e4e6a380b0e",
+    "crates/suss-compile/tests/support/async_owned_event6.rs": "8f1ac4d2b6a4cef86bc9504619e0028d3f9caaf43c7fde2d5f1ee8b7b69b3deb",
+    "crates/suss-compile/tests/support/async_owned_export_cancel.rs": "16378466a72382654a93823b9c2619aa419ccc41bc52e36d69b398ac1fb65918",
+    "crates/suss-compile/tests/support/async_owned_fault_injection.rs": "e25bc030c5b9b90a9f5d977a834ae8be4b9d3d220b589bc5eaa5dfce5a4f5ce5",
+    "crates/suss-compile/tests/support/async_owned_faults.rs": "42179fe4b6702cf6cc2b41002d1c8484b912cd254ddad64631bc85d7ba5ba8e9",
+    "crates/suss-compile/tests/support/async_owned_nested.rs": "2b1dd70aa5f6d58873147e09f79d6e04f8de7fc99acf8ad9f0f88d587911f6e6",
+    "crates/suss-compile/tests/support/async_owned_nested_receipt.rs": "e9f98785d0cfc5e79ea153c8f4e8ba4e50e3a1e7a8b83e2eca5335c441926115",
+    "crates/suss-compile/tests/support/async_owned_result_stats.rs": "0797525b104b0ae9eb0cfcdbc48ca32ae9e17e16b30ba2e9ad9425e8d88f5900",
+    "crates/suss-compile/tests/support/async_owned_type_only.rs": "302b652e6e74fed06a89dc5ea3ee06d32188d788fcf1eabcb8a9282906d5ccb3",
+    "crates/suss-compile/tests/support/async_ownership_stats.rs": "d4e7efbfe69f8b0d2235f99bf07e84f1c9433de6aa6ba1d7b85e8d1afcc67243",
+    "crates/suss-compile/tests/support/async_resource_static_authority.rs": "ecbac166e2ba3b0486180404da8bc9e1d338016ec2f3a18a27e061323b5ce805",
+    "crates/suss-compile/tests/support/async_resource_static_cancel.rs": "3aed3407c5b477df8296b31fd03713c6e7da7da62da733f7f7f262294c73a4b5",
+    "crates/suss-compile/tests/support/async_resource_static_data.rs": "9eea281601dc7e1e3bc735911eda59bd2dd29536c4bd794cf098137589c0c8b0",
+    "crates/suss-compile/tests/support/async_resource_static_export_cancel.rs": "29b41b601f617568c420f47ad744076904d9ca4bf922d1f143fcfd036d44f25e",
+    "crates/suss-compile/tests/support/async_resource_static_export_nested.rs": "27a91759bea5e82848de2ef88ec4f400fc69e1dc460827543d40e72abf2b5fa3",
+    "crates/suss-compile/tests/support/async_resource_static_exports.rs": "c8734577e6d577e5308080cd08aae448b37fec3663c84161e0fd4a04291bf6e1",
+    "crates/suss-compile/tests/support/async_resource_static_nested.rs": "9e23786b99af8ccabb9c8b4316c977d0216edb446c7503ab4b3880cb1c136360",
+    "crates/suss-compile/tests/support/async_resource_statics.rs": "22ac901ba20320c628485597caf887d9d29add680a88eb1c8776a38de86d58ec",
+    "crates/suss-compile/tests/support/canonical_stats.rs": "9a5dab01f8976499ef91096d3b8f25dca889297d21187a9f86f4184c086cb979"
+  },
+  "artifacts": [
+    {
+      "name": "static-export-source-cancel-canonical-false-observed-false",
+      "bytes": 4157679,
+      "sha256": "b76b062eec82e6275c42dd5d90fbef6678d265993643b2fb38df093ec90c4d3d"
+    },
+    {
+      "name": "static-export-source-cancel-canonical-false-observed-true",
+      "bytes": 4158268,
+      "sha256": "131f4944483dd5cfead260be7072a6f3da0a44ce283dfecbc8f52e5d2a18bf07"
+    },
+    {
+      "name": "static-export-source-cancel-canonical-true-observed-false",
+      "bytes": 4157662,
+      "sha256": "fb620ac3c760b34d54f529b16223cf23570180ebf04dc10e465e1aa7cf7cc770"
+    },
+    {
+      "name": "static-export-source-cancel-canonical-true-observed-true",
+      "bytes": 4158251,
+      "sha256": "109b5e2ade94a78fbc9c6e1509b59343556bb171c96c085a54da4bdf889d8936"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "base": "static-export-source-cancel-canonical-false-observed-false",
+      "observed": "static-export-source-cancel-canonical-false-observed-true",
+      "exact_prefix_bytes": 4157679
+    },
+    {
+      "base": "static-export-source-cancel-canonical-true-observed-false",
+      "observed": "static-export-source-cancel-canonical-true-observed-true",
+      "exact_prefix_bytes": 4157662
+    }
+  ],
+  "qualification": "Raw execution outcomes govern acceptance; artifact presence alone is not a runtime pass. Complete workspace, independent review and broader M5 acceptance are separate. Snapshots match actual unchanged executing inputs."
+}

@@ -1,0 +1,16 @@
+{
+  "head": "9fabd38209ba4eeca17000e0431589fdbdbdf734",
+  "compiler": "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46",
+  "seconds": 101.09531598584726,
+  "unchanged_inputs": 4599,
+  "pairs": 64,
+  "same_export_pairs": 32,
+  "distinct_export_pairs": 32,
+  "physical_backings": 256,
+  "native_operations": 256,
+  "pending_GC": 192,
+  "return_GC": 64,
+  "actual_artifacts": 4,
+  "exact_observer_prefixes": 2,
+  "qualification": "Source-child cancellation only; both exact selected AS owning export aliases and explicit synchronous controls execute. Repeated request during Pending protected cleanup is false, cleanup closes before target response and sibling stays Pending. This is not canonical event6ACK, native/VM fault, generated-Rust, nested-default/full-workspace or broader M5 completion."
+}
