@@ -1,0 +1,3 @@
+# First local Native/VM matrix: observer discovery failure
+
+Actual55.948secondcommand exits101 with5411unchangedinputs/HEAD0d5 plus recorded fixture edits. The normal and caught Source controls complete for the original component. The first observed healthy case reaches the inherited exact-one-driver discovery assertion (actual2, expected1); the fault-injection loop is unreached. Overall0pass/1fail/9filtered, three artifacts/one prefix. This is a Rust harness assertion, not an executed injected Native/VM fault. Exact raw diagnostics/source/components are retained before a fixture-specific exact-two-driver correction; no production change or successful fault matrix is inferred.
