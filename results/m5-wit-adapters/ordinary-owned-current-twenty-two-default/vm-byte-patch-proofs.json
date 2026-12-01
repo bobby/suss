@@ -1,0 +1,30 @@
+[
+  {
+    "artifact": "ordinary-fault-VmWrite-observed-false.wasm",
+    "only_changed_component_section": 22,
+    "only_changed_core_section": 10,
+    "local_function_body": 8,
+    "one_inserted_byte": 0,
+    "byte_is_unreachable_opcode": true,
+    "possible_offsets_in_function_body": [
+      21
+    ],
+    "all_other_function_bodies_and_core_module_sections_identical": true,
+    "all_other_component_sections_identical": true,
+    "qualification": "Byte-level reconstruction proof; the captured Rust injector additionally identifies the call boundary and the runtime must execute the actual trap."
+  },
+  {
+    "artifact": "ordinary-fault-VmFree-observed-false.wasm",
+    "only_changed_component_section": 22,
+    "only_changed_core_section": 10,
+    "local_function_body": 8,
+    "one_inserted_byte": 0,
+    "byte_is_unreachable_opcode": true,
+    "possible_offsets_in_function_body": [
+      31
+    ],
+    "all_other_function_bodies_and_core_module_sections_identical": true,
+    "all_other_component_sections_identical": true,
+    "qualification": "Byte-level reconstruction proof; the captured Rust injector additionally identifies the call boundary and the runtime must execute the actual trap."
+  }
+]
