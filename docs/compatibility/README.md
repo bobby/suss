@@ -1,3 +1,23 @@
+The [genuine incoming-scope/Ready-owning defaults](../../results/m5-wit-adapters/async-borrowed-export-ready-owned-default/README.md)
+execute 20,000 pairs at unchanged compiler 379cf2c: 40,000 Native owning operations,
+80,000 physical backing destructors, 40,000 callee canonical donor drops and 40,000
+explicit caller disposals. Claim/cancel cases alternate and every observed
+Ready/unclaimed lease transition is checked. The live process has no scope
+override; two artifacts, one exact prefix and the complete Source/WIT profile
+verify. This supplements the earlier native and SDK captures with the additional
+incoming-view/Ready-owned-result combination, without reclassifying their scopes
+or claiming complete workspace/review acceptance.
+
+The [incoming-scope/Ready-owning-result control](../../results/m5-wit-adapters/async-borrowed-export-ready-owned-focused/README.md)
+executes 32 focused pairs at unchanged compiler 379cf2c. An incoming borrowed
+receiver remains valid while its nested owning import is Ready but unclaimed.
+Claim or Source child cancellation retires the donor and target scope before the
+caller disposes its own backing; a sibling remains Pending and its view stays
+live. Native id/value/address checks, 128 physical destructors, 64 callee canonical
+donor drops, invalid late claims and expired-view rejection before Native access
+pass. Two artifacts and one exact prefix verify. The explicit 16-scope override
+is separate from genuine defaults and canonical ACK/SDK/full-workspace acceptance.
+
 [Native incoming async-borrow defaults](../../results/m5-wit-adapters/async-borrowed-export-native-default-corpus/README.md)
 execute all 11 selected native tests at compiler 379cf2c. Eighteen variants each
 run 10,000 varied scope pairs, including recursive/member/root calls, Source

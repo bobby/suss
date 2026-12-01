@@ -536,3 +536,6 @@ mod event6;
 
 #[path = "async_borrowed_export_own_result.rs"]
 mod own_result;
+
+#[path = "async_borrowed_export_ready_owned.rs"]
+mod ready_owned;

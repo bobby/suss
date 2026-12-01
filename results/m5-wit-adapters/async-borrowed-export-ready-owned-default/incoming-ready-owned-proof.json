@@ -1,0 +1,24 @@
+{
+  "head": "3043e7c1278d0bf60ece96dbc940010bef171ccd",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 699.8357643773779,
+  "unchanged_inputs": 10496,
+  "genuine_defaults": true,
+  "scopes_per_variant": 10000,
+  "variants": 2,
+  "pairs": 20000,
+  "native_operations": 40000,
+  "physical_backing_drops": 80000,
+  "callee_canonical_owned_donor_drops": 40000,
+  "caller_explicit_backing_drops": 40000,
+  "Source_claim_cases": 10000,
+  "Source_cancel_cases": 10000,
+  "measured_Ready_unclaimed_rows": 10000,
+  "post_Pending_GC": 40000,
+  "return_GC": 20000,
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "qualification": "Actual incoming async borrowed scopes coexist with a nested owning result Ready/unclaimed. Original/observed Native callers preserve physical identity; ownership-result claim/cancel, active/expired views, no-inline control, duplicate no-op, caller-only disposal and separate Pending sibling are checked. This test does not by itself certify canonical event6/ACK, independent SDK, other profiles, complete workspace or promotion/review acceptance; existing evidence retains its own qualifiers."
+}
