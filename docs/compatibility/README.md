@@ -1,3 +1,18 @@
+The [static export argument matrix](../../results/m5-wit-adapters/async-resource-static-exports-argument-order-fifteen/README.md)
+passes 15 cases through both export aliases and all four named/canonical x
+original/observed configurations: 120 calls, 240 physical backings and checked
+Pending/return GC. Malformed nested records/tuples/options/lists, duplicate,
+closed/nil/numeric owners, wrong later types and unknown fields reject before
+native handoff; surviving earlier owners then complete a valid transfer.
+Source argument ordering and skipping after a thrown later argument pass.
+Four actual components/two exact prefixes retain their executing sources.
+Twelve printed alias indices are wrong in the raw receipt; its verifier derives
+actual routing from the captured controller and sequential scope records. The
+logging-only follow-up shares the same index for calls/printing. The earlier
+14-case/positive capture retains its inherited shape-label qualification. These
+checks do not claim allocator-attempt, nominal wrong-provider, cancellation,
+fault, Pending-sibling, generated-Rust or full-workspace acceptance.
+
 The [default async static export run](../../results/m5-wit-adapters/async-resource-static-exports-current-three-default/README.md)
 passes all three then-current tests at clean255a/compiler2fd805f4:40000physical
 owning lifecycles plus40000ordinary-data scopes,10000EACH original/observed x
