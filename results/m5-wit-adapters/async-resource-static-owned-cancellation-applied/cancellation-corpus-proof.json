@@ -1,0 +1,52 @@
+{
+  "actual_profile_summaries": [
+    [
+      "unclaimed-body",
+      "false",
+      "16",
+      "64",
+      "64"
+    ],
+    [
+      "unclaimed-body",
+      "true",
+      "16",
+      "64",
+      "64"
+    ],
+    [
+      "finally-claim-false",
+      "false",
+      "16",
+      "96",
+      "96"
+    ],
+    [
+      "finally-claim-false",
+      "true",
+      "16",
+      "96",
+      "96"
+    ],
+    [
+      "finally-claim-true",
+      "false",
+      "16",
+      "96",
+      "96"
+    ],
+    [
+      "finally-claim-true",
+      "true",
+      "16",
+      "96",
+      "96"
+    ]
+  ],
+  "total_scopes": 96,
+  "resource_backing_drops": 512,
+  "native_operation_drops": 512,
+  "checked_pending_gc": 160,
+  "checked_return_gc": 96,
+  "qualification": "Explicit Pending/return collections are checked in the captured shared test body. Source-child cancellation, not a separate composed canonical event6 caller. Scope totals derive from actual complete summary rows; this is not10000defaultstress."
+}

@@ -1,3 +1,13 @@
+The [owned static Source-cancellation matrix](../../results/m5-wit-adapters/async-resource-static-owned-cancellation-applied/README.md)
+executes 96 scopes at unchanged compiler `6f1c0a9b`, including Ready unclaimed
+results, owners created in awaited finally cleanup and an unrelated Pending
+sibling. All 512 physical backings/512 native operations dispose, checked GC and
+observed lifetimes retire, and six actual components/three prefixes are retained.
+The separate [freestanding fixture controls](../../results/m5-wit-adapters/async-resource-static-refactor-freestanding-controls/README.md)
+pass three existing tests with explicit 16-scope overrides. Neither capture is
+10,000-scope or additional canonical event6 acceptance; the empty-selection
+preparation mistake remains explicitly a non-result.
+
 The [ordinary static-data control](../../results/m5-wit-adapters/async-resource-static-data-inline/README.md)
 passes64scopes at unchanged compiler `6f1c0a9b`, checking independent native Rust
 decoding of wide integers, Unicode/NUL and nested option/list/tuple data, typed

@@ -1,0 +1,65 @@
+{
+  "head": "ea03893814b5bcd3964be438883ce5a692373fa2",
+  "compiler_identities": [
+    "6f1c0a9b93dc938aabe6405f78b590390c42feff620581064d3e1532b6e98a8f"
+  ],
+  "exit_code": 0,
+  "seconds": 140.42583600105718,
+  "unchanged_inputs": 19900,
+  "artifacts": [
+    {
+      "name": "async-owned-static-unclaimed-body-observed-false",
+      "bytes": 4354501,
+      "sha256": "89cbcbdc710179a2e1a43a47c7a5a9c362de83d634b74b8b9a33735890e4c018",
+      "retained": "async-owned-static-unclaimed-body-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-unclaimed-body-observed-true",
+      "bytes": 4355161,
+      "sha256": "440a11dcb69aa622d7315f0661e28fc8ab09b169e9e8c5901952ed45dbabe753",
+      "retained": "async-owned-static-unclaimed-body-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-finally-claim-false-observed-false",
+      "bytes": 4344852,
+      "sha256": "32b6cc10cc02bd350c8fd06eee65f39df59147f2d2933c0d6ea40f10ac3915d8",
+      "retained": "async-owned-static-finally-claim-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-finally-claim-false-observed-true",
+      "bytes": 4345512,
+      "sha256": "2f318129bcfc50820b484bcb104c72b90fa33a076a0c269a665ddde0b07eab7a",
+      "retained": "async-owned-static-finally-claim-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-finally-claim-true-observed-false",
+      "bytes": 4349959,
+      "sha256": "6382faa130597f398c4305459cc507f6e1a6252b1581fbea92b6622bc893128c",
+      "retained": "async-owned-static-finally-claim-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-finally-claim-true-observed-true",
+      "bytes": 4350619,
+      "sha256": "c4df77f2104bad634f8a36713b924325ceace3d624f00481506e5c4423e01e48",
+      "retained": "async-owned-static-finally-claim-true-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "base": "async-owned-static-unclaimed-body-observed-false",
+      "observed": "async-owned-static-unclaimed-body-observed-true",
+      "exact_prefix_bytes": 4354501
+    },
+    {
+      "base": "async-owned-static-finally-claim-false-observed-false",
+      "observed": "async-owned-static-finally-claim-false-observed-true",
+      "exact_prefix_bytes": 4344852
+    },
+    {
+      "base": "async-owned-static-finally-claim-true-observed-false",
+      "observed": "async-owned-static-finally-claim-true-observed-true",
+      "exact_prefix_bytes": 4349959
+    }
+  ],
+  "qualification": "Actual runtime/compile outcomes are the raw log, not artifact presence. This capture does not claim full target/workspace or broader borrowed/member/local/typed endpoint support. Source snapshots and failures remain source-qualified."
+}
