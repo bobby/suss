@@ -1,3 +1,15 @@
+[Independent Rust recursive zero-import calls](../../results/m5-wit-adapters/async-borrowed-export-zero-rust-prepared/README.md)
+execute 64 overlapping pairs across original/observed and same/different exports
+at unchanged compiler 379cf2c. Both calls park on actual Source completions, with
+zero selected async imports and native async wait forbidden. At least 608 saved
+leaves are checked live before release and expired after return. Caller-only
+disposal preserves a queued Pending sibling. All 128 Rust backings/128 Source
+completions retire with 128 post-Pending gate and 64 return collections; native
+async I/O and callback-entry GC are zero. Independent addresses/u64/Unicode/NUL,
+typed/caught Source errors and assoc/conj reports pass. Six artifacts/one Source
+prefix/nine SDK hashes/two exact compositions verify. Genuine defaults, owning-
+result refusal and full workspace/review acceptance remain separate evidence.
+
 [Independent recursive/member Rust callers](../../results/m5-wit-adapters/async-borrowed-export-nested-rust-active-leaves/README.md)
 execute constructors/getters/async receiver methods/statics through the Suss service
 at unchanged compiler 379cf2c. Original/observed method/static variants each run
