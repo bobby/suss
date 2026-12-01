@@ -1353,3 +1353,14 @@ with the incoming18-row and existing12-row matrices plus explicitly16nominal
 scopes per variant. Exact allocator deltas,22retained components/seven observer
 prefixes and16allocator instrument reconstructions verify. Fifty other tests are
 filtered; default stress and full workspace acceptance retain separate gates.
+
+
+Incoming asynchronous views remain live while a canceled Source child executes
+its finally block, including awaited borrowed cleanup. The enclosing export
+retires nested target loans before its scope expires, leaving an unrelated
+Pending sibling independent. Saved expired views reject before native access;
+caller ownership never moves to the callee. The [Source cancellation fixture](../../results/m5-wit-adapters/async-borrowed-export-source-cancel-independent-shapes/README.md)
+executes all eight independent target/cleanup/same-distinct shapes in original/
+observed native variants, explicitly16scopes each. External canonical event6/ACK,
+Ready/unclaimed, native/VM failures, generated Rust and default stress retain
+separate qualifications.

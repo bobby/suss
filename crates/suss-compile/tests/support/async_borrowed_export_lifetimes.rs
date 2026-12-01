@@ -527,3 +527,6 @@ mod methods;
 
 #[path = "async_borrowed_export_nested.rs"]
 mod nested;
+
+#[path = "async_borrowed_export_cancel.rs"]
+mod source_cancel;
