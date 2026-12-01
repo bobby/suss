@@ -1717,3 +1717,27 @@ actual Source-defined resources; a Rust resource provider does not substitute fo
 them. These borrowed SDK profiles do not establish SDK owning transfer or the
 invalid-input/allocation and other separately qualified matrices. Private bounded
 counters do not measure whole heaps/RSS.
+
+
+The [two-Source invalid-argument matrix](../../results/m5-wit-adapters/async-local-resource-arguments-two-Source-balanced-witness/README.md)
+uses a real Suss local-resource provider and a Suss consumer across the canonical
+boundary. Closed/moved/expired/context-mismatched values, invalid handle shapes,
+illegal owning transfers and malformed later arguments reject before provider
+entry or transfer allocation. Scalar Native witnesses check actual rejection and
+Source argument evaluation order; both invalid and valid controls include identical
+observation overhead. The eighteen-case fixed matrix executes 72 overlapping pair
+runs and 432 actual Source destructors. Invalid calls add zero canonical allocations
+or async frames relative to their controls. Both Source runtimes preserve map
+identity and separate call scopes, and target caller destruction leaves a sibling
+Pending. Native hooks supply observations/I/O; a Rust resource implementation does
+not stand in for Source state. Four independent byte-level counter proofs and both
+exact Source compositions are retained.
+
+```sh
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  lifetimes::arguments:: -- --test-threads=2 --nocapture
+```
+
+This command has fixed case counts. Genuine stress defaults, independent owning
+Rust consumers and complete final-head workspace/review acceptance retain their
+separate evidence requirements.

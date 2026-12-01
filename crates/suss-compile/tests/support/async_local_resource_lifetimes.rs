@@ -584,3 +584,6 @@ mod canonical_owned;
 
 #[path = "async_local_resource_nested_owned.rs"]
 mod nested_owned;
+
+#[path = "async_local_resource_arguments.rs"]
+mod arguments;
