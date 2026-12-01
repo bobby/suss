@@ -1,0 +1,182 @@
+{
+  "head": "a0f07be438f5322168089af734dd6c02c1568cbd",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 656.2575860894285,
+  "unchanged_inputs": 6676,
+  "passed_tests": 5,
+  "filtered_tests": 50,
+  "incoming_invalid_rows": 18,
+  "old_mixed_invalid_rows": 12,
+  "nominal_scope_override": 16,
+  "run_calls": 392,
+  "incoming_remember_calls": 72,
+  "physical_backing_disposals": 1448,
+  "native_IO_disposals": 464,
+  "artifacts": 22,
+  "observer_prefixes": 7,
+  "allocator_patch_proofs": [
+    {
+      "artifact": "incoming-borrow-arguments-observed-false",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "incoming-borrow-arguments-observed-false",
+      "component_core_section": 27,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "incoming-borrow-arguments-observed-true",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "incoming-borrow-arguments-observed-true",
+      "component_core_section": 27,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-false-observed-false",
+      "component_core_section": 7,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-false-observed-false",
+      "component_core_section": 18,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-false-observed-true",
+      "component_core_section": 7,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-false-observed-true",
+      "component_core_section": 18,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-true-observed-false",
+      "component_core_section": 7,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-true-observed-false",
+      "component_core_section": 18,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-true-observed-true",
+      "component_core_section": 7,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-true-observed-true",
+      "component_core_section": 18,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-nominal-counted-true-observed-false",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-nominal-counted-true-observed-false",
+      "component_core_section": 29,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-nominal-counted-true-observed-true",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-nominal-counted-true-observed-true",
+      "component_core_section": 29,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    }
+  ],
+  "qualification": "Actual complete focused five-test affected command at unchanged compiler379cf2c. All paired allocator deltas, nominal/expired/moved/order and native Pending identity/GC controls execute; each per-run source bounds its state. Explicit16nominal scopes and fixed matrices are not default stress, Source/canonical cancellation/ACK, VM faults, full workspace or independent review/issue acceptance."
+}
