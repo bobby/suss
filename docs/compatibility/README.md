@@ -1,3 +1,15 @@
+The [static argument allocation-attempt matrix](../../results/m5-wit-adapters/async-resource-static-exports-allocation-attempts-observer-order/README.md)
+passes120matched valid/invalid pairs across15cases, both aliases and four
+provider/lifetime-observer configurations. All240calls/480backings retire.
+Invalid preflight calls add zero actual canonical or frame-allocation attempts
+beyond controls with the same payload, shape and outcome. Every valid transfer
+enters the import-frame allocator once; the other export codec enters zero times.
+Eight artifacts/two production lifetime prefixes and12independent counter byte
+proofs retain the explicit code-changing instrumentation qualification; all original
+instructions remain. The first observer-order failure has zero Store/runtime.
+This is actual entry counting, separate from net memory, nominal wrong-provider,
+generated Rust and complete workspace/review gates.
+
 The [default nested-own static export stress](../../results/m5-wit-adapters/async-resource-static-exports-nested-default/README.md)
 passes 10,000 scopes in each original/observed × named/canonical configuration:
 40,000 scopes, 30,000 physical backings, 40,000 native operations and 80,000

@@ -609,3 +609,6 @@ mod cancellation;
 
 #[path = "async_resource_static_export_faults.rs"]
 mod faults;
+
+#[path = "async_resource_static_export_allocations.rs"]
+mod allocations;

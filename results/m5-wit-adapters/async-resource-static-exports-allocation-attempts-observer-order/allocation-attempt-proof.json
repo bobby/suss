@@ -1,0 +1,234 @@
+{
+  "head": "4aed943ac9300dca41359ce3dc2dd0f1fe2e10d8",
+  "compiler": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "seconds": 582.7670908723958,
+  "unchanged_inputs": 4475,
+  "paired_controls": 120,
+  "calls": 240,
+  "canonical_and_frame_deltas_equal_within_each_pair": true,
+  "valid_import_frame_delta": 1,
+  "other_codec_frame_delta": 0,
+  "artifacts": 8,
+  "exact_lifetime_observer_prefixes": 2,
+  "allocator_byte_proofs": [
+    {
+      "canonical_provider": "false",
+      "observed": "false",
+      "changed_component_core_section": 7,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "false",
+      "observed": "false",
+      "changed_component_core_section": 22,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "false",
+      "observed": "false",
+      "changed_component_core_section": 23,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "false",
+      "observed": "true",
+      "changed_component_core_section": 7,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "false",
+      "observed": "true",
+      "changed_component_core_section": 22,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "false",
+      "observed": "true",
+      "changed_component_core_section": 23,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "false",
+      "changed_component_core_section": 7,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "false",
+      "changed_component_core_section": 22,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "false",
+      "changed_component_core_section": 23,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "true",
+      "changed_component_core_section": 7,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "true",
+      "changed_component_core_section": 22,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "true",
+      "changed_component_core_section": 23,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    }
+  ],
+  "qualification": "Actual canonical allocator and two codec frame-entry attempts, not net memory. Pairs share complete valid input/payload and typed outcome, including the closed-second-owner row. Invalid calls add no actual transfer allocation attempts. Lifetime observers run before entry instrumentation. Counted modules intentionally add counters/getters; uninstrumented production artifacts are retained without runtime claims for them in this run. This does not replace nominal wrong-provider/generated-Rust/full-workspace/review acceptance."
+}
