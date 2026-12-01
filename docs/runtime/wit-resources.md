@@ -1405,3 +1405,13 @@ The focused command uses SUSS_ASYNC_BORROWED_EXPORT_NESTED_RUST_SCOPES=16; its
 default is 10,000 per method/static variant. Build/componentization and actual
 runtime captures remain separate. Zero async imports and genuine default stress
 require their own evidence.
+
+
+Recursive incoming scopes can also suspend entirely on Source completions with
+zero selected WIT async imports. The [independent Rust zero-import fixture](../../results/m5-wit-adapters/async-borrowed-export-zero-rust-prepared/README.md)
+verifies actual Pending status, no-inline/first/duplicate completion outcomes,
+every live/expired leaf, caller-only disposal and a Pending sibling through
+same/different exports. Native async wait is forbidden; GC gates run only after
+the caller sees both real completions queued, and later after target disposal.
+Use SUSS_ASYNC_BORROWED_EXPORT_ZERO_RUST_SCOPES=16 for focused evidence; its
+10,000-scope default and complete acceptance retain separate gates.
