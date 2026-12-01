@@ -63,6 +63,24 @@ pub(super) fn check_authority(static_exports: bool) {
             "{profile} positive-Macro-witness canonical={canonical} diagnostic={error}"
         );
     }
+    if !static_exports {
+        for canonical in [false, true] {
+            let wit = if canonical { schema.replace("import maker:factory;", "import factory;") } else { schema.into() };
+            for (label, wit, mapped) in [
+                ("borrowed static parameter", wit.replace("relay: static async func(value:own<marker>", "relay: static async func(value:borrow<marker>"), options(canonical, false)),
+                ("async receiver method", wit.replace("make: static async func", "make: async func"), {
+                    let mut mapped = options(canonical, false);
+                    mapped.async_imports[0].wit_name = mapped.async_imports[0].wit_name.replace("[static]", "[method]");
+                    mapped
+                }),
+            ] {
+                let witness = reject(&wit, &mapped, EFFECT, false);
+                assert!(witness.contains("Compiled macro expansion failed"),
+                    "{label} canonical={canonical}: selected import must reach the Macro witness: {witness}");
+                println!("{profile} supported-Macro-witness={label} canonical={canonical} runtime-execution=false");
+            }
+        }
+    }
     let mut cases: Vec<(&str, String, AotOptions, bool, &str)> = Vec::new();
     let mut o = options(false, static_exports);
     o.async_imports.pop();
@@ -151,22 +169,20 @@ pub(super) fn check_authority(static_exports: bool) {
         if static_exports { "Async worlds require freestanding ordinary exports" }
         else { "requires an asynchronous freestanding function" },
     ));
+    if static_exports {
+        cases.push((
+            "borrowed static export parameter",
+            schema.replace("relay: static async func(value:own<marker>", "relay: static async func(value:borrow<marker>"),
+            options(false, true), false,
+            "Exported resource handles require call-scope ownership adapters",
+        ));
+    }
     cases.push((
-        "borrowed static parameter",
-        schema.replace(
-            "relay: static async func(value:own<marker>",
-            "relay: static async func(value:borrow<marker>",
-        ),
-        options(false, static_exports),
-        false,
-        "Asynchronous resource function lifetimes remain unimplemented",
-    ));
-    cases.push((
-        "async receiver method",
+        "async receiver method with former static mapping",
         schema.replace("make: static async func", "make: async func"),
-        options(false, static_exports),
-        false,
-        "Asynchronous resource function lifetimes remain unimplemented",
+        options(false, static_exports), false,
+        if static_exports { "Exported resource handles require call-scope ownership adapters" }
+        else { "does not name the selected callable path" },
     ));
     cases.push((
         "unused future declaration",
@@ -220,8 +236,9 @@ pub(super) fn check_authority(static_exports: bool) {
         println!("{profile} invalid={name} diagnostic={error}");
     }
     println!(
-        "{profile} invalid-cases={} positive-Macro-witnesses=2 before-user-effects=true compiler-source-sha256={}",
+        "{profile} invalid-cases={} positive-Macro-witnesses={} before-user-effects=true compiler-source-sha256={}",
         cases.len(),
+        if static_exports { 2 } else { 6 },
         suss_compile::compiler_source_sha256()
     );
 }

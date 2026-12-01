@@ -79,11 +79,12 @@ pub(crate) struct Plan<'a> {
     pub export_signature: WasmSignature,
     return_params: Vec<ValType>,
     return_indirect: bool,
+    borrowed_import: bool,
 }
-/// These import kinds have no implicit receiver borrow. Resource/provider and
-/// complete schema validation still run against the selected world.
+/// Imported methods borrow their receiver through the canonical pending-call
+/// lifetime; complete provider and schema validation precedes source expansion.
 pub(crate) fn import_kind(kind: &FunctionKind) -> bool {
-    matches!(kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_))
+    matches!(kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_) | FunctionKind::AsyncMethod(_))
 }
 pub(crate) fn check(resolve: &Resolve, function: &wit_parser::Function) -> Result<(), Diagnostic> {
     if !import_kind(&function.kind) {
@@ -102,11 +103,20 @@ pub(crate) fn check_in_world(resolve: &Resolve, world: wit_parser::WorldId, func
     if !import_kind(&function.kind) {
         return Err(error("Pending async data transport requires an asynchronous freestanding function or imported resource static function"));
     }
+    check_values_with_borrows(resolve, world, function, true)
+}
+pub(crate) fn check_export_in_world(resolve: &Resolve, world: wit_parser::WorldId, function: &wit_parser::Function) -> Result<(), Diagnostic> {
+    if !matches!(function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_)) {
+        return Err(error("Async resource exports need their scoped ownership adapter"));
+    }
     check_values_in_world(resolve, world, function)
 }
 pub(crate) fn check_values_in_world(resolve: &Resolve, world: wit_parser::WorldId, function: &wit_parser::Function) -> Result<(), Diagnostic> {
+    check_values_with_borrows(resolve, world, function, false)
+}
+fn check_values_with_borrows(resolve: &Resolve, world: wit_parser::WorldId, function: &wit_parser::Function, imported: bool) -> Result<(), Diagnostic> {
     let plan = resources::Plan::selected(resolve, world)?;
-    if function.kind.is_async() && plan.as_ref().is_some_and(|plan| plan.borrowed_parameters(resolve, function)) {
+    if !imported && function.kind.is_async() && plan.as_ref().is_some_and(|plan| plan.borrowed_parameters(resolve, function)) {
         return Err(error("Asynchronous borrowed resource lifetimes need their scoped adapter"));
     }
     let mut registry = composite::Registry::new(resolve);
@@ -189,7 +199,7 @@ impl<'a> Plan<'a> {
             return Err(error("Pending async data transport requires an asynchronous freestanding function or imported resource static function"));
         }
         if resources.as_ref().is_some_and(|plan|
-            import.is_some_and(|import| plan.borrowed_parameters(resolve, import)) || (export.kind.is_async() && plan.borrowed_parameters(resolve, export))) {
+            export.kind.is_async() && plan.borrowed_parameters(resolve, export)) {
             return Err(error("Asynchronous borrowed resource lifetimes need their scoped adapter"));
         }
         // For synchronous-only public exports this signature supplies the
@@ -216,6 +226,7 @@ impl<'a> Plan<'a> {
                 }
             }
         }
+        let borrowed_import = resources.as_ref().is_some_and(|plan| import.is_some_and(|import| plan.borrowed_parameters(resolve, import)));
         let resources = resources.filter(|_| registry.nodes.iter()
             .any(|node| matches!(node.shape, composite::Shape::Resource { .. })));
         let import_frame = import.map(|import| Frame::new(&registry, import, true)).transpose()?;
@@ -245,6 +256,7 @@ impl<'a> Plan<'a> {
             export_signature: resolve.wasm_signature(AbiVariant::GuestExportAsync, export),
             return_params,
             return_indirect,
+            borrowed_import,
         })
     }
     fn projection(&self, node: usize) -> bool {
@@ -255,6 +267,7 @@ impl<'a> Plan<'a> {
             )
     }
     pub fn uses_resources(&self) -> bool { self.resources.is_some() }
+    pub fn borrowed_import_parameters(&self) -> bool { self.borrowed_import }
     pub fn owned_import_result(&self) -> bool {
         self.import_result.is_some_and(|node| self.registry.contains_owned(node))
     }
@@ -389,6 +402,7 @@ impl<'a> Plan<'a> {
             make_function: shared.make, make_borrow_function: shared.make_borrow,
             check_function: shared.check, state_type: shared.types.state,
             local_borrow_drop: None,
+            async_borrow: self.borrowed_import,
         });
         let tag = signature(&mut types, vec![VALUE], vec![]);
         imports.import(
@@ -554,7 +568,15 @@ impl<'a> Plan<'a> {
                 // Serialization is complete. The carrier checks every reservation
                 // again, then commits the entire move queue before canonical call.
                 emit(&mut f, &[LocalGet(0), RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
-                    I32Const(self.import_params.len() as i32), ArrayGet(runtime_abi::ARGS), Call(shared.commit)]);
+                    I32Const(self.import_params.len() as i32), ArrayGet(runtime_abi::ARGS)]);
+                if self.borrowed_import {
+                    // Reserve loans before handoff; the journal retains the
+                    // projected arguments until canonical subtask retirement.
+                    f.instruction(&Call(shared.acquire_borrows));
+                    emit(&mut f, &[LocalGet(0), RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
+                        I32Const(self.import_params.len() as i32), ArrayGet(runtime_abi::ARGS)]);
+                }
+                f.instruction(&Call(shared.commit));
             }
             emit(&mut f, &[LocalGet(1), End]);
             code.function(&f);
@@ -767,6 +789,17 @@ impl<'a> Plan<'a> {
                 emit(&mut f, &[Call(source_cleanup + node as u32), runtime_abi::sentinel_value(runtime_abi::NIL), End]);
                 code.function(&f);
             }
+        }
+        if self.borrowed_import {
+            let shared = shared.as_ref().expect("borrowed imports have a carrier");
+            let function = first + functions.len();
+            functions.function(signature(&mut types, vec![VALUE], vec![]));
+            exports.export("release-borrows", ExportKind::Func, function);
+            let mut f = Function::new([]);
+            emit(&mut f, &[LocalGet(0), RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
+                I32Const(self.import_params.len() as i32), ArrayGet(runtime_abi::ARGS),
+                Call(shared.release_borrows), End]);
+            code.function(&f);
         }
         let mut elements = ElementSection::new();
         if let Some(shared) = &shared {

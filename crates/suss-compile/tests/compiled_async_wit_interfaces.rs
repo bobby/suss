@@ -687,6 +687,12 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
         GUARD_SOURCE,
     );
     assert!(error.contains("Compiled macro expansion failed"), "{error}");
+    let borrowed = GUARD_WIT.replace("interface operations {", "interface operations { resource item;")
+        .replace("step: async func()", "step: async func(value: borrow<item>)");
+    let witness = rejected_interface_source(&borrowed, "wire#step", "service#run", "host/step", false, GUARD_SOURCE);
+    assert!(witness.contains("Compiled macro expansion failed"),
+        "selected borrowed interface import must reach the Macro witness: {witness}");
+    println!("interface-authority borrowed-import-positive-Macro-witness=true runtime-execution=false");
     for (label, wit, import, export, source, owned, expected) in [
         (
             "unqualified import path",
@@ -786,18 +792,6 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "host/step",
             false,
             "Unsupported WIT value ErrorContext",
-        ),
-        (
-            "async borrowed resource parameter",
-            GUARD_WIT.replace(
-                "interface operations {",
-                "interface operations { resource item;",
-            ).replace("step: async func()", "step: async func(value: borrow<item>)"),
-            "wire#step",
-            "service#run",
-            "host/step",
-            false,
-            "Asynchronous resource function lifetimes remain unimplemented",
         ),
         (
             "synchronous function",

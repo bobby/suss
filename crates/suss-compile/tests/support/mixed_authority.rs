@@ -256,12 +256,11 @@ pub fn schemas_and_mapping_authority_precede_macros() {
     let witness = reject(&type_only_resource, SYNC, ASYNC, THROWING, false);
     assert!(witness.contains("Compiled macro expansion failed"),
         "supported type-only resource must reach the Macro witness: {witness}");
-    cases.push((
-        "async borrowed resource parameter",
-        type_only_resource.replace("step: async func()", "step: async func(value:borrow<item>)"),
-        SYNC.to_vec(), ASYNC.to_vec(), false,
-        "Asynchronous resource function lifetimes remain unimplemented",
-    ));
+    let borrowed = type_only_resource.replace("step: async func()", "step: async func(value:borrow<item>)");
+    let witness = reject(&borrowed, SYNC, ASYNC, THROWING, false);
+    assert!(witness.contains("Compiled macro expansion failed"),
+        "selected borrowed import must reach the Macro witness: {witness}");
+    println!("mixed-authority borrowed-import-positive-Macro-witness=true runtime-execution=false");
     for (name, wit, sync, asynchronous, owned, expected) in cases {
         let error = reject(&wit, &sync, &asynchronous, THROWING, owned);
         assert!(error.contains(expected), "{name}: {error}");

@@ -2142,6 +2142,7 @@ fn adapter(
         make_borrow_function: resource_base + 9,
         check_function: resource_base + 1,
         state_type: resource_types.unwrap().state,
+        async_borrow: false,
         local_borrow_drop: resource_wiring
             .as_ref()
             .and_then(|w| w.local.as_ref())
@@ -2907,6 +2908,13 @@ fn adapter(
                 resource_base,
                 &resource_wiring.as_ref().unwrap().drop_calls,
             );
+        }
+    }
+    if let Some(carrier) = &resource_carrier {
+        for (name, body) in [("acquire-borrows", carrier.acquire_borrows()), ("release-borrows", carrier.release_borrows())] {
+            public.export(&resources::shared_name(name), ExportKind::Func, imported + functions.len());
+            functions.function(carrier.types.commit);
+            code.function(&body);
         }
     }
     if let Some(guard) = initialization_guard {

@@ -89,21 +89,39 @@ raise a boundary error. Owners created outside the scope keep their explicit
 close/move lifetime. This API executes a synchronous body; it does not extend a
 scope across asynchronous suspension or provide cancellation cleanup.
 
-The pending imported-method probe resolves upstream `AsyncMethod` and its
-implicit borrowed receiver, then calls public file AOT with complete explicit
-mappings. The [preimplementation capture](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
-records the current unsupported borrowed-lifetime diagnostic, before any
-component or Store exists. It does not establish pending borrow or cleanup
-behavior. The synchronous borrow/scope contracts above remain the supported API.
+Pending imported resource methods map through `AotOptions::async_imports`, for
+example `storage#[method]counter.read-async=host/read-async`. Their implicit
+receiver borrows the existing opaque Source owner. The private carrier counts
+outstanding loans, and the canonical operation journal retains the projected
+arguments until the subtask joins/drops. Explicit close and own-transfer reject
+while any loan remains. Ending one of two concurrent loans leaves the other
+loan active; synchronous reads remain usable and final close succeeds after all
+loans retire.
+
+Only an unscoped Source owner can start this loan. Borrowed views and owners
+created inside `suss.resource/call-with-scope` reject before native entry rather
+than extending a synchronous lifetime across suspension. Malformed later
+arguments reject before handoff. Asynchronous borrowed exports, local resource
+implementations, task-spanning lexical scopes and typed boundary endpoints
+retain their separate adapters.
+
+The [public-AOT preimplementation probe](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
+retains the earlier unsupported diagnostic with zero components/Stores. The
+[executing owner-pin control](../../results/m5-wit-adapters/async-borrowed-import-owner-pin-export-visibility/README.md),
+[two-loan control](../../results/m5-wit-adapters/async-borrowed-overlap-both-orders/README.md)
+and [scope/argument guards](../../results/m5-wit-adapters/async-borrowed-scope-and-later-argument-guards/README.md)
+retain exact native physical identity, wide values, externally released Pending
+I/O, checked GC and original/observed artifacts. Each is a16-scope-per-variant
+control; cancellation, nested inputs, errors, faults, generated Rust and the
+10,000-scope default retain separate acceptance requirements.
 
 ```sh
-cargo run --profile test --locked -p suss-compile \
-  --example wit_async_borrowed_import_probe
+SUSS_ASYNC_BORROWED_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources async_borrowed_imports \
+  -- --test-threads=2 --nocapture
 ```
 
-The current compiler rejects that proposed profile; success will require an
-adapter that retains the owner and blocks close/move until canonical loan
-retirement. Source tasks do not extend synchronous borrow tokens implicitly.
+Leave `SUSS_ASYNC_BORROWED_SCOPES` unset for10,000scopes per test/variant.
 
 ## Asynchronous static exports
 
@@ -317,9 +335,9 @@ freestanding async calls. Named and versioned canonical provider paths retain
 their selected resource identity. A type and static functions can share one
 provider without synchronous callable mappings.
 
-This route supports imported static calls without borrowed signatures. Async
-receiver methods, local implementations and public typed endpoints retain their
-separate diagnostics. Exported static calls over imported resource identities use
+Imported statics retain their pending owning/data route. Borrowed input loans
+and receiver methods use the owner-retention rules above. Local implementations
+and public typed endpoints retain separate adapters. Exported static calls over imported resource identities use
 the named resource scope described below. The executing
 [static-import control](../../results/m5-wit-adapters/async-resource-statics-borrowed-kind/README.md)
 checks factories, owning relays and consumers, actual Pending I/O, wide values,

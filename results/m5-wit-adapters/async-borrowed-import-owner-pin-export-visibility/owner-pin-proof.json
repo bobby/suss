@@ -1,0 +1,17 @@
+{
+  "head": "d8b39ddc6c3ce5e291776112090bacd2d48d7f50",
+  "compiler": [
+    "871a0d1b8d9bbafa815328a50fad5e9754d8cebbf1f05eb087636db0bc144c25"
+  ],
+  "seconds": 200.44053519889712,
+  "unchanged_inputs": 4346,
+  "calls": 32,
+  "close_and_move_rejections": 64,
+  "physical_backing_drops": 32,
+  "native_operation_drops": 32,
+  "checked_pending_gc": 32,
+  "checked_return_gc": 32,
+  "artifacts": 2,
+  "exact_observer_prefixes": 1,
+  "qualification": "Small normal-completion imported AsyncMethod control only. Actual borrowed native self, owner protected from close/own-transfer while Pending, exact physical id/address/wide value and finally disposal. Borrowed-input exports, overlapping/nested loans, cancellation/ACK, error/fault, generated Rust, defaults and complete affected/workspace CI/review remain separate."
+}

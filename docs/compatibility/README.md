@@ -1,3 +1,19 @@
+Imported borrowed-method controls execute actual Source owners and borrowed native
+receivers at compiler871a0d1b, with exact physical id/address/wide values, genuine
+Pending I/O and checked GC. Separate16-scope-per-original/observed commands retain
+[normal owner pinning](../../results/m5-wit-adapters/async-borrowed-import-owner-pin-export-visibility/README.md),
+[two overlapping loans and both retirement orders](../../results/m5-wit-adapters/async-borrowed-overlap-both-orders/README.md)
+and [scoped/later-argument refusals](../../results/m5-wit-adapters/async-borrowed-scope-and-later-argument-guards/README.md).
+Ending one loan preserves the other owner's protection; final close disposes once.
+The complete existing synchronous resource/borrow targets pass25tests at their
+existing default stress counts. Eight selected phase tests preserve negative
+mapping/export/endpoint checks and add positive Macro witnesses for fully mapped
+borrowed method/scalar/nested/static imports; Macro reachability is not runtime
+interop evidence. Raw receipts and exact sources preserve per-run qualifications,
+including the failed phase baseline's evidence-only post-launch file addition.
+Explicit nested runtime cases, cancellation/ACK, errors/faults, generated Rust,
+10,000borrowed scopes and complete workspace/review remain separate acceptance.
+
 The [pending borrowed-method public-AOT probe](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
 resolves one actual upstream AsyncMethod with implicit borrow<counter> receiver
 and all three explicit import paths at compiler2fd805f4. Public AOT rejects the
