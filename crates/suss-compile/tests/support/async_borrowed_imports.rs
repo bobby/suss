@@ -650,3 +650,6 @@ mod faults;
 
 #[path = "async_borrowed_owned_results.rs"]
 mod owned_results;
+
+#[path = "async_borrowed_generated.rs"]
+mod generated;
