@@ -1,0 +1,7 @@
+# Borrowed import controls after explicit loan-retirement API
+
+All three selected affected tests pass in456.789s with5,102unchanged inputs/HEAD at compiler4a694165. Thirty-seven other target tests are filtered. The raw command explicitly excludes overlap, argument/API guards and external event6 because those are separately retained executing controls at the same production compiler; this is not a whole target/workspace pass.
+
+Actual complete summary rows establish32normal method scopes,128nested freestanding/static × named/canonical scopes and32Source cancellation scopes, original/observed16each. Exact physical type/id/address, wide/Unicode/NUL payloads, independently decoded nested shapes, typed/caught Source outcomes, assoc/conj results, active-loan close/move refusal and checked GC survive true externally released Pending I/O. Source cancellation retires the first loan without releasing its pending sibling; duplicate cancellation is false and Source progress does not advance inline.
+
+All192physical backings/224native operations retire, with224checked Pending/192return collections, empty healthy native tables and bounded queried canonical/journal/result/driver state. Twelve actual components/six exact observer prefixes, exact executing sources and raw receipts/logs remain retained before later edits. This affected16-scope corpus is separate from nominal/mixed-alias/allocator guards, fatal faults, independent generated Rust,10000defaults and final-head workspace/review acceptance.

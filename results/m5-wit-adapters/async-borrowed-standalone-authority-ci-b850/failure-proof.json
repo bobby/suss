@@ -1,0 +1,42 @@
+{
+  "head": "b85066e0a6aeff582fe8cd47681a7197eaed9e15",
+  "run": 46633107929,
+  "job": 142592717395,
+  "actual_checkout": "54b1b4fd3f61ba607498892ce1d034fa506fbafa",
+  "full_head_tree": "a6860f04cd69d8a091b15d56a084304eea74de96",
+  "actual_checkout_tree": "a6860f04cd69d8a091b15d56a084304eea74de96",
+  "exact_full_tree": true,
+  "log_sha256": "3898552a48bdd05e2748512ff94d8845850477dcb05f78719ec3627fe4d54267",
+  "standalone_target_summary": "2026-12-01T12:05:59.7872844Z test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 476.32s",
+  "sources": {
+    "crates/suss-compile/tests/compiled_wit_async_owned_standalone.rs": {
+      "sha256": "8b7a105977a14bb4d9c7ecf49a6451405a10f41d8ef0527b2d76cd867e2bc717",
+      "git_blob_sha1": "19a2593d123b237daf9d0d90e137b4782816a674"
+    },
+    "crates/suss-compile/tests/support/standalone_owned_authority.rs": {
+      "sha256": "1eaafb22542a9a0dc19d1a1fc99994c24d2304f0f7d0eae654c984c274994aa6",
+      "git_blob_sha1": "a5b8c428fdd6b7927da2067372a0cb4cc36e7946"
+    },
+    "crates/suss-compile/tests/support/standalone_owned_contexts.rs": {
+      "sha256": "82a31614dadf031eae1b7c40ae2f2a55ea88fa26e1fff7da9c380473f5e5290d",
+      "git_blob_sha1": "c4795a7f816257ec0a06a38b219bd5da999d2329"
+    },
+    "crates/suss-compile/src/portable/aot/resources/plan.rs": {
+      "sha256": "0ed033f6f4da247c7819401a24a6395f389009f2ac1c7d3c24e641a3440eae62",
+      "git_blob_sha1": "ab74ada2173d7fe1ae453b344bb7defa10d41d61"
+    },
+    "crates/suss-compile/src/portable/aot/async_data.rs": {
+      "sha256": "23613db75092b381b7d69fc5da2672f14ae3ae93983c00dddaf601876ad30ed1",
+      "git_blob_sha1": "431d2b61a35e04397ecd3f73e549c20e60577fa0"
+    },
+    "crates/suss-compile/src/portable_aot.rs": {
+      "sha256": "cb1cfbe89fb4040fe2c85a98ceeda4f577733bc597870dae0d78dd18937d8cb3",
+      "git_blob_sha1": "678f78f8a39aff43beccc4ca782cb99d28112f4a"
+    },
+    ".github/workflows/ci.yml": {
+      "sha256": "91f04e06e12730ef3b4083f07d7a0dd3066523f42380c3aa16b3fd70adb5bb49",
+      "git_blob_sha1": "31e8f7d90e658b26c46805b07c1cc1b0b4ce0cc2"
+    }
+  },
+  "qualification": "Actual failed final-head CI partition and entire standalone target:10passes1failure. Other jobs may still run; this is not successful workspace evidence. The authority fixture expected an unsupported-resource diagnostic after imported async borrowed methods became supported; complete async mapping validation rejects instead, before Macro effects. Source/tree/log captured before test repair. No program runtime or production fix inferred from this compile-phase failure."
+}

@@ -1,0 +1,644 @@
+{
+  "head": "e6a9d3e82f9092cef7c86579eee4a3598b12d979",
+  "compiler": [
+    "d37501451d56c90268d045a1b2bd6f53efa5bc03974e477f5dc777559b4ec727"
+  ],
+  "counted": true,
+  "seconds": 46.98697556508705,
+  "unchanged_inputs": 4502,
+  "scopes_each_variant": 16,
+  "paired_controls": 32,
+  "calls": 64,
+  "owning_roundtrips": 64,
+  "native_incoming_borrowed_calls": 64,
+  "nominal_rejections": 64,
+  "expired_rejections": 192,
+  "backing_drops": 256,
+  "io_drops": 64,
+  "checked_borrow_return_gc": 64,
+  "checked_pending_gc": 64,
+  "checked_final_gc": 64,
+  "actual_summary_rows": [
+    [
+      "true",
+      "false",
+      "16",
+      "16",
+      "32",
+      "32",
+      "32",
+      "96",
+      "128",
+      "32",
+      "32",
+      "32",
+      "32"
+    ],
+    [
+      "true",
+      "true",
+      "16",
+      "16",
+      "32",
+      "32",
+      "32",
+      "96",
+      "128",
+      "32",
+      "32",
+      "32",
+      "32"
+    ]
+  ],
+  "measured_allocator_rows": [
+    [
+      "false",
+      "0",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "0",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "1",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "1",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "2",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "2",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "3",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "3",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "4",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "4",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "5",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "5",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "6",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "6",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "7",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "7",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "8",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "8",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "9",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "9",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "10",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "10",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "11",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "11",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "12",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "12",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "13",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "13",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "14",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "14",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "15",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "false",
+      "15",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "0",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "0",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "1",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "1",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "2",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "2",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "3",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "3",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "4",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "4",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "5",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "5",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "6",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "6",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "7",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "7",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "8",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "8",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "9",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "9",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "10",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "10",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "11",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "11",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "12",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "12",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "13",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "13",
+      "1",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "14",
+      "0",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "14",
+      "0",
+      "true",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "15",
+      "1",
+      "false",
+      "27",
+      "1"
+    ],
+    [
+      "true",
+      "15",
+      "1",
+      "true",
+      "27",
+      "1"
+    ]
+  ],
+  "allocator_byte_proofs": [
+    {
+      "canonical_provider": "true",
+      "observed": "false",
+      "changed_component_core_section": 12,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "false",
+      "changed_component_core_section": 29,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "true",
+      "changed_component_core_section": 12,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "true",
+      "changed_component_core_section": 29,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    }
+  ],
+  "artifacts": 4,
+  "exact_production_observer_prefixes": 1,
+  "qualification": "Actual distinct native types and incoming synchronous borrow, tested after expiry in an active async task; own sync roundtrip preserves physical identity and invalidates its Source alias. Counted derivatives retain separate runtime/source qualifications and preserve all original instructions. Production inputs are not extra executions in counted command. Not default10000, faults, Rust or complete workspace/review acceptance."
+}

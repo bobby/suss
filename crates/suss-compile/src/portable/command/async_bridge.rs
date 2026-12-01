@@ -53,7 +53,7 @@ pub fn module(
     import: &wit_parser::Function,
     cell: &Global,
 ) -> Result<Vec<u8>, Diagnostic> {
-    build(resolve, import, cell, false, "suss.async.ownership-stats", false)
+    build(resolve, import, cell, false, "suss.async.ownership-stats", false, false)
 }
 
 pub(crate) fn data_module(
@@ -62,7 +62,7 @@ pub(crate) fn data_module(
     cell: &Global,
 ) -> Result<Vec<u8>, Diagnostic> {
     super::super::aot::async_data::check(resolve, import)?;
-    build(resolve, import, cell, true, "suss.async.ownership-stats", false)
+    build(resolve, import, cell, true, "suss.async.ownership-stats", false, false)
 }
 pub(crate) fn data_module_with_observer(
     resolve: &Resolve,
@@ -73,7 +73,7 @@ pub(crate) fn data_module_with_observer(
 ) -> Result<Vec<u8>, Diagnostic> {
     // Selected-world codecs already validate nominal resource identities.
     // Rechecking with the ordinary-only registry would reject owned handles.
-    build(resolve, import, cell, true, observer, validated.owned_import_result())
+    build(resolve, import, cell, true, observer, validated.owned_import_result(), validated.borrowed_import_parameters())
 }
 fn build(
     resolve: &Resolve,
@@ -82,6 +82,7 @@ fn build(
     data: bool,
     observer: &str,
     owned: bool,
+    borrowed: bool,
 ) -> Result<Vec<u8>, Diagnostic> {
     if !data
         && (import.kind != FunctionKind::AsyncFreestanding
@@ -107,8 +108,8 @@ fn build(
     }
     let mut types = runtime_abi::prelude();
     // TypeSection::len counts recursive groups, not their constituent types.
-    types.ty().struct_((0..11).map(|index| FieldType {
-        element_type: StorageType::Val(if index == 2 { VALUE } else { ValType::I32 }),
+    types.ty().struct_((0..11 + usize::from(borrowed)).map(|index| FieldType {
+        element_type: StorageType::Val(if index == 2 || index == 11 { VALUE } else { ValType::I32 }),
         mutable: true,
     }));
     let mut next_type = runtime_abi::TYPE_COUNT + 1;
@@ -209,6 +210,7 @@ fn build(
             vec![VALUE],
         )
     });
+    let release_borrows = borrowed.then(|| add_import("suss.codecs", "release-borrows", vec![VALUE], vec![]));
     let binding_initialization = data.then(|| {
         add_import(
             "suss.runtime",
@@ -380,9 +382,9 @@ fn build(
         I32Const(1), // no result allocation exists yet
         I32Const(0), // acknowledgment
         I32Const(0), // packed initial-call receipt
-        StructNew(RECORD),
-        LocalSet(8),
     ]);
+    if borrowed { body.push(LocalGet(11)); }
+    body.extend([StructNew(RECORD), LocalSet(8)]);
     root(&mut body);
     body.extend([
         LocalGet(2),
@@ -760,6 +762,13 @@ fn build(
         field_set(&mut body, 0, 5, &[I32Const(9)]);
     }
     let mut release_action = Vec::new();
+    if let Some(release_borrows) = release_borrows {
+        // Join/drop have completed above, so the canonical borrow scope ended.
+        // Recursive retirement is already marked uncertain: a VM interruption
+        // cannot replay guest cleanup. Entries also checkpoint each loan once.
+        field(&mut release_action, 0, 11);
+        release_action.push(Call(release_borrows));
+    }
     field(&mut release_action, 0, 4);
     if data {
         field(&mut release_action, 0, 9);

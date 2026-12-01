@@ -2126,6 +2126,7 @@ fn adapter(
             string_set: 5,
             error_new: 3,
             error_tag: 0,
+            futures: Some(resource_wiring.as_ref().unwrap().futures),
         },
         descriptor: resource_descriptor,
         scope: resource_descriptor + 1,
@@ -2134,6 +2135,7 @@ fn adapter(
         close_function: resource_base + 2,
     });
     let local_base = resource_base + 10 + registry.nodes.len() as u32;
+    let await_borrows_function = local_base + 3 * u32::from(resource_wiring.as_ref().is_some_and(|w| w.local.is_some())) + 2;
     let resource_codec = resource_plan.map(|plan| resources::Codec {
         plan,
         resolve,
@@ -2142,6 +2144,7 @@ fn adapter(
         make_borrow_function: resource_base + 9,
         check_function: resource_base + 1,
         state_type: resource_types.unwrap().state,
+        async_borrow: false,
         local_borrow_drop: resource_wiring
             .as_ref()
             .and_then(|w| w.local.as_ref())
@@ -2677,7 +2680,7 @@ fn adapter(
                 resource_wiring.as_ref().unwrap().descriptor_new,
                 resource_descriptor,
             );
-            let mut operations = vec![(resource_base + 3, 1), (resource_base + 8, 1)];
+            let mut operations = vec![(resource_base + 3, 1), (resource_base + 8, 1), (await_borrows_function + 1, 1)];
             if resource_wiring.as_ref().unwrap().local.is_some() {
                 operations.extend([(local_base + 1, 3), (local_base + 2, 1)]);
             }
@@ -2909,6 +2912,20 @@ fn adapter(
             );
         }
     }
+    if let Some(carrier) = &resource_carrier {
+        for (name, body) in [("acquire-borrows", carrier.acquire_borrows()), ("release-borrows", carrier.release_borrows())] {
+            public.export(&resources::shared_name(name), ExportKind::Func, imported + functions.len());
+            functions.function(carrier.types.commit);
+            code.function(&body);
+        }
+        debug_assert_eq!(imported + functions.len(), await_borrows_function);
+        let wait_type = types.len() + runtime_abi::TYPE_COUNT - 1;
+        types.ty().function([VALUE], [VALUE]);
+        functions.function(wait_type);
+        code.function(&carrier.await_borrows());
+        functions.function(runtime_abi::INVOKE);
+        code.function(&carrier.invoke_await_borrows(await_borrows_function));
+    }
     if let Some(guard) = initialization_guard {
         let index = imported + functions.len();
         functions.function(start_type);
@@ -2980,7 +2997,7 @@ fn adapter(
             .collect::<Vec<_>>();
         if let Some(wiring) = &resource_wiring {
             refs.extend(wiring.drop_calls.iter().copied());
-            refs.extend([resource_base + 3, resource_base + 7, resource_base + 8]);
+            refs.extend([resource_base + 3, resource_base + 7, resource_base + 8, await_borrows_function + 1]);
             if wiring.local.is_some() {
                 refs.extend([local_base, local_base + 1, local_base + 2]);
             }

@@ -162,17 +162,13 @@ impl Plan {
             for function in funcs {
                 match function.kind {
                     FunctionKind::Freestanding => {}
-                    // Freestanding and static calls share ownership transport;
-                    // neither introduces an implicit borrowed method receiver.
-                    FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_)
+                    // Imported borrowed parameters retain their source owner
+                    // through the canonical pending-call journal.
+                    FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_) | FunctionKind::AsyncMethod(_)
                         if match function.kind {
-                            FunctionKind::AsyncStatic(id) => plan.ordinal(resolve, id).is_some(),
+                            FunctionKind::AsyncStatic(id) | FunctionKind::AsyncMethod(id) => plan.ordinal(resolve, id).is_some(),
                             _ => true,
                         } && !function
-                            .params
-                            .iter()
-                            .any(|p| has_handle(resolve, p.ty, Some(false)))
-                            && !function
                                 .result
                                 .is_some_and(|ty| has_handle(resolve, ty, Some(false))) => {}
                     FunctionKind::Constructor(id)

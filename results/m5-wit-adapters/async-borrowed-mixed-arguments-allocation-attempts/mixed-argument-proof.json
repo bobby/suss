@@ -1,0 +1,977 @@
+{
+  "head": "5b13570249954a21ed245063c987e1227ef3243c",
+  "compiler": [
+    "4a6941651bb1930dd75b915fd56c4ba3ae0c0bb4abf254fa1df2c56f6cda1f71"
+  ],
+  "counted": true,
+  "seconds": 447.45927849411964,
+  "unchanged_inputs": 4319,
+  "cases": 12,
+  "paired_controls": 48,
+  "calls": 96,
+  "backing_drops": 288,
+  "io_drops": 96,
+  "checked_pending_gc": 96,
+  "checked_return_gc": 96,
+  "actual_summary_rows": [
+    [
+      "true",
+      "false",
+      "false",
+      "12",
+      "12",
+      "24",
+      "72",
+      "24"
+    ],
+    [
+      "true",
+      "false",
+      "true",
+      "12",
+      "12",
+      "24",
+      "72",
+      "24"
+    ],
+    [
+      "true",
+      "true",
+      "false",
+      "12",
+      "12",
+      "24",
+      "72",
+      "24"
+    ],
+    [
+      "true",
+      "true",
+      "true",
+      "12",
+      "12",
+      "24",
+      "72",
+      "24"
+    ]
+  ],
+  "measured_allocator_rows": [
+    [
+      "false",
+      "false",
+      "0",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "0",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "1",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "1",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "2",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "2",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "3",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "3",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "4",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "4",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "5",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "5",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "6",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "6",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "7",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "7",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "8",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "8",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "9",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "9",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "10",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "10",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "11",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "false",
+      "11",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "0",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "0",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "1",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "1",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "2",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "2",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "3",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "3",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "4",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "4",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "5",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "5",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "6",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "6",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "7",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "7",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "8",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "8",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "9",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "9",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "10",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "10",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "11",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "false",
+      "true",
+      "11",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "0",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "0",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "1",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "1",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "2",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "2",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "3",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "3",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "4",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "4",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "5",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "5",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "6",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "6",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "7",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "7",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "8",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "8",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "9",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "9",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "10",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "10",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "11",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "false",
+      "11",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "0",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "0",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "1",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "1",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "2",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "2",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "3",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "3",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "4",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "4",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "5",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "5",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "6",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "6",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "7",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "7",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "8",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "8",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "9",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "9",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "10",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "10",
+      "true",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "11",
+      "false",
+      "23",
+      "1"
+    ],
+    [
+      "true",
+      "true",
+      "11",
+      "true",
+      "23",
+      "1"
+    ]
+  ],
+  "allocator_byte_proofs": [
+    {
+      "canonical_provider": "false",
+      "observed": "false",
+      "changed_component_core_section": 7,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "false",
+      "observed": "false",
+      "changed_component_core_section": 18,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "false",
+      "observed": "true",
+      "changed_component_core_section": 7,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "false",
+      "observed": "true",
+      "changed_component_core_section": 18,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "false",
+      "changed_component_core_section": 7,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "false",
+      "changed_component_core_section": 18,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "true",
+      "changed_component_core_section": 7,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "true",
+      "changed_component_core_section": 18,
+      "changed_local_function": 2,
+      "only_added_entry_instructions": [
+        "global.get counter",
+        "i64.const 1",
+        "i64.add",
+        "global.set counter"
+      ],
+      "counter_global": 4,
+      "matching_insertion_offsets": [
+        3
+      ],
+      "one_appended_getter_and_type_function_global_export": true,
+      "all_original_instructions_other_functions_and_sections_retained": true
+    }
+  ],
+  "artifacts": 8,
+  "exact_lifetime_observer_prefixes": 2,
+  "qualification": "Uncounted original/observed execution and counted variants retain separate commands. Twelve invalid cases paired with identical valid payload/cleanup; only the valid call enters native. Counter variants intentionally add entry instructions/getters, not net-memory observations; unmodified production artifacts are not executed by counted command. Nominal/expired-view, faults, generated Rust, defaults and workspace/review remain separate."
+}

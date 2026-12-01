@@ -1,0 +1,9 @@
+package test:async-borrowed-import-probe@1.0.0;
+interface storage {
+ resource counter {
+  constructor(value:u64);
+  read:func()->u64;
+  read-async:async func(ticket:u32)->u64;
+ }
+}
+world api { import storage; export run:async func(value:u64,ticket:u32)->u64; }

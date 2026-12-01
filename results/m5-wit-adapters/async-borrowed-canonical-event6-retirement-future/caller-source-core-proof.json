@@ -1,0 +1,20 @@
+{
+  "template_original_cores_unchanged": true,
+  "executing_compositions": [
+    {
+      "observed": "false",
+      "exact_source_embedded_once": true,
+      "exact_original_caller_cores": 2,
+      "source_sha256": "29de2296201bc0b3f5fea21817954ac7b7f19fc61aa87eedda52d04494cd1ad2",
+      "caller_sha256": "2357f4028299dd01b689499037cb49c54551e2a132d477d183169977e56470e9"
+    },
+    {
+      "observed": "true",
+      "exact_source_embedded_once": true,
+      "exact_original_caller_cores": 2,
+      "source_sha256": "fb598c674b79e6a347407b33cd058ed9cf97a40f8edbf0ad19a809cf7d6f3c7b",
+      "caller_sha256": "8a06d44746ab4aac365ff8a4e30646d3bab6697b3a39f0f24ccc54bb2c714ace"
+    }
+  ],
+  "qualification": "Both templates are encoding-only scaffolds. Each retained caller uses the exact Source and original two core modules; raw command outcome governs runtime acceptance. Compositions are not original-component prefixes."
+}

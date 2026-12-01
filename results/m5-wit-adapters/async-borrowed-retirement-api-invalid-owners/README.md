@@ -1,0 +1,5 @@
+# Loan-retirement API rejects invalid, scoped and closed handles
+
+The focused public-AOT executing guard passes in73.361s with5,055unchanged inputs/HEAD at compiler4a694165,1test passed and39filtered. Thirty-two scopes across original/observed variants reject seven non-owner values (nil, false, small/wide integers, string, map and vector), live synchronous-scoped owners and closed aliases passed to suss.resource/await-borrows. Scoped cleanup and legitimate owner use remain intact. The same source preserves four invalid later-ticket cases, active-loan close/move rejection and exact wide native physical identity through externally held Pending I/O and checked GC.
+
+All64physical backings/32native operations retire, with32Pending/32return collections and one reused native slot. Two actual components and one exact observer prefix remain retained with executing Source/WIT/helper/compiler snapshots and raw receipt/log. This16-scope-per-variant control is separate from nominal/borrowed-view/mixed-alias/allocator guards, faults, generated Rust, default stress and complete workspace/review acceptance.

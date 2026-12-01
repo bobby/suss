@@ -1,0 +1,16 @@
+{
+  "head": "da37648a2027435324c225c234fa6aab2fa83565",
+  "compiler": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "seconds": 140.74181628227234,
+  "unchanged_inputs": 4257,
+  "exit_code": 1,
+  "actual_upstream_async_methods": 1,
+  "implicit_borrowed_self": true,
+  "complete_explicit_import_mappings": 3,
+  "components": 0,
+  "runtime_stores": 0,
+  "stage": "Public file-AOT unsupported borrowed-resource method, after upstream kinds/receiver/mapping assertions",
+  "qualification": "Actual preimplementation refusal, not an encoding-only inference. No component/Store/runtime, borrow lifetime behavior or Macro side-effect pass is claimed. Whole command source/HEAD frozen and exact raw inputs retained before implementation edits."
+}

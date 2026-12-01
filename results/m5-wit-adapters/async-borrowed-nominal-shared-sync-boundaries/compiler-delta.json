@@ -1,0 +1,10 @@
+{
+  "before_compiler": "4a6941651bb1930dd75b915fd56c4ba3ae0c0bb4abf254fa1df2c56f6cda1f71",
+  "after_compiler": "d37501451d56c90268d045a1b2bd6f53efa5bc03974e477f5dc777559b4ec727",
+  "crate_src_inputs": 261,
+  "only_changed_source": "crates/suss-compile/src/portable/aot/sync_imports.rs",
+  "before_sha256": "e634cbdb09b7cbcf110ecef18e2d6b9f93fb162387ff24b09b2c1ff5eba71809",
+  "after_sha256": "a34ff946ee3548a471ba985fb80a12e66f6f4d2d766164962de73d349b259eae",
+  "all_other_captured_crate_src_identical": true,
+  "qualification": "Both compiler identities are printed by actual captured commands. Source-input comparison limits the production change to the mixed synchronous boundary builder. This is not whole-workspace acceptance or a substitute for executing affected controls."
+}

@@ -1,0 +1,5 @@
+# Default native provider after optional fault fixture refactor
+
+The unmodified original/observed × named/canonical complete argument matrix passes in452.384seconds with4,733unchanged inputs/HEAD at compiler d3750145. One test passes,44others are filtered. Twelve invalid cases paired with valid payload/cleanup execute48pairs/96actual calls. Earlier owners, Source evaluation order, mixed own/borrow alias rejection, real Pending repeated borrows and exact native wide/Unicode identity retain their existing assertions after introducing the optional fault helper. The default None path still admits only the legitimate fixture ticket and no recovery probes.
+
+All288physical backings/96native operations retire with96checked Pending/96return collections, healthy empty tables and bounded queried canonical/journal/result/driver state. Four actual components/two exact observer prefixes and frozen source/raw commands/logs remain retained. Generic and summary/artifact verifiers pass. This command does not repeat the separate counted allocator test, default10,000stress, Rust or complete workspace/review acceptance.

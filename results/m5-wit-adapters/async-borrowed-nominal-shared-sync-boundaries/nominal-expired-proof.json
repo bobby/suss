@@ -1,0 +1,58 @@
+{
+  "head": "e6a9d3e82f9092cef7c86579eee4a3598b12d979",
+  "compiler": [
+    "d37501451d56c90268d045a1b2bd6f53efa5bc03974e477f5dc777559b4ec727"
+  ],
+  "counted": false,
+  "seconds": 207.96055628592148,
+  "unchanged_inputs": 4451,
+  "scopes_each_variant": 16,
+  "paired_controls": 32,
+  "calls": 64,
+  "owning_roundtrips": 64,
+  "native_incoming_borrowed_calls": 64,
+  "nominal_rejections": 64,
+  "expired_rejections": 192,
+  "backing_drops": 256,
+  "io_drops": 64,
+  "checked_borrow_return_gc": 64,
+  "checked_pending_gc": 64,
+  "checked_final_gc": 64,
+  "actual_summary_rows": [
+    [
+      "false",
+      "false",
+      "16",
+      "16",
+      "32",
+      "32",
+      "32",
+      "96",
+      "128",
+      "32",
+      "32",
+      "32",
+      "32"
+    ],
+    [
+      "false",
+      "true",
+      "16",
+      "16",
+      "32",
+      "32",
+      "32",
+      "96",
+      "128",
+      "32",
+      "32",
+      "32",
+      "32"
+    ]
+  ],
+  "measured_allocator_rows": [],
+  "allocator_byte_proofs": [],
+  "artifacts": 2,
+  "exact_production_observer_prefixes": 1,
+  "qualification": "Actual distinct native types and incoming synchronous borrow, tested after expiry in an active async task; own sync roundtrip preserves physical identity and invalidates its Source alias. Counted derivatives retain separate runtime/source qualifications and preserve all original instructions. Production inputs are not extra executions in counted command. Not default10000, faults, Rust or complete workspace/review acceptance."
+}

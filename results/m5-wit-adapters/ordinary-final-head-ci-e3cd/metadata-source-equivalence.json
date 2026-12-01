@@ -1,0 +1,16 @@
+{
+  "previous_head": "e3cd2470903bd1b61c47a9a97224de6cb9eb96c0",
+  "current_head": "e3cd2470903bd1b61c47a9a97224de6cb9eb96c0",
+  "previous_tree": "031f03f8d416c74eb0d927b5cb4ad4f47d2e527a",
+  "current_tree": "031f03f8d416c74eb0d927b5cb4ad4f47d2e527a",
+  "metadata_sha256": "5110d8ef00eb4320aad91cd163fd0b4bb2269594623bb380bf3dbddd782ec686",
+  "command": [
+    "cargo",
+    "metadata",
+    "--locked",
+    "--offline",
+    "--format-version",
+    "1"
+  ],
+  "qualification": "Fresh actual locked Cargo metadata from the current tracked-clean parent worktree; before/after full tree and HEAD equal. No historical metadata reuse. Read-only dependency resolution; no build/JIT/target writing or generator touch."
+}

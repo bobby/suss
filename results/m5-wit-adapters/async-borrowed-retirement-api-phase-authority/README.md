@@ -1,0 +1,7 @@
+# Retirement API remains Runtime-only and protected
+
+All five selected Macro/authority tests pass in55.422s with5,160unchanged inputs/HEAD at compiler4a694165. The complete commands select three owned/static authority tests (37other tests filtered) and two synchronous resource Macro guards (11filtered), with zero failures/ignores.
+
+The new suss.resource/await-borrows binding explicitly rejects a mapped host replacement before the throwing user Macro witness. Direct Macro execution of that API fails while quoted Runtime resource code remains valid and executes. Existing supported borrowed-method/parameter positive witnesses, invalid mapping/kind/schema/namespace negatives and static export authority remain intact. Actual logs record16owned negatives/four positive witnesses,14static-import negatives/six positive witnesses and20static-export negatives/two positive witnesses at this compiler. These counts retain their actual updated selection rather than obsolete pre-borrow expectations.
+
+The synchronous quoted-scope control executes one actual open/close with no leak. This is selected compiler/phase evidence plus that existing Runtime control; optional component artifact outputs are absent and zero component bytes are claimed. Exact relevant sources/raw receipt/log are retained. This does not establish the remaining borrowed nominal/alias/allocator/fault/Rust/default/workspace or independent-review acceptance.

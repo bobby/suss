@@ -1,0 +1,157 @@
+{
+  "head": "8939b6199bb781c8334445c027bfac26cdd2eef5",
+  "exit_code": 0,
+  "seconds": 206.94285505684093,
+  "unchanged_inputs": 4667,
+  "compiler": [
+    "d37501451d56c90268d045a1b2bd6f53efa5bc03974e477f5dc777559b4ec727"
+  ],
+  "executed_sources": [
+    "crates/suss-compile/src/portable/aot.rs",
+    "crates/suss-compile/src/portable/aot/async_data.rs",
+    "crates/suss-compile/src/portable/aot/async_world.rs",
+    "crates/suss-compile/src/portable/aot/resources.rs",
+    "crates/suss-compile/src/portable/aot/resources/borrows.rs",
+    "crates/suss-compile/src/portable/aot/resources/loans.rs",
+    "crates/suss-compile/src/portable/aot/resources/local.rs",
+    "crates/suss-compile/src/portable/aot/resources/local_pool.rs",
+    "crates/suss-compile/src/portable/aot/resources/plan.rs",
+    "crates/suss-compile/src/portable/aot/resources/scopes.rs",
+    "crates/suss-compile/src/portable/aot/resources/tests.rs",
+    "crates/suss-compile/src/portable/aot/resources/wait.rs",
+    "crates/suss-compile/src/portable/aot/sync_imports.rs",
+    "crates/suss-compile/src/portable/command/async_bridge.rs",
+    "crates/suss-compile/src/portable/command/async_component.rs",
+    "crates/suss-compile/src/portable_aot.rs",
+    "crates/suss-compile/tests/compiled_async_wit_interfaces.rs",
+    "crates/suss-compile/tests/compiled_wit_async_owned_resources.rs",
+    "crates/suss-compile/tests/compiled_wit_mixed_imports.rs",
+    "crates/suss-compile/tests/compiled_wit_mixed_resources.rs",
+    "crates/suss-compile/tests/fixtures/canonical_borrowed_event6_export_pair.wasm",
+    "crates/suss-compile/tests/fixtures/canonical_borrowed_event6_export_pair.wat",
+    "crates/suss-compile/tests/fixtures/canonical_owned_event6_export_pair.wasm",
+    "crates/suss-compile/tests/fixtures/canonical_owned_event6_export_pair.wat",
+    "crates/suss-compile/tests/portable_aot_wit_borrows.rs",
+    "crates/suss-compile/tests/portable_aot_wit_local_resource_contexts.rs",
+    "crates/suss-compile/tests/portable_aot_wit_local_resources.rs",
+    "crates/suss-compile/tests/portable_aot_wit_resources.rs",
+    "crates/suss-compile/tests/support/async_allocation_attempts.rs",
+    "crates/suss-compile/tests/support/async_borrowed_arguments.rs",
+    "crates/suss-compile/tests/support/async_borrowed_cancel.rs",
+    "crates/suss-compile/tests/support/async_borrowed_event6.rs",
+    "crates/suss-compile/tests/support/async_borrowed_faults.rs",
+    "crates/suss-compile/tests/support/async_borrowed_imports.rs",
+    "crates/suss-compile/tests/support/async_borrowed_nested.rs",
+    "crates/suss-compile/tests/support/async_borrowed_nominal.rs",
+    "crates/suss-compile/tests/support/async_owned_authority.rs",
+    "crates/suss-compile/tests/support/async_owned_fault_injection.rs",
+    "crates/suss-compile/tests/support/async_owned_result_stats.rs",
+    "crates/suss-compile/tests/support/async_ownership_stats.rs",
+    "crates/suss-compile/tests/support/async_resource_static_authority.rs",
+    "crates/suss-compile/tests/support/canonical_stats.rs",
+    "crates/suss-compile/tests/support/local_resource_stats.rs",
+    "crates/suss-compile/tests/support/mixed_authority.rs",
+    "crates/suss-compile/tests/support/mixed_resource_authority.rs"
+  ],
+  "artifacts": [
+    {
+      "name": "borrowed-fault-production",
+      "bytes": 4147991,
+      "sha256": "42c6821d9ee073b91ab21b12ef852734f0f5b9cdcd88c03884d8451e87fb8bc3"
+    },
+    {
+      "name": "borrowed-fault-healthy-observed-false",
+      "bytes": 4147991,
+      "sha256": "42c6821d9ee073b91ab21b12ef852734f0f5b9cdcd88c03884d8451e87fb8bc3"
+    },
+    {
+      "name": "borrowed-fault-healthy-observed-true",
+      "bytes": 4148580,
+      "sha256": "2b1ccc04805ad44fc3a6254aff584ad5eb0070cea78c5d4a981e5f93bd5b2f82"
+    },
+    {
+      "name": "borrowed-fault-native-operation-observed-false",
+      "bytes": 4147991,
+      "sha256": "42c6821d9ee073b91ab21b12ef852734f0f5b9cdcd88c03884d8451e87fb8bc3"
+    },
+    {
+      "name": "borrowed-fault-native-operation-observed-true",
+      "bytes": 4148580,
+      "sha256": "2b1ccc04805ad44fc3a6254aff584ad5eb0070cea78c5d4a981e5f93bd5b2f82"
+    },
+    {
+      "name": "borrowed-fault-native-cleanup-observed-false",
+      "bytes": 4147991,
+      "sha256": "42c6821d9ee073b91ab21b12ef852734f0f5b9cdcd88c03884d8451e87fb8bc3"
+    },
+    {
+      "name": "borrowed-fault-native-cleanup-observed-true",
+      "bytes": 4148580,
+      "sha256": "2b1ccc04805ad44fc3a6254aff584ad5eb0070cea78c5d4a981e5f93bd5b2f82"
+    },
+    {
+      "name": "borrowed-fault-export-write-observed-false",
+      "bytes": 4147992,
+      "sha256": "53f4d1c384d1553eda6d0403f42d679fbefd27c49af914c876f6c4de0f04371e"
+    },
+    {
+      "name": "borrowed-fault-export-write-observed-true",
+      "bytes": 4148581,
+      "sha256": "74d258bad952c3b8be2798ed5318a469edc4ad6aa4bc8b8c2a7dd779fc242bd3"
+    },
+    {
+      "name": "borrowed-fault-import-read-observed-false",
+      "bytes": 4147992,
+      "sha256": "72fdb5e744dc3a6d6419f62f4f06adbf3e8c619fd739b9fd3e0f81d4b8a55d77"
+    },
+    {
+      "name": "borrowed-fault-import-read-observed-true",
+      "bytes": 4148581,
+      "sha256": "27bae6a85004d73469d8bad719a2dd97c810d574f68ac712c782005dc3b056df"
+    },
+    {
+      "name": "borrowed-fault-returned-free-observed-false",
+      "bytes": 4147992,
+      "sha256": "d730131ed66cbc571a17408521c2c4028b959e029b38759988a68d168825f0ec"
+    },
+    {
+      "name": "borrowed-fault-returned-free-observed-true",
+      "bytes": 4148581,
+      "sha256": "f79b53b8357c82dd1a2c35f33a23f6c7e0039429f22bbcfaa9e146cfcc553921"
+    }
+  ],
+  "reported_artifacts_not_captured": [],
+  "observer_prefixes": [
+    {
+      "base": "borrowed-fault-healthy-observed-false",
+      "observed": "borrowed-fault-healthy-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-fault-native-operation-observed-false",
+      "observed": "borrowed-fault-native-operation-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-fault-native-cleanup-observed-false",
+      "observed": "borrowed-fault-native-cleanup-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-fault-export-write-observed-false",
+      "observed": "borrowed-fault-export-write-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-fault-import-read-observed-false",
+      "observed": "borrowed-fault-import-read-observed-true",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-fault-returned-free-observed-false",
+      "observed": "borrowed-fault-returned-free-observed-true",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Raw command outcomes govern acceptance. Source snapshots match actual frozen inputs. No artifact/build result is treated as runtime success; whole workspace, issue acceptance, independent review and final-head CI are separate."
+}

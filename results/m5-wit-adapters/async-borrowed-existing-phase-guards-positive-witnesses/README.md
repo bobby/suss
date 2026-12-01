@@ -1,0 +1,7 @@
+# Imported-borrow phase witnesses and unsupported-profile guards
+
+All eight selected Macro tests across four existing targets pass in80.395s with4,481unchanged inputs/HEAD, compiler871a0d1b. Seventy other tests are filtered; no components/native lifetime cases execute. Original negative mapping, namespace/authority, borrowed-result/export, local-resource and typed-endpoint checks remain mandatory before user Macro effects.
+
+Fully mapped imported AsyncMethod and explicit scalar/nested borrowed freestanding/static signatures now positively reach the throwing Macro witness, including named/canonical static providers. Wrong static/method paths and synchronous mappings of asynchronous methods still reject. The mixed-resource matrix preserves its formerly incomplete root-provider mappings as negatives and adds fully mapped scalar/nested borrowed-provider positive witnesses, rather than mistaking missing mappings for unsupported lifetimes.
+
+Exact attempted sources, raw receipt/log and the preceding five actual stale-expectation failures remain retained separately. The preceding failed run also records its evidence-only post-launch file addition qualification. This successful run keeps its whole worktree frozen throughout. These checks prove validation ordering, not runtime support of every borrowed schema; native lifetimes, cancellation, errors/faults/defaults and workspace gates remain separate.
