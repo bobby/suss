@@ -1,0 +1,169 @@
+{
+  "head": "d0ee893151d04ec5f8d4abb81b28bbec2c54ff4a",
+  "compiler_source_sha256": "c238edc7f08b40fa7115acedbde085dabe36526d18ed8f2e073da6bd63db5c8a",
+  "tests": 1,
+  "filtered": 14,
+  "failed_stores_consumed": 10,
+  "physical_backing_drops": 40,
+  "native_operation_drops": 20,
+  "artifacts": [
+    {
+      "name": "async-owned-fault-native-operation-production",
+      "bytes": 4263239,
+      "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+      "archive": "artifacts/async-owned-fault-native-operation-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-operation-observed-false",
+      "bytes": 4263239,
+      "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+      "archive": "artifacts/async-owned-fault-native-operation-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-operation-observed-true",
+      "bytes": 4263758,
+      "sha256": "75cac903664d1aa3d1512f9dd6e6062b8c73fb8e04b710197aa96cc4de448efa",
+      "archive": "artifacts/async-owned-fault-native-operation-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-export-serialization-production",
+      "bytes": 4263239,
+      "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+      "archive": "artifacts/async-owned-fault-export-serialization-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-export-serialization-observed-false",
+      "bytes": 4263240,
+      "sha256": "39205b7d75abd1f2a2e68bacb946b2ee314ef75b0e49a52d8a5baac9f2c6ef7d",
+      "archive": "artifacts/async-owned-fault-export-serialization-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-export-serialization-observed-true",
+      "bytes": 4263759,
+      "sha256": "6e530ba51193feca678f405a82c7b85c8a37e0789d758a157fbfd1593ab12970",
+      "archive": "artifacts/async-owned-fault-export-serialization-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-lift-before-receipt-production",
+      "bytes": 4263239,
+      "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+      "archive": "artifacts/async-owned-fault-lift-before-receipt-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-lift-before-receipt-observed-false",
+      "bytes": 4263240,
+      "sha256": "bfd295b06e4f40aac0853646b8519fca2c1732ad0dacd7c848896a099fa07973",
+      "archive": "artifacts/async-owned-fault-lift-before-receipt-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-lift-before-receipt-observed-true",
+      "bytes": 4263759,
+      "sha256": "847a7727daa8c17d7226b8ad8e043a4e9c5735e3bbfad2d143639ca5d755b0a2",
+      "archive": "artifacts/async-owned-fault-lift-before-receipt-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-returned-free-production",
+      "bytes": 4263239,
+      "sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+      "archive": "artifacts/async-owned-fault-returned-free-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-returned-free-observed-false",
+      "bytes": 4263240,
+      "sha256": "51ddcccec7d47d74989e9eee9ef159f279f8d2401e8f7921ebec5d691193bd6e",
+      "archive": "artifacts/async-owned-fault-returned-free-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-returned-free-observed-true",
+      "bytes": 4263759,
+      "sha256": "b257794f46cd5a0d5542d9738429d7491e5da6f0c5b451d1b19681b17abe5183",
+      "archive": "artifacts/async-owned-fault-returned-free-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-cleanup-production",
+      "bytes": 4286110,
+      "sha256": "67007f6249c8bbf7259fbbcef52ce7c58b9c7150231ebf87cf80d21294ea62d8",
+      "archive": "artifacts/async-owned-fault-native-cleanup-production.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-cleanup-observed-false",
+      "bytes": 4286110,
+      "sha256": "67007f6249c8bbf7259fbbcef52ce7c58b9c7150231ebf87cf80d21294ea62d8",
+      "archive": "artifacts/async-owned-fault-native-cleanup-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-fault-native-cleanup-observed-true",
+      "bytes": 4286629,
+      "sha256": "888956f927a63d68b98aac310ce26e154dd0797a368baef2dc6cd89c39f7fd33",
+      "archive": "artifacts/async-owned-fault-native-cleanup-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "mode": "native-operation",
+      "instrumented_base_sha256": "12bacac6796ea9b05c32643bf72807612d6346346570aba1aecf95b4e7acc615",
+      "observed_sha256": "75cac903664d1aa3d1512f9dd6e6062b8c73fb8e04b710197aa96cc4de448efa",
+      "exact_prefix_bytes": 4263239
+    },
+    {
+      "mode": "export-serialization",
+      "instrumented_base_sha256": "39205b7d75abd1f2a2e68bacb946b2ee314ef75b0e49a52d8a5baac9f2c6ef7d",
+      "observed_sha256": "6e530ba51193feca678f405a82c7b85c8a37e0789d758a157fbfd1593ab12970",
+      "exact_prefix_bytes": 4263240
+    },
+    {
+      "mode": "lift-before-receipt",
+      "instrumented_base_sha256": "bfd295b06e4f40aac0853646b8519fca2c1732ad0dacd7c848896a099fa07973",
+      "observed_sha256": "847a7727daa8c17d7226b8ad8e043a4e9c5735e3bbfad2d143639ca5d755b0a2",
+      "exact_prefix_bytes": 4263240
+    },
+    {
+      "mode": "returned-free",
+      "instrumented_base_sha256": "51ddcccec7d47d74989e9eee9ef159f279f8d2401e8f7921ebec5d691193bd6e",
+      "observed_sha256": "b257794f46cd5a0d5542d9738429d7491e5da6f0c5b451d1b19681b17abe5183",
+      "exact_prefix_bytes": 4263240
+    },
+    {
+      "mode": "native-cleanup",
+      "instrumented_base_sha256": "67007f6249c8bbf7259fbbcef52ce7c58b9c7150231ebf87cf80d21294ea62d8",
+      "observed_sha256": "888956f927a63d68b98aac310ce26e154dd0797a368baef2dc6cd89c39f7fd33",
+      "exact_prefix_bytes": 4286110
+    }
+  ],
+  "independent_vm_byte_diffs": [
+    {
+      "mode": "export-serialization",
+      "changed_component_section": 24,
+      "changed_local_function": 8,
+      "inserted_byte": "00",
+      "matching_insertion_offsets": [
+        29
+      ],
+      "all_other_sections_bodies_and_original_bytes_identical": true,
+      "qualification": "Independent binary section/body diff. Executing helper identifies the call boundary with wasmparser; actual runtime reports an executed unreachable instruction. Patched base is not a production prefix."
+    },
+    {
+      "mode": "lift-before-receipt",
+      "changed_component_section": 24,
+      "changed_local_function": 4,
+      "inserted_byte": "00",
+      "matching_insertion_offsets": [
+        10
+      ],
+      "all_other_sections_bodies_and_original_bytes_identical": true,
+      "qualification": "Independent binary section/body diff. Executing helper identifies the call boundary with wasmparser; actual runtime reports an executed unreachable instruction. Patched base is not a production prefix."
+    },
+    {
+      "mode": "returned-free",
+      "changed_component_section": 24,
+      "changed_local_function": 5,
+      "inserted_byte": "00",
+      "matching_insertion_offsets": [
+        45
+      ],
+      "all_other_sections_bodies_and_original_bytes_identical": true,
+      "qualification": "Independent binary section/body diff. Executing helper identifies the call boundary with wasmparser; actual runtime reports an executed unreachable instruction. Patched base is not a production prefix."
+    }
+  ],
+  "qualification": "Existing async-import owned nested regression uses the same factored injector with three codecs, compared with two export-only codecs. Actual native operation/cleanup and VM write/lift/free faults EACH original/observed consume the whole Store before Rust-only trace, including pending sibling backing/I/O. Source recovery constructor never executes. No diagnostic guest reentry, GC or replay after failure. Fourteen other tests filtered; not full workspace/review/M5 acceptance."
+}

@@ -80,10 +80,15 @@ pub(crate) struct Plan<'a> {
     return_params: Vec<ValType>,
     return_indirect: bool,
 }
+/// These import kinds have no implicit receiver borrow. Resource/provider and
+/// complete schema validation still run against the selected world.
+pub(crate) fn import_kind(kind: &FunctionKind) -> bool {
+    matches!(kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_))
+}
 pub(crate) fn check(resolve: &Resolve, function: &wit_parser::Function) -> Result<(), Diagnostic> {
-    if function.kind != FunctionKind::AsyncFreestanding {
+    if !import_kind(&function.kind) {
         return Err(error(
-            "Pending async data transport requires an asynchronous freestanding function",
+            "Pending async data transport requires an asynchronous freestanding function or imported resource static function",
         ));
     }
     check_values(resolve, function)
@@ -94,8 +99,8 @@ pub(crate) fn check_values(resolve: &Resolve, function: &wit_parser::Function) -
     Ok(())
 }
 pub(crate) fn check_in_world(resolve: &Resolve, world: wit_parser::WorldId, function: &wit_parser::Function) -> Result<(), Diagnostic> {
-    if function.kind != FunctionKind::AsyncFreestanding {
-        return Err(error("Pending async data transport requires an asynchronous freestanding function"));
+    if !import_kind(&function.kind) {
+        return Err(error("Pending async data transport requires an asynchronous freestanding function or imported resource static function"));
     }
     check_values_in_world(resolve, world, function)
 }
@@ -180,8 +185,8 @@ impl<'a> Plan<'a> {
         export: &wit_parser::Function,
         resources: Option<resources::Plan>,
     ) -> Result<Self, Diagnostic> {
-        if import.is_some_and(|import| import.kind != FunctionKind::AsyncFreestanding) {
-            return Err(error("Pending async data transport requires an asynchronous freestanding function"));
+        if import.is_some_and(|import| !import_kind(&import.kind)) {
+            return Err(error("Pending async data transport requires an asynchronous freestanding function or imported resource static function"));
         }
         if resources.as_ref().is_some_and(|plan|
             import.is_some_and(|import| plan.borrowed_parameters(resolve, import)) || (export.kind.is_async() && plan.borrowed_parameters(resolve, export))) {

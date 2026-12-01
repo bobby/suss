@@ -98,7 +98,7 @@ fn component_impl(
     let async_indices = imports
         .iter()
         .enumerate()
-        .filter(|(_, import)| import.function.kind == FunctionKind::AsyncFreestanding)
+        .filter(|(_, import)| super::super::aot::async_data::import_kind(&import.function.kind))
         .map(|(index, _)| index)
         .collect::<Vec<_>>();
     let sync_indices = imports
@@ -595,7 +595,7 @@ fn component_impl(
             CanonicalOption::Realloc(0),
             CanonicalOption::UTF16,
         ];
-        if imports[*index].function.kind == FunctionKind::AsyncFreestanding {
+        if super::super::aot::async_data::import_kind(&imports[*index].function.kind) {
             options.insert(0, CanonicalOption::Async);
         }
         canonical.lower(functions[*index].expect("published import"), options);

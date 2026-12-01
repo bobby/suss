@@ -1,0 +1,23 @@
+{
+  "wit_bindgen": "0.61.1",
+  "target": "wasm32-unknown-unknown",
+  "sources": {
+    "Cargo.toml": "49717f3fa0783943d5594121515c2b0d09d9b12fb3b95df1eb8cc096e8e10d5f",
+    "Cargo.lock": "9eaa8c6ebcdc0b70420153cdc270fbfd32022e797dcbc20f5dd334c15b572df4",
+    "api.wit": "431ce991a678c9caf542eb4489f025a6511af54c41b1902560adfc56efb519a2",
+    "app.sus": "185964c61e8243b4827d701f99003e0d8c9967ac3e71e02ec1085e5cbb9ff4e3",
+    "build.py": "76e07493aac16358506d70471c02d4d4269d999289e0b6363a1c547f1f1b94ca",
+    "src/lib.rs": "a79344339220a17ba4e6b5a3e9fe4ffe4c1f6430388cc3e41ebcb151e0d190d3"
+  },
+  "core": {
+    "file": "consumer.core.wasm",
+    "bytes": 236397,
+    "sha256": "bde4a924a0e2f8ab3511c9e79626a1facf1fe0477b83e466aa398c563186bdbc"
+  },
+  "component": {
+    "file": "consumer.wasm",
+    "bytes": 237932,
+    "sha256": "7d332ff982aef22159c2f96bfba1adda650fa3e1359072fc8299d65eaeb13357"
+  },
+  "qualification": "Actual locked build and standard validated componentization; execution is a separate gate."
+}

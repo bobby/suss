@@ -1,3 +1,13 @@
+Imported asynchronous resource static functions use explicit selected-world
+paths and the existing owned-data continuation adapter. The
+[executing static control](../../results/m5-wit-adapters/async-resource-statics-borrowed-kind/README.md)
+validates and executes named/canonical providers with actual Pending native I/O,
+physical owner identity, exact integers and GC at compiler `6f1c0a9b`. Its64scopes
+and four artifacts do not establish default stress, cancellation/error coverage,
+borrowed receivers, local resources, exported statics or typed endpoints.
+The [resource contract](../runtime/wit-resources.md#asynchronous-static-imports)
+contains mappings and the supported command.
+
 The [CLI runner feature regression](../../results/m5-wit-adapters/ordinary-cli-official-preflight-feature-enabled/README.md)
 passes all seven official-command tests at compiler `c238edc7`. The one-line
 extended-async engine flag repair accepts exactly the same two component byte
