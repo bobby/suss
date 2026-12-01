@@ -277,3 +277,6 @@ fn driver_exports(bytes: &[u8]) -> Vec<String> {
     assert!(!names.is_empty());
     names
 }
+
+#[path = "async_borrowed_export_authority.rs"]
+mod authority;
