@@ -1,0 +1,23 @@
+{
+  "head": "170c289406fa643235170f86e3dcd06c34f38d35",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 195.48512674914673,
+  "unchanged_inputs": 4368,
+  "passed": 1,
+  "filtered": 6,
+  "genuine_defaults": false,
+  "scopes_per_variant": 16,
+  "variants": 6,
+  "pairs": 96,
+  "caller_canonical_Source_destructors": 192,
+  "Native_IO": 256,
+  "awaited_cleanup_cases": 64,
+  "explicit_post_Pending_GC": 256,
+  "return_GC": 96,
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "Source_WIT_profiles_reconstructed": 1,
+  "qualification": "Actual Source child cancellation of a local borrowed receiver: body-only, newly awaited cleanup and already-entered awaited cleanup, both target orders, original/observed. Views preserve Source map identity through cleanup, expire before Native read, and real caller destruction leaves a Pending sibling. No-inline/duplicate controls and bounded observations execute. This does not establish real canonical event6/ACK, Ready-owning cancellation, SDK defaults, invalid-input/Native-VM matrices, complete workspace or promotion/review acceptance; counters do not measure heaps/RSS."
+}
