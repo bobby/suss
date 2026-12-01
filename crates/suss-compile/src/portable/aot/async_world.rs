@@ -89,8 +89,12 @@ pub(crate) fn export_types(
     let mut result = BTreeMap::new();
     for item in resolve.worlds[world].exports.values() {
         if let WorldItem::Interface { id, .. } = item {
-            for id in resolve.interfaces[*id].types.values() {
-                result.insert(*id, types.named(*id)?);
+            let interface = &resolve.interfaces[*id];
+            let mut live = wit_parser::LiveTypes::default();
+            for id in interface.types.values() { live.add_type_id(resolve, *id); }
+            for function in interface.functions.values() { live.add_func(resolve, function); }
+            for id in live.iter().filter(|id| resolve.types[*id].name.is_some()) {
+                result.insert(id, types.named(id)?);
             }
         }
     }
@@ -104,7 +108,8 @@ pub(crate) fn encode_exports(
     imported_instances: u32,
     types: &BTreeMap<TypeId, u32>,
     component: &mut Component,
-) {
+) -> Result<(), Diagnostic> {
+    let mut nested = Vec::new();
     let mut instances = ComponentInstanceSection::new();
     let mut exports = ComponentExportSection::new();
     for (key, item) in &resolve.worlds[world].exports {
@@ -123,6 +128,17 @@ pub(crate) fn encode_exports(
             } => {
                 let interface = &resolve.interfaces[*id];
                 let index = imported_instances + instances.len();
+                if interface.functions.values().any(|f| matches!(f.kind, wit_parser::FunctionKind::AsyncStatic(_))) {
+                    let declarations = interface.types.iter().map(|(name, id)| (name.clone(), *id)).collect::<Vec<_>>();
+                    let members = interface.functions.iter().map(|(member, wit)| (
+                        member.as_str(), wit, functions[&format!("{name}#{member}")],
+                    )).collect::<Vec<_>>();
+                    let (wrapper, arguments) = super::interface_exports::resolved_component(
+                        resolve, &declarations, &members, types,
+                    )?;
+                    instances.instantiate(nested.len() as u32, arguments);
+                    nested.push(wrapper);
+                } else {
                 instances.export_items(
                     interface
                         .types
@@ -143,6 +159,7 @@ pub(crate) fn encode_exports(
                         }))
                         .collect::<Vec<_>>(),
                 );
+                }
                 let implements = resolve.implements_value(key, item);
                 exports.export(
                     component_name(&name, implements.as_deref(), external_id.as_deref()),
@@ -154,5 +171,7 @@ pub(crate) fn encode_exports(
             WorldItem::Type { .. } => (),
         }
     }
+    for wrapper in &nested { component.section(&NestedComponentSection(wrapper)); }
     component.section(&instances).section(&exports);
+    Ok(())
 }

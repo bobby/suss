@@ -89,6 +89,39 @@ raise a boundary error. Owners created outside the scope keep their explicit
 close/move lifetime. This API executes a synchronous body; it does not extend a
 scope across asynchronous suspension or provide cancellation cleanup.
 
+## Asynchronous static exports
+
+An exported interface can expose asynchronous static resource functions backed
+by a selected imported provider. Map each resolved export path explicitly, for
+example `service#[static]counter.make=app/make`, and return a Source task future
+from its implementation. Imported static paths still use `AotOptions::async_imports`;
+exported paths use `AotOptions::exports`. Every selected callable requires a mapping.
+The generated nested interface scope names the resource before publishing member
+signatures and substitutes the imported resource identity. It reuses the same
+resource naming adapter as synchronous constructors, methods and statics.
+
+The [native Rust control](../../results/m5-wit-adapters/async-resource-static-exports-named-interface-wrapper/README.md)
+executes factories, owning relays and consumers through two selected export
+instances. Returned owners can move to the other exported interface while
+retaining their original physical backing. Named and versioned canonical
+providers both execute with exactly the selected public imports/exports, no
+synchronous callable mappings, exact wide integers, externally gated Pending I/O,
+checked GC, native consumption and explicit caller disposal. The observed variant
+queries canonical/journal/lease and first-driver retirement; other driver rows
+and whole heaps are not measured by this control.
+
+```sh
+SUSS_ASYNC_STATIC_EXPORT_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_preserve_imported_owner_identity -- --test-threads=2
+```
+
+Leave the scope override unset for the fixture's 10,000-scope default. The linked
+executed control uses 16 per configuration. Borrowed asynchronous methods, local
+asynchronous resource implementations and public typed endpoints require their
+separate adapters. Cancellation/fault, malformed argument, generated Rust and
+complete workspace evidence remain distinct from this initial native control.
+
 ## Asynchronous static imports
 
 An imported resource may declare asynchronous static functions:
@@ -112,8 +145,9 @@ their selected resource identity. A type and static functions can share one
 provider without synchronous callable mappings.
 
 This route supports imported static calls without borrowed signatures. Async
-receiver methods, local implementations, exported static calls and public typed
-endpoints retain their separate diagnostics. The executing
+receiver methods, local implementations and public typed endpoints retain their
+separate diagnostics. Exported static calls over imported resource identities use
+the named resource scope described below. The executing
 [static-import control](../../results/m5-wit-adapters/async-resource-statics-borrowed-kind/README.md)
 checks factories, owning relays and consumers, actual Pending I/O, wide values,
 physical identity, GC and normal cleanup in 16 scopes per original/observed and
