@@ -18,6 +18,16 @@ donor drops, invalid late claims and expired-view rejection before Native access
 pass. Two artifacts and one exact prefix verify. The explicit 16-scope override
 is separate from genuine defaults and canonical ACK/SDK/full-workspace acceptance.
 
+[Source-defined async resource methods](../../results/m5-wit-adapters/async-local-resource-runtime-method-yield/README.md)
+execute 32 focused original/observed pairs at compiler a46ca886, with 64 real
+caller-invoked Source destructors, no callee disposal, actual suspension/GC and
+independent saved-view expiry. The backing pool reuses two slots and every
+observed driver retires. Source state identity is distinct from a Rust allocation
+address. The [sixteen local AOT profiles](../../results/m5-wit-adapters/async-local-resource-first-backing-adapter/README.md)
+validate but do not execute. The prior public-AOT refusal and initial scheduler
+harness failure remain separately qualified. Other local shapes and defaults
+require their own executing evidence.
+
 [Native incoming async-borrow defaults](../../results/m5-wit-adapters/async-borrowed-export-native-default-corpus/README.md)
 execute all 11 selected native tests at compiler 379cf2c. Eighteen variants each
 run 10,000 varied scope pairs, including recursive/member/root calls, Source
