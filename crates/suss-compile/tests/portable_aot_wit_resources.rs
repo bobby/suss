@@ -1140,6 +1140,7 @@ fn macros_can_emit_runtime_scope_calls_without_receiving_lifetime_authority() {
     for expression in [
         "(suss.resource/close! nil)",
         "(suss.resource/call-with-scope (fn [] nil))",
+        "(suss.resource/await-borrows nil)",
     ] {
         std::fs::write(
             &source,

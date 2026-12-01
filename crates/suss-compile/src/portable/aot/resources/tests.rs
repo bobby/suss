@@ -59,6 +59,7 @@ fn module() -> Vec<u8> {
         string_set: 3,
         error_new: 4,
         error_tag: 0,
+        futures: None,
     };
     let carrier = Carrier {
         types: carrier_types,

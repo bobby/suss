@@ -1,0 +1,16 @@
+[
+  {
+    "path": "results/native-host-foundation/unbound-replacement-primary/primary.stdout",
+    "already_present": false,
+    "exact_tracked_head_bytes": true,
+    "bytes": 13,
+    "sha256": "575c5793b5bad8b5175f318405fb9ce50c5540132b94f9cb1626d5dc36ba3115"
+  },
+  {
+    "path": "results/m12-random/object-transformations-boxed/cases.json",
+    "already_present": false,
+    "exact_tracked_head_bytes": true,
+    "bytes": 47003,
+    "sha256": "ae0d6ebcfa588ef52b486cc541e060bbfca62262e5c41d67dc0a407522bc022f"
+  }
+]

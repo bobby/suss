@@ -111,6 +111,15 @@ fn owned_async_schema_mapping_and_namespace_checks_precede_user_macro_effects() 
         "resource lifetime bindings",
     ));
     let mut value = baseline.clone();
+    value.async_imports[0].source = Symbol::namespaced("suss.resource", "await-borrows");
+    cases.push((
+        "trusted resource retirement API replacement",
+        WIT.into(),
+        value,
+        false,
+        "resource lifetime bindings",
+    ));
+    let mut value = baseline.clone();
     value.exports[0].1 = Symbol::namespaced("suss.resource", "unrelated");
     cases.push((
         "trusted resource API export namespace",

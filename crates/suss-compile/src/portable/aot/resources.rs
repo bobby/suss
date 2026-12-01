@@ -5,13 +5,14 @@ use wasm_encoder::*;
 use super::VALUE;
 mod borrows;
 mod loans;
+mod wait;
 pub(super) use borrows::Context as BorrowContext;
 mod local;
 mod local_pool;
 mod scopes;
 pub(super) use local::emit as emit_local_operations;
 pub(super) use local_pool::module as backing_module;
-pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope"];
+pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope", "await-borrows"];
 const TYPE: u32 = 0;
 const HANDLE: u32 = 1;
 const STATUS: u32 = 2;
@@ -19,6 +20,7 @@ const OWNED: u32 = 3;
 const DROP: u32 = 4;
 const SCOPE_OR_TOKEN: u32 = 5;
 const BORROWS: u32 = 6;
+const WAITERS: u32 = 7;
 const MOVED: i32 = 1;
 const CLOSED: i32 = 2;
 
@@ -78,6 +80,10 @@ impl Types {
                 element_type: StorageType::Val(ValType::I32),
                 mutable: true,
             },
+            FieldType {
+                element_type: StorageType::Val(VALUE),
+                mutable: true,
+            },
         ]);
         let token = next_type(types);
         types.ty().struct_([
@@ -121,12 +127,19 @@ impl Types {
 }
 
 #[derive(Clone, Copy)]
+pub(super) struct FutureHelpers {
+    pub pending: u32,
+    pub status: u32,
+    pub resolve: u32,
+}
+#[derive(Clone, Copy)]
 pub(super) struct Helpers {
     pub object_new: u32,
     pub string_new: u32,
     pub string_set: u32,
     pub error_new: u32,
     pub error_tag: u32,
+    pub futures: Option<FutureHelpers>,
 }
 /// The descriptor is a closed, nonconstructible native class with one private
 /// state slot. State is neither a source number nor a source-visible collection.
@@ -215,6 +228,7 @@ impl Carrier {
                 LocalGet(2),
                 GlobalGet(if owned { self.scope } else { self.borrow_scope }),
                 I32Const(0), // no outstanding asynchronous loans
+                runtime_abi::sentinel_value(runtime_abi::NIL), // no borrow-retirement waiters
                 StructNew(self.types.state),
                 LocalTee(3),
                 ArrayNewFixed {
@@ -792,6 +806,7 @@ pub(super) struct Wiring {
     pub descriptor_new: u32,
     pub object_new: u32,
     pub try_invoke: u32,
+    pub futures: FutureHelpers,
     pub drop_calls: Vec<u32>,
     pub local: Option<local::Wiring>,
     pub import_count: u32,
@@ -827,8 +842,21 @@ pub(super) fn wire(
     let import_count = 3
         + plan.resources.len() as u32
         + local.as_ref().map_or(0, |l| 2 + 2 * l.calls.len() as u32);
+    // Append future helpers after existing drop/local imports, preserving their
+    // established indices. These are private runtime imports, not WIT endpoints.
+    let futures = FutureHelpers { pending: first + import_count, status: first + import_count + 1, resolve: first + import_count + 2 };
+    for (name, params, results) in [
+        ("future-pending-new", vec![], vec![VALUE]),
+        ("future-status", vec![VALUE], vec![ValType::I32]),
+        ("future-resolve", vec![VALUE, VALUE], vec![ValType::I32]),
+    ] {
+        let ty = next_type(types); types.ty().function(params, results);
+        imports.import("suss.runtime", name, EntityType::Function(ty));
+    }
+    let import_count = import_count + 3;
     Wiring {
         local,
+        futures,
         import_count,
         descriptor_new: first,
         object_new: first + 1,

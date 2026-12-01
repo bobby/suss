@@ -1,0 +1,15 @@
+{
+  "binary_path": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/wat-parse",
+  "binary_sha256": "12dc753844d356f08d063b0a8ea7d3bebe04256d21f27779b181e28ab175d832",
+  "parser_library_path": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libwat-b5ecd55b0d173bea.rlib",
+  "parser_library_sha256": "98ceb557e750b317d58004898abde9e03811b4eba131cea88f0438041fc9599d",
+  "wrapper_source_sha256": "f2c768cbb31dad1808f729623cc4d06ecd11de3d98d71651cc50bf118d2f066f",
+  "input_wat_sha256": "c4bb45df130e1d97d100221a071a33a35a0851ad5d0d740de02913f3e90d4b5f",
+  "qualification": "Existing encoder tool and rlib exactly match prior retained static-caller build manifest. This command encodes WAT only; no tool rebuild, component validation or runtime result is implied. Output goes outside the frozen worktree.",
+  "head": "cb863e04f9178a458ab43873f2b59d30712514c6",
+  "seconds": 0.0011366819962859154,
+  "unchanged_inputs": 4722,
+  "output_wasm_sha256": "bc34714152fc2fe5f1da24921301aadc8dcda51660ffb72e42a60f09a4a6b380",
+  "output_wasm_bytes": 1864,
+  "tool_and_library_unchanged": true
+}

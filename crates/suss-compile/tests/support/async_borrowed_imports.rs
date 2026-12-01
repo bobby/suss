@@ -316,12 +316,26 @@ const OVERLAPPING_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:req
    (try
     (let [one (host/read-async owner 10) two (host/read-async owner 11)
           first (if (== order 0) one two) last (if (== order 0) two one)]
+     (let [abandoned (suss.resource/await-borrows owner)]
+      (when-not (suss.async/cancel! abandoned) (throw "waiter was not Pending")))
+     (let [settled (suss.resource/await-borrows owner)]
+      (when-not (suss.async/resolve! settled nil) (throw "fresh waiter was not Pending"))
+      (protected owner))
+     (let [wait-one (suss.resource/await-borrows owner)
+           wait-two (suss.resource/await-borrows owner)]
+     (when-not (and (== (suss.internal.async/status wait-one) 0) (== (suss.internal.async/status wait-two) 0))
+      (throw "replacement waiters were not Pending"))
      (protected owner)
      (let [answer (await first)]
+      (when-not (and (== (suss.internal.async/status wait-one) 0) (== (suss.internal.async/status wait-two) 0))
+       (throw "first retirement resolved the shared owner waiters early"))
       (protected owner)
       (when-not (== answer (host/read owner)) (throw "first borrow changed"))
       (let [other (await last)]
-       (if (== other (host/read owner)) other (throw "second borrow changed")))))
+       (when-not (and (nil? (await wait-one)) (nil? (await wait-two))
+                     (nil? (await (suss.resource/await-borrows owner))))
+        (throw "loan retirement must yield nil"))
+       (if (== other (host/read owner)) other (throw "second borrow changed"))))))
     (finally (suss.resource/close! owner))))))"#;
 
 #[test]
@@ -465,11 +479,16 @@ const GUARDED_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn run [value ticket]
  (future
+  (doseq [bad [nil false 0 9007199254740993 "owner" {} []]]
+   (when-not (rejected (fn [] (suss.resource/await-borrows bad)))
+    (throw "retirement waiter accepted non-owner")))
   (suss.resource/call-with-scope
    (fn []
     (let [scoped (host/open value)]
      (when-not (rejected (fn [] (host/read-async scoped ticket)))
       (throw "pending borrow escaped synchronous scope"))
+     (when-not (rejected (fn [] (suss.resource/await-borrows scoped)))
+      (throw "retirement waiter extended synchronous scope"))
      (when-not (== (host/read scoped) value) (throw "scope rejection invalidated owner")))))
   (let [owner (host/open value)]
    (try
@@ -482,7 +501,10 @@ const GUARDED_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require
      (when-not (rejected (fn [] (host/consume owner 900 false))) (throw "pending borrow allowed owner move"))
      (let [answer (await request)]
       (if (== answer (host/read owner)) answer (throw "pending borrowed value changed"))))
-    (finally (suss.resource/close! owner))))))
+    (finally
+     (suss.resource/close! owner)
+     (when-not (rejected (fn [] (suss.resource/await-borrows owner)))
+      (throw "retirement waiter accepted closed owner")))))))
 "#;
 
 #[test]
@@ -613,3 +635,6 @@ mod nested;
 
 #[path = "async_borrowed_cancel.rs"]
 mod source_cancel;
+
+#[path = "async_borrowed_event6.rs"]
+mod event6;
