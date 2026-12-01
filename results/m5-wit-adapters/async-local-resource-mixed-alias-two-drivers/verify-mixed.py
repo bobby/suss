@@ -1,0 +1,21 @@
+from pathlib import Path
+import gzip,json,re,hashlib,subprocess,sys
+p=Path(__file__).resolve().parent;subprocess.run([sys.executable,str(p/'verify.py')],check=True)
+r=json.loads(gzip.decompress((p/'command.json.gz').read_bytes()));a=json.loads((p/'artifact-identities.json').read_text());log=gzip.decompress((p/'command.log.gz').read_bytes()).decode();assert r['complete']and r['exit_code']==0 and r['head_unchanged']and not r['changed_inputs']
+assert 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out'in log
+assert a['compiler']==['a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446']and len(a['artifacts'])==2 and len(a['observer_prefixes'])==1
+args=[v for v in r['command']if v.startswith('SUSS_ASYNC_LOCAL_MIXED_SCOPES=')]
+if args:assert args==['SUSS_ASYNC_LOCAL_MIXED_SCOPES=16'];n=16;genuine=False
+else:
+ assert any(r['command'][i:i+2]==['-u','SUSS_ASYNC_LOCAL_MIXED_SCOPES']for i in range(len(r['command'])-1));o=json.loads((p/'live-default-process-observation.json').read_text());assert o['head']==r['head']and o['live_process']['scope_overrides']=={}and o['live_process']['cgroup']==r['cgroup'];assert o['live_process']['argv'][1:]==['lifetimes::mixed::','--test-threads=2','--nocapture'];n=10000;genuine=True
+rows=re.findall(r'^local-mixed observed=(false|true) scopes=(\d+) pairs=(\d+) imported-backing-destructors=(\d+) caller-Source-destructors=(\d+) native-IO=(\d+) live=0$',log,re.M);assert len(rows)==2 and {r[0]for r in rows}=={'false','true'}
+for observed,*values in rows:assert list(map(int,values))==[n,n,2*n,2*n,2*n]
+source=(p/'executed-source/crates/suss-compile/tests/support/async_local_resource_mixed.rs').read_text();program=re.search(r'const PROGRAM: &str = r#"(.*?)"#;',source,re.S)[1];schema=re.search(r'const API: &str = r#"(.*?)"#;',source,re.S)[1]
+aot=re.findall(r'^public-file-aot local-mixed imported-resources=1 distinct-local-resources=2 complete-mappings=true repeated-schema-aliases=true compiler-source-sha256=([a-f0-9]{64}) Source-sha256=([a-f0-9]{64}) WIT-sha256=([a-f0-9]{64})$',log,re.M);assert aot==[(a['compiler'][0],hashlib.sha256(program.encode()).hexdigest(),hashlib.sha256(schema.encode()).hexdigest())]
+compact=lambda s:re.sub(r'\s+','',s)
+for text in ['assert_eq!(local_ids[0],local_ids[1],','assert_ne!(owners[0].ty(), owners[1].ty())','assert_eq!(names.len(), 2)','s.live.get(&owner.id) == Some(&(identity.1, identity.2))','s.dropped == [ids[first]]','s.live.contains_key(&ids[second])','assert_eq!(s.relays, 0)','assert_eq!(s.destructors,[values[first],values[second]])','drop(store);','ResourceType::host::<Box<Entry>>()','owners[first].resource_drop_concurrent(accessor).await?','owners[second].resource_drop_concurrent(accessor).await?']:
+ assert compact(text)in compact(source),text
+assert 'export left:counters;export right:counters;'in schema and '"left#counter"'in program and '"right#counter"'in program
+assert '(identical? before (suss.resource/state owner))'in program
+proof=dict(head=r['head'],compiler=a['compiler'],seconds=r['seconds'],unchanged_inputs=len(r['inputs']),passed=1,filtered=8,genuine_defaults=genuine,scopes_per_variant=n,variants=2,pairs=2*n,caller_canonical_Source_destructors=4*n,actual_imported_Box_destructors=4*n,Native_IO=4*n,imported_resource_types=1,distinct_runtime_local_types=2,private_drivers_checked=2,artifacts=2,exact_prefixes=1,Source_WIT_profiles_reconstructed=1,qualification='Actual two exported aliases of one local resource schema, each backed by real imported Box<Entry> owners. Raw schema IDs coincide; actual local ResourceAny types differ. Original/observed callbacks preserve Source map and imported id/value/address through Pending/GC, reject wrong imported-provider calls before entry, expire views before Native reads and really destroy one caller/backing while its sibling remains Pending. The initial shared one-driver assertion remains failed evidence; only a fixture-specific exact two-driver check changes. Source/WIT/compiler inputs match that run, but artifact byte identity across separate AOT commands is not claimed. No SDK/default/cancellation/input-allocation/native-VM/full-workspace/issue/review acceptance inferred; counters do not measure heaps/RSS.')
+(p/'mixed-proof.json').write_text(json.dumps(proof,indent=2)+'\n');print(json.dumps(proof))

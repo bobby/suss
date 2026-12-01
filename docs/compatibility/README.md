@@ -1,3 +1,14 @@
+[Repeated local async aliases with imported backing](../../results/m5-wit-adapters/async-local-resource-mixed-alias-two-drivers/README.md)
+execute32focused pairs at unchanged compiler a46ca886. Two aliases of one WIT
+schema become distinct runtime local types, each backed by actual imported
+Box owners. Sixty-four caller Source destructors and64physical backing destructors
+execute; exact id/value/address, Source map identity, nominal guards, independent
+expiry and real destruction with a Pending sibling pass. Two artifacts, one
+prefix and both private-driver bounds verify. The initial inherited one-driver
+observer assertion remains a failed command; the fixture now requires exactly
+two. These focused results do not establish the separate genuine-default, SDK,
+cancellation/input/Native-VM or full-workspace/review gates.
+
 [Local Source cancellation](../../results/m5-wit-adapters/async-local-resource-source-cancel-focused/README.md)
 executes96focused pairs at unchanged compiler a46ca886: body-only, newly awaited
 cleanup and already-entered cleanup, both target orders, original/observed. Views
