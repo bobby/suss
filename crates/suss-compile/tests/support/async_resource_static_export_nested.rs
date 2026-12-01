@@ -45,17 +45,23 @@ fn compile(canonical: bool) -> Vec<u8> {
     compile_source(canonical, SOURCE)
 }
 fn compile_source(canonical: bool, source_text: &str) -> Vec<u8> {
+    compile_profile(canonical, source_text, false)
+}
+fn compile_profile(canonical: bool, source_text: &str, controls: bool) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
-    let schema = if canonical {
+    let mut schema = if canonical {
         WIT.replace("import maker:factory;", "import factory;")
     } else {
         WIT.to_owned()
     };
+    if controls {
+        schema = schema.replace("export mirror:factory;", "export mirror:factory; export cancel:func(ticket:u32)->tuple<bool,bool,bool>; export status:func(ticket:u32)->tuple<u32,bool>;");
+    }
     std::fs::write(&source, source_text).unwrap();
     std::fs::write(&wit, &schema).unwrap();
-    let options = AotOptions {
+    let mut options = AotOptions {
         exports: ["service", "mirror"]
             .into_iter()
             .map(|instance| {
@@ -71,6 +77,13 @@ fn compile_source(canonical: bool, source_text: &str) -> Vec<u8> {
         }],
         ..Default::default()
     };
+    if controls {
+        for name in ["cancel", "status"] {
+            options
+                .exports
+                .push((name.into(), Symbol::namespaced("app", name)));
+        }
+    }
     let mut resolve = wit_parser::Resolve::default();
     let package = resolve.push_str("api.wit", &schema).unwrap();
     let world = resolve.select_world(&[package], Some("api")).unwrap();
@@ -81,6 +94,17 @@ fn compile_source(canonical: bool, source_text: &str) -> Vec<u8> {
         let mut actual = Vec::new();
         for (key, item) in items {
             let wit_parser::WorldItem::Interface { id, .. } = item else {
+                if let wit_parser::WorldItem::Function(function) = item {
+                    assert!(
+                        !importing
+                            && controls
+                            && function.kind == wit_parser::FunctionKind::Freestanding
+                    );
+                    let name = resolve.name_world_key(key);
+                    assert!(["cancel", "status"].contains(&name.as_str()));
+                    actual.push(name);
+                    continue;
+                }
                 panic!("unexpected selected item");
             };
             for (name, function) in &resolve.interfaces[*id].functions {
@@ -552,3 +576,6 @@ const ARGUMENT_SOURCE: &str = r#"
         (catch :default error [:err "caught nested λ\u0000🦀"])
         (finally (doseq [owner (owners (nth reply 1))] (suss.resource/close! owner))))
        reply)))))))"#;
+
+#[path = "async_resource_static_export_cancel.rs"]
+mod cancellation;

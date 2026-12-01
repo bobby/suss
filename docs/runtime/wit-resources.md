@@ -165,6 +165,23 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   async_resource_static_exports_nested_arguments -- --test-threads=1
 ```
 
+The [Source cancellation control](../../results/m5-wit-adapters/async-resource-static-exports-source-cancel-same-and-cleanup/README.md)
+uses explicit synchronous `cancel`/`status` exports beside two owning static
+transfer interfaces. Two calls remain Pending together. Cancelling one Source
+child waits for its separate asynchronous finally transfer and closes that result
+before the target response; the sibling stays Pending with its original owners.
+Both same-export and distinct-export calls execute, and repeated cancellation
+during protected cleanup remains a no-op. Four provider/observer configurations
+execute 16 pairs each, with checked GC and healthy lifetime/slot bounds. These
+are Source-child cancellation cases; canonical event-6 acknowledgment and native/VM
+fault controls retain separate acceptance evidence.
+
+```sh
+SUSS_ASYNC_STATIC_EXPORT_CANCEL_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_cancel_child -- --test-threads=1
+```
+
 Leave the scope override unset for the fixture's 10,000-scope default. The linked
 executed control uses 16 per configuration. Borrowed asynchronous methods, local
 asynchronous resource implementations and public typed endpoints require their

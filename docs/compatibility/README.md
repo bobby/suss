@@ -1,3 +1,16 @@
+The [static export Source-cancellation control](../../results/m5-wit-adapters/async-resource-static-exports-source-cancel-same-and-cleanup/README.md)
+passes 64 overlapping pairs at compiler2fd805f4: 32 same-export and 32 distinct
+export pairs across original/observed x named/canonical configurations. All 256
+physical backings and native operations dispose; 192 Pending and 64 return
+collections succeed. Finally genuinely awaits a separate owning transfer and
+closes its result before target return, while the sibling retains its Pending
+owners and later exact outcome. Repeated cancellation during cleanup is false,
+with no inline continuation; observed lifetime counters and two drivers retire
+within four reused native slots. Four actual components/two exact prefixes retain
+executing sources. Original export-order and Rust temporary-borrow fixture
+failures remain separately unreached. This does not certify canonical event-6ACK,
+native/VM faults, generated Rust, nested defaults or full-workspace acceptance.
+
 The [static export argument matrix](../../results/m5-wit-adapters/async-resource-static-exports-argument-order-fifteen/README.md)
 passes 15 cases through both export aliases and all four named/canonical x
 original/observed configurations: 120 calls, 240 physical backings and checked
