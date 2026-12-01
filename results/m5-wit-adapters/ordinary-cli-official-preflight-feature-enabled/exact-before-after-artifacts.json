@@ -1,0 +1,16 @@
+[
+  {
+    "artifact": "official-shape-async-false.wasm",
+    "bytes": 3810395,
+    "before_sha256": "d7fa3ab18ff69ae89dbf0a5db312b1546e167fafedb21c26bcf292d374e83652",
+    "after_sha256": "d7fa3ab18ff69ae89dbf0a5db312b1546e167fafedb21c26bcf292d374e83652",
+    "exact_before_after_bytes": true
+  },
+  {
+    "artifact": "official-shape-async-true.wasm",
+    "bytes": 3825857,
+    "before_sha256": "e48640dd81c458a66607509eef97f543759715618136c728f2d0318eed882cd5",
+    "after_sha256": "e48640dd81c458a66607509eef97f543759715618136c728f2d0318eed882cd5",
+    "exact_before_after_bytes": true
+  }
+]

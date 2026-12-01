@@ -1,0 +1,28 @@
+{
+  "wit_bindgen": "0.61.1",
+  "target": "wasm32-unknown-unknown",
+  "sources": {
+    "Cargo.toml": "56ebd18fed330b5a9e866bd6fe32f1a7c494968722bab7d4b5c10f8e550be12b",
+    "Cargo.lock": "4625140f87ad1ac54a0e59c7acc1c10c1661902a8f7998ddcf1e8cb79aaf3d2e",
+    "api.wit": "f6746b815772d34a296c7b21cb8a55fc5780a0c06ac3b8695d1f5191b3631ba5",
+    "consumer/Cargo.toml": "ae55a753d9abe84191689374c251011f2bd6f6d4251814b92bad57efddcac64a",
+    "consumer/src/lib.rs": "aa26be4e5991583f2fa8797f09c1f7a0be29851e6669a41708fc7fb3eff79799",
+    "build.py": "7e04eb12e70981e6ca68e178211a677675246a248f041d319fa820b810518e97",
+    "README.md": "22f6365f739669585019cf23a359bbe534e476584fc7292dcd3a202613e23a12",
+    "compose-canonical-false.wat": "873f1269e1a1f967eb77bc590c79cae4e2e7221114bc1d329191900965d0f153",
+    "compose-canonical-false.wasm": "8efef48d718bb037fce83ade80a0c10b2aeca0e31418a68cf8800b12a7d3a0df",
+    "compose-canonical-true.wat": "41f371d0c95a6a18299e3cdba193d127c0fa842f77da0c1f15d00d3f848e67a4",
+    "compose-canonical-true.wasm": "2ac19cfff2000670109f2a39f4e7dda83a944c5d9e7175d0ee603ba57da54980"
+  },
+  "core": {
+    "file": "consumer.core.wasm",
+    "bytes": 195985,
+    "sha256": "2e3e33d3844882b3745155e9c816062b2130f66454dac42f8e9ef21dfcf82e60"
+  },
+  "component": {
+    "file": "consumer.wasm",
+    "bytes": 198119,
+    "sha256": "2d131a106ce2deb65568658806ade9f9ed8665b5c65d48ceba4959a878e02714"
+  },
+  "qualification": "Actual locked guest build and standard validated componentization. Artifact presence or component validation alone is not execution. Runtime control/default stress and composition/source identities are separate gates."
+}

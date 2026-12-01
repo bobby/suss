@@ -1,0 +1,86 @@
+[
+  {
+    "artifact": "ordinary-standalone-all-shapes-canonical.wasm",
+    "bytes": 4647045,
+    "sha256": "10d119ada97abb715f4b53481934e3bc3ad09f071a5899e1a7dd1b4a6cb6eb14",
+    "retained": "ordinary-standalone-all-shapes-canonical.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-all-shapes-named.wasm",
+    "bytes": 5103871,
+    "sha256": "443923f592d1627b203bd5cd8c7737b00fe6f1de5dc1fd51c370ca0a00c14caa",
+    "retained": "ordinary-standalone-all-shapes-named.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-all-shapes-root.wasm",
+    "bytes": 4646838,
+    "sha256": "cb6bb6c4d56945554e3d5bdf71ed608a0de5729549936aecb2c7c8c81a06b19f",
+    "retained": "ordinary-standalone-all-shapes-root.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-direct-completion-caller.wasm",
+    "bytes": 3889085,
+    "sha256": "15f460e3f948b6ae52b880a2dc0922fc27a6707f7034631cd503e2be1aa28c9f",
+    "retained": "ordinary-standalone-direct-completion-caller.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-direct-completion-template.wasm",
+    "bytes": 975,
+    "sha256": "07047ebd9572ac1c928177931b03549cfd7f1286543d5c50bde0f0038254a7b5",
+    "retained": "ordinary-standalone-direct-completion-template.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-direct-completion.wasm",
+    "bytes": 3888141,
+    "sha256": "8d8655d7f537081d3a1112d7faf94c279151435669a451026f5ac5883e3b4ede",
+    "retained": "ordinary-standalone-direct-completion.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-manual-completion-caller.wasm",
+    "bytes": 3891100,
+    "sha256": "b474a052fba9cd953616191e0bc122d27397f22f13f39a037db8b0e101b56e49",
+    "retained": "ordinary-standalone-manual-completion-caller.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-manual-completion-template.wasm",
+    "bytes": 975,
+    "sha256": "07047ebd9572ac1c928177931b03549cfd7f1286543d5c50bde0f0038254a7b5",
+    "retained": "ordinary-standalone-manual-completion-template.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-manual-completion.wasm",
+    "bytes": 3890156,
+    "sha256": "b481a12a9259d7e99091034a1ac4792eaa057c0f0b4f277e20e406cb9ef91729",
+    "retained": "ordinary-standalone-manual-completion.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-native-observed-observed.wasm",
+    "bytes": 3890745,
+    "sha256": "d726c7e49eff983d121d3bd0445877d3ec030849f342bacc28644677931f2239",
+    "retained": "ordinary-standalone-native-observed-observed.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-native-observed.wasm",
+    "bytes": 3890625,
+    "sha256": "0456de645c8b12ed14825f8994ceade70feee79c5a47b79ef762807e6f3677d5",
+    "retained": "ordinary-standalone-native-observed.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-native-original.wasm",
+    "bytes": 3890625,
+    "sha256": "8b61ad62fe92b5fad20a5a4927c2ae2f51c549139883213c9c88509f163954fa",
+    "retained": "ordinary-standalone-native-original.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-nested-future.wasm",
+    "bytes": 3890048,
+    "sha256": "cdff2d45fb5944504e8691749dfa0a8e34c52cbf7099b287d1fd0b418422288a",
+    "retained": "ordinary-standalone-nested-future.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-plain.wasm",
+    "bytes": 3887582,
+    "sha256": "1886187d9d2c45de93eeb0e2f4eda2f8ae02425910696f15de8b39541a07568c",
+    "retained": "ordinary-standalone-plain.wasm.gz"
+  }
+]

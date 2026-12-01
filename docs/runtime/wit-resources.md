@@ -89,6 +89,265 @@ raise a boundary error. Owners created outside the scope keep their explicit
 close/move lifetime. This API executes a synchronous body; it does not extend a
 scope across asynchronous suspension or provide cancellation cleanup.
 
+## Asynchronous static exports
+
+An exported interface can expose asynchronous static resource functions backed
+by a selected imported provider. Map each resolved export path explicitly, for
+example `service#[static]counter.make=app/make`, and return a Source task future
+from its implementation. Imported static paths still use `AotOptions::async_imports`;
+exported paths use `AotOptions::exports`. Every selected callable requires a mapping.
+The generated nested interface scope names the resource before publishing member
+signatures and substitutes the imported resource identity. It reuses the same
+resource naming adapter as synchronous constructors, methods and statics.
+
+The [native Rust control](../../results/m5-wit-adapters/async-resource-static-exports-named-interface-wrapper/README.md)
+executes factories, owning relays and consumers through two selected export
+instances. Returned owners can move to the other exported interface while
+retaining their original physical backing. Named and versioned canonical
+providers both execute with exactly the selected public imports/exports, no
+synchronous callable mappings, exact wide integers, externally gated Pending I/O,
+checked GC, native consumption and explicit caller disposal. The initial observed control queries canonical/journal/lease and first-driver
+retirement. The complete current control linked below checks all six drivers;
+whole heaps remain unmeasured.
+
+```sh
+SUSS_ASYNC_STATIC_EXPORT_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_preserve_imported_owner_identity -- --test-threads=2
+```
+
+The [complete current control](../../results/m5-wit-adapters/async-resource-static-exports-current-three-control/README.md)
+also rejects moved aliases before/after results and enforces initialization
+async authority and mapped-root seals. Its ordinary-data profile sends nested
+tuple/list/option values and Unicode/NUL through both static export instances,
+with Source transformations, typed host errors and caught Source exceptions.
+The authority matrix checks 20 invalid configurations before Macro effects and
+two valid named/canonical Macro witnesses. Observed ownership checks all six
+export drivers; the data profile checks both of its drivers.
+
+The [default three-test run](../../results/m5-wit-adapters/async-resource-static-exports-current-three-default/README.md)
+executes 10,000 scopes per original/observed and named/canonical configuration:
+40,000 physical owning lifecycles plus 40,000 ordinary-data scopes. All 80,000 data
+Pending/return collections succeed, and the authority matrix passes in the same
+command. Exact source/artifact and source-preserving restack proofs are retained.
+This run precedes the separate nested-owning test below.
+
+The [nested-owner native control](../../results/m5-wit-adapters/async-resource-static-exports-nested-typed-poll/README.md)
+transfers optional lists of records with owned resources and tuple data through
+both static export interfaces. None, empty, single and paired owners preserve
+physical identity and exact wide/Unicode/NUL fields. Typed errors consume moved
+owners; a caught Source exception closes claimed returned owners in finally.
+Old aliases stay invalid before/after completion. The 16-scope control checks
+Pending/return GC, two reusable native slots and both observed driver counters.
+Set `SUSS_ASYNC_STATIC_EXPORT_NESTED_SCOPES=16` for this focused control; the
+fixture default is 10,000, which this small control does not certify.
+
+```sh
+SUSS_ASYNC_STATIC_EXPORT_NESTED_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_nested_owners -- --test-threads=2
+```
+
+
+The [nested default run](../../results/m5-wit-adapters/async-resource-static-exports-nested-default/README.md)
+leaves `SUSS_ASYNC_STATIC_EXPORT_NESTED_SCOPES` unset and passes 10,000 scopes
+per four provider/observer configurations. All 40,000 Pending transfers and
+return collections pass, with 30,000 physical backings disposed. Both export
+aliases, none/empty/single/pair shapes, wide/Unicode/NUL data, independent typed
+and caught Source errors, stale aliases and healthy lifetime bounds execute.
+Four actual components retain exact per-run identities, separate from the
+earlier small control. This measures boundary retirement and native-slot reuse; whole heaps/RSS are unmeasured.
+
+The [complete argument matrix](../../results/m5-wit-adapters/async-resource-static-exports-argument-order-fifteen/README.md)
+checks 15 malformed-input cases through both static export aliases and all four
+provider/observer configurations. Every rejected call is followed by a real
+Pending transfer of surviving owners. Missing/unknown fields, malformed nested
+data, duplicate/closed/nil/numeric owners and bad later arguments reject before
+native handoff. Source argument order remains `ptm` for a bad later value and
+`pt` when the second argument throws. The closed-second-owner case retains the
+first owner for a valid transfer. Allocator attempt counts and distinct nominal
+wrong-provider inputs are separate checks. The receipt explicitly qualifies an
+old printed alias-index error; call routing used the correct 15-case grouping.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_nested_arguments -- --test-threads=1
+```
+
+The [paired allocation-attempt control](../../results/m5-wit-adapters/async-resource-static-exports-allocation-attempts-observer-order/README.md)
+compares every malformed call against the same valid payload/shape/outcome.
+All120pairs have equal real canonical allocator entry deltas. Each valid call
+enters its import-frame allocator once, with no entries in the other export codec;
+invalid calls add no attempts. Lifetime observers run before counters change the
+allocator's shape. The counted variants intentionally add a counter global/getter
+and four instructions at each allocator entry; independent byte checks preserve
+all original instructions and all other functions. This measures allocation
+attempts rather than net memory.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_invalid_arguments_allocate_no_extra_transfer \
+  -- --test-threads=1
+```
+
+The [nominal-provider control](../../results/m5-wit-adapters/async-resource-static-exports-nominal-providers-initial/README.md)
+uses a second explicit static provider with a different resource type and an
+independent native wrapper. Passing its owner to the main relay, or the main
+owner to that provider's relay, rejects before native entry both before and after
+valid moves. Correct owners remain usable; the main id/address/wide payload is
+independently checked after export. Both aliases and all provider/observer
+configurations execute with true Pending I/O, GC and exact disposal. This differs
+from two generative instances of the same interface.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_reject_distinct_nominal_provider_owners \
+  -- --test-threads=1
+```
+
+The [independently generated Rust consumer](../../results/m5-wit-adapters/async-resource-static-exports-generated-rust-default/README.md)
+uses pinned wit-bindgen0.61.1 resource-associated async make/relay/consume and Rust
+resource drop. Two instances bind to the selected service/mirror exports. Native
+providers establish actual Pending I/O and independently witness physical
+id/address/type and wide values. The default executes10,000scopes per four
+provider/observer configurations, retaining exact Source/Rust embeddings and
+checked fixture source/build identities. Source boundary lifetimes and all six
+drivers retire per scope; the whole generated Rust guest heap/RSS is unmeasured.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_generated_rust_calls -- --test-threads=1
+```
+
+For a small control, set `SUSS_ASYNC_STATIC_EXPORT_RUST_SCOPES=16`; the linked
+[executed control](../../results/m5-wit-adapters/async-resource-static-exports-generated-rust-control/README.md)
+records64Rust calls. The checked fixture's `build.py` rebuilds the locked guest and
+standard componentization separately; successful build/encoding alone is not a
+runtime pass.
+
+The [Source cancellation control](../../results/m5-wit-adapters/async-resource-static-exports-source-cancel-same-and-cleanup/README.md)
+uses explicit synchronous `cancel`/`status` exports beside two owning static
+transfer interfaces. Two calls remain Pending together. Cancelling one Source
+child waits for its separate asynchronous finally transfer and closes that result
+before the target response; the sibling stays Pending with its original owners.
+Both same-export and distinct-export calls execute, and repeated cancellation
+during protected cleanup remains a no-op. Four provider/observer configurations
+execute 16 pairs each, with checked GC and healthy lifetime/slot bounds. These
+are Source-child cancellation cases; canonical event-6 acknowledgment and native/VM
+fault controls retain separate acceptance evidence.
+
+```sh
+SUSS_ASYNC_STATIC_EXPORT_CANCEL_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_cancel_child -- --test-threads=1
+```
+
+The [native/VM failure control](../../results/m5-wit-adapters/async-resource-static-exports-native-vm-faults-root-linker/README.md)
+executes five fatal modes in original and observed components with a distinct
+Pending sibling. A synchronous root probe proves healthy Source catch is
+observable; native operation/destructor failures and three actual codec traps
+never recover through Source. Consume the complete failed Store before native
+trace inspection, without guest diagnostics or GC. All four physical backings
+and both operations retire in every failed Store. The serializer trap follows
+normal Source finally; earlier traps do not run it. This profile uses the
+canonical provider; named-provider failures remain separately qualified.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_native_vm_faults -- --test-threads=1
+```
+
+The [canonical cancellation controls](../../results/m5-wit-adapters/async-resource-static-exports-canonical-event6-rooted-records/README.md)
+execute actual `subtask.cancel`/event6 and cancellation acknowledgment through
+same and distinct static export aliases. A Pending target drains owning cleanup
+before ACK; a Ready owning root preserves its first Source outcome until explicit
+close. Both keep an unrelated sibling Pending. The sibling later transfers the
+same physical storage counter through the caller's canonical `task.return`.
+Checked Pending/final GC and healthy allocation/operation/lease/driver bounds
+pass. The explicit storage and static namespace providers both participate in
+Source execution; marker namespace handles are not instantiated. Original caller
+core bytes and exact Source embeddings are verified independently.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_export_event6 -- --test-threads=1
+```
+
+Leave the scope override unset for the fixture's 10,000-scope default. The linked
+executed control uses 16 per configuration. Borrowed asynchronous methods, local
+asynchronous resource implementations and public typed endpoints require their
+separate adapters. Cancellation/fault, malformed argument, generated Rust and
+complete workspace evidence remain distinct from this initial native control.
+
+## Asynchronous static imports
+
+An imported resource may declare asynchronous static functions:
+
+```wit
+interface storage {
+  resource counter {
+    make: static async func(value: u64) -> own<counter>;
+    relay: static async func(value: own<counter>) -> own<counter>;
+  }
+}
+world api { import storage; export run: async func(value: u64) -> u64; }
+```
+
+The file-AOT API maps these through `AotOptions::async_imports`, using paths such
+as `storage#[static]counter.make`. The mapped Runtime function returns a Source
+task future. Await it inside `suss.async/future`; ownership transfers use the
+same opaque handle, move checks, canonical journal and explicit close API as
+freestanding async calls. Named and versioned canonical provider paths retain
+their selected resource identity. A type and static functions can share one
+provider without synchronous callable mappings.
+
+This route supports imported static calls without borrowed signatures. Async
+receiver methods, local implementations and public typed endpoints retain their
+separate diagnostics. Exported static calls over imported resource identities use
+the named resource scope described below. The executing
+[static-import control](../../results/m5-wit-adapters/async-resource-statics-borrowed-kind/README.md)
+checks factories, owning relays and consumers, actual Pending I/O, wide values,
+physical identity, GC and normal cleanup in 16 scopes per original/observed and
+named/canonical configuration. The separate [ordinary-data control](../../results/m5-wit-adapters/async-resource-static-data-inline/README.md)
+executes exact wide/Unicode nested tuple/list/option values, typed errors and a
+caught Source exception through a static call, with Pending/return GC and
+read-only lifetime observations. Both controls retain separate qualifications
+from default stress, authority and unexpected faults.
+
+Owned static results retain the shared task lease through Source cancellation.
+Ready unclaimed results retire at task completion; a finally body may create and
+await a new owned result, claim/close it, or leave it for terminal cleanup. The
+[Source cancellation matrix](../../results/m5-wit-adapters/async-resource-static-owned-cancellation-applied/README.md)
+checks these paths with an unrelated Pending sibling, exact physical disposal,
+GC and bounded reusable state. This is Source-task cancellation; it is not a
+separate composed canonical event6 caller result. The
+[freestanding affected controls](../../results/m5-wit-adapters/async-resource-static-refactor-freestanding-controls/README.md)
+exercise the shared fixture's existing selection with explicit small overrides.
+
+```sh
+cargo test --locked -p suss-compile --test compiled_wit_async_owned_resources async_resource_statics:: -- --test-threads=2
+```
+
+Static owning parameters/results may nest in the supported record, tuple, list,
+option and result projections. Complete argument validation precedes move commit
+and transfer allocation, preserving earlier owners after malformed or later
+argument failures and preserving source evaluation order. The
+[nested static controls](../../results/m5-wit-adapters/async-resource-static-nested-boundaries-wrapper/README.md)
+execute independent native identities, typed/caught Source outcomes, pending
+siblings, 14 complete-argument cases and actual native/VM failures. Fatal failures
+consume the whole Store before native-only diagnostics; guest recovery or replay
+is not supported. The counted allocator and trap variants retain separate
+instrumentation qualifications. Existing
+[freestanding and generated-Rust controls](../../results/m5-wit-adapters/async-resource-static-nested-freestanding-controls/README.md)
+exercise the shared test fixtures with explicit small overrides.
+
+`SUSS_ASYNC_STATIC_SCOPES` and `SUSS_ASYNC_STATIC_DATA_SCOPES` set the owned and
+ordinary-data test scope counts; both default to 10,000 per original/observed and
+named/canonical variant and require at least 16. Earlier 16-scope captures retain
+their executed source qualification. The authority matrix separately checks
+complete selected mappings, kind/schema declarations and namespace ownership
+before user Macro effects, with positive witnesses for both provider forms.
+
 ## Imported resources around ordinary async I/O
 
 The embedding file-AOT API can combine synchronous imported resource operations

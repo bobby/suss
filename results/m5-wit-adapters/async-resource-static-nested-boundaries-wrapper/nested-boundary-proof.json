@@ -1,0 +1,48 @@
+{
+  "head": "ca82a81db1f8564d4332ffe68010bf4b125553e1",
+  "seconds": 267.1066033439711,
+  "unchanged_inputs": 20072,
+  "tests": 3,
+  "filtered": 19,
+  "failed_stores_consumed": 10,
+  "actual_backing_drops_after_failed_stores": 40,
+  "actual_native_operation_drops": 20,
+  "independent_one_byte_vm_patch_proofs": [
+    {
+      "mode": "export-serialization",
+      "only_changed_component_section": 24,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        29
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "lift-before-receipt",
+      "only_changed_component_section": 24,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 4,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        10
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "returned-free",
+      "only_changed_component_section": 24,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 5,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        45
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    }
+  ],
+  "argument_cases_each_original_observed_counted": 14,
+  "positive_nested_scopes_each_original_observed": 64,
+  "qualification": "Static nested positive/complete-argument/fatal controls, not whole target/workspace or10000nested stress. Counted allocator variant is not a production prefix. Fatal Stores consume all source/native sibling state before Rust-only trace; no guest recovery/replay/GC after failure."
+}

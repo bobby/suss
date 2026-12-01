@@ -1,0 +1,1 @@
+(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]])) (def held nil) (def ^:export run (fn [value] (future (let [gate (suss.async/completion)] (set! held gate) (+ value (await gate)))))) (def ^:export signal (fn [value] (if (nil? held) false (suss.async/resolve! held value))))

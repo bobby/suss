@@ -1,0 +1,44 @@
+[
+  {
+    "artifact": "ordinary-fault-Healthy-observed-false.wasm",
+    "bytes": 4141201,
+    "sha256": "803354793e1ff4a0193e4c7295d17163c017e09fb319e6df0785d17e44b4adee",
+    "retained": "ordinary-fault-Healthy-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-Healthy-observed-true.wasm",
+    "bytes": 4141676,
+    "sha256": "b2535f25b54f4569ddfe6d8fe4840673392b31ae3dd9caacdfad59ff5477b25d",
+    "retained": "ordinary-fault-Healthy-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-NativeBody-observed-false.wasm",
+    "bytes": 4141201,
+    "sha256": "803354793e1ff4a0193e4c7295d17163c017e09fb319e6df0785d17e44b4adee",
+    "retained": "ordinary-fault-NativeBody-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-NativeBody-observed-true.wasm",
+    "bytes": 4141676,
+    "sha256": "b2535f25b54f4569ddfe6d8fe4840673392b31ae3dd9caacdfad59ff5477b25d",
+    "retained": "ordinary-fault-NativeBody-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-NativeCleanup-observed-false.wasm",
+    "bytes": 4141201,
+    "sha256": "803354793e1ff4a0193e4c7295d17163c017e09fb319e6df0785d17e44b4adee",
+    "retained": "ordinary-fault-NativeCleanup-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-NativeCleanup-observed-true.wasm",
+    "bytes": 4141676,
+    "sha256": "b2535f25b54f4569ddfe6d8fe4840673392b31ae3dd9caacdfad59ff5477b25d",
+    "retained": "ordinary-fault-NativeCleanup-observed-true.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-fault-production.wasm",
+    "bytes": 4141201,
+    "sha256": "803354793e1ff4a0193e4c7295d17163c017e09fb319e6df0785d17e44b4adee",
+    "retained": "ordinary-fault-production.wasm.gz"
+  }
+]

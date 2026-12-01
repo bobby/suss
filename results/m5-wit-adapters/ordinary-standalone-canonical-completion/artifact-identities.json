@@ -1,0 +1,32 @@
+{
+  "artifacts": [
+    {
+      "name": "ordinary-standalone-manual-completion",
+      "bytes": 3879989,
+      "sha256": "d754c6f003d39f7dee3e9ac1cbc9d3f10d28c75efe9e8f56373634b90d0f56c1"
+    },
+    {
+      "name": "ordinary-standalone-nested-future",
+      "bytes": 3879881,
+      "sha256": "a6c4bbdade143736cd99178588b532fe2fcd8a0ff4f9cc70570b0e79e30ef1ef"
+    },
+    {
+      "name": "ordinary-standalone-completion-template",
+      "bytes": 975,
+      "sha256": "07047ebd9572ac1c928177931b03549cfd7f1286543d5c50bde0f0038254a7b5"
+    },
+    {
+      "name": "ordinary-standalone-completion-caller",
+      "bytes": 3880933,
+      "sha256": "baa8ce4de74b7f06c7b186ba660cc69be2c9e36b984214f0a01e808ae98e8505"
+    },
+    {
+      "name": "ordinary-standalone-plain",
+      "bytes": 3877415,
+      "sha256": "62402ffd47e078733ff0d4c63e0236be8691b938f3357bc8d79c49c5b099da23"
+    }
+  ],
+  "exact_nested_source": true,
+  "caller_core_modules_preserved_by_executed_test": 2,
+  "qualification": "Original empty-callee template is encoding-only; actual filled caller validates and executes but deadlocks. Plain/nested-future direct calls pass. No successful manual result, native-poll fairness explanation or wakeup/lifetime/stress/workspace completion is inferred."
+}

@@ -1,0 +1,14 @@
+package test:standalone-ordinary@1.0.0;
+interface api {
+ record packet { wide:u64,label:string,items:list<option<u64>> }
+ run:async func(ticket:u32,value:packet,mode:u32)->result<packet,string>;
+ run-alt:async func(ticket:u32,value:packet,mode:u32)->result<packet,string>;
+ ready:func(ticket:u32,phase:u32)->bool;
+ signal:func(ticket:u32,phase:u32,value:u64,reject:bool)->bool;
+ view:func()->tuple<u32,u32,u32,u32,u32>;
+}
+world suss { export api; }
+world rust-consumer {
+ import api;
+ export exercise:async func(scope:u32)->tuple<u64,u32>;
+}

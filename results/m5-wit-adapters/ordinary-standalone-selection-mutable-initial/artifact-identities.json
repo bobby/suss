@@ -1,0 +1,14 @@
+[
+  {
+    "artifact": "ordinary-mutable-observed-false.wasm",
+    "bytes": 3939025,
+    "sha256": "bc4d6e4b33af151748bc27afe42356bcf80f6d61e1bfdc55c3dd7308d8aab4d2",
+    "retained": "ordinary-mutable-observed-false.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-mutable-observed-true.wasm",
+    "bytes": 3939440,
+    "sha256": "dd55576a58c06ce016493059554ec3f716cdfde86a419080d21305b67bbc4c61",
+    "retained": "ordinary-mutable-observed-true.wasm.gz"
+  }
+]

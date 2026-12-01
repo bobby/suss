@@ -1,0 +1,133 @@
+{
+  "head": "ca82a81db1f8564d4332ffe68010bf4b125553e1",
+  "compiler_identities": [
+    "6f1c0a9b93dc938aabe6405f78b590390c42feff620581064d3e1532b6e98a8f"
+  ],
+  "exit_code": 0,
+  "seconds": 1299.1546941050328,
+  "unchanged_inputs": 20007,
+  "artifacts": [
+    {
+      "name": "async-resource-statics-canonical-false-observed-false",
+      "bytes": 4054181,
+      "sha256": "72fff4771701a1719c3a23e23030ec89fda82481e91d1851d4f7cdb67934127d",
+      "retained": "async-resource-statics-canonical-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-unclaimed-body-observed-false",
+      "bytes": 4354501,
+      "sha256": "bfdf757bda04709e2bfcffdbe7b3ae31663d95004bb090a8831f2cfbd8e85e06",
+      "retained": "async-owned-static-unclaimed-body-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-unclaimed-body-observed-true",
+      "bytes": 4355161,
+      "sha256": "15e353929b0489cc92c97b437ac5a20b776e8bb32bc27928b43495bf34e2dc13",
+      "retained": "async-owned-static-unclaimed-body-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-finally-claim-false-observed-false",
+      "bytes": 4344852,
+      "sha256": "569750531d8c51beaf1234a1e43570c173f8353a98001c1470a458883e36aa65",
+      "retained": "async-owned-static-finally-claim-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-finally-claim-false-observed-true",
+      "bytes": 4345512,
+      "sha256": "e61e20e3e28eceff97c185cb7377cb7c6aac8ad9ca70dadaa97491168a98e143",
+      "retained": "async-owned-static-finally-claim-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-finally-claim-true-observed-false",
+      "bytes": 4349966,
+      "sha256": "ed28ce205978e95901d43be6e200592487ed6e28391b7be9ab57426a1cf5f337",
+      "retained": "async-owned-static-finally-claim-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-owned-static-finally-claim-true-observed-true",
+      "bytes": 4350626,
+      "sha256": "5e806cf0bb4c8a8f2509fa50b787e2bc6796d7237173400a14d60a50d834e1a5",
+      "retained": "async-owned-static-finally-claim-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "static-data-canonical-false-observed-false",
+      "bytes": 4003471,
+      "sha256": "9ba93879618d32665fb49f341d9e516a40d4d84ccdef1adec1057e7a94be14f9",
+      "retained": "static-data-canonical-false-observed-false.wasm.gz"
+    },
+    {
+      "name": "static-data-canonical-false-observed-true",
+      "bytes": 4003912,
+      "sha256": "918c3782542418aa2d342ce53c9375bd2880e2bf504b6f7bb9233b1b27fae410",
+      "retained": "static-data-canonical-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-resource-statics-canonical-false-observed-true",
+      "bytes": 4054700,
+      "sha256": "dab15dd70e2a5307b18bd7eb21da31f9cbd6d351812f0e09e102faa16f1f1ad8",
+      "retained": "async-resource-statics-canonical-false-observed-true.wasm.gz"
+    },
+    {
+      "name": "static-data-canonical-true-observed-false",
+      "bytes": 4003465,
+      "sha256": "2d50a58f92fededfbe06055401ca2c0dcf5ccc63804a98e25fff3f6e53bd32cb",
+      "retained": "static-data-canonical-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "static-data-canonical-true-observed-true",
+      "bytes": 4003906,
+      "sha256": "4a5be455bc43a5a8cfcc548911b20a1b5e01597d57bd1ddc35d29d5fd7ebb4e2",
+      "retained": "static-data-canonical-true-observed-true.wasm.gz"
+    },
+    {
+      "name": "async-resource-statics-canonical-true-observed-false",
+      "bytes": 4054169,
+      "sha256": "9ca812d0ddf8935c0854afb635e5549d7d0082fe990408bc49399d0ce80dc729",
+      "retained": "async-resource-statics-canonical-true-observed-false.wasm.gz"
+    },
+    {
+      "name": "async-resource-statics-canonical-true-observed-true",
+      "bytes": 4054688,
+      "sha256": "6cd2e6ba98fab9a13fc769b1531d60c038d1c063717e55d1ce3fee6c1f5e63a9",
+      "retained": "async-resource-statics-canonical-true-observed-true.wasm.gz"
+    }
+  ],
+  "observer_prefixes": [
+    {
+      "base": "async-owned-static-unclaimed-body-observed-false",
+      "observed": "async-owned-static-unclaimed-body-observed-true",
+      "exact_prefix_bytes": 4354501
+    },
+    {
+      "base": "async-owned-static-finally-claim-false-observed-false",
+      "observed": "async-owned-static-finally-claim-false-observed-true",
+      "exact_prefix_bytes": 4344852
+    },
+    {
+      "base": "async-owned-static-finally-claim-true-observed-false",
+      "observed": "async-owned-static-finally-claim-true-observed-true",
+      "exact_prefix_bytes": 4349966
+    },
+    {
+      "base": "static-data-canonical-false-observed-false",
+      "observed": "static-data-canonical-false-observed-true",
+      "exact_prefix_bytes": 4003471
+    },
+    {
+      "base": "async-resource-statics-canonical-false-observed-false",
+      "observed": "async-resource-statics-canonical-false-observed-true",
+      "exact_prefix_bytes": 4054181
+    },
+    {
+      "base": "static-data-canonical-true-observed-false",
+      "observed": "static-data-canonical-true-observed-true",
+      "exact_prefix_bytes": 4003465
+    },
+    {
+      "base": "async-resource-statics-canonical-true-observed-false",
+      "observed": "async-resource-statics-canonical-true-observed-true",
+      "exact_prefix_bytes": 4054169
+    }
+  ],
+  "qualification": "Actual runtime/compile outcomes are the raw log, not artifact presence. This capture does not claim full target/workspace or broader borrowed/member/local/typed endpoint support. Source snapshots and failures remain source-qualified."
+}

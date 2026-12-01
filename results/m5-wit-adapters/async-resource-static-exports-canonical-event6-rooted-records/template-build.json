@@ -1,0 +1,36 @@
+{
+  "tool": {
+    "command": [
+      "rustup",
+      "run",
+      "stable",
+      "rustc",
+      "--edition=2024",
+      "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/wat-parse.rs",
+      "-L",
+      "dependency=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps",
+      "--extern",
+      "wat=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/libwat-b5ecd55b0d173bea.rlib",
+      "-o",
+      "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/wat-parse"
+    ],
+    "library_sha256": "98ceb557e750b317d58004898abde9e03811b4eba131cea88f0438041fc9599d",
+    "binary_sha256": "12dc753844d356f08d063b0a8ea7d3bebe04256d21f27779b181e28ab175d832"
+  },
+  "fixtures": [
+    {
+      "name": "canonical_static_export_pending_cancel",
+      "wat_sha256": "237a7e7d45ec573404cffcee3d0aa18a4c6ebd5f67f3c0823d3a7070764c711a",
+      "wasm_sha256": "00524091b5b2984de130aaa3000e9080ff76f6a4e038ec50f921bd694cf46300",
+      "derived_from": "canonical_owned_event6_export_pair",
+      "scope": "Development WAT parse only; actual public AOT, component validation and runtime are separate."
+    },
+    {
+      "name": "canonical_static_export_ready_cancel",
+      "wat_sha256": "4bd2070f78f161cc8f26dc5963e6e48bcda13c0650514d5b79a6fa2dff22f234",
+      "wasm_sha256": "a1697002e22f8b7110a64faf90df82a36a7c2d2f8e4bcd02519c4cd3f2312caa",
+      "derived_from": "canonical_owned_export_ready_cancel",
+      "scope": "Development WAT parse only; actual public AOT, component validation and runtime are separate."
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "head": "f8d6a62a532be90369a6885fba0ff8126bd78c80",
+  "exit_code": 0,
+  "seconds": 175.9510649656877,
+  "inputs_count": 4397,
+  "target_summaries": [
+    [
+      7,
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      0,
+      0
+    ],
+    [
+      5,
+      0,
+      0,
+      0
+    ],
+    [
+      28,
+      0,
+      0,
+      0
+    ]
+  ],
+  "passed": 44,
+  "failed": 0,
+  "ignored": 0,
+  "filtered": 0,
+  "explicitly_retained_artifacts": 3,
+  "qualification": "Only explicitly recorded runtime artifacts are retained. Test-local wrapper/source-fragment byte sequences without an artifact hook are not separately archived; the exact executed test/source and raw commands are retained. These raw-runtime controls include existing deliberate fuel/trap/recovery experiments, not cross-component failure/replay acceptance."
+}

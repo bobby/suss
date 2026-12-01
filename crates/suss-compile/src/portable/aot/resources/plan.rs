@@ -162,10 +162,13 @@ impl Plan {
             for function in funcs {
                 match function.kind {
                     FunctionKind::Freestanding => {}
-                    // Owned freestanding transport shares the carrier and move
-                    // queue. Borrowed async lifetimes remain separately gated.
-                    FunctionKind::AsyncFreestanding
-                        if !function
+                    // Freestanding and static calls share ownership transport;
+                    // neither introduces an implicit borrowed method receiver.
+                    FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_)
+                        if match function.kind {
+                            FunctionKind::AsyncStatic(id) => plan.ordinal(resolve, id).is_some(),
+                            _ => true,
+                        } && !function
                             .params
                             .iter()
                             .any(|p| has_handle(resolve, p.ty, Some(false)))
@@ -213,7 +216,12 @@ impl Plan {
                     || (owns || borrows || returns_owned)
                         && !matches!(function.kind, FunctionKind::Freestanding)
                         && !plan.synchronous_member(resolve, function)
-                        && !(function.kind == FunctionKind::AsyncFreestanding && !borrows)
+                        && !(matches!(function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_))
+                            && !borrows
+                            && match function.kind {
+                                FunctionKind::AsyncStatic(id) => plan.ordinal(resolve, id).is_some(),
+                                _ => true,
+                            })
                 {
                     return Err(error(
                         "Exported resource handles require call-scope ownership adapters",

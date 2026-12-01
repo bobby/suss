@@ -294,3 +294,143 @@ Executing direct handoffs and cancellation of a Ready/unclaimed imported owner
 have focused original/observed controls; the broader cancellation, nested-data,
 memory, Rust and full-suite acceptance corpus is still required. Borrowed async
 transport and async resource members/local implementations remain unsupported.
+
+
+## Source completions without asynchronous imports
+
+Unoptimized file AOT can schedule source task futures on ordinary asynchronous
+freestanding exports even when the selected world has no asynchronous imports.
+Root `^:export` metadata and plain, non-suspending bodies retain the same selected
+WIT surface. For example, an async `run(value: u64) -> u64` can return
+`(future (await (future value)))`; it does not need a dummy provider call.
+
+A source completion may also wait for a synchronous export to call
+`suss.async/resolve!`. Settlement queues work; it does not evaluate the waiting
+continuation inline. The driver uses a private canonical `future<void>` signal
+and callback to resume source work, with no host imports or provider I/O. Wake
+signals are bounded by the existing invocation limit and coalesced until their
+read event is consumed. Retirement finishes an unused unit signal, detaches its
+reader, consumes/cancels the read and drops both endpoints before dropping the
+invocation waitable set. This private signal does not implement public typed WIT
+future/stream/error-context values.
+
+The executing ordinary controls cover plain values, nested source futures,
+directly returned completions, canonical guest signaling and repeated native
+signaling with GC. The read-only observed variant checks wake/driver roots after
+each native call and preserves the exact original component prefix. Canonical
+caller compositions preserve both caller core modules and embed the exact source
+component. See [the source-qualified capture](../../results/m5-wit-adapters/ordinary-standalone-wake-unit-retirement/README.md),
+including the earlier deadlock, joined-read cancellation and unwritten-writer
+failures. The ordinary source-future route requires unoptimized AOT; its legacy
+optimized bridge does not schedule returned source futures. The focused controls have separate source qualifications below. Independent
+generated Rust and long-running memory behavior require their own execution.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_async_wit_standalone -- --test-threads=2
+```
+
+The [checked-GC six-test control](../../results/m5-wit-adapters/ordinary-restacked-checked-gc-current-six/README.md)
+also executes all ordinary value categories through root functions, two named
+aliases and a versioned canonical interface, with exactly the selected callable
+and type bags. The 288 independently decoded native calls cover signed/unsigned
+extremes, float bits, Unicode/NUL, flags/enums/variants, nested records/tuples/lists/
+options/results, maps and fixed lists. Source uses standard `assoc`, `str` and
+`conj`; zero/void signatures and once-only initialization execute. These schema
+components are unobserved; the separate repeated scalar completion variant retains
+its wake/driver counters. Generated Rust, long-running memory and complete
+workspace acceptance remain separate.
+
+Earlier ordinary native/schema captures invoked asynchronous GC while discarding
+its Result; their per-run README qualifies GC as invocation rather than checked
+successful collection. The current helpers propagate GC errors and retire a
+failed Store before Rust-only error reporting. Original raw evidence is retained.
+
+
+The source-only completion corpus executes two concurrent calls to the same or
+different exports. A synchronous control settles their body gates in either
+order, then settles awaited cleanup gates in the opposite order. Source dynamic
+bindings, nested wide-integer/Unicode data, typed errors, caught body exceptions
+and rejected completions remain isolated. Settlement checks that continuations
+do not run inline and a second settlement returns false. Native checks perform
+successful collections while both bodies and both cleanups are Pending, then
+after return, and observe zero retained source gates, wake/driver rows and
+canonical allocations. The default stress command uses10,000 pairs for each
+same/different and original/observed configuration; the
+[small executing control](../../results/m5-wit-adapters/ordinary-manual-concurrent-catch-fixed/README.md)
+explicitly overrides that count to16 pairs and does not certify the stress count.
+
+[The manual cancellation caller](../../results/m5-wit-adapters/ordinary-manual-canonical-cancel-fixture-fixed/README.md)
+executes64 real canonical event6 cases across the same four configurations. A
+Pending task enters finally and awaits a separate completion before acknowledging
+cancellation; the sibling remains Pending at acknowledgment and subsequently
+returns its exact value. Original and observed complete compositions preserve
+both caller core modules and the exact nested Source component. The Source world
+has zero imports; only the outer test caller imports a successful-GC observer.
+These bounded controls keep the separate stress and complete verification gates.
+
+
+[The complete native eight-test corpus](../../results/m5-wit-adapters/ordinary-concurrent-current-eight-default/README.md)
+executes the default 10,000 pairs for each original/observed and same/different
+export configuration: 80,000 calls total, with independently decoded outcomes,
+80,000 checked Pending collections and 40,000 checked return collections. It
+also executes the cancellation, scalar and complete ordinary schema controls on
+the same frozen compiler. Source gates retire per pair, and the observed shared
+wake, both drivers and canonical allocations retire per healthy pair. These
+observations do not measure whole-process RSS.
+
+[The generated Rust caller](../../tests/fixtures/wit-standalone-ordinary-rust/README.md)
+uses pinned wit-bindgen 0.61.1 and the canonical versioned interface. Its actual
+locked build and componentization are distinct from
+[the executing default corpus](../../results/m5-wit-adapters/ordinary-generated-rust-pending-default/README.md):
+10,000 calls each original/observed independently check exact wide/Unicode/nested
+data, Source `str`/`assoc`/`conj` transformations and separate outcome cycles.
+The native controller settles Source-only body and finally completions after
+checked Pending collections; each healthy return receives another checked
+collection and lifetime-counter check. Both exact nested components are retained
+without outer imports. Counters measure Source/boundary retirement, not the
+entire generated Rust guest heap. Set `SUSS_STANDALONE_ORDINARY_RUST_SCOPES=16`
+for the small control; leave it unset for the default count.
+
+The ordinary selection guard checks complete schemas and explicit mappings before
+effectful user Macros, including selected/unused typed endpoints and unsupported
+borrowed profiles. Valid explicit and metadata selections reach the throwing
+Macro in the positive controls. Metadata-selected mutable exports execute plain
+bodies, replacement source futures and restored plain bodies against the same
+live var. Two independent Stores per original/observed variant initialize once
+and preserve exact effect counts after checked GC. See
+[selection evidence](../../results/m5-wit-adapters/ordinary-standalone-selection-profile-diagnostic/README.md)
+and the separately qualified
+[mutable control and initial diagnostic mismatch](../../results/m5-wit-adapters/ordinary-standalone-selection-mutable-initial/README.md).
+
+
+The ordinary fatal-error control uses exactly one synchronous probe import and
+zero async imports. Body and awaited-cleanup native failures, plus real VM traps
+after result WRITE and recursive FREE, consume the complete failed Store with an
+unreleased Pending sibling before native-only trace inspection. Source catch and
+recovery probes never run after a fatal error; healthy source-language catches
+and checked GC/retirement have separate positive controls. The
+[captured fault corpus](../../results/m5-wit-adapters/ordinary-native-vm-faults-flat-return/README.md)
+retains both original/observed runs and independent byte proofs for two actual
+unreachable instructions, preserving every original instruction and other core
+module. Observer queries and collection run only on healthy outcomes.
+
+The supported legacy optimized scalar profile has a separate executing
+[Binaryen matrix](../../results/m5-wit-adapters/ordinary-optimized-profile-canonical-exception/README.md):
+plain root/named-interface calls preserve exact wide integers, initialization and
+live effects. Source task futures require the unoptimized route; the legacy
+optimized bridge rejects them with an uncaught exception at the canonical
+boundary. An uncaught source exception crossing that boundary is reported as
+Wasmtime `Trap::UncaughtException`. The failed Store is consumed before native
+classification, without guest diagnostics. This is an explicit unsupported
+profile, not optimized pending transport.
+
+```sh
+SUSS_WASM_OPT=/path/to/wasm-opt BINARYEN_CORES=2 \
+cargo run --profile test --locked -p suss-compile \
+  --example wit_ordinary_optimized -- target/ordinary-optimized-artifacts
+```
+
+The example requires Binaryen and never skips unavailable tools. An optional
+second positional case name selects one focused case; omission runs all five.
+Its per-run source/tool hashes and actual component validation/execution remain
+separate from ordinary Cargo integration tests.

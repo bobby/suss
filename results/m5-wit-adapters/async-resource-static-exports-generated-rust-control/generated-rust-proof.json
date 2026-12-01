@@ -1,0 +1,50 @@
+{
+  "head": "8cdd01a6d1f357489ea9685222df9a387e4e8799",
+  "compiler": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "seconds": 84.09150295611471,
+  "unchanged_inputs": 4641,
+  "scopes_each": 16,
+  "configurations": 4,
+  "rust_calls": 64,
+  "physical_backing_drops": 64,
+  "native_operation_drops": 168,
+  "checked_pending_gc": 168,
+  "checked_return_gc": 64,
+  "actual_artifacts": 9,
+  "exact_source_observer_prefixes": 2,
+  "composition_proofs": [
+    {
+      "canonical_provider": "false",
+      "observed": "false",
+      "exact_source_embedding": 1,
+      "exact_generated_rust_embedding": 1,
+      "all_other_template_sections_unchanged": true
+    },
+    {
+      "canonical_provider": "false",
+      "observed": "true",
+      "exact_source_embedding": 1,
+      "exact_generated_rust_embedding": 1,
+      "all_other_template_sections_unchanged": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "false",
+      "exact_source_embedding": 1,
+      "exact_generated_rust_embedding": 1,
+      "all_other_template_sections_unchanged": true
+    },
+    {
+      "canonical_provider": "true",
+      "observed": "true",
+      "exact_source_embedding": 1,
+      "exact_generated_rust_embedding": 1,
+      "all_other_template_sections_unchanged": true
+    }
+  ],
+  "pinned_wit_bindgen": "0.61.1",
+  "fixture_source_hashes": 11,
+  "qualification": "Independent generated Rust resource static make/relay/consume and Rust destructor, both selected Source aliases, original/observed \u00d7 named/canonical native providers. Independently decoded exact wide values and native physical type/id/address, externally released true Pending I/O, healthy Source boundary/driver/lease/native-slot retirement. SDK build/componentization has its own receipt. Template encoding alone is not execution. Source observers do not bound the entire generated Rust guest heap or process RSS; complete workspace/final-head CI/independent review remain separate."
+}

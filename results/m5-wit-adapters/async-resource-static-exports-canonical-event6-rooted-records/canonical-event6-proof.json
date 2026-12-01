@@ -1,0 +1,50 @@
+{
+  "head": "74863f84b0a11493d692b5f8fb07a6af04dcf2c6",
+  "compiler": [
+    "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46"
+  ],
+  "seconds": 87.59275019634515,
+  "unchanged_inputs": 4331,
+  "pending_pairs": 12,
+  "ready_pairs": 64,
+  "same_and_distinct_export_paths": true,
+  "physical_backing_drops": 312,
+  "native_operation_drops": 312,
+  "actual_artifacts": 8,
+  "exact_source_prefixes": 2,
+  "composition_proofs": [
+    {
+      "profile": "pending",
+      "observed": "false",
+      "exact_unchanged_caller_core_modules": 2,
+      "exact_source_embedding_occurrences": 1,
+      "only_changed_sections": "exact nested source substituted into explicit static-provider/selected-interface template; original caller cores retained",
+      "source_bytes": 4144189
+    },
+    {
+      "profile": "pending",
+      "observed": "true",
+      "exact_unchanged_caller_core_modules": 2,
+      "exact_source_embedding_occurrences": 1,
+      "only_changed_sections": "exact nested source substituted into explicit static-provider/selected-interface template; original caller cores retained",
+      "source_bytes": 4144778
+    },
+    {
+      "profile": "ready",
+      "observed": "false",
+      "exact_unchanged_caller_core_modules": 2,
+      "exact_source_embedding_occurrences": 1,
+      "only_changed_sections": "exact nested source substituted into explicit static-provider/selected-interface template; original caller cores retained",
+      "source_bytes": 4191310
+    },
+    {
+      "profile": "ready",
+      "observed": "true",
+      "exact_unchanged_caller_core_modules": 2,
+      "exact_source_embedding_occurrences": 1,
+      "only_changed_sections": "exact nested source substituted into explicit static-provider/selected-interface template; original caller cores retained",
+      "source_bytes": 4191899
+    }
+  ],
+  "qualification": "Static member exports with explicit canonical storage and static namespace providers, both used by Source. Pending provider blocker owns backing natively; both sibling native calls retain rooted operation records at ACK. Pending profile uses scalar results with internal Ready unclaimed owners; Ready profile transfers actual own<counter> through static inputs/results and caller task.return. Root status/close controls are explicit. No claim about alternative named providers or own<marker> namespace handles in this matrix, nested-own packet cancellation, generated Rust, 10000 nested-default or full workspace/review acceptance."
+}

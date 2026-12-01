@@ -1,0 +1,5 @@
+# Existing synchronous resource-member controls
+
+Both complete portable_aot_wit_resource_exports tests pass at clean65143be6/compiler2fd805f4 in22.788s, with4334unchanged inputs/HEAD and zero failures/ignores/filters. The positive public-AOT test executes exact selected imports/exports, two named resource-member scopes, resource-bearing record retyping, physical Rust resource identity, moves, expired borrow rejection, caught errors, exact u64 values and one physical destructor. The guard test retains pre-Macro rejection of asynchronous borrowed receivers and borrowed arguments.
+
+This executes the synchronous entry that now delegates to the shared resolved resource naming helper. The actual positive component, exact executing test/helper/compiler snapshots and raw source-qualified command/log remain retained. Artifact length/hash is measured from the test's explicitly requested output; it does not print a separate stdout artifact identity. These two tests do not replace the broader async/nested/negative/fault/cancellation/default-stress or complete workspace gates.

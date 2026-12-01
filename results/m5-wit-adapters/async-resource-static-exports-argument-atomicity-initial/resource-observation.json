@@ -1,0 +1,20 @@
+{
+  "recorded_at": "2026-12-01T03:44:44.803294+00:00",
+  "observed_at": null,
+  "process": 824839,
+  "measurement": "One point-in-time OS cgroup read while the initial two-test command was live; exact stdout retained here after observation. No per-call RSS/heap bound is inferred.",
+  "command": "Read /proc/824839/cgroup, then its /sys/fs/cgroup memory.current, memory.peak, memory.events and memory.swap.current files.",
+  "memory_current": 4294717440,
+  "memory_peak": 4296994816,
+  "memory_events": {
+    "low": 0,
+    "high": 5062,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0,
+    "sock_throttled": 0
+  },
+  "memory_swap_current": 133238784,
+  "qualification": "Observation timestamp was not captured; recorded_at is this archival write time. The command subsequently exits successfully; performance observations do not replace semantic resource retirement checks."
+}

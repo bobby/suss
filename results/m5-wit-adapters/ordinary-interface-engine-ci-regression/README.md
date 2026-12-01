@@ -1,0 +1,3 @@
+# Actual interface-engine CI failure
+
+Run46575492207 at776c93471854d51ccc52bb2cb6846f1c8be7029e: foundation and seven integration partitions pass, but integration5 fails one existing interface-import test at component parse time. Wasmtime reports `async subtask.cancel requires the component model more async builtins feature`. Nine other tests in that target pass. The failed case executes no native calls. Raw job log, log/source hashes and exact executed test source are retained. This is a failed workspace gate, not a successful baseline. The adjacent feature-enabled capture separately records the repaired whole target.

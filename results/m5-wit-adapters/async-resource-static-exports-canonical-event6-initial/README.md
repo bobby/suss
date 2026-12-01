@@ -1,0 +1,3 @@
+# Initial static canonical cancellation fixture
+
+Both focused tests reject at public file AOT in 148.705s with all 4,235 inputs/HEAD unchanged, before any artifact or runtime. The selected resource-member export paths resolve correctly, but the fixture's new resource namespace is local rather than imported; local asynchronous resource declarations remain explicitly unsupported. Exact compiler/controller/templates, raw failure log and receipt are archived before correcting the fixture to an explicit imported static provider that actually participates in each Pending operation. No production change or runtime success is claimed.

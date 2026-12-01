@@ -1,0 +1,10 @@
+{
+  "head": "ca82a81db1f8564d4332ffe68010bf4b125553e1",
+  "compiler_identities": [],
+  "exit_code": 101,
+  "seconds": 1.1573318056762218,
+  "unchanged_inputs": 20047,
+  "artifacts": [],
+  "observer_prefixes": [],
+  "qualification": "Actual runtime/compile outcomes are the raw log, not artifact presence. This capture does not claim full target/workspace or broader borrowed/member/local/typed endpoint support. Source snapshots and failures remain source-qualified."
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "artifact": "ordinary-standalone-direct-completion-caller.wasm",
+    "bytes": 3889033,
+    "sha256": "4bb9aec131ffa4a32ab7149be317e9a3e738fa081cab4df0af905465e1e9e894",
+    "retained": "ordinary-standalone-direct-completion-caller.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-direct-completion-template.wasm",
+    "bytes": 975,
+    "sha256": "07047ebd9572ac1c928177931b03549cfd7f1286543d5c50bde0f0038254a7b5",
+    "retained": "ordinary-standalone-direct-completion-template.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-direct-completion.wasm",
+    "bytes": 3888089,
+    "sha256": "cfa22d2ae596a158db53a0888b6bb6229027d1e1fa2bc46949e946c2273ef969",
+    "retained": "ordinary-standalone-direct-completion.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-manual-completion-caller.wasm",
+    "bytes": 3891048,
+    "sha256": "f58ed2f6defac4b82cc2d4a9cc62c0fa9095a547f2474503d112f1b6932b1323",
+    "retained": "ordinary-standalone-manual-completion-caller.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-manual-completion-template.wasm",
+    "bytes": 975,
+    "sha256": "07047ebd9572ac1c928177931b03549cfd7f1286543d5c50bde0f0038254a7b5",
+    "retained": "ordinary-standalone-manual-completion-template.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-manual-completion.wasm",
+    "bytes": 3890104,
+    "sha256": "1e53130dcbb789693e64f3d6064ff94424f6abe4665ca21f60e7a46af2396117",
+    "retained": "ordinary-standalone-manual-completion.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-native-original.wasm",
+    "bytes": 3890573,
+    "sha256": "6a3fcba530ff2639db60d1b2c557a4a96b3c2e52f1d219008185cfdfe4bc74ca",
+    "retained": "ordinary-standalone-native-original.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-nested-future.wasm",
+    "bytes": 3889996,
+    "sha256": "a2aeca22094f0bee5371ae21da01511db9f312c0939ee52f2467c301c95e7b81",
+    "retained": "ordinary-standalone-nested-future.wasm.gz"
+  },
+  {
+    "artifact": "ordinary-standalone-plain.wasm",
+    "bytes": 3887530,
+    "sha256": "5da0f7e6b0357632306718084d652b30e8992b47afddebaf99ab5e3e4aa588ae",
+    "retained": "ordinary-standalone-plain.wasm.gz"
+  }
+]

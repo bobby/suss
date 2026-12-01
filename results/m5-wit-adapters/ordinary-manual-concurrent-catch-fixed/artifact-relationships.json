@@ -1,0 +1,7 @@
+[
+  {
+    "observed": "ordinary-manual-pair-observed-true.wasm",
+    "prefix_source": "ordinary-manual-pair-observed-false.wasm",
+    "exact_prefix": true
+  }
+]

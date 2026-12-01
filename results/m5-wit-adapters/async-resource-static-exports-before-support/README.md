@@ -1,0 +1,1 @@
+Preparation failed before writing any fixture because its root path was duplicated under the selected worktree. The subsequent Cargo command selected zero tests (22 filtered) and is a NONRESULT. No static export behavior was exercised; exit zero is not an acceptance pass. Actual command, source identities and raw log retained.

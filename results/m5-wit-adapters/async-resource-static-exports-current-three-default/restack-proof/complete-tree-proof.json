@@ -1,0 +1,38 @@
+{
+  "observed_at": "2026-12-01T02:47:05.571242+00:00",
+  "pairs": [
+    {
+      "pr": 574,
+      "previous": "576c53869b91fe25a82ac4cfd5e95665b8b61586",
+      "current": "eeb8786ff947ef32467cdfbb0a8b85a3978dac64",
+      "previous_tree": "835d5c4adc733c9b585b3eed015faf520db12d2a",
+      "current_tree": "835d5c4adc733c9b585b3eed015faf520db12d2a",
+      "exact_entire_tracked_tree": true
+    },
+    {
+      "pr": 576,
+      "previous": "1a8a52b77cde371a80ea36d50fe27c4ad8e5a7ee",
+      "current": "5f408846f2af43563e59dae28c6f5ac3455f958b",
+      "previous_tree": "b94253c795639121463af6365abbb3f24eef1fce",
+      "current_tree": "b94253c795639121463af6365abbb3f24eef1fce",
+      "exact_entire_tracked_tree": true
+    },
+    {
+      "pr": 578,
+      "previous": "483bbf928cf2ced54ef751f99e51850879c3661e",
+      "current": "8545329877be0ca622aa451c1362952183d53076",
+      "previous_tree": "ee77b03be10eea57961bf3faca5c074dc9bdebf2",
+      "current_tree": "ee77b03be10eea57961bf3faca5c074dc9bdebf2",
+      "exact_entire_tracked_tree": true
+    },
+    {
+      "pr": 580,
+      "previous": "255a0a9d7a2025f5944038ba7337a0743657a216",
+      "current": "42b99b8784ff49655f884cbcb1877ffcdf1c9600",
+      "previous_tree": "cd515d3ddbb6d45c2f0cfe91dffd91a32d23e2dc",
+      "current_tree": "cd515d3ddbb6d45c2f0cfe91dffd91a32d23e2dc",
+      "exact_entire_tracked_tree": true
+    }
+  ],
+  "qualification": "Read-only actual Git object full-tree equality after external stack rebase/merge574. Local stress capture remains frozen at255a; this proves its exact tracked source tree equals published42b. It is not a successful completion claim for active tests or new final-head CI."
+}

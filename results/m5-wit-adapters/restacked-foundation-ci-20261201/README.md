@@ -1,0 +1,5 @@
+# Foundation-only CI after the history restack
+
+All three completed foundation jobs succeed on exact published5f4088/8545329/42b99b heads. Each records355passed tests,2existing ignores, zero failures/filters, successful scanner/inventory checks and Java/Node-free bootstrap reproduction/identity/execution. Actual checkout whole trees equal their complete respective PR heads. The successful source-exact bootstrap script requires Java/Node absent, generates runtime/macro wasm/edn twice, compares all4artifacts, verifies identity and executes4compiled-bootstrap tests.
+
+Each subdirectory retains the compressed raw job log, actual Git checkout/tree and log/script hash proof, and exact executed bootstrap script. The included read-only audit script captures these facts; it runs no Cargo/JIT and makes no source edits. These are foundation-only proofs; integration partitions and the final aggregate were still pending when captured. They do not certify later changed heads, complete workspace or promotion acceptance. The separately retained parent574 complete ten-job proof has its own compiler/head identity and independent review.
