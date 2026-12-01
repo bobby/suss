@@ -1,0 +1,11 @@
+{
+  "head": "65143be679d2dd6f7bdab227030b13b041034307",
+  "compiler": "2fd805f49c82108f988b3869eeefe207ef393ef3bd2bf5bad746fcb07a4ccd46",
+  "tests": 2,
+  "ignored": 0,
+  "filtered": 0,
+  "bytes": 3975758,
+  "sha256": "7beb0e002b88bca0eaa2f9e54cfecaa9af6ca215e458cebd46f5ebd016771678",
+  "source_sha256": "48dafac3278d9b0c70524ead82f12305c272c3b0cddccea957762c9a422e6eb0",
+  "qualification": "Actual component is written by the positive test through SUSS_WIT_MEMBER_ARTIFACT before the same bytes are validated and instantiated. The command argument and executed fixture establish its source relationship; this test does not print a separate stdout artifact digest. No broader async/default-stress/workspace claim."
+}
