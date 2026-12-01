@@ -1,0 +1,37 @@
+{
+  "head": "dcf894c1f8cd78156c8674e66cb730af595c0b22",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 1904.2640011999756,
+  "unchanged_inputs": 9834,
+  "scope_mode": "default",
+  "scopes_per_same_distinct_variant": 10000,
+  "variants": 4,
+  "pairs": 40000,
+  "caller_physical_disposals": 80000,
+  "native_IO": 0,
+  "Source_completions": 80000,
+  "borrowed_leaves_active_and_expired_at_least": 380000,
+  "callback_entry_GC": 0,
+  "post_Pending_gate_GC": 80000,
+  "return_GC": 40000,
+  "artifacts": 6,
+  "Source_prefixes": 1,
+  "SDK_source_hashes": 9,
+  "exact_compositions": [
+    {
+      "observed": "false",
+      "exact_provider_source_consumer_nested_once_in_order": true,
+      "source_sha256": "0c377d56de880295174de8c148fb4a7d92f6446fa57643249206175699b74698",
+      "composed_sha256": "0819fdc5c9ebf826252b3bfdd270e7b0683ca943f8323183accdc23b3873ab97"
+    },
+    {
+      "observed": "true",
+      "exact_provider_source_consumer_nested_once_in_order": true,
+      "source_sha256": "9034597192e33a631d5ffb5d9b444e9adab49ea6d0a841617a3009f1313f5bf7",
+      "composed_sha256": "87cb1a207064fa118394e75060f45ece8f3d34c8e1c72e26117c69ebe14d2f2a"
+    }
+  ],
+  "qualification": "Actual default profile within the complete three-test Rust corpus. Its explicit artifact subset is checked here; verify-defaults.py checks the complete test/artifact sets. Each variant uses 10000 scopes. Native fixed matrices, full workspace and issue/review acceptance remain separate."
+}
