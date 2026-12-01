@@ -1326,3 +1326,12 @@ cancellation/fault matrices retain separate actual counts. All 55 artifacts,
 and two exact Source/caller compositions verify independently. This ancestor
 capture supports imported loans; it does not certify incoming async exports,
 a descendant compiler, complete workspace CI or independent review.
+
+The [current combined incoming-borrow control](../../results/m5-wit-adapters/async-borrowed-export-current-seven-controls/README.md)
+rechecks all seven incoming tests at compiler379cf2c after the member-publication
+repair. All selected16-scope lifetime profiles pass alongside eight AOT probes and
+the phase authority controls:288overlapping pairs,576caller disposals,512native I/O
+and64Source completions. Thirty actual components, nine exact Source prefixes,
+nine pinned Rust source hashes and two exact Rust compositions verify. This is
+selected focused coverage;47other tests are filtered. It is not complete workspace,
+genuine default stress, cancellation/ACK, invalid-input allocation or fault acceptance.
