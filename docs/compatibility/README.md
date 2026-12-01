@@ -3768,3 +3768,21 @@ and drivers empty after every pair with bounded capacities. The earlier focused
 and callback-entry-only default receipts retain their precise GC qualifications.
 Production compiler d3750145 is unchanged; native defaults and complete final-head
 workspace/review evidence remain separate.
+
+The [complete native imported-borrow default corpus](../../results/m5-wit-adapters/async-borrowed-native-default-corpus/README.md)
+passes all 12 selected tests at b85066e0/compiler d3750145. Twenty-two configurations
+each execute 10,000 scopes, disposing 580,000 physical backings and 320,000 I/O
+objects across 220,000 scopes; fixed argument, canonical cancellation and fault
+matrices keep their separate counts. Fifty-five actual artifacts, 22 observer
+prefixes and independent allocator/trap/composition proofs are retained. The
+ancestor head stays stable for its separate final CI/review gates; this does not
+certify the descendant's new incoming-borrow profile.
+
+The [correctly mapped incoming-borrow AOT baseline](../../results/m5-wit-adapters/async-borrowed-export-complete-provider-baseline/README.md)
+executes eight actual public file-AOT calls after verifying upstream kinds,
+implicit receivers, recursive borrowed signatures and complete named/canonical
+provider paths. All reject with the call-scope ownership-adapter diagnostic;
+zero components or program runtime cases execute. The first mapping-only failure
+is preserved separately. World-level type use adds its canonical provider beside
+a named alias, and both are explicitly mapped. No deeper contextual behavior or
+runtime support is inferred from this common preimplementation rejection.

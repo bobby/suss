@@ -101,7 +101,14 @@ loans retire.
 Only an unscoped Source owner can start this loan. Borrowed views and owners
 created inside `suss.resource/call-with-scope` reject before native entry rather
 than extending a synchronous lifetime across suspension. Malformed later
-arguments reject before handoff. Asynchronous borrowed exports, local resource
+arguments reject before handoff. The
+[incoming async borrow baseline](../../results/m5-wit-adapters/async-borrowed-export-complete-provider-baseline/README.md)
+verifies the actual selected paths and upstream function kinds before eight public
+file-AOT calls reject exported resource handles at compiler d3750145. Root
+scalar/nested, implicit receiver method and static nested signatures produce no
+component or program runtime in that capture. The earlier mapping-only failure
+is separate; world-level type use adds its canonical provider dependency.
+ Asynchronous borrowed exports, local resource
 implementations, task-spanning lexical scopes and typed boundary endpoints
 retain their separate adapters.
 
@@ -1237,3 +1244,14 @@ internally instrumented variant retains all original production instructions but
 is explicitly not an original component prefix. Startup wake events can mask this
 path, so the control drains quiet guest-fuel turns and additionally observes zero
 written wake flags/Source dispatch work before cancelling.
+
+The [complete native imported-borrow corpus](../../results/m5-wit-adapters/async-borrowed-native-default-corpus/README.md)
+executes all 12 selected native borrowed tests at b85066e0/compiler d3750145, with
+35 unrelated/already separately checked Rust tests filtered. Twenty-two stress
+configurations each use the genuine 10,000-scope default: 220,000 scopes, 580,000
+physical backing disposals and 320,000 I/O disposals. Fixed malformed/canonical
+cancellation/fault matrices retain separate actual counts. All 55 artifacts,
+22 observer prefixes, twelve allocator core patches, three VM instruction patches
+and two exact Source/caller compositions verify independently. This ancestor
+capture supports imported loans; it does not certify incoming async exports,
+a descendant compiler, complete workspace CI or independent review.
