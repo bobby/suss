@@ -203,6 +203,12 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
             &format!("incoming-borrow-lifetime-observed-{observe}"),
             &bytes,
         );
+        let drivers = if observe {
+            super::driver_exports(&bytes)
+        } else {
+            vec![]
+        };
+        assert_eq!(drivers.len(), if observe { 2 } else { 0 });
         let component = Component::new(engine(), &bytes).unwrap();
         let trace = Arc::new(Mutex::new(Trace::default()));
         let mut store = Store::new(
@@ -260,7 +266,7 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
                         (Resource::<HostCounter>::new_borrow(reps[0]), 10)
                     ));
                 let mut b =
-                    pin!(alt.call_concurrent(
+                    pin!((if scope % 4 < 2 { &run } else { &alt }).call_concurrent(
                         accessor,
                         (Resource::<HostCounter>::new_borrow(reps[1]), 20)
                     ));
@@ -405,14 +411,21 @@ fn incoming_views_survive_nested_pending_borrows_and_expire_without_owning_the_c
                     assert_eq!(n & 0xffff_ffff, 0);
                     assert!(n >> 32 <= bound);
                 }
+                for name in &drivers {
+                    let f = instance
+                        .get_typed_func::<(), (u32,)>(&mut store, name)
+                        .unwrap();
+                    assert_eq!(healthy!(drive(f.call_async(&mut store, ()))).0, 0);
+                }
             }
         }
         assert!(store.data().peak_rep <= 1);
         println!(
-            "incoming-borrow-lifetime observed={observe} scopes={scopes} pairs={scopes} caller-physical-drops={} native-IO={} checked-Pending-GC={} checked-return-GC={scopes} borrowed-forwarding=true caller-ownership-preserved=true target-sibling-scopes-independent=true expired-before-native=true canonical-owner-destructor-calls=0 live=0 native-slots<=2",
+            "incoming-borrow-lifetime observed={observe} scopes={scopes} pairs={scopes} caller-physical-drops={} native-IO={} checked-Pending-GC={} checked-return-GC={scopes} borrowed-forwarding=true same-and-distinct-export-rows=true caller-ownership-preserved=true target-sibling-scopes-independent=true expired-before-native=true canonical-owner-destructor-calls=0 incoming-driver-queries-per-pair={} live=0 native-slots<=2",
             2 * scopes,
             2 * scopes,
-            2 * scopes
+            2 * scopes,
+            drivers.len()
         );
     }
 }

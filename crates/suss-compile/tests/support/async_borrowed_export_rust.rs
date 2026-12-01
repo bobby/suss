@@ -356,27 +356,6 @@ fn generated_linker() -> Linker<Arc<Mutex<RustGate>>> {
         .unwrap();
     linker
 }
-fn driver_exports(bytes: &[u8]) -> Vec<String> {
-    let (mut depth, mut names) = (0, vec![]);
-    for payload in wasmparser::Parser::new(0).parse_all(bytes) {
-        match payload.unwrap() {
-            wasmparser::Payload::ComponentSection { .. }
-            | wasmparser::Payload::ModuleSection { .. } => depth += 1,
-            wasmparser::Payload::End(_) if depth > 0 => depth -= 1,
-            wasmparser::Payload::ComponentExportSection(section) if depth == 0 => {
-                for export in section {
-                    let export = export.unwrap();
-                    if export.name.name.starts_with("async-retirement-stats") {
-                        names.push(export.name.name.to_owned());
-                    }
-                }
-            }
-            _ => (),
-        }
-    }
-    assert!(!names.is_empty());
-    names
-}
 #[test]
 fn generated_rust_caller_preserves_ownership_while_suss_borrows_and_forwards() {
     let (provider, consumer) = generated_fixtures();
@@ -394,7 +373,7 @@ fn generated_rust_caller_preserves_ownership_while_suss_borrows_and_forwards() {
             &source,
         );
         let drivers = if observe {
-            driver_exports(&source)
+            super::driver_exports(&source)
         } else {
             vec![]
         };
