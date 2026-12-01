@@ -48,6 +48,9 @@ fn compile_source(canonical: bool, source_text: &str) -> Vec<u8> {
     compile_profile(canonical, source_text, false)
 }
 fn compile_profile(canonical: bool, source_text: &str, controls: bool) -> Vec<u8> {
+    compile_config(canonical, source_text, controls, false)
+}
+fn compile_config(canonical: bool, source_text: &str, controls: bool, probe: bool) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
@@ -58,6 +61,9 @@ fn compile_profile(canonical: bool, source_text: &str, controls: bool) -> Vec<u8
     };
     if controls {
         schema = schema.replace("export mirror:factory;", "export mirror:factory; export cancel:func(ticket:u32)->tuple<bool,bool,bool>; export status:func(ticket:u32)->tuple<u32,bool>;");
+    }
+    if probe {
+        schema = schema.replace("world api {", "world api { import probe:func(value:u32);");
     }
     std::fs::write(&source, source_text).unwrap();
     std::fs::write(&wit, &schema).unwrap();
@@ -84,6 +90,11 @@ fn compile_profile(canonical: bool, source_text: &str, controls: bool) -> Vec<u8
                 .push((name.into(), Symbol::namespaced("app", name)));
         }
     }
+    if probe {
+        options
+            .imports
+            .push(("probe".into(), Symbol::namespaced("host", "probe")));
+    }
     let mut resolve = wit_parser::Resolve::default();
     let package = resolve.push_str("api.wit", &schema).unwrap();
     let world = resolve.select_world(&[package], Some("api")).unwrap();
@@ -95,13 +106,13 @@ fn compile_profile(canonical: bool, source_text: &str, controls: bool) -> Vec<u8
         for (key, item) in items {
             let wit_parser::WorldItem::Interface { id, .. } = item else {
                 if let wit_parser::WorldItem::Function(function) = item {
-                    assert!(
-                        !importing
-                            && controls
-                            && function.kind == wit_parser::FunctionKind::Freestanding
-                    );
+                    assert_eq!(function.kind, wit_parser::FunctionKind::Freestanding);
                     let name = resolve.name_world_key(key);
-                    assert!(["cancel", "status"].contains(&name.as_str()));
+                    if importing {
+                        assert!(probe && name == "probe");
+                    } else {
+                        assert!(controls && ["cancel", "status"].contains(&name.as_str()));
+                    }
                     actual.push(name);
                     continue;
                 }
@@ -120,6 +131,7 @@ fn compile_profile(canonical: bool, source_text: &str, controls: bool) -> Vec<u8
                 .async_imports
                 .iter()
                 .map(|m| m.wit_name.clone())
+                .chain(options.imports.iter().map(|m| m.0.clone()))
                 .collect::<Vec<_>>()
         } else {
             options
@@ -144,13 +156,25 @@ fn compile_profile(canonical: bool, source_text: &str, controls: bool) -> Vec<u8
     bytes
 }
 fn linker(canonical: bool) -> Linker<State> {
+    linker_fault(canonical, None)
+}
+fn linker_fault(canonical: bool, fault: Option<&'static str>) -> Linker<State> {
     let mut linker = Linker::new(engine());
     let mut instance = linker.instance(provider(canonical)).unwrap();
     instance
         .resource(
             "marker",
             ResourceType::host::<HostCounter>(),
-            |mut ctx: StoreContextMut<'_, State>, rep| {
+            move |mut ctx: StoreContextMut<'_, State>, rep| {
+                if fault == Some("native-cleanup") {
+                    let id = ctx
+                        .data()
+                        .table
+                        .get(&Resource::<HostCounter>::new_borrow(rep))?
+                        .id;
+                    ctx.data().trace.lock().unwrap().canonical_drops.push(id);
+                    return Err(wasmtime::Error::msg("static-export-native-cleanup-fault"));
+                }
                 let owner = ctx
                     .data_mut()
                     .table
@@ -170,7 +194,7 @@ fn linker(canonical: bool) -> Linker<State> {
     instance
         .func_wrap_concurrent(
             "[static]marker.transfer",
-            |accessor, (packet, ticket, mode): (Packet, u32, u32)| {
+            move |accessor, (packet, ticket, mode): (Packet, u32, u32)| {
                 let captured = accessor.with(|mut access| {
                     let mut ctx = access.as_context_mut();
                     if ticket >= 900 {
@@ -231,6 +255,9 @@ fn linker(canonical: bool) -> Linker<State> {
                         }
                     })
                     .await;
+                    if fault == Some("native-operation") && ticket == 10 {
+                        return Err(wasmtime::Error::msg("static-export-native-operation-fault"));
+                    }
                     let reply = if mode == 1 {
                         drop(owned);
                         Err("typed nested λ\u{0}🦀".to_owned())
@@ -579,3 +606,6 @@ const ARGUMENT_SOURCE: &str = r#"
 
 #[path = "async_resource_static_export_cancel.rs"]
 mod cancellation;
+
+#[path = "async_resource_static_export_faults.rs"]
+mod faults;
