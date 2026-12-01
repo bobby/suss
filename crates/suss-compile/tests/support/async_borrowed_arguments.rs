@@ -136,7 +136,7 @@ fn compile(canonical: bool) -> Vec<u8> {
         .unwrap();
     bytes
 }
-fn linker(canonical: bool) -> Linker<State> {
+pub(super) fn linker(canonical: bool) -> Linker<State> {
     let mut linker = Linker::<State>::new(engine());
     let mut instance = linker.instance(provider(canonical)).unwrap();
     instance

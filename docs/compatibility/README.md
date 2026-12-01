@@ -232,6 +232,20 @@ backings/96 operations with checked GC. These fixed guard matrices retain their
 own source/artifact qualifications and do not replace nominal/expired-view,
 fault, generated Rust, default stress or complete workspace acceptance.
 
+Mixed pending worlds reuse the existing scoped synchronous resource adapter.
+The [executing boundary control](../../results/m5-wit-adapters/async-borrowed-nominal-shared-sync-boundaries/README.md)
+retains the earlier public-AOT refusal and executes64physical owning round trips
+and64real incoming borrowed calls after the permission repair. Source aliases
+stay moved; retained incoming views expire before active async tasks reject them.
+Distinct native nominal types reject both owning and borrowed mismatches before
+and after valid Pending I/O. The separate
+[allocator-entry control](../../results/m5-wit-adapters/async-borrowed-nominal-expired-allocation-attempts/README.md)
+proves zero extra canonical/frame entries across32paired scopes, with four
+independent core-module patch proofs. Each capture retires256backings/64operations
+with checked GC. Actual16-scope controls and the four existing loan/five phase
+guards retain their compiler d3750145 qualifications;10,000defaults and complete
+workspace evidence remain separate. See the [resource contract](../runtime/wit-resources.md).
+
 The [static import authority matrix](../../results/m5-wit-adapters/async-resource-static-authority-initial/README.md)
 checks15invalid selections/declarations before user Macro effects and two
 supported named/canonical positive witnesses at compiler `6f1c0a9b`. No component

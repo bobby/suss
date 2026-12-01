@@ -641,3 +641,6 @@ mod event6;
 
 #[path = "async_borrowed_arguments.rs"]
 mod arguments;
+
+#[path = "async_borrowed_nominal.rs"]
+mod nominal;
