@@ -1,0 +1,24 @@
+{
+  "head": "d0ee893151d04ec5f8d4abb81b28bbec2c54ff4a",
+  "exit_code": 0,
+  "seconds": 89.0590856182389,
+  "unchanged_inputs": 4501,
+  "compiler_source_sha256": [
+    "c238edc7f08b40fa7115acedbde085dabe36526d18ed8f2e073da6bd63db5c8a"
+  ],
+  "actual_artifacts": [
+    {
+      "name": "official-shape-async-false.wasm",
+      "bytes": 3810395,
+      "sha256": "d7fa3ab18ff69ae89dbf0a5db312b1546e167fafedb21c26bcf292d374e83652",
+      "retained": "official-shape-async-false.wasm.gz"
+    },
+    {
+      "name": "official-shape-async-true.wasm",
+      "bytes": 3825857,
+      "sha256": "e48640dd81c458a66607509eef97f543759715618136c728f2d0318eed882cd5",
+      "retained": "official-shape-async-true.wasm.gz"
+    }
+  ],
+  "qualification": "Public CLI compile/run test. Wrong official-command shapes must diagnose before Store/guest initialization; their emitted artifact presence is not a successful guest execution. Read actual test outcomes/invocation reachability from raw log. No complete workspace/promotion proof."
+}

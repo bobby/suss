@@ -39,6 +39,12 @@ export named `callback` from colliding with the bridge callback. Live cells,
 captured functions, once-only effects and language exceptions keep their ordinary
 shared-runtime behavior. Canonical builtins introduce no hidden host imports.
 
+The native runner enables the extended canonical async builtins used by private
+Source wake signals. Embedders loading these components must enable
+`wasm_component_model_more_async_builtins` as well as base component async support.
+This permits the private signal ABI; public typed endpoint adapters retain their
+separate limitations.
+
 The native runner checks the selected path and typed arguments before guest
 initialization. It invokes asynchronous exports on a current-thread Tokio runtime,
 and registers the pinned Wasmtime WASI p3 bindings alongside p2. Tokio1.53.1 was

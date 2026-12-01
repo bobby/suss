@@ -509,6 +509,7 @@ fn run_component_impl(
     config.wasm_component_model_map(true);
     config.wasm_component_model_fixed_length_lists(true);
     config.wasm_component_model_async(true);
+    config.wasm_component_model_more_async_builtins(true);
     config.wasm_gc(true);
     config.wasm_function_references(true);
     config.wasm_tail_call(true);

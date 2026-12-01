@@ -300,6 +300,15 @@ fn invalid_official_command_shape_is_rejected_before_guest_initialization() {
             "{}",
             String::from_utf8_lossy(&compiled.stderr)
         );
+        if let Some(directory) = std::env::var_os("SUSS_OFFICIAL_SHAPE_ARTIFACT_DIR") {
+            let directory = std::path::PathBuf::from(directory);
+            std::fs::create_dir_all(&directory).unwrap();
+            let bytes = std::fs::read(root.path().join("app.wasm")).unwrap();
+            let name = format!("official-shape-async-{}.wasm", declaration.starts_with("async"));
+            std::fs::write(directory.join(&name), &bytes).unwrap();
+            println!("official-shape-artifact={name} bytes={} compiler-source-sha256={}",
+                bytes.len(), suss_compile::compiler_source_sha256());
+        }
         for invoke in [None, Some("run"), Some("wasi:cli/run@0.3.1#run")] {
             let mut command = Command::new(env!("CARGO_BIN_EXE_suss"));
             command.current_dir(root.path()).args(["run", "app.wasm"]);

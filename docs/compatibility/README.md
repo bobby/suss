@@ -1,3 +1,10 @@
+The [CLI runner feature regression](../../results/m5-wit-adapters/ordinary-cli-official-preflight-feature-enabled/README.md)
+passes all seven official-command tests at compiler `c238edc7`. The one-line
+extended-async engine flag repair accepts exactly the same two component byte
+sequences that previously failed to load, allowing strict invalid-command
+preflight before initialization. The preceding local failure and failed CI log
+remain retained; this focused result is not complete workspace verification.
+
 The [owned passive-completion regression](../../results/m5-wit-adapters/owned-passive-completion-repeated-wake-counts/README.md)
 passes at compiler `6df1b5e9` in 49.181s with 4,762 unchanged inputs. All 256
 original/observed x task/direct-root scopes check GC while pending and after
