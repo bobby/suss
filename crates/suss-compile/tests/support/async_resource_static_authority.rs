@@ -6,9 +6,13 @@ const EFFECT: &str = r#"(ns app)
 (defmacro effect [] (throw "static-macro-witness"))
 (defn run [value close] (effect))"#;
 
-fn options(canonical: bool) -> AotOptions {
+fn options(canonical: bool, static_exports: bool) -> AotOptions {
     AotOptions {
-        exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+        exports: if static_exports {
+            ["service", "mirror"].into_iter().flat_map(|instance| ["make", "relay", "consume"].into_iter().map(move |name| (
+                format!("{instance}#[static]marker.{name}"), Symbol::namespaced("app", "run"),
+            ))).collect()
+        } else { vec![("run".into(), Symbol::namespaced("app", "run"))] },
         async_imports: ["make", "relay", "consume"]
             .into_iter()
             .map(|name| AsyncImportMapping {
@@ -36,24 +40,31 @@ fn reject(schema: &str, options: &AotOptions, source: &str, shadow: bool) -> Str
 
 #[test]
 fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_effects() {
-    let schema = super::WIT;
+    check_authority(false);
+}
+pub(super) fn check_authority(static_exports: bool) {
+    let profile = if static_exports { "static-export-authority" } else { "static-authority" };
+    let schema = if static_exports {
+        super::WIT.replace(" export run:async func(value:u64,close:bool)->u64;", " export service:factory; export mirror:factory;")
+    } else { super::WIT.to_owned() };
+    let schema = schema.as_str();
     for canonical in [false, true] {
         let wit = if canonical {
             schema.replace("import maker:factory;", "import factory;")
         } else {
             schema.into()
         };
-        let error = reject(&wit, &options(canonical), EFFECT, false);
+        let error = reject(&wit, &options(canonical, static_exports), EFFECT, false);
         assert!(
             error.contains("Compiled macro expansion failed"),
             "supported static Macro witness: {error}"
         );
         println!(
-            "static-authority positive-Macro-witness canonical={canonical} diagnostic={error}"
+            "{profile} positive-Macro-witness canonical={canonical} diagnostic={error}"
         );
     }
     let mut cases: Vec<(&str, String, AotOptions, bool, &str)> = Vec::new();
-    let mut o = options(false);
+    let mut o = options(false, static_exports);
     o.async_imports.pop();
     cases.push((
         "missing selected member",
@@ -62,7 +73,7 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
         false,
         "must name every selected callable",
     ));
-    let mut o = options(false);
+    let mut o = options(false, static_exports);
     o.async_imports[1].wit_name = o.async_imports[0].wit_name.clone();
     cases.push((
         "duplicate selected member",
@@ -71,7 +82,7 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
         false,
         "does not name the selected callable",
     ));
-    let mut o = options(false);
+    let mut o = options(false, static_exports);
     o.async_imports[0].wit_name = "maker#[static]marker.absent".into();
     cases.push((
         "unknown selected member",
@@ -80,7 +91,7 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
         false,
         "does not name the selected callable",
     ));
-    let mut o = options(false);
+    let mut o = options(false, static_exports);
     o.async_imports[0].source = Symbol::new("make");
     cases.push((
         "unqualified source",
@@ -89,7 +100,7 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
         false,
         "namespace-qualified",
     ));
-    let mut o = options(false);
+    let mut o = options(false, static_exports);
     o.async_imports[1].source = o.async_imports[0].source.clone();
     cases.push((
         "duplicate source",
@@ -98,7 +109,7 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
         false,
         "distinct qualified source vars",
     ));
-    let mut o = options(false);
+    let mut o = options(false, static_exports);
     o.async_imports[0].source = Symbol::namespaced("app", "run");
     cases.push((
         "export source collision",
@@ -107,7 +118,7 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
         false,
         "distinct qualified source vars",
     ));
-    let mut o = options(false);
+    let mut o = options(false, static_exports);
     o.async_imports[0].source = Symbol::namespaced("suss.core", "make");
     cases.push((
         "core namespace",
@@ -116,7 +127,7 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
         false,
         "outside core imports",
     ));
-    let mut o = options(false);
+    let mut o = options(false, static_exports);
     o.async_imports[0].source = Symbol::namespaced("suss.resource", "make");
     cases.push((
         "resource API namespace",
@@ -128,16 +139,17 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
     cases.push((
         "source-owned provider namespace",
         schema.into(),
-        options(false),
+        options(false, static_exports),
         true,
         "owned by a source module",
     ));
     cases.push((
         "sync static mapped async",
         schema.replace("make: static async func", "make: static func"),
-        options(false),
+        options(false, static_exports),
         false,
-        "requires an asynchronous freestanding function",
+        if static_exports { "Async worlds require freestanding ordinary exports" }
+        else { "requires an asynchronous freestanding function" },
     ));
     cases.push((
         "borrowed static parameter",
@@ -145,14 +157,14 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
             "relay: static async func(value:own<marker>",
             "relay: static async func(value:borrow<marker>",
         ),
-        options(false),
+        options(false, static_exports),
         false,
         "Asynchronous resource function lifetimes remain unimplemented",
     ));
     cases.push((
         "async receiver method",
         schema.replace("make: static async func", "make: async func"),
-        options(false),
+        options(false, static_exports),
         false,
         "Asynchronous resource function lifetimes remain unimplemented",
     ));
@@ -162,7 +174,7 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
             "interface factory {",
             "interface factory { type unused = future<u64>;",
         ),
-        options(false),
+        options(false, static_exports),
         false,
         "Portable AOT future boundary adapters remain unimplemented",
     ));
@@ -172,7 +184,7 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
             "interface factory {",
             "interface factory { type unused = stream<u64>;",
         ),
-        options(false),
+        options(false, static_exports),
         false,
         "Portable AOT stream boundary adapters remain unimplemented",
     ));
@@ -182,10 +194,22 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
             "interface factory {",
             "interface factory { type unused = error-context;",
         ),
-        options(false),
+        options(false, static_exports),
         false,
         "Unsupported WIT value ErrorContext",
     ));
+    if static_exports {
+        let mut o = options(false, true); o.exports.pop();
+        cases.push(("missing export static", schema.into(), o, false, "must name every selected callable"));
+        let mut o = options(false, true); o.exports[1].0 = o.exports[0].0.clone();
+        cases.push(("duplicate export static", schema.into(), o, false, "does not name the selected callable"));
+        let mut o = options(false, true); o.exports[0].0 = "service#[static]marker.absent".into();
+        cases.push(("unknown export static", schema.into(), o, false, "does not name the selected callable"));
+        let mut o = options(false, true); o.exports[0].1 = Symbol::new("run");
+        cases.push(("unqualified export source", schema.into(), o, false, "require qualified source vars"));
+        let mut o = options(false, true); o.exports[0].1 = Symbol::namespaced("suss.resource", "close!");
+        cases.push(("export resource lifetime collision", schema.into(), o, false, "cannot replace resource lifetime bindings"));
+    }
     for (name, wit, options, shadow, expected) in &cases {
         let error = reject(wit, options, EFFECT, *shadow);
         assert!(error.contains(expected), "{name}: {error}");
@@ -193,10 +217,10 @@ fn selected_static_schemas_mappings_and_authority_validate_before_user_macro_eff
             !error.contains("Compiled macro expansion failed"),
             "{name}: premature Macro effects: {error}"
         );
-        println!("static-authority invalid={name} diagnostic={error}");
+        println!("{profile} invalid={name} diagnostic={error}");
     }
     println!(
-        "static-authority invalid-cases={} positive-Macro-witnesses=2 before-user-effects=true compiler-source-sha256={}",
+        "{profile} invalid-cases={} positive-Macro-witnesses=2 before-user-effects=true compiler-source-sha256={}",
         cases.len(),
         suss_compile::compiler_source_sha256()
     );

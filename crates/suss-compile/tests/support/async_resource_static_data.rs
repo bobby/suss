@@ -58,16 +58,21 @@ impl Drop for Operation {
 fn provider(canonical: bool) -> &'static str {
     if canonical { CANONICAL } else { "maker" }
 }
-fn compile(canonical: bool) -> Vec<u8> {
+fn compile(canonical: bool, static_exports: bool) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
     std::fs::write(&source, SOURCE).unwrap();
-    let schema = if canonical {
+    let mut schema = if canonical {
         WIT.replace("import maker:factory;", "import factory;")
     } else {
         WIT.into()
     };
+    if static_exports {
+        let begin = schema.find(" export run:").unwrap();
+        schema.truncate(begin);
+        schema.push_str(" export service:factory; export mirror:factory; }\n");
+    }
     std::fs::write(&wit, &schema).unwrap();
     let mut resolve = wit_parser::Resolve::default();
     let package = resolve.push_str("api.wit", &schema).unwrap();
@@ -94,8 +99,21 @@ fn compile(canonical: bool) -> Vec<u8> {
         .collect::<Vec<_>>();
     let path = format!("{}#[static]marker.echo", provider(canonical));
     assert_eq!(paths, [path.clone()]);
+    let export_mappings = if static_exports {
+        let mut actual = Vec::new();
+        for (key, item) in &resolve.worlds[world].exports {
+            let wit_parser::WorldItem::Interface { id, .. } = item else { panic!("expected exported static interface"); };
+            for (name, f) in &resolve.interfaces[*id].functions {
+                assert!(matches!(f.kind, wit_parser::FunctionKind::AsyncStatic(_)));
+                actual.push(format!("{}#{name}", resolve.name_world_key(key)));
+            }
+        }
+        actual.sort();
+        assert_eq!(actual, ["mirror#[static]marker.echo", "service#[static]marker.echo"]);
+        actual.into_iter().map(|path| (path, Symbol::namespaced("app", "run"))).collect()
+    } else { vec![("run".into(), Symbol::namespaced("app", "run"))] };
     println!(
-        "static-data canonical={canonical} upstream-paths={paths:?} compiler-source-sha256={}",
+        "static-data canonical={canonical} static-exports={static_exports} upstream-paths={paths:?} compiler-source-sha256={}",
         suss_compile::compiler_source_sha256()
     );
     let bytes = compile_file_with_options(
@@ -104,7 +122,7 @@ fn compile(canonical: bool) -> Vec<u8> {
         Some("api"),
         &[],
         &AotOptions {
-            exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+            exports: export_mappings,
             async_imports: vec![AsyncImportMapping {
                 wit_name: path,
                 source: Symbol::namespaced("host", "echo"),
@@ -178,16 +196,21 @@ fn linker(canonical: bool) -> Linker<State> {
 
 #[test]
 fn ordinary_static_data_preserves_exact_nested_values_typed_errors_and_caught_source_errors() {
-    let scopes = std::env::var("SUSS_ASYNC_STATIC_DATA_SCOPES")
+    check_data(false);
+}
+pub(super) fn check_data(static_exports: bool) {
+    let profile = if static_exports { "static-export-data" } else { "static-data" };
+    let variable = if static_exports { "SUSS_ASYNC_STATIC_EXPORT_DATA_SCOPES" } else { "SUSS_ASYNC_STATIC_DATA_SCOPES" };
+    let scopes = std::env::var(variable)
         .map_or(10_000usize, |value| value.parse().unwrap());
     assert!(scopes >= 16);
     for canonical in [false, true] {
-        let original = compile(canonical);
+        let original = compile(canonical, static_exports);
         let observed = async_ownership_stats::instrument(&canonical_stats::instrument(&original));
         assert!(observed.starts_with(&original));
         for (observe, bytes) in [(false, original), (true, observed)] {
             artifact(
-                &format!("static-data-canonical-{canonical}-observed-{observe}"),
+                &format!("{profile}-canonical-{canonical}-observed-{observe}"),
                 &bytes,
             );
             let component = Component::new(engine(), &bytes).unwrap();
@@ -210,9 +233,19 @@ fn ordinary_static_data_preserves_exact_nested_values_typed_errors_and_caught_so
                     panic!("static data instantiation Store consumed: {error:#}");
                 }
             };
-            let run = instance
-                .get_typed_func::<(Packet, u32), (Result<Packet, String>,)>(&mut store, "run")
-                .unwrap();
+            let mut runs = Vec::new();
+            if static_exports {
+                let mut expected = vec!["service", "mirror"];
+                if observe { expected.extend(["canonical-stats", "async-ownership-stats", "async-retirement-stats", "async-retirement-stats-1"]); }
+                assert_eq!(component.component_type().exports(engine()).map(|(name, _)| name).collect::<Vec<_>>(), expected);
+                for interface in ["service", "mirror"] {
+                    let (_, parent) = instance.get_export(&mut store, None, interface).unwrap();
+                    let (_, index) = instance.get_export(&mut store, Some(&parent), "[static]marker.echo").unwrap();
+                    runs.push(instance.get_typed_func::<(Packet, u32), (Result<Packet, String>,)>(&mut store, index).unwrap());
+                }
+            } else {
+                runs.push(instance.get_typed_func::<(Packet, u32), (Result<Packet, String>,)>(&mut store, "run").unwrap());
+            }
             for scope in 0..scopes {
                 let wide = [u64::MAX, (1u64 << 63) + 7, 9007199254740993, 0, 29][scope % 5];
                 let text = format!("scope-{} λ\u{0}🦀", scope % 7);
@@ -229,6 +262,7 @@ fn ordinary_static_data_preserves_exact_nested_values_typed_errors_and_caught_so
                 let mode = (scope % 3) as u32;
                 *trace.lock().unwrap() = Trace::default();
                 store.set_fuel(100_000_000).unwrap();
+                let run = runs[scope % runs.len()];
                 let execution = drive(store.run_concurrent(async |accessor| {
                     let mut call = pin!(run.call_concurrent(accessor, (value.clone(), mode)));
                     std::future::poll_fn(|cx| {
@@ -320,8 +354,10 @@ fn ordinary_static_data_preserves_exact_nested_values_typed_errors_and_caught_so
                             assert!(count >> 32 <= 64);
                         }
                     }
+                    for driver in 0..if static_exports { 2 } else { 1 } {
+                    let name = if driver == 0 { "async-retirement-stats".to_owned() } else { format!("async-retirement-stats-{driver}") };
                     let f = instance
-                        .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                        .get_typed_func::<(), (u32,)>(&mut store, &name)
                         .unwrap();
                     let count = match drive(f.call_async(&mut store, ())) {
                         Ok((n,)) => n,
@@ -331,13 +367,14 @@ fn ordinary_static_data_preserves_exact_nested_values_typed_errors_and_caught_so
                         }
                     };
                     assert_eq!(count, 0);
+                    }
                 }
                 if scope % 1000 == 999 {
-                    println!("static-data-progress canonical={canonical} observed={observe} completed={}", scope + 1);
+                    println!("{profile}-progress canonical={canonical} observed={observe} completed={}", scope + 1);
                 }
             }
             println!(
-                "static-data canonical={canonical} observed={observe} scopes={scopes} exact-wide-unicode-nested=true native-root-Pending=true checked-Pending-GC={scopes} checked-return-GC={scopes} native-operation-drops={scopes} typed-error-and-caught-source-error=true observed-canonical-journal-driver=0-if-observed"
+                "{profile} canonical={canonical} observed={observe} scopes={scopes} exact-wide-unicode-nested=true native-root-Pending=true checked-Pending-GC={scopes} checked-return-GC={scopes} native-operation-drops={scopes} typed-error-and-caught-source-error=true observed-canonical-journal-driver=0-if-observed"
             );
         }
     }
