@@ -1,3 +1,12 @@
+[Explicit Source close after local suspension](../../results/m5-wit-adapters/async-local-resource-explicit-close-focused/README.md)
+executes32focused normal/typed/caught pairs at unchanged compiler a46ca886.
+Source finally explicitly closes transferred owners:64real Source destructors and
+64Native I/O operations,with a Pending sibling at first destruction. Source map
+identity survives suspension/GC; closed aliases reject before Native probe.
+The Rust caller never disposes its handed-off handles. Two artifacts,one exact
+prefix and pool/journal/result/driver bounds verify. The explicit16scope override
+is separate from genuine-default and other lifetime/input/SDK/full-workspace gates.
+
 [Local Native/VM failure controls](../../results/m5-wit-adapters/async-local-resource-native-vm-two-drivers/README.md)
 execute four healthy controls and ten failed Stores at unchanged compiler a46ca886.
 Native-operation/cleanup errors and actual WRITE/READ/FREE VM traps consume the

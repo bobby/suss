@@ -1652,3 +1652,21 @@ input/owning-Ready and complete workspace/review gates are separate.
 cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
   lifetimes::faults:: -- --test-threads=2 --nocapture
 ```
+
+
+[Explicit Source close after local suspension](../../results/m5-wit-adapters/async-local-resource-explicit-close-focused/README.md)
+executes32focused normal/typed/caught pairs at unchanged compiler a46ca886.
+Source finally explicitly closes transferred owners:64real Source destructors and
+64Native I/O operations,with a Pending sibling at first destruction. Source map
+identity survives suspension/GC; closed aliases reject before Native probe.
+The Rust caller never disposes its handed-off handles. Two artifacts,one exact
+prefix and pool/journal/result/driver bounds verify. The explicit16scope override
+is separate from genuine-default and other lifetime/input/SDK/full-workspace gates.
+
+```sh
+SUSS_ASYNC_LOCAL_DISPOSE_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::dispose:: \
+  -- --test-threads=2 --nocapture
+```
+
+Omit the dispose-scope override to select10,000pairs per variant.
