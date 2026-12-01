@@ -1,3 +1,23 @@
+The [default async static export run](../../results/m5-wit-adapters/async-resource-static-exports-current-three-default/README.md)
+passes all three then-current tests at clean255a/compiler2fd805f4:40000physical
+owning lifecycles plus40000ordinary-data scopes,10000EACH original/observed x
+named/canonical configuration. All4521inputs/HEAD remain unchanged. Allsix owning
+and both data export drivers, canonical/journal/lease bounds, old-alias rejection,
+initialization seals and20invalid/two positive Macro witnesses pass. Eight actual
+components/four exact observer prefixes and complete-tree restack proof retain
+precise source identities.
+
+The later [nested-owning control](../../results/m5-wit-adapters/async-resource-static-exports-nested-typed-poll/README.md)
+passes16scopes per four configurations:64scopes,48physical backings and64native
+operations with checked Pending/return GC. Optional lists of resource-bearing
+records preserve None/empty/single/pair shapes and exact wide/Unicode/NUL tuple
+fields. Typed errors and caught Source finally cleanup dispose correctly; old
+aliases reject, two native slots reuse and both observed drivers retire. Four
+actual components/two exact prefixes are retained. Its initial Rust-only type
+inference build failure remains separate with zero runtime. The80,000-scope run
+predates this fourth test; neither receipt replaces nested defaults, malformed
+arguments, cancellation/fault/sibling/generated-Rust or complete workspace gates.
+
 The [complete three-test async static export control](../../results/m5-wit-adapters/async-resource-static-exports-current-three-control/README.md)
 passes at compiler2fd805f4:64physical-owner plus64ordinary-data scopes across
 original/observed x named/canonical providers, with all six owning and both data

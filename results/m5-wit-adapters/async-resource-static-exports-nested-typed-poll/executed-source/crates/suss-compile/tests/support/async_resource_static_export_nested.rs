@@ -1,0 +1,440 @@
+//! Original Suss typed native control derived from async_owned_nested.rs.
+//! Actual AsyncStatic exports carry nested owners without borrowed receivers.
+use super::super::super::*;
+#[derive(
+    wasmtime::component::ComponentType, wasmtime::component::Lift, wasmtime::component::Lower,
+)]
+#[component(record)]
+struct Parcel {
+    owner: Resource<HostCounter>,
+    info: (u64, String),
+}
+type Packet = Option<Vec<Parcel>>;
+type Reply = Result<Packet, String>;
+const CANONICAL: &str = "test:async-static-export-nested/factory@1.0.0";
+const WIT: &str = r#"package test:async-static-export-nested@1.0.0;
+interface factory {
+ resource marker {
+  transfer:static async func(value:option<list<parcel>>,ticket:u32,mode:u32)->result<option<list<parcel>>,string>;
+ }
+ record parcel { owner:own<marker>,info:tuple<u64,string>, }
+}
+world api { import maker:factory; export service:factory; export mirror:factory; }
+"#;
+const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn owners [packet] (if (= (nth packet 0) :none) [] (mapv :owner (nth packet 1))))
+(defn stale [values]
+ (doseq [owner values]
+  (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "nested static alias revived"))))
+(defn transfer [packet ticket mode]
+ (future
+  (let [old (owners packet) request (host/transfer packet ticket mode)]
+   (stale old)
+   (let [reply (await request)]
+    (stale old)
+    (if (= mode 2)
+     (try (throw :source)
+      (catch :default error [:err "caught nested λ\u0000🦀"])
+      (finally (doseq [owner (owners (nth reply 1))] (suss.resource/close! owner))))
+     reply)))))"#;
+fn provider(canonical: bool) -> &'static str {
+    if canonical { CANONICAL } else { "maker" }
+}
+fn compile(canonical: bool) -> Vec<u8> {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("app.sus");
+    let wit = dir.path().join("api.wit");
+    let schema = if canonical {
+        WIT.replace("import maker:factory;", "import factory;")
+    } else {
+        WIT.to_owned()
+    };
+    std::fs::write(&source, SOURCE).unwrap();
+    std::fs::write(&wit, &schema).unwrap();
+    let options = AotOptions {
+        exports: ["service", "mirror"]
+            .into_iter()
+            .map(|instance| {
+                (
+                    format!("{instance}#[static]marker.transfer"),
+                    Symbol::namespaced("app", "transfer"),
+                )
+            })
+            .collect(),
+        async_imports: vec![AsyncImportMapping {
+            wit_name: format!("{}#[static]marker.transfer", provider(canonical)),
+            source: Symbol::namespaced("host", "transfer"),
+        }],
+        ..Default::default()
+    };
+    let mut resolve = wit_parser::Resolve::default();
+    let package = resolve.push_str("api.wit", &schema).unwrap();
+    let world = resolve.select_world(&[package], Some("api")).unwrap();
+    for (importing, items) in [
+        (true, &resolve.worlds[world].imports),
+        (false, &resolve.worlds[world].exports),
+    ] {
+        let mut actual = Vec::new();
+        for (key, item) in items {
+            let wit_parser::WorldItem::Interface { id, .. } = item else {
+                panic!("unexpected selected item");
+            };
+            for (name, function) in &resolve.interfaces[*id].functions {
+                assert!(matches!(
+                    function.kind,
+                    wit_parser::FunctionKind::AsyncStatic(_)
+                ));
+                actual.push(format!("{}#{name}", resolve.name_world_key(key)));
+            }
+        }
+        let mut mapped = if importing {
+            options
+                .async_imports
+                .iter()
+                .map(|m| m.wit_name.clone())
+                .collect::<Vec<_>>()
+        } else {
+            options
+                .exports
+                .iter()
+                .map(|m| m.0.clone())
+                .collect::<Vec<_>>()
+        };
+        actual.sort();
+        mapped.sort();
+        assert_eq!(actual, mapped);
+        println!("static-export-nested resolved-importing={importing} paths={actual:?}");
+    }
+    println!(
+        "public-file-aot static-export-nested canonical={canonical} compiler-source-sha256={}",
+        suss_compile::compiler_source_sha256()
+    );
+    let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap();
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&bytes)
+        .unwrap();
+    bytes
+}
+fn linker(canonical: bool) -> Linker<State> {
+    let mut linker = Linker::new(engine());
+    let mut instance = linker.instance(provider(canonical)).unwrap();
+    instance
+        .resource(
+            "marker",
+            ResourceType::host::<HostCounter>(),
+            |mut ctx: StoreContextMut<'_, State>, rep| {
+                let owner = ctx
+                    .data_mut()
+                    .table
+                    .delete(Resource::<HostCounter>::new_own(rep))?;
+                ctx.data()
+                    .trace
+                    .lock()
+                    .unwrap()
+                    .canonical_drops
+                    .push(owner.id);
+                drop(owner);
+                ctx.gc(None)?;
+                Ok(())
+            },
+        )
+        .unwrap();
+    instance
+        .func_wrap_concurrent(
+            "[static]marker.transfer",
+            |accessor, (packet, ticket, mode): (Packet, u32, u32)| {
+                let captured = accessor.with(|mut access| {
+                    let mut ctx = access.as_context_mut();
+                    let trace = ctx.data().trace.clone();
+                    let owned = packet
+                        .map(|parcels| {
+                            parcels
+                                .into_iter()
+                                .enumerate()
+                                .map(|(index, p)| {
+                                    let owner = ctx.data_mut().table.delete(p.owner)?;
+                                    let address = (&*owner as *const Counter) as usize;
+                                    trace.lock().unwrap().starts.insert(
+                                        ticket * 10 + index as u32,
+                                        (owner.id, owner.value, address),
+                                    );
+                                    Ok::<_, wasmtime::Error>((owner, p.info))
+                                })
+                                .collect::<wasmtime::Result<Vec<_>>>()
+                        })
+                        .transpose()?;
+                    ctx.gc(None)?;
+                    Ok::<_, wasmtime::Error>((owned, trace))
+                });
+                Box::pin(async move {
+                    let (owned, trace) = captured?;
+                    let operation = Operation {
+                        ticket,
+                        owner: None,
+                        trace: trace.clone(),
+                    };
+                    let mut first = true;
+                    std::future::poll_fn(|cx| {
+                        let mut s = trace.lock().unwrap();
+                        for (owner, _) in owned.iter().flatten() {
+                            assert_eq!(
+                                s.live[&owner.id],
+                                (owner.value, (&**owner as *const Counter) as usize)
+                            );
+                        }
+                        if first {
+                            first = false;
+                            assert!(s.polled.insert(ticket));
+                            for w in s.wakers.drain(..) {
+                                w.wake();
+                            }
+                            cx.waker().wake_by_ref();
+                        }
+                        if s.released.contains(&ticket) {
+                            Poll::Ready(())
+                        } else {
+                            s.wakers.push(cx.waker().clone());
+                            Poll::Pending
+                        }
+                    })
+                    .await;
+                    let reply = if mode == 1 {
+                        drop(owned);
+                        Err("typed nested λ\u{0}🦀".to_owned())
+                    } else {
+                        let packet = accessor.with(|mut access| {
+                            let mut ctx = access.as_context_mut();
+                            let packet = owned
+                                .map(|parcels| {
+                                    parcels
+                                        .into_iter()
+                                        .map(|(owner, info)| {
+                                            let resource = ctx.data_mut().table.push(owner)?;
+                                            ctx.data_mut().peak_rep =
+                                                ctx.data().peak_rep.max(resource.rep());
+                                            Ok::<_, wasmtime::Error>(Parcel {
+                                                owner: resource,
+                                                info: (info.0, format!("{}|provider", info.1)),
+                                            })
+                                        })
+                                        .collect::<wasmtime::Result<Vec<_>>>()
+                                })
+                                .transpose()?;
+                            ctx.gc(None)?;
+                            Ok::<_, wasmtime::Error>(packet)
+                        })?;
+                        Ok(packet)
+                    };
+                    trace.lock().unwrap().returned.push(ticket);
+                    drop(operation);
+                    Ok((reply,))
+                })
+            },
+        )
+        .unwrap();
+    linker
+}
+#[test]
+fn async_resource_static_exports_nested_owners_preserve_shapes_and_error_cleanup() {
+    let scopes = std::env::var("SUSS_ASYNC_STATIC_EXPORT_NESTED_SCOPES")
+        .map_or(10_000usize, |v| v.parse().unwrap());
+    assert!(scopes >= 16);
+    for canonical in [false, true] {
+        let original = compile(canonical);
+        let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+            &canonical_stats::instrument(&original),
+        ));
+        assert!(observed.starts_with(&original));
+        for (observe, bytes) in [(false, original), (true, observed)] {
+            artifact(
+                &format!("static-export-nested-canonical-{canonical}-observed-{observe}"),
+                &bytes,
+            );
+            let component = Component::new(engine(), &bytes).unwrap();
+            assert_eq!(
+                component
+                    .component_type()
+                    .imports(engine())
+                    .map(|(n, _)| n)
+                    .collect::<Vec<_>>(),
+                [provider(canonical)]
+            );
+            if !observe {
+                assert_eq!(
+                    component
+                        .component_type()
+                        .exports(engine())
+                        .map(|(n, _)| n)
+                        .collect::<Vec<_>>(),
+                    ["service", "mirror"]
+                );
+            }
+            let trace = Arc::new(Mutex::new(Trace::default()));
+            let mut store = Store::new(
+                engine(),
+                State {
+                    table: ResourceTable::new(),
+                    trace: trace.clone(),
+                    next: 1,
+                    peak_rep: 0,
+                },
+            );
+            store.set_fuel(100_000_000).unwrap();
+            macro_rules! healthy { ($result:expr)=>{match $result {Ok(v)=>v,Err(error)=>{drop(store);let s=trace.lock().unwrap();eprintln!("nested-static-export-store-consumed starts={:?} returned={:?} backing={:?} io={:?} live={:?}",s.starts,s.returned,s.backing_drops,s.io_drops,s.live);panic!("nested static export failed: {error:#}");}}}; }
+            let instance = healthy!(drive(
+                linker(canonical).instantiate_async(&mut store, &component)
+            ));
+            let mut runs = Vec::new();
+            for interface in ["service", "mirror"] {
+                let (_, parent) = instance.get_export(&mut store, None, interface).unwrap();
+                let (_, index) = instance
+                    .get_export(&mut store, Some(&parent), "[static]marker.transfer")
+                    .unwrap();
+                runs.push(
+                    instance
+                        .get_typed_func::<(Packet, u32, u32), (Reply,)>(&mut store, index)
+                        .unwrap(),
+                );
+            }
+            let mut born = 0usize;
+            for scope in 0..scopes {
+                *trace.lock().unwrap() = Trace::default();
+                store.set_fuel(100_000_000).unwrap();
+                let shape = scope % 4;
+                let mode = (scope % 3) as u32;
+                let ticket = 10;
+                let mut expected = Vec::new();
+                let packet = if shape == 0 {
+                    None
+                } else {
+                    let mut parcels = Vec::new();
+                    for i in 0..shape - 1 {
+                        let value =
+                            [u64::MAX, (1u64 << 63) + 7, 9007199254740993, 0, 29][(scope + i) % 5];
+                        let owner = healthy!(fresh(&mut store.as_context_mut(), value));
+                        let backing = store.data().table.get(&owner).unwrap();
+                        let info = (
+                            value.wrapping_add(17),
+                            format!("scope-{scope}-{i} λ\u{0}🦀"),
+                        );
+                        expected.push((
+                            backing.id,
+                            value,
+                            (&**backing as *const Counter) as usize,
+                            info.clone(),
+                        ));
+                        parcels.push(Parcel { owner, info });
+                    }
+                    Some(parcels)
+                };
+                born += expected.len();
+                let run = runs[(scope / 4) % 2];
+                let result = drive(store.run_concurrent(async |accessor| {
+                    let mut call = pin!(run.call_concurrent(accessor, (packet, ticket, mode)));
+                    std::future::poll_fn(|cx| {
+                        async_owned_nested::require_pending(call.as_mut(), cx)?;
+                        let mut s = trace.lock().unwrap();
+                        if s.polled.contains(&ticket) {
+                            assert!(!s.released.contains(&ticket));
+                            assert_eq!(s.live.len(), expected.len());
+                            Poll::Ready(Ok::<(), wasmtime::Error>(()))
+                        } else {
+                            s.wakers.push(cx.waker().clone());
+                            Poll::Pending
+                        }
+                    })
+                    .await?;
+                    accessor.with(|mut access| {
+                        let mut ctx = access.as_context_mut();
+                        assert!(ctx.data().table.is_empty());
+                        ctx.gc(None)
+                    })?;
+                    {
+                        let mut s = trace.lock().unwrap();
+                        s.released.insert(ticket);
+                        for w in s.wakers.drain(..) {
+                            w.wake();
+                        }
+                    }
+                    call.await
+                }))
+                .and_then(|r| r);
+                let (reply,) = healthy!(result);
+                match (mode, reply) {
+                    (1, Err(text)) => assert_eq!(text, "typed nested λ\u{0}🦀"),
+                    (2, Err(text)) => assert_eq!(text, "caught nested λ\u{0}🦀"),
+                    (0, Ok(packet)) => {
+                        assert_eq!(packet.is_none(), shape == 0);
+                        let returned = packet.unwrap_or_default();
+                        assert_eq!(returned.len(), expected.len());
+                        for (p, (id, value, address, info)) in returned.into_iter().zip(&expected) {
+                            assert!(p.owner.owned());
+                            assert_eq!(p.info, (info.0, format!("{}|provider", info.1)));
+                            let owner = store.data_mut().table.delete(p.owner).unwrap();
+                            assert_eq!(
+                                (owner.id, owner.value, (&*owner as *const Counter) as usize),
+                                (*id, *value, *address)
+                            );
+                            drop(owner);
+                        }
+                    }
+                    _ => panic!("incorrect nested static outcome"),
+                }
+                healthy!(store.gc(None));
+                assert!(store.data().table.is_empty());
+                {
+                    let s = trace.lock().unwrap();
+                    let ids = expected.iter().map(|p| p.0).collect::<Vec<_>>();
+                    assert_eq!(s.starts.len(), expected.len());
+                    for (i, p) in expected.iter().enumerate() {
+                        assert_eq!(s.starts[&(ticket * 10 + i as u32)], (p.0, p.1, p.2));
+                    }
+                    let mut drops = s.backing_drops.clone();
+                    drops.sort();
+                    let mut sorted = ids.clone();
+                    sorted.sort();
+                    assert_eq!(drops, sorted);
+                    assert_eq!(s.canonical_drops, if mode == 2 { ids } else { vec![] });
+                    assert_eq!(s.returned, [ticket]);
+                    assert_eq!(s.io_drops, [ticket]);
+                    assert!(s.live.is_empty());
+                }
+                if observe {
+                    for name in [
+                        "canonical-stats",
+                        "async-ownership-stats",
+                        "owned-result-stats",
+                    ] {
+                        let f = instance
+                            .get_typed_func::<(), (u64,)>(&mut store, name)
+                            .unwrap();
+                        let n = healthy!(drive(f.call_async(&mut store, ()))).0;
+                        assert_eq!(n & 0xffff_ffff, 0);
+                        if name == "canonical-stats" {
+                            assert_eq!(n, 0);
+                        } else {
+                            assert!(n >> 32 <= if name == "owned-result-stats" { 2 } else { 64 });
+                        }
+                    }
+                    for name in ["async-retirement-stats", "async-retirement-stats-1"] {
+                        let f = instance
+                            .get_typed_func::<(), (u32,)>(&mut store, name)
+                            .unwrap();
+                        assert_eq!(healthy!(drive(f.call_async(&mut store, ()))).0, 0);
+                    }
+                }
+                assert!(store.data().peak_rep <= 1);
+                if scope % 1000 == 999 {
+                    println!(
+                        "static-export-nested-progress canonical={canonical} observed={observe} completed={}",
+                        scope + 1
+                    );
+                }
+            }
+            println!(
+                "static-export-nested canonical={canonical} observed={observe} scopes={scopes} physical-backings={born} shapes=None-empty-single-pair exact-wide-unicode-nul=true typed-and-caught-errors=true old-aliases-rejected=true native-root-Pending=true checked-Pending-GC={scopes} checked-return-GC={scopes} operation-drops={scopes} queried-drivers=2-if-observed live=0 native-slots<=2"
+            );
+        }
+    }
+}
