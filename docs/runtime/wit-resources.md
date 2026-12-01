@@ -1381,3 +1381,14 @@ GC/artifact qualifications. Native/VM fault handling, wider independent Rust
 cancellation/input profiles, genuine defaults and complete acceptance retain
 separate evidence requirements. Boundary/driver counters do not measure whole
 heaps or RSS.
+
+
+Unexpected native or VM failures during incoming borrowed calls bypass Source
+`catch`. Consume the entire failed Store before inspecting native traces; guest
+recovery, guest diagnostics, GC and replay do not apply after that failure.
+Physical Store teardown is distinct from a canonical owner destructor. The
+[incoming-scope failure fixture](../../results/m5-wit-adapters/async-borrowed-export-native-vm-faults-entry-counts/README.md)
+separates catchable Source errors from native operation/destructor errors and
+actual result WRITE/READ/FREE traps. Its caller-owned backings have no callee
+canonical destructor; a separate Source-owned cleanup resource supplies the
+native destructor fault. Fixed cases and default stress retain separate evidence.

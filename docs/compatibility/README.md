@@ -1,3 +1,15 @@
+[Incoming borrowed scopes under native/VM failure](../../results/m5-wit-adapters/async-borrowed-export-native-vm-faults-entry-counts/README.md)
+execute four healthy controls and ten fatal cases at unchanged compiler 379cf2c.
+Both real mixed-own/borrow imports are Pending before failure; the sibling is
+never released. Each failed Store is consumed before native-only traces, with
+exactly one native entry per call and no Source recovery. All 42 failed-case
+backings/20 I/O retire, including 20 caller backings through Store teardown.
+Canonical destructor attempts affect only the separate Source cleanup resource,
+never a caller view. Thirteen artifacts, six prefixes and three independently
+reconstructed one-byte VM traps verify; normal/Source-error controls retain healthy
+observations. These fixed native cases are separate from wider Rust, default
+stress and complete workspace/review acceptance.
+
 [Incoming views through Source cancellation](../../results/m5-wit-adapters/async-borrowed-export-source-cancel-independent-shapes/README.md)
 execute all eight independent target, cleanup and same/different-export shapes
 in original/observed native variants at compiler 379cf2c. Each variant runs 16
