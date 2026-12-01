@@ -1,0 +1,33 @@
+{
+  "head": "02cd06e9640dec2074b2bed267a3359c2e41eca5",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 71.8707761396654,
+  "unchanged_inputs": 7250,
+  "canonical_event6_cases": 12,
+  "modes": 3,
+  "caller_physical_disposals": 24,
+  "native_IO": 32,
+  "checked_Pending_GC": 24,
+  "checked_return_GC": 12,
+  "artifacts": 5,
+  "observer_prefixes": 1,
+  "exact_compositions": [
+    {
+      "observed": "false",
+      "exact_source_embedded_once": true,
+      "all_non_component_sections_and_both_new_caller_cores_retained": true,
+      "source_sha256": "1027d69dcc7712914f1d8b2336780625e8d3a2d8763c4891fe8588f6159eea49",
+      "caller_sha256": "c4ff88575c57efff2f0fa4d105318c5b4e18091361ddff97b9ebb2e6d77ef87e"
+    },
+    {
+      "observed": "true",
+      "exact_source_embedded_once": true,
+      "all_non_component_sections_and_both_new_caller_cores_retained": true,
+      "source_sha256": "3394ac2c00d503b9043d51977bda648fa7f5b9c0765cf8bcf421d606725d01f1",
+      "caller_sha256": "1c85981764a65af29902f314e85bf7eaaf7c608393a0b1420dd6688eb03aad56"
+    }
+  ],
+  "qualification": "Actual incoming async borrowed scopes through real canonical subtask.cancel/status4/ACK. Caller owns two native resources, witnesses both alive after callee cancellation/loan cleanup and explicitly drops target before ACK; sibling stays Pending. Saved target views reject before native access by ACK and all Source/native/driver bounds retire. New caller modules deliberately add own parameters/resource drops; they are conserved relative to this new template, not byte-identical to older owner-backed fixtures. Fixed12cases are not10,000stress, Ready/unclaimed, native/VM faults, independent Rust or full workspace/issue/review acceptance."
+}
