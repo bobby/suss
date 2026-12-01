@@ -182,6 +182,21 @@ SUSS_ASYNC_STATIC_EXPORT_CANCEL_SCOPES=16 cargo test -p suss-compile --locked \
   async_resource_static_exports_cancel_child -- --test-threads=1
 ```
 
+The [native/VM failure control](../../results/m5-wit-adapters/async-resource-static-exports-native-vm-faults-root-linker/README.md)
+executes five fatal modes in original and observed components with a distinct
+Pending sibling. A synchronous root probe proves healthy Source catch is
+observable; native operation/destructor failures and three actual codec traps
+never recover through Source. Consume the complete failed Store before native
+trace inspection, without guest diagnostics or GC. All four physical backings
+and both operations retire in every failed Store. The serializer trap follows
+normal Source finally; earlier traps do not run it. This profile uses the
+canonical provider; named-provider failures remain separately qualified.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_resource_static_exports_native_vm_faults -- --test-threads=1
+```
+
 Leave the scope override unset for the fixture's 10,000-scope default. The linked
 executed control uses 16 per configuration. Borrowed asynchronous methods, local
 asynchronous resource implementations and public typed endpoints require their

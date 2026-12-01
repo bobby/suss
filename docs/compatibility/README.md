@@ -1,3 +1,15 @@
+The [static export native/VM failure matrix](../../results/m5-wit-adapters/async-resource-static-exports-native-vm-faults-root-linker/README.md)
+passes four healthy controls and ten failed Stores at compiler `2fd805f4`.
+Five modes execute original/observed components with a distinct Pending sibling:
+native operation/destructor failures and actual traps during export serialization,
+lift before receipt and returned-value free. Whole-Store retirement precedes
+native-only diagnostics; all 40 physical backings and 20 native operations dispose.
+Source catch is observable in healthy controls and never recovers fatal cases;
+normal finally precedes the later export-serialization trap. Seventeen artifacts,
+six exact observer prefixes and three independent byte-patch proofs are retained.
+This is the canonical-provider fault profile with an explicit root probe; named
+fault providers, event-6ACK, generated Rust and full workspace gates are separate.
+
 The [static export Source-cancellation control](../../results/m5-wit-adapters/async-resource-static-exports-source-cancel-same-and-cleanup/README.md)
 passes 64 overlapping pairs at compiler2fd805f4: 32 same-export and 32 distinct
 export pairs across original/observed x named/canonical configurations. All 256
