@@ -1,0 +1,23 @@
+package test:incoming-borrow-nested-rust@1.0.0;
+interface storage {
+ resource counter {
+  constructor(value:u64);read:func()->u64;identity:func()->u32;address:func()->u64;
+  inspect:async func(packet:packet,ticket:u32,fail:bool,source-error:bool)->result<report,string>;
+  gather:static async func(packet:packet,ticket:u32,fail:bool,source-error:bool)->result<report,string>;
+ }
+ record view {
+  first:borrow<counter>,rest:list<borrow<counter>>,maybe:option<borrow<counter>>,
+  outcome:result<borrow<counter>,string>,pair:tuple<borrow<counter>,string>,value:u64,label:string,
+ }
+ record packet {anchor:borrow<counter>,payload:option<list<view>>,value:u64,label:string,}
+ record report {identity:u32,value:u64,address:u64,label:string,items:list<tuple<u64,string>>,}
+ record counters {opened:u32,dropped:u32,live:u32,started:u32,returned:u32,}
+ statistics:func()->counters;
+}
+world rust-provider {import wait:async func(ticket:u32)->bool;export storage;}
+world rust-consumer {
+ import service:storage;
+ import retained:func(ticket:u32,leaf:u32)->result<u64,string>;
+ import gate:func()->bool;
+ export exercise:async func(scope:u32,mode:u32)->tuple<u32,u32>;
+}

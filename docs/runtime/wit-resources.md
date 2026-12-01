@@ -1670,3 +1670,50 @@ SUSS_ASYNC_LOCAL_DISPOSE_SCOPES=16 cargo test -p suss-compile --locked \
 ```
 
 Omit the dispose-scope override to select10,000pairs per variant.
+
+
+Source-local async receivers can coexist with nested imported owning results that
+are Ready but unclaimed. Source state and imported backing identity remain valid
+through claim/cancellation cleanup; the incoming view expires before later Native
+access. The caller's real local-resource drop then invokes its Source destructor,
+which can canonically close an imported backing owner. The [focused claim/child-cancel
+capture](../../results/m5-wit-adapters/async-local-resource-ready-owned-focused/README.md)
+checks 32 overlapping pairs and distinguishes 64 Source destructors from 128 physical
+imported Box drops. The [canonical owning-result capture](../../results/m5-wit-adapters/async-local-resource-canonical-owned-ready-witness/README.md)
+checks 16 fixed real subtask.cancel/status 4/ACK cases, including 4 owning-Ready cases.
+An explicit Source-Ready/pre-cancel witness proves the unclaimed state before
+cancellation can dispose the payload. Nested loans/payloads and awaited cleanup
+retire before local scope expiration, caller destruction and ACK; a sibling stays
+Pending. These are separate from physical failed-Store teardown.
+
+Owning local handles also round-trip inside record/option fields alongside wide
+integers, strings and list/tuple data. The [nested owning capture](../../results/m5-wit-adapters/async-local-resource-nested-owned-focused/README.md)
+executes 32 focused pairs with independent Rust decoding, Source map identity,
+move-alias expiration, both completion orders and real destruction with a Pending
+sibling. The [declaration/authority capture](../../results/m5-wit-adapters/async-local-resource-authority-route-diagnostics/README.md)
+checks 16 positive Macro witnesses and 64 invalid selected mapping/creation-authority
+cases before user Macro effects; it executes no program runtime cases.
+
+```sh
+SUSS_ASYNC_LOCAL_READY_OWN_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::ready_owned:: \
+  -- --test-threads=2 --nocapture
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  lifetimes::canonical_owned:: -- --test-threads=2 --nocapture
+SUSS_ASYNC_LOCAL_NESTED_OWN_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::nested_owned:: \
+  -- --test-threads=2 --nocapture
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  authority:: -- --test-threads=2 --nocapture
+```
+
+Omit each owning scope override to select 10,000 pairs per original/observed variant;
+the focused receipts above do not certify those defaults. The canonical and Macro
+matrices have fixed case counts. The separate [independent Rust default corpus](../../results/m5-wit-adapters/async-local-resource-independent-rust-default-corpus/README.md)
+executes 8 variants of 10,000 pairs: 80,000 pairs,160,000 real caller canonical Source
+destructors,80,000 Native I/O operations,80,000 Source completions and 512,000 active/
+expired borrowed leaves. Four exact Source/Rust-consumer compositions preserve
+actual Source-defined resources; a Rust resource provider does not substitute for
+them. These borrowed SDK profiles do not establish SDK owning transfer or the
+invalid-input/allocation and other separately qualified matrices. Private bounded
+counters do not measure whole heaps/RSS.

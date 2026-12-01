@@ -261,3 +261,6 @@ fn public_aot_accepts_async_local_methods_statics_and_freestanding_transfers() {
 
 #[path = "support/async_local_resource_lifetimes.rs"]
 mod lifetimes;
+
+#[path = "support/async_local_resource_authority.rs"]
+mod authority;

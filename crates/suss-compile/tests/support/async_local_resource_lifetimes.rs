@@ -575,3 +575,12 @@ mod faults;
 
 #[path = "async_local_resource_dispose.rs"]
 mod dispose;
+
+#[path = "async_local_resource_ready_owned.rs"]
+mod ready_owned;
+
+#[path = "async_local_resource_canonical_owned.rs"]
+mod canonical_owned;
+
+#[path = "async_local_resource_nested_owned.rs"]
+mod nested_owned;

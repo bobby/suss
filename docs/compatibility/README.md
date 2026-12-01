@@ -4047,3 +4047,30 @@ zero components or program runtime cases execute. The first mapping-only failure
 is preserved separately. World-level type use adds its canonical provider beside
 a named alias, and both are explicitly mapped. No deeper contextual behavior or
 runtime support is inferred from this common preimplementation rejection.
+
+
+The [Source-local independent Rust defaults](../../results/m5-wit-adapters/async-local-resource-independent-rust-default-corpus/README.md)
+pass one selected test at `0b19140c`, compiler `a46ca886`, with 5,951 unchanged inputs.
+Eight original/observed method/static × Native-Pending/Source-completion variants
+each execute 10,000 pairs: 80,000 pairs,160,000 caller canonical Source destructors,
+80,000 Native operations,80,000 Source completions and 512,000 active/expired borrowed
+leaves. Nine artifacts, two exact Source prefixes, eight SDK source hashes and four
+exact two-component Source/consumer compositions verify. Actual live process
+observations prove the scope override is absent. No Rust provider replaces the
+Source backing state; owning SDK transfers retain separate qualification.
+
+The additional [Ready-owning local view](../../results/m5-wit-adapters/async-local-resource-ready-owned-focused/README.md),
+[real canonical owning-result cancellation](../../results/m5-wit-adapters/async-local-resource-canonical-owned-ready-witness/README.md),
+and [nested owning record](../../results/m5-wit-adapters/async-local-resource-nested-owned-focused/README.md)
+captures pass at unchanged compiler `a46ca886` with their recorded test additions.
+They execute 32 focused pairs,16 fixed cancellation cases (4 actual Source-Ready
+unclaimed owning cases), and 32 focused nested pairs respectively. Source map and
+imported physical identity, independent scope retirement, payload/loan cleanup
+before actual canonical ACK, real Source/canonical destruction and private bounds
+verify. The [Macro authority matrix](../../results/m5-wit-adapters/async-local-resource-authority-route-diagnostics/README.md)
+adds 16 positive witnesses and 64 invalid mapping/creation-authority cases before user
+Macro effects; zero program runtime cases execute in that phase command. Exact
+sources, artifacts and initial failed fixture assumptions remain retained with
+separate outcomes. These focused/fixed captures do not certify owning defaults,
+invalid-input/transfer-allocation matrices or complete final-head workspace/review
+acceptance.
