@@ -1,0 +1,63 @@
+{
+  "head": "5b13570249954a21ed245063c987e1227ef3243c",
+  "compiler": [
+    "4a6941651bb1930dd75b915fd56c4ba3ae0c0bb4abf254fa1df2c56f6cda1f71"
+  ],
+  "counted": false,
+  "seconds": 599.0971128316596,
+  "unchanged_inputs": 4266,
+  "cases": 12,
+  "paired_controls": 48,
+  "calls": 96,
+  "backing_drops": 288,
+  "io_drops": 96,
+  "checked_pending_gc": 96,
+  "checked_return_gc": 96,
+  "actual_summary_rows": [
+    [
+      "false",
+      "false",
+      "false",
+      "12",
+      "12",
+      "24",
+      "72",
+      "24"
+    ],
+    [
+      "false",
+      "false",
+      "true",
+      "12",
+      "12",
+      "24",
+      "72",
+      "24"
+    ],
+    [
+      "false",
+      "true",
+      "false",
+      "12",
+      "12",
+      "24",
+      "72",
+      "24"
+    ],
+    [
+      "false",
+      "true",
+      "true",
+      "12",
+      "12",
+      "24",
+      "72",
+      "24"
+    ]
+  ],
+  "measured_allocator_rows": [],
+  "allocator_byte_proofs": [],
+  "artifacts": 4,
+  "exact_lifetime_observer_prefixes": 2,
+  "qualification": "Uncounted original/observed execution and counted variants retain separate commands. Twelve invalid cases paired with identical valid payload/cleanup; only the valid call enters native. Counter variants intentionally add entry instructions/getters, not net-memory observations; unmodified production artifacts are not executed by counted command. Nominal/expired-view, faults, generated Rust, defaults and workspace/review remain separate."
+}
