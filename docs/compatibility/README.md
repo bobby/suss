@@ -1,3 +1,17 @@
+[Incoming asynchronous borrow controls](../../results/m5-wit-adapters/async-borrowed-export-first-native-rust-controls/README.md)
+execute16overlapping pairs per native and independent generated Rust
+original/observed variant at compiler4f4f3910. Caller ownership and exact physical
+identity survive nested Pending borrowed methods/GC; completed views expire before
+native read while a sibling remains usable. The caller disposes its own resources;
+callee canonical owner-destructor calls remain zero. Native same/distinct export
+rows and both completion orders execute; Rust typed/caught Source errors, Unicode/
+NUL and wide-value cycles execute. All128caller backings/128operations retire
+across the two corpora. Sixteen artifacts, two observer prefixes, nine SDK source
+hashes and two exact Rust/Source compositions verify. Eight other public AOT
+profiles validate only. These16-scope controls do not certify member/static program
+runtime, cancellation/ACK, input allocator/fault matrices,10,000defaults or full
+workspace/review acceptance. Native driver queries are added separately.
+
 [Source cancellation of one loan](../../results/m5-wit-adapters/async-borrowed-source-cancel-native-retirement/README.md)
 passes32scopes at compiler871a0d1b. Two native borrowed methods share one owner;
 the first is canceled without host release and actually disposes. Its observed

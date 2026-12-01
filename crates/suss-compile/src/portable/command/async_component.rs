@@ -115,12 +115,12 @@ fn component_impl(
     let async_exports = exports
         .iter()
         .enumerate()
-        .filter(|(_, export)| matches!(export.function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_)))
+        .filter(|(_, export)| matches!(export.function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_) | FunctionKind::AsyncMethod(_)))
         .collect::<Vec<_>>();
     let sync_exports = exports
         .iter()
         .enumerate()
-        .filter(|(_, export)| export.function.kind == FunctionKind::Freestanding)
+        .filter(|(_, export)| !export.function.kind.is_async())
         .collect::<Vec<_>>();
     if exports.is_empty() || async_exports.len() + sync_exports.len() != exports.len() {
         return Err(diagnostic(
@@ -1025,8 +1025,9 @@ fn driver_with_data_initialization(
     let value = ValType::Ref(RefType::EQREF);
     let mut types = runtime_abi::prelude();
     let concurrent = data.is_some();
+    let borrowed = data.is_some_and(|plan| plan.borrowed_export_parameters());
     if concurrent {
-        async_invocations::types(&mut types);
+        async_invocations::types(&mut types, borrowed);
     }
     let mut next_type = runtime_abi::TYPE_COUNT + u32::from(concurrent);
     let mut imports = ImportSection::new();
@@ -1208,6 +1209,11 @@ fn driver_with_data_initialization(
     });
     let project_result =
         data.map(|_| add("suss.codecs", "project-result", vec![value], vec![value]));
+    let borrow_scope = borrowed.then(|| (
+        add("suss.codecs", "begin-borrow-scope", vec![], vec![value]),
+        add("suss.codecs", "detach-borrow-scope", vec![value], vec![value]),
+        add("suss.codecs", "retire-borrow-scope", vec![value], vec![]),
+    ));
     let extra_initializers = extra_codecs
         .iter()
         .map(|module| add(module, "initialize", vec![], vec![]))
@@ -1301,6 +1307,11 @@ fn driver_with_data_initialization(
     // Previous scope=5, entry latch=6, quarantine=7, cancellation intent=8.
     if concurrent {
         async_invocations::globals(&mut globals);
+    }
+    if borrowed {
+        // Scratch root 12 is saved in the private invocation row across yields.
+        globals.global(GlobalType { val_type: value, mutable: true, shared: false },
+            &ConstExpr::extended([runtime_abi::sentinel_value(runtime_abi::NIL)]));
     }
     let allocate_row = index + 7;
     let restore_row = index + 8;
@@ -1519,6 +1530,12 @@ fn driver_with_data_initialization(
             End,
         ]);
     }
+    if let Some((_, _, retire)) = borrow_scope {
+        // Source cleanup and all invocation import loans have drained above.
+        // Expire incoming views and drop only borrowed canonical entries before
+        // task.return or cancellation ACK can release the caller's owners.
+        body.extend([GlobalGet(12), Call(retire), runtime_abi::sentinel_value(runtime_abi::NIL), GlobalSet(12)]);
+    }
     if let Some((_, _, retire)) = wake {
         body.extend([GlobalGet(3), Call(retire)]);
     }
@@ -1601,10 +1618,16 @@ fn driver_with_data_initialization(
         Call(get),
     ]);
     if let Some(lift) = lift {
+        if let Some((begin, _, _)) = borrow_scope {
+            entry_body.extend([Call(begin), GlobalSet(12)]);
+        }
         for argument in 0..caught {
             entry_body.push(LocalGet(argument));
         }
         entry_body.push(Call(lift));
+        if let Some((_, detach, _)) = borrow_scope {
+            entry_body.extend([GlobalGet(12), Call(detach), GlobalSet(12)]);
+        }
     } else {
         entry_body.extend([
             // The u32 argument as a long.
@@ -1808,6 +1831,9 @@ fn driver_with_data_initialization(
     if concurrent {
         stats_body.extend([async_invocations::live(), I32Or]);
     }
+    if borrowed {
+        stats_body.extend([GlobalGet(12), RefIsNull, I32Eqz, I32Or]);
+    }
     stats_body.push(End);
     emit(&mut code, stats_body);
     next_type += 1;
@@ -1820,6 +1846,7 @@ fn driver_with_data_initialization(
             context,
             context_set,
             next_key.expect("concurrent invocation key allocator"),
+            borrowed,
         );
     }
     exports.export(

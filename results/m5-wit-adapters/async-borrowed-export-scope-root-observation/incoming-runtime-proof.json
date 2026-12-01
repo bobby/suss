@@ -1,0 +1,57 @@
+{
+  "public_validated_profiles": 8,
+  "native_scope_pairs": 32,
+  "native_caller_physical_drops": 64,
+  "native_caller_io": 64,
+  "native_canonical_owner_destructor_calls": 0,
+  "scope_mode": "explicit override",
+  "scopes_per_variant": 16,
+  "head": "1661a576424b23909f7c8195594c0a444e4a872c",
+  "compiler": [
+    "5917f74a464c5181bddbb7d959dcb8142e2317d5921323070c63cf9d801cc9d8"
+  ],
+  "seconds": 252.8309040153399,
+  "unchanged_inputs": 4797,
+  "scope_pairs": 32,
+  "physical_rust_backing_drops": 64,
+  "native_io": 64,
+  "checked_pending_gc": 64,
+  "checked_final_gc": 32,
+  "composition": [
+    {
+      "observed": "false",
+      "exact_nested_components": [
+        {
+          "bytes": 209282,
+          "sha256": "969cbd3105c4053ec78a3912ecbbcd363da68709a82b5f0e193c6cd87fe2d632"
+        },
+        {
+          "bytes": 4156736,
+          "sha256": "16fdec4de044a7fd418ce1bf8e8f48b4412bb1a892c8228626dfa4718bffe869"
+        },
+        {
+          "bytes": 232400,
+          "sha256": "7c1abb8d958cbca96beb86fed605b7835921a499ee4378f3ec396ca11fc66ea7"
+        }
+      ]
+    },
+    {
+      "observed": "true",
+      "exact_nested_components": [
+        {
+          "bytes": 209282,
+          "sha256": "969cbd3105c4053ec78a3912ecbbcd363da68709a82b5f0e193c6cd87fe2d632"
+        },
+        {
+          "bytes": 4157325,
+          "sha256": "3755298df655b5c9f3a22cf35e0889c6ba42b9b8bab3589f2a7e47611569a01d"
+        },
+        {
+          "bytes": 232400,
+          "sha256": "7c1abb8d958cbca96beb86fed605b7835921a499ee4378f3ec396ca11fc66ea7"
+        }
+      ]
+    }
+  ],
+  "qualification": "Actual incoming borrowed exports across native and independent Rust callers/providers, externally suspended, independently varied and checked; caller ownership retained and explicitly disposed, expired views reject before native entry, Pending sibling independent. Eight other profiles validate only. Explicit focused counts do not establish defaults, cancellation/ACK, input allocator/fault matrices or workspace/review acceptance. Byte identity alone is not execution."
+}

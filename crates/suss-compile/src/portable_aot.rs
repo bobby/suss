@@ -390,9 +390,9 @@ pub(crate) fn compile_inputs_with_options(
             export_symbols.push(source.clone());
         }
         match export.wit.kind {
-            wit_parser::FunctionKind::AsyncFreestanding | wit_parser::FunctionKind::AsyncStatic(_) => portable::aot::async_data::check_export_in_world(&resolve, world, export.wit),
+            wit_parser::FunctionKind::AsyncFreestanding | wit_parser::FunctionKind::AsyncStatic(_) | wit_parser::FunctionKind::AsyncMethod(_) => portable::aot::async_data::check_export_in_world(&resolve, world, export.wit),
             wit_parser::FunctionKind::Freestanding => portable::aot::async_data::check_values_in_world(&resolve, world, export.wit),
-            _ => return Err(CompileError::Unsupported("Async worlds require freestanding ordinary exports".into())),
+            wit_parser::FunctionKind::Constructor(_) | wit_parser::FunctionKind::Method(_) | wit_parser::FunctionKind::Static(_) => portable::aot::sync_imports::check(&resolve, world, export.wit),
         }.map_err(|error| CompileError::Unsupported(error.to_string()))?;
     }
     let configured = options.async_imports.iter().map(|mapping| (mapping.wit_name.clone(), mapping.source.clone(), true))

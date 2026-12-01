@@ -255,3 +255,25 @@ mod lifetimes;
 
 #[path = "async_borrowed_export_rust.rs"]
 mod generated_rust;
+
+fn driver_exports(bytes: &[u8]) -> Vec<String> {
+    let (mut depth, mut names) = (0, vec![]);
+    for payload in wasmparser::Parser::new(0).parse_all(bytes) {
+        match payload.unwrap() {
+            wasmparser::Payload::ComponentSection { .. }
+            | wasmparser::Payload::ModuleSection { .. } => depth += 1,
+            wasmparser::Payload::End(_) if depth > 0 => depth -= 1,
+            wasmparser::Payload::ComponentExportSection(section) if depth == 0 => {
+                for export in section {
+                    let export = export.unwrap();
+                    if export.name.name.starts_with("async-retirement-stats") {
+                        names.push(export.name.name.to_owned());
+                    }
+                }
+            }
+            _ => (),
+        }
+    }
+    assert!(!names.is_empty());
+    names
+}

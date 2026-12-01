@@ -98,9 +98,14 @@ while any loan remains. Ending one of two concurrent loans leaves the other
 loan active; synchronous reads remain usable and final close succeeds after all
 loans retire.
 
-Only an unscoped Source owner can start this loan. Borrowed views and owners
-created inside `suss.resource/call-with-scope` reject before native entry rather
-than extending a synchronous lifetime across suspension. Malformed later
+An unscoped Source owner or a live incoming asynchronous borrowed view can start
+this loan. Incoming async views share their enclosing invocation's private token;
+the adapter keeps that token across suspension and retires its borrowed canonical
+entries after Source cleanup and nested imports drain. The caller keeps ownership
+and disposes its own resources. Retiring one call expires its saved views without
+expiring a Pending sibling. Synchronous incoming views and owners created inside
+`suss.resource/call-with-scope` reject before native entry rather than extending
+a synchronous lifetime across suspension. Malformed later
 arguments reject before handoff. The
 [incoming async borrow baseline](../../results/m5-wit-adapters/async-borrowed-export-complete-provider-baseline/README.md)
 verifies the actual selected paths and upstream function kinds before eight public
@@ -108,9 +113,14 @@ file-AOT calls reject exported resource handles at compiler d3750145. Root
 scalar/nested, implicit receiver method and static nested signatures produce no
 component or program runtime in that capture. The earlier mapping-only failure
 is separate; world-level type use adds its canonical provider dependency.
- Asynchronous borrowed exports, local resource
-implementations, task-spanning lexical scopes and typed boundary endpoints
-retain their separate adapters.
+ The [first executing incoming-borrow controls](../../results/m5-wit-adapters/async-borrowed-export-first-native-rust-controls/README.md)
+cover16native and16independent generated Rust pairs per original/observed variant
+at compiler4f4f3910, including caller-only disposal, nested Pending borrows and
+actual expiry before native entry. Eight root/member/static signatures validate;
+member/static program runtime, cancellation/ACK, invalid-input allocator/fault
+matrices and10,000-scope defaults remain separate validation. Local async resource
+implementations, task-spanning lexical scopes and typed boundary endpoints retain
+their separate adapters.
 
 The [public-AOT preimplementation probe](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
 retains the earlier unsupported diagnostic with zero components/Stores. The
@@ -263,7 +273,7 @@ complete final-head workspace/review acceptance.
 `(suss.resource/await-borrows owner)` returns a Source future that yields nil
 when all outstanding canonical loans on that owner have retired. An owner with
 no loans returns an already-ready future. It accepts a live, unscoped owned
-handle, using the same checks as an asynchronous borrowed input. Closing or
+handle; incoming borrowed views do not own this API. Closing or
 moving the owner still rejects while any loan remains; settling or canceling a
 waiter does not release a loan. A later call can wait again after an abandoned
 waiter. Concurrent callers can share a waiter; future identity is unspecified.
