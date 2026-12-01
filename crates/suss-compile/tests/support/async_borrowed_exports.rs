@@ -283,3 +283,6 @@ mod authority;
 
 #[path = "async_borrowed_export_arguments.rs"]
 mod arguments;
+
+#[path = "async_borrowed_export_faults.rs"]
+mod faults;
