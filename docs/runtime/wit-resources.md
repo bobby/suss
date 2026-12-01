@@ -123,6 +123,16 @@ SUSS_ASYNC_BORROWED_SCOPES=16 cargo test -p suss-compile --locked \
 
 Leave `SUSS_ASYNC_BORROWED_SCOPES` unset for10,000scopes per test/variant.
 
+The [nested borrowed-input control](../../results/m5-wit-adapters/async-borrowed-nested-explicit-inputs/README.md)
+executes freestanding and static imports through named and canonical providers.
+Borrowed owners repeat through records, lists, options, results and tuples. All
+128scopes retain physical native identity through Pending I/O and checked GC,
+then preserve owner readability after ordinary, typed-error or caught Source-error
+completion. Returned ordinary reports support Source `assoc`/`conj` updates.
+Eight original/observed components and four exact prefixes are retained. This is
+16scopes per configuration; cancellation, malformed/nominal/allocator-entry,
+fault, generated-Rust/default and complete workspace gates remain separate.
+
 ## Asynchronous static exports
 
 An exported interface can expose asynchronous static resource functions backed
