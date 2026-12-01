@@ -1,0 +1,27 @@
+{
+  "generator": "wit-bindgen=0.61.1; locked standard wit-component",
+  "source_hashes": {
+    "Cargo.toml": "6905f4dd2d107ffa5e3b542f21c808cdc21ae88085ee9343b3dac574f1a60400",
+    "Cargo.lock": "c28733b323295be284c589a65a81aa15b3f0ce3e79c8239bfee256506c8a0388",
+    "api.wit": "b06b1c9976da3347a2090404b57e0c41b0307092423cff4e1ae5c4c0bcfa2073",
+    "provider/Cargo.toml": "71ecfd8554f8ebb355b6409f2502a29d6de943de604ae255d33072eb0d1e49bf",
+    "provider/src/lib.rs": "fdd589a3bc2154dfc0e741598f2bd773dc6e16c4b40e34198691a06d71ca56be",
+    "consumer/Cargo.toml": "487f9a6b1e6078111dc71623277adb1c9c20ef8e16c68655b858e5db03706e6e",
+    "consumer/src/lib.rs": "4babe2f0306001e45ed69b01c33e51095dd703a0045164386cc0e7b242d33a18",
+    "README.md": "f00db416ed95217ba4034a7be755a79de5c5216666c66d5e267613723b1b8ddf",
+    "build.py": "43ade470962f3cc3989eb1acb2cd8be0e368da359f391a013aa720845a06c965"
+  },
+  "qualification": "Actual locked build and standard validated componentization only; runtime is a separate gate.",
+  "provider": {
+    "component_bytes": 209282,
+    "component_sha256": "969cbd3105c4053ec78a3912ecbbcd363da68709a82b5f0e193c6cd87fe2d632",
+    "core_bytes": 205858,
+    "core_sha256": "436e1fc4d93b825730d8019b18630fdd877b9ee0c59c99771ff259e519782890"
+  },
+  "consumer": {
+    "component_bytes": 232400,
+    "component_sha256": "7c1abb8d958cbca96beb86fed605b7835921a499ee4378f3ec396ca11fc66ea7",
+    "core_bytes": 230173,
+    "core_sha256": "1b5745939f43ac52387de34fcac6531ab98e6c603c81721e77a8342973d9e399"
+  }
+}

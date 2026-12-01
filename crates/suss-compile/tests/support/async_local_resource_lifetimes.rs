@@ -532,3 +532,25 @@ fn caller_owns_local_state_while_borrowed_methods_suspend_and_expire() {
         );
     }
 }
+
+#[path = "async_local_resource_recursive.rs"]
+mod recursive;
+
+#[path = "async_local_resource_future_loops.rs"]
+mod future_loops;
+
+// A synchronous guest export may complete Ready without returning control to
+// Wasmtime's concurrent driver. CPU continuation callbacks need a real host
+// scheduling boundary as well as polling their result futures.
+async fn yield_to_store() {
+    let mut yielded = false;
+    std::future::poll_fn(|cx| {
+        if std::mem::replace(&mut yielded, true) {
+            Poll::Ready(())
+        } else {
+            cx.waker().wake_by_ref();
+            Poll::Pending
+        }
+    })
+    .await;
+}

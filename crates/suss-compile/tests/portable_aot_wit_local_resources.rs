@@ -808,22 +808,44 @@ fn local_resource_capabilities_preserve_macro_isolation_and_pure_import_shape() 
         "(ns app) (defmacro effect [] (throw \"macro-ran\")) (defn run [] (effect))",
     )
     .unwrap();
-    for (schema, expected) in [
+    for (schema, member) in [
         (
             "interface values { resource item { wait: async func(); } } world api { export api: values; }",
-            "resource function adapters",
+            "[method]item.wait",
         ),
         (
             "interface values { resource item { wait: static async func(); } } world api { export api: values; }",
-            "resource function adapters",
+            "[static]item.wait",
         ),
     ] {
         std::fs::write(&wit, format!("package test:local-guards; {schema}")).unwrap();
         let error =
             compile_file_with_options(&source, &wit, Some("api"), &[], &AotOptions::default())
                 .unwrap_err();
-        assert!(error.contains(expected), "{schema}: {error}");
-        assert!(!error.contains("macro-ran"), "{error}");
+        assert!(
+            error.contains(
+                "Async export mapping does not name the selected callable path exactly once"
+            ),
+            "{schema}: {error}"
+        );
+        assert!(
+            !error.contains("compiled macro invocation"),
+            "premature Macro effect: {error}"
+        );
+        // Complete selections of these supported local members reach user Macro.
+        let options = AotOptions {
+            exports: vec![(format!("api#{member}"), Symbol::namespaced("app", "run"))],
+            ..Default::default()
+        };
+        let error =
+            compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap_err();
+        assert!(
+            error.contains("compiled macro invocation"),
+            "supported local member did not reach Macro: {error}"
+        );
+        println!(
+            "local-selection member={member} missing-mapping-before-Macro=true complete-mapping-reached-Macro=true"
+        );
     }
     std::fs::write(&wit, "package test:local-pure; interface counters { resource counter { constructor(value: u64); } } world api { export api: counters; }").unwrap();
     let options = AotOptions {
