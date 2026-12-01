@@ -1558,3 +1558,29 @@ Both controls default to10,000pairs per variant when their overrides are omitted
 the linked focused captures execute16. They do not establish Source/canonical
 cancellation,invalid-input/native-VM matrices,other owning/data/SDK profiles or a
 general task-spanning lexical scope API.
+
+
+The [complete local native default corpus](../../results/m5-wit-adapters/async-local-resource-native-default-corpus/README.md)
+executes all four selected native tests at compiler a46ca886, with two other tests
+filtered. Twenty variants each run 10,000 overlapping pairs: 200,000 pairs,
+400,000 caller canonical Source destructors, 240,000 Native I/O operations and
+160,000 Source completions. Recursive variants check 864,000 borrowed leaves
+active and expired. Twenty-one artifacts, ten exact prefixes and eight
+independently reconstructed Source/WIT profiles verify. The recorded live process
+has no scope override. Pool/journal/result/driver bounds are checked per pair;
+these observations do not measure whole heaps/RSS. The SDK default corpus,
+cancellation/ACK, invalid-input/native-VM matrices and complete workspace checks
+retain separate qualifications.
+
+Run the native corpus at its genuine defaults with:
+
+```sh
+cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes:: \
+  -- --skip lifetimes::generated_rust:: --test-threads=2 --nocapture
+```
+
+Unset `SUSS_ASYNC_LOCAL_SCOPES`, `SUSS_ASYNC_LOCAL_RECURSIVE_SCOPES` and
+`SUSS_ASYNC_LOCAL_OWN_SCOPES` to select those defaults. The generated Rust corpus
+uses the separate `lifetimes::generated_rust::` filter and
+`SUSS_ASYNC_LOCAL_RUST_SCOPES`; its linked 16-pair capture remains distinct.

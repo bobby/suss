@@ -18,6 +18,18 @@ donor drops, invalid late claims and expired-view rejection before Native access
 pass. Two artifacts and one exact prefix verify. The explicit 16-scope override
 is separate from genuine defaults and canonical ACK/SDK/full-workspace acceptance.
 
+The [complete local native default corpus](../../results/m5-wit-adapters/async-local-resource-native-default-corpus/README.md)
+executes all four selected native tests at compiler a46ca886, with two other tests
+filtered. Twenty variants each run 10,000 overlapping pairs: 200,000 pairs,
+400,000 caller canonical Source destructors, 240,000 Native I/O operations and
+160,000 Source completions. Recursive variants check 864,000 borrowed leaves
+active and expired. Twenty-one artifacts, ten exact prefixes and eight
+independently reconstructed Source/WIT profiles verify. The recorded live process
+has no scope override. Pool/journal/result/driver bounds are checked per pair;
+these observations do not measure whole heaps/RSS. The SDK default corpus,
+cancellation/ACK, invalid-input/native-VM matrices and complete workspace checks
+retain separate qualifications.
+
 [Recursive Source-defined async resources](../../results/m5-wit-adapters/async-local-resource-recursive-cooperative-controls/README.md)
 execute 256 focused overlapping pairs at compiler a46ca886: static/freestanding,
 named/canonical defining interfaces, Native I/O/Source completions and
