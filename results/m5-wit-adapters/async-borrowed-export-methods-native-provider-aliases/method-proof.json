@@ -1,0 +1,19 @@
+{
+  "head": "9cf4d70e00ca5a20281cf7e26e2a87b2db0d5d12",
+  "compiler": [
+    "5917f74a464c5181bddbb7d959dcb8142e2317d5921323070c63cf9d801cc9d8"
+  ],
+  "seconds": 159.26391695672646,
+  "unchanged_inputs": 5763,
+  "scope_mode": "explicit override",
+  "scopes_per_variant": 16,
+  "method_scope_pairs": 64,
+  "method_caller_drops": 128,
+  "method_native_IO": 128,
+  "affected_root_scope_pairs": 32,
+  "zero_import_scope_pairs": 32,
+  "actual_artifacts": 8,
+  "Source_prefixes": 4,
+  "exact_method_journal_capacity": 128,
+  "qualification": "Actual implicit borrowed receiver inspect exports through two aliases and named/canonical providers, real nested Pending native I/O, both completion orders, same/distinct exports, caller ownership/independent expiry and checked GC. Other exported read-async methods validate but are unexecuted. Existing root/no-import controls remain separate. Explicit focused counts are not generated Rust/default/cancellation/input allocator/nominal/fault/full workspace acceptance."
+}

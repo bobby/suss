@@ -1,3 +1,20 @@
+[Exported borrowed receiver methods](../../results/m5-wit-adapters/async-borrowed-export-methods-native-provider-aliases/README.md)
+execute actual `inspect` calls through two exported aliases and named/canonical
+providers at compiler5917f74a. Each original/observed/provider configuration runs
+16pairs (64method pairs/128caller disposals/128native I/O total). Real nested
+Pending borrows/GC preserve exact caller physical type/id/address/wide values;
+same/distinct aliases, both orders, owner-only API refusals, expired-before-native
+checks and independent caller disposal with a Pending sibling pass. All four
+observed drivers retire. Exact journal capacities128(method)/64(root) have0live
+operation records; no heap/RSS bound is inferred. The command also passes affected
+root and zero-async-import native controls, totaling128pairs/256caller disposals,
+192native I/O plus64Source completions. Eight actual components/four exact prefixes
+and159.264s/5,763unchanged-input sources/receipts/logs verify. Its earlier failed
+single-journal assumption is preserved. Uncalled read-async exports validate only;
+these16-pair controls are separate from generated Rust methods, nested/static
+borrowed runtime, cancellation/ACK, allocator/nominal/fault/default/full workspace
+and review acceptance.
+
 [Incoming borrows without async imports](../../results/m5-wit-adapters/async-borrowed-export-no-async-imports-initial/README.md)
 execute16same-export overlapping pairs per original/observed variant at
 compiler5917f74a. Actual Source completions remain Pending until native caller
