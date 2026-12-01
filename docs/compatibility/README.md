@@ -1,3 +1,18 @@
+The [static export canonical cancellation controls](../../results/m5-wit-adapters/async-resource-static-exports-canonical-event6-rooted-records/README.md)
+pass two tests: 12 Pending/cleanup pairs and 64 Ready-owning pairs across
+original/observed and same/distinct export paths. Real event6 cancellation waits
+for protected cleanup before ACK, preserving the unrelated Pending sibling.
+A Ready root keeps its first owning outcome in Source until explicit close;
+the sibling returns its exact physical counter through canonical task.return.
+All 312 physical backings/operations retire with checked Pending/final GC and
+bounded observed allocations/journals/leases/drivers. The selected world includes
+explicit storage and static namespace providers, both used by Source; namespace
+marker handles are not instantiated. Eight artifacts, two exact Source prefixes,
+four exact embeddings and unchanged original caller cores are retained. Initial
+local-resource validation and counter-assertion failures remain source-qualified.
+These controls do not certify nested packet/named-provider cancellation, generated
+Rust, nested defaults or full workspace acceptance.
+
 The [static export native/VM failure matrix](../../results/m5-wit-adapters/async-resource-static-exports-native-vm-faults-root-linker/README.md)
 passes four healthy controls and ten failed Stores at compiler `2fd805f4`.
 Five modes execute original/observed components with a distinct Pending sibling:

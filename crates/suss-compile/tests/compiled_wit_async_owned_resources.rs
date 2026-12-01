@@ -14,6 +14,8 @@ use wasmtime::{
     AsContextMut, Config, Engine, Store, StoreContextMut,
     component::{Component, Linker, Resource, ResourceTable, ResourceType},
 };
+#[path = "support/async_resource_static_export_event6.rs"]
+mod async_resource_static_export_event6;
 #[path = "support/async_owned_export_cancel.rs"]
 mod async_owned_export_cancel;
 #[path = "support/async_owned_event6.rs"]
