@@ -1,0 +1,7 @@
+# Existing phase guards after imported-loan implementation
+
+Actual no-fail-fast command executes eight selected Macro tests across four existing targets in49.093s with4,447unchanged inputs/HEAD. Three pass and five fail (70other tests filtered). Imported borrowed signatures now reach the throwing Macro, so their former unsupported-profile assertions fail. The synchronous mapping of an async method still rejects, now through the specific mapping diagnostic; async borrowed exports still reject before Macro. Exact attempted source and raw outcomes are retained, with zero components/runtime cases.
+
+The mixed-resource target passes its old negatives because adding a world `use` also selects additional callable paths, leaving its explicit mappings incomplete. It therefore does not prove borrowed imports are unsupported. The subsequent update preserves these incomplete-mapping negatives and adds fully mapped scalar/nested borrowed-provider positive Macro witnesses. These phase tests do not establish executing borrowed resource semantics or replace native acceptance.
+
+Protocol qualification: an evidence-only JSON for the preceding completed synchronous capture was added after this command launched. Compiler/test sources, HEAD and every initial captured input stayed unchanged, but the entire directory was not frozen. See `post-launch-evidence-qualification.json`; no fully frozen-directory claim is made for this failed capture.

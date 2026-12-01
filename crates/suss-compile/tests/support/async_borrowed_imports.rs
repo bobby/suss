@@ -12,7 +12,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
      (let [answer (await request)]
       (if (== answer (host/read owner)) answer (throw "pending borrowed value changed"))))
     (finally (suss.resource/close! owner))))))"#;
-fn compile_borrowed() -> Vec<u8> {
+fn compile_borrowed(source_text: &str) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
@@ -20,7 +20,7 @@ fn compile_borrowed() -> Vec<u8> {
         "identity:func()->u32;}",
         "identity:func()->u32;read-async:async func(ticket:u32)->u64;}",
     ) + "world api { import storage; export run:async func(value:u64,ticket:u32)->u64; }";
-    std::fs::write(&source, SOURCE).unwrap();
+    std::fs::write(&source, source_text).unwrap();
     std::fs::write(&wit, schema).unwrap();
     let options = AotOptions {
         exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
@@ -168,7 +168,7 @@ fn borrowed_linker() -> Linker<State> {
 }
 #[test]
 fn pending_imported_method_pins_owner_and_rejects_close_and_move() {
-    let original = compile_borrowed();
+    let original = compile_borrowed(SOURCE);
     let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
         &canonical_stats::instrument(&original),
     ));
@@ -276,6 +276,309 @@ fn pending_imported_method_pins_owner_and_rejects_close_and_move() {
         }
         println!(
             "async-borrowed-method observed={observe} scopes={scopes} borrowed-self-real=true close-and-move-rejected-before-native=true physical-owner-live-until-I/O-end=true backing-drops={scopes} operation-drops={scopes} checked-Pending-GC={scopes} checked-return-GC={scopes} live=0 native-slots<=1"
+        );
+    }
+}
+
+const OVERLAPPING_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn protected [owner]
+ (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "overlap allowed close"))
+ (when-not (rejected (fn [] (host/consume owner 900 false))) (throw "overlap allowed move")))
+(defn run [value order]
+ (future
+  (let [owner (host/open value)]
+   (try
+    (let [one (host/read-async owner 10) two (host/read-async owner 11)
+          first (if (== order 0) one two) last (if (== order 0) two one)]
+     (protected owner)
+     (let [answer (await first)]
+      (protected owner)
+      (when-not (== answer (host/read owner)) (throw "first borrow changed"))
+      (let [other (await last)]
+       (if (== other (host/read owner)) other (throw "second borrow changed")))))
+    (finally (suss.resource/close! owner))))))"#;
+
+#[test]
+fn overlapping_imported_method_loans_retire_individually_in_both_orders() {
+    let original = compile_borrowed(OVERLAPPING_SOURCE);
+    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
+    assert!(observed.starts_with(&original));
+    let scopes =
+        std::env::var("SUSS_ASYNC_BORROWED_SCOPES").map_or(10_000usize, |s| s.parse().unwrap());
+    assert!(scopes >= 16);
+    for (observe, bytes) in [(false, original), (true, observed)] {
+        artifact(
+            &format!("async-borrowed-overlap-observed-{observe}"),
+            &bytes,
+        );
+        let component = Component::new(engine(), &bytes).unwrap();
+        let trace = Arc::new(Mutex::new(Trace::default()));
+        let mut store = Store::new(
+            engine(),
+            State {
+                table: ResourceTable::new(),
+                trace: trace.clone(),
+                next: 1,
+                peak_rep: 0,
+            },
+        );
+        store.set_fuel(100_000_000).unwrap();
+        macro_rules! healthy { ($r:expr) => { match $r {
+            Ok(v) => v,
+            Err(error) => {
+                drop(store);
+                let s = trace.lock().unwrap();
+                eprintln!("failed-overlap-store-consumed starts={:?} backing={:?} io={:?} live={:?}", s.starts, s.backing_drops, s.io_drops, s.live);
+                panic!("overlapping method failed after Store retirement: {error:#}");
+            }
+        } }; }
+        let instance = healthy!(drive(
+            borrowed_linker().instantiate_async(&mut store, &component)
+        ));
+        let run = instance
+            .get_typed_func::<(u64, u32), (u64,)>(&mut store, "run")
+            .unwrap();
+        for scope in 0..scopes {
+            *trace.lock().unwrap() = Trace::default();
+            store.set_fuel(100_000_000).unwrap();
+            let value = [u64::MAX, (1u64 << 63) + 7, 9007199254740993, 0, 29][scope % 5];
+            let order = (scope % 2) as u32;
+            let first = 10 + order;
+            let last = 11 - order;
+            let result = drive(store.run_concurrent(async |accessor| {
+                let mut call = pin!(run.call_concurrent(accessor, (value, order)));
+                for stage in 0..2 {
+                    std::future::poll_fn(|cx| {
+                        if let Poll::Ready(result) = call.as_mut().poll(cx) {
+                            return Poll::Ready(Err(result.err().unwrap_or_else(|| {
+                                wasmtime::Error::msg(
+                                    "overlapping call completed before final native release",
+                                )
+                            })));
+                        }
+                        let mut s = trace.lock().unwrap();
+                        let reached = if stage == 0 {
+                            s.polled.contains(&10) && s.polled.contains(&11)
+                        } else {
+                            s.reads.len() == 1
+                        };
+                        if reached {
+                            assert_eq!(s.live.len(), 1);
+                            assert!(s.backing_drops.is_empty());
+                            assert_eq!(s.starts[&10], s.starts[&11]);
+                            if stage == 0 {
+                                assert!(s.io_drops.is_empty());
+                                assert!(s.returned.is_empty());
+                            } else {
+                                assert_eq!(s.io_drops, [first]);
+                                assert_eq!(s.returned, [first]);
+                                assert!(!s.released.contains(&last));
+                            }
+                            Poll::Ready(Ok(()))
+                        } else {
+                            s.wakers.push(cx.waker().clone());
+                            Poll::Pending
+                        }
+                    })
+                    .await?;
+                    accessor.with(|mut access| access.as_context_mut().gc(None))?;
+                    let mut s = trace.lock().unwrap();
+                    s.released.insert(if stage == 0 { first } else { last });
+                    for w in s.wakers.drain(..) {
+                        w.wake();
+                    }
+                }
+                call.await
+            }))
+            .and_then(|r| r);
+            assert_eq!(healthy!(result).0, value);
+            healthy!(store.gc(None));
+            assert!(store.data().table.is_empty());
+            {
+                let s = trace.lock().unwrap();
+                let id = s.starts[&10].0;
+                assert_eq!(s.starts.len(), 2);
+                assert_eq!(s.reads, [id, id]);
+                assert_eq!(s.backing_drops, [id]);
+                assert_eq!(s.canonical_drops, [id]);
+                assert_eq!(s.returned, [first, last]);
+                assert_eq!(s.io_drops, [first, last]);
+                assert!(s.live.is_empty());
+            }
+            if observe {
+                for (name, bound) in [
+                    ("canonical-stats", 0),
+                    ("async-ownership-stats", 384),
+                    ("owned-result-stats", 1),
+                ] {
+                    let f = instance
+                        .get_typed_func::<(), (u64,)>(&mut store, name)
+                        .unwrap();
+                    let n = healthy!(drive(f.call_async(&mut store, ()))).0;
+                    assert_eq!(n & 0xffff_ffff, 0);
+                    assert!(n >> 32 <= bound);
+                }
+                let f = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap();
+                assert_eq!(healthy!(drive(f.call_async(&mut store, ()))).0, 0);
+            }
+            assert_eq!(store.data().peak_rep, 0);
+        }
+        println!(
+            "async-borrowed-overlap observed={observe} scopes={scopes} orders=both same-physical-owner=true individually-retired=true close-move-protected-before-and-between=true checked-Pending-GC={} checked-return-GC={scopes} backing-drops={scopes} io-drops={} native-slots<=1",
+            2 * scopes,
+            2 * scopes
+        );
+    }
+}
+
+const GUARDED_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn run [value ticket]
+ (future
+  (suss.resource/call-with-scope
+   (fn []
+    (let [scoped (host/open value)]
+     (when-not (rejected (fn [] (host/read-async scoped ticket)))
+      (throw "pending borrow escaped synchronous scope"))
+     (when-not (== (host/read scoped) value) (throw "scope rejection invalidated owner")))))
+  (let [owner (host/open value)]
+   (try
+    (doseq [bad [-1 4294967296 "invalid-ticket" [ticket]]]
+     (when-not (rejected (fn [] (host/read-async owner bad)))
+      (throw "invalid later argument reached provider"))
+     (when-not (== (host/read owner) value) (throw "later rejection invalidated owner")))
+    (let [request (host/read-async owner ticket)]
+     (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "pending borrow allowed owner close"))
+     (when-not (rejected (fn [] (host/consume owner 900 false))) (throw "pending borrow allowed owner move"))
+     (let [answer (await request)]
+      (if (== answer (host/read owner)) answer (throw "pending borrowed value changed"))))
+    (finally (suss.resource/close! owner))))))
+"#;
+
+#[test]
+fn invalid_later_arguments_and_synchronous_scoped_owners_reject_before_borrow_entry() {
+    let original = compile_borrowed(GUARDED_SOURCE);
+    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
+    assert!(observed.starts_with(&original));
+    let scopes =
+        std::env::var("SUSS_ASYNC_BORROWED_SCOPES").map_or(10_000usize, |s| s.parse().unwrap());
+    assert!(scopes >= 16);
+    for (observe, bytes) in [(false, original), (true, observed)] {
+        artifact(
+            &format!("async-borrowed-guarded-observed-{observe}"),
+            &bytes,
+        );
+        let component = Component::new(engine(), &bytes).unwrap();
+        let trace = Arc::new(Mutex::new(Trace::default()));
+        let mut store = Store::new(
+            engine(),
+            State {
+                table: ResourceTable::new(),
+                trace: trace.clone(),
+                next: 1,
+                peak_rep: 0,
+            },
+        );
+        store.set_fuel(100_000_000).unwrap();
+        macro_rules! healthy{($r:expr)=>{match $r{Ok(v)=>v,Err(error)=>{drop(store);let s=trace.lock().unwrap();eprintln!("failed-borrowed-store-consumed starts={:?} backing={:?} io={:?} live={:?}",s.starts,s.backing_drops,s.io_drops,s.live);panic!("borrowed method failed after Store retirement: {error:#}");}}};}
+        let instance = healthy!(drive(
+            borrowed_linker().instantiate_async(&mut store, &component)
+        ));
+        let run = instance
+            .get_typed_func::<(u64, u32), (u64,)>(&mut store, "run")
+            .unwrap();
+        for scope in 0..scopes {
+            *trace.lock().unwrap() = Trace::default();
+            store.set_fuel(100_000_000).unwrap();
+            let value = [u64::MAX, (1u64 << 63) + 7, 9007199254740993, 0, 29][scope % 5];
+            let ticket = 10;
+            let result = drive(store.run_concurrent(async |accessor| {
+                let mut call = pin!(run.call_concurrent(accessor, (value, ticket)));
+                std::future::poll_fn(|cx| {
+                    match call.as_mut().poll(cx) {
+                        Poll::Ready(result) => {
+                            return Poll::Ready(Err(match result {
+                                Err(error) => error,
+                                Ok(_) => wasmtime::Error::msg(
+                                    "borrowed method finished before native release",
+                                ),
+                            }));
+                        }
+                        Poll::Pending => (),
+                    }
+                    let mut s = trace.lock().unwrap();
+                    if s.polled.contains(&ticket) {
+                        assert_eq!(s.live.len(), 1);
+                        assert_eq!(s.backing_drops.len(), 1);
+                        assert_eq!(s.canonical_drops, s.backing_drops);
+                        Poll::Ready(Ok(()))
+                    } else {
+                        s.wakers.push(cx.waker().clone());
+                        Poll::Pending
+                    }
+                })
+                .await?;
+                accessor.with(|mut access| access.as_context_mut().gc(None))?;
+                {
+                    let mut s = trace.lock().unwrap();
+                    s.released.insert(ticket);
+                    for w in s.wakers.drain(..) {
+                        w.wake();
+                    }
+                }
+                call.await
+            }))
+            .and_then(|r| r);
+            assert_eq!(healthy!(result).0, value);
+            healthy!(store.gc(None));
+            assert!(store.data().table.is_empty());
+            {
+                let s = trace.lock().unwrap();
+                let id = s.starts[&ticket].0;
+                assert_eq!(s.starts.len(), 1);
+                assert_eq!(s.backing_drops.len(), 2);
+                assert_eq!(s.backing_drops[1], id);
+                assert_ne!(s.backing_drops[0], id);
+                assert_eq!(s.canonical_drops, s.backing_drops);
+                assert_eq!(s.reads.len(), 6);
+                assert_eq!(s.io_drops, [ticket]);
+                assert!(s.live.is_empty());
+            }
+            if observe {
+                for (name, bound) in [
+                    ("canonical-stats", 0),
+                    ("async-ownership-stats", 384),
+                    ("owned-result-stats", 1),
+                ] {
+                    let f = instance
+                        .get_typed_func::<(), (u64,)>(&mut store, name)
+                        .unwrap();
+                    let n = healthy!(drive(f.call_async(&mut store, ()))).0;
+                    if name == "canonical-stats" {
+                        assert_eq!(n, 0);
+                    } else {
+                        assert_eq!(n & 0xffff_ffff, 0);
+                        assert!(n >> 32 <= bound);
+                    }
+                }
+                let f = instance
+                    .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")
+                    .unwrap();
+                assert_eq!(healthy!(drive(f.call_async(&mut store, ()))).0, 0);
+            }
+            assert!(store.data().peak_rep <= 0);
+        }
+        println!(
+            "async-borrowed-guarded observed={observe} scopes={scopes} borrowed-self-real=true close-and-move-rejected-before-native=true physical-owner-live-until-I/O-end=true backing-drops={} scoped-rejections={scopes} late-rejections={} operation-drops={scopes} checked-Pending-GC={scopes} checked-return-GC={scopes} live=0 native-slots<=1",
+            2 * scopes,
+            4 * scopes
         );
     }
 }

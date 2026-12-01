@@ -1,0 +1,6 @@
+{
+  "added_path": "results/m5-wit-adapters/async-borrowed-carrier-existing-synchronous-targets/compiler-input-equivalence.json",
+  "added_file_sha256": "bd9386d71ed5ea425e792b3e529d194026b3a0194691ffc1df65c183c8203a7b",
+  "included_in_initial_snapshot": false,
+  "qualification": "Protocol deviation: an evidence-only source-equivalence JSON for the preceding completed synchronous run was added after this phase-only command launched. This violates the whole-worktree freeze convention. Captured compiler/test/source/HEAD and all initial inputs stayed unchanged; the added file is not executable source and does not change the actual observed Macro failures. The raw receipt enumerates exactly the initial snapshot, not the entire eventual directory. Retain the failed run with this qualification; do not present it as a fully frozen-directory capture."
+}

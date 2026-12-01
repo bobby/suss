@@ -1,0 +1,5 @@
+# Existing synchronous resource and borrow targets
+
+Both complete targets pass at compiler-source set871a0d1b, prepublication head18f4051d:12borrow tests plus13resource tests,25passed, zero failures/ignores/filters. The actual command completes in321.508s with4,414unchanged inputs/HEAD/prerequisites. No scope override is set; the existing10,000-call borrow/typed-error, owned-export transfer, operation-error, own-roundtrip and lexical-scope stress tests run at their defaults.
+
+These preserve synchronous borrowed-view expiry, owner retention and explicit close, whole move validation, nested resource values, nominal rejection, evaluation/cleanup order, initialization, exceptional lexical cleanup and pre-Macro guards against unsupported exported profiles. Raw command/source receipts and exact carrier/codec/test sources are retained. This helper does not retain component blobs, so no artifact identity or prefix claim is made. Local implementations, mixed/pending routes and full workspace/current-head CI remain separate affected gates.

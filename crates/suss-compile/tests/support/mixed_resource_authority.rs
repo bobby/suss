@@ -116,8 +116,33 @@ fn mixed_resource_mapping_and_schema_checks_precede_effectful_macros() {
             // Bring the existing nominal resource into the root function scope.
             wit = wit.replace("import wait:", "use storage.{counter}; import wait:");
         }
-        cases.push((label, wit, baseline.clone(), false));
+        cases.push((label, wit.clone(), baseline.clone(), false));
+        if label == "async resource method" {
+            let mut mapped = baseline.clone();
+            let (path, source) = mapped.imports.remove(1);
+            mapped.async_imports.push(AsyncImportMapping { wit_name: path, source });
+            let witness = reject(&wit, &mapped, false);
+            assert!(witness.contains("Compiled macro expansion failed"),
+                "correctly selected async receiver must reach the Macro witness: {witness}");
+            println!("mixed-resource-supported-Macro-witness={label} runtime-execution=false");
+        }
     }
+    // Adding a world `use` above also selects another provider path. Those
+    // incomplete mappings remain negative controls. Test valid borrowed inputs
+    // through a fully mapped function in the existing provider independently.
+    for signature in ["borrow<counter>", "list<borrow<counter>>"] {
+        let wit = super::WIT.replace("interface storage {", &format!("interface storage {{ read-borrowed:async func(value:{signature})->u64;"));
+        let mut mapped = baseline.clone();
+        mapped.async_imports.push(AsyncImportMapping {
+            wit_name: "storage#read-borrowed".into(),
+            source: Symbol::namespaced("host", "read-borrowed"),
+        });
+        let witness = reject(&wit, &mapped, false);
+        assert!(witness.contains("Compiled macro expansion failed"),
+            "fully selected {signature} import must reach the Macro witness: {witness}");
+        println!("mixed-resource-supported-Macro-witness={signature} runtime-execution=false");
+    }
+
     cases.push((
         "local resource declaration",
         super::WIT.replace(
@@ -142,7 +167,7 @@ fn mixed_resource_mapping_and_schema_checks_precede_effectful_macros() {
         println!("mixed-resource-pre-macro={label} diagnostic={error}");
     }
     println!(
-        "mixed-resource-pre-macro-negative-cases={} positive-witnesses=1 no-native-artifacts=true",
+        "mixed-resource-pre-macro-negative-cases={} positive-witnesses=4 no-native-artifacts=true",
         cases.len()
     );
 }
