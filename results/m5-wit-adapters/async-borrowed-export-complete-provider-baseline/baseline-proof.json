@@ -1,0 +1,49 @@
+{
+  "profiles": [
+    [
+      "scalar",
+      "false",
+      "\"Unsupported feature: Exported resource handles require call-scope ownership adapters at bytes 0..0\""
+    ],
+    [
+      "scalar",
+      "true",
+      "\"Unsupported feature: Exported resource handles require call-scope ownership adapters at bytes 0..0\""
+    ],
+    [
+      "nested",
+      "false",
+      "\"Unsupported feature: Exported resource handles require call-scope ownership adapters at bytes 0..0\""
+    ],
+    [
+      "nested",
+      "true",
+      "\"Unsupported feature: Exported resource handles require call-scope ownership adapters at bytes 0..0\""
+    ],
+    [
+      "method",
+      "false",
+      "\"Unsupported feature: Exported resource handles require call-scope ownership adapters at bytes 0..0\""
+    ],
+    [
+      "method",
+      "true",
+      "\"Unsupported feature: Exported resource handles require call-scope ownership adapters at bytes 0..0\""
+    ],
+    [
+      "static",
+      "false",
+      "\"Unsupported feature: Exported resource handles require call-scope ownership adapters at bytes 0..0\""
+    ],
+    [
+      "static",
+      "true",
+      "\"Unsupported feature: Exported resource handles require call-scope ownership adapters at bytes 0..0\""
+    ]
+  ],
+  "actual_public_file_aot_calls": 8,
+  "produced_components": 0,
+  "program_runtime_cases": 0,
+  "compiler": "d37501451d56c90268d045a1b2bd6f53efa5bc03974e477f5dc777559b4ec727",
+  "qualification": "All selected paths/kinds/borrowed signatures are verified before actual public AOT refusals. This is an unimplemented-boundary regression, not execution or evidence of deeper contextual alias behavior."
+}
