@@ -30,3 +30,8 @@ Six actual artifacts, one Source observer prefix, exact source/command/log/input
 receipts and two independent composition proofs remain retained before edits.
 These explicit 16-scope controls are not 10,000-scope defaults, cancellation of
 this Rust profile, or complete final-head workspace/review acceptance.
+
+GC timing qualification: the original checked-Pending-GC label counts native wait
+callback-entry collections. The first operation is already Pending during the
+second callback collection. This command does not execute the subsequent explicit
+post-Pending release-gate collections; those have separate focused/default receipts.

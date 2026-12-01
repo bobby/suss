@@ -242,6 +242,17 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
   async_borrowed_imports::generated:: -- --test-threads=2 --nocapture
 ```
 
+The [generated Rust default corpus with suspended GC](../../results/m5-wit-adapters/async-borrowed-generated-rust-suspended-gc-default/README.md)
+executes 10,000 overlapping pairs per original/observed variant, disposing 80,000
+physical backings and 40,000 native operations. Each pair collects after both
+operations have actually polled Pending and again after target disposal while the
+sibling stays Pending. All 40,000 gate collections pass, in addition to callback
+entry and final collections. Independently decoded values/outcomes, exact physical
+identity, sibling isolation and empty healthy observed roots/drivers remain
+asserted. The earlier focused/default receipts qualify their callback-entry GC
+separately. This corpus does not establish cancellation of this Rust profile or
+complete final-head workspace/review acceptance.
+
 `(suss.resource/await-borrows owner)` returns a Source future that yields nil
 when all outstanding canonical loans on that owner have retired. An owner with
 no loans returns an already-ready future. It accepts a live, unscoped owned
