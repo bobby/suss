@@ -1336,42 +1336,48 @@ nine pinned Rust source hashes and two exact Rust compositions verify. This is
 selected focused coverage;47other tests are filtered. It is not complete workspace,
 genuine default stress, cancellation/ACK, invalid-input allocation or fault acceptance.
 
-The incoming async argument fixture also checks18paired invalid-input rows in
-original/observed native variants, including actually expired async views,
-actually moved/closed Source owners, nominal foreign resources and illegal own
-transfers of incoming views. Source evaluation order and exact canonical/frame
-allocator entry deltas match each valid control; incoming backing remains caller-
-owned across two real Pending nested imports. The [fixed matrix and byte-level
-allocator proofs](../../results/m5-wit-adapters/async-borrowed-export-argument-allocation-split-source/README.md)
-retain their complete command/source qualification. Cancellation/ACK, VM faults,
-independent Rust matrix/default stress and full acceptance are separate.
-
-
-The [affected argument/nominal command](../../results/m5-wit-adapters/async-borrowed-export-argument-affected-controls/README.md)
-passes all five selected tests at compiler379cf2c, checking the shared provider
-with the incoming18-row and existing12-row matrices plus explicitly16nominal
-scopes per variant. Exact allocator deltas,22retained components/seven observer
-prefixes and16allocator instrument reconstructions verify. Fifty other tests are
-filtered; default stress and full workspace acceptance retain separate gates.
-
+Outgoing async arguments are fully projected and checked before canonical
+handoff or transfer allocation. Closed/moved/forged/wrong-provider/expired values,
+illegal ownership transfers of incoming views, malformed nested fields and later
+argument failures preserve earlier owners and Source evaluation order. The
+[incoming argument matrix](../../results/m5-wit-adapters/async-borrowed-export-argument-allocation-split-source/README.md)
+and [affected mixed/nominal controls](../../results/m5-wit-adapters/async-borrowed-export-argument-affected-controls/README.md)
+retain exact real canonical/import-frame allocator-entry comparisons.
 
 Incoming asynchronous views remain live while a canceled Source child executes
-its finally block, including awaited borrowed cleanup. The enclosing export
-retires nested target loans before its scope expires, leaving an unrelated
-Pending sibling independent. Saved expired views reject before native access;
-caller ownership never moves to the callee. The [Source cancellation fixture](../../results/m5-wit-adapters/async-borrowed-export-source-cancel-independent-shapes/README.md)
-executes all eight independent target/cleanup/same-distinct shapes in original/
-observed native variants, explicitly16scopes each. External canonical event6/ACK,
-Ready/unclaimed, native/VM failures, generated Rust and default stress retain
-separate qualifications.
+its finally block, including awaited borrowed cleanup. The enclosing export drains
+nested target loans before its scope expires. Saved expired views reject before
+native access, and an unrelated Pending sibling retains its independent scope.
+The caller keeps ownership and explicitly disposes its own resources. The
+[Source cancellation fixture](../../results/m5-wit-adapters/async-borrowed-export-source-cancel-independent-shapes/README.md)
+executes both orders, cleanup modes and same/different exports independently.
 
+Canonical cancellation uses the same scope retirement boundary. The
+[canonical caller fixture](../../results/m5-wit-adapters/async-borrowed-export-canonical-ready-source-completion/README.md)
+owns two native resources and borrows them into Suss subtasks. After real canceled
+status4a native witness requires both backings still alive and target/cleanup
+I/O drained; only then does the caller drop its target and observe ACK. Its
+sibling remains Pending and readable. A nested import becoming Ready does not
+expire the parent incoming view:the fixture measures actual Source Ready status
+while the parent awaits an independent Source completion, then cancels it and
+awaits cleanup. Both private drivers and canonical/journal/result state retire.
+The new caller deliberately adds ownership parameters and explicit drops; each
+composition preserves its new caller cores and embeds generated Source exactly.
 
-The [incoming canonical cancellation fixture](../../results/m5-wit-adapters/async-borrowed-export-canonical-event6-encoded-caller/README.md)
-executes real subtask.cancel/event6/ACK with a caller that owns both resources and
-borrows them into Suss. A native witness after canceled status4requires both
-backings still alive, no callee disposal and drained target/cleanup I/O. The
-caller then explicitly drops its target before ACK, preserving the Pending sibling.
-Saved target views are expired by ACK and reject before native access; all private
-driver/adapter bounds retire. Twelve fixed original/observed cases cover same/
-different exports and body/new/already-Pending cleanup cancellation. Ready/
-unclaimed, faults, broader Rust/default stress and full acceptance remain separate.
+Run the focused native cancellation controls with:
+
+```sh
+SUSS_ASYNC_BORROWED_EXPORT_CANCEL_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources async_borrowed_exports::lifetimes::source_cancel:: \
+  -- --test-threads=2 --nocapture
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_borrowed_exports::lifetimes::event6:: -- --test-threads=2 --nocapture
+```
+
+The Source cancellation test defaults to10,000scopes per variant; the explicit
+16-scope evidence does not establish that default. The canonical test has a fixed
+four-mode matrix and is not a stress counter. Per-run sources retain exact native/
+GC/artifact qualifications. Native/VM fault handling, wider independent Rust
+cancellation/input profiles, genuine defaults and complete acceptance retain
+separate evidence requirements. Boundary/driver counters do not measure whole
+heaps or RSS.

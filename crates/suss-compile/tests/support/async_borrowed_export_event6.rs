@@ -14,17 +14,22 @@ world api {
  export unclaimed-status:func()->u32;
 }"#;
 const SOURCE_EVENT6: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(def held (atom {})) (def cleanup-mode 0) (def cleanup-entered false)
+(def held (atom {})) (def unclaimed (atom nil)) (def cleanup-mode 0) (def cleanup-entered false)
 (defn retained [ticket]
  (try [:ok (host/read (get @held ticket))] (catch :default error [:err "expired"])))
 (defn unclaimed-status []
- (if (and (host/native-ready) (or (not (== cleanup-mode 2)) cleanup-entered)) 1 0))
+ (if (== cleanup-mode 3)
+  (if (and (host/native-ready) (not (nil? @unclaimed)) (== (suss.internal.async/status @unclaimed) 1))
+   (do (host/read (get @held 1)) 1) 0)
+  (if (and (host/native-ready) (or (not (== cleanup-mode 2)) cleanup-entered)) 1 0)))
 (defn work [owner ticket mode offset]
- (when (== ticket 1) (set! cleanup-mode mode) (set! cleanup-entered false))
+ (when (== ticket 1) (set! cleanup-mode mode) (set! cleanup-entered false) (reset! unclaimed nil))
  (future
   (swap! held assoc ticket owner)
   (let [value (host/read owner) id (host/identity owner) request (host/read-async owner ticket)]
+   (when (and (== ticket 1) (== mode 3)) (reset! unclaimed request))
    (try
+    (when (and (== ticket 1) (== mode 3)) (await (suss.async/completion)))
     (let [answer (await request)]
      (when-not (== answer value) (throw "incoming canonical body changed value")) (+ offset ticket))
     (finally
@@ -290,6 +295,7 @@ fn canonical_incoming_borrows_expire_after_cleanup_before_ack_and_caller_disposa
                             "mode2 cleanup must already be Pending at cancellation"
                         )
                     }
+                    if s.mode==3 {wasmtime::ensure!(s.returned.contains(&1)&&s.io_drops.contains(&1)&&s.live.len()==2,"Ready/unclaimed target was not actually ready with live caller ownership");}
                     s.cancel_requested = true;
                     for w in s.wakers.drain(..) {
                         w.wake()
@@ -339,8 +345,9 @@ fn canonical_incoming_borrows_expire_after_cleanup_before_ack_and_caller_disposa
             }
         }
         let mut completed = 0;
+        let mut ready_cases = 0;
         for distinct in [false, true] {
-            for mode in 0..3 {
+            for mode in 0..4 {
                 *trace.lock().unwrap() = Trace {
                     mode,
                     ..Default::default()
@@ -386,7 +393,7 @@ fn canonical_incoming_borrows_expire_after_cleanup_before_ack_and_caller_disposa
                             }
                             let mut s = trace.lock().unwrap();
                             let bodies = s.polled.contains(&1) && s.polled.contains(&2);
-                            if bodies && mode == 2 {
+                            if bodies && (mode == 2 || mode == 3) {
                                 s.released.insert(1);
                             }
                             let ready = if phase == 0 {
@@ -513,10 +520,13 @@ fn canonical_incoming_borrows_expire_after_cleanup_before_ack_and_caller_disposa
                     }
                 }
                 completed += 1;
+                if mode == 3 {
+                    ready_cases += 1;
+                }
             }
         }
         println!(
-            "incoming-borrow-event6 observed={observe} cases={completed} modes=3 same-and-distinct=true real-canonical-event6=true awaited-cleanup-before-ACK=true sibling-Pending-at-ACK=true exact-physical-wide-values=true caller-owns-backing=true before-caller-dispose-live=true target-expired-before-native=true checked-Pending-GC={} checked-return-GC={completed} backing-drops={} IO-drops=16 native-slots<=2",
+            "incoming-borrow-event6 observed={observe} cases={completed} modes=4 Ready-unclaimed-cases={ready_cases} actual-Source-Ready-status=true same-and-distinct=true real-canonical-event6=true awaited-cleanup-before-ACK=true sibling-Pending-at-ACK=true exact-physical-wide-values=true caller-owns-backing=true before-caller-dispose-live=true target-expired-before-native=true checked-Pending-GC={} checked-return-GC={completed} backing-drops={} IO-drops=22 native-slots<=2",
             2 * completed,
             2 * completed
         );

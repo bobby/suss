@@ -1,3 +1,16 @@
+[Canonical cancellation with actual Ready/unclaimed imports](../../results/m5-wit-adapters/async-borrowed-export-canonical-ready-source-completion/README.md)
+executes16fixed original/observed cases at unchanged379cf2c, including4measured
+Source-Ready/unclaimed cases. The parent remains parked on a Source completion;
+its incoming view is readable at actual Ready observation, through cancellation
+and awaited cleanup. A native witness after canceled status4requires both caller
+backings alive, zero callee disposal and drained target loans. Caller disposal/
+ACK preserves a Pending sibling; saved expired views reject before native access.
+All32caller backings/44I/O retire with32Pending/16return collections. Five artifacts/
+one prefix/two exact Source embeddings preserve the new caller's cores. The earlier
+wrong completion-expression fixture remains a failed whole-Store capture. This
+fixed matrix is separate from native/VM faults, wider Rust, default stress and
+complete workspace/review acceptance.
+
 [Incoming canonical cancellation/ACK](../../results/m5-wit-adapters/async-borrowed-export-canonical-event6-encoded-caller/README.md)
 executes12fixed original/observed cases at unchanged379cf2c. The caller owns two
 native resources and borrows them into independent Suss subtasks. Real canceled
