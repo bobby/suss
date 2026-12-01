@@ -1635,3 +1635,20 @@ SUSS_ASYNC_LOCAL_MIXED_SCOPES=16 cargo test -p suss-compile --locked \
 ```
 
 Omit the mixed-scope override to select10,000pairs per original/observed variant.
+
+
+[Local Native/VM failure controls](../../results/m5-wit-adapters/async-local-resource-native-vm-two-drivers/README.md)
+execute four healthy controls and ten failed Stores at unchanged compiler a46ca886.
+Native-operation/cleanup errors and actual WRITE/READ/FREE VM traps consume the
+whole Store before Native-only traces; no guest recovery, diagnostics, GC or replay
+follows failure. Both calls enter once, the sibling is never released and20Native
+I/O guards drop. The two explicit cleanup-destructor attempts remain distinct from
+caller Source destruction and physical Store teardown. Thirteen artifacts,six
+exact prefixes and three one-byte VM patches with matching first trap frames
+verify. The initial observer-discovery failure is separately retained. SDK/default,
+input/owning-Ready and complete workspace/review gates are separate.
+
+```sh
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  lifetimes::faults:: -- --test-threads=2 --nocapture
+```

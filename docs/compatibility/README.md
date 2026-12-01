@@ -1,3 +1,14 @@
+[Local Native/VM failure controls](../../results/m5-wit-adapters/async-local-resource-native-vm-two-drivers/README.md)
+execute four healthy controls and ten failed Stores at unchanged compiler a46ca886.
+Native-operation/cleanup errors and actual WRITE/READ/FREE VM traps consume the
+whole Store before Native-only traces; no guest recovery, diagnostics, GC or replay
+follows failure. Both calls enter once, the sibling is never released and20Native
+I/O guards drop. The two explicit cleanup-destructor attempts remain distinct from
+caller Source destruction and physical Store teardown. Thirteen artifacts,six
+exact prefixes and three one-byte VM patches with matching first trap frames
+verify. The initial observer-discovery failure is separately retained. SDK/default,
+input/owning-Ready and complete workspace/review gates are separate.
+
 [Repeated local async aliases with imported backing](../../results/m5-wit-adapters/async-local-resource-mixed-alias-two-drivers/README.md)
 execute32focused pairs at unchanged compiler a46ca886. Two aliases of one WIT
 schema become distinct runtime local types, each backed by actual imported

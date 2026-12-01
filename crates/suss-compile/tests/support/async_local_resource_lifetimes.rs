@@ -569,3 +569,6 @@ mod event6;
 
 #[path = "async_local_resource_mixed.rs"]
 mod mixed;
+
+#[path = "async_local_resource_faults.rs"]
+mod faults;
