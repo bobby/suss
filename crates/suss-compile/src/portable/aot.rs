@@ -394,9 +394,9 @@ fn scalar(resolve: &Resolve, mut ty: Type) -> Result<Scalar, Diagnostic> {
 /// Any ordinary async export can return a source task without a host operation.
 pub(crate) fn has_async_exports(resolve: &Resolve, world: WorldId) -> bool {
     resolve.worlds[world].exports.values().any(|item| match item {
-        WorldItem::Function(function) => function.kind == FunctionKind::AsyncFreestanding,
+        WorldItem::Function(function) => function.kind.is_async(),
         WorldItem::Interface { id, .. } => resolve.interfaces[*id].functions.values()
-            .any(|function| function.kind == FunctionKind::AsyncFreestanding),
+            .any(|function| function.kind.is_async()),
         WorldItem::Type { .. } => false,
     })
 }
@@ -410,7 +410,7 @@ pub(crate) fn has_owned_async_exports(resolve: &Resolve, world: WorldId) -> Resu
             WorldItem::Interface { id, .. } => resolve.interfaces[*id].functions.values().collect(),
             WorldItem::Type { .. } => vec![],
         };
-        functions.into_iter().any(|function| function.kind == FunctionKind::AsyncFreestanding
+        functions.into_iter().any(|function| function.kind.is_async()
             && (plan.owned_parameters(resolve, function) || plan.owned_result(resolve, function)))
     }))
 }
@@ -2901,6 +2901,7 @@ fn adapter(
         );
         if let Some(local) = resource_wiring.as_ref().and_then(|w| w.local.as_ref()) {
             debug_assert_eq!(imported + functions.len(), local_base);
+            public.export(&resources::shared_name("drop-local-borrow"), ExportKind::Func, local_base);
             resources::emit_local_operations(
                 &mut functions,
                 &mut code,

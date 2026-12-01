@@ -390,14 +390,26 @@ fn component_impl(
         u32::try_from(fragments.len()).map_err(|_| diagnostic("Too many async fragments"))?;
     // Keep the single-import module ordering; journals and codecs are generated
     // by the same implementations for every resolved import signature.
-    let context_module = 3 + count + load_count;
+    let local_definitions = sync.as_ref().map(|plan| plan.local_definitions()).unwrap_or_default();
+    let local_count = local_definitions.len() as u32;
+    let local_layout = u32::from(local_count != 0);
+    // Runtime stays at zero. For local definitions, its backing store occupies
+    // module/instance one before any resource type can name its destructor.
+    // Module and instance prefixes coincide through the source fragments.
+    let memory_base = 1 + local_layout;
+    let bindings_base = 2 + local_layout;
+    let fragment_base = 3 + local_layout;
+    // Early destructor aliases precede realloc/release in core function space.
+    let realloc_core = local_count;
+    let canonical_core_base = local_count + 2;
+    let context_module = fragment_base + count + load_count;
     let bridge_module = context_module + 1;
     let driver_module = bridge_module + n;
     let codec_module = driver_module + m;
     let schema_module = codec_module + c;
     let group_module = schema_module + schema_count;
     let sync_module = group_module + u32::from(grouped);
-    let schema_instance = 3 + count + load_count;
+    let schema_instance = fragment_base + count + load_count;
     let canonical_instance = schema_instance + schema_count;
     // Resource-aware async codecs import the installed synchronous carrier.
     // Its initialization depends only on runtime/bindings/schema/canonical
@@ -411,8 +423,26 @@ fn component_impl(
     let driver_instance = wake_instance + 1;
     let initializer_module = sync_module + u32::from(synchronous);
     let wake_module = initializer_module + u32::from(m == 0);
+    let runtime_module = runtime_abi::module();
+    let backing_module = sync.as_ref().and_then(|plan| plan.local_backing_module());
     let mut component = wasm_encoder::Component::new();
+    if let Some(backing) = &backing_module {
+        component.section(&RawSection { id: ComponentSectionId::CoreModule.into(), data: &runtime_module });
+        component.section(&RawSection { id: ComponentSectionId::CoreModule.into(), data: backing });
+        let mut early = InstanceSection::new();
+        early.instantiate(0, [] as [(&str, ModuleArg); 0]);
+        early.instantiate(1, [("suss.runtime", ModuleArg::Instance(0))]);
+        component.section(&early);
+        let mut aliases = ComponentAliasSection::new();
+        for (ordinal, _, _, _) in &local_definitions {
+            aliases.alias(Alias::CoreInstanceExport { instance: 1, kind: ExportKind::Func, name: &format!("destructor.{ordinal}") });
+        }
+        component.section(&aliases);
+    }
     let mut types = super::shape::Types::new(resolve);
+    for (index, (_, resource, _, _)) in local_definitions.iter().enumerate() {
+        types.define_resource(&mut component, *resource, index as u32);
+    }
     let (imported_instances, mut functions, mut next_function) =
         if let (Some(world), Some(selected)) = (world, &selected) {
             async_world::encode_imports(
@@ -508,11 +538,10 @@ fn component_impl(
         component.section(&section);
     }
     let links = crate::portable::aot::fragment_links(fragments.iter().chain(schemas.iter()))?;
-    let mut modules = vec![
-        runtime_abi::module(),
-        super::memory::module(),
-        bindings.wasm,
-    ];
+    let mut modules = vec![runtime_module];
+    modules.extend(backing_module);
+    modules.push(super::memory::module());
+    modules.push(bindings.wasm);
     modules.extend(fragments.iter().map(|fragment| fragment.wasm.clone()));
     modules.extend(initialization.module.iter().cloned());
     modules.push(async_bridge::context_module());
@@ -532,41 +561,43 @@ fn component_impl(
     }
     debug_assert_eq!(modules.len() as u32, wake_module);
     modules.push(async_wake::module());
-    for bytes in &modules {
+    for bytes in modules.iter().skip(2 * local_layout as usize) {
         component.section(&RawSection {
             id: ComponentSectionId::CoreModule.into(),
             data: bytes,
         });
     }
     let mut instances = InstanceSection::new();
-    instances.instantiate(0, [] as [(&str, ModuleArg); 0]);
-    instances.instantiate(1, [] as [(&str, ModuleArg); 0]);
-    instances.instantiate(2, [("suss.runtime", ModuleArg::Instance(0))]);
+    if local_layout == 0 {
+        instances.instantiate(0, [] as [(&str, ModuleArg); 0]);
+    }
+    instances.instantiate(memory_base, [] as [(&str, ModuleArg); 0]);
+    instances.instantiate(bindings_base, [("suss.runtime", ModuleArg::Instance(0))]);
     for (index, links) in links.iter().take(count as usize).enumerate() {
         let mut args = vec![
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(bindings_base)),
         ];
         args.extend(
             links.iter().map(|(module, definer)| {
-                (module.clone(), ModuleArg::Instance(3 + *definer as u32))
+                (module.clone(), ModuleArg::Instance(fragment_base + *definer as u32))
             }),
         );
-        instances.instantiate(3 + index as u32, args);
+        instances.instantiate(fragment_base + index as u32, args);
     }
     if load_count != 0 {
-        instances.instantiate(3 + count, initialization.arguments(0, 2, 3));
+        instances.instantiate(fragment_base + count, initialization.arguments(0, bindings_base, fragment_base));
     }
     for index in 0..schema_count {
         let mut args = vec![
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(bindings_base)),
         ];
         args.extend(
             links[(count + index) as usize]
                 .iter()
                 .map(|(module, definer)| {
-                    (module.clone(), ModuleArg::Instance(3 + *definer as u32))
+                    (module.clone(), ModuleArg::Instance(fragment_base + *definer as u32))
                 }),
         );
         instances.instantiate(schema_module + index, args);
@@ -574,13 +605,13 @@ fn component_impl(
     component.section(&instances);
     let mut aliases = ComponentAliasSection::new();
     aliases.alias(Alias::CoreInstanceExport {
-        instance: 1,
+        instance: memory_base,
         kind: ExportKind::Memory,
         name: "memory",
     });
     for name in ["cabi_realloc", "release"] {
         aliases.alias(Alias::CoreInstanceExport {
-            instance: 1,
+            instance: memory_base,
             kind: ExportKind::Func,
             name,
         });
@@ -592,7 +623,7 @@ fn component_impl(
     for index in async_indices.iter().chain(&sync_indices) {
         let mut options = vec![
             CanonicalOption::Memory(0),
-            CanonicalOption::Realloc(0),
+            CanonicalOption::Realloc(realloc_core),
             CanonicalOption::UTF16,
         ];
         if super::super::aot::async_data::import_kind(&imports[*index].function.kind) {
@@ -619,7 +650,7 @@ fn component_impl(
         .as_ref()
         .map(|plan| plan.resource_drops())
         .unwrap_or_default();
-    let first_resource_drop = 2 + canonical.len();
+    let first_resource_drop = canonical_core_base + canonical.len();
     for (_, resource) in &resource_drops {
         canonical.resource_drop(
             types
@@ -627,7 +658,12 @@ fn component_impl(
                 .ok_or_else(|| diagnostic("Resource provider type identity is missing"))?,
         );
     }
-    let first_wake_core = 2 + canonical.len();
+    let first_local_intrinsic = canonical_core_base + canonical.len();
+    for (_, resource, _, _) in &local_definitions {
+        let ty = types.existing(*resource).ok_or_else(|| diagnostic("Local resource type identity is missing"))?;
+        canonical.resource_new(ty).resource_rep(ty);
+    }
+    let first_wake_core = canonical_core_base + canonical.len();
     canonical
         .future_new(wake_type)
         .future_read(wake_type, [CanonicalOption::Async])
@@ -646,7 +682,7 @@ fn component_impl(
             vec![(
                 "call",
                 ExportKind::Func,
-                2 + if index < n { index } else { 0 },
+                canonical_core_base + if index < n { index } else { 0 },
             )]
         };
         items.extend(
@@ -661,12 +697,12 @@ fn component_impl(
             ]
             .into_iter()
             .enumerate()
-            .map(|(offset, name)| (name, ExportKind::Func, 2 + total_imports + offset as u32)),
+            .map(|(offset, name)| (name, ExportKind::Func, canonical_core_base + total_imports + offset as u32)),
         );
         items.push((
             "return",
             ExportKind::Func,
-            2 + total_imports
+            canonical_core_base + total_imports
                 + 7
                 + if n == 0 {
                     index
@@ -679,7 +715,7 @@ fn component_impl(
         items.push((
             "task-cancel",
             ExportKind::Func,
-            2 + total_imports + 7 + returns,
+            canonical_core_base + total_imports + 7 + returns,
         ));
         items.extend(
             [
@@ -705,7 +741,7 @@ fn component_impl(
                     (
                         binding.path.as_str(),
                         ExportKind::Func,
-                        2 + n + index as u32,
+                        canonical_core_base + n + index as u32,
                     )
                 })
                 .chain(resource_drops.iter().enumerate().map(|(index, (name, _))| {
@@ -715,6 +751,10 @@ fn component_impl(
                         first_resource_drop + index as u32,
                     )
                 }))
+                .chain(local_definitions.iter().enumerate().flat_map(|(index, (_, _, new, rep))| [
+                    (new.as_str(), ExportKind::Func, first_local_intrinsic + 2 * index as u32),
+                    (rep.as_str(), ExportKind::Func, first_local_intrinsic + 2 * index as u32 + 1),
+                ]))
                 .collect::<Vec<_>>(),
         );
     }
@@ -723,11 +763,14 @@ fn component_impl(
     if synchronous {
         let mut args = vec![
             ("suss.runtime", ModuleArg::Instance(0)),
-            ("suss.memory", ModuleArg::Instance(1)),
-            ("suss.bindings.runtime", ModuleArg::Instance(2)),
+            ("suss.memory", ModuleArg::Instance(memory_base)),
+            ("suss.bindings.runtime", ModuleArg::Instance(bindings_base)),
         ];
         if synchronous_imports {
             args.push(("suss.host", ModuleArg::Instance(canonical_instance + c)));
+        }
+        if local_layout != 0 {
+            args.push(("suss.resource.backing", ModuleArg::Instance(1)));
         }
         if schema_count > c {
             args.push((
@@ -740,7 +783,7 @@ fn component_impl(
     for index in 0..c {
         let mut args = vec![
             ("suss.runtime", ModuleArg::Instance(0)),
-            ("suss.memory", ModuleArg::Instance(1)),
+            ("suss.memory", ModuleArg::Instance(memory_base)),
             (
                 "suss.async.schema",
                 ModuleArg::Instance(schema_instance + index),
@@ -767,8 +810,8 @@ fn component_impl(
             bridge_module + index,
             [
                 ("suss.runtime", ModuleArg::Instance(0)),
-                ("suss.bindings.runtime", ModuleArg::Instance(2)),
-                ("suss.memory", ModuleArg::Instance(1)),
+                ("suss.bindings.runtime", ModuleArg::Instance(bindings_base)),
+                ("suss.memory", ModuleArg::Instance(memory_base)),
                 (
                     "suss.canonical",
                     ModuleArg::Instance(canonical_instance + index),
@@ -810,7 +853,7 @@ fn component_impl(
                 ModuleArg::Instance(codec_instance + *codec),
             ),
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(bindings_base)),
             (
                 "suss.bridge".to_owned(),
                 ModuleArg::Instance(if grouped {
@@ -832,13 +875,13 @@ fn component_impl(
             for index in 0..count {
                 args.push((
                     format!("suss.fragment.{index}"),
-                    ModuleArg::Instance(3 + index),
+                    ModuleArg::Instance(fragment_base + index),
                 ));
             }
             if load_count != 0 {
                 args.push((
                     crate::portable::initialization::MODULE.to_owned(),
-                    ModuleArg::Instance(3 + count),
+                    ModuleArg::Instance(fragment_base + count),
                 ));
             }
             for index in extra_codec_start..m {
@@ -868,13 +911,13 @@ fn component_impl(
         for index in 0..count {
             args.push((
                 format!("suss.fragment.{index}"),
-                ModuleArg::Instance(3 + index),
+                ModuleArg::Instance(fragment_base + index),
             ));
         }
         if load_count != 0 {
             args.push((
                 crate::portable::initialization::MODULE.to_owned(),
-                ModuleArg::Instance(3 + count),
+                ModuleArg::Instance(fragment_base + count),
             ));
         }
         instances.instantiate(initializer_module, args);
@@ -935,7 +978,7 @@ fn component_impl(
                 CanonicalOption::Async,
                 CanonicalOption::Callback(entry + 1),
                 CanonicalOption::Memory(0),
-                CanonicalOption::Realloc(0),
+                CanonicalOption::Realloc(realloc_core),
                 CanonicalOption::UTF16,
             ],
         );
@@ -945,7 +988,7 @@ fn component_impl(
     for ((index, _), (function, post)) in sync_exports.iter().zip(sync_cores) {
         let mut options = vec![
             CanonicalOption::Memory(0),
-            CanonicalOption::Realloc(0),
+            CanonicalOption::Realloc(realloc_core),
             CanonicalOption::UTF16,
         ];
         if let Some(post) = post {
