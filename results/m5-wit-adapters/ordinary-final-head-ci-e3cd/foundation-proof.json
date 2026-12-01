@@ -1,0 +1,25 @@
+{
+  "pr": 576,
+  "head": "e3cd2470903bd1b61c47a9a97224de6cb9eb96c0",
+  "run": 46590243512,
+  "job": 142446030621,
+  "job_success": true,
+  "actual_checkout": "d90427df081eaf4c1d34c1e8c4b3ed8493908a12",
+  "actual_tree": "031f03f8d416c74eb0d927b5cb4ad4f47d2e527a",
+  "expected_head_tree": "031f03f8d416c74eb0d927b5cb4ad4f47d2e527a",
+  "exact_complete_head_tree": true,
+  "log_sha256": "057640e17eab8c97a602adf8c5a6400cc87e4b62600c20be372dfddf677e8905",
+  "bootstrap_script_sha256": "63cc1261a89e627e5659084be1dfbc96adba4ba71cc7b3cc45b2d13046b37074",
+  "passed": 355,
+  "failed": 0,
+  "existing_ignored": 2,
+  "filtered": 0,
+  "bootstrap_summary": "2026-12-01T06:29:23.8246045Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.22s",
+  "successful_steps": [
+    "Reproduce and execute versioned bootstrap without Java",
+    "Test libraries, binaries, examples and documentation",
+    "Verify upstream inventory and scanner"
+  ],
+  "complete_workspace": false,
+  "qualification": "Completed foundation only. Source-exact successful script requires Java/Node absent, reproduces runtime/macro wasm/edn twice, compares artifacts, verifies identity and executes4bootstrap tests. Integration partitions/final aggregate remain separate; this is not full workspace or promotion acceptance. No Cargo/JIT/source mutation performed."
+}

@@ -220,6 +220,18 @@ small-scope/source qualifications; native/VM faults, nominal/allocator guards,
 generated Rust, default stress and complete workspace acceptance are separate.
 See the [resource contract](../runtime/wit-resources.md).
 
+The [mixed own/borrow argument matrix](../../results/m5-wit-adapters/async-borrowed-mixed-arguments-initial/README.md)
+executes 96 calls across named/canonical and original/observed components. Twelve
+invalid cases preserve earlier owners and evaluation order; only valid transfers
+enter native code. The separate
+[allocator-entry matrix](../../results/m5-wit-adapters/async-borrowed-mixed-arguments-allocation-attempts/README.md)
+executes 48 paired controls/96 calls: invalid attempts add zero actual canonical
+or import-frame allocator entries. Eight independent core-module byte proofs
+qualify the intentional entry counters and getters. Both commands retire all 288
+backings/96 operations with checked GC. These fixed guard matrices retain their
+own source/artifact qualifications and do not replace nominal/expired-view,
+fault, generated Rust, default stress or complete workspace acceptance.
+
 The [static import authority matrix](../../results/m5-wit-adapters/async-resource-static-authority-initial/README.md)
 checks15invalid selections/declarations before user Macro effects and two
 supported named/canonical positive witnesses at compiler `6f1c0a9b`. No component

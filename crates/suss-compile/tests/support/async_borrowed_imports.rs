@@ -638,3 +638,6 @@ mod source_cancel;
 
 #[path = "async_borrowed_event6.rs"]
 mod event6;
+
+#[path = "async_borrowed_arguments.rs"]
+mod arguments;

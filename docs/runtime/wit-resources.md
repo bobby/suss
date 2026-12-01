@@ -144,6 +144,22 @@ with earlier host-API and timing/poisoned-destructor failures retained. It does
 not establish an external composed caller's canonical event6/ACK or awaited
 cancellation-cleanup profile.
 
+The [complete argument matrix](../../results/m5-wit-adapters/async-borrowed-mixed-arguments-initial/README.md)
+executes mixed owning and repeated borrowed inputs through named and versioned
+canonical providers. Twelve malformed/closed/mixed-alias/later-argument and Source
+argument-exception cases preserve earlier owners and Source evaluation order,
+then execute a valid pending transfer. The separate
+[allocator-entry control](../../results/m5-wit-adapters/async-borrowed-mixed-arguments-allocation-attempts/README.md)
+pairs every invalid case with identical valid payload/cleanup. Invalid calls add
+zero measured canonical or import-frame allocator entries. Counted derivatives
+retain independent instruction-preservation proofs; their production inputs and
+original/observed execution keep separate qualifications.
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_borrowed_imports::arguments:: -- --test-threads=2 --nocapture
+```
+
 `(suss.resource/await-borrows owner)` returns a Source future that yields nil
 when all outstanding canonical loans on that owner have retired. An owner with
 no loans returns an already-ready future. It accepts a live, unscoped owned
