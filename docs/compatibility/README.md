@@ -1,3 +1,9 @@
+The [static import authority matrix](../../results/m5-wit-adapters/async-resource-static-authority-initial/README.md)
+checks15invalid selections/declarations before user Macro effects and two
+supported named/canonical positive witnesses at compiler `6f1c0a9b`. No component
+runtime is claimed by that compile-time capture. Runtime argument/fault and
+10,000-scope defaults retain their own executing gates.
+
 The [owned static Source-cancellation matrix](../../results/m5-wit-adapters/async-resource-static-owned-cancellation-applied/README.md)
 executes 96 scopes at unchanged compiler `6f1c0a9b`, including Ready unclaimed
 results, owners created in awaited finally cleanup and an unrelated Pending
