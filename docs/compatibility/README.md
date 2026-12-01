@@ -4074,3 +4074,20 @@ sources, artifacts and initial failed fixture assumptions remain retained with
 separate outcomes. These focused/fixed captures do not certify owning defaults,
 invalid-input/transfer-allocation matrices or complete final-head workspace/review
 acceptance.
+
+
+The [Source-local argument/allocation matrix](../../results/m5-wit-adapters/async-local-resource-arguments-two-Source-balanced-witness/README.md)
+passes at `2d956c1b` plus recorded test edits, unchanged compiler `a46ca886`, in
+116.879 seconds with 8,501 unchanged inputs/HEAD. Eighteen bad-argument cases pair
+with matching controls in original/observed actual Suss provider/consumer compositions:
+72 overlapping pair runs, 432 real Source destructors and 216 Native I/O operations.
+Thirty-six Native rejection/order witnesses and thirty-six identical-shape control
+observations verify the executed Source paths. Every measured canonical delta is
+36 and each target uses two valid async frames; invalid calls add none. Actual
+Source map identity, canonical type/context, independent scope expiration and real
+caller destruction with a Pending sibling verify. Eight artifacts, two exact Source
+prefixes, two exact compositions and four independently decoded allocator patches
+retain every original instruction except the added counter entry/getter. Source
+state is not substituted by a Rust resource provider. Earlier failed/interrupted
+fixture experiments retain their own outcomes. This fixed matrix does not certify
+stress defaults, generated Rust owning transport or complete workspace/review gates.
