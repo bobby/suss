@@ -117,8 +117,11 @@ endpoints retain their separate diagnostics. The executing
 [static-import control](../../results/m5-wit-adapters/async-resource-statics-borrowed-kind/README.md)
 checks factories, owning relays and consumers, actual Pending I/O, wide values,
 physical identity, GC and normal cleanup in 16 scopes per original/observed and
-named/canonical configuration. It has separate qualifications from stress,
-errors and cancellation.
+named/canonical configuration. The separate [ordinary-data control](../../results/m5-wit-adapters/async-resource-static-data-inline/README.md)
+executes exact wide/Unicode nested tuple/list/option values, typed errors and a
+caught Source exception through a static call, with Pending/return GC and
+read-only lifetime observations. Both controls retain separate qualifications
+from default stress, owned cancellation, siblings and unexpected faults.
 
 ```sh
 cargo test --locked -p suss-compile --test compiled_wit_async_owned_resources async_resource_statics:: -- --test-threads=2

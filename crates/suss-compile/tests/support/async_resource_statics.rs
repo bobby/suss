@@ -356,3 +356,6 @@ fn async_resource_static_factories_relays_and_consumers_preserve_nominal_identit
         }
     }
 }
+
+#[path = "async_resource_static_data.rs"]
+mod data;
