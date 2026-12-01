@@ -560,3 +560,9 @@ mod owned;
 
 #[path = "async_local_resource_rust.rs"]
 mod generated_rust;
+
+#[path = "async_local_resource_cancel.rs"]
+mod source_cancel;
+
+#[path = "async_local_resource_event6.rs"]
+mod event6;

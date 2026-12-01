@@ -1,0 +1,9 @@
+{
+  "head": "170c289406fa643235170f86e3dcd06c34f38d35",
+  "template_bytes": 2226,
+  "template_sha256": "d4255e7e9343941a7f34ffc66392fec768cac3b1c54e32ac3ef4cc9bb692d3f9",
+  "wat_sha256": "70cc068ec0c53cbaca5b5a38e6d0ac36240948961398255b030c1d0055d731bd",
+  "parser_binary_sha256": "12dc753844d356f08d063b0a8ea7d3bebe04256d21f27779b181e28ab175d832",
+  "parser_source_sha256": "f2c768cbb31dad1808f729623cc4d06ecd11de3d98d71651cc50bf118d2f066f",
+  "qualification": "Actual pinned-tool WAT encoding only. Empty Source component placeholder is substituted before actual composition validation/runtime. No runtime or standalone-template validation inferred."
+}

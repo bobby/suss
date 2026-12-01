@@ -1584,3 +1584,34 @@ Unset `SUSS_ASYNC_LOCAL_SCOPES`, `SUSS_ASYNC_LOCAL_RECURSIVE_SCOPES` and
 `SUSS_ASYNC_LOCAL_OWN_SCOPES` to select those defaults. The generated Rust corpus
 uses the separate `lifetimes::generated_rust::` filter and
 `SUSS_ASYNC_LOCAL_RUST_SCOPES`; its linked 16-pair capture remains distinct.
+
+
+[Local Source cancellation](../../results/m5-wit-adapters/async-local-resource-source-cancel-focused/README.md)
+executes96focused pairs at unchanged compiler a46ca886: body-only, newly awaited
+cleanup and already-entered cleanup, both target orders, original/observed. Views
+retain actual Source state identity through cleanup and expire before Native
+access; real target destruction leaves a Pending sibling. All192Source destructors,
+256Native I/O operations and64awaited cleanups retire to the asserted bounds.
+
+[Real local canonical cancellation/ACK](../../results/m5-wit-adapters/async-local-resource-canonical-event6-range-fixed/README.md)
+executes16fixed cases with32Source destructors and44I/O operations. Saved target
+views expire before the caller reads and destroys its own target handle; the
+sibling stays Pending through ACK. Body/new/entered cleanup and ordinary
+Ready/unclaimed results execute through the actual canonical protocol. Five
+artifacts, an exact Source prefix and two exact Source/caller compositions verify.
+The initial test-composer Rust range error remains a separate pre-AOT failure.
+
+These commands preserve Source map identity, caller ownership and bounded private
+observations; they do not establish owning-Ready cancellation, SDK/genuine stress,
+invalid-input/Native-VM matrices or full workspace/review acceptance.
+
+```sh
+SUSS_ASYNC_LOCAL_CANCEL_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::source_cancel:: \
+  -- --test-threads=2 --nocapture
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  lifetimes::event6:: -- --test-threads=2 --nocapture
+```
+
+Source cancellation defaults to10,000pairs per variant when its override is
+omitted; the linked command executes16. The canonical matrix has16fixed cases.
