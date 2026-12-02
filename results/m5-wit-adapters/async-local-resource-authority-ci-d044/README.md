@@ -1,0 +1,3 @@
+# Local resource authority expectations in final-head CI
+
+Actual failed CI at d044c42a, run 46812091557. Partition7 reports 15 pass/1 fail in compiled_wit_export_groups; partition5 reports 61 pass/1 fail in compiled_wit_async_owned_resources. Both stop at assertions that an unused local exported resource must be refused before Macro execution. The implemented local resource profile instead reaches the positive effectful Macro witness. Full raw logs and complete compiler sources are retained; both actual checkout trees equal the full PR head. No production/runtime failure is inferred from this expectation mismatch. Other completed targets remain separately qualified. A future corrected command is separate evidence.

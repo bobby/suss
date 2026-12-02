@@ -1,0 +1,7 @@
+# Supported local resource declarations: corrected authority witnesses
+
+Actual focused command passes in 192.914 seconds at d044c42a plus the retained test-only edits. Compiler a46ca886 is unchanged. All5,239 captured inputs and HEAD stay unchanged. The filter selects three authority tests in compiled_wit_async_owned_resources (3pass/59filtered), including the corrected local-resource assertion, and one in compiled_wit_export_groups (1pass/15filtered). This is four focused passes, not two complete targets or complete workspace verification.
+
+Both old unused-local-resource rejection assertions are preserved in the failed final-head CI capture. Their replacement positive Macro witnesses prove supported local declarations through both exported aliases and the mixed owning-resource world reach user Macro execution. New unmapped local-constructor cases reject before Macro effects with the actual complete-mapping diagnostic. The targets assert16 negative cases each, five and three positive witnesses respectively. No production/compiler/Runtime ABI changes or resource component execution is inferred.
+
+A preceding 0.645-second attempt stopped in the build script because the shared build directory retained a generator from a different worktree. It ran no tests and remains a failed capture. Touching the current generator build script on the actual worktree switch rebuilt the correct generator; no tracked file bytes changed. Final-head complete CI and independent review remain required for promotion.
