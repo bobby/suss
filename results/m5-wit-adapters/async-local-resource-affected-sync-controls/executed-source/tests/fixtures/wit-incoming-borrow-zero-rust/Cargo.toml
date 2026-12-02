@@ -1,0 +1,10 @@
+[workspace]
+members = ["provider", "consumer"]
+resolver = "3"
+
+[workspace.dependencies]
+wit-bindgen = "=0.61.1"
+
+[profile.dev]
+debug = 0
+incremental = false

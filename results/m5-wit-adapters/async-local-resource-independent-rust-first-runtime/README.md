@@ -1,0 +1,9 @@
+# Independent Rust caller of Source-defined asynchronous resources
+
+Actual runtime PASS in265.533seconds/6,379unchangedinputs/HEAD251c2e64 plus recorded own/SDK helper inputs,compilera46. One test passes,fiveothers filtered. The pinned generated Rust consumer imports the real Source service for constructors,getters,implicit borrowed async receiver methods,static recursive calls,statistics and saved-leaf checks. There is no Rust resource provider or Rust allocation standing in for local Source state.
+
+Eight configurations each execute16overlapping pairs:method/static ×NativePending/zero-async Source completions ×original/observed. Totals128pairs,256real caller canonical Source destructors,128NativeIO,128Source completions and808borrowed leaves checked active/expired. The caller independently decodes exact u64/Unicode/NUL/report/error data,checks distinct nominal IDs,retains ownership,then actually drops its target while the sibling remains Pending. Source asserts exact map identity through suspension/GC/finally. Pool slots stay≤2and all private driver/boundary observations retire.
+
+GC distinguishes128Native wait callback entries,256genuine post-Pending gates,256Source destructor callbacks and128final collections. Nine components,two Source observer prefixes,eight SDK source hashes,four exact two-component Source/consumer compositions and both reconstructed Source/WIT profiles verify. The caller build/componentization is retained separately and is not used as runtime acceptance alone. Run python3 verify-SDK-runtime.py.
+
+These explicit16scope counts do not establish owning SDK transfer,Source/canonical cancellation,input/allocator/native-VM matrices,genuine10,000defaults,full-workspace verification or issue/review/promotion acceptance. Source identity/canonical counters do not measure complete heaps or imported Rust Box addresses.

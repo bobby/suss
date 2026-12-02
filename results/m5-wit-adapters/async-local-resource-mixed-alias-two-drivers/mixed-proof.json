@@ -1,0 +1,24 @@
+{
+  "head": "be57ad631c17e46a6b6e59bdeaeea4ec293ca681",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 44.94874793570489,
+  "unchanged_inputs": 5235,
+  "passed": 1,
+  "filtered": 8,
+  "genuine_defaults": false,
+  "scopes_per_variant": 16,
+  "variants": 2,
+  "pairs": 32,
+  "caller_canonical_Source_destructors": 64,
+  "actual_imported_Box_destructors": 64,
+  "Native_IO": 64,
+  "imported_resource_types": 1,
+  "distinct_runtime_local_types": 2,
+  "private_drivers_checked": 2,
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "Source_WIT_profiles_reconstructed": 1,
+  "qualification": "Actual two exported aliases of one local resource schema, each backed by real imported Box<Entry> owners. Raw schema IDs coincide; actual local ResourceAny types differ. Original/observed callbacks preserve Source map and imported id/value/address through Pending/GC, reject wrong imported-provider calls before entry, expire views before Native reads and really destroy one caller/backing while its sibling remains Pending. The initial shared one-driver assertion remains failed evidence; only a fixture-specific exact two-driver check changes. Source/WIT/compiler inputs match that run, but artifact byte identity across separate AOT commands is not claimed. No SDK/default/cancellation/input-allocation/native-VM/full-workspace/issue/review acceptance inferred; counters do not measure heaps/RSS."
+}

@@ -1,0 +1,31 @@
+{
+  "head": "2203a756af19c390e43cf8fc5012c8be4cb6b088",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 141.38157492689788,
+  "unchanged_inputs": 8902,
+  "passed": 1,
+  "filtered": 16,
+  "genuine_defaults": false,
+  "scopes_per_variant": 16,
+  "variants": 8,
+  "pairs": 128,
+  "owning_input_transfers": 256,
+  "owning_return_transfers": 256,
+  "caller_canonical_Source_destructors": 256,
+  "callee_disposals": 0,
+  "native_IO": 128,
+  "Source_completions": 128,
+  "wait_entry_GC": 128,
+  "actual_post_Pending_GC": 256,
+  "Source_destructor_GC": 256,
+  "return_GC": 128,
+  "Source_profiles_reconstructed": 2,
+  "SDK_source_hashes": 8,
+  "artifacts": 9,
+  "Source_exact_prefixes": 2,
+  "exact_two_component_compositions": 4,
+  "Rust_resource_provider": false,
+  "qualification": "Actual independent pinned Rust caller moves nested record/option owning local resources through free/static async Source exports. Rust consumes the input wrappers and independently decodes returned identity, wide/Unicode/NUL/list/tuple fields. Source map identity survives real Pending Native I/O or zero-selected-async-import Source completions, old Source owning aliases expire after canonical return, and real Rust Drop of the first returned resource preserves its Pending sibling. All observations retire within asserted bounds. Focus/default scopes follow actual receipt; this does not certify defaults from an explicit16 override or other cancellation/fault/input/full-workspace/issue/review gates. Source-defined resources are not replaced by Rust providers; whole heaps/RSS unmeasured."
+}

@@ -1,0 +1,17 @@
+{
+  "head": "94f10a8b94bc733166e2437bc630c347cf96f61d",
+  "seconds": 632.1951771900058,
+  "unchanged_inputs": 5136,
+  "passed": 8,
+  "failed": 1,
+  "filtered": 0,
+  "ignored": 0,
+  "completed_targets": 2,
+  "unreached_targets": [
+    "portable_aot_wit_resource_exports"
+  ],
+  "artifacts": 14,
+  "exact_prefixes": 6,
+  "production_input_hashes_equal_separate_a46_execution": true,
+  "qualification": "Actual failed command; synchronous runtime controls pass individually, but the local capability phase assertion expects a superseded unsupported-shape diagnostic. Subsequent pure-resource cases in that test and the resource-export target are unreached. No complete affected/workspace acceptance inferred."
+}

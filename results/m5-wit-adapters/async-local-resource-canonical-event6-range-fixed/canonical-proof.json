@@ -1,0 +1,25 @@
+{
+  "head": "170c289406fa643235170f86e3dcd06c34f38d35",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 51.389600803144276,
+  "unchanged_inputs": 4883,
+  "passed": 1,
+  "filtered": 7,
+  "fixed_cases": 16,
+  "modes": 4,
+  "Source_Ready_unclaimed_ordinary_cases": 4,
+  "caller_canonical_Source_destructors": 32,
+  "Native_IO": 44,
+  "explicit_post_Pending_GC": 32,
+  "return_GC": 16,
+  "artifacts": 5,
+  "Source_exact_prefixes": 1,
+  "exact_Source_compositions": 2,
+  "exact_caller_core_modules_per_composition": 2,
+  "Source_WIT_profiles_reconstructed": 1,
+  "template_sha256": "d4255e7e9343941a7f34ffc66392fec768cac3b1c54e32ac3ef4cc9bb692d3f9",
+  "WAT_sha256": "70cc068ec0c53cbaca5b5a38e6d0ac36240948961398255b030c1d0055d731bd",
+  "qualification": "Actual canonical subtask.cancel/status4/ACK for Source-defined caller owners, same/distinct exports, body/new/entered cleanup and ordinary Ready/unclaimed import. Saved target views expire before Native read and both caller-owned values remain readable before actual target canonical destruction/ACK, with a Pending sibling. Source state identity and bounded observations execute. This is a fixed native matrix, not owning-Ready/SDK/genuine stress/invalid-input/native-VM/full-workspace/issue/review acceptance; counters do not measure heaps/RSS."
+}

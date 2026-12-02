@@ -1,0 +1,27 @@
+{
+  "head": "0b19140cc8ef8745a089fe421b97695c993dbcf6",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 68.83459648489952,
+  "unchanged_inputs": 7035,
+  "passed": 1,
+  "filtered": 12,
+  "fixed_cases": 16,
+  "modes": 4,
+  "actual_Ready_unclaimed_owning_cases": 4,
+  "caller_canonical_Source_destructors": 32,
+  "imported_physical_drops": 64,
+  "imported_canonical_drops": 56,
+  "Native_IO": 44,
+  "explicit_post_Pending_GC": 32,
+  "return_GC": 16,
+  "artifacts": 5,
+  "Source_exact_prefixes": 1,
+  "exact_Source_compositions": 2,
+  "exact_caller_core_modules_per_composition": 2,
+  "Source_WIT_profiles_reconstructed": 1,
+  "template_sha256": "55b0df056e4ab6bdeec31abc55d714b85e8f156790ee714fcae3d042f32e76f6",
+  "WAT_sha256": "39e44253ec7360fda6103e09e0066a343b488b7a80865a7391eb1096f07abd66",
+  "qualification": "Actual canonical subtask.cancel/status4/ACK of borrowed Source-local callers with nested borrowed imported receivers and owning donors/results. Native physical identity and Source map identity survive Pending/GC/cleanup. Ready-unclaimed owning payloads dispose before local scope retirement/caller disposal/ACK, preserving the sibling. Pending native Box teardown is distinct from canonical result disposal and Source local destruction. Fixed matrix only; no independent SDK/genuine stress/invalid-input/native-VM/full-workspace/issue/review acceptance inferred; counters do not measure heaps/RSS."
+}

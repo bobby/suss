@@ -655,6 +655,7 @@ pub(super) struct Shared {
     pub acquire_borrows: u32,
     pub release_borrows: u32,
     pub drop_calls: Vec<u32>,
+    pub local_borrow_drop: Option<u32>,
     pub import_count: u32,
 }
 impl Shared {
@@ -662,8 +663,9 @@ impl Shared {
         types: &mut TypeSection,
         imports: &mut ImportSection,
         first: u32,
-        resources: usize,
+        plan: &Plan,
     ) -> Self {
+        let resources = plan.resources.len();
         let shared = Types::declare(types);
         for (name, ty) in [
             ("make-owned", shared.make),
@@ -683,6 +685,14 @@ impl Shared {
         let acquire_borrows = first + 6 + resources as u32;
         imports.import(SHARED_MODULE, &shared_name("acquire-borrows"), EntityType::Function(shared.commit));
         imports.import(SHARED_MODULE, &shared_name("release-borrows"), EntityType::Function(shared.commit));
+        // Local borrowed arguments carry a backing representation, rather
+        // than an imported canonical borrow-table entry. Reuse the installed
+        // local no-op cleanup instead of applying resource.drop to that rep.
+        // Append it so imported-only signatures and existing indices stay put.
+        let local_borrow_drop = (!plan.local_ordinals().is_empty()).then(|| {
+            imports.import(SHARED_MODULE, &shared_name("drop-local-borrow"), EntityType::Function(shared.drop));
+            first + 8 + resources as u32
+        });
         Self {
             types: shared,
             make: first,
@@ -694,7 +704,8 @@ impl Shared {
             acquire_borrows,
             release_borrows: acquire_borrows + 1,
             drop_calls,
-            import_count: 8 + resources as u32,
+            local_borrow_drop,
+            import_count: 8 + resources as u32 + u32::from(local_borrow_drop.is_some()),
         }
     }
     pub fn export(exports: &mut ExportSection, base: u32, drop_calls: &[u32]) {

@@ -143,11 +143,21 @@ fn mixed_resource_mapping_and_schema_checks_precede_effectful_macros() {
         println!("mixed-resource-supported-Macro-witness={signature} runtime-execution=false");
     }
 
+    let local_declaration = super::WIT.replace(
+        "export run:",
+        "export local:interface { resource item; } export run:",
+    );
+    let witness = reject(&local_declaration, &baseline, false);
+    assert!(
+        witness.contains("Compiled macro expansion failed"),
+        "supported local resource declaration must reach the Macro witness: {witness}"
+    );
+    println!("mixed-resource-supported-Macro-witness=local-resource-declaration runtime-execution=false");
     cases.push((
-        "local resource declaration",
+        "unmapped local constructor",
         super::WIT.replace(
             "export run:",
-            "export local:interface { resource item; } export run:",
+            "export local:interface { resource item { constructor(); } } export run:",
         ),
         baseline.clone(),
         false,
@@ -167,7 +177,7 @@ fn mixed_resource_mapping_and_schema_checks_precede_effectful_macros() {
         println!("mixed-resource-pre-macro={label} diagnostic={error}");
     }
     println!(
-        "mixed-resource-pre-macro-negative-cases={} positive-witnesses=4 no-native-artifacts=true",
+        "mixed-resource-pre-macro-negative-cases={} positive-witnesses=5 no-native-artifacts=true",
         cases.len()
     );
 }

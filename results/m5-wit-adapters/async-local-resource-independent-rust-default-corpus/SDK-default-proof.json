@@ -1,0 +1,28 @@
+{
+  "head": "0b19140cc8ef8745a089fe421b97695c993dbcf6",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 2224.8622222570702,
+  "unchanged_inputs": 5951,
+  "passed": 1,
+  "filtered": 10,
+  "genuine_default_scopes_per_variant": 10000,
+  "variants": 8,
+  "pairs": 80000,
+  "caller_canonical_Source_destructors": 160000,
+  "native_IO": 80000,
+  "Source_completions": 80000,
+  "wait_entry_GC": 80000,
+  "actual_post_Pending_GC": 160000,
+  "Source_destructor_GC": 160000,
+  "return_GC": 80000,
+  "borrowed_leaves": 512000,
+  "Source_profiles_reconstructed": 2,
+  "SDK_source_hashes": 8,
+  "artifacts": 9,
+  "Source_exact_prefixes": 2,
+  "exact_two_component_compositions": 4,
+  "Rust_resource_provider": false,
+  "qualification": "Genuine default independently generated Rust caller of real Source-defined local constructors/getters/async receiver methods and statics. Recursive local borrow lifetimes, exact wide/Unicode/NUL/report/errors, real caller Drop with a Pending sibling, Source map identity and private bounded observations execute with NativePending or zero-async Source completions. This does not establish owning SDK transfer, cancellation/fault/input matrices or full workspace/issue/review acceptance. Each of eight variants runs 10000 independently decoded overlapping pairs without inherited scope overrides."
+}

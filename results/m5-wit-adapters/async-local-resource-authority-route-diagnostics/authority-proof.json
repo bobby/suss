@@ -1,0 +1,17 @@
+{
+  "head": "0b19140cc8ef8745a089fe421b97695c993dbcf6",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 37.53164381021634,
+  "unchanged_inputs": 7582,
+  "passed": 1,
+  "filtered": 14,
+  "profiles": 16,
+  "positive_user_Macro_witnesses": 16,
+  "invalid_selected_mapping_or_authority_cases": 64,
+  "independently_reconstructed_Source_WIT_profiles": 16,
+  "artifacts": 0,
+  "program_runtime_cases": 0,
+  "qualification": "Actual compiled Macro expansion witnesses for supported local method/static/freestanding borrowed/owning signatures through named/canonical interfaces with/without selected async imports. Four invalid mapping/protected-creation cases per profile reject before user Macro effects. Standalone ordinary versus pending/owning diagnostic routes are asserted explicitly. Phase-only evidence; no program runtime/resource lifetime/stress/full-workspace/issue/review acceptance inferred."
+}

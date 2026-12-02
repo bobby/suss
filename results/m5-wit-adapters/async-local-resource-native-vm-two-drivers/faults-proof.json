@@ -1,0 +1,59 @@
+{
+  "head": "0d5d82395cd2ebf318c980ab225e77fc1e2139ce",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 247.10781029099599,
+  "unchanged_inputs": 5586,
+  "passed": 1,
+  "filtered": 9,
+  "healthy_cases": 4,
+  "healthy_caller_Source_destructors": 4,
+  "failed_Stores_consumed": 10,
+  "failed_Native_IO_drops": 20,
+  "Source_destructor_attempts_on_failed_Stores": 2,
+  "callee_destruction_of_caller_owners": 0,
+  "each_target_and_sibling_enters_exactly_once": true,
+  "artifacts": 13,
+  "exact_prefixes": 6,
+  "Source_WIT_profiles_reconstructed": 1,
+  "VM_patch_proofs": [
+    {
+      "mode": "export-write",
+      "component_section": 21,
+      "core_code_section": 10,
+      "local_function": 8,
+      "one_inserted_unreachable": true,
+      "matching_offsets": [
+        21
+      ],
+      "first_actual_trap_frame_matches_reported_function": 43,
+      "all_other_original_bytes_retained": true
+    },
+    {
+      "mode": "import-read",
+      "component_section": 21,
+      "core_code_section": 10,
+      "local_function": 4,
+      "one_inserted_unreachable": true,
+      "matching_offsets": [
+        8
+      ],
+      "first_actual_trap_frame_matches_reported_function": 39,
+      "all_other_original_bytes_retained": true
+    },
+    {
+      "mode": "returned-free",
+      "component_section": 21,
+      "core_code_section": 10,
+      "local_function": 8,
+      "one_inserted_unreachable": true,
+      "matching_offsets": [
+        31
+      ],
+      "first_actual_trap_frame_matches_reported_function": 43,
+      "all_other_original_bytes_retained": true
+    }
+  ],
+  "qualification": "Actual local-resource Native operation/explicit Source-destructor failures and real export-WRITE/import-READ/returned-FREE VM traps. Entire failed Stores are consumed before Native-only traces, no Source recovery/diagnostics/GC/replay; unrelated sibling never released. Source-backed heap retirement is not counted as Source destructor execution or physical imported Box disposal. Healthy/private bounded controls are separate from fatal teardown. Fixed native matrix, not SDK/genuine defaults/input/owning-Ready/full-workspace/issue/review acceptance; heaps/RSS unmeasured."
+}

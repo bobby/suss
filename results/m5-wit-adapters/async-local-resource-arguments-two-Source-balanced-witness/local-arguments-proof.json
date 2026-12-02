@@ -1,0 +1,97 @@
+{
+  "head": "2d956c1b3451793000dc40cc56a1572a84c6bdb0",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 116.87859578058124,
+  "unchanged_inputs": 8501,
+  "passed": 1,
+  "filtered": 15,
+  "invalid_cases": 18,
+  "original_observed_variants": 2,
+  "matching_valid_controls": 36,
+  "actual_Native_rejection_order_witnesses": 36,
+  "matched_control_Native_witnesses": 36,
+  "overlapping_pair_runs": 72,
+  "export_calls": 144,
+  "caller_canonical_Source_destructors": 144,
+  "callee_Source_destructors": 288,
+  "all_Source_destructors": 432,
+  "Native_IO": 216,
+  "actual_post_Pending_GC": 144,
+  "return_GC": 72,
+  "canonical_allocator_deltas": {
+    "false": [
+      36
+    ],
+    "true": [
+      36
+    ]
+  },
+  "target_frames_per_run": 2,
+  "extra_canonical_allocations_per_invalid_call": 0,
+  "provider_local_resource_contexts": 2,
+  "private_provider_consumer_drivers": 4,
+  "artifacts": 8,
+  "exact_Source_observer_prefixes": 2,
+  "exact_two_Source_compositions": [
+    {
+      "observed": "false",
+      "exact_components": 2,
+      "provider_sha256": "24e569ea727ceb163c339a7851e2af84b1ed5bab6248b93ad23215bccd1702e0",
+      "executed_consumer_sha256": "88d0a9e4b10ffa6a168e33f1e6bff1e587cf3c2d7caeb0b35f144ee8b06837bc",
+      "Rust_resource_provider": false
+    },
+    {
+      "observed": "true",
+      "exact_components": 2,
+      "provider_sha256": "78e33156f69c296e722842b493b7d55edc1a219b28d6751e89c82c3377b64ddd",
+      "executed_consumer_sha256": "f45d78a00bef55a35cc82f3ed02f72a28e1040c111675bae836991ba37e0d3f6",
+      "Rust_resource_provider": false
+    }
+  ],
+  "allocator_byte_proofs": [
+    {
+      "artifact": "consumer-observed-false",
+      "component_core_section": 13,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "consumer-observed-false",
+      "component_core_section": 32,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "consumer-observed-true",
+      "component_core_section": 13,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "consumer-observed-true",
+      "component_core_section": 32,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    }
+  ],
+  "Source_WIT_profiles_reconstructed": 2,
+  "qualification": "Actual Source-defined resources provided by one Suss component to another Suss consumer. Eighteen bad-argument cases pair with matching valid controls while a separate borrowed sibling stays Pending. Native scalar witnesses prove each actual rejection and evaluated-argument order, alongside independently decoded Source identities/context/values and actual Source map identity across suspension. Allocation/frame deltas equal controls; counter patches retain all original instructions except four added counter instructions and one getter per module. Caller destruction preserves the sibling, consumer/provider scopes independently expire before Native reads and all bounded state retires. Source state is not substituted by Rust Box allocations; Native hooks are observations/I/O only. Fixed matrix, not stress defaults/SDK owning transport/full workspace/issue/review acceptance; heaps/RSS unmeasured."
+}

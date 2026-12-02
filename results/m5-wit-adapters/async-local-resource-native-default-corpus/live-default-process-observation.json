@@ -1,0 +1,22 @@
+{
+  "observed_at": "2026-12-01T20:18:20.610579+00:00",
+  "head": "9e1ea57fd80f54415ff760d5cd446fd5b3aae5a6",
+  "label": "async-local-resource-native-default-corpus",
+  "live_process": {
+    "pid": 2233018,
+    "exe": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_async_local_resources-290b2decbf2f1a61",
+    "exe_sha256": "94030a84ebce3b1219df511e291d6c0075efb991f2b21c3e1254eb289aa5fafd",
+    "argv": [
+      "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_async_local_resources-290b2decbf2f1a61",
+      "lifetimes::",
+      "--skip",
+      "lifetimes::generated_rust::",
+      "--test-threads=2",
+      "--nocapture"
+    ],
+    "cwd": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-local-resources/crates/suss-compile",
+    "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2232912-i115462632.scope\n",
+    "scope_overrides": {}
+  },
+  "qualification": "Direct live/proc observation only. Cargo runs the harness from its package directory. Source defaults and actual terminal per-variant summaries still govern scope counts; this unfinished command is not acceptance."
+}

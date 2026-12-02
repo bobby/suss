@@ -1,0 +1,27 @@
+{
+  "head": "6fdad91f7dbd39a3edd984be71483583ca9819de",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 57.86574030760676,
+  "unchanged_inputs": 5774,
+  "passed": 1,
+  "filtered": 10,
+  "genuine_defaults": false,
+  "scopes_per_variant": 16,
+  "variants": 2,
+  "pairs": 32,
+  "Source_explicit_destructors": 64,
+  "Native_caller_destructors": 0,
+  "Native_IO": 64,
+  "wait_entry_GC": 64,
+  "actual_post_Pending_GC": 64,
+  "return_GC": 32,
+  "normal_cases": 12,
+  "typed_error_cases": 10,
+  "caught_error_cases": 10,
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "Source_WIT_profiles_reconstructed": 1,
+  "qualification": "Actual Source finally explicitly closes transferred local owning parameters after externally released Pending I/O for normal/typed/caught outcomes. Both completion orders, exact wide data/Source map identity, closed-alias expiration before Native probe and first Source destruction with a Pending sibling execute. Caller never reuses/disposes handed-off handles. Source-triggered destruction is distinct from caller canonical destruction. Focused/default scope follows actual receipt; this does not certify cancellation/Ready-owning/SDK/input/native-VM/full-workspace/issue/review gates; bounded observations do not measure heaps/RSS."
+}

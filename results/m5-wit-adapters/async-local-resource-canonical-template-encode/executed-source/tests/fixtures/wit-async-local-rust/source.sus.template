@@ -1,0 +1,53 @@
+(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(def counts (atom {:opened 0 :dropped 0 :started 0 :returned 0}))
+(def held (atom {})) (def gates (atom {})) (def finished (atom {}))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn destroy [state] (swap! counts update :dropped inc) (host/dropped (:value state)))
+(defn make [value label]
+ (let [id (:opened (swap! counts update :opened inc))]
+  (suss.resource/create "service#counter" {:id id :value value :label label} destroy)))
+(defn read [owner] (let [state (suss.resource/state owner)] [(:value state) (:label state)]))
+(defn identity [owner] (:id (suss.resource/state owner)))
+(defn statistics [] (let [snapshot @counts] (assoc snapshot :live (- (:opened snapshot) (:dropped snapshot)))))
+(defn owners [packet]
+ (let [base (reduce (fn [acc leaf] (if (= (nth leaf 0) :some) (conj acc (nth leaf 1)) acc)) [(:anchor packet)] (:leaves packet))]
+  (if (= (nth (:tag packet) 0) :ok) (conj base (nth (nth (:tag packet) 1) 0)) base)))
+(defn retained [ticket leaf]
+ (try (let [state (suss.resource/state (nth (get @held ticket) leaf))]
+  (host/read-probe (:value state)) [:ok [(:value state) (:label state)]])
+  (catch :default error [:err "expired"])))
+(defn queued [ticket]
+ (if-let [gate (get @gates ticket)] (and (false? (get @finished ticket)) (== (suss.internal.async/status gate) 0)) false))
+(defn signal [ticket]
+ (if-let [gate (get @gates ticket)]
+  (let [before (get @finished ticket) accepted (suss.async/resolve! gate true)]
+   (when accepted
+    (when-not (and (false? before) (false? (get @finished ticket)) (false? (suss.async/resolve! gate false)))
+     (throw "local Rust completion ran inline or changed first outcome"))) accepted) false))
+(defn work [views packet ticket fail source-error]
+ (future
+  (let [before (mapv suss.resource/state views) value (:value packet) label (:label packet) id (:id (nth before 0))]
+   (when-let [previous (get @held ticket)]
+    (doseq [owner previous]
+     (when-not (rejected (fn [] (suss.resource/state owner))) (throw "previous local Rust scope revived"))))
+   (doseq [state before]
+    (when-not (and (== id (:id state)) (== value (:value state)) (= label (:label state))) (throw "local Rust state/fields changed")))
+   (doseq [owner views]
+    (when-not (and (rejected (fn [] (suss.resource/close! owner))) (rejected (fn [] (suss.resource/await-borrows owner))))
+     (throw "local Rust view gained ownership")))
+   (let [tag (:tag packet)]
+    (when-not (= label (if (= (nth tag 0) :ok) (nth (nth tag 1) 1) (nth tag 1))) (throw "local Rust tag changed")))
+   (swap! held assoc ticket views) (swap! counts update :started inc)
+   (try
+    PAUSE_BODY
+    (if fail [:err (str "typed:" label)]
+     (do (when source-error (throw [:caught label]))
+      [:ok {:identity id :value value :label (str label "✓") :items (mapv (fn [owner] (read owner)) views)}]))
+    (catch :default error (if (= error [:caught label]) [:err (str "caught:" label)] (throw error)))
+    (finally
+     (doseq [index (range (count views))]
+      (when-not (identical? (nth before index) (suss.resource/state (nth views index))) (throw "local Rust state identity changed")))
+     (swap! counts update :returned inc)
+     (swap! finished assoc ticket true) (swap! gates dissoc ticket))))))
+(defn inspect [owner packet ticket fail source-error] (work (into [owner] (owners packet)) packet ticket fail source-error))
+(defn gather [packet ticket fail source-error] (work (owners packet) packet ticket fail source-error))

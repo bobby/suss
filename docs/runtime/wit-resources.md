@@ -1439,9 +1439,10 @@ The [native default capture](../../results/m5-wit-adapters/async-borrowed-export
 executes all 18 stress variants and the fixed input/cancellation/ownership/fault
 matrices. It retains exact sources, outcomes, component bytes and standalone
 proofs. Generated Rust variants use the separate async_borrowed_exports::generated_rust::
-filter; they are excluded from this native command. Supported incoming borrowed
-root exports reach ordinary user Macro expansion, while unsupported local async
-members still reject before Source effects. The [complete resource-export guard
+filter; they are excluded from this native command. At the parent compiler379cf2c, supported incoming borrowed
+root exports reach ordinary user Macro expansion, while local async members still
+reject before Source effects; that earlier capture does not certify the later
+local adapter. The [complete resource-export guard
 control](../../results/m5-wit-adapters/async-borrowed-export-resource-guard-current/README.md)
 retains both that phase distinction and the existing synchronous runtime behavior.
 
@@ -1474,3 +1475,319 @@ override; two artifacts, one exact prefix and the complete Source/WIT profile
 verify. This supplements the earlier native and SDK captures with the additional
 incoming-view/Ready-owned-result combination, without reclassifying their scopes
 or claiming complete workspace/review acceptance.
+
+Asynchronous methods over Source-defined resources can retain their Source state
+and incoming borrowed views across native suspension and GC. The caller keeps
+ownership and uses canonical destruction; the callee's saved views expire at
+return. A borrowed view cannot acquire close or owned-waiter authority. The
+[executed local method control](../../results/m5-wit-adapters/async-local-resource-runtime-method-yield/README.md)
+checks real guest destruction while another call is Pending, Source state identity,
+independent expiry and reuse of two backing slots. Its focused command is:
+
+```sh
+SUSS_ASYNC_LOCAL_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources \
+  lifetimes::caller_owns_local_state_while_borrowed_methods_suspend_and_expire \
+  -- --test-threads=2 --nocapture
+```
+
+The method control uses one named local defining interface and native I/O.
+Its default is 10,000 scopes per original/observed variant, separate from its
+explicit focused evidence. The [recursive local control](../../results/m5-wit-adapters/async-local-resource-recursive-cooperative-controls/README.md)
+also executes static and freestanding borrowed calls through named/canonical
+interfaces, with native I/O or Source completions and zero selected async imports.
+Records containing repeated borrowed leaves in options, lists, results and tuples
+retain their state and nominal identity. Independently decoded wide/Unicode/NUL
+fields, normal/typed/caught Source outcomes, both completion orders, all saved
+leaf expirations and real caller destruction with a Pending sibling execute.
+Its focused command selects 16 pairs for each of 16 original/observed variants:
+
+```sh
+SUSS_ASYNC_LOCAL_RECURSIVE_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::recursive:: \
+  -- --test-threads=2 --nocapture
+```
+
+Omitting this override selects 10,000 pairs per variant; the linked command
+executes 16. The native Rust embedding yields Pending between scheduling probes,
+so canonical callbacks for Source loop backedges can run. Repeated Ready-only
+synchronous probes can starve that driver; the [minimal ordinary-loop control](../../results/m5-wit-adapters/async-local-resource-minimal-future-doseq-host-yield-actual/README.md)
+executes the same Source/WIT inputs at unchanged compiler after a test-only host
+yield. The original inline Source loops remain in the resource regression.
+
+The complete-mapping local method/static selections reach positive Macro
+witnesses; incomplete mappings still reject before Macro effects. The current
+resource-export guard and synchronous implementation both pass in the linked
+recursive/phase command. Earlier failures retain their own heads and unreached
+cases. The [sixteen-profile AOT matrix](../../results/m5-wit-adapters/async-local-resource-first-backing-adapter/README.md)
+validates additional owning/method signatures, but encoding/validation does not
+establish their runtime lifetime behavior. Other local owning/data profiles,cancellation/ACK,invalid inputs and native/VM
+failures require their own executing controls; the first owning and independent
+Rust profiles are described below. The synchronous lexical scope API does not provide a general
+asynchronous cleanup scope.
+
+The [local owning-transfer control](../../results/m5-wit-adapters/async-local-resource-owning-state-first-control/README.md)
+executes a named local `own<counter>` parameter and result across Pending native
+I/O. Source retains its actual map while it owns the transferred resource, then
+moves that alias into the returned caller owner. The caller reads and canonically
+drops the returned owner while its sibling remains Pending; saved Source aliases
+stay moved. This focused command selects16pairs per original/observed variant:
+
+```sh
+SUSS_ASYNC_LOCAL_OWN_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::owned:: \
+  -- --test-threads=2 --nocapture
+```
+
+The [independent Rust caller](../../results/m5-wit-adapters/async-local-resource-independent-rust-first-runtime/README.md)
+uses pinned generated bindings to call the real Source service's constructors,
+getters,async borrowed receiver methods and statics. Recursive data,normal/typed/
+caught Source results,exact wide/Unicode/NUL data,active/expired saved leaves and
+real caller Drop with a Pending sibling execute both with Native I/O and with
+zero selected async imports. Its actual Source maps are not imported Rust Boxes.
+The locked build and the four exact Source/consumer compositions retain separate
+proofs. Select its16-pair override with:
+
+```sh
+SUSS_ASYNC_LOCAL_RUST_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::generated_rust:: \
+  -- --test-threads=2 --nocapture
+```
+
+Both controls default to10,000pairs per variant when their overrides are omitted;
+the linked focused captures execute16. They do not establish Source/canonical
+cancellation,invalid-input/native-VM matrices,other owning/data/SDK profiles or a
+general task-spanning lexical scope API.
+
+
+The [complete local native default corpus](../../results/m5-wit-adapters/async-local-resource-native-default-corpus/README.md)
+executes all four selected native tests at compiler a46ca886, with two other tests
+filtered. Twenty variants each run 10,000 overlapping pairs: 200,000 pairs,
+400,000 caller canonical Source destructors, 240,000 Native I/O operations and
+160,000 Source completions. Recursive variants check 864,000 borrowed leaves
+active and expired. Twenty-one artifacts, ten exact prefixes and eight
+independently reconstructed Source/WIT profiles verify. The recorded live process
+has no scope override. Pool/journal/result/driver bounds are checked per pair;
+these observations do not measure whole heaps/RSS. The SDK default corpus,
+cancellation/ACK, invalid-input/native-VM matrices and complete workspace checks
+retain separate qualifications.
+
+Run the native corpus at its genuine defaults with:
+
+```sh
+cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes:: \
+  -- --skip lifetimes::generated_rust:: --test-threads=2 --nocapture
+```
+
+Unset `SUSS_ASYNC_LOCAL_SCOPES`, `SUSS_ASYNC_LOCAL_RECURSIVE_SCOPES` and
+`SUSS_ASYNC_LOCAL_OWN_SCOPES` to select those defaults. The generated Rust corpus
+uses the separate `lifetimes::generated_rust::` filter and
+`SUSS_ASYNC_LOCAL_RUST_SCOPES`; its linked 16-pair capture remains distinct.
+
+
+[Local Source cancellation](../../results/m5-wit-adapters/async-local-resource-source-cancel-focused/README.md)
+executes96focused pairs at unchanged compiler a46ca886: body-only, newly awaited
+cleanup and already-entered cleanup, both target orders, original/observed. Views
+retain actual Source state identity through cleanup and expire before Native
+access; real target destruction leaves a Pending sibling. All192Source destructors,
+256Native I/O operations and64awaited cleanups retire to the asserted bounds.
+
+[Real local canonical cancellation/ACK](../../results/m5-wit-adapters/async-local-resource-canonical-event6-range-fixed/README.md)
+executes16fixed cases with32Source destructors and44I/O operations. Saved target
+views expire before the caller reads and destroys its own target handle; the
+sibling stays Pending through ACK. Body/new/entered cleanup and ordinary
+Ready/unclaimed results execute through the actual canonical protocol. Five
+artifacts, an exact Source prefix and two exact Source/caller compositions verify.
+The initial test-composer Rust range error remains a separate pre-AOT failure.
+
+These commands preserve Source map identity, caller ownership and bounded private
+observations; they do not establish owning-Ready cancellation, SDK/genuine stress,
+invalid-input/Native-VM matrices or full workspace/review acceptance.
+
+```sh
+SUSS_ASYNC_LOCAL_CANCEL_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::source_cancel:: \
+  -- --test-threads=2 --nocapture
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  lifetimes::event6:: -- --test-threads=2 --nocapture
+```
+
+Source cancellation defaults to10,000pairs per variant when its override is
+omitted; the linked command executes16. The canonical matrix has16fixed cases.
+
+
+[Repeated local async aliases with imported backing](../../results/m5-wit-adapters/async-local-resource-mixed-alias-two-drivers/README.md)
+execute32focused pairs at unchanged compiler a46ca886. Two aliases of one WIT
+schema become distinct runtime local types, each backed by actual imported
+Box owners. Sixty-four caller Source destructors and64physical backing destructors
+execute; exact id/value/address, Source map identity, nominal guards, independent
+expiry and real destruction with a Pending sibling pass. Two artifacts, one
+prefix and both private-driver bounds verify. The initial inherited one-driver
+observer assertion remains a failed command; the fixture now requires exactly
+two. These focused results do not establish the separate genuine-default, SDK,
+cancellation/input/Native-VM or full-workspace/review gates.
+
+```sh
+SUSS_ASYNC_LOCAL_MIXED_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::mixed:: \
+  -- --test-threads=2 --nocapture
+```
+
+Omit the mixed-scope override to select10,000pairs per original/observed variant.
+
+
+[Local Native/VM failure controls](../../results/m5-wit-adapters/async-local-resource-native-vm-two-drivers/README.md)
+execute four healthy controls and ten failed Stores at unchanged compiler a46ca886.
+Native-operation/cleanup errors and actual WRITE/READ/FREE VM traps consume the
+whole Store before Native-only traces; no guest recovery, diagnostics, GC or replay
+follows failure. Both calls enter once, the sibling is never released and20Native
+I/O guards drop. The two explicit cleanup-destructor attempts remain distinct from
+caller Source destruction and physical Store teardown. Thirteen artifacts,six
+exact prefixes and three one-byte VM patches with matching first trap frames
+verify. The initial observer-discovery failure is separately retained. SDK/default,
+input/owning-Ready and complete workspace/review gates are separate.
+
+```sh
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  lifetimes::faults:: -- --test-threads=2 --nocapture
+```
+
+
+[Explicit Source close after local suspension](../../results/m5-wit-adapters/async-local-resource-explicit-close-focused/README.md)
+executes32focused normal/typed/caught pairs at unchanged compiler a46ca886.
+Source finally explicitly closes transferred owners:64real Source destructors and
+64Native I/O operations,with a Pending sibling at first destruction. Source map
+identity survives suspension/GC; closed aliases reject before Native probe.
+The Rust caller never disposes its handed-off handles. Two artifacts,one exact
+prefix and pool/journal/result/driver bounds verify. The explicit16scope override
+is separate from genuine-default and other lifetime/input/SDK/full-workspace gates.
+
+```sh
+SUSS_ASYNC_LOCAL_DISPOSE_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::dispose:: \
+  -- --test-threads=2 --nocapture
+```
+
+Omit the dispose-scope override to select10,000pairs per variant.
+
+
+Source-local async receivers can coexist with nested imported owning results that
+are Ready but unclaimed. Source state and imported backing identity remain valid
+through claim/cancellation cleanup; the incoming view expires before later Native
+access. The caller's real local-resource drop then invokes its Source destructor,
+which can canonically close an imported backing owner. The [focused claim/child-cancel
+capture](../../results/m5-wit-adapters/async-local-resource-ready-owned-focused/README.md)
+checks 32 overlapping pairs and distinguishes 64 Source destructors from 128 physical
+imported Box drops. The [canonical owning-result capture](../../results/m5-wit-adapters/async-local-resource-canonical-owned-ready-witness/README.md)
+checks 16 fixed real subtask.cancel/status 4/ACK cases, including 4 owning-Ready cases.
+An explicit Source-Ready/pre-cancel witness proves the unclaimed state before
+cancellation can dispose the payload. Nested loans/payloads and awaited cleanup
+retire before local scope expiration, caller destruction and ACK; a sibling stays
+Pending. These are separate from physical failed-Store teardown.
+
+Owning local handles also round-trip inside record/option fields alongside wide
+integers, strings and list/tuple data. The [nested owning capture](../../results/m5-wit-adapters/async-local-resource-nested-owned-focused/README.md)
+executes 32 focused pairs with independent Rust decoding, Source map identity,
+move-alias expiration, both completion orders and real destruction with a Pending
+sibling. The [declaration/authority capture](../../results/m5-wit-adapters/async-local-resource-authority-route-diagnostics/README.md)
+checks 16 positive Macro witnesses and 64 invalid selected mapping/creation-authority
+cases before user Macro effects; it executes no program runtime cases.
+
+```sh
+SUSS_ASYNC_LOCAL_READY_OWN_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::ready_owned:: \
+  -- --test-threads=2 --nocapture
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  lifetimes::canonical_owned:: -- --test-threads=2 --nocapture
+SUSS_ASYNC_LOCAL_NESTED_OWN_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::nested_owned:: \
+  -- --test-threads=2 --nocapture
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  authority:: -- --test-threads=2 --nocapture
+```
+
+Omit each owning scope override to select 10,000 pairs per original/observed variant;
+the focused receipts above do not certify those defaults. The canonical and Macro
+matrices have fixed case counts. The separate [independent Rust default corpus](../../results/m5-wit-adapters/async-local-resource-independent-rust-default-corpus/README.md)
+executes 8 variants of 10,000 pairs: 80,000 pairs,160,000 real caller canonical Source
+destructors,80,000 Native I/O operations,80,000 Source completions and 512,000 active/
+expired borrowed leaves. Four exact Source/Rust-consumer compositions preserve
+actual Source-defined resources; a Rust resource provider does not substitute for
+them. These borrowed SDK profiles do not establish SDK owning transfer or the
+invalid-input/allocation and other separately qualified matrices. Private bounded
+counters do not measure whole heaps/RSS.
+
+
+The [two-Source invalid-argument matrix](../../results/m5-wit-adapters/async-local-resource-arguments-two-Source-balanced-witness/README.md)
+uses a real Suss local-resource provider and a Suss consumer across the canonical
+boundary. Closed/moved/expired/context-mismatched values, invalid handle shapes,
+illegal owning transfers and malformed later arguments reject before provider
+entry or transfer allocation. Scalar Native witnesses check actual rejection and
+Source argument evaluation order; both invalid and valid controls include identical
+observation overhead. The eighteen-case fixed matrix executes 72 overlapping pair
+runs and 432 actual Source destructors. Invalid calls add zero canonical allocations
+or async frames relative to their controls. Both Source runtimes preserve map
+identity and separate call scopes, and target caller destruction leaves a sibling
+Pending. Native hooks supply observations/I/O; a Rust resource implementation does
+not stand in for Source state. Four independent byte-level counter proofs and both
+exact Source compositions are retained.
+
+```sh
+cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  lifetimes::arguments:: -- --test-threads=2 --nocapture
+```
+
+This command has fixed case counts. Genuine stress defaults, independent owning
+Rust consumers and complete final-head workspace/review acceptance retain their
+separate evidence requirements.
+
+
+An [independent pinned Rust owning caller](../../results/m5-wit-adapters/async-local-resource-owning-rust-first-runtime/README.md)
+moves Source-defined resources inside record/option packets through freestanding
+and static async exports. Rust consumes each input wrapper and independently checks
+returned identity, wide integers, Unicode/NUL strings and list/tuple fields. Source
+preserves actual map identity across suspension; its old owning aliases expire
+after the canonical return. Dropping the first returned Rust owner invokes the real
+Source destructor while the sibling is Pending. Both Native-I/O and zero-selected-
+async-import Source-completion signatures execute. This uses a separate consumer-
+only SDK fixture; the borrowed fixture and its default evidence stay unchanged.
+
+```sh
+SUSS_ASYNC_LOCAL_OWN_RUST_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::generated_owned_rust:: \
+  -- --test-threads=2 --nocapture
+```
+
+Omit the scope override for 10,000 pairs per variant. The retained focused capture
+uses sixteen pairs in each of eight variants: 128 pairs, 256 real Source destructors,
+128 Native I/O and 128 Source completions. Its nine artifacts, two exact prefixes, four
+exact compositions and SDK provenance do not certify those larger defaults or
+complete workspace/review acceptance. Fixture rebuild instructions retain their
+own build-only scope under `tests/fixtures/wit-async-local-owned-rust/`.
+
+
+The separate [later default corpus](../../results/m5-wit-adapters/async-local-resource-later-default-corpus/README.md)
+executes all six tests for Source cancellation, mixed local/imported backing,
+explicit Source disposal, Ready/unclaimed owning results, nested owning records
+and the independent owning Rust caller. Each of 22 original/observed variants
+runs 10,000 overlapping pairs: 220,000 pairs, 400,000 caller canonical Source
+destructors, 40,000 explicit Source destructors, 120,000 physical imported Box
+destructors, 400,000 Native I/O operations and 80,000 Source completions. The
+six tests pass with eleven other tests filtered. Nineteen actual artifacts,
+seven exact Source prefixes, four exact Source/Rust-consumer compositions,
+seven Source/WIT profiles and eight SDK source hashes verify. The earlier focused
+captures retain their smaller counts; fixed cancellation, fault and argument
+matrices and complete workspace/review acceptance retain their separate scope.
+
+Clear all six overrides to run those actual defaults together:
+
+```sh
+env -u SUSS_ASYNC_LOCAL_CANCEL_SCOPES -u SUSS_ASYNC_LOCAL_MIXED_SCOPES \
+  -u SUSS_ASYNC_LOCAL_DISPOSE_SCOPES -u SUSS_ASYNC_LOCAL_READY_OWN_SCOPES \
+  -u SUSS_ASYNC_LOCAL_NESTED_OWN_SCOPES -u SUSS_ASYNC_LOCAL_OWN_RUST_SCOPES \
+  cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  -- lifetimes::source_cancel:: lifetimes::mixed:: lifetimes::dispose:: \
+  lifetimes::ready_owned:: lifetimes::nested_owned:: lifetimes::generated_owned_rust:: \
+  --test-threads=2 --nocapture
+```

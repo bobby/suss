@@ -1,0 +1,23 @@
+{
+  "head": "0b19140cc8ef8745a089fe421b97695c993dbcf6",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 67.63772519212216,
+  "unchanged_inputs": 7220,
+  "passed": 1,
+  "filtered": 13,
+  "genuine_defaults": false,
+  "scopes_per_variant": 16,
+  "variants": 2,
+  "pairs": 32,
+  "caller_canonical_Source_destructors": 64,
+  "Native_IO": 64,
+  "wait_entry_GC": 64,
+  "actual_post_Pending_GC": 64,
+  "return_GC": 32,
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "Source_WIT_profiles_reconstructed": 1,
+  "qualification": "Actual Source-local owning resource round trips nested in record/option alongside independently decoded wide/Unicode/NUL/list/tuple data. Both completion orders, actual Source map identity, moved aliases, exact ownership/nominality, real caller destruction with a Pending sibling and bounded observations execute. Focus/default scope follows actual receipt. No SDK-owning/invalid-input/allocator/cancellation/native-VM/full-workspace/issue/review acceptance inferred; counters do not measure heaps/RSS."
+}

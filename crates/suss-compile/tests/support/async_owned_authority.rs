@@ -74,10 +74,19 @@ fn owned_async_schema_mapping_and_namespace_checks_precede_user_macro_effects() 
     );
     let mut selected_method = baseline.clone();
     let (path, source) = selected_method.imports.remove(1);
-    selected_method.async_imports.push(AsyncImportMapping { wit_name: path, source });
-    let witness = reject(&WIT.replace("read:func()", "read:async func()"), &selected_method, false);
-    assert!(witness.contains("Compiled macro expansion failed"),
-        "correctly selected imported async method must reach the Macro witness: {witness}");
+    selected_method.async_imports.push(AsyncImportMapping {
+        wit_name: path,
+        source,
+    });
+    let witness = reject(
+        &WIT.replace("read:func()", "read:async func()"),
+        &selected_method,
+        false,
+    );
+    assert!(
+        witness.contains("Compiled macro expansion failed"),
+        "correctly selected imported async method must reach the Macro witness: {witness}"
+    );
     println!("async-owned-supported-Macro-witness=async-method runtime-execution=false");
     let mut cases: Vec<(&str, String, AotOptions, bool, &str)> = vec![];
     let mut value = baseline.clone();
@@ -190,22 +199,34 @@ fn owned_async_schema_mapping_and_namespace_checks_precede_user_macro_effects() 
         let wit = WIT.replace(from, to);
         if label == "async borrowed parameter" || label == "nested async borrowed parameter" {
             let witness = reject(&wit, &baseline, false);
-            assert!(witness.contains("Compiled macro expansion failed"),
-                "{label}: supported import must reach the Macro witness: {witness}");
+            assert!(
+                witness.contains("Compiled macro expansion failed"),
+                "{label}: supported import must reach the Macro witness: {witness}"
+            );
             println!("async-owned-supported-Macro-witness={label} runtime-execution=false");
         } else {
             cases.push((label, wit, baseline.clone(), false, expected));
         }
     }
+    let local = WIT.replace(
+        " export run:",
+        " export local:interface {resource item;} export run:",
+    );
+    let witness = reject(&local, &baseline, false);
+    assert!(
+        witness.contains("Compiled macro expansion failed"),
+        "supported local resource declaration must reach Macro: {witness}"
+    );
+    println!("async-owned-supported-Macro-witness=local-exported-resource runtime-execution=false");
     cases.push((
-        "local exported resource",
+        "unmapped local resource constructor",
         WIT.replace(
             " export run:",
-            " export local:interface {resource item;} export run:",
+            " export local:interface {resource item {constructor();}} export run:",
         ),
         baseline.clone(),
         false,
-        "resource",
+        "export mappings must name every selected callable exactly once",
     ));
     for (label, wit, options, owned, expected) in &cases {
         let error = reject(wit, options, *owned);
@@ -220,7 +241,7 @@ fn owned_async_schema_mapping_and_namespace_checks_precede_user_macro_effects() 
         );
     }
     println!(
-        "async-owned-pre-macro cases={} supported-effect-witnesses=4 resource-component-execution=false",
+        "async-owned-pre-macro cases={} supported-effect-witnesses=5 resource-component-execution=false",
         cases.len()
     );
 }

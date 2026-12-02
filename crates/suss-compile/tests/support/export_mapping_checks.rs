@@ -172,9 +172,9 @@ fn export_mapping_checks_precede_effectful_source_macros() {
             "Unsupported WIT value ErrorContext",
         ),
         (
-            "unused exported resource",
-            "resource unused;",
-            "Asynchronous resource function lifetimes remain unimplemented",
+            "unmapped local constructor",
+            "resource unused { constructor(); }",
+            "export mappings must name every selected callable exactly once",
         ),
     ] {
         cases.push((
@@ -188,6 +188,16 @@ fn export_mapping_checks_precede_effectful_source_macros() {
             expected,
         ));
     }
+    let witness = reject(
+        &WIT.replace("interface public {", "interface public { resource unused;"),
+        &baseline,
+        false,
+    );
+    assert!(
+        witness.contains("Compiled macro expansion failed"),
+        "supported local resources through both aliases reach Macro: {witness}"
+    );
+    println!("export-mapping-positive=unused-local-resource-aliases runtime-execution=false");
     for (label, wit, options, owned, expected) in &cases {
         let error = reject(wit, options, *owned);
         assert!(
@@ -213,7 +223,7 @@ fn export_mapping_checks_precede_effectful_source_macros() {
         "all-async aliases reach Macro: {witness}"
     );
     println!(
-        "export-mapping-negative-cases={} positive-macro-witnesses=2 no-native-artifacts=true",
+        "export-mapping-negative-cases={} positive-macro-witnesses=3 no-native-artifacts=true",
         cases.len()
     );
 }
