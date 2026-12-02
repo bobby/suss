@@ -1,0 +1,3 @@
+# Recursive graph: effectful caller Macro analysis budget
+
+Actual command fails after23.638seconds, all4,824 inputs and HEAD unchanged, compiler432c4028. The pure-context provider compiles to one retained component. The caller stops in compiled Macro analysis with its real fuel-exhaustion diagnostic before a caller component or runtime is produced. Both actual attempted Source/WIT inputs are retained. The mixed profile and all runtime retirement cases remain unreached. The next fixture change splits the large Source async dispatch function into smaller helpers; no global budget increase, production repair or passing runtime result is inferred.

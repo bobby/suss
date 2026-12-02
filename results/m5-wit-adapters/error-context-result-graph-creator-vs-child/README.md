@@ -1,0 +1,5 @@
+# Creating-task cancellation: mixed sibling failure retained
+
+Actual command fails after206.293seconds at compiler432c4028 with6,770 unchanged inputs/HEAD,36 artifacts and eight Source/WIT inputs. All eight pure-context original/observed cases (claim,rawcancel,creatorcancel,childcancel/normalretention) execute. The first mixed observed creator-cancellation case retires the target resource before the sibling is released, returns the intended target cancellation and a closed late payload, and finally observes two real Source destructors.
+
+Its sibling nevertheless returns the fixture's generic cancelled tag instead of exact values, and two returned context wrappers remain live (caller creation8/drop6/live2). This contradicts successful matrix acceptance. Because the fixture labels all ordinary Source exceptions as cancelled, the actual cause is not identified; neither real sibling cancellation nor a particular production defect is established. The entire healthy Store is consumed before Native assertions. The next diagnostic preserves ordinary Source guard error text separately from deliberate cancellation, without any post-fault guest calls.

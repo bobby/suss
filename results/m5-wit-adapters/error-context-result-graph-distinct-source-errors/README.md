@@ -1,0 +1,5 @@
+# Mixed cleanup diagnostic: duplicate resource close is rejected
+
+Actual command fails after55.216seconds with7,186 unchanged inputs/HEAD at compiler432c4028, six artifacts/eight attempted Source-WIT inputs. The ordinary Source error is now preserved: sibling returns guard:Error:WIT resource handle is closed or moved. The target creating-task cancellation retires its owned resource and four context references correctly.
+
+Inspection of the executed Resource close/check code confirms explicit repeated resource close rejects; this differs from idempotent error-context close. The fixture's retire helper called resource close twice without catching that expected rejection, so its context loop was never reached. Two Source destructors and the remaining two context wrappers match that actual failure. The next test-only correction asserts duplicate resource-close rejection then closes contexts. No production lifetime repair or successful matrix is inferred from this command. Entire Store consumption precedes Native assertions.

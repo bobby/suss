@@ -1,0 +1,3 @@
+# Recursive graph: both calls polled, actual Ready status still Pending
+
+Actual command fails after70.650seconds at compiler432c4028 with5,979 unchanged inputs/HEAD, six artifacts and four Source/WIT inputs. Both Native calls are polled in the Ready loop, with actual Pending-once Rust yields. The final healthy decoded Source request status is0 (Pending), not Ready1 or a Source error. No cancellation, late await or mixed-resource runtime acceptance is inferred. The entire Store is consumed before Native-only failure text. The next diagnostic records whether the provider actually returned and, using read-only observers, whether a caller COPY occurred while the Store is still healthy.

@@ -1,0 +1,19 @@
+{
+  "head": "b5439d40cbbcf7752667d188c46dcb5ad7c8e5e6",
+  "seconds": 300.4089965489693,
+  "actual_Store_variants": 16,
+  "actual_overlapping_pairs": 16,
+  "Source_components_per_variant": 2,
+  "Source_WIT_reconstructed": 8,
+  "retained_artifacts": 60,
+  "exact_Source_compositions": 16,
+  "observer_prefix_relations": 16,
+  "raw_callback_wrappers": 2,
+  "all_original_cores_unchanged": true,
+  "graph_context_leaves_target": 4,
+  "graph_context_leaves_sibling": 2,
+  "Source_destructors_mixed_total": 16,
+  "observed_provider_canonical_context_drops": 16,
+  "observed_caller_canonical_context_drops": 64,
+  "qualification": "Fixed original/observed recursive and mixed Source-owned resource controls, including creator cancellation versus normal creator retention after child cancellation. Provider-stage controls explicitly drive Ready observation; earlier caller-only timeouts remain failed evidence. Source backing identity/destructors are not Native Box addresses. Local wrapper/drop counters are not global context refcounts or physical context destructors. No default stress/full-workspace acceptance inferred."
+}
