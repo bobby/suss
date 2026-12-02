@@ -1,0 +1,18 @@
+{
+  "head": "99dd1307c1eb2948326164796ff9cec54d911bb4",
+  "compiler": "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446",
+  "seconds": 0.6507978290319443,
+  "unchanged_inputs": 4644,
+  "profiles": 42,
+  "contexts": 3,
+  "shapes": 7,
+  "call_modes": 2,
+  "actual_adapter_refusals": 42,
+  "Source_WIT_files_reconstructed": 84,
+  "validated_artifacts": 0,
+  "program_runtime_cases": 0,
+  "passed": 0,
+  "failed": 1,
+  "filtered": 0,
+  "qualification": "Actual preimplementation public-file-AOT refusal after upstream type graph/function-kind/path/mapping validation. Every exact Source/WIT input is reconstructed independently. No adapter encoding, runtime semantics, Source construction/debug/disposal API, SDK interop, stress or issue acceptance is inferred. The earlier diagnostic-spelling failure retains its separate one-profile scope."
+}

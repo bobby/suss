@@ -4124,3 +4124,16 @@ profiles verify. These genuine defaults supplement the separately qualified
 focused/fixed captures above; eleven unselected tests and complete workspace,
 independent-review and issue acceptance retain their own evidence. Bounded
 canonical/private observations do not measure whole heaps/RSS.
+
+
+Opaque WIT `error-context` value boundaries still reject during public file AOT.
+The [executed leaf-refusal baseline](../../results/m5-wit-adapters/typed-error-context-leaf-diagnostics-baseline/README.md)
+resolves all 42 signatures before their actual adapter refusals: root/named/
+canonical versioned selections, direct/alias/record/tuple/list/option/result
+shapes and synchronous/asynchronous exports. All 84 exact Source/WIT inputs
+reconstruct, with complete selected mappings and no external interface/callable
+imports. The command has zero passes, one failing regression, zero artifacts and
+zero program runtime cases. Its earlier one-profile diagnostic-expectation failure
+is separately retained. This establishes a missing builtin boundary; it does not
+provide Source construction/debug/drop APIs, runtime reference/identity semantics,
+independent SDK interoperability or typed future/stream transport.
