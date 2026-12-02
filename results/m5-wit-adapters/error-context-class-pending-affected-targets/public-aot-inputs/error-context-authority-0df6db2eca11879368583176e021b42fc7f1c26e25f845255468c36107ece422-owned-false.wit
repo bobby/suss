@@ -1,0 +1,1 @@
+package test:context-authority@1.0.0; interface operations {make:async func()->error-context;} world api {type unsupported = future<error-context>;import operations;export run:async func(value:error-context)->error-context;}

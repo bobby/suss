@@ -144,3 +144,18 @@ canonical event6/ACK, unclaimed-result disposal, global refcounts or stress.
 cargo test -p suss-compile --locked --test portable_aot_wit_error_context \
   pending:: -- --test-threads=2 --nocapture
 ```
+
+The [canonical cancellation control](../../results/m5-wit-adapters/error-context-canonical-cancel-binary-caller/README.md)
+executes 64 overlapping pairs across original/observed components and same/different
+export drivers. The exact existing canonical caller cancels a target subtask,
+awaits Source cleanup and verifies target closure before ACK while its sibling
+remains Pending. Source components have zero imports; the outer GC observer runs
+192 successful callbacks. Native independently decodes wide signed/unsigned values
+and Unicode/NUL messages. Observed local references and buffers return to zero.
+This control covers actual canonical cancellation/ACK with Source-owned contexts;
+it does not cover unclaimed context results or stress.
+
+The [affected-target capture](../../results/m5-wit-adapters/error-context-class-pending-affected-targets/README.md)
+passes all 31 tests in the context, interface-import and toolchain-profile targets
+at the class-repair head. The added canonical control executes separately after
+that run. Neither command is complete workspace verification.

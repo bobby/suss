@@ -1,0 +1,1 @@
+package test:context-class;world api {type context=error-context;export check:func()->result<tuple<bool,bool>,string>;}

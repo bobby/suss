@@ -1,0 +1,1676 @@
+{
+  "head": "27d73313634680a261a2919fe88da1fe0c19e03e",
+  "exit_code": 0,
+  "seconds": 601.9013188621029,
+  "unchanged_inputs": 7142,
+  "executed_sources": [
+    "Cargo.lock",
+    "Cargo.toml",
+    "crates/suss-compile-generator/Cargo.toml",
+    "crates/suss-compile-generator/build.rs",
+    "crates/suss-compile/src/build_cache.rs",
+    "crates/suss-compile/src/build_cache/builds.rs",
+    "crates/suss-compile/src/build_cache/inputs.rs",
+    "crates/suss-compile/src/config.rs",
+    "crates/suss-compile/src/error.rs",
+    "crates/suss-compile/src/lib.rs",
+    "crates/suss-compile/src/portable/analysis_record.rs",
+    "crates/suss-compile/src/portable/analyzer_edn.rs",
+    "crates/suss-compile/src/portable/aot.rs",
+    "crates/suss-compile/src/portable/aot/async_data.rs",
+    "crates/suss-compile/src/portable/aot/async_world.rs",
+    "crates/suss-compile/src/portable/aot/characters.rs",
+    "crates/suss-compile/src/portable/aot/composite.rs",
+    "crates/suss-compile/src/portable/aot/error_contexts.rs",
+    "crates/suss-compile/src/portable/aot/imports.rs",
+    "crates/suss-compile/src/portable/aot/interface_exports.rs",
+    "crates/suss-compile/src/portable/aot/list_schema.rs",
+    "crates/suss-compile/src/portable/aot/lists.rs",
+    "crates/suss-compile/src/portable/aot/optimize.rs",
+    "crates/suss-compile/src/portable/aot/parameters.rs",
+    "crates/suss-compile/src/portable/aot/provenance.rs",
+    "crates/suss-compile/src/portable/aot/random.rs",
+    "crates/suss-compile/src/portable/aot/resources.rs",
+    "crates/suss-compile/src/portable/aot/resources/async_borrows.rs",
+    "crates/suss-compile/src/portable/aot/resources/borrows.rs",
+    "crates/suss-compile/src/portable/aot/resources/loans.rs",
+    "crates/suss-compile/src/portable/aot/resources/local.rs",
+    "crates/suss-compile/src/portable/aot/resources/local_pool.rs",
+    "crates/suss-compile/src/portable/aot/resources/plan.rs",
+    "crates/suss-compile/src/portable/aot/resources/scopes.rs",
+    "crates/suss-compile/src/portable/aot/resources/tests.rs",
+    "crates/suss-compile/src/portable/aot/resources/wait.rs",
+    "crates/suss-compile/src/portable/aot/strings.rs",
+    "crates/suss-compile/src/portable/aot/sync_imports.rs",
+    "crates/suss-compile/src/portable/artifact_cache.rs",
+    "crates/suss-compile/src/portable/artifact_identity.rs",
+    "crates/suss-compile/src/portable/bootstrap.rs",
+    "crates/suss-compile/src/portable/command.rs",
+    "crates/suss-compile/src/portable/command/adapter.rs",
+    "crates/suss-compile/src/portable/command/assembly.rs",
+    "crates/suss-compile/src/portable/command/async_bridge.rs",
+    "crates/suss-compile/src/portable/command/async_component.rs",
+    "crates/suss-compile/src/portable/command/async_component_entry_tests.rs",
+    "crates/suss-compile/src/portable/command/async_import_group.rs",
+    "crates/suss-compile/src/portable/command/async_initialization.rs",
+    "crates/suss-compile/src/portable/command/async_invocations.rs",
+    "crates/suss-compile/src/portable/command/async_wake.rs",
+    "crates/suss-compile/src/portable/command/exit.rs",
+    "crates/suss-compile/src/portable/command/memory.rs",
+    "crates/suss-compile/src/portable/command/shape.rs",
+    "crates/suss-compile/src/portable/command/shape/resource_tests.rs",
+    "crates/suss-compile/src/portable/compiler_facts.rs",
+    "crates/suss-compile/src/portable/compiler_names.rs",
+    "crates/suss-compile/src/portable/core_bindings.rs",
+    "crates/suss-compile/src/portable/emit.rs",
+    "crates/suss-compile/src/portable/emit/async.rs",
+    "crates/suss-compile/src/portable/emit/captures.rs",
+    "crates/suss-compile/src/portable/emit/primitive.rs",
+    "crates/suss-compile/src/portable/emit/structured.rs",
+    "crates/suss-compile/src/portable/emit/unboxed.rs",
+    "crates/suss-compile/src/portable/emit/unboxed/long_bitwise.rs",
+    "crates/suss-compile/src/portable/emit/unboxed/numeric_casts.rs",
+    "crates/suss-compile/src/portable/emit/unboxed/numeric_core.rs",
+    "crates/suss-compile/src/portable/function_names.rs",
+    "crates/suss-compile/src/portable/hir.rs",
+    "crates/suss-compile/src/portable/hir/arrays.rs",
+    "crates/suss-compile/src/portable/hir/bitwise.rs",
+    "crates/suss-compile/src/portable/hir/callable_signatures.rs",
+    "crates/suss-compile/src/portable/hir/cases.rs",
+    "crates/suss-compile/src/portable/hir/collections.rs",
+    "crates/suss-compile/src/portable/hir/comparisons.rs",
+    "crates/suss-compile/src/portable/hir/controls.rs",
+    "crates/suss-compile/src/portable/hir/destructuring.rs",
+    "crates/suss-compile/src/portable/hir/division_overloads.rs",
+    "crates/suss-compile/src/portable/hir/dynamic.rs",
+    "crates/suss-compile/src/portable/hir/exceptions.rs",
+    "crates/suss-compile/src/portable/hir/extrema.rs",
+    "crates/suss-compile/src/portable/hir/function_parameters.rs",
+    "crates/suss-compile/src/portable/hir/letfn.rs",
+    "crates/suss-compile/src/portable/hir/local_bindings.rs",
+    "crates/suss-compile/src/portable/hir/local_hints.rs",
+    "crates/suss-compile/src/portable/hir/namespaces.rs",
+    "crates/suss-compile/src/portable/hir/nominal.rs",
+    "crates/suss-compile/src/portable/hir/object_context.rs",
+    "crates/suss-compile/src/portable/hir/primitive_returns.rs",
+    "crates/suss-compile/src/portable/hir/quotes.rs",
+    "crates/suss-compile/src/portable/hir/source_tags.rs",
+    "crates/suss-compile/src/portable/hir/vars.rs",
+    "crates/suss-compile/src/portable/initialization.rs",
+    "crates/suss-compile/src/portable/ir.rs",
+    "crates/suss-compile/src/portable/ir/aggregates.rs",
+    "crates/suss-compile/src/portable/ir/async.rs",
+    "crates/suss-compile/src/portable/ir/escape.rs",
+    "crates/suss-compile/src/portable/ir/liveness.rs",
+    "crates/suss-compile/src/portable/mod.rs",
+    "crates/suss-compile/src/portable/modules.rs",
+    "crates/suss-compile/src/portable/origin.rs",
+    "crates/suss-compile/src/portable/origin/form_metadata.rs",
+    "crates/suss-compile/src/portable/persistent.rs",
+    "crates/suss-compile/src/portable/primitive.rs",
+    "crates/suss-compile/src/portable/resolve.rs",
+    "crates/suss-compile/src/portable/resolve/native_effects.rs",
+    "crates/suss-compile/src/portable/resolve/publication.rs",
+    "crates/suss-compile/src/portable/source.rs",
+    "crates/suss-compile/src/portable/stdlib.rs",
+    "crates/suss-compile/src/portable/stdlib/async-macros.sus",
+    "crates/suss-compile/src/portable/stdlib/async.sus",
+    "crates/suss-compile/src/portable/stdlib/clojure-edn.sus",
+    "crates/suss-compile/src/portable/stdlib/edn.sus",
+    "crates/suss-compile/src/portable/syntax_quote.rs",
+    "crates/suss-compile/src/portable/syntax_quote/core_names.rs",
+    "crates/suss-compile/src/portable/syntax_quote/tests.rs",
+    "crates/suss-compile/src/portable_analyze.rs",
+    "crates/suss-compile/src/portable_aot.rs",
+    "crates/suss-compile/src/portable_aot/resource_contexts.rs",
+    "crates/suss-compile/src/portable_core_macros.rs",
+    "crates/suss-compile/src/portable_defn.rs",
+    "crates/suss-compile/src/portable_expression.rs",
+    "crates/suss-compile/src/portable_lazy_seq.rs",
+    "crates/suss-compile/src/portable_macro_data.rs",
+    "crates/suss-compile/src/portable_macro_data/borrowed_reader.rs",
+    "crates/suss-compile/src/portable_macro_data/exception.rs",
+    "crates/suss-compile/src/portable_macro_graph.rs",
+    "crates/suss-compile/src/portable_macro_graph/binding_sort_tests.rs",
+    "crates/suss-compile/src/portable_macro_graph/canonical_entries.rs",
+    "crates/suss-compile/src/portable_macro_graph/field_entry_work.rs",
+    "crates/suss-compile/src/portable_macro_graph/initializer_plan.rs",
+    "crates/suss-compile/src/portable_macro_graph/materialization_index.rs",
+    "crates/suss-compile/src/portable_macro_graph/occurrence_work.rs",
+    "crates/suss-compile/src/portable_macro_graph/plan_scratch_tests.rs",
+    "crates/suss-compile/src/portable_macro_graph/raw_heads.rs",
+    "crates/suss-compile/src/portable_macro_graph/raw_keys.rs",
+    "crates/suss-compile/src/portable_macros.rs",
+    "crates/suss-compile/src/portable_macros/definitions.rs",
+    "crates/suss-compile/src/portable_macros/evaluation.rs",
+    "crates/suss-compile/src/portable_macros/facade.rs",
+    "crates/suss-compile/src/portable_macros/lazy_result_interrupt_tests.rs",
+    "crates/suss-compile/src/portable_macros/native_invocation.rs",
+    "crates/suss-compile/src/portable_macros/reentry.rs",
+    "crates/suss-compile/src/portable_module_cache.rs",
+    "crates/suss-compile/src/portable_project.rs",
+    "crates/suss-compile/src/portable_record_emitter.rs",
+    "crates/suss-compile/src/portable_record_factories.rs",
+    "crates/suss-compile/src/portable_record_label.rs",
+    "crates/suss-compile/src/portable_record_protocol_facts.rs",
+    "crates/suss-compile/src/portable_record_public.rs",
+    "crates/suss-compile/src/portable_repl.rs",
+    "crates/suss-compile/src/portable_session.rs",
+    "crates/suss-compile/src/portable_session/compiler_state.rs",
+    "crates/suss-compile/src/portable_session/evaluation.rs",
+    "crates/suss-compile/src/portable_session/evaluation/function_pool.rs",
+    "crates/suss-compile/src/portable_session/evaluation/macro_binding.rs",
+    "crates/suss-compile/src/portable_session/evaluation/macro_function.rs",
+    "crates/suss-compile/src/portable_session/evaluation/math_context.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values/function_namespace.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values/macro_vars.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values/namespace_catalog.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values/operations.rs",
+    "crates/suss-compile/src/portable_session/frontend.rs",
+    "crates/suss-compile/src/portable_session/installation.rs",
+    "crates/suss-compile/src/portable_session/native_async.rs",
+    "crates/suss-compile/src/portable_session/observation.rs",
+    "crates/suss-compile/src/portable_session/random_tests.rs",
+    "crates/suss-compile/src/portable_session/reentry.rs",
+    "crates/suss-compile/src/portable_session/store_access.rs",
+    "crates/suss-compile/src/portable_session/suspended.rs",
+    "crates/suss-compile/src/portable_state_macros.rs",
+    "crates/suss-compile/src/portable_when_let.rs",
+    "crates/suss-compile/src/runtime_abi.rs",
+    "crates/suss-compile/src/runtime_abi/apply.rs",
+    "crates/suss-compile/src/runtime_abi/apply/list.rs",
+    "crates/suss-compile/src/runtime_abi/arithmetic.rs",
+    "crates/suss-compile/src/runtime_abi/arrays.rs",
+    "crates/suss-compile/src/runtime_abi/arrays/bulk_copy.rs",
+    "crates/suss-compile/src/runtime_abi/async.rs",
+    "crates/suss-compile/src/runtime_abi/async_library.rs",
+    "crates/suss-compile/src/runtime_abi/bigints.rs",
+    "crates/suss-compile/src/runtime_abi/bitwise.rs",
+    "crates/suss-compile/src/runtime_abi/callable_properties.rs",
+    "crates/suss-compile/src/runtime_abi/case_hash.rs",
+    "crates/suss-compile/src/runtime_abi/chunks.rs",
+    "crates/suss-compile/src/runtime_abi/closure_calls.rs",
+    "crates/suss-compile/src/runtime_abi/closure_properties.rs",
+    "crates/suss-compile/src/runtime_abi/coercions.rs",
+    "crates/suss-compile/src/runtime_abi/comparisons.rs",
+    "crates/suss-compile/src/runtime_abi/decimals.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/addition.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/arithmetic.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/comparison.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/context.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/context/constructor.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/conversions.rs",
+    "crates/suss-compile/src/runtime_abi/dynamic.rs",
+    "crates/suss-compile/src/runtime_abi/dynamic/redefs.rs",
+    "crates/suss-compile/src/runtime_abi/error_constructors.rs",
+    "crates/suss-compile/src/runtime_abi/error_properties.rs",
+    "crates/suss-compile/src/runtime_abi/evaluation.rs",
+    "crates/suss-compile/src/runtime_abi/exception_info.rs",
+    "crates/suss-compile/src/runtime_abi/exceptions.rs",
+    "crates/suss-compile/src/runtime_abi/extrema.rs",
+    "crates/suss-compile/src/runtime_abi/identity_hash.rs",
+    "crates/suss-compile/src/runtime_abi/longs.rs",
+    "crates/suss-compile/src/runtime_abi/maps.rs",
+    "crates/suss-compile/src/runtime_abi/named_properties.rs",
+    "crates/suss-compile/src/runtime_abi/native_identity.rs",
+    "crates/suss-compile/src/runtime_abi/native_object_factory.rs",
+    "crates/suss-compile/src/runtime_abi/native_object_methods.rs",
+    "crates/suss-compile/src/runtime_abi/native_object_properties.rs",
+    "crates/suss-compile/src/runtime_abi/native_objects.rs",
+    "crates/suss-compile/src/runtime_abi/native_protocols.rs",
+    "crates/suss-compile/src/runtime_abi/native_values.rs",
+    "crates/suss-compile/src/runtime_abi/nominal.rs",
+    "crates/suss-compile/src/runtime_abi/numeric.rs",
+    "crates/suss-compile/src/runtime_abi/numeric_cast_errors.rs",
+    "crates/suss-compile/src/runtime_abi/numeric_classes.rs",
+    "crates/suss-compile/src/runtime_abi/numeric_hash.rs",
+    "crates/suss-compile/src/runtime_abi/numeric_operands.rs",
+    "crates/suss-compile/src/runtime_abi/object_descriptors.rs",
+    "crates/suss-compile/src/runtime_abi/object_methods.rs",
+    "crates/suss-compile/src/runtime_abi/owned_prototypes.rs",
+    "crates/suss-compile/src/runtime_abi/owned_results.rs",
+    "crates/suss-compile/src/runtime_abi/packed_arrays.rs",
+    "crates/suss-compile/src/runtime_abi/parse_long.rs",
+    "crates/suss-compile/src/runtime_abi/predicates.rs",
+    "crates/suss-compile/src/runtime_abi/primitive_constructors.rs",
+    "crates/suss-compile/src/runtime_abi/random.rs",
+    "crates/suss-compile/src/runtime_abi/range_errors.rs",
+    "crates/suss-compile/src/runtime_abi/ratios.rs",
+    "crates/suss-compile/src/runtime_abi/streams.rs",
+    "crates/suss-compile/src/runtime_abi/string_char_at.rs",
+    "crates/suss-compile/src/runtime_abi/string_methods.rs",
+    "crates/suss-compile/src/runtime_abi/transient_maps.rs",
+    "crates/suss-compile/src/runtime_abi/transient_vectors.rs",
+    "crates/suss-compile/src/runtime_abi/type_values.rs",
+    "crates/suss-compile/src/worlds.rs",
+    "crates/suss-compile/tests/compiled_async_import_file.rs",
+    "crates/suss-compile/tests/compiled_async_wit_interfaces.rs",
+    "crates/suss-compile/tests/compiled_async_wit_standalone.rs",
+    "crates/suss-compile/tests/portable_aot_wit_error_context.rs",
+    "crates/suss-compile/tests/portable_aot_wit_interface_imports.rs",
+    "crates/suss-compile/tests/support/canonical_stats.rs",
+    "crates/suss-compile/tests/support/error_context_authority.rs",
+    "crates/suss-compile/tests/support/error_context_composites.rs",
+    "crates/suss-compile/tests/support/error_context_pending.rs",
+    "crates/suss-compile/tests/support/error_context_sdk_control.rs",
+    "crates/suss-compile/tests/support/error_context_sdk_inputs.rs",
+    "crates/suss-compile/tests/support/error_context_sdk_profile_inputs.rs",
+    "crates/suss-compile/tests/support/error_context_source_composites.rs",
+    "crates/suss-compile/tests/support/error_context_source_runtime.rs",
+    "crates/suss-compile/tests/support/error_context_source_sdk.rs",
+    "crates/suss-compile/tests/support/error_context_type_value.rs",
+    "crates/suss-compile/tests/support/standalone_ordinary_guards.rs",
+    "crates/suss-compile/tests/toolchain_profile.rs",
+    "tests/fixtures/wit-error-context-composites/Cargo.lock",
+    "tests/fixtures/wit-error-context-composites/Cargo.toml",
+    "tests/fixtures/wit-error-context-composites/README.md",
+    "tests/fixtures/wit-error-context-composites/api.wit",
+    "tests/fixtures/wit-error-context-composites/build.py",
+    "tests/fixtures/wit-error-context-composites/caller.wasm",
+    "tests/fixtures/wit-error-context-composites/caller/Cargo.toml",
+    "tests/fixtures/wit-error-context-composites/caller/src/lib.rs",
+    "tests/fixtures/wit-error-context-composites/license-provenance.json",
+    "tests/fixtures/wit-error-context-composites/licenses/LICENSE-APACHE",
+    "tests/fixtures/wit-error-context-composites/licenses/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "tests/fixtures/wit-error-context-composites/licenses/LICENSE-MIT",
+    "tests/fixtures/wit-error-context-composites/manifest.json",
+    "tests/fixtures/wit-error-context-composites/probe.wasm",
+    "tests/fixtures/wit-error-context-composites/probe.wit",
+    "tests/fixtures/wit-error-context-composites/probe/Cargo.toml",
+    "tests/fixtures/wit-error-context-composites/probe/src/lib.rs",
+    "tests/fixtures/wit-error-context-controls/Cargo.lock",
+    "tests/fixtures/wit-error-context-controls/Cargo.toml",
+    "tests/fixtures/wit-error-context-controls/README.md",
+    "tests/fixtures/wit-error-context-controls/api.wit",
+    "tests/fixtures/wit-error-context-controls/build.py",
+    "tests/fixtures/wit-error-context-controls/consumer.wasm",
+    "tests/fixtures/wit-error-context-controls/consumer/Cargo.toml",
+    "tests/fixtures/wit-error-context-controls/consumer/src/lib.rs",
+    "tests/fixtures/wit-error-context-controls/license-provenance.json",
+    "tests/fixtures/wit-error-context-controls/licenses/LICENSE-APACHE",
+    "tests/fixtures/wit-error-context-controls/licenses/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "tests/fixtures/wit-error-context-controls/licenses/LICENSE-MIT",
+    "tests/fixtures/wit-error-context-controls/manifest.json",
+    "tests/fixtures/wit-error-context-controls/provider.wasm",
+    "tests/fixtures/wit-error-context-controls/provider/Cargo.toml",
+    "tests/fixtures/wit-error-context-controls/provider/src/lib.rs"
+  ],
+  "public_aot_input_files": [
+    {
+      "name": "error-context-Source-SDK.sus",
+      "bytes": 1381,
+      "sha256": "e2ac6d4e1d70f9cb58b15ee811d550ddc7ab6db8b1191858abf6ba96fadd9985"
+    },
+    {
+      "name": "error-context-Source-SDK.wit",
+      "bytes": 713,
+      "sha256": "d72ad89da15069ec110f087104d0e94f37f69a1423dd7cf6ec8b89812ed666a1"
+    },
+    {
+      "name": "error-context-Source-composite-caller.sus",
+      "bytes": 4299,
+      "sha256": "26824e82f1f0ac4a8488895b7c0b6cc3b558889fceda45d63c33a3ae293ec6b5"
+    },
+    {
+      "name": "error-context-Source-composite-caller.wit",
+      "bytes": 2051,
+      "sha256": "2d89c9fd6581c4dcc542c8682303ede82fff28b7024facad7fc1def644f2445e"
+    },
+    {
+      "name": "error-context-Source-composite-provider.sus",
+      "bytes": 2523,
+      "sha256": "7c7da7642e231cc2cfdf44d788bc1472d774cecede811125847df9e87625c486"
+    },
+    {
+      "name": "error-context-Source-composite-provider.wit",
+      "bytes": 1892,
+      "sha256": "c8b010f4369e6c406d195390ab0a98036905f21715d2370366c2ba92672ddb0b"
+    },
+    {
+      "name": "error-context-Source.sus",
+      "bytes": 1009,
+      "sha256": "812670af5f8aa686ab8743e1fd2dd54971e9a963fe9bae5cb5334b2f69cdc03a"
+    },
+    {
+      "name": "error-context-Source.wit",
+      "bytes": 306,
+      "sha256": "d69e5289d9e955c8d7d5edcfd8551a7a5c0acf51c0ef2d268c14b338cd7edbc2"
+    },
+    {
+      "name": "error-context-authority-06771bb0662547df157ca8d7d1b3a3186e2b38766454731445ddf08ff13f2e26-owned-false.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-06771bb0662547df157ca8d7d1b3a3186e2b38766454731445ddf08ff13f2e26-owned-false.wit",
+      "bytes": 228,
+      "sha256": "06771bb0662547df157ca8d7d1b3a3186e2b38766454731445ddf08ff13f2e26"
+    },
+    {
+      "name": "error-context-authority-0df6db2eca11879368583176e021b42fc7f1c26e25f845255468c36107ece422-owned-false.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-0df6db2eca11879368583176e021b42fc7f1c26e25f845255468c36107ece422-owned-false.wit",
+      "bytes": 224,
+      "sha256": "0df6db2eca11879368583176e021b42fc7f1c26e25f845255468c36107ece422"
+    },
+    {
+      "name": "error-context-authority-2756cffbd138f6d06646b0ff4a6d0f7a5ace0e4e6071de350e2c8c851183b772-owned-false.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-2756cffbd138f6d06646b0ff4a6d0f7a5ace0e4e6071de350e2c8c851183b772-owned-false.wit",
+      "bytes": 212,
+      "sha256": "2756cffbd138f6d06646b0ff4a6d0f7a5ace0e4e6071de350e2c8c851183b772"
+    },
+    {
+      "name": "error-context-authority-28265bd056374afd8775f407fb4472a0ea9461344f12d3f20589fa166e4a3280-owned-false.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-28265bd056374afd8775f407fb4472a0ea9461344f12d3f20589fa166e4a3280-owned-false.wit",
+      "bytes": 216,
+      "sha256": "28265bd056374afd8775f407fb4472a0ea9461344f12d3f20589fa166e4a3280"
+    },
+    {
+      "name": "error-context-authority-be76cce0f8f9a7a3d402aeaffc6ccb221386463379e1b5935f5e9e66bc515e41-owned-false.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-be76cce0f8f9a7a3d402aeaffc6ccb221386463379e1b5935f5e9e66bc515e41-owned-false.wit",
+      "bytes": 175,
+      "sha256": "be76cce0f8f9a7a3d402aeaffc6ccb221386463379e1b5935f5e9e66bc515e41"
+    },
+    {
+      "name": "error-context-authority-be76cce0f8f9a7a3d402aeaffc6ccb221386463379e1b5935f5e9e66bc515e41-owned-true-owned.sus",
+      "bytes": 42,
+      "sha256": "94a8d592273ca3076ad2e22308499b5fec3e30762a1f24fb442059f986f9785e"
+    },
+    {
+      "name": "error-context-authority-be76cce0f8f9a7a3d402aeaffc6ccb221386463379e1b5935f5e9e66bc515e41-owned-true.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-be76cce0f8f9a7a3d402aeaffc6ccb221386463379e1b5935f5e9e66bc515e41-owned-true.wit",
+      "bytes": 175,
+      "sha256": "be76cce0f8f9a7a3d402aeaffc6ccb221386463379e1b5935f5e9e66bc515e41"
+    },
+    {
+      "name": "error-context-authority-bebf1e76cf9af65c82ffd1f5aac5e646b6f05a6a1b63cba5608370e4aee73c07-owned-false.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-bebf1e76cf9af65c82ffd1f5aac5e646b6f05a6a1b63cba5608370e4aee73c07-owned-false.wit",
+      "bytes": 183,
+      "sha256": "bebf1e76cf9af65c82ffd1f5aac5e646b6f05a6a1b63cba5608370e4aee73c07"
+    },
+    {
+      "name": "error-context-authority-bebf1e76cf9af65c82ffd1f5aac5e646b6f05a6a1b63cba5608370e4aee73c07-owned-true-owned.sus",
+      "bytes": 42,
+      "sha256": "94a8d592273ca3076ad2e22308499b5fec3e30762a1f24fb442059f986f9785e"
+    },
+    {
+      "name": "error-context-authority-bebf1e76cf9af65c82ffd1f5aac5e646b6f05a6a1b63cba5608370e4aee73c07-owned-true.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-bebf1e76cf9af65c82ffd1f5aac5e646b6f05a6a1b63cba5608370e4aee73c07-owned-true.wit",
+      "bytes": 183,
+      "sha256": "bebf1e76cf9af65c82ffd1f5aac5e646b6f05a6a1b63cba5608370e4aee73c07"
+    },
+    {
+      "name": "error-context-authority-e9b6ab23bb6bfa5e4c8c4cdf1a2b13cfff4e1f41008b2d9aa88c8cedec9aec1e-owned-false.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-e9b6ab23bb6bfa5e4c8c4cdf1a2b13cfff4e1f41008b2d9aa88c8cedec9aec1e-owned-false.wit",
+      "bytes": 171,
+      "sha256": "e9b6ab23bb6bfa5e4c8c4cdf1a2b13cfff4e1f41008b2d9aa88c8cedec9aec1e"
+    },
+    {
+      "name": "error-context-authority-e9b6ab23bb6bfa5e4c8c4cdf1a2b13cfff4e1f41008b2d9aa88c8cedec9aec1e-owned-true-owned.sus",
+      "bytes": 42,
+      "sha256": "94a8d592273ca3076ad2e22308499b5fec3e30762a1f24fb442059f986f9785e"
+    },
+    {
+      "name": "error-context-authority-e9b6ab23bb6bfa5e4c8c4cdf1a2b13cfff4e1f41008b2d9aa88c8cedec9aec1e-owned-true.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-e9b6ab23bb6bfa5e4c8c4cdf1a2b13cfff4e1f41008b2d9aa88c8cedec9aec1e-owned-true.wit",
+      "bytes": 171,
+      "sha256": "e9b6ab23bb6bfa5e4c8c4cdf1a2b13cfff4e1f41008b2d9aa88c8cedec9aec1e"
+    },
+    {
+      "name": "error-context-authority-fe1594c094758c86f43f4d9a443b88994ebc3f16ab1b8932cc6526f530890ec2-owned-false.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-fe1594c094758c86f43f4d9a443b88994ebc3f16ab1b8932cc6526f530890ec2-owned-false.wit",
+      "bytes": 187,
+      "sha256": "fe1594c094758c86f43f4d9a443b88994ebc3f16ab1b8932cc6526f530890ec2"
+    },
+    {
+      "name": "error-context-authority-fe1594c094758c86f43f4d9a443b88994ebc3f16ab1b8932cc6526f530890ec2-owned-true-owned.sus",
+      "bytes": 42,
+      "sha256": "94a8d592273ca3076ad2e22308499b5fec3e30762a1f24fb442059f986f9785e"
+    },
+    {
+      "name": "error-context-authority-fe1594c094758c86f43f4d9a443b88994ebc3f16ab1b8932cc6526f530890ec2-owned-true.sus",
+      "bytes": 98,
+      "sha256": "c01eb3686c661c60323b92e4a2fecd39aef01bac768cd67f12a96e097d6c7c96"
+    },
+    {
+      "name": "error-context-authority-fe1594c094758c86f43f4d9a443b88994ebc3f16ab1b8932cc6526f530890ec2-owned-true.wit",
+      "bytes": 187,
+      "sha256": "fe1594c094758c86f43f4d9a443b88994ebc3f16ab1b8932cc6526f530890ec2"
+    },
+    {
+      "name": "error-context-canonical-alias-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-canonical-alias-async-false.wit",
+      "bytes": 158,
+      "sha256": "19d65cac08a93d1e7d48c19a9b1b38a34493769e4bee4ce269996f9898f7e1f0"
+    },
+    {
+      "name": "error-context-canonical-alias-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-canonical-alias-async-true.wit",
+      "bytes": 164,
+      "sha256": "41505b9506b31b0bafcb830051287f8f399bf9e0a1de6b6289b6c4b159937328"
+    },
+    {
+      "name": "error-context-canonical-direct-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-canonical-direct-async-false.wit",
+      "bytes": 122,
+      "sha256": "74a839bfaf1d301f758a54ec87d78be901da44cf5abda5fff229b0db00a8a901"
+    },
+    {
+      "name": "error-context-canonical-direct-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-canonical-direct-async-true.wit",
+      "bytes": 128,
+      "sha256": "5cc55aa749c4b8203e5d5dcca4ba1501fe10f5016ebfefe639eba92cba07a362"
+    },
+    {
+      "name": "error-context-canonical-list-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-canonical-list-async-false.wit",
+      "bytes": 150,
+      "sha256": "aae7ceb1da8dc9016b88663d2136f992c6a82313baa443513a9a48de35abc1f2"
+    },
+    {
+      "name": "error-context-canonical-list-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-canonical-list-async-true.wit",
+      "bytes": 156,
+      "sha256": "519e7a501bdfaf8a4b97205bd85e3696de03ad9501a1660d87fce16b82efc38b"
+    },
+    {
+      "name": "error-context-canonical-option-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-canonical-option-async-false.wit",
+      "bytes": 138,
+      "sha256": "d11b0a8c3ff940e32da65216bac70fbd3eb1a02f57a7e526212cc0aa0401e14e"
+    },
+    {
+      "name": "error-context-canonical-option-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-canonical-option-async-true.wit",
+      "bytes": 144,
+      "sha256": "46308b447fbae1118a48a089ee66b8bb244cdaddf19df36dd617dd49d59fe5ff"
+    },
+    {
+      "name": "error-context-canonical-record-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-canonical-record-async-false.wit",
+      "bytes": 182,
+      "sha256": "a00d2f0ea1eb2297cad6eea912de3ecd7a8391c154385a1d8c2daf8d2f580437"
+    },
+    {
+      "name": "error-context-canonical-record-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-canonical-record-async-true.wit",
+      "bytes": 188,
+      "sha256": "2e613990e3e7bb0540f5aafe474135a96a9e71171cf0be8666f2f8521875fd27"
+    },
+    {
+      "name": "error-context-canonical-result-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-canonical-result-async-false.wit",
+      "bytes": 152,
+      "sha256": "68388479b5d1087659df61052221a34613dd58319e95df67d2fe211661d3141b"
+    },
+    {
+      "name": "error-context-canonical-result-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-canonical-result-async-true.wit",
+      "bytes": 158,
+      "sha256": "818c6b37ff7dd6593d5c1c9c891764f155af3e48d58ad0d54860be377ef8a927"
+    },
+    {
+      "name": "error-context-canonical-tuple-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-canonical-tuple-async-false.wit",
+      "bytes": 157,
+      "sha256": "58eecc9c6efae3e1d25d973ca2adf47d5db18b981df3fdcfb223ba06ea2f1abf"
+    },
+    {
+      "name": "error-context-canonical-tuple-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-canonical-tuple-async-true.wit",
+      "bytes": 163,
+      "sha256": "e4ee1b0fd66a7486c9d349902d3efa20e99057f4a2d550328248a252cb63c0e8"
+    },
+    {
+      "name": "error-context-composite.sus",
+      "bytes": 2523,
+      "sha256": "7c7da7642e231cc2cfdf44d788bc1472d774cecede811125847df9e87625c486"
+    },
+    {
+      "name": "error-context-composite.wit",
+      "bytes": 1892,
+      "sha256": "c8b010f4369e6c406d195390ab0a98036905f21715d2370366c2ba92672ddb0b"
+    },
+    {
+      "name": "error-context-convenience.sus",
+      "bytes": 204,
+      "sha256": "684511ed6728809c0aec1d5447975b987b747bd99c4e6aa9bf2ada4ba837dae7"
+    },
+    {
+      "name": "error-context-convenience.wit",
+      "bytes": 119,
+      "sha256": "f8bbb5e25a7439df79904611d84622bca6fad8e01a2b5c47ed5e405ec8ccbb42"
+    },
+    {
+      "name": "error-context-named-alias-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-named-alias-async-false.wit",
+      "bytes": 165,
+      "sha256": "034f174c22e6c0c39d1f403ce0b3196abd8341b0bf0ec1ab54e5df7c02f29dd5"
+    },
+    {
+      "name": "error-context-named-alias-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-named-alias-async-true.wit",
+      "bytes": 171,
+      "sha256": "e5d05ff9899435fd6818e4df2d0198e2f7c263844093d66cf4e054bec25e9b18"
+    },
+    {
+      "name": "error-context-named-direct-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-named-direct-async-false.wit",
+      "bytes": 129,
+      "sha256": "c7bc3c66f136126c157843686b81e6a7200294655f0e2d1b52598529939ed033"
+    },
+    {
+      "name": "error-context-named-direct-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-named-direct-async-true.wit",
+      "bytes": 135,
+      "sha256": "792961cf9dcfbc6200981519ba6d0f186630e52044e2914adc9324f5908b5cbb"
+    },
+    {
+      "name": "error-context-named-list-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-named-list-async-false.wit",
+      "bytes": 157,
+      "sha256": "27804882feb2f314efd119a2f63f4c275fad8f45092b0e2d1b57e8d3c7294df6"
+    },
+    {
+      "name": "error-context-named-list-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-named-list-async-true.wit",
+      "bytes": 163,
+      "sha256": "bf3e90475bdb21a8882b30a84a3c0412ba9d6b3acf16db3e646920140e35041e"
+    },
+    {
+      "name": "error-context-named-option-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-named-option-async-false.wit",
+      "bytes": 145,
+      "sha256": "1ea1548c800541943c530548da2a01cce36dce5cd8a6b56252455a83b1e47729"
+    },
+    {
+      "name": "error-context-named-option-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-named-option-async-true.wit",
+      "bytes": 151,
+      "sha256": "948d07d7cc34e0f8325e97830195cc3823816b34d997855c64457326c710d1a3"
+    },
+    {
+      "name": "error-context-named-record-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-named-record-async-false.wit",
+      "bytes": 189,
+      "sha256": "4501ac3cbc55de37475513a346abe7b48094513f08c89c82d56d61983cc4a35d"
+    },
+    {
+      "name": "error-context-named-record-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-named-record-async-true.wit",
+      "bytes": 195,
+      "sha256": "d92d5e13ef2f2eb681e55e095da7ccb20b8b580a5139c98c9250dc880fe5bee2"
+    },
+    {
+      "name": "error-context-named-result-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-named-result-async-false.wit",
+      "bytes": 159,
+      "sha256": "e7bf80274315b2d4ca12a8e9ab47da20f43f97238a648e7b4903b425b6d328ae"
+    },
+    {
+      "name": "error-context-named-result-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-named-result-async-true.wit",
+      "bytes": 165,
+      "sha256": "565cbf89142e60bcc9dc616521d7a6418f5bccb405ed7bd1aee8dffede041f66"
+    },
+    {
+      "name": "error-context-named-tuple-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-named-tuple-async-false.wit",
+      "bytes": 164,
+      "sha256": "dbac5eb2ab8d02f2f014f4a36cd347972d6c8e66b5725cb25fa05f00e3ccd2a8"
+    },
+    {
+      "name": "error-context-named-tuple-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-named-tuple-async-true.wit",
+      "bytes": 170,
+      "sha256": "092f40275745178572f1867264b200f40da1716659d7970ca1dd1a098afe058c"
+    },
+    {
+      "name": "error-context-pending.sus",
+      "bytes": 1539,
+      "sha256": "5bd58aa236e876cbe0d5683b41f05dbb4b3de1d36bea5ef5eb4f595f4b9eb643"
+    },
+    {
+      "name": "error-context-pending.wit",
+      "bytes": 374,
+      "sha256": "bbd2eeef4f6be27785d8a15c5d09881750e31309de4132784c4d9fc0e634d8db"
+    },
+    {
+      "name": "error-context-root-alias-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-root-alias-async-false.wit",
+      "bytes": 132,
+      "sha256": "0ea089f34ce16cee9afc7d757f71dcddf5f09fad699f2a7ce150034d517b99f7"
+    },
+    {
+      "name": "error-context-root-alias-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-root-alias-async-true.wit",
+      "bytes": 138,
+      "sha256": "a4b4555646fdea011b1c80780203ac49702f43c8cec4069be34017a5769937f8"
+    },
+    {
+      "name": "error-context-root-direct-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-root-direct-async-false.wit",
+      "bytes": 96,
+      "sha256": "5d8540264909c97887a626f59d31f0f4a8a94b6c06de53f214cea90e2d0aada8"
+    },
+    {
+      "name": "error-context-root-direct-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-root-direct-async-true.wit",
+      "bytes": 102,
+      "sha256": "52b42d03df466f972fbd5a31fdead26bacc95eafccf8d8bad8a7db9b5c2d575f"
+    },
+    {
+      "name": "error-context-root-list-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-root-list-async-false.wit",
+      "bytes": 124,
+      "sha256": "05fdc84191478d6ddacab9bf11f3241cfc0396ca1b831714c74fcda49e601187"
+    },
+    {
+      "name": "error-context-root-list-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-root-list-async-true.wit",
+      "bytes": 130,
+      "sha256": "faca5fc92b7aa474bb87c28e178538d086018a437fdd6610c78fdb9a4b64a021"
+    },
+    {
+      "name": "error-context-root-option-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-root-option-async-false.wit",
+      "bytes": 112,
+      "sha256": "93721752e4458b6258fae4063272c8e049b4e7105f605622a0c88c23b512c5bc"
+    },
+    {
+      "name": "error-context-root-option-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-root-option-async-true.wit",
+      "bytes": 118,
+      "sha256": "bba58825d8fba3a96e9f791bf282e0677aa7b5002c783df4a4794740850658bf"
+    },
+    {
+      "name": "error-context-root-record-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-root-record-async-false.wit",
+      "bytes": 156,
+      "sha256": "c2381e5f6f9d7e8485cb368208e0feb4b4d8bcba54b884d31425874664ecb493"
+    },
+    {
+      "name": "error-context-root-record-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-root-record-async-true.wit",
+      "bytes": 162,
+      "sha256": "5d6d5c586e3d9935722f63685c9d3224dc23f8f1a521a41e5010f5d9e9585fcf"
+    },
+    {
+      "name": "error-context-root-result-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-root-result-async-false.wit",
+      "bytes": 126,
+      "sha256": "9d49e548a4332270a4d3faae120061ef5a9627a5ac09592c0973d9ecea77d5ef"
+    },
+    {
+      "name": "error-context-root-result-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-root-result-async-true.wit",
+      "bytes": 132,
+      "sha256": "d35e2b431ec9e748f59d0d6bfefc94b2eca6b0d8240d1aa6b6ea36daf6f21033"
+    },
+    {
+      "name": "error-context-root-tuple-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "error-context-root-tuple-async-false.wit",
+      "bytes": 131,
+      "sha256": "24fefb71c9352c8c89c173802c7cba3cb88a44bf9440b4bbb888f9583f3cbec1"
+    },
+    {
+      "name": "error-context-root-tuple-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "error-context-root-tuple-async-true.wit",
+      "bytes": 137,
+      "sha256": "8d04fae31c7cb08d10793921c2a5d02a75066de5cc24bba94e5e1bf0a58099e7"
+    },
+    {
+      "name": "error-context-type-value.sus",
+      "bytes": 412,
+      "sha256": "890e57eaecdd93388e949c7701a516fbbd1495a3643945e8eb08b795fc191e8a"
+    },
+    {
+      "name": "error-context-type-value.wit",
+      "bytes": 119,
+      "sha256": "a7fb068dda4381ff2962ae3bfac80ea44da1999dfe93bef06ec000a07fc3c0ed"
+    }
+  ],
+  "public_aot_profiles": [
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "direct",
+      "asynchronous": "false",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "5d8540264909c97887a626f59d31f0f4a8a94b6c06de53f214cea90e2d0aada8"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "direct",
+      "asynchronous": "true",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "52b42d03df466f972fbd5a31fdead26bacc95eafccf8d8bad8a7db9b5c2d575f"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "alias",
+      "asynchronous": "false",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "0ea089f34ce16cee9afc7d757f71dcddf5f09fad699f2a7ce150034d517b99f7"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "alias",
+      "asynchronous": "true",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "a4b4555646fdea011b1c80780203ac49702f43c8cec4069be34017a5769937f8"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "record",
+      "asynchronous": "false",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "c2381e5f6f9d7e8485cb368208e0feb4b4d8bcba54b884d31425874664ecb493"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "record",
+      "asynchronous": "true",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "5d6d5c586e3d9935722f63685c9d3224dc23f8f1a521a41e5010f5d9e9585fcf"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "tuple",
+      "asynchronous": "false",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "24fefb71c9352c8c89c173802c7cba3cb88a44bf9440b4bbb888f9583f3cbec1"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "tuple",
+      "asynchronous": "true",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "8d04fae31c7cb08d10793921c2a5d02a75066de5cc24bba94e5e1bf0a58099e7"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "list",
+      "asynchronous": "false",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "05fdc84191478d6ddacab9bf11f3241cfc0396ca1b831714c74fcda49e601187"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "list",
+      "asynchronous": "true",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "faca5fc92b7aa474bb87c28e178538d086018a437fdd6610c78fdb9a4b64a021"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "option",
+      "asynchronous": "false",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "93721752e4458b6258fae4063272c8e049b4e7105f605622a0c88c23b512c5bc"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "option",
+      "asynchronous": "true",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "bba58825d8fba3a96e9f791bf282e0677aa7b5002c783df4a4794740850658bf"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "result",
+      "asynchronous": "false",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "9d49e548a4332270a4d3faae120061ef5a9627a5ac09592c0973d9ecea77d5ef"
+    },
+    {
+      "kind": "error-context",
+      "context": "root",
+      "shape": "result",
+      "asynchronous": "true",
+      "selected_path": "run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "d35e2b431ec9e748f59d0d6bfefc94b2eca6b0d8240d1aa6b6ea36daf6f21033"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "direct",
+      "asynchronous": "false",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "c7bc3c66f136126c157843686b81e6a7200294655f0e2d1b52598529939ed033"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "direct",
+      "asynchronous": "true",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "792961cf9dcfbc6200981519ba6d0f186630e52044e2914adc9324f5908b5cbb"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "alias",
+      "asynchronous": "false",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "034f174c22e6c0c39d1f403ce0b3196abd8341b0bf0ec1ab54e5df7c02f29dd5"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "alias",
+      "asynchronous": "true",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "e5d05ff9899435fd6818e4df2d0198e2f7c263844093d66cf4e054bec25e9b18"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "record",
+      "asynchronous": "false",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "4501ac3cbc55de37475513a346abe7b48094513f08c89c82d56d61983cc4a35d"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "record",
+      "asynchronous": "true",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "d92d5e13ef2f2eb681e55e095da7ccb20b8b580a5139c98c9250dc880fe5bee2"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "tuple",
+      "asynchronous": "false",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "dbac5eb2ab8d02f2f014f4a36cd347972d6c8e66b5725cb25fa05f00e3ccd2a8"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "tuple",
+      "asynchronous": "true",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "092f40275745178572f1867264b200f40da1716659d7970ca1dd1a098afe058c"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "list",
+      "asynchronous": "false",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "27804882feb2f314efd119a2f63f4c275fad8f45092b0e2d1b57e8d3c7294df6"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "list",
+      "asynchronous": "true",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "bf3e90475bdb21a8882b30a84a3c0412ba9d6b3acf16db3e646920140e35041e"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "option",
+      "asynchronous": "false",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "1ea1548c800541943c530548da2a01cce36dce5cd8a6b56252455a83b1e47729"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "option",
+      "asynchronous": "true",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "948d07d7cc34e0f8325e97830195cc3823816b34d997855c64457326c710d1a3"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "result",
+      "asynchronous": "false",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "e7bf80274315b2d4ca12a8e9ab47da20f43f97238a648e7b4903b425b6d328ae"
+    },
+    {
+      "kind": "error-context",
+      "context": "named",
+      "shape": "result",
+      "asynchronous": "true",
+      "selected_path": "public#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "565cbf89142e60bcc9dc616521d7a6418f5bccb405ed7bd1aee8dffede041f66"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "direct",
+      "asynchronous": "false",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "74a839bfaf1d301f758a54ec87d78be901da44cf5abda5fff229b0db00a8a901"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "direct",
+      "asynchronous": "true",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "5cc55aa749c4b8203e5d5dcca4ba1501fe10f5016ebfefe639eba92cba07a362"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "alias",
+      "asynchronous": "false",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "19d65cac08a93d1e7d48c19a9b1b38a34493769e4bee4ce269996f9898f7e1f0"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "alias",
+      "asynchronous": "true",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "41505b9506b31b0bafcb830051287f8f399bf9e0a1de6b6289b6c4b159937328"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "record",
+      "asynchronous": "false",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "a00d2f0ea1eb2297cad6eea912de3ecd7a8391c154385a1d8c2daf8d2f580437"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "record",
+      "asynchronous": "true",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "2e613990e3e7bb0540f5aafe474135a96a9e71171cf0be8666f2f8521875fd27"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "tuple",
+      "asynchronous": "false",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "58eecc9c6efae3e1d25d973ca2adf47d5db18b981df3fdcfb223ba06ea2f1abf"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "tuple",
+      "asynchronous": "true",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "e4ee1b0fd66a7486c9d349902d3efa20e99057f4a2d550328248a252cb63c0e8"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "list",
+      "asynchronous": "false",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "aae7ceb1da8dc9016b88663d2136f992c6a82313baa443513a9a48de35abc1f2"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "list",
+      "asynchronous": "true",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "519e7a501bdfaf8a4b97205bd85e3696de03ad9501a1660d87fce16b82efc38b"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "option",
+      "asynchronous": "false",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "d11b0a8c3ff940e32da65216bac70fbd3eb1a02f57a7e526212cc0aa0401e14e"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "option",
+      "asynchronous": "true",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "46308b447fbae1118a48a089ee66b8bb244cdaddf19df36dd617dd49d59fe5ff"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "result",
+      "asynchronous": "false",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195",
+      "wit_sha256": "68388479b5d1087659df61052221a34613dd58319e95df67d2fe211661d3141b"
+    },
+    {
+      "kind": "error-context",
+      "context": "canonical",
+      "shape": "result",
+      "asynchronous": "true",
+      "selected_path": "test:typed-values/values@1.0.0#run",
+      "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+      "source_sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737",
+      "wit_sha256": "818c6b37ff7dd6593d5c1c9c891764f155af3e48d58ad0d54860be377ef8a927"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "error-context-Source-SDK-Source-observed-false.wasm",
+      "bytes": 4093473,
+      "sha256": "712f81b838fb8350879c6e67e293b7c337fd531f6f805166f242b605b4e5d7d7"
+    },
+    {
+      "name": "error-context-Source-SDK-Source-observed-true.wasm",
+      "bytes": 4093902,
+      "sha256": "b46e693fddeda09f3ae706c44940e0da52af01dea8ed768af7a5666b88da7dbe"
+    },
+    {
+      "name": "error-context-Source-SDK-composed-observed-false.wasm",
+      "bytes": 4312134,
+      "sha256": "e0687e509055ffd509f2577416d31d4a84252b998f35837bf5e65dd3328b009f"
+    },
+    {
+      "name": "error-context-Source-SDK-composed-observed-true.wasm",
+      "bytes": 4312563,
+      "sha256": "f03049615e1b49458f3fc595a09bf4cbd162d1262c1176327edbb6bc06c67d26"
+    },
+    {
+      "name": "error-context-Source-composite-caller-observed-false.wasm",
+      "bytes": 4923036,
+      "sha256": "9874881d5d6c2d23826abc85650e45882b9fbe8db4bd19a563077236a1fc0dd7"
+    },
+    {
+      "name": "error-context-Source-composite-caller-observed-true.wasm",
+      "bytes": 4923465,
+      "sha256": "aca4144b4db6a4f58ceed39bd0f3075449f9418b8ab0b121e994ad71a54b49da"
+    },
+    {
+      "name": "error-context-Source-composite-composed-observed-false.wasm",
+      "bytes": 9621727,
+      "sha256": "d8116e89b803f8bc898963a2cc3d7f3a1f3e85b4e028a43cfba926d35a7abd69"
+    },
+    {
+      "name": "error-context-Source-composite-composed-observed-true.wasm",
+      "bytes": 9622585,
+      "sha256": "fa671c619e9b9e27a35ec0eed8a7d708bb9556225dc83d65e414a362631e7bcb"
+    },
+    {
+      "name": "error-context-Source-composite-provider-observed-false.wasm",
+      "bytes": 4698610,
+      "sha256": "01c4bd1a6727eb79ae6a00197d710ae56b626b5987a643d1ebd2c124ebbb2b6d"
+    },
+    {
+      "name": "error-context-Source-composite-provider-observed-true.wasm",
+      "bytes": 4699039,
+      "sha256": "619e8250471578665c2919e37045058c8cf45ed0140d9e6faba82619a0a091ca"
+    },
+    {
+      "name": "error-context-Source-observed-false.wasm",
+      "bytes": 3938634,
+      "sha256": "7965dc53212cf41caf1ecc6ba5dfad54844c5e70baeaee62e8ee8fb8a93b4c47"
+    },
+    {
+      "name": "error-context-Source-observed-true.wasm",
+      "bytes": 3939063,
+      "sha256": "d09d382263d6309d32d63aa4ddc8f435bfd496e7f9934cfde33cc865a81a0eeb"
+    },
+    {
+      "name": "error-context-canonical-alias-async-false.wasm",
+      "bytes": 3854658,
+      "sha256": "205b15f54cedaab528cb5219233e7cb0ce2ca7f39aab10d81ffd0a3036979452"
+    },
+    {
+      "name": "error-context-canonical-alias-async-true.wasm",
+      "bytes": 3939639,
+      "sha256": "0742d5870e7d674861ee9538f18310f0eda31429b447fc0dcfc58502e04c8a45"
+    },
+    {
+      "name": "error-context-canonical-direct-async-false.wasm",
+      "bytes": 3854637,
+      "sha256": "42da1e55e1e548745720e4d752e46456bb999ef6e6c52ffb049172ac499088c2"
+    },
+    {
+      "name": "error-context-canonical-direct-async-true.wasm",
+      "bytes": 3939618,
+      "sha256": "563f06359862325a8a71127bc38646c4d9c0eb092b5520112e14c7d8456540f7"
+    },
+    {
+      "name": "error-context-canonical-list-async-false.wasm",
+      "bytes": 3865734,
+      "sha256": "3b6d5ef71fbc1744ce742d3927d00bbe9092636b781cd843bd757e503bd150db"
+    },
+    {
+      "name": "error-context-canonical-list-async-true.wasm",
+      "bytes": 3950624,
+      "sha256": "1093875630680072aab420648c0814360c3af437b1b1d5655af911a679ce4d87"
+    },
+    {
+      "name": "error-context-canonical-option-async-false.wasm",
+      "bytes": 3863673,
+      "sha256": "db46d0080313ce78497024756a0ffd7aa6c5769b5a5c80e7d0ca095e7852dcf1"
+    },
+    {
+      "name": "error-context-canonical-option-async-true.wasm",
+      "bytes": 3948563,
+      "sha256": "20857416afe654753786cda26544917d21658d553c0172948f9fdf75329a9dfe"
+    },
+    {
+      "name": "error-context-canonical-record-async-false.wasm",
+      "bytes": 3876063,
+      "sha256": "1574989ea81a114276a65d111110921fb2b7757e8d62036d424fdee6895a8fb3"
+    },
+    {
+      "name": "error-context-canonical-record-async-true.wasm",
+      "bytes": 3960967,
+      "sha256": "9f466a40c2614a6714f154ec27b46c0eb731924c5e219b1d255339376e1ae1ec"
+    },
+    {
+      "name": "error-context-canonical-result-async-false.wasm",
+      "bytes": 3867510,
+      "sha256": "ef009abe31a59eff8bf9b293f53a2a530658d97785dc05faa4b621edec146f22"
+    },
+    {
+      "name": "error-context-canonical-result-async-true.wasm",
+      "bytes": 3952405,
+      "sha256": "88f835f08ba4aa4892f3bd5543628320dc41e0cffd88ae55a80660dd19e13c6a"
+    },
+    {
+      "name": "error-context-canonical-tuple-async-false.wasm",
+      "bytes": 3865360,
+      "sha256": "9d14c849c42aac0c52458661eda860545b26eeaaf4bdc7001fad35e84409d321"
+    },
+    {
+      "name": "error-context-canonical-tuple-async-true.wasm",
+      "bytes": 3950260,
+      "sha256": "72ae31834c1efab2d2b56911cdcc23bb651e16f2bd2cfb425aa4ab2dfbe5b5ff"
+    },
+    {
+      "name": "error-context-composite-Source-observed-false.wasm",
+      "bytes": 4698260,
+      "sha256": "3d16db15fcd785c7ade5085ba613d066684347327aec194e1adb3ae3fa63045b"
+    },
+    {
+      "name": "error-context-composite-Source-observed-true.wasm",
+      "bytes": 4698689,
+      "sha256": "24ef34ea0cb7e9741dbb6178cab04222e6ce737a9d711947ea3d363be383d1af"
+    },
+    {
+      "name": "error-context-composite-composed-observed-false.wasm",
+      "bytes": 5060866,
+      "sha256": "899ad59bd14772c7170456d83c0a1e73db1d343748ccaf043dad233ff26868df"
+    },
+    {
+      "name": "error-context-composite-composed-observed-true.wasm",
+      "bytes": 5061295,
+      "sha256": "603044854455d4a834be3310006a6bfb48ae39cf11c65352d95f5a2826a22407"
+    },
+    {
+      "name": "error-context-convenience.wasm",
+      "bytes": 3859447,
+      "sha256": "34227a25d6d23c92b335a3998737a02f38586f404fe9b84c423bdb3a2c929c26"
+    },
+    {
+      "name": "error-context-named-alias-async-false.wasm",
+      "bytes": 3854595,
+      "sha256": "3cd237636dcce4cfa699e6be0770b67a1d61d34ad8dd2a3fe97b114d542c8217"
+    },
+    {
+      "name": "error-context-named-alias-async-true.wasm",
+      "bytes": 3939648,
+      "sha256": "07165be4205446c124858739fef5a2523846539911d38c69c547d26558dd6333"
+    },
+    {
+      "name": "error-context-named-direct-async-false.wasm",
+      "bytes": 3854574,
+      "sha256": "b94f25cec9c5f8c799361c0f10e11f3c3c9d26d08bfdf27358e36afeb85bcd34"
+    },
+    {
+      "name": "error-context-named-direct-async-true.wasm",
+      "bytes": 3939627,
+      "sha256": "3eca7179bc07b8cc3ebac94000b5de063067da6fd0805b29038ee5e97367c6f4"
+    },
+    {
+      "name": "error-context-named-list-async-false.wasm",
+      "bytes": 3865623,
+      "sha256": "cd8574779d3b78b0a64b6016619ca56a6eddc49256fa216d28f547b7156e3988"
+    },
+    {
+      "name": "error-context-named-list-async-true.wasm",
+      "bytes": 3950633,
+      "sha256": "af2482594d63f85686daaf5f268875977e2f4aef04e5b3b574e60c99e1bea519"
+    },
+    {
+      "name": "error-context-named-option-async-false.wasm",
+      "bytes": 3863562,
+      "sha256": "2244b0e0a2b48d4425fb704d3d31de6a2bd81c6c7319dd981b9ec9fe96c44a0e"
+    },
+    {
+      "name": "error-context-named-option-async-true.wasm",
+      "bytes": 3948572,
+      "sha256": "488424dc484be67125a50b1123e140c35233208159a21bf5747b8c5fb1e169b1"
+    },
+    {
+      "name": "error-context-named-record-async-false.wasm",
+      "bytes": 3875952,
+      "sha256": "244b1fe4222413ef6da5f4ad1498bff0ed7fcf42967f4e385499a5c5adc5794a"
+    },
+    {
+      "name": "error-context-named-record-async-true.wasm",
+      "bytes": 3960976,
+      "sha256": "1a6fb1159829a2ec422cf93f45b1d18253e4074f1907f910b6599bba085dc907"
+    },
+    {
+      "name": "error-context-named-result-async-false.wasm",
+      "bytes": 3867399,
+      "sha256": "cbbd01b9b1174563031c94725f2d39f257878bf568b4647514868be39782e321"
+    },
+    {
+      "name": "error-context-named-result-async-true.wasm",
+      "bytes": 3952414,
+      "sha256": "eaf8efa2f6e2e0c5141dfdfad9bb6eedd19626762be0f3cfab99192305d22f40"
+    },
+    {
+      "name": "error-context-named-tuple-async-false.wasm",
+      "bytes": 3865249,
+      "sha256": "7933676673f8adbb30023fea5fe0280a0da0fbd7735f5dd0fd259e0290cc51fc"
+    },
+    {
+      "name": "error-context-named-tuple-async-true.wasm",
+      "bytes": 3950269,
+      "sha256": "5bb5e771675423340fa433c59f05f26f5bc5b2f23666c8d1926a0b5f21910f40"
+    },
+    {
+      "name": "error-context-pending-observed-false.wasm",
+      "bytes": 4140086,
+      "sha256": "c901bcaf1f59df7d9661f3778207a990f3b73c4e8eac74f337b75e73f20dd559"
+    },
+    {
+      "name": "error-context-pending-observed-true.wasm",
+      "bytes": 4140515,
+      "sha256": "d301609cba4aa55ab18b27cd78088615820728e46f775f8eeb0e1aa3358f9422"
+    },
+    {
+      "name": "error-context-root-alias-async-false.wasm",
+      "bytes": 3854540,
+      "sha256": "d0986174418e8a0d89341faad12f5d8b23274efda85b3f8967f71ea06102ae72"
+    },
+    {
+      "name": "error-context-root-alias-async-true.wasm",
+      "bytes": 3939614,
+      "sha256": "3451d1a4da5b184737331339b1633036e110f5a97c7594a0453621e8a8d67ea6"
+    },
+    {
+      "name": "error-context-root-direct-async-false.wasm",
+      "bytes": 3854508,
+      "sha256": "8e257b171ffda0f46050f594b710c72780787e7e0dda0359b69126d5b7961ce6"
+    },
+    {
+      "name": "error-context-root-direct-async-true.wasm",
+      "bytes": 3939582,
+      "sha256": "0fa7fcb0434692fb8953082bb7284b99d4e042b2b53f59956c7e2bbeccf43668"
+    },
+    {
+      "name": "error-context-root-list-async-false.wasm",
+      "bytes": 3865543,
+      "sha256": "62b31b966ad1c20ace9e3fbbe737c820748457e9f4d196003086cd6b2dd2dbd7"
+    },
+    {
+      "name": "error-context-root-list-async-true.wasm",
+      "bytes": 3950588,
+      "sha256": "080fe071021fbe84909da1fab5fa5d1c165d656e1fa5121ceed62ff34dd82605"
+    },
+    {
+      "name": "error-context-root-option-async-false.wasm",
+      "bytes": 3863482,
+      "sha256": "7e304ebb035efdef1e570ede4997a2ca66767a51c2bc8138f49661ae1f951b2b"
+    },
+    {
+      "name": "error-context-root-option-async-true.wasm",
+      "bytes": 3948527,
+      "sha256": "3ab260acd96ea29f5bd9082689aba2a382cd93688f86e2bf8649549173b83eea"
+    },
+    {
+      "name": "error-context-root-record-async-false.wasm",
+      "bytes": 3875879,
+      "sha256": "938abd3c0be410e3065e1b0c43a1d7359f473e612c696d74af3d336830d282ac"
+    },
+    {
+      "name": "error-context-root-record-async-true.wasm",
+      "bytes": 3960938,
+      "sha256": "cd059970a2576e2d150796d9d7825abb778d4912e870d8d9f9c6794a7d723577"
+    },
+    {
+      "name": "error-context-root-result-async-false.wasm",
+      "bytes": 3867319,
+      "sha256": "5745e82f9866a27446be24945855926b310ab5ed1449c0b8ed76acfc1dc4148a"
+    },
+    {
+      "name": "error-context-root-result-async-true.wasm",
+      "bytes": 3952369,
+      "sha256": "9aa8403b6e370c295f6eecfbf505173004b0fb540fd66ee52ceb953fbaa0c3c6"
+    },
+    {
+      "name": "error-context-root-tuple-async-false.wasm",
+      "bytes": 3865176,
+      "sha256": "c1ccbd7ab875288702a3a32ba942277a8db79189eea90fcf247156e2007ee4c6"
+    },
+    {
+      "name": "error-context-root-tuple-async-true.wasm",
+      "bytes": 3950231,
+      "sha256": "faf0fb056df37678560a6baf63e3bbcfd3681ac22ee8058bca0b4904d5207aa0"
+    },
+    {
+      "name": "error-context-type-value.wasm",
+      "bytes": 3878275,
+      "sha256": "f6dbb5136f2ac596383924612faffb30c50289936c4f44d871062c31a765bb66"
+    }
+  ],
+  "qualification": "Actual frozen command and per-profile Source/WIT bytes only. Compiler refusal, encoding or validation is not runtime execution or issue acceptance. Unexpected earlier failures retain their own actual outcome; absent profiles are not inferred."
+}

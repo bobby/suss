@@ -4218,3 +4218,11 @@ independent Pending sibling. Exact Native values and local-reference/buffer
 bounds pass. Canonical event6/ACK, unclaimed context results, global refcounts and
 10,000-scope behavior retain separate acceptance tests; this control covers 32
 actual overlapping pairs total.
+
+The [canonical context cancellation control](../../results/m5-wit-adapters/error-context-canonical-cancel-binary-caller/README.md)
+executes 64 actual overlapping pairs across four caller/component variants:
+awaited cleanup and context closure precede cancellation ACK, while an unrelated
+sibling stays Pending. Native exact values, 192 Pending GC callbacks and observed
+local-reference/buffer bounds pass. The [31-test affected capture](../../results/m5-wit-adapters/error-context-class-pending-affected-targets/README.md)
+retains its earlier class-repair head and complete three-target scope. Unclaimed
+context results, stress and full workspace verification remain separate.
