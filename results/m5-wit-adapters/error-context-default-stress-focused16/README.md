@@ -1,0 +1,5 @@
+# Five context profiles: focused scope parameterization
+
+Actual five-test command passes471.043seconds at c8024910 plus retained test-only scope edits, compiler432c4028. All8,010 inputs/HEAD unchanged. Five pass,13filtered. The explicit SUSS_ERROR_CONTEXT_SCOPES=16 override is retained: this is a focused parameterization check, not10,000-scope acceptance or whole workspace.
+
+The Native identity/alias/explicit-close, independently pinned SDK reference retention, all seven Source/Source sync/async composite shapes, five supported independent SDK sync shapes, and externally Pending body/awaited-cleanup/cancellation profiles execute original/observed variants with dynamic expected counts. The new default is10,000; actual defaults require a separate override-free command. Six exact Source prefixes, six exact Source/SDK compositions, eighteen artifacts and both unchanged SDK manifests(27sourcehashes) verify. Unsupported SDK input profiles remain excluded from positive interoperability; global context refcounts, physical context destructors and whole heaps are unmeasured.

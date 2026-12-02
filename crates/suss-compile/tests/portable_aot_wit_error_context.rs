@@ -4,6 +4,17 @@
 use sha2::{Digest, Sha256};
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
+// Explicit override is for focused runs; acceptance defaults remain 10,000.
+fn context_scopes() -> u32 {
+    let scopes = std::env::var("SUSS_ERROR_CONTEXT_SCOPES").map_or(10_000, |v| {
+        v.parse::<u32>().expect("invalid context scope override")
+    });
+    assert!(
+        (1..(1 << 24)).contains(&scopes),
+        "context scopes must fit the SDK profile field"
+    );
+    scopes
+}
 fn contains(resolve: &wit_parser::Resolve, ty: wit_parser::Type, kind: &str) -> bool {
     use wit_parser::{Type, TypeDefKind};
     match ty {

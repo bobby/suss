@@ -1,0 +1,1 @@
+package test:context-pending;world api {type context=error-context;import wait:async func(ticket:u32)->bool;export run:async func(ticket:u32,mode:u32,label:string,wide:u64,signed:s64)->result<tuple<u32,u64,s64,string>,string>;export inspect:func(ticket:u32)->result<string,string>;export cancel-task:func(ticket:u32)->tuple<bool,u32,u32>;export stage:func(ticket:u32)->u32;}

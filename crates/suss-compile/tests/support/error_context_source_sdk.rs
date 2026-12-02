@@ -147,6 +147,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
 
 #[test]
 fn source_and_sdk_retain_independent_references_after_the_source_wrapper_closes() {
+    let scopes = super::context_scopes();
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/wit-error-context-controls");
     let manifest: serde_json::Value =
@@ -266,7 +267,12 @@ fn source_and_sdk_retain_independent_references_after_the_source_wrapper_closes(
                 .get_typed_func::<(), (u64,)>(&mut store, index)
                 .unwrap()
         });
-        for scope in 0..16u32 {
+        for scope in 0..scopes {
+            if scope != 0 && scope % 1_000 == 0 {
+                println!(
+                    "error-context-stress profile=error_context_source_sdk.rs observed={observed} completed-scopes={scope} expected-scopes={scopes}"
+                );
+            }
             for mode in 0..2u32 {
                 store.set_fuel(100_000_000).unwrap();
                 let left = match scope % 3 {
@@ -292,8 +298,10 @@ fn source_and_sdk_retain_independent_references_after_the_source_wrapper_closes(
                 }
             }
         }
+        let refs = u64::from(scopes) * 4;
+        let closes = u64::from(scopes) * 6;
         println!(
-            "error-context-Source-SDK observed={observed} scopes-per-mode=16 modes=2 created-local-references=64 Source-close-invocations=96 independent-SDK-copies-survive-Source-close=true provider-retained-end=0 local-live-end=0 temporary-buffers-end=0 SDK-source-hashes=13 unsupported-SDK-routes-executed=0 externally-pending-unassessed=true global-refcounts-unassessed=true"
+            "error-context-Source-SDK observed={observed} scopes-per-mode={scopes} modes=2 created-local-references={refs} Source-close-invocations={closes} independent-SDK-copies-survive-Source-close=true provider-retained-end=0 local-live-end=0 temporary-buffers-end=0 SDK-source-hashes=13 unsupported-SDK-routes-executed=0 externally-pending-unassessed=true global-refcounts-unassessed=true"
         );
     }
 }

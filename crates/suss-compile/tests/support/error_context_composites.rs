@@ -108,6 +108,7 @@ pub(super) fn source() -> String {
 }
 #[test]
 fn independent_sdk_supported_composites_roundtrip_after_source_close() {
+    let scopes = super::context_scopes();
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/wit-error-context-composites");
     let manifest: serde_json::Value =
@@ -225,7 +226,12 @@ fn independent_sdk_supported_composites_roundtrip_after_source_close() {
             }
         }
         let mut created = 0u64;
-        for scope in 0..16u32 {
+        for scope in 0..scopes {
+            if scope != 0 && scope % 1_000 == 0 {
+                println!(
+                    "error-context-stress profile=error_context_composites.rs observed={observed} completed-scopes={scope} expected-scopes={scopes}"
+                );
+            }
             for profile in 0..5u32 {
                 // The Source-free pinned SDK controls prove the other nine
                 // input-lowering routes fail before reaching any callee.
@@ -254,9 +260,10 @@ fn independent_sdk_supported_composites_roundtrip_after_source_close() {
                 }
             }
         }
-        assert_eq!(created, 128);
+        assert_eq!(created, u64::from(scopes) * 8);
+        let calls = u64::from(scopes) * 5;
         println!(
-            "error-context-composite observed={observed} scopes-per-supported-profile=16 supported-sync-profiles=5 successful-Source-calls=80 Source-local-references=128 actual-Source-canonical-drop-calls=128 SDK-copies-survive-Source-close=true complete-wide-signed-Unicode-NUL-empty-decode=true local-live-end=0 Source-buffer-end=0 SDK-source-hashes=14 unsupported-SDK-input-routes-executed=0 externally-pending-unassessed=true global-refcounts-unassessed=true"
+            "error-context-composite observed={observed} scopes-per-supported-profile={scopes} supported-sync-profiles=5 successful-Source-calls={calls} Source-local-references={created} actual-Source-canonical-drop-calls={created} SDK-copies-survive-Source-close=true complete-wide-signed-Unicode-NUL-empty-decode=true local-live-end=0 Source-buffer-end=0 SDK-source-hashes=14 unsupported-SDK-input-routes-executed=0 externally-pending-unassessed=true global-refcounts-unassessed=true"
         );
     }
 }
