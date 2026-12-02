@@ -14,7 +14,7 @@ use wasmtime::{
     Config, Engine, Store,
     component::{Component, Linker},
 };
-fn engine() -> &'static Engine {
+pub(super) fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
         let mut config = Config::new();
@@ -44,7 +44,7 @@ impl Wake for ThreadWake {
         self.0.unpark();
     }
 }
-fn drive<F, T>(future: F) -> wasmtime::Result<T>
+pub(super) fn drive<F, T>(future: F) -> wasmtime::Result<T>
 where
     F: Future<Output = wasmtime::Result<T>>,
 {

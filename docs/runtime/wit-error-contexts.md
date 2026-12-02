@@ -96,3 +96,30 @@ both exact components. Build-only reproduction and pinned licenses/provenance
 live in `tests/fixtures/wit-error-context-controls/`. The first generator failure,
 owned-string fixture error and test-engine feature error remain separately
 qualified in their original raw captures. No failed profile is silently skipped.
+
+The [complete Source composite control](../../results/m5-wit-adapters/error-context-Source-composite-helper-futures-runtime/README.md)
+executes direct/alias/record/tuple/list/option/result payloads through both sync
+and async calls between two Source components. Each original/observed composition
+executes 16 scopes per mode (224 payload transports), with separate caller/provider
+references and explicit closes. Returned copies survive closing both other owners;
+Native independently decodes wide signed/unsigned and Unicode/NUL/empty values.
+Both observed local-live and canonical-buffer counts return to zero. Option
+values use `[:none]`/`[:some value]`; result cases retain their tagged form.
+The Source helper futures use the ordinary compilation budget. This control does
+not establish externally Pending/cancellation or genuine stress behavior.
+
+The [pinned SDK supported-input controls](../../results/m5-wit-adapters/error-context-sdk-supported-routes-current/README.md)
+execute sixteen scopes each for five synchronous direct/alias/record/tuple/list
+input profiles through original/observed Source providers. Independent Rust
+copies remain valid after Source close. A Source-free fourteen-route Native-entry
+probe records nine other SDK/engine input routes failing before any callee entry;
+a minimal Source-free probe confirms Some/Ok context inputs fail while direct,
+none and string-error inputs enter successfully. These actual unsupported paths
+are checked explicitly and do not count as passing interoperability. They remain
+separate from Source-to-Source functional support for every shape and call mode.
+
+```sh
+SUSS_TYPED_VALUE_ARTIFACT_DIR=/tmp/suss-error-context-composite-artifacts \
+  cargo test -p suss-compile --locked --test portable_aot_wit_error_context \
+  source_composites:: -- --test-threads=2 --nocapture
+```
