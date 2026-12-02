@@ -235,3 +235,12 @@ mod pending;
 
 #[path = "support/error_context_canonical_cancel.rs"]
 mod canonical_cancel;
+
+#[path = "support/error_context_native_fault.rs"]
+mod native_fault;
+
+#[path = "support/error_context_arguments.rs"]
+mod arguments;
+
+#[path = "support/error_context_returned.rs"]
+mod returned;

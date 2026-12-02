@@ -4226,3 +4226,31 @@ sibling stays Pending. Native exact values, 192 Pending GC callbacks and observe
 local-reference/buffer bounds pass. The [31-test affected capture](../../results/m5-wit-adapters/error-context-class-pending-affected-targets/README.md)
 retains its earlier class-repair head and complete three-target scope. Unclaimed
 context results, stress and full workspace verification remain separate.
+
+Context [Native](../../results/m5-wit-adapters/error-context-native-fault-first-runtime/README.md)
+and [VM fault](../../results/m5-wit-adapters/error-context-vm-codec-first-runtime/README.md)
+controls execute four healthy Stores and eight failed Stores. Whole Store disposal
+precedes Native-only traces; no guest recovery, cleanup, GC or replay follows a
+failure. The [two-Source argument matrix](../../results/m5-wit-adapters/error-context-arguments-first-runtime/README.md)
+executes 136 commands with 68 rejected invalid attempts, exact argument-order and
+Native value witnesses, repeated context references and 34 observed matching
+allocation pairs with no extra invalid-command canonical allocations. These are
+focused controls; unclaimed results, stress and complete workspace verification
+retain their own tests.
+
+The [Returned-before-COPY context control](../../results/m5-wit-adapters/error-context-returned-raw-retirement-first-repair/README.md)
+retains the actual Pending failure and first repair separately. The repaired raw
+return is dropped on cancellation before creating a Source wrapper. Normal and
+raced controls both finish with zero local live references and transfer buffers;
+canonical drop calls include the raw reference and can exceed wrapper creations.
+This focused two-component case does not establish nested/mixed or shared-Ready
+retirement, stress, global reference counts or complete workspace verification.
+
+The separate [shared Ready context regression](../../results/m5-wit-adapters/error-context-shared-ready-driver-yield/README.md)
+proves Ready before cancellation of a waiting child. Cancelling the completed
+context future leaves its value available; two late awaiters receive the identical
+wrapper after both original owners have closed. Native decodes the exact Unicode/NUL
+message. Closing that shared wrapper is idempotent and invalidates both aliases;
+local references and buffers end at zero. This is one focused two-Source control,
+not mixed owning-resource/context retirement, stress or complete workspace coverage.
+The earlier polling failure and interrupted duplicate retain their actual outcomes.

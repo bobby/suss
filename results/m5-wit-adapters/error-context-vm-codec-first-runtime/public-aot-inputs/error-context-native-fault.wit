@@ -1,0 +1,1 @@
+package test:context-native-fault;world api {type context=error-context;import wait:async func(ticket:u32,label:string)->bool;import caught:func(ticket:u32);import cleanup-entered:func(ticket:u32);import finished:func(ticket:u32);export run:async func(ticket:u32,label:string,source-error:bool)->result<string,string>;}

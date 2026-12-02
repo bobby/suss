@@ -54,7 +54,7 @@ impl Frame {
             (parameters.size, parameters.size)
         };
         let (copied_offset, size) = if function.result.filter(|_| result)
-            .is_some_and(|ty| registry.contains_owned(registry.index(ty))) {
+            .is_some_and(|ty| registry.needs_result_cleanup(registry.index(ty))) {
             align = align.max(4);
             let offset = aligned(size, 4)?;
             (
@@ -462,12 +462,14 @@ impl<'a> Plan<'a> {
             .registry
             .has_error_contexts()
             .then(|| error_contexts::Codec::wire(&mut types, &mut imports, context_first));
-        let first = context_first + 2 * u32::from(context_codec.is_some());
+        let first = context_first + 4 * u32::from(context_codec.is_some());
         let generic = first + FUNCTIONS;
         let codec = |node, operation| composite::function(generic, node, operation);
         let gather = composite::function(generic, self.registry.nodes.len(), 0);
-        let source_cleanup = gather + 2 * self.registry.nodes.len() as u32;
-        let result_cleanup = source_cleanup + self.registry.nodes.len() as u32;
+        let raw_cleanup = gather + self.registry.nodes.len() as u32 * u32::from(shared.is_some());
+        let source_cleanup = raw_cleanup + self.registry.nodes.len() as u32
+            * u32::from(shared.is_some() || context_codec.is_some());
+        let result_cleanup = source_cleanup + self.registry.nodes.len() as u32 * u32::from(shared.is_some());
         let resource_codec = self.resources.as_ref().zip(shared.as_ref()).map(|(plan, shared)| resources::Codec {
             plan, resolve: self.registry.resolve, drop_calls: &shared.drop_calls,
             make_function: shared.make, make_borrow_function: shared.make_borrow,
@@ -705,7 +707,7 @@ impl<'a> Plan<'a> {
             emit(&mut f, &[Call(HOST), End]);
             code.function(&f);
 
-            let mut f = Function::new(if self.owned_import_result() { vec![(1, VALUE)] } else { vec![] });
+            let mut f = Function::new(if import_frame.copied_offset.is_some() { vec![(1, VALUE)] } else { vec![] });
             if let Some(node) = self.import_result {
                 pointer(&mut f, 0, import_frame.result_offset);
                 f.instruction(&Call(codec(node, composite::COPY)));
@@ -722,6 +724,12 @@ impl<'a> Plan<'a> {
                                 memory_index: 0,
                             }),
                             LocalGet(1),
+                        ],
+                    );
+                    // Plain context futures retain ordinary shared Ready values.
+                    // Only owning-resource results install the single-claim lease.
+                    if self.owned_import_result() {
+                        emit(&mut f, &[
                             LocalGet(1),
                             RefFunc(result_cleanup),
                             I32Const(0),
@@ -732,7 +740,8 @@ impl<'a> Plan<'a> {
                                 array_size: 2,
                             },
                         ],
-                    );
+                        );
+                    }
                 }
             } else {
                 f.instruction(&runtime_abi::sentinel_value(runtime_abi::NIL));
@@ -762,7 +771,7 @@ impl<'a> Plan<'a> {
                     );
                     pointer(&mut f, 0, import_frame.result_offset);
                     f.instruction(&Call(
-                        gather + self.registry.nodes.len() as u32 + node as u32,
+                        raw_cleanup + node as u32,
                     ));
                     pointer(&mut f, 0, offset);
                     emit(
@@ -957,12 +966,13 @@ impl<'a> Plan<'a> {
                 shared.reserve,
                 resource_codec.as_ref().unwrap(),
             );
-            self.registry.emit_owned_cleanup(
-                &mut functions,
-                &mut code,
-                shared.types.drop,
-                gather + self.registry.nodes.len() as u32,
-                resource_codec.as_ref().unwrap(),
+        }
+        if shared.is_some() || context_codec.is_some() {
+            let ty = shared.as_ref().map(|s| s.types.drop)
+                .unwrap_or_else(|| signature(&mut types, vec![ValType::I32], vec![]));
+            self.registry.emit_result_cleanup(
+                &mut functions, &mut code, ty, raw_cleanup,
+                resource_codec.as_ref(), context_codec.as_ref(),
             );
         }
         if let Some(shared) = &shared {
@@ -972,6 +982,7 @@ impl<'a> Plan<'a> {
                 shared.types.close,
                 source_cleanup,
                 shared.close,
+                context_codec.as_ref(),
             );
             if let Some(node) = self.import_result.filter(|_| self.owned_import_result()) {
                 functions.function(runtime_abi::INVOKE);
