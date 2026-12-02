@@ -88,6 +88,7 @@ where
 pub(super) struct Wiring {
     pub descriptor_new: u32,
     pub object_new: u32,
+    pub class_value_new: u32,
     pub new: u32,
     pub debug: u32,
     pub drop: u32,
@@ -108,6 +109,10 @@ pub(super) fn wire(
         }
         (first, first + 1, 2)
     };
+    let class_value_new = first + count;
+    let ty = signature(types, [VALUE], [VALUE]);
+    imports.import("suss.runtime", "class-value-new", EntityType::Function(ty));
+    let count = count + 1;
     for (name, params, results) in [
         (NEW, vec![ValType::I32; 2], vec![ValType::I32]),
         (DEBUG, vec![ValType::I32; 2], vec![]),
@@ -119,6 +124,7 @@ pub(super) fn wire(
     Wiring {
         descriptor_new,
         object_new,
+        class_value_new,
         new: first + count,
         debug: first + count + 1,
         drop: first + count + 2,
@@ -229,19 +235,26 @@ impl Carrier {
     }
     pub fn initialize(self, f: &mut Function) {
         use Instruction::*;
-        self.string(f, "canonical-reference", 0);
+        self.string(f, "reference", 0);
         f.instruction(&ArrayNewFixed {
             array_type_index: runtime_abi::ARGS,
             array_size: 1,
         });
+        // descriptor-new-core takes fields, mutable-field names, then type name.
+        f.instruction(&RefNull(HeapType::Abstract {
+            shared: false,
+            ty: AbstractHeapType::Eq,
+        }));
         self.string(f, "suss.error-context.Context", 0);
         emit(
             f,
             &[
-                I32Const(0),
-                RefI31,
                 Call(self.wiring.descriptor_new),
                 GlobalSet(self.descriptor),
+                // Ordinary `type` reads the descriptor's cached class value.
+                GlobalGet(self.descriptor),
+                Call(self.wiring.class_value_new),
+                Drop,
             ],
         );
     }
