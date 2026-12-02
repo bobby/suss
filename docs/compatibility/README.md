@@ -4280,3 +4280,14 @@ exact ordinary data and zero final Source references/buffers. Exact patched
 sources, upstream provenance/licenses and the separate locked build are retained.
 This patched reference does not establish unmodified SDK support, global refcounts
 or physical context destruction. See the [commands and limitations](../runtime/wit-error-contexts.md).
+
+
+The [default context lifetime control](../../results/m5-wit-adapters/error-context-genuine-default-10000/README.md)
+executes 10,000 independently decoded scopes per original/observed variant for
+Native identity, Source/SDK retention, all Source composite shapes, supported
+stock SDK inputs and externally Pending cleanup/cancellation. The separate
+[default patched SDK control](../../results/m5-wit-adapters/error-context-retained-SDK-default-10000/README.md)
+executes 280,000 Source round trips across fourteen profiles. All retained bytes,
+exact compositions and local-reference/buffer assertions verify; stock and
+patched SDK qualifications stay distinct. Neither command measures global
+refcounts, physical context destruction or complete workspace acceptance.
