@@ -1,0 +1,1 @@
+Exact failed CI partition logs and source snapshots before updating stale unsupported-profile authority expectations. The checkout trees match the published heads. See ci-failure.json for identities; this capture claims no full-workspace success.
