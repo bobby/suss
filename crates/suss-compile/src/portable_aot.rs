@@ -330,6 +330,19 @@ pub(crate) fn compile_inputs_with_options(
     let standalone_ordinary = options.async_imports.is_empty() && !standalone_owned
         && !options.optimize && portable::aot::has_async_exports(&resolve, world);
     let standalone_async = standalone_owned || standalone_ordinary;
+    if options.async_imports.is_empty() && !standalone_async {
+        // Root export shorthand may still be inferred after source preparation,
+        // but an explicit path is already authoritative and can be checked now.
+        let selected = portable::aot::async_world::functions(&resolve, world, false);
+        let mut seen = BTreeSet::new();
+        for (path, _) in &options.exports {
+            if !selected.iter().any(|function| function.path == *path) || !seen.insert(path) {
+                return Err(CompileError::ExportMismatch(
+                    "Explicit WIT export mapping must name a selected callable exactly once".into(),
+                ));
+            }
+        }
+    }
     if options.async_imports.is_empty() && !standalone_async && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
         if !options.async_imports.is_empty() || options.optimize {
             return Err(CompileError::Unsupported("Synchronous import mappings currently require the unoptimized synchronous-import route".into()));
