@@ -235,3 +235,14 @@ physical context destruction.
 SUSS_ERROR_CONTEXT_SCOPES=16 cargo test -p suss-compile --locked \
   --test portable_aot_wit_error_context retained_ -- --test-threads=2 --nocapture
 ```
+
+
+Omit `SUSS_ERROR_CONTEXT_SCOPES=16` to use the 10,000-scope default. The
+[default patched SDK control](../../results/m5-wit-adapters/error-context-retained-SDK-default-10000/README.md)
+executes 280,000 original/observed round trips across all fourteen profiles.
+Independent Rust values remain readable after Source close; observed final local
+references and transfer buffers return to zero. The [Native/Source/stock SDK
+default control](../../results/m5-wit-adapters/error-context-genuine-default-10000/README.md)
+also executes the default Native identity, Source/SDK retention, all Source
+composite shapes, supported stock SDK inputs and externally Pending lifetimes.
+These are separate commands with their own retained source/compiler qualifications.
