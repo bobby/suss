@@ -215,3 +215,23 @@ Native exact values, Source backing identity/destructors, independent Pending
 sibling lifetime, and zero final local references/buffers pass. Ready controls
 explicitly drive both provider and consumer. These fixed cases do not establish
 default stress, global context refcounts or complete workspace verification.
+
+
+The separate [development-patched SDK control](../../results/m5-wit-adapters/error-context-retained-SDK-focused16/README.md)
+retains input context owners through the actual canonical call. Synchronous import
+lowering uses lexical guards; asynchronous import lowering keeps owners in the
+Subtask until retirement. This repairs premature Rust drops during nested
+option/result lowering and between asynchronous parameter lowering and entry.
+The fixture changes two wit-bindgen-rust 0.61.1 generator files, retains the exact
+patch, registry source hashes and upstream licenses, and leaves stock fixtures
+unchanged. It is a patched reference, separately qualified from upstream support.
+All fourteen shape/mode combinations reach Native entry and round-trip through
+Source with independent Rust decoding after Source close; both option/result
+branches execute. The focused command uses sixteen scopes per profile. Its local
+Source reference/buffer observations do not measure global reference counts or
+physical context destruction.
+
+```sh
+SUSS_ERROR_CONTEXT_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_error_context retained_ -- --test-threads=2 --nocapture
+```
