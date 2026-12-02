@@ -148,6 +148,7 @@ pub(super) fn observe(bytes: &[u8]) -> Vec<u8> {
 }
 #[test]
 fn source_contexts_preserve_real_identity_aliases_and_explicit_local_reference_close() {
+    let scopes = super::context_scopes();
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
@@ -216,7 +217,12 @@ fn source_contexts_preserve_real_identity_aliases_and_explicit_local_reference_c
                 .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
                 .unwrap()
         });
-        for scope in 0..16u32 {
+        for scope in 0..scopes {
+            if scope != 0 && scope % 1_000 == 0 {
+                println!(
+                    "error-context-stress profile=error_context_source_runtime.rs observed={observe} completed-scopes={scope} expected-scopes={scopes}"
+                );
+            }
             store.set_fuel(100_000_000).unwrap();
             let label = match scope % 3 {
                 0 => String::new(),
@@ -279,8 +285,10 @@ fn source_contexts_preserve_real_identity_aliases_and_explicit_local_reference_c
                 assert_eq!(healthy!(f.call(&mut store, ())).0, 0);
             }
         }
+        let refs = u64::from(scopes) * 2;
+        let invalid = u64::from(scopes) * 3;
         println!(
-            "error-context-Source observed={observe} scopes=16 created-local-references=32 actual-canonical-drop-calls=32 invalid-cases=48 incoming-or-debug-buffers-live=0 Native-identity-while-Source-reference-live=true equal-message-distinct-contexts=true forwarding-does-not-move=true duplicate-close-noop=true independent-guest-retention-unassessed=true global-refcounts-unassessed=true"
+            "error-context-Source observed={observe} scopes={scopes} created-local-references={refs} actual-canonical-drop-calls={refs} invalid-cases={invalid} incoming-or-debug-buffers-live=0 Native-identity-while-Source-reference-live=true equal-message-distinct-contexts=true forwarding-does-not-move=true duplicate-close-noop=true independent-guest-retention-unassessed=true global-refcounts-unassessed=true"
         );
     }
 }

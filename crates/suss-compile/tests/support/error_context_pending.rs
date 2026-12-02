@@ -130,6 +130,7 @@ fn release(t: &Shared, ticket: u32) {
 }
 #[test]
 fn contexts_survive_pending_gc_outcomes_and_source_cancellation_through_awaited_cleanup() {
+    let scopes = super::context_scopes();
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
@@ -207,7 +208,12 @@ fn contexts_survive_pending_gc_outcomes_and_source_cancellation_through_awaited_
                 .get_typed_func::<(), (u64,)>(&mut store, "canonical-stats")
                 .unwrap()
         });
-        for scope in 0..16u32 {
+        for scope in 0..scopes {
+            if scope != 0 && scope % 1_000 == 0 {
+                println!(
+                    "error-context-stress profile=error_context_pending.rs observed={observe} completed-scopes={scope} expected-scopes={scopes}"
+                );
+            }
             *trace.lock().unwrap() = Trace::default();
             store.set_fuel(200_000_000).unwrap();
             let mode = scope % 4;
@@ -365,8 +371,11 @@ fn contexts_survive_pending_gc_outcomes_and_source_cancellation_through_awaited_
             assert_eq!(t.disposed.len(), 4);
             assert_eq!(t.returned.len(), if mode == 3 { 3 } else { 4 });
         }
+        let refs = u64::from(scopes) * 2;
+        let cancellations = scopes / 4;
+        let operations = u64::from(scopes) * 4;
         println!(
-            "error-context-pending observed={observe} overlapping-pairs=16 local-context-refs=32 actual-canonical-context-drop-calls=32 externally-pending-body=true externally-pending-cleanup=true GC-while-pending=true source-cancel=4 normal-typed-caught=true exact-wide-signed-Unicode-NUL-empty-Native-decode=true unrelated-Pending-sibling-survives=true local-live-end=0 buffer-end=0 canonical-event6-ACK-unassessed=true global-refcounts-unassessed=true"
+            "error-context-pending observed={observe} overlapping-pairs={scopes} local-context-refs={refs} actual-canonical-context-drop-calls={refs} Native-IO-operations={operations} externally-pending-body=true externally-pending-cleanup=true GC-while-pending=true source-cancel={cancellations} normal-typed-caught=true exact-wide-signed-Unicode-NUL-empty-Native-decode=true unrelated-Pending-sibling-survives=true local-live-end=0 buffer-end=0 canonical-event6-ACK-unassessed=true global-refcounts-unassessed=true"
         );
     }
 }
