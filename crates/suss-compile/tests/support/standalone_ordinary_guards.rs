@@ -57,6 +57,13 @@ fn ordinary_standalone_selection_rejects_before_effectful_source_macros() {
     println!(
         "ordinary-selection label=borrowed-resource supported=true reached-Macro=true diagnostic={error}"
     );
+    std::fs::write(&wit, root.replace("->u32", "->error-context")).unwrap();
+    let witness = compile_file_with_options(&source, &wit, Some("api"), &[], &AotOptions {
+        exports: mapping("run"), ..Default::default()
+    }).unwrap_err();
+    assert!(witness.contains("Compiled macro expansion failed"),
+        "supported error-context result must reach Macro: {witness}");
+    println!("ordinary-selection label=error-context-value supported=true reached-Macro=true runtime-execution=false");
     let cases = vec![
         (
             "wrong-root-path",
@@ -101,10 +108,10 @@ fn ordinary_standalone_selection_rejects_before_effectful_source_macros() {
             "stream boundary adapters remain unimplemented",
         ),
         (
-            "error-context-value",
-            root.replace("->u32", "->error-context"),
+            "future-error-context-value",
+            root.replace("->u32", "->future<error-context>"),
             mapping("run"),
-            "ErrorContext",
+            "future boundary adapters remain unimplemented",
         ),
         (
             "unused-future",

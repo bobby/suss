@@ -693,6 +693,11 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
     assert!(witness.contains("Compiled macro expansion failed"),
         "selected borrowed interface import must reach the Macro witness: {witness}");
     println!("interface-authority borrowed-import-positive-Macro-witness=true runtime-execution=false");
+    let contexts = GUARD_WIT.replace("interface public {", "interface public {type unused = error-context;");
+    let witness = rejected_interface_source(&contexts, "wire#step", "service#run", "host/step", false, GUARD_SOURCE);
+    assert!(witness.contains("Compiled macro expansion failed"),
+        "supported unused error-context declaration must reach Macro: {witness}");
+    println!("interface-authority unused-error-context-positive-Macro-witness=true runtime-execution=false");
     for (label, wit, import, export, source, owned, expected) in [
         (
             "unqualified import path",
@@ -782,16 +787,16 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "Portable AOT stream boundary adapters remain unimplemented",
         ),
         (
-            "unused error context",
+            "unused future of error context",
             GUARD_WIT.replace(
                 "interface public {",
-                "interface public { type unused = error-context;",
+                "interface public { type unused = future<error-context>;",
             ),
             "wire#step",
             "service#run",
             "host/step",
             false,
-            "Unsupported WIT value ErrorContext",
+            "Portable AOT future boundary adapters remain unimplemented",
         ),
         (
             "synchronous function",
