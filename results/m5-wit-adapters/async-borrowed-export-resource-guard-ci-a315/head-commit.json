@@ -1,0 +1,35 @@
+{
+  "sha": "a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "node_id": "C_kwDOQsffidoAKGEzMTVjZmUxZjFmMDA3NGY1M2FmODhhYzVhMWJiZGU2Y2M4ZmU1ZDQ",
+  "url": "https://api.github.com/repos/bobby/suss/git/commits/a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "html_url": "https://github.com/bobby/suss/commit/a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "author": {
+    "name": "Bobby Calderwood",
+    "email": "8336+bobby@users.noreply.github.com",
+    "date": "2026-12-01T17:22:39Z"
+  },
+  "committer": {
+    "name": "Bobby Calderwood",
+    "email": "8336+bobby@users.noreply.github.com",
+    "date": "2026-12-01T17:22:39Z"
+  },
+  "tree": {
+    "sha": "4df72a0001059fa36c33e2beb442ab2615e26e5e",
+    "url": "https://api.github.com/repos/bobby/suss/git/trees/4df72a0001059fa36c33e2beb442ab2615e26e5e"
+  },
+  "message": "test(wit): reject incoming borrowed views as owning async results",
+  "parents": [
+    {
+      "sha": "eea0c976be6288bfdb98c26f031058f0eacf2f94",
+      "url": "https://api.github.com/repos/bobby/suss/git/commits/eea0c976be6288bfdb98c26f031058f0eacf2f94",
+      "html_url": "https://github.com/bobby/suss/commit/eea0c976be6288bfdb98c26f031058f0eacf2f94"
+    }
+  ],
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}

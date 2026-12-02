@@ -1,0 +1,42 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": null,
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "suss-compile",
+    "--locked",
+    "--test",
+    "compiled_async_wit_standalone",
+    "--test",
+    "portable_aot_wit_resources",
+    "--test",
+    "portable_aot_wit_local_resources",
+    "--",
+    "ordinary_standalone_selection_rejects_before_effectful_source_macros",
+    "unsupported_resource_domains_reject_before_source_macro_effects",
+    "local_resource_capabilities_preserve_macro_isolation_and_pure_import_shape",
+    "--test-threads=2",
+    "--nocapture"
+  ],
+  "head": "dcf894c1f8cd78156c8674e66cb730af595c0b22",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2217615-i115445815.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 101,
+  "seconds": 144.2675858628936,
+  "log_sha256": "f12945df73855f1fd28a54e82a7a402088805b8705889552d54218f5784f03b5",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "6a0cbf73e4c566e6b2c96160588650bf249edb2d5c6e144201e5edd6efb96605",
+  "inputs_count": 10020
+}

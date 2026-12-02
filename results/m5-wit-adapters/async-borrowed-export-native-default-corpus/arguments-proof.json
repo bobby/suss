@@ -1,0 +1,61 @@
+{
+  "head": "a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "seconds": 2494.2012531538494,
+  "unchanged_inputs": 9448,
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "invalid_rows": 18,
+  "variants": 2,
+  "paired_valid_invalid_calls": 72,
+  "expired_remember_calls": 72,
+  "valid_mixed_native_IO": 144,
+  "caller_disposals": 72,
+  "total_physical_backing_disposals": 360,
+  "checked_Pending_GC": 72,
+  "artifacts": 4,
+  "observer_prefixes": 1,
+  "allocator_instrument_proofs": [
+    {
+      "artifact": "incoming-borrow-arguments-observed-false",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "incoming-borrow-arguments-observed-false",
+      "component_core_section": 27,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "incoming-borrow-arguments-observed-true",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "incoming-borrow-arguments-observed-true",
+      "component_core_section": 27,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    }
+  ],
+  "qualification": "This profile executes within the complete native default command. Raw command and full artifact/test audit are shared; profile artifacts are explicitly selected. Native stress defaults are 10000, fixed matrices keep fixed counts. Independent generated Rust, full workspace and issue/review acceptance remain separate."
+}

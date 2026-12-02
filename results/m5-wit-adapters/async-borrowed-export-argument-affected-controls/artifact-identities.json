@@ -1,0 +1,262 @@
+{
+  "head": "a0f07be438f5322168089af734dd6c02c1568cbd",
+  "exit_code": 0,
+  "seconds": 656.2575860894285,
+  "unchanged_inputs": 6676,
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "executed_sources": [
+    "crates/suss-compile/src/portable/aot.rs",
+    "crates/suss-compile/src/portable/aot/async_data.rs",
+    "crates/suss-compile/src/portable/aot/async_world.rs",
+    "crates/suss-compile/src/portable/aot/interface_exports.rs",
+    "crates/suss-compile/src/portable/aot/resources.rs",
+    "crates/suss-compile/src/portable/aot/resources/async_borrows.rs",
+    "crates/suss-compile/src/portable/aot/resources/borrows.rs",
+    "crates/suss-compile/src/portable/aot/resources/loans.rs",
+    "crates/suss-compile/src/portable/aot/resources/local.rs",
+    "crates/suss-compile/src/portable/aot/resources/local_pool.rs",
+    "crates/suss-compile/src/portable/aot/resources/plan.rs",
+    "crates/suss-compile/src/portable/aot/resources/scopes.rs",
+    "crates/suss-compile/src/portable/aot/resources/tests.rs",
+    "crates/suss-compile/src/portable/aot/resources/wait.rs",
+    "crates/suss-compile/src/portable/aot/sync_imports.rs",
+    "crates/suss-compile/src/portable/command/async_bridge.rs",
+    "crates/suss-compile/src/portable/command/async_component.rs",
+    "crates/suss-compile/src/portable/command/async_import_group.rs",
+    "crates/suss-compile/src/portable/command/async_invocations.rs",
+    "crates/suss-compile/src/portable_aot.rs",
+    "crates/suss-compile/src/runtime_abi/owned_results.rs",
+    "crates/suss-compile/tests/compiled_async_wit_interfaces.rs",
+    "crates/suss-compile/tests/compiled_wit_async_owned_resources.rs",
+    "crates/suss-compile/tests/compiled_wit_async_owned_standalone.rs",
+    "crates/suss-compile/tests/compiled_wit_mixed_imports.rs",
+    "crates/suss-compile/tests/compiled_wit_mixed_resources.rs",
+    "crates/suss-compile/tests/fixtures/canonical_borrowed_event6_export_pair.wasm",
+    "crates/suss-compile/tests/fixtures/canonical_borrowed_event6_export_pair.wat",
+    "crates/suss-compile/tests/fixtures/canonical_owned_event6_export_pair.wasm",
+    "crates/suss-compile/tests/fixtures/canonical_owned_event6_export_pair.wat",
+    "crates/suss-compile/tests/portable_aot_wit_borrows.rs",
+    "crates/suss-compile/tests/portable_aot_wit_local_resource_contexts.rs",
+    "crates/suss-compile/tests/portable_aot_wit_local_resources.rs",
+    "crates/suss-compile/tests/portable_aot_wit_resources.rs",
+    "crates/suss-compile/tests/support/async_allocation_attempts.rs",
+    "crates/suss-compile/tests/support/async_borrowed_arguments.rs",
+    "crates/suss-compile/tests/support/async_borrowed_cancel.rs",
+    "crates/suss-compile/tests/support/async_borrowed_event6.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_arguments.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_authority.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_lifetimes.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_methods.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_nested.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_no_imports.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_rust.rs",
+    "crates/suss-compile/tests/support/async_borrowed_exports.rs",
+    "crates/suss-compile/tests/support/async_borrowed_faults.rs",
+    "crates/suss-compile/tests/support/async_borrowed_generated.rs",
+    "crates/suss-compile/tests/support/async_borrowed_imports.rs",
+    "crates/suss-compile/tests/support/async_borrowed_nested.rs",
+    "crates/suss-compile/tests/support/async_borrowed_nominal.rs",
+    "crates/suss-compile/tests/support/async_borrowed_owned_results.rs",
+    "crates/suss-compile/tests/support/async_owned_authority.rs",
+    "crates/suss-compile/tests/support/async_owned_fault_injection.rs",
+    "crates/suss-compile/tests/support/async_owned_result_stats.rs",
+    "crates/suss-compile/tests/support/async_ownership_stats.rs",
+    "crates/suss-compile/tests/support/async_resource_static_authority.rs",
+    "crates/suss-compile/tests/support/canonical_stats.rs",
+    "crates/suss-compile/tests/support/local_resource_stats.rs",
+    "crates/suss-compile/tests/support/mixed_authority.rs",
+    "crates/suss-compile/tests/support/mixed_resource_authority.rs",
+    "crates/suss-compile/tests/support/standalone_owned_authority.rs",
+    "crates/suss-compile/tests/support/standalone_owned_cancel.rs",
+    "crates/suss-compile/tests/support/standalone_owned_completions.rs",
+    "crates/suss-compile/tests/support/standalone_owned_contexts.rs",
+    "crates/suss-compile/tests/support/standalone_owned_parking_stats.rs",
+    "crates/suss-compile/tests/support/standalone_owned_passive_cancel.rs",
+    "crates/suss-compile/tests/support/standalone_owned_results.rs",
+    "crates/suss-compile/tests/support/standalone_owned_rust.rs",
+    "crates/suss-compile/tests/support/standalone_owned_wake_stats.rs",
+    "tests/fixtures/wit-async-borrowed-rust/Cargo.lock",
+    "tests/fixtures/wit-async-borrowed-rust/Cargo.toml",
+    "tests/fixtures/wit-async-borrowed-rust/README.md",
+    "tests/fixtures/wit-async-borrowed-rust/api.wit",
+    "tests/fixtures/wit-async-borrowed-rust/build.py",
+    "tests/fixtures/wit-async-borrowed-rust/consumer.wasm",
+    "tests/fixtures/wit-async-borrowed-rust/consumer/Cargo.toml",
+    "tests/fixtures/wit-async-borrowed-rust/consumer/src/lib.rs",
+    "tests/fixtures/wit-async-borrowed-rust/licenses/LICENSE-APACHE",
+    "tests/fixtures/wit-async-borrowed-rust/licenses/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "tests/fixtures/wit-async-borrowed-rust/licenses/LICENSE-MIT",
+    "tests/fixtures/wit-async-borrowed-rust/manifest.json",
+    "tests/fixtures/wit-async-borrowed-rust/provider.wasm",
+    "tests/fixtures/wit-async-borrowed-rust/provider/Cargo.toml",
+    "tests/fixtures/wit-async-borrowed-rust/provider/src/lib.rs",
+    "tests/fixtures/wit-incoming-borrow-rust/Cargo.lock",
+    "tests/fixtures/wit-incoming-borrow-rust/Cargo.toml",
+    "tests/fixtures/wit-incoming-borrow-rust/README.md",
+    "tests/fixtures/wit-incoming-borrow-rust/api.wit",
+    "tests/fixtures/wit-incoming-borrow-rust/build.py",
+    "tests/fixtures/wit-incoming-borrow-rust/consumer.wasm",
+    "tests/fixtures/wit-incoming-borrow-rust/consumer/Cargo.toml",
+    "tests/fixtures/wit-incoming-borrow-rust/consumer/src/lib.rs",
+    "tests/fixtures/wit-incoming-borrow-rust/licenses/LICENSE-APACHE",
+    "tests/fixtures/wit-incoming-borrow-rust/licenses/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "tests/fixtures/wit-incoming-borrow-rust/licenses/LICENSE-MIT",
+    "tests/fixtures/wit-incoming-borrow-rust/manifest.json",
+    "tests/fixtures/wit-incoming-borrow-rust/provider.wasm",
+    "tests/fixtures/wit-incoming-borrow-rust/provider/Cargo.toml",
+    "tests/fixtures/wit-incoming-borrow-rust/provider/src/lib.rs"
+  ],
+  "artifacts": [
+    {
+      "name": "borrowed-arguments-counted-true-canonical-false-observed-false-production",
+      "bytes": 4198179,
+      "sha256": "1eb24e0380d254ca4e792121da4495ad1ee009784f089944f6f30cb016d2fa24"
+    },
+    {
+      "name": "incoming-borrow-arguments-observed-false-production",
+      "bytes": 4222577,
+      "sha256": "53180c2d53100bedd37b3243ebd9040ae9dbb22122d59ba246fa25476623bd95"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-false-observed-false-executed",
+      "bytes": 4198469,
+      "sha256": "82e982825b69f8d9c37c0ddb35d608a9a31c941dd23ac04e09538bdf3898cd60"
+    },
+    {
+      "name": "incoming-borrow-arguments-observed-false-executed",
+      "bytes": 4222867,
+      "sha256": "7ae91b4767ee18a0f9f6ba0389c2dd79c447f93b0dc2c70f7c208805277e8f40"
+    },
+    {
+      "name": "incoming-borrow-arguments-observed-true-production",
+      "bytes": 4223166,
+      "sha256": "afe1e139c3fa82c728670b9e434a5b317e3d6bf5447c546b4cfe48dd81c8078f"
+    },
+    {
+      "name": "incoming-borrow-arguments-observed-true-executed",
+      "bytes": 4223456,
+      "sha256": "88c5461eccb7871545a5a527f87f900f45e72379ec193361f7996893f309733b"
+    },
+    {
+      "name": "borrowed-arguments-counted-false-canonical-false-observed-false-production",
+      "bytes": 4198183,
+      "sha256": "16625ffb31483838ed6ba9d19b007c2c5462a325663d8a69edb58fcfc2dcd204"
+    },
+    {
+      "name": "borrowed-arguments-counted-false-canonical-false-observed-true-production",
+      "bytes": 4198702,
+      "sha256": "23cf5a45e916517fdb65808d1f5f9316cc1ebe747e41a81dab63cf1b80f22db5"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-false-observed-true-production",
+      "bytes": 4198698,
+      "sha256": "ee14ed9a496a2757710b74a71f44f70fe7d87097b107512eb8fa0acb399ddac8"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-false-observed-true-executed",
+      "bytes": 4198988,
+      "sha256": "c6f9c591af3d433ba2ae59df239382a2d9060dec2aa3e83b3d1dd852392fe07d"
+    },
+    {
+      "name": "borrowed-arguments-counted-false-canonical-true-observed-false-production",
+      "bytes": 4198302,
+      "sha256": "3a0c04b23411c1b433eaf7e00bf647b17d0c8c3507b22b43c318699e39fb732e"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-true-observed-false-production",
+      "bytes": 4198306,
+      "sha256": "65ca4898c1cce8cdf18f27e5c73493875f7bb07c1d20e76eb42df254871a6309"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-true-observed-false-executed",
+      "bytes": 4198596,
+      "sha256": "66f147ce9fd494da7b29e16fcc8dab2b0a3792275789e403871834f6b7faa80e"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-true-observed-true-production",
+      "bytes": 4198825,
+      "sha256": "762888fde7c9d19ea5b82c325b904551c34ad8745362d9385691e93f10be756c"
+    },
+    {
+      "name": "borrowed-arguments-counted-false-canonical-true-observed-true-production",
+      "bytes": 4198821,
+      "sha256": "08a93779aa6951a17e9f7d0d3bb1da5698090308325b61396eb490943bb69136"
+    },
+    {
+      "name": "borrowed-arguments-counted-true-canonical-true-observed-true-executed",
+      "bytes": 4199115,
+      "sha256": "b54c3245771a11db4713d1e9874c82e17c3d7405028136a4915137d9d77527b7"
+    },
+    {
+      "name": "borrowed-nominal-counted-true-observed-false-production",
+      "bytes": 4125576,
+      "sha256": "a7a5ff6178d5c0d90c5ef3dd9ff9741cf2a0c9acc3f99d6b18fe5633bfc1ec1b"
+    },
+    {
+      "name": "borrowed-nominal-counted-false-observed-false-production",
+      "bytes": 4125570,
+      "sha256": "ef4af9463de866cb1d3c507e3008f27eed0728a7f4780933143149744a90fd42"
+    },
+    {
+      "name": "borrowed-nominal-counted-true-observed-false-executed",
+      "bytes": 4125866,
+      "sha256": "3c08dd291b00084133602a7ac83e7c2c036496ca99c5cbc9b73658d58b034c51"
+    },
+    {
+      "name": "borrowed-nominal-counted-true-observed-true-production",
+      "bytes": 4126095,
+      "sha256": "16356987176eaef8239ae2a47b162b20aa80d0bdbfdb304f22834e1aa37fc5db"
+    },
+    {
+      "name": "borrowed-nominal-counted-false-observed-true-production",
+      "bytes": 4126089,
+      "sha256": "73150362d25585f24d20d19567f4c9e1bb7dffded4694311e3693856e5d9bb55"
+    },
+    {
+      "name": "borrowed-nominal-counted-true-observed-true-executed",
+      "bytes": 4126385,
+      "sha256": "61c96c08fc2c4e36a21bc8bce81672edaaaf77892b79749a7af50984625361d5"
+    }
+  ],
+  "reported_artifacts_not_captured": [],
+  "observer_prefixes": [
+    {
+      "base": "incoming-borrow-arguments-observed-false-production",
+      "observed": "incoming-borrow-arguments-observed-true-production",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-arguments-counted-false-canonical-false-observed-false-production",
+      "observed": "borrowed-arguments-counted-false-canonical-false-observed-true-production",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-arguments-counted-true-canonical-false-observed-false-production",
+      "observed": "borrowed-arguments-counted-true-canonical-false-observed-true-production",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-arguments-counted-true-canonical-true-observed-false-production",
+      "observed": "borrowed-arguments-counted-true-canonical-true-observed-true-production",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-arguments-counted-false-canonical-true-observed-false-production",
+      "observed": "borrowed-arguments-counted-false-canonical-true-observed-true-production",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-nominal-counted-true-observed-false-production",
+      "observed": "borrowed-nominal-counted-true-observed-true-production",
+      "exact_prefix": true
+    },
+    {
+      "base": "borrowed-nominal-counted-false-observed-false-production",
+      "observed": "borrowed-nominal-counted-false-observed-true-production",
+      "exact_prefix": true
+    }
+  ],
+  "qualification": "Raw command outcomes govern acceptance. Source snapshots match actual frozen inputs. No artifact/build result is treated as runtime success; whole workspace, issue acceptance, independent review and final-head CI are separate."
+}

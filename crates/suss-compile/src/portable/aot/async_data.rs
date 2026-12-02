@@ -80,6 +80,7 @@ pub(crate) struct Plan<'a> {
     return_params: Vec<ValType>,
     return_indirect: bool,
     borrowed_import: bool,
+    borrowed_export: bool,
 }
 /// Imported methods borrow their receiver through the canonical pending-call
 /// lifetime; complete provider and schema validation precedes source expansion.
@@ -103,22 +104,16 @@ pub(crate) fn check_in_world(resolve: &Resolve, world: wit_parser::WorldId, func
     if !import_kind(&function.kind) {
         return Err(error("Pending async data transport requires an asynchronous freestanding function or imported resource static function"));
     }
-    check_values_with_borrows(resolve, world, function, true)
+    check_values_in_world(resolve, world, function)
 }
 pub(crate) fn check_export_in_world(resolve: &Resolve, world: wit_parser::WorldId, function: &wit_parser::Function) -> Result<(), Diagnostic> {
-    if !matches!(function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_)) {
+    if !matches!(function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_) | FunctionKind::AsyncMethod(_)) {
         return Err(error("Async resource exports need their scoped ownership adapter"));
     }
     check_values_in_world(resolve, world, function)
 }
 pub(crate) fn check_values_in_world(resolve: &Resolve, world: wit_parser::WorldId, function: &wit_parser::Function) -> Result<(), Diagnostic> {
-    check_values_with_borrows(resolve, world, function, false)
-}
-fn check_values_with_borrows(resolve: &Resolve, world: wit_parser::WorldId, function: &wit_parser::Function, imported: bool) -> Result<(), Diagnostic> {
     let plan = resources::Plan::selected(resolve, world)?;
-    if !imported && function.kind.is_async() && plan.as_ref().is_some_and(|plan| plan.borrowed_parameters(resolve, function)) {
-        return Err(error("Asynchronous borrowed resource lifetimes need their scoped adapter"));
-    }
     let mut registry = composite::Registry::new(resolve);
     if plan.is_some() { registry = registry.permit_resources(); }
     for ty in function.params.iter().map(|p| p.ty).chain(function.result) { registry.add(ty)?; }
@@ -198,10 +193,6 @@ impl<'a> Plan<'a> {
         if import.is_some_and(|import| !import_kind(&import.kind)) {
             return Err(error("Pending async data transport requires an asynchronous freestanding function or imported resource static function"));
         }
-        if resources.as_ref().is_some_and(|plan|
-            export.kind.is_async() && plan.borrowed_parameters(resolve, export)) {
-            return Err(error("Asynchronous borrowed resource lifetimes need their scoped adapter"));
-        }
         // For synchronous-only public exports this signature supplies the
         // import codec's shared value layout; its export helpers stay unused.
         // Selected-world assembly validates function kinds independently.
@@ -227,6 +218,7 @@ impl<'a> Plan<'a> {
             }
         }
         let borrowed_import = resources.as_ref().is_some_and(|plan| import.is_some_and(|import| plan.borrowed_parameters(resolve, import)));
+        let borrowed_export = export.kind.is_async() && resources.as_ref().is_some_and(|plan| plan.borrowed_parameters(resolve, export));
         let resources = resources.filter(|_| registry.nodes.iter()
             .any(|node| matches!(node.shape, composite::Shape::Resource { .. })));
         let import_frame = import.map(|import| Frame::new(&registry, import, true)).transpose()?;
@@ -257,6 +249,7 @@ impl<'a> Plan<'a> {
             return_params,
             return_indirect,
             borrowed_import,
+            borrowed_export,
         })
     }
     fn projection(&self, node: usize) -> bool {
@@ -268,6 +261,7 @@ impl<'a> Plan<'a> {
     }
     pub fn uses_resources(&self) -> bool { self.resources.is_some() }
     pub fn borrowed_import_parameters(&self) -> bool { self.borrowed_import }
+    pub fn borrowed_export_parameters(&self) -> bool { self.borrowed_export }
     pub fn owned_import_result(&self) -> bool {
         self.import_result.is_some_and(|node| self.registry.contains_owned(node))
     }
@@ -391,7 +385,9 @@ impl<'a> Plan<'a> {
             vec![VALUE, ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::INVOKE) }), ValType::I32, ValType::I32], vec![VALUE]);
         let shared = self.resources.as_ref().map(|plan|
             resources::Shared::wire(&mut types, &mut imports, imported, plan.resources.len()));
-        let first = imported + shared.as_ref().map_or(0, |shared| shared.import_count);
+        let scope_first = imported + shared.as_ref().map_or(0, |shared| shared.import_count);
+        let borrow_scope = self.borrowed_export.then(|| resources::BorrowFunctions::wire(&mut types, &mut imports, scope_first));
+        let first = scope_first + if borrow_scope.is_some() { 3 } else { 0 };
         let generic = first + FUNCTIONS;
         let codec = |node, operation| composite::function(generic, node, operation);
         let gather = composite::function(generic, self.registry.nodes.len(), 0);
@@ -447,6 +443,7 @@ impl<'a> Plan<'a> {
         let mut functions = FunctionSection::new();
         let mut code = CodeSection::new();
         let mut exports = ExportSection::new();
+        if let Some(scope) = &borrow_scope { scope.export_aliases(&mut exports); }
         let declarations = [
             ("initialize", vec![], vec![]),
             ("project-arguments", vec![VALUE], vec![VALUE]),

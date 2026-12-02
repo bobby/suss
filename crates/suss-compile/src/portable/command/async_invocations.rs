@@ -12,11 +12,17 @@ const ROWS: u32 = 9;
 const SLOT: u32 = 10;
 const LIVE: u32 = 11;
 
-pub(super) fn types(types: &mut TypeSection) {
-    types.ty().struct_((0..4).map(|i| FieldType {
-        element_type: StorageType::Val(if i == 0 { VALUE } else { ValType::I32 }),
-        mutable: false,
-    }));
+pub(super) fn types(types: &mut TypeSection, borrowed: bool) {
+    types
+        .ty()
+        .struct_((0..if borrowed { 5 } else { 4 }).map(|i| FieldType {
+            element_type: StorageType::Val(if i == 0 || i == 4 {
+                VALUE
+            } else {
+                ValType::I32
+            }),
+            mutable: false,
+        }));
 }
 pub(super) fn globals(globals: &mut GlobalSection) {
     globals.global(
@@ -57,13 +63,16 @@ fn field(body: &mut Vec<Instruction<'static>>, index: u32) {
         },
     ]);
 }
-fn clear(body: &mut Vec<Instruction<'static>>) {
+fn clear(body: &mut Vec<Instruction<'static>>, borrowed: bool) {
     use Instruction::*;
     body.extend([runtime_abi::sentinel_value(runtime_abi::NIL), GlobalSet(1)]);
     for global in [2, 3, 4, 5, 6, 8] {
         body.extend([I32Const(0), GlobalSet(global)]);
     }
     body.extend([I32Const(-1), GlobalSet(SLOT)]);
+    if borrowed {
+        body.extend([runtime_abi::sentinel_value(runtime_abi::NIL), GlobalSet(12)]);
+    }
 }
 
 /// Emit allocate, restore, save and retire, in that order. Driver globals are
@@ -78,6 +87,7 @@ pub(super) fn functions(
     context: u32,
     context_set: u32,
     next_key: u32,
+    borrowed: bool,
 ) {
     use Instruction::*;
     let ty = *next_type;
@@ -127,6 +137,11 @@ pub(super) fn functions(
         I32Const(0),
         GlobalGet(3),
         I32Const(0),
+    ]);
+    if borrowed {
+        body.push(runtime_abi::sentinel_value(runtime_abi::NIL));
+    }
+    body.extend([
         StructNew(ROW),
         ArraySet(runtime_abi::ARGS),
         GlobalGet(LIVE),
@@ -178,6 +193,10 @@ pub(super) fn functions(
         field(&mut body, field_index);
         body.push(GlobalSet(global));
     }
+    if borrowed {
+        field(&mut body, 4);
+        body.push(GlobalSet(12));
+    }
     body.extend([I32Const(1), GlobalSet(4), End]);
     emit_with_locals(code, [(1, ValType::I32), (1, VALUE)], body);
 
@@ -189,11 +208,12 @@ pub(super) fn functions(
         GlobalGet(2),
         GlobalGet(3),
         GlobalGet(8),
-        StructNew(ROW),
-        ArraySet(runtime_abi::ARGS),
-        End,
     ]);
-    clear(&mut body);
+    if borrowed {
+        body.push(GlobalGet(12));
+    }
+    body.extend([StructNew(ROW), ArraySet(runtime_abi::ARGS), End]);
+    clear(&mut body, borrowed);
     body.push(End);
     emit(code, body);
 

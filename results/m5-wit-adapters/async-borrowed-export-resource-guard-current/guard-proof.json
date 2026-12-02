@@ -1,0 +1,15 @@
+{
+  "head": "a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 17.268370361998677,
+  "unchanged_inputs": 9683,
+  "complete_target_passed": 2,
+  "filtered": 0,
+  "negative_pre_Macro_local_case": 1,
+  "positive_supported_borrowed_Macro_invocation": 1,
+  "executed_synchronous_native_resource_test": 1,
+  "actual_artifacts": 1,
+  "qualification": "Test-only authority expectation correction. The supported incoming borrowed root reaches the intentional throwing compiled Macro, while the unsupported local method rejects before Macro effects. The complete existing native synchronous resource-member test executes and its actual component is captured. No production fix, repeated native defaults or complete workspace/issue/review acceptance is claimed."
+}

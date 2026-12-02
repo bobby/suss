@@ -212,10 +212,9 @@ impl Plan {
                     || (owns || borrows || returns_owned)
                         && !matches!(function.kind, FunctionKind::Freestanding)
                         && !plan.synchronous_member(resolve, function)
-                        && !(matches!(function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_))
-                            && !borrows
+                        && !(matches!(function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_) | FunctionKind::AsyncMethod(_))
                             && match function.kind {
-                                FunctionKind::AsyncStatic(id) => plan.ordinal(resolve, id).is_some(),
+                                FunctionKind::AsyncStatic(id) | FunctionKind::AsyncMethod(id) => plan.ordinal(resolve, id).is_some(),
                                 _ => true,
                             })
                 {

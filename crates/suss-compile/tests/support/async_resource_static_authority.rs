@@ -63,6 +63,15 @@ pub(super) fn check_authority(static_exports: bool) {
             "{profile} positive-Macro-witness canonical={canonical} diagnostic={error}"
         );
     }
+    if static_exports {
+        for canonical in [false, true] {
+            let wit = if canonical { schema.replace("import maker:factory;", "import factory;") } else { schema.into() };
+            let borrowed = wit.replace("relay: static async func(value:own<marker>", "relay: static async func(value:borrow<marker>");
+            let error = reject(&borrowed, &options(canonical, true), EFFECT, false);
+            assert!(error.contains("Compiled macro expansion failed"), "supported borrowed export Macro witness: {error}");
+            println!("{profile} supported-Macro-witness=borrowed static export parameter canonical={canonical} runtime-execution=false");
+        }
+    }
     if !static_exports {
         for canonical in [false, true] {
             let wit = if canonical { schema.replace("import maker:factory;", "import factory;") } else { schema.into() };
@@ -166,23 +175,13 @@ pub(super) fn check_authority(static_exports: bool) {
         schema.replace("make: static async func", "make: static func"),
         options(false, static_exports),
         false,
-        if static_exports { "Async worlds require freestanding ordinary exports" }
-        else { "requires an asynchronous freestanding function" },
+        "requires an asynchronous freestanding function",
     ));
-    if static_exports {
-        cases.push((
-            "borrowed static export parameter",
-            schema.replace("relay: static async func(value:own<marker>", "relay: static async func(value:borrow<marker>"),
-            options(false, true), false,
-            "Exported resource handles require call-scope ownership adapters",
-        ));
-    }
     cases.push((
         "async receiver method with former static mapping",
         schema.replace("make: static async func", "make: async func"),
         options(false, static_exports), false,
-        if static_exports { "Exported resource handles require call-scope ownership adapters" }
-        else { "does not name the selected callable path" },
+        "does not name the selected callable path",
     ));
     cases.push((
         "unused future declaration",
@@ -238,7 +237,7 @@ pub(super) fn check_authority(static_exports: bool) {
     println!(
         "{profile} invalid-cases={} positive-Macro-witnesses={} before-user-effects=true compiler-source-sha256={}",
         cases.len(),
-        if static_exports { 2 } else { 6 },
+        if static_exports { 4 } else { 6 },
         suss_compile::compiler_source_sha256()
     );
 }

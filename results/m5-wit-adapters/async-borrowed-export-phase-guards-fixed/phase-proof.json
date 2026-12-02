@@ -1,0 +1,12 @@
+{
+  "head": "dcf894c1f8cd78156c8674e66cb730af595c0b22",
+  "seconds": 26.946884310338646,
+  "unchanged_inputs": 10168,
+  "passed": 3,
+  "failed": 0,
+  "filtered": 27,
+  "ignored": 0,
+  "artifacts": 1,
+  "production_source_hashes_match_native_and_SDK_defaults": true,
+  "qualification": "Focused test-only repair: supported incoming borrowed signatures reach deliberately throwing Macro witnesses; invalid/unsupported mappings/declarations remain rejected before Macro. Parent local async members remain unsupported and retain that diagnostic. The pure synchronous local constructor/GC/canonical drop executes. Complete final-head CI and independent review remain separate."
+}

@@ -1,0 +1,61 @@
+{
+  "head": "7d87ef16fd20afdebbe48b71f29409a3d4b46865",
+  "seconds": 68.94529742002487,
+  "unchanged_inputs": 6557,
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "invalid_rows": 18,
+  "variants": 2,
+  "paired_valid_invalid_calls": 72,
+  "expired_remember_calls": 72,
+  "valid_mixed_native_IO": 144,
+  "caller_disposals": 72,
+  "total_physical_backing_disposals": 360,
+  "checked_Pending_GC": 72,
+  "artifacts": 4,
+  "observer_prefixes": 1,
+  "allocator_instrument_proofs": [
+    {
+      "artifact": "incoming-borrow-arguments-observed-false",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "incoming-borrow-arguments-observed-false",
+      "component_core_section": 27,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "incoming-borrow-arguments-observed-true",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "incoming-borrow-arguments-observed-true",
+      "component_core_section": 27,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    }
+  ],
+  "qualification": "Fixed paired native invalid-input matrix with actual incoming asynchronous scope tokens, separate previously expired async views, shared nominal native provider and two real valid mixed-own/borrow imports per call. Exact canonical and frame allocator deltas match controls in every row. This is not default stress, independent Rust, cancellation/ACK, VM faults, whole workspace, independent review or issue acceptance."
+}

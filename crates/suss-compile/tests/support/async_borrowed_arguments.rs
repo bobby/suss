@@ -203,7 +203,7 @@ pub(super) fn linker_with_fault(canonical: bool, fault: Option<&'static str>) ->
                 let trace = accessor.with(|mut a| a.get().trace.clone());
                 trace.lock().unwrap().reads.push(1000 + ticket);
                 Box::pin(async move {
-                    wasmtime::ensure!(ticket == 10 || (fault.is_some() && ticket == 20), "invalid argument reached native entry");
+                    wasmtime::ensure!(ticket == 10 || ticket == 20, "invalid argument reached native entry");
                     let taken =
                         taken.ok_or_else(|| wasmtime::Error::msg("missing valid owned donor"))?;
                     wasmtime::ensure!(taken.owned() && views.len() == 2, "wrong ownership/shape");

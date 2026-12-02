@@ -16,6 +16,8 @@ use wasmtime::{
 };
 #[path = "support/async_resource_static_export_event6.rs"]
 mod async_resource_static_export_event6;
+#[path = "support/async_borrowed_exports.rs"]
+mod async_borrowed_exports;
 #[path = "support/async_borrowed_imports.rs"]
 mod async_borrowed_imports;
 #[path = "support/async_owned_export_cancel.rs"]

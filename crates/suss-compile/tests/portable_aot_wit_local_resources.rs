@@ -811,7 +811,7 @@ fn local_resource_capabilities_preserve_macro_isolation_and_pure_import_shape() 
     for (schema, expected) in [
         (
             "interface values { resource item { wait: async func(); } } world api { export api: values; }",
-            "Exported resource handles",
+            "resource function adapters",
         ),
         (
             "interface values { resource item { wait: static async func(); } } world api { export api: values; }",

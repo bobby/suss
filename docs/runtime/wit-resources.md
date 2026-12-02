@@ -98,12 +98,90 @@ while any loan remains. Ending one of two concurrent loans leaves the other
 loan active; synchronous reads remain usable and final close succeeds after all
 loans retire.
 
-Only an unscoped Source owner can start this loan. Borrowed views and owners
-created inside `suss.resource/call-with-scope` reject before native entry rather
-than extending a synchronous lifetime across suspension. Malformed later
-arguments reject before handoff. Asynchronous borrowed exports, local resource
-implementations, task-spanning lexical scopes and typed boundary endpoints
-retain their separate adapters.
+An unscoped Source owner or a live incoming asynchronous borrowed view can start
+this loan. Incoming async views share their enclosing invocation's private token;
+the adapter keeps that token across suspension and retires its borrowed canonical
+entries after Source cleanup and nested imports drain. The caller keeps ownership
+and disposes its own resources. Retiring one call expires its saved views without
+expiring a Pending sibling. Synchronous incoming views and owners created inside
+`suss.resource/call-with-scope` reject before native entry rather than extending
+a synchronous lifetime across suspension. Malformed later
+arguments reject before handoff. The
+[incoming async borrow baseline](../../results/m5-wit-adapters/async-borrowed-export-complete-provider-baseline/README.md)
+verifies the actual selected paths and upstream function kinds before eight public
+file-AOT calls reject exported resource handles at compiler d3750145. Root
+scalar/nested, implicit receiver method and static nested signatures produce no
+component or program runtime in that capture. The earlier mapping-only failure
+is separate; world-level type use adds its canonical provider dependency.
+ The [first executing incoming-borrow controls](../../results/m5-wit-adapters/async-borrowed-export-first-native-rust-controls/README.md)
+cover16native and16independent generated Rust pairs per original/observed variant
+at compiler4f4f3910, including caller-only disposal, nested Pending borrows and
+actual expiry before native entry. Eight root/member/static signatures validate;
+member/static program runtime, cancellation/ACK, invalid-input allocator/fault
+matrices and10,000-scope defaults remain separate validation. Local async resource
+implementations, task-spanning lexical scopes and typed boundary endpoints retain
+their separate adapters.
+
+Incoming borrowed root exports also work with zero selected async imports.
+A caller can keep two calls pending on `suss.async/completion`, resolve them
+through synchronous exports and dispose each caller-owned resource after its
+borrow scope retires. The adapter adds no private external wake import.
+The [native Source-completion control](../../results/m5-wit-adapters/async-borrowed-export-no-async-imports-initial/README.md)
+executes16overlapping pairs per original/observed variant at compiler5917f74a,
+including no inline/duplicate completion, checked GC, expiry before native reads,
+explicit caller disposal with a Pending sibling and empty observed private state.
+It performs no native async I/O. This command selects that focused control:
+
+```sh
+SUSS_ASYNC_BORROWED_EXPORT_NO_IMPORT_SCOPES=16 cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_borrowed_exports::lifetimes::no_imports:: -- --test-threads=2 --nocapture
+```
+
+Omitting the override selects10,000pairs per variant; the retained command above
+establishes16, not the default stress count. Generated Rust in this zero-async-import
+profile, nested/member borrowed program runtime and cancellation/fault matrices
+retain separate validation.
+
+Exported `AsyncMethod` functions receive the implicit borrowed receiver through
+the same incoming invocation scope. The [native method control](../../results/m5-wit-adapters/async-borrowed-export-methods-native-provider-aliases/README.md)
+executes `inspect` through `service`/`mirror` aliases and named/canonical imported
+providers, forwarding that view into real Pending native borrowed `read-async`.
+It covers16pairs per original/observed/provider configuration (64pairs total),
+independent caller disposal/expiry, same/distinct aliases, both completion orders,
+wide values, checked GC and empty private state. Two selected async imports give
+an exact fixed journal capacity128; live operation records still return to0.
+The other exported read-async methods in this fixture validate but are unexecuted.
+
+```sh
+SUSS_ASYNC_BORROWED_EXPORT_SCOPES=16 cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_borrowed_exports::lifetimes::methods:: -- --test-threads=2 --nocapture
+```
+
+The retained command also executes affected root and zero-async-import controls
+with their own16-pair overrides. These focused native cases are separate from
+its generated Rust method callers, nested/static borrowed runtime, cancellation/
+ACK, malformed/nominal/allocator/fault and10,000default acceptance.
+
+Incoming views can also appear repeatedly in records, lists, options, results
+and tuples. [Recursive native controls](../../results/m5-wit-adapters/async-borrowed-export-nested-named-member-scope/README.md)
+execute freestanding and static `inspect` exports through both interface aliases
+and named/canonical providers:16pairs in each original/observed/provider/kind
+configuration. All1,216incoming leaves stay live through nested Pending I/O and
+Source finally, then individually expire before native access. Normal typed
+results, caught Source errors, wide/Unicode/NUL data and assoc/conj on projected
+reports preserve independently decoded values; caller-only disposal, GC and an
+unrelated Pending sibling pass. All private driver/adapter state retires.
+
+An async interface containing synchronous resource constructors/readers uses the
+same named-resource retyping wrapper as async resource members. The retained
+pre-repair command executes static controls, then fails actual freestanding AOT
+because its constructor lacked that name scope; it is not a passing full test.
+
+```sh
+SUSS_ASYNC_BORROWED_EXPORT_NESTED_SCOPES=16 cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources async_borrowed_exports::lifetimes::nested:: -- --test-threads=2 --nocapture
+```
+
+This retained native command establishes128pairs/256caller disposals/256native
+I/O, not10,000defaults. Generated Rust recursive/static callers, malformed/nominal/
+allocator, cancellation/ACK and fault matrices remain separate validation.
 
 The [public-AOT preimplementation probe](../../results/m5-wit-adapters/async-borrowed-import-method-preimplementation/README.md)
 retains the earlier unsupported diagnostic with zero components/Stores. The
@@ -256,7 +334,7 @@ complete final-head workspace/review acceptance.
 `(suss.resource/await-borrows owner)` returns a Source future that yields nil
 when all outstanding canonical loans on that owner have retired. An owner with
 no loans returns an already-ready future. It accepts a live, unscoped owned
-handle, using the same checks as an asynchronous borrowed input. Closing or
+handle; incoming borrowed views do not own this API. Closing or
 moving the owner still rejects while any loan remains; settling or canceling a
 waiter does not release a loan. A later call can wait again after an abandoned
 waiter. Concurrent callers can share a waiter; future identity is unspecified.
@@ -1237,3 +1315,162 @@ internally instrumented variant retains all original production instructions but
 is explicitly not an original component prefix. Startup wake events can mask this
 path, so the control drains quiet guest-fuel turns and additionally observes zero
 written wake flags/Source dispatch work before cancelling.
+
+The [complete native imported-borrow corpus](../../results/m5-wit-adapters/async-borrowed-native-default-corpus/README.md)
+executes all 12 selected native borrowed tests at b85066e0/compiler d3750145, with
+35 unrelated/already separately checked Rust tests filtered. Twenty-two stress
+configurations each use the genuine 10,000-scope default: 220,000 scopes, 580,000
+physical backing disposals and 320,000 I/O disposals. Fixed malformed/canonical
+cancellation/fault matrices retain separate actual counts. All 55 artifacts,
+22 observer prefixes, twelve allocator core patches, three VM instruction patches
+and two exact Source/caller compositions verify independently. This ancestor
+capture supports imported loans; it does not certify incoming async exports,
+a descendant compiler, complete workspace CI or independent review.
+
+The [current combined incoming-borrow control](../../results/m5-wit-adapters/async-borrowed-export-current-seven-controls/README.md)
+rechecks all seven incoming tests at compiler379cf2c after the member-publication
+repair. All selected16-scope lifetime profiles pass alongside eight AOT probes and
+the phase authority controls:288overlapping pairs,576caller disposals,512native I/O
+and64Source completions. Thirty actual components, nine exact Source prefixes,
+nine pinned Rust source hashes and two exact Rust compositions verify. This is
+selected focused coverage;47other tests are filtered. It is not complete workspace,
+genuine default stress, cancellation/ACK, invalid-input allocation or fault acceptance.
+
+Outgoing async arguments are fully projected and checked before canonical
+handoff or transfer allocation. Closed/moved/forged/wrong-provider/expired values,
+illegal ownership transfers of incoming views, malformed nested fields and later
+argument failures preserve earlier owners and Source evaluation order. The
+[incoming argument matrix](../../results/m5-wit-adapters/async-borrowed-export-argument-allocation-split-source/README.md)
+and [affected mixed/nominal controls](../../results/m5-wit-adapters/async-borrowed-export-argument-affected-controls/README.md)
+retain exact real canonical/import-frame allocator-entry comparisons.
+
+Incoming asynchronous views remain live while a canceled Source child executes
+its finally block, including awaited borrowed cleanup. The enclosing export drains
+nested target loans before its scope expires. Saved expired views reject before
+native access, and an unrelated Pending sibling retains its independent scope.
+The caller keeps ownership and explicitly disposes its own resources. The
+[Source cancellation fixture](../../results/m5-wit-adapters/async-borrowed-export-source-cancel-independent-shapes/README.md)
+executes both orders, cleanup modes and same/different exports independently.
+
+Canonical cancellation uses the same scope retirement boundary. The
+[canonical caller fixture](../../results/m5-wit-adapters/async-borrowed-export-canonical-ready-source-completion/README.md)
+owns two native resources and borrows them into Suss subtasks. After the canceled
+status (4), a native witness requires both backings still alive and target/cleanup
+I/O drained; only then does the caller drop its target and observe ACK. Its
+sibling remains Pending and readable. A nested import becoming Ready does not
+expire the parent incoming view: the fixture measures actual Source Ready status
+while the parent awaits an independent Source completion, then cancels it and
+awaits cleanup. Both private drivers and canonical/journal/result state retire.
+The new caller deliberately adds ownership parameters and explicit drops; each
+composition preserves its new caller cores and embeds generated Source exactly.
+
+Run the focused native cancellation controls with:
+
+```sh
+SUSS_ASYNC_BORROWED_EXPORT_CANCEL_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources async_borrowed_exports::lifetimes::source_cancel:: \
+  -- --test-threads=2 --nocapture
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_borrowed_exports::lifetimes::event6:: -- --test-threads=2 --nocapture
+```
+
+The Source cancellation test defaults to 10,000 scopes per variant; the explicit
+16-scope evidence does not establish that default. The canonical test has a fixed
+four-mode matrix and is not a stress counter. Per-run sources retain exact native/
+GC/artifact qualifications. Native/VM fault handling, wider independent Rust
+cancellation/input profiles, genuine defaults and complete acceptance retain
+separate evidence requirements. Boundary/driver counters do not measure whole
+heaps or RSS.
+
+
+Unexpected native or VM failures during incoming borrowed calls bypass Source
+`catch`. Consume the entire failed Store before inspecting native traces; guest
+recovery, guest diagnostics, GC and replay do not apply after that failure.
+Physical Store teardown is distinct from a canonical owner destructor. The
+[incoming-scope failure fixture](../../results/m5-wit-adapters/async-borrowed-export-native-vm-faults-entry-counts/README.md)
+separates catchable Source errors from native operation/destructor errors and
+actual result WRITE/READ/FREE traps. Its caller-owned backings have no callee
+canonical destructor; a separate Source-owned cleanup resource supplies the
+native destructor fault. Fixed cases and default stress retain separate evidence.
+
+
+An independent generated Rust consumer can own resources through a Suss-exported
+interface and call its constructor/getters, implicit async receivers and static
+members with recursive borrowed packets. The [recursive/member fixture](../../results/m5-wit-adapters/async-borrowed-export-nested-rust-active-leaves/README.md)
+routes the complete service API through Suss, independently checks actual guest
+addresses and validates every saved borrowed leaf active before release and expired
+after return. Typed/caught Source errors and ordinary projected assoc/conj reports
+preserve exact Rust data. Caller disposal keeps a Pending sibling independent.
+The focused command uses SUSS_ASYNC_BORROWED_EXPORT_NESTED_RUST_SCOPES=16; its
+default is 10,000 per method/static variant. Build/componentization and actual
+runtime captures remain separate. Zero async imports and genuine default stress
+require their own evidence.
+
+
+Recursive incoming scopes can also suspend entirely on Source completions with
+zero selected WIT async imports. The [independent Rust zero-import fixture](../../results/m5-wit-adapters/async-borrowed-export-zero-rust-prepared/README.md)
+verifies actual Pending status, no-inline/first/duplicate completion outcomes,
+every live/expired leaf, caller-only disposal and a Pending sibling through
+same/different exports. Native async wait is forbidden; GC gates run only after
+the caller sees both real completions queued, and later after target disposal.
+Use SUSS_ASYNC_BORROWED_EXPORT_ZERO_RUST_SCOPES=16 for focused evidence; its
+10,000-scope default and complete acceptance retain separate gates.
+
+
+An incoming asynchronous borrowed view cannot be returned as an owning WIT
+result, directly or inside result<own<resource>,string>. A newly created owner
+can be returned. The [owning-result control](../../results/m5-wit-adapters/async-borrowed-export-owning-result-resource-guard/README.md)
+executes both cases and identifies the actual ownership guard. An uncaught
+component exception consumes the failed Store before native-only diagnostics;
+caller backing teardown does not imply a callee owner destructor. Run the
+async_borrowed_exports::lifetimes::own_result:: filter in the
+compiled_wit_async_owned_resources integration target for these fixed controls.
+
+
+Run the native incoming-borrow corpus at its 10,000-scope defaults with:
+
+```sh
+cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
+  async_borrowed_exports:: -- --skip async_borrowed_exports::generated_rust:: \
+  --test-threads=2 --nocapture
+```
+
+The [native default capture](../../results/m5-wit-adapters/async-borrowed-export-native-default-corpus/README.md)
+executes all 18 stress variants and the fixed input/cancellation/ownership/fault
+matrices. It retains exact sources, outcomes, component bytes and standalone
+proofs. Generated Rust variants use the separate async_borrowed_exports::generated_rust::
+filter; they are excluded from this native command. Supported incoming borrowed
+root exports reach ordinary user Macro expansion, while unsupported local async
+members still reject before Source effects. The [complete resource-export guard
+control](../../results/m5-wit-adapters/async-borrowed-export-resource-guard-current/README.md)
+retains both that phase distinction and the existing synchronous runtime behavior.
+
+
+The [incoming-scope/Ready-owning-result control](../../results/m5-wit-adapters/async-borrowed-export-ready-owned-focused/README.md)
+executes 32 focused pairs at unchanged compiler 379cf2c. An incoming borrowed
+receiver remains valid while its nested owning import is Ready but unclaimed.
+Claim or Source child cancellation retires the donor and target scope before the
+caller disposes its own backing; a sibling remains Pending and its view stays
+live. Native id/value/address checks, 128 physical destructors, 64 callee canonical
+donor drops, invalid late claims and expired-view rejection before Native access
+pass. Two artifacts and one exact prefix verify. The explicit 16-scope override
+is separate from genuine defaults and canonical ACK/SDK/full-workspace acceptance.
+
+```sh
+SUSS_ASYNC_INCOMING_READY_OWN_SCOPES=16 cargo test -p suss-compile --locked \
+  --test compiled_wit_async_owned_resources \
+  async_borrowed_exports::lifetimes::ready_owned:: -- --test-threads=2 --nocapture
+```
+
+Omit this override to select 10,000 pairs per original/observed variant.
+
+
+The [genuine incoming-scope/Ready-owning defaults](../../results/m5-wit-adapters/async-borrowed-export-ready-owned-default/README.md)
+execute 20,000 pairs at unchanged compiler 379cf2c: 40,000 Native owning operations,
+80,000 physical backing destructors, 40,000 callee canonical donor drops and 40,000
+explicit caller disposals. Claim/cancel cases alternate and every observed
+Ready/unclaimed lease transition is checked. The live process has no scope
+override; two artifacts, one exact prefix and the complete Source/WIT profile
+verify. This supplements the earlier native and SDK captures with the additional
+incoming-view/Ready-owned-result combination, without reclassifying their scopes
+or claiming complete workspace/review acceptance.

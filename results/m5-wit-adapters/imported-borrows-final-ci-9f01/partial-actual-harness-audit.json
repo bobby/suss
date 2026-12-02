@@ -1,0 +1,14 @@
+{
+  "head": "9f01c0692b585a5fb63c55da50f35923a1d79a81",
+  "run": 46653946950,
+  "successful_partitions": 8,
+  "metadata_total_targets": 410,
+  "actual_unique_harnesses": 410,
+  "passed": 2663,
+  "existing_ignored": 14,
+  "failed": 0,
+  "filtered": 0,
+  "actual_checkout_trees_equal_current_head": true,
+  "complete_integration": true,
+  "qualification": "Read-only primary audit of completed successful partitions only. Pending partitions/aggregate and independent review are separate; incomplete coverage is not complete workspace verification."
+}

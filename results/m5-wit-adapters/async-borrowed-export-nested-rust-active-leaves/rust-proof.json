@@ -1,0 +1,36 @@
+{
+  "head": "7863ffc14ad62faf3206462d1ff8d7a5edbd3b00",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 102.1051777699031,
+  "unchanged_inputs": 8413,
+  "scope_mode": "override",
+  "scopes_per_method_static_variant": 16,
+  "variants": 4,
+  "pairs": 64,
+  "caller_physical_disposals": 128,
+  "native_IO": 128,
+  "borrowed_leaves_active_and_expired_at_least": 672,
+  "callback_entry_GC": 128,
+  "post_Pending_gate_GC": 128,
+  "return_GC": 64,
+  "artifacts": 6,
+  "Source_prefixes": 1,
+  "SDK_source_hashes": 9,
+  "exact_compositions": [
+    {
+      "observed": "false",
+      "exact_provider_source_consumer_nested_once_in_order": true,
+      "source_sha256": "fadf1ee3f8c8816fc19f902f3ff10169009a12db19f9e0c120aa3e1485066f7d",
+      "composed_sha256": "d1b80fd9dfe2d1f48be58ee1c4bab4f231be9d9f20dee757625e8d1942f7a915"
+    },
+    {
+      "observed": "true",
+      "exact_provider_source_consumer_nested_once_in_order": true,
+      "source_sha256": "9cef3fb6536f42812432206fadb1d94d3336a5e2a8d5695dbe5eb5e3e51174cb",
+      "composed_sha256": "5f19331fed8e6c9ff5268a88f10d20023f8136b39a059154441269a4559c8392"
+    }
+  ],
+  "qualification": "Actual independent pinned Rust provider/consumer call Source-exported constructors/getters/async implicit receivers and static recursive borrowed packets. All saved leaves are checked active before release and expired after return; caller disposal preserves Pending sibling. Typed/caught Source errors, independent physical addresses/u64/Unicode/NUL, projected assoc/conj reports and bounded every-driver state execute. Focused scopes do not establish genuine defaults, zero async imports, broader profiles or full workspace/issue/review acceptance."
+}

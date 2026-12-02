@@ -4,6 +4,8 @@ use wasm_encoder::*;
 
 use super::VALUE;
 mod borrows;
+mod async_borrows;
+pub(super) use async_borrows::Functions as BorrowFunctions;
 mod loans;
 mod wait;
 pub(super) use borrows::Context as BorrowContext;
@@ -251,7 +253,7 @@ impl Carrier {
     /// checks. Failed validation throws a language exception before host calls.
     pub fn check(&self) -> Function {
         use Instruction::*;
-        let mut body = Function::new([(3, VALUE)]);
+        let mut body = Function::new([(3, VALUE), (1, ValType::I32)]);
         emit(
             &mut body,
             &[
@@ -366,8 +368,13 @@ impl Carrier {
                     struct_type_index: self.types.token,
                     field_index: 0,
                 },
+                LocalTee(6),
                 I32Const(1),
-                I32Eq,
+                I32GeU,
+                LocalGet(6),
+                I32Const(2),
+                I32LeU,
+                I32And,
             ],
         );
         self.require(&mut body, "Borrowed WIT resource escaped its call");
@@ -398,6 +405,24 @@ impl Carrier {
         emit(&mut body, &[StructGet { struct_type_index: self.types.state, field_index: SCOPE_OR_TOKEN }, RefIsNull]);
         self.require(&mut body, "Asynchronous WIT borrow cannot escape a synchronous resource scope");
         body.instruction(&End);
+        // Outgoing async codecs also accept a still-live incoming async view.
+        // await-borrows retains mode 2 and its source-owner-only API contract.
+        emit(&mut body, &[LocalGet(2), I32Const(3), I32Eq, If(BlockType::Empty)]);
+        self.state(&mut body, 4);
+        emit(&mut body, &[StructGet { struct_type_index: self.types.state, field_index: OWNED }, If(BlockType::Empty)]);
+        self.state(&mut body, 4);
+        emit(&mut body, &[StructGet { struct_type_index: self.types.state, field_index: SCOPE_OR_TOKEN }, RefIsNull]);
+        self.require(&mut body, "Asynchronous WIT borrow cannot escape a synchronous resource scope");
+        body.instruction(&Else);
+        self.state(&mut body, 4);
+        emit(&mut body, &[
+            StructGet { struct_type_index: self.types.state, field_index: SCOPE_OR_TOKEN },
+            RefCastNonNull(HeapType::Concrete(self.types.token)),
+            StructGet { struct_type_index: self.types.token, field_index: 0 },
+            I32Const(2), I32Eq,
+        ]);
+        self.require(&mut body, "Asynchronous WIT borrow requires an asynchronous call scope");
+        emit(&mut body, &[End, End]);
         self.state(&mut body, 4);
         body.instruction(&End);
         body
@@ -703,7 +728,7 @@ pub(super) struct Codec<'a> {
     pub async_borrow: bool,
 }
 impl Codec<'_> {
-    fn check_mode(&self, owned: bool) -> i32 { if owned { 1 } else if self.async_borrow { 2 } else { 0 } }
+    fn check_mode(&self, owned: bool) -> i32 { if owned { 1 } else if self.async_borrow { 3 } else { 0 } }
     fn ordinal(&self, id: wit_parser::TypeId) -> u32 {
         self.plan
             .ordinal(self.resolve, id)

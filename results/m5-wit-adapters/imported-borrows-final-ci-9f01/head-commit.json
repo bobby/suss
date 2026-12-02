@@ -1,0 +1,35 @@
+{
+  "sha": "9f01c0692b585a5fb63c55da50f35923a1d79a81",
+  "node_id": "C_kwDOQsffidoAKDlmMDFjMDY5MmI1ODVhNWZiNjNjNTVkYTUwZjM1OTIzYTFkNzlhODE",
+  "url": "https://api.github.com/repos/bobby/suss/git/commits/9f01c0692b585a5fb63c55da50f35923a1d79a81",
+  "html_url": "https://github.com/bobby/suss/commit/9f01c0692b585a5fb63c55da50f35923a1d79a81",
+  "author": {
+    "name": "Bobby Calderwood",
+    "email": "8336+bobby@users.noreply.github.com",
+    "date": "2026-12-01T13:12:32Z"
+  },
+  "committer": {
+    "name": "Bobby Calderwood",
+    "email": "8336+bobby@users.noreply.github.com",
+    "date": "2026-12-01T13:12:32Z"
+  },
+  "tree": {
+    "sha": "f878098942b29fd768e17b97bb86e331b613c701",
+    "url": "https://api.github.com/repos/bobby/suss/git/trees/f878098942b29fd768e17b97bb86e331b613c701"
+  },
+  "message": "Check missing mappings for supported async borrowed methods",
+  "parents": [
+    {
+      "sha": "b85066e0a6aeff582fe8cd47681a7197eaed9e15",
+      "url": "https://api.github.com/repos/bobby/suss/git/commits/b85066e0a6aeff582fe8cd47681a7197eaed9e15",
+      "html_url": "https://github.com/bobby/suss/commit/b85066e0a6aeff582fe8cd47681a7197eaed9e15"
+    }
+  ],
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}
