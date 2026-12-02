@@ -1,0 +1,16 @@
+(ns app (:require [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future]]))
+(def calls (atom 0)) (def held (atom {}))
+(defn entries [] @calls)
+(defn live [] (count @held))
+(defn close [ticket]
+ (if-let [values (get @held ticket)]
+  (do (doseq [value values] (suss.error-context/close! value) (suss.error-context/close! value)) (swap! held dissoc ticket) true) false))
+(defn take-value [value ticket tail]
+ (swap! calls inc)
+ (when-not (and (= ticket 7) (= tail 42) (empty? @held)) (throw "context provider received invalid arguments"))
+ (let [values [(:context value) (second (get (:nested value) 0)) (second (get (:nested value) 2))]]
+  (doseq [context values]
+   (when-not (= (:label value) (suss.error-context/debug-message context)) (throw "context provider decoded wrong message")))
+  (swap! held assoc ticket values) value))
+(defn take [value ticket tail] (take-value value ticket tail))
+(defn take-async [value ticket tail] (future (take-value value ticket tail)))
