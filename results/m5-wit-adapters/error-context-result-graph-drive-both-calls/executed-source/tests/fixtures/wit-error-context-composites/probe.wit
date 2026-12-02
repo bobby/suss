@@ -1,0 +1,7 @@
+package test:error-context-input-probe@1.0.0;
+world probe {
+ import take-direct:func(value:error-context);
+ import take-option:func(value:option<error-context>);
+ import take-result:func(value:result<error-context,string>);
+ export run:func(mode:u32)->u32;
+}

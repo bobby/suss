@@ -1,0 +1,24 @@
+(ns app (:require [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(def held (atom {})) (def gates (atom {})) (def returned (atom #{}))
+(def created (atom 0)) (def destroyed (atom 0)) (def states (atom {}))
+
+(defn lifecycle [] [@created @destroyed])
+(defn exchange [ticket value shape wide signed label]
+ (future
+  (when (contains? @held ticket) (throw "duplicate provider ticket"))
+  (when-not (= label (suss.error-context/debug-message value)) (throw "provider context message changed"))
+  (swap! held assoc ticket value)
+  (let [owner nil waiting (suss.async/completion)]
+   (swap! gates assoc ticket waiting) (await waiting) (swap! returned conj ticket)
+   (let [packet {:direct value
+                 :nested (if (= shape 0)
+                           [[:none] [:some [:err label]] [:some [:ok [value [:some value]]]] [:some [:ok [value [:none]]]]]
+                           [[:some [:err label]] [:some [:ok [value [:none]]]]])
+                 :wide wide :signed signed :label label}]
+    packet))))
+(defn close [ticket]
+ (if-let [value (get @held ticket)]
+  (do (suss.error-context/close! value) (suss.error-context/close! value)
+   (swap! held dissoc ticket) (swap! gates dissoc ticket) true) false))
+(defn status [ticket] (if (contains? @returned ticket) 2 (if (contains? @gates ticket) 1 0)))
+(defn release [ticket] (if-let [waiting (get @gates ticket)] (suss.async/resolve! waiting nil) false))

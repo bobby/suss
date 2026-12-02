@@ -1,0 +1,82 @@
+(ns app (:require [host] [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(def requests (atom {})) (def children (atom {})) (def owners (atom {})) (def workers (atom {}))
+(def finished (atom #{})) (def raced (atom false)) (def cancellations (atom 0))
+(defn check [v] (when-not v (throw "result graph check")))
+(defn packet [value] (:packet value))
+(defn leaves [p]
+ (reduce (fn [values option]
+  (if (= :none (first option)) values
+   (let [result (second option)]
+    (if (= :err (first result)) values
+     (let [pair (second result) optional (get pair 1)]
+      (if (= :some (first optional)) (conj values (get pair 0) (second optional)) (conj values (get pair 0))))))))
+  [(:direct p)] (:nested p)))
+(defn expired [v] (try (suss.error-context/debug-message v) false (catch :default error true)))
+(defn cancel-saved []
+ (when-not @raced
+  (let [before @finished]
+   (reset! raced true)
+   (check (suss.async/cancel! (get @requests 1)))
+   (swap! cancellations inc)
+   (check (= before @finished)))))
+(defn consume [ticket value]
+ (let [p (packet value) values (leaves p) label (:label p)]
+  (check (= (if (= ticket 1) 4 2) (count values)))
+  (doseq [v values] (check (= label (suss.error-context/debug-message v))))
+  (check (= (:wide p) (host/read (:owner value)))) (check (= ticket (host/identity (:owner value))))
+  [(:wide p) (:signed p) label (count values)]))
+(defn retire [value]
+ (suss.resource/close! (:owner value)) (suss.resource/close! (:owner value))
+ (doseq [v (leaves (packet value))]
+  (suss.error-context/close! v) (suss.error-context/close! v) (check (expired v))))
+(defn control [ticket action wide signed label]
+ (case action
+  2 [:ok [wide signed label (suss.internal.async/status (get @requests ticket))]]
+  3 (let [before @finished accepted (suss.async/cancel! (get @workers ticket))]
+      (check accepted) (check (= before @finished))
+      (check (not (suss.async/cancel! (get @workers ticket))))
+      (check (not (suss.async/cancel! (get @requests ticket)))) [:ok [wide signed label 1]])
+  7 (let [before @finished accepted (suss.async/cancel! (get @children ticket))]
+      (check accepted) (check (= before @finished))
+      (check (not (suss.async/cancel! (get @children ticket))))
+      (check (not (suss.async/cancel! (get @requests ticket)))) [:ok [wide signed label 1]])
+  5 [:ok [wide signed label @cancellations]]
+  6 (try [:ok [wide signed (suss.error-context/debug-message (get @owners ticket)) 1]]
+     (catch :default error [:err "closed"]))))
+(defn late [ticket wide signed label] (future (try
+ (let [value (await (get @requests ticket))]
+  (check (try (host/read (:owner value)) false (catch :default error true)))
+  (doseq [v (leaves (packet value))] (check (expired v)))
+  [:ok [wide signed label 4]])
+ (catch :default error [:err "retired"]))))
+(defn work [ticket action wide signed label]
+ (future
+  (let [owner (suss.error-context/new label)
+        request (host/exchange ticket owner (if (= ticket 1) 0 1) wide signed label)
+        waiting (suss.async/completion)
+        child (when (= action 1) (future (await waiting) (await request)))]
+   (swap! owners assoc ticket owner) (swap! requests assoc ticket request)
+   (when child (swap! children assoc ticket child))
+   (try
+    (let [value (if child (await child) (await request))]
+     (suss.error-context/close! owner) (check (host/close ticket))
+     (try [:ok (consume ticket value)] (finally (retire value))))
+    (catch :default error [:err "cancelled"])
+    (finally
+     (suss.error-context/close! owner) (host/close ticket)
+     (swap! finished conj ticket))))))
+(defn claim-late [ticket]
+ (future
+  (let [value (await (get @requests ticket))]
+   (try [:ok (consume ticket value)] (finally (retire value))))))
+(defn start [ticket action wide signed label]
+ (let [worker (work ticket action wide signed label)]
+  (swap! workers assoc ticket worker)
+  (future (try (await worker) (catch :default error [:err "cancelled"])))))
+(defn run [ticket action wide signed label]
+ (case action
+  0 (start ticket action wide signed label)
+  1 (start ticket action wide signed label)
+  4 (late ticket wide signed label)
+  8 (claim-late ticket)
+  (future (control ticket action wide signed label))))

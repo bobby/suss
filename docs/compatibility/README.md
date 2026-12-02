@@ -4254,3 +4254,17 @@ message. Closing that shared wrapper is idempotent and invalidates both aliases;
 local references and buffers end at zero. This is one focused two-Source control,
 not mixed owning-resource/context retirement, stress or complete workspace coverage.
 The earlier polling failure and interrupted duplicate retain their actual outcomes.
+
+The [recursive result matrix](../../results/m5-wit-adapters/error-context-result-graph-resource-close-contract/README.md)
+executes sixteen fixed original/observed cases through two Source components.
+Nested aliases, records, tuples, lists, options and results retain repeated context
+references, optionally with an actual Source-owned resource. Raw cancellation
+retires unlifted references. Cancelling the creating task discards its unclaimed
+owning payload, including context leaves; normal creator completion retains that
+Ready result for a valid late claim. Cancelling a waiting child alone does not
+change that retention contract. Plain context results retain shared multiple-await
+behavior. Context close is idempotent; explicit resource reuse after close rejects.
+Native exact values, Source backing identity/destructors, independent Pending
+sibling lifetime, and zero final local references/buffers pass. Ready controls
+explicitly drive both provider and consumer. These fixed cases do not establish
+default stress, global context refcounts or complete workspace verification.
