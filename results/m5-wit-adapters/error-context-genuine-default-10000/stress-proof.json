@@ -1,0 +1,21 @@
+{
+  "head": "2518e73e12bd0d53087e236909b3a662b28d0be7",
+  "seconds": 2754.6176076508127,
+  "passed": 5,
+  "filtered": 13,
+  "scopes": 10000,
+  "genuine_default": true,
+  "artifacts": 18,
+  "exact_Source_prefixes": 6,
+  "exact_compositions": 6,
+  "SDK_source_hashes": 27,
+  "Native_pending_pairs": 20000,
+  "Native_pending_IO_operations": 80000,
+  "Native_Source_identity_scopes": 20000,
+  "Source_SDK_calls": 40000,
+  "Source_Source_payload_transports": 280000,
+  "independent_SDK_composite_calls": 100000,
+  "observed_Source_Source_provider_refs": 180000,
+  "observed_Source_Source_caller_refs": 360000,
+  "qualification": "Five exact independently decoded test harnesses, original/observed scope variants, real Pending body/awaited cleanup/GC/cancellation and supported SDK profiles. Local counts and canonical buffers are not global refcounts/physical context destructors/full heaps. Unsupported SDK inputs are excluded explicitly, not counted as interop success. Not complete workspace/issue acceptance."
+}

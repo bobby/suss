@@ -1,0 +1,25 @@
+(ns app (:require [host] [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(defn check [value] (when-not value (throw "error-context interop check")))
+(defn expired [value] (try (do (suss.error-context/debug-message value) false) (catch :default error true)))
+(defn exercise [scope mode left right]
+ (future
+  (check (= 0 (host/retained)))
+  (let [first (if (= mode 0) (suss.error-context/new left) (:context (await (host/make-async left))))
+        second (if (= mode 0) (suss.error-context/new right) (:context (await (host/make-async right))))]
+   (check (= left (suss.error-context/debug-message first)))
+   (check (= right (suss.error-context/debug-message second)))
+   (host/keep 10 first) (host/keep 20 second)
+   (check (= 2 (host/retained)))
+   (suss.error-context/close! first) (suss.error-context/close! first)
+   (check (expired first))
+   (let [left-copy (host/read 10)]
+    (check (= left left-copy))
+    (check (host/forget 10)) (check (not (host/forget 10)))
+    (check (= 1 (host/retained)))
+    (check (= right (suss.error-context/debug-message second)))
+    (suss.error-context/close! second) (check (expired second))
+    (let [right-copy (host/read 20)]
+     (check (= right right-copy))
+     (check (host/forget 20)) (check (not (host/forget 20)))
+     (check (= 0 (host/retained)))
+     [scope left-copy right-copy])))))
