@@ -4268,3 +4268,15 @@ Native exact values, Source backing identity/destructors, independent Pending
 sibling lifetime, and zero final local references/buffers pass. Ready controls
 explicitly drive both provider and consumer. These fixed cases do not establish
 default stress, global context refcounts or complete workspace verification.
+
+
+The [qualified development SDK control](../../results/m5-wit-adapters/error-context-retained-SDK-focused16/README.md)
+adds actual Native-entry and Source interoperability coverage for all seven
+context input shapes in both sync/async modes. It retains lowering-time argument
+owners with a two-file local wit-bindgen-rust 0.61.1 patch; stock SDK fixtures and
+known unsupported input routes remain unchanged. The focused original/observed
+run checks both option/result branches, independent Rust reads after Source close,
+exact ordinary data and zero final Source references/buffers. Exact patched
+sources, upstream provenance/licenses and the separate locked build are retained.
+This patched reference does not establish unmodified SDK support, global refcounts
+or physical context destruction. See the [commands and limitations](../runtime/wit-error-contexts.md).

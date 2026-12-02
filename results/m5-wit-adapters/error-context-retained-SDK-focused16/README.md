@@ -1,0 +1,9 @@
+# Development-patched SDK argument retention
+
+Actual two-test focused runtime command passes in 74.862 seconds at 931cc721 plus the retained test/fixture additions, with eighteen tests filtered. All 9,185 captured inputs and HEAD stay unchanged; the Suss compiler remains 432c4028. The explicit scope override is sixteen, not the default 10,000.
+
+A Source-free probe reaches Native entry for all seven shapes in both sync/async modes and both even/odd option/result branches: 28 actual callee entries in fresh Stores, each stopped by the intentional Native error. Entire failed Stores are consumed before Native-only traces. No unsupported route or Source interoperability is counted by this probe.
+
+The separate Source/SDK test executes 448 actual round trips across both original/observed components (seven shapes, two modes, sixteen scopes per profile). Independent Rust code reads returned contexts after the Source owner closes, checking exact u64/s64 and empty/Unicode/NUL messages. Observed Source references, canonical drop counts and transfer buffers satisfy their assertions and return to zero. This does not measure SDK-wide/global refcounts, physical context destruction or full heaps.
+
+Both standalone verifiers pass: 404 source snapshots, two exact Source/WIT inputs, four actual artifacts, one exact Source observer prefix, two exact Source/SDK compositions and 31 patched SDK source hashes. Provenance verifies that only src/bindgen.rs and src/interface.rs differ from the original registry package. The locked SDK build has its own capture. The unchanged stock SDK retains its nine failing input routes; this is a development-patched reference, not unmodified pinned SDK acceptance. Genuine default stress, affected/full-workspace verification and complete issue acceptance are separate.
