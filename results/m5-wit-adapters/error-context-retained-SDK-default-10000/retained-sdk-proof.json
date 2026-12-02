@@ -1,0 +1,21 @@
+{
+  "head": "6a3d9db250505909dfec12b147c4a9ca6f0171a5",
+  "seconds": 959.2154760919511,
+  "passed": 2,
+  "filtered": 18,
+  "scopes_per_profile": 10000,
+  "patched_SDK_Native_input_entries": 28,
+  "shapes": 7,
+  "modes": 2,
+  "variants": 2,
+  "Source_SDK_calls": 280000,
+  "artifacts": 4,
+  "exact_Source_prefixes": 1,
+  "exact_Source_SDK_compositions": 2,
+  "patched_SDK_source_hashes": 31,
+  "modified_upstream_files": [
+    "src/bindgen.rs",
+    "src/interface.rs"
+  ],
+  "qualification": "Development-patched SDK control only, qualified separately from unchanged stock SDK failures. Actual Native entry plus independent Rust decode after Source close. Local Source references/buffers do not measure global refcounts, physical context destruction or whole heaps. Not full workspace or whole issue acceptance."
+}

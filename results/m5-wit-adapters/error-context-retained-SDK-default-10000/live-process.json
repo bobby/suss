@@ -1,0 +1,22 @@
+{
+  "observed_unix": 1796228206.293207,
+  "runner_pid": 3728848,
+  "processes": [
+    {
+      "pid": 3728937,
+      "cwd": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wit-error-context/crates/suss-compile",
+      "command": [
+        "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_error_context-53b67d4376e4e6d9",
+        "--exact",
+        "retained_input_controls::patched_sdk_retains_context_arguments_until_all_native_input_entries",
+        "retained_composites::patched_sdk_all_composites_roundtrip_after_source_close",
+        "--nocapture",
+        "--test-threads=2"
+      ],
+      "executable": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_error_context-53b67d4376e4e6d9",
+      "executable_sha256": "50ce0ae3c0b57a9382bf84ae6a257d043426f0985a9fb4e088493c94d6628ef6",
+      "SUSS_ERROR_CONTEXT_SCOPES_present": false
+    }
+  ],
+  "qualification": "Actual live selected test process. Only scope override absence is inspected; other environment values are not saved. No terminal runtime outcome is inferred."
+}
