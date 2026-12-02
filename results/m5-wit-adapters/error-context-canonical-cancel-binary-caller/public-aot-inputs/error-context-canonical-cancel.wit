@@ -1,0 +1,1 @@
+package test:context-canonical-cancel;world api {type context=error-context;export run:async func(ticket:u32)->u32;export run-alt:async func(ticket:u32)->u32;export status:func(ticket:u32)->u32;export signal:func(ticket:u32,phase:u32,value:u32)->bool;export prepare:func(scope:u32,wide:u64,signed:s64,label:string);export report:func()->tuple<u32,u64,s64,string,string,bool>;}
