@@ -34,9 +34,8 @@ modules and explicit WIT mappings cannot replace the selected lifetime API.
 The [public AOT matrix](../../results/m5-wit-adapters/error-context-runtime-invoke-adapter/README.md)
 validates all 42 direct/alias/record/tuple/list/option/result profiles through root,
 named and canonical versioned interfaces, sync and async. This matrix does not
-execute their programs. Incoming SDK values, independent guest retention, nested
-runtime transport, genuine pending calls/cancellation and varied stress are not
-established by the root runtime control. Typed future/stream endpoints remain
+execute their programs. The root runtime control does not establish nested runtime transport, genuine
+pending calls/cancellation or varied stress. Typed future/stream endpoints remain
 unsupported. The [preimplementation refusal baseline](../../results/m5-wit-adapters/typed-error-context-leaf-diagnostics-baseline/README.md)
 retains the earlier exact 42 refusals and inputs.
 
@@ -45,6 +44,26 @@ SUSS_TYPED_VALUE_ARTIFACT_DIR=/tmp/suss-error-context-source-artifacts \
   cargo test -p suss-compile --locked --test portable_aot_wit_error_context \
   source_runtime:: -- --test-threads=2 --nocapture
 ```
+
+The [Source/SDK retention control](../../results/m5-wit-adapters/error-context-source-sdk-independent-retention/README.md)
+executes original/observed Source components, sixteen scopes each for Source
+construction and incoming SDK asynchronous construction. Independent Rust copies
+remain readable after the Source wrapper closes; explicit Rust forget retires
+those copies. Native decodes both exact messages and scope results. The actual
+provider table, observed local live handles and temporary buffers return to zero.
+Both compositions contain the exact pinned provider and their own exact Source
+component. These checks do not measure global refcounts or physical destruction,
+and do not establish genuine externally pending calls, cancellation or stress.
+
+The [selected-authority and affected-target capture](../../results/m5-wit-adapters/error-context-current-three-targets/README.md)
+passes all 25 tests across the error-context, interface-import and toolchain-profile
+targets. Four supported named/canonical sync/async profiles reach a throwing
+Macro witness; 44 invalid declarations/mappings/API-namespace profiles reject before
+user Macro effects. Explicit synchronous export paths are checked before Source
+preparation, while root export shorthand still uses ordinary Source inference.
+The separate [standard-environment runtime capture](../../results/m5-wit-adapters/error-context-standard-environment-runtime-modules/README.md)
+runs all three runtime modules with neither custom artifact environment variable;
+default outputs use temporary directories.
 
 The independent pinned wit-bindgen 0.61.1 controls isolate SDK behavior before
 using it as a reference for the adapter. The [locked build](../../results/m5-wit-adapters/error-context-pinned-sdk-owned-string-build/README.md)

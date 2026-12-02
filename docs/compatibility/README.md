@@ -4152,6 +4152,16 @@ executes Source new/debug/close for empty and Unicode/NUL messages via
 existing/new toolchain profile tests pass. Its prior unresolved-binding failure
 is retained before the common reserved-binding preparation repair.
 
+The [Source/SDK retention control](../../results/m5-wit-adapters/error-context-source-sdk-independent-retention/README.md)
+executes sixteen scopes per mode through original/observed compositions: Source
+construction and incoming SDK asynchronous construction. Independent pinned Rust
+copies survive Source close, retain exact Native-decoded empty/Unicode/NUL
+messages and retire through explicit Rust forget. Observed local live handles,
+temporary buffers and the actual Rust retained table return to zero. Two outer
+compositions independently verify their exact nested SDK/Source bytes; their
+Source components have an exact observer prefix. This is focused interop, not
+global refcounts, physical destruction, externally Pending/cancellation or stress.
+
 The [pinned error-context SDK controls](../runtime/wit-error-contexts.md) distinguish
 actual toolchain limitations from Suss adapter behavior. A minimal single
 synchronous scalar-return export reproduces wit-bindgen 0.61.1's post-return
@@ -4165,3 +4175,15 @@ interoperability. All raw failures, exact components, thirteen SDK source hashes
 and both exact nested components remain retained. These SDK-only controls have
 zero Suss runtime cases. They do not certify Suss interop, global refcounts or
 stress; the separate Source runtime control has the narrower scope above.
+
+The [current three-target error-context capture](../../results/m5-wit-adapters/error-context-current-three-targets/README.md)
+passes all 25 tests without failures/ignored/filtering at compiler 4b4365f3.
+The explicit synchronous export-path ordering repair is covered by four supported
+Macro witnesses and 44 invalid pre-Macro declarations/mappings/namespace cases.
+Fifty exact components, 118 Source/WIT inputs, 264 frozen sources, two Source observer
+prefixes and three exact nested SDK/Source compositions verify. The 42 AOT matrix
+is separately distinguished from actual Source/SDK runtime; known SDK negatives
+remain unsupported. This is the complete three named targets, not the workspace,
+stress or issue-acceptance gate. Standard-environment runtime modules separately
+pass without custom output variables; temporary artifacts from that run are not
+retained or treated as byte evidence.

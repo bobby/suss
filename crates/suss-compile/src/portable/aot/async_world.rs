@@ -50,7 +50,7 @@ pub(crate) fn encode_imports(
         .collect::<Vec<_>>();
     imports::encode_interfaces(resolve, world, &imports, component, types)
 }
-fn functions(resolve: &Resolve, world: WorldId, importing: bool) -> Vec<Function<'_>> {
+pub(crate) fn functions(resolve: &Resolve, world: WorldId, importing: bool) -> Vec<Function<'_>> {
     let selected = &resolve.worlds[world];
     let mut functions = Vec::new();
     for (key, item) in if importing {

@@ -1,0 +1,5 @@
+# Error-context selected authority
+
+The actual focused regression passes in 142.849 seconds (one test, four filtered). Four supported profiles reach the positive throwing Macro witness: synchronous/asynchronous calls through named/canonical imported interfaces. Forty-four invalid selected declaration/mapping/API-namespace profiles reject before user Macro effects. The fixture resolves valid WIT, both selected callable signatures and the builtin ErrorContext result before each public AOT call. No component or program runtime executes.
+
+The prior diagnostic-expectation failure and actual synchronous unknown-export Macro-ordering failure remain separately retained before their fixes. Explicit synchronous export paths are now validated through the existing selected-function resolver before Source preparation; root export inference remains in the common Source pipeline. Exact frozen compiler/test sources and raw receipt/log are retained. This is a focused declaration/authority proof, not full workspace, runtime lifetime, stress or issue acceptance.
