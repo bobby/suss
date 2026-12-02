@@ -1,0 +1,19 @@
+{
+  "head": "dc1fed5a5d7bc6cb184aeef7a2ed61d1a148bcd9",
+  "seconds": 1024.9540343792178,
+  "runtime_variants": 2,
+  "invalid_kinds": 17,
+  "call_modes": 2,
+  "total_commands": 136,
+  "rejected_invalid_attempts": 68,
+  "matching_control_commands": 68,
+  "successful_Source_provider_calls": 136,
+  "repeated_reference_leaves_per_call": 3,
+  "actual_zero_extra_invalid_canonical_allocation_pairs": 34,
+  "exact_Source_readonly_prefixes": 2,
+  "allocator_four_instruction_prefixes": 2,
+  "exact_two_Source_compositions": 2,
+  "artifacts": 10,
+  "Source_WIT_reconstructed": 4,
+  "qualification": "Actual closed/forged/later-invalid arguments and Source throw preserve source order before provider effects/extra canonical allocations. Allocation equality is observed variant only, not zero GC allocations. Repeated builtin references remain copyable. No stress/unclaimed/full-workspace acceptance inferred."
+}

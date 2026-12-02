@@ -1,0 +1,1 @@
+package test:typed-values@1.0.0;interface values {run:func(value:error-context)->error-context;}world api {export values;}

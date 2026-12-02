@@ -1,0 +1,1 @@
+package test:typed-values@1.0.0;interface values {type payload = tuple<u64,error-context,string>;run:async func(value:payload)->payload;}world api {export public:values;}
