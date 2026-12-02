@@ -1,0 +1,27 @@
+{
+  "head": "6a6db3adca2319a6c732342d890a89da7587c8da",
+  "seconds": 2.4622765998356044,
+  "unchanged_inputs": 6610,
+  "actual_characterization_test_passed": 1,
+  "actual_characterization_test_failed": 0,
+  "filtered": 1,
+  "positive_SDK_modes": [
+    0,
+    2
+  ],
+  "positive_scopes_per_mode": 16,
+  "unsupported_runtime_modes": [
+    1,
+    3,
+    4
+  ],
+  "unsupported_first_scope": 0,
+  "exact_error": "unknown handle index 1",
+  "consumed_failed_Stores_before_Native_only_errors": 3,
+  "exact_nested_SDK_components": 2,
+  "SDK_source_hashes": 13,
+  "composition_bytes": 431647,
+  "composition_sha256": "ec0832367032a2570d14d4b1b23b58556e74de532e9e31b3c0d10807af821f27",
+  "Suss_runtime_cases": 0,
+  "qualification": "The characterization test passes by asserting the exact pinned limitations and rejecting unknown failure or unexpected pass. Unsupported modes remain negative and do not count as passing interoperability. Actual mixed SDK-only result: retained incoming copies and async construction succeed; synchronous construction and sync/async relay fail. Failed modes remain failed and are excluded from passing interoperability acceptance. Global context refcounts/identity/destructor counts, Source adapters, varied stress and complete workspace are unassessed."
+}

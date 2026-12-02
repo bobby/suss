@@ -4137,3 +4137,18 @@ zero program runtime cases. Its earlier one-profile diagnostic-expectation failu
 is separately retained. This establishes a missing builtin boundary; it does not
 provide Source construction/debug/drop APIs, runtime reference/identity semantics,
 independent SDK interoperability or typed future/stream transport.
+
+
+The [pinned error-context SDK controls](../runtime/wit-error-contexts.md) distinguish
+actual toolchain limitations from the missing Suss adapter. A minimal single
+synchronous scalar-return export reproduces wit-bindgen 0.61.1's post-return
+`sig.retptr` generator assertion. Structured components build and validate;
+retained incoming copies and asynchronous construction pass sixteen varied scopes
+each. Synchronous construction and sync/async relay trap at scope zero with
+`unknown handle index 1`. Their failed Stores are consumed before Native-only
+traces. The characterization test checks the exact mixed outcomes and rejects
+unexpected failure or pass; it does not count unsupported routes as passing
+interoperability. All raw failures, exact components, thirteen SDK source hashes
+and both exact nested components remain retained. These SDK-only controls have
+zero Suss runtime cases; Source APIs/codecs and actual identity/refcount/stress
+acceptance remain unimplemented or unassessed as above.
