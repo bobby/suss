@@ -1,0 +1,18 @@
+package test:incoming-borrow-rust@1.0.0;
+interface storage {
+ resource counter {
+  constructor(value:u64);read:func()->u64;identity:func()->u32;
+  inspect:async func(ticket:u32,label:string,fail:bool)->result<tuple<u32,u64,string>,string>;
+ }
+ record counters {opened:u32,dropped:u32,live:u32,started:u32,returned:u32,}
+ statistics:func()->counters;
+}
+world rust-provider {import wait:async func(ticket:u32)->bool;export storage;}
+world rust-consumer {
+ import storage;use storage.{counter};
+ import run:async func(owner:borrow<counter>,ticket:u32,label:string,fail:bool,source-error:bool)->result<tuple<u32,u64,string>,string>;
+ import run-alt:async func(owner:borrow<counter>,ticket:u32,label:string,fail:bool,source-error:bool)->result<tuple<u32,u64,string>,string>;
+ import retained:func(ticket:u32)->result<u64,string>;
+ import gate:func()->bool;
+ export exercise:async func(scope:u32)->tuple<u32,u32>;
+}

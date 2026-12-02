@@ -1,0 +1,23 @@
+{
+  "head": "dcf894c1f8cd78156c8674e66cb730af595c0b22",
+  "run": 46711504654,
+  "job": 142872235070,
+  "actual_checkout": "7b64bc2266f0c8a260970080dd22f289c06a159f",
+  "head_tree": "4e6ba7f99e15a6c9cea4cc915bb003aa8bd35e4b",
+  "actual_checkout_tree": "4e6ba7f99e15a6c9cea4cc915bb003aa8bd35e4b",
+  "exact_full_tree": true,
+  "log_sha256": "95226baa5c6ab0962ef6c072f3880a078b87201d41dfdda5a92feb01a298f91e",
+  "failed_target_summaries": [
+    "2026-12-01T19:08:13.1599600Z test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1106.98s",
+    "2026-12-01T19:11:44.7272828Z test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 158.83s"
+  ],
+  "sources": {
+    "crates/suss-compile/tests/support/standalone_ordinary_guards.rs": "b3182b77907720ce465c9b7a73356f4e3bb86ac422e6fd84b92afc8747ebc4b9",
+    "crates/suss-compile/tests/compiled_async_wit_standalone.rs": "61cedd8d834da0a7b7fc4222f49aaaef606e45cd7223c2da7bf6d52b1aaf2065",
+    "crates/suss-compile/tests/portable_aot_wit_resources.rs": "ff14bcdeeeacf3558745acc2410181fa048f21ec186c20b12ca4d9ad45609cf9",
+    "crates/suss-compile/src/portable/aot/async_data.rs": "9f9930f003440b143aa1496444c743e6da2556bfc4518bc3307410f5649b5777",
+    "crates/suss-compile/src/portable_aot.rs": "931e4f99112095fb53a1b2b72fb34cfcdf061b1f55a85c308e4ad5ffe8182142",
+    ".github/workflows/ci.yml": "91f04e06e12730ef3b4083f07d7a0dd3066523f42380c3aa16b3fd70adb5bb49"
+  },
+  "qualification": "Two actual failed phase assertions: ordinary async standalone11pass1fail, resource adapters12pass1fail. Incoming async borrowed signatures now reach the deliberately throwing Macro, contrary to older unsupported-shape expectations. Later rows in each failing test are unreached. All other actual results retain their individual outcomes; this is not successful workspace evidence. No runtime/production repair is inferred."
+}

@@ -1,0 +1,9 @@
+{
+  "run": 46753354222,
+  "job": 143022634075,
+  "head": "c593f65fe07210029d560a16fad5821e9d2fbdb2",
+  "log_sha256": "a1525163886213f42e8b3b70fec0e285cf2a67cbfa50894fa2356b79c7fabf2b",
+  "target_passed": 9,
+  "target_failed": 1,
+  "qualification": "Actual CI partition failure; local focused reproduction retained separately. No full-workspace success claim."
+}

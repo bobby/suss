@@ -1,0 +1,28 @@
+{
+  "head": "3697e657acccf722900cb4a756f77dd04af29be5",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 68.38804658595473,
+  "unchanged_inputs": 6914,
+  "scopes_per_variant": 16,
+  "scope_mode": "override",
+  "source_shapes_per_variant": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "caller_disposals": 64,
+  "native_IO": 80,
+  "awaited_cleanup": 16,
+  "checked_Pending_GC": 48,
+  "checked_return_GC": 32,
+  "artifacts": 2,
+  "observer_prefixes": 1,
+  "qualification": "Actual Source child cancellation with incoming async borrowed views, entered/awaited cleanup and unrelated Pending sibling. Original/observed native callers, both orders/cleanup modes/same-distinct exports independently execute. This is not external canonical event6/ACK, Ready/unclaimed, native/VM faults, generated Rust, default stress or full issue/workspace/review acceptance."
+}

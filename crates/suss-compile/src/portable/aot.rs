@@ -2925,6 +2925,7 @@ fn adapter(
         code.function(&carrier.await_borrows());
         functions.function(runtime_abi::INVOKE);
         code.function(&carrier.invoke_await_borrows(await_borrows_function));
+        carrier.emit_async_borrow_functions(&mut types, &mut functions, &mut code, &mut public, imported);
     }
     if let Some(guard) = initialization_guard {
         let index = imported + functions.len();

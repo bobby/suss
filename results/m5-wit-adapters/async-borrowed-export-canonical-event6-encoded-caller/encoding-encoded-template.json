@@ -1,0 +1,8 @@
+{
+  "wat_sha256": "e26ad4c126332e84c5ec6d1df26a90a98367292fd2716af52b5e99152c6cf2d7",
+  "wasm_sha256": "3bc2cca53d129dbbefaf8620d4cb9c5875114c56bb5af8b094e184616333b49c",
+  "wasm_bytes": 2105,
+  "parser_source_sha256": "f2c768cbb31dad1808f729623cc4d06ecd11de3d98d71651cc50bf118d2f066f",
+  "parser_binary_sha256": "12dc753844d356f08d063b0a8ea7d3bebe04256d21f27779b181e28ab175d832",
+  "qualification": "Actual development parser encode command only. Placeholder callee intentionally not executable; final Source composition must validate and execute separately. Generated binary is attached after encoding and is not an initial input."
+}

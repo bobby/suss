@@ -1,0 +1,20 @@
+{
+  "observed_at": "2026-12-01T21:37:35.219450+00:00",
+  "head": "3043e7c1278d0bf60ece96dbc940010bef171ccd",
+  "label": "async-borrowed-export-ready-owned-default",
+  "live_process": {
+    "pid": 2268270,
+    "exe": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/compiled_wit_async_owned_resources-5c180bb3a67150fa",
+    "exe_sha256": "91899d76aa186390ed9344090d6326678d603b73e5dbe9ae549938dcfa413e11",
+    "argv": [
+      "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/compiled_wit_async_owned_resources-5c180bb3a67150fa",
+      "async_borrowed_exports::lifetimes::ready_owned::",
+      "--test-threads=2",
+      "--nocapture"
+    ],
+    "cwd": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-borrowed-exports/crates/suss-compile",
+    "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2268231-i115503296.scope\n",
+    "scope_overrides": {}
+  },
+  "qualification": "Direct live /proc observation of exact test argv, actual package cwd, executable hash, selected-scope environment and command cgroup. Terminal per-variant counters and frozen-source receipt are separate; this unfinished command is not acceptance."
+}

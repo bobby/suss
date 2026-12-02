@@ -1,0 +1,22 @@
+{
+  "head": "a315cfe1f1f0074f53af88ac5a1bbde6cc8fe5d4",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 2494.2012531538494,
+  "unchanged_inputs": 9448,
+  "safe_new_owner_controls": 2,
+  "explicit_caller_disposals": 4,
+  "illegal_direct_and_nested_results": 4,
+  "failed_Stores_consumed_before_native_only_trace": 4,
+  "caller_backings_released_only_by_Store": 8,
+  "callee_caller_canonical_destructors": 0,
+  "native_async_IO": 0,
+  "actual_resource_guard_indices": {
+    "incoming-own-result-observed-false": 54,
+    "incoming-own-result-observed-true": 54
+  },
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "qualification": "This profile executes within the complete native default command. Raw command and full artifact/test audit are shared; profile artifacts are explicitly selected. Native stress defaults are 10000, fixed matrices keep fixed counts. Independent generated Rust, full workspace and issue/review acceptance remain separate."
+}

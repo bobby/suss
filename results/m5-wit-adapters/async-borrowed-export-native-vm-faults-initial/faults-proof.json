@@ -1,0 +1,54 @@
+{
+  "head": "019ecc514987049cf13fe08538b1ba5be825b0a3",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 217.77411211607978,
+  "unchanged_inputs": 7622,
+  "healthy_controls": 4,
+  "healthy_backing_disposals": 10,
+  "healthy_native_IO": 2,
+  "failed_Stores_consumed": 10,
+  "failed_backing_disposals": 42,
+  "failed_native_IO": 20,
+  "caller_backings_consumed_by_failed_Store": 20,
+  "only_canonical_destructor_attempts": "Source-owned cleanup resource5 in the two native-cleanup failures; never caller1/2",
+  "artifacts": 13,
+  "observer_prefixes": 6,
+  "vm_patch_proofs": [
+    {
+      "mode": "export-write",
+      "only_changed_component_section": 22,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        21
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "import-read",
+      "only_changed_component_section": 22,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 4,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        8
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "returned-free",
+      "only_changed_component_section": 22,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        31
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    }
+  ],
+  "qualification": "Actual fixed incoming borrowed-scope fault matrix through two real Pending mixed-own/borrow calls. Native operation and destructor errors plus real WRITE/READ/FREE VM traps consume the entire failed Store before native-only traces; sibling is never released and Source recovery/replay is absent. Healthy Source errors are a distinct passing control. Native Store teardown is not canonical caller destruction or healthy counter retirement. This is not default stress, independent Rust, broader profiles or full workspace/issue/review acceptance."
+}

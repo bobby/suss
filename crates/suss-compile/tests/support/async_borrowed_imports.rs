@@ -653,3 +653,13 @@ mod owned_results;
 
 #[path = "async_borrowed_generated.rs"]
 mod generated;
+
+// Reuse the actual nominal native provider for incoming async call-scope tests.
+pub(super) fn incoming_argument_linker() -> Linker<State> {
+    nominal::linker()
+}
+
+// Same real native mixed provider, with explicit fault selectors for incoming views.
+pub(super) fn incoming_fault_linker(fault: Option<&'static str>) -> Linker<State> {
+    arguments::linker_with_fault(true, fault)
+}

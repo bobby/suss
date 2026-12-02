@@ -1,0 +1,20 @@
+{
+  "head": "7a5df13fc2446d828fc016284c6ca67bb2d3f564",
+  "compiler": [
+    "379cf2cf7129f9835eff6e6c7c5def1416bb97aad399611099e600d2af899497"
+  ],
+  "seconds": 384.78425491508096,
+  "unchanged_inputs": 6101,
+  "scope_mode": "explicit override",
+  "scopes_per_variant": 16,
+  "configurations": 8,
+  "pairs": 128,
+  "borrowed_leaves": 1216,
+  "caller_physical_drops": 256,
+  "native_IO": 256,
+  "checked_Pending_GC": 256,
+  "checked_return_GC": 128,
+  "artifacts": 8,
+  "observer_prefixes": 4,
+  "qualification": "Actual recursive record/list/option/result/tuple borrowed inputs through freestanding/static interface exports, named/canonical providers and original/observed native callers. Every saved leaf is checked active and expired-before-native; caller-only disposal, Pending sibling, exact wide/Unicode/NUL/typed/caught Source outcomes and Source assoc/conj/finally execute. Explicit focused counts do not establish defaults, generated Rust, invalid/nominal/allocator/cancellation/fault or full workspace/review acceptance."
+}

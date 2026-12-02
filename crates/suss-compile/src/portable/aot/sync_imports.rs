@@ -127,9 +127,10 @@ impl<'a> Plan<'a> {
         }
         let mut exports = Vec::new();
         for binding in exported {
-            if binding.function.kind != FunctionKind::Freestanding {
+            if binding.function.kind != FunctionKind::Freestanding
+                && !resources.as_ref().is_some_and(|plan| plan.synchronous_member(resolve, binding.function)) {
                 return Err(error(
-                    "Synchronous mixed export requires a freestanding function",
+                    "Synchronous mixed export requires a freestanding function or selected resource member",
                 ));
             }
             let params = binding

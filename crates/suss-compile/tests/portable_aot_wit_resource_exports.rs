@@ -1,5 +1,6 @@
 //! Source implementations of resource interface members preserve imported identity.
 #![cfg(not(target_family = "wasm"))]
+use sha2::{Digest, Sha256};
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
 use wasmtime::{
@@ -119,6 +120,11 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
     let bytes = compile_file_with_options(&source, &wit, Some("api"), &[], &options()).unwrap();
     if let Some(path) = std::env::var_os("SUSS_WIT_MEMBER_ARTIFACT") {
         std::fs::write(path, &bytes).unwrap();
+        println!(
+            "artifact=resource-member-exports bytes={} sha256={:x}",
+            bytes.len(),
+            Sha256::digest(&bytes)
+        );
     }
     wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&bytes)
@@ -363,8 +369,11 @@ fn source_resource_members_reexport_imported_nominal_identity_and_lifetimes() {
 }
 
 #[test]
-fn unsupported_resource_export_domains_reject_before_source_macros() {
-    println!("resource-export-guard compiler-source-sha256={}", suss_compile::compiler_source_sha256());
+fn resource_export_capability_guards_precede_supported_macro_effects() {
+    println!(
+        "resource-export-guard compiler-source-sha256={}",
+        suss_compile::compiler_source_sha256()
+    );
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
@@ -373,16 +382,20 @@ fn unsupported_resource_export_domains_reject_before_source_macros() {
         "(ns resource.impl) (defmacro effect [] (throw :macro-executed)) (effect)",
     )
     .unwrap();
-    for (schema, export, expected) in [
+    for (label, schema, export, expected, macro_witness) in [
         (
+            "local async method without selected async imports",
             "package test:resource-export-guards; interface counters { resource counter { wait: async func(); } } world api { export api: counters; export mirror: counters; }",
             "api#[method]counter.wait",
-            "Exported resource handles require call-scope ownership adapters",
+            "Portable AOT resource function adapters remain unimplemented",
+            false,
         ),
         (
+            "supported incoming async borrow",
             "package test:resource-export-guards; interface counters { resource counter; } world api { import counters; use counters.{counter}; export run: async func(value: borrow<counter>); }",
             "run",
-            "Exported resource handles require call-scope ownership adapters",
+            "Compiled macro expansion failed during compiled macro invocation",
+            true,
         ),
     ] {
         std::fs::write(&wit, schema).unwrap();
@@ -400,7 +413,16 @@ fn unsupported_resource_export_domains_reject_before_source_macros() {
             },
         )
         .unwrap_err();
-        assert!(error.contains(expected), "{error}");
-        assert!(!error.contains("macro-executed"));
+        assert!(error.contains(expected), "{label}: {error}");
+        // The local method still rejects before Source effects. Incoming
+        // asynchronous borrows now have a lifetime adapter, so the unchanged
+        // throwing Macro is a positive witness that the schema was admitted.
+        assert_eq!(
+            error.contains("Compiled macro expansion failed"),
+            macro_witness
+        );
+        println!(
+            "resource-export-phase label={label:?} positive-Macro-witness={macro_witness} runtime-execution=false diagnostic={error}"
+        );
     }
 }

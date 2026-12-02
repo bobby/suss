@@ -1,0 +1,605 @@
+{
+  "head": "b85066e0a6aeff582fe8cd47681a7197eaed9e15",
+  "compiler": [
+    "d37501451d56c90268d045a1b2bd6f53efa5bc03974e477f5dc777559b4ec727"
+  ],
+  "seconds": 5766.345321273897,
+  "unchanged_inputs": 5420,
+  "passed_tests": 12,
+  "filtered_tests": 35,
+  "stress_configurations": 22,
+  "scopes_per_stress_configuration": 10000,
+  "total_native_stress_scopes": 220000,
+  "stress_physical_backing_drops": 580000,
+  "stress_native_io_drops": 320000,
+  "fixed_argument_calls": 192,
+  "fixed_argument_backing_drops": 576,
+  "fixed_argument_io_drops": 192,
+  "canonical_event6_cases": 12,
+  "canonical_event6_backing_drops": 24,
+  "canonical_event6_io_drops": 32,
+  "healthy_fault_controls": 4,
+  "healthy_fault_backing_drops": 10,
+  "healthy_fault_io_drops": 2,
+  "failed_stores_consumed": 10,
+  "failed_store_backing_drops": 40,
+  "failed_store_io_drops": 20,
+  "artifacts": 55,
+  "observer_prefixes": 22,
+  "allocator_patch_proofs": [
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-false-observed-false",
+      "component_core_section": 7,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-false-observed-false",
+      "component_core_section": 18,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-false-observed-true",
+      "component_core_section": 7,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-false-observed-true",
+      "component_core_section": 18,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-true-observed-false",
+      "component_core_section": 7,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-true-observed-false",
+      "component_core_section": 18,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-true-observed-true",
+      "component_core_section": 7,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-arguments-counted-true-canonical-true-observed-true",
+      "component_core_section": 18,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-nominal-counted-true-observed-false",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-nominal-counted-true-observed-false",
+      "component_core_section": 29,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-nominal-counted-true-observed-true",
+      "component_core_section": 12,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    },
+    {
+      "artifact": "borrowed-nominal-counted-true-observed-true",
+      "component_core_section": 29,
+      "local_function": 2,
+      "counter_global": 4,
+      "insertion_offsets": [
+        3
+      ],
+      "original_instructions_and_all_other_sections_retained": true
+    }
+  ],
+  "vm_patch_proofs": [
+    {
+      "mode": "export-write",
+      "only_changed_component_section": 21,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        21
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "import-read",
+      "only_changed_component_section": 21,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 4,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        8
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    },
+    {
+      "mode": "returned-free",
+      "only_changed_component_section": 21,
+      "only_changed_core_section": 10,
+      "only_changed_local_function": 8,
+      "one_inserted_unreachable_byte": 0,
+      "matching_insertion_offsets": [
+        31
+      ],
+      "all_original_instructions_and_other_functions_modules_retained": true
+    }
+  ],
+  "exact_source_caller_compositions": [
+    {
+      "observed": "false",
+      "exact_source_embedded_once": true,
+      "original_core_modules": 2,
+      "source_sha256": "b59e62e069f93fef26d49163385e299292c20df0ec9630b8e74d3a80d93b6699",
+      "caller_sha256": "d4129ada9ff949d6d992df873a2475d2fbac65eba4af1df3b51d44c64eee01aa"
+    },
+    {
+      "observed": "true",
+      "exact_source_embedded_once": true,
+      "original_core_modules": 2,
+      "source_sha256": "180b8091ca2b650e9c82239ef599cd4efb9bd59719602c2a09db1f6d5a6f2e9d",
+      "caller_sha256": "e7347f82bdff0d46d902bed077367b3e4ee9ebbbacc3b1599a1a480e49e0d823"
+    }
+  ],
+  "actual_stress_summaries": [
+    {
+      "profile": "async-borrowed-method",
+      "fields": {
+        "observed": "false",
+        "scopes": "10000",
+        "borrowed-self-real": "true",
+        "close-and-move-rejected-before-native": "true",
+        "O-end": "true",
+        "backing-drops": "10000",
+        "operation-drops": "10000",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-method",
+      "fields": {
+        "observed": "true",
+        "scopes": "10000",
+        "borrowed-self-real": "true",
+        "close-and-move-rejected-before-native": "true",
+        "O-end": "true",
+        "backing-drops": "10000",
+        "operation-drops": "10000",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-overlap",
+      "fields": {
+        "observed": "false",
+        "scopes": "10000",
+        "orders": "both",
+        "same-physical-owner": "true",
+        "individually-retired": "true",
+        "close-move-protected-before-and-between": "true",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "io-drops": "20000"
+      }
+    },
+    {
+      "profile": "async-borrowed-overlap",
+      "fields": {
+        "observed": "true",
+        "scopes": "10000",
+        "orders": "both",
+        "same-physical-owner": "true",
+        "individually-retired": "true",
+        "close-move-protected-before-and-between": "true",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "io-drops": "20000"
+      }
+    },
+    {
+      "profile": "async-borrowed-guarded",
+      "fields": {
+        "observed": "false",
+        "scopes": "10000",
+        "borrowed-self-real": "true",
+        "close-and-move-rejected-before-native": "true",
+        "O-end": "true",
+        "backing-drops": "20000",
+        "scoped-rejections": "10000",
+        "late-rejections": "40000",
+        "operation-drops": "10000",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-guarded",
+      "fields": {
+        "observed": "true",
+        "scopes": "10000",
+        "borrowed-self-real": "true",
+        "close-and-move-rejected-before-native": "true",
+        "O-end": "true",
+        "backing-drops": "20000",
+        "scoped-rejections": "10000",
+        "late-rejections": "40000",
+        "operation-drops": "10000",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-source-cancel",
+      "fields": {
+        "observed": "false",
+        "scopes": "10000",
+        "native-first-never-released": "true",
+        "sibling-Pending-after-cancel": "true",
+        "source-close-and-move-protected": "true",
+        "cancel-not-inline": "true",
+        "duplicate-cancel-false": "true",
+        "physical-owner": "true",
+        "backing-drops": "10000",
+        "io-drops": "20000",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-source-cancel",
+      "fields": {
+        "observed": "true",
+        "scopes": "10000",
+        "native-first-never-released": "true",
+        "sibling-Pending-after-cancel": "true",
+        "source-close-and-move-protected": "true",
+        "cancel-not-inline": "true",
+        "duplicate-cancel-false": "true",
+        "physical-owner": "true",
+        "backing-drops": "10000",
+        "io-drops": "20000",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-nested",
+      "fields": {
+        "static": "false",
+        "canonical": "false",
+        "observed": "false",
+        "scopes": "10000",
+        "shapes": "4",
+        "outcomes": "3",
+        "physical-repeated-borrows": "true",
+        "exact-wide-Unicode": "true",
+        "source-assoc-conj": "true",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "IO-drops": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-nested",
+      "fields": {
+        "static": "false",
+        "canonical": "false",
+        "observed": "true",
+        "scopes": "10000",
+        "shapes": "4",
+        "outcomes": "3",
+        "physical-repeated-borrows": "true",
+        "exact-wide-Unicode": "true",
+        "source-assoc-conj": "true",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "IO-drops": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-nested",
+      "fields": {
+        "static": "false",
+        "canonical": "true",
+        "observed": "false",
+        "scopes": "10000",
+        "shapes": "4",
+        "outcomes": "3",
+        "physical-repeated-borrows": "true",
+        "exact-wide-Unicode": "true",
+        "source-assoc-conj": "true",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "IO-drops": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-nested",
+      "fields": {
+        "static": "false",
+        "canonical": "true",
+        "observed": "true",
+        "scopes": "10000",
+        "shapes": "4",
+        "outcomes": "3",
+        "physical-repeated-borrows": "true",
+        "exact-wide-Unicode": "true",
+        "source-assoc-conj": "true",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "IO-drops": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-nested",
+      "fields": {
+        "static": "true",
+        "canonical": "false",
+        "observed": "false",
+        "scopes": "10000",
+        "shapes": "4",
+        "outcomes": "3",
+        "physical-repeated-borrows": "true",
+        "exact-wide-Unicode": "true",
+        "source-assoc-conj": "true",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "IO-drops": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-nested",
+      "fields": {
+        "static": "true",
+        "canonical": "false",
+        "observed": "true",
+        "scopes": "10000",
+        "shapes": "4",
+        "outcomes": "3",
+        "physical-repeated-borrows": "true",
+        "exact-wide-Unicode": "true",
+        "source-assoc-conj": "true",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "IO-drops": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-nested",
+      "fields": {
+        "static": "true",
+        "canonical": "true",
+        "observed": "false",
+        "scopes": "10000",
+        "shapes": "4",
+        "outcomes": "3",
+        "physical-repeated-borrows": "true",
+        "exact-wide-Unicode": "true",
+        "source-assoc-conj": "true",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "IO-drops": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "async-borrowed-nested",
+      "fields": {
+        "static": "true",
+        "canonical": "true",
+        "observed": "true",
+        "scopes": "10000",
+        "shapes": "4",
+        "outcomes": "3",
+        "physical-repeated-borrows": "true",
+        "exact-wide-Unicode": "true",
+        "source-assoc-conj": "true",
+        "checked-Pending-GC": "10000",
+        "checked-return-GC": "10000",
+        "backing-drops": "10000",
+        "IO-drops": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "borrowed-nominal",
+      "fields": {
+        "counted": "false",
+        "observed": "false",
+        "scopes": "10000",
+        "pairs": "10000",
+        "calls": "20000",
+        "native-origin-borrows-returned": "20000",
+        "nominal-rejections": "20000",
+        "expired-rejections": "60000",
+        "backing-drops": "80000",
+        "io-drops": "20000",
+        "checked-borrow-return-GC": "20000",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "20000",
+        "actual-distinct-native-types": "true",
+        "before-and-after-valid-transfer": "true",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "borrowed-nominal",
+      "fields": {
+        "counted": "false",
+        "observed": "true",
+        "scopes": "10000",
+        "pairs": "10000",
+        "calls": "20000",
+        "native-origin-borrows-returned": "20000",
+        "nominal-rejections": "20000",
+        "expired-rejections": "60000",
+        "backing-drops": "80000",
+        "io-drops": "20000",
+        "checked-borrow-return-GC": "20000",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "20000",
+        "actual-distinct-native-types": "true",
+        "before-and-after-valid-transfer": "true",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "borrowed-nominal",
+      "fields": {
+        "counted": "true",
+        "observed": "false",
+        "scopes": "10000",
+        "pairs": "10000",
+        "calls": "20000",
+        "native-origin-borrows-returned": "20000",
+        "nominal-rejections": "20000",
+        "expired-rejections": "60000",
+        "backing-drops": "80000",
+        "io-drops": "20000",
+        "checked-borrow-return-GC": "20000",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "20000",
+        "actual-distinct-native-types": "true",
+        "before-and-after-valid-transfer": "true",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "borrowed-nominal",
+      "fields": {
+        "counted": "true",
+        "observed": "true",
+        "scopes": "10000",
+        "pairs": "10000",
+        "calls": "20000",
+        "native-origin-borrows-returned": "20000",
+        "nominal-rejections": "20000",
+        "expired-rejections": "60000",
+        "backing-drops": "80000",
+        "io-drops": "20000",
+        "checked-borrow-return-GC": "20000",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "20000",
+        "actual-distinct-native-types": "true",
+        "before-and-after-valid-transfer": "true",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "borrowed-own-result",
+      "fields": {
+        "observed": "false",
+        "scopes": "10000",
+        "pairs": "10000",
+        "native-operations": "20000",
+        "backing-drops": "40000",
+        "owning-results-ready-before-control": "true",
+        "claim-and-cancel-alternate": "true",
+        "sibling-Pending-through-target-retirement": "true",
+        "late-claim-rejected-before-native": "true",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "10000",
+        "live": "0"
+      }
+    },
+    {
+      "profile": "borrowed-own-result",
+      "fields": {
+        "observed": "true",
+        "scopes": "10000",
+        "pairs": "10000",
+        "native-operations": "20000",
+        "backing-drops": "40000",
+        "owning-results-ready-before-control": "true",
+        "claim-and-cancel-alternate": "true",
+        "sibling-Pending-through-target-retirement": "true",
+        "late-claim-rejected-before-native": "true",
+        "checked-Pending-GC": "20000",
+        "checked-return-GC": "10000",
+        "live": "0"
+      }
+    }
+  ],
+  "qualification": "Actual complete selected native borrowed-module command, excluding independently passed generated Rust defaults. Fixed argument/cancellation/fault matrices retain their actual counts. Failed Stores are consumed before native-only traces and are not healthy counter observations. Scope defaults and artifact identities do not certify whole workspace or independent promotion review."
+}

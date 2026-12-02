@@ -62,6 +62,18 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
         witness.contains("Compiled macro expansion failed"),
         "supported schema must reach the effectful macro witness: {witness}"
     );
+    // Incoming async borrows now have an invocation scope. Preserve both
+    // former refusal signatures as positive, fully mapped phase witnesses.
+    for (label, argument) in [
+        ("async borrowed argument", "borrow<lc>"),
+        ("async nested borrowed argument", "option<list<borrow<lc>>>"),
+    ] {
+        assert!(WIT.contains("run:async func(value:parcel)"));
+        let wit = WIT.replacen("run:async func(value:parcel)", &format!("run:async func(value:{argument})"), 1);
+        let witness = reject(&wit, &baseline, false);
+        assert!(witness.contains("Compiled macro expansion failed"), "supported {label}: {witness}");
+        println!("standalone-supported-Macro-witness={label} zero-async-imports=true runtime-execution=false");
+    }
     let mut cases: Vec<(&str, String, AotOptions, bool, &str)> = vec![];
     let mut value = baseline.clone();
     value.imports.pop();
@@ -121,18 +133,6 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
         "owned by a source module",
     ));
     for (label, from, to, expected) in [
-        (
-            "async borrowed argument",
-            "run:async func(value:parcel)",
-            "run:async func(value:borrow<lc>)",
-            "resource",
-        ),
-        (
-            "async nested borrowed argument",
-            "run:async func(value:parcel)",
-            "run:async func(value:option<list<borrow<lc>>>)",
-            "resource",
-        ),
         ("borrowed result", "->parcel;", "->borrow<lc>;", "borrow<T>"),
         (
             "owned map",
@@ -204,7 +204,7 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
         );
     }
     println!(
-        "standalone-pre-macro rejected={} positive-effect-witnesses=1 resource-component-execution=false zero-async-imports=true",
+        "standalone-pre-macro rejected={} positive-effect-witnesses=3 resource-component-execution=false zero-async-imports=true",
         cases.len()
     );
 }

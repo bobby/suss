@@ -1,0 +1,768 @@
+//! Source files use the same staged compilation as scripts before AOT assembly.
+use crate::portable::{self, PreparedFragment, modules::ModuleIdentity, resolve::Phase};
+use crate::{
+    CompileError, CompileResult,
+    portable_macros::CompiledMacros,
+    portable_repl::{PreparedScript, prepare_script_compiled_batch, read_script_forms},
+    portable_session::{CompilationSnapshot, SessionError},
+};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
+use suss_reader::Symbol;
+
+mod resource_contexts;
+
+/// One resolved world or interface import path exposed as a Runtime source var.
+#[derive(Debug, Clone)]
+pub struct AsyncImportMapping {
+    pub wit_name: String,
+    pub source: Symbol,
+}
+/// Explicit source mappings for AOT assembly. Empty async imports preserve the
+/// existing synchronous/non-suspending component route.
+#[derive(Debug, Clone, Default)]
+pub struct AotOptions {
+    /// None preserves the shipped compilation budget. Does not configure artifact execution.
+    pub compile_fuel: Option<u64>,
+    pub exports: Vec<(String, Symbol)>,
+    /// Explicit synchronous WIT path to qualified Runtime var mappings.
+    pub imports: Vec<(String, Symbol)>,
+    pub async_imports: Vec<AsyncImportMapping>,
+    /// Merge the component's modules and optimize them with Binaryen
+    /// (ADR-0005). Needs a separately installed Binaryen.
+    pub optimize: bool,
+}
+
+/// Compile through the normal staged source pipeline with canonical imports.
+/// The pending transport supports one world-level ordinary-data async import/export;
+/// all source/dependency fragments still initialize in their prepared order.
+pub fn compile_file_with_options(
+    source_path: &Path,
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    options: &AotOptions,
+) -> Result<Vec<u8>, String> {
+    (|| -> CompileResult<Vec<u8>> {
+        let source = std::fs::read_to_string(source_path).map_err(|error| {
+            CompileError::Io(format!("Failed to read {}: {error}", source_path.display()))
+        })?;
+        crate::build_cache::inputs::file(source_path, source.as_bytes());
+        let forms = read_script_forms(&source)
+            .map_err(|error| CompileError::Parse(format!("{}: {error}", source_path.display())))?;
+        compile_inputs_with_options(
+            &[SourceInput {
+                source,
+                path: Some(source_path.to_owned()),
+                forms,
+                namespace: None,
+            }],
+            wit_path,
+            wit_world,
+            source_paths,
+            options,
+        )
+    })()
+    .map_err(|error| error.to_string())
+}
+
+/// An immutable, already selected and validated project input.
+pub(crate) struct SourceInput {
+    pub(crate) source: String,
+    pub(crate) path: Option<PathBuf>,
+    pub(crate) forms: Vec<suss_reader::forms::Form>,
+    pub(crate) namespace: Option<String>,
+}
+
+/// Resolve the selected WIT graph and compile source through isolated compiled
+/// macros, without executing any Runtime initializer in the compiler host.
+pub fn compile_file(
+    source_path: &Path,
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    mappings: &[(String, Symbol)],
+) -> Result<Vec<u8>, String> {
+    compile_file_with_options(
+        source_path,
+        wit_path,
+        wit_world,
+        source_paths,
+        &AotOptions {
+            exports: mappings.to_vec(),
+            imports: Vec::new(),
+            async_imports: Vec::new(),
+            compile_fuel: None,
+            optimize: false,
+        },
+    )
+}
+
+pub(crate) fn compile_file_typed_with_compile_fuel(
+    source_path: &Path,
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    mappings: &[(String, Symbol)],
+    compile_fuel: Option<u64>,
+) -> CompileResult<Vec<u8>> {
+    compile_input_with_options(
+        source_path,
+        wit_path,
+        wit_world,
+        source_paths,
+        &AotOptions { exports: mappings.to_vec(), compile_fuel, ..Default::default() },
+        None,
+    )
+}
+
+/// Compile a validated entry namespace to the pinned official command profile.
+pub fn compile_main(
+    source_path: &Path,
+    namespace: &str,
+    source_paths: &[PathBuf],
+) -> Result<Vec<u8>, String> {
+    compile_main_with_compile_fuel(source_path, namespace, source_paths, None)
+}
+
+/// Explicit compilation-only override; generated Runtime execution is unchanged.
+pub fn compile_main_with_compile_fuel(
+    source_path: &Path,
+    namespace: &str,
+    source_paths: &[PathBuf],
+    compile_fuel: Option<u64>,
+) -> Result<Vec<u8>, String> {
+    let source = std::fs::read_to_string(source_path)
+        .map_err(|error| format!("Failed to read {}: {error}", source_path.display()))?;
+    crate::build_cache::inputs::file(source_path, source.as_bytes());
+    compile_main_source_with_compile_fuel(
+        &source, Some(source_path.to_owned()), namespace, source_paths, compile_fuel,
+    )
+}
+
+/// Compile source text to the same official command profile as file mode.
+/// Namespace validation precedes effectful Macro-session preparation; Runtime
+/// initialization remains deferred to the resulting command artifact.
+pub(crate) fn compile_main_source_with_compile_fuel(
+    source: &str,
+    path: Option<PathBuf>,
+    namespace: &str,
+    source_paths: &[PathBuf],
+    compile_fuel: Option<u64>,
+) -> Result<Vec<u8>, String> {
+    let forms = read_script_forms(source).map_err(|error| error.to_string())?;
+    portable::modules::validate_namespace_source(namespace, &forms, Phase::Runtime)
+        .map_err(|error| error.to_string())?;
+    let fragments = prepare_inputs_with_command(
+        &[SourceInput {
+            source: source.to_owned(),
+            path,
+            forms,
+            namespace: Some(namespace.to_owned()),
+        }],
+        source_paths,
+        true,
+        compile_fuel,
+    )
+    .map_err(|error| error.to_string())?;
+    portable::command::component_with_exit(
+        &fragments,
+        &Symbol::namespaced(namespace, "-main"),
+        &Symbol::namespaced("wasi.cli", "exit-with-code"),
+    )
+    .map_err(|error| error.to_string())
+}
+
+/// Resolve one namespace source and validate its declaration before constructing
+/// a Macro session. The exact validated text is also the compiled input.
+pub fn compile_namespace(
+    namespace: &str,
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    mappings: &[(String, Symbol)],
+) -> Result<Vec<u8>, String> {
+    compile_namespace_typed(namespace, wit_path, wit_world, source_paths, mappings)
+        .map_err(|error| error.to_string())
+}
+
+/// Namespace selection and validation with explicit AOT compilation options.
+pub fn compile_namespace_with_options(
+    namespace: &str,
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    options: &AotOptions,
+) -> Result<Vec<u8>, String> {
+    let path = portable::resolve::locate_source(namespace, source_paths, 0..0)
+        .map_err(|error| error.to_string())?;
+    compile_input_with_options(&path, wit_path, wit_world, source_paths, options, Some(namespace))
+        .map_err(|error| error.to_string())
+}
+
+pub(crate) fn compile_namespace_typed(
+    namespace: &str,
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    mappings: &[(String, Symbol)],
+) -> CompileResult<Vec<u8>> {
+    let path = portable::resolve::locate_source(namespace, source_paths, 0..0)
+        .map_err(|error| CompileError::Semantic(error.to_string()))?;
+    compile_input(
+        &path,
+        wit_path,
+        wit_world,
+        source_paths,
+        mappings,
+        Some(namespace),
+    )
+}
+
+fn compile_input(
+    source_path: &Path,
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    mappings: &[(String, Symbol)],
+    namespace: Option<&str>,
+) -> CompileResult<Vec<u8>> {
+    compile_input_with_options(source_path, wit_path, wit_world, source_paths,
+        &AotOptions { exports: mappings.to_vec(), ..Default::default() }, namespace)
+}
+
+fn compile_input_with_options(
+    source_path: &Path,
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    options: &AotOptions,
+    namespace: Option<&str>,
+) -> CompileResult<Vec<u8>> {
+    let source = std::fs::read_to_string(source_path).map_err(|error| {
+        CompileError::Io(format!("Failed to read {}: {error}", source_path.display()))
+    })?;
+    crate::build_cache::inputs::file(source_path, source.as_bytes());
+    let forms = read_script_forms(&source)
+        .map_err(|error| CompileError::Parse(format!("{}: {error}", source_path.display())))?;
+    if let Some(namespace) = namespace {
+        portable::modules::validate_namespace_source(namespace, &forms, Phase::Runtime).map_err(
+            |error| CompileError::Semantic(format!("{}: {error}", source_path.display())),
+        )?;
+    }
+    compile_inputs_with_options(
+        &[SourceInput {
+            source,
+            path: Some(source_path.to_owned()),
+            forms,
+            namespace: namespace.map(str::to_owned),
+        }],
+        wit_path,
+        wit_world,
+        source_paths,
+        options,
+    )
+}
+
+pub(crate) fn compile_inputs_typed(
+    inputs: &[SourceInput],
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    mappings: &[(String, Symbol)],
+) -> CompileResult<Vec<u8>> {
+    compile_inputs_with_options(
+        inputs,
+        wit_path,
+        wit_world,
+        source_paths,
+        &AotOptions {
+            exports: mappings.to_vec(),
+            imports: Vec::new(),
+            async_imports: Vec::new(),
+            compile_fuel: None,
+            optimize: false,
+        },
+    )
+}
+
+pub(crate) fn compile_inputs_with_options(
+    inputs: &[SourceInput],
+    wit_path: &Path,
+    wit_world: Option<&str>,
+    source_paths: &[PathBuf],
+    options: &AotOptions,
+) -> CompileResult<Vec<u8>> {
+    let mut resolve = portable::aot::Resolve::new();
+    // The WIT package, its deps/ directory and every file wit-parser may read.
+    crate::build_cache::inputs::tree(wit_path);
+    let (package, _) = resolve.push_path(wit_path).map_err(|error| {
+        let message = format!("Failed to resolve WIT {}: {error:#}", wit_path.display());
+        if error.downcast_ref::<std::io::Error>().is_some() {
+            CompileError::Io(message)
+        } else {
+            CompileError::Wit(message)
+        }
+    })?;
+    let world = resolve
+        .select_world(&[package], wit_world)
+        .map_err(|error| CompileError::Wit(format!("Failed to select WIT world: {error:#}")))?;
+    resource_contexts::select_import_identities(&mut resolve, world)?;
+    resource_contexts::select_export_identities(&mut resolve, world);
+    let resource_symbols = portable::aot::resource_api_symbols(&resolve, world)
+        .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+    let standalone_owned = options.async_imports.is_empty()
+        && portable::aot::has_owned_async_exports(&resolve, world)
+            .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+    // Preserve the supported optimized non-suspending route. Pending source
+    // tasks use the unoptimized continuation profile, as async imports do.
+    let standalone_ordinary = options.async_imports.is_empty() && !standalone_owned
+        && !options.optimize && portable::aot::has_async_exports(&resolve, world);
+    let standalone_async = standalone_owned || standalone_ordinary;
+    if options.async_imports.is_empty() && !standalone_async && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
+        if !options.async_imports.is_empty() || options.optimize {
+            return Err(CompileError::Unsupported("Synchronous import mappings currently require the unoptimized synchronous-import route".into()));
+        }
+        portable::aot::validate_import_boundary(&resolve, world, &options.imports)
+            .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+        let mut imported = options.imports.iter().map(|(_, source)| source.clone()).collect::<Vec<_>>();
+        imported.extend(resource_symbols);
+        for source in &imported {
+            let namespace = source.namespace.as_deref().expect("validated import namespace");
+            if portable::resolve::locate_source_if_present(namespace, source_paths, 0..0)
+                .map_err(|error| CompileError::Semantic(error.to_string()))?.is_some() {
+                return Err(CompileError::Semantic(format!("Host namespace {namespace} is owned by a source module; import mapping would hide its initialization")));
+            }
+        }
+        let hints = export_param_hints(&resolve, world, &options.exports);
+        let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, hints)
+            .map_err(|error| CompileError::Semantic(error.to_string()))?;
+        let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
+            .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
+        return portable::aot::component_with_imports(&fragments, &resolve, world, &mappings, &options.imports, false)
+            .map_err(|error| CompileError::Component(error.to_string()));
+    }
+    if options.async_imports.is_empty() && !standalone_async {
+        portable::aot::validate_boundary(&resolve, world)
+            .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+        let hints = export_param_hints(&resolve, world, &options.exports);
+        let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &[], options.compile_fuel, true, hints)
+            .map_err(|error| CompileError::Semantic(error.to_string()))?;
+        let mappings =
+            portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
+                .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
+        return portable::aot::component_with(&fragments, &resolve, world, &mappings, options.optimize)
+            .map_err(|error| CompileError::Component(error.to_string()));
+    }
+    if options.optimize {
+        return Err(CompileError::Unsupported(
+            "--optimize doesn't support async imports yet".into(),
+        ));
+    }
+    // Validate every selected mapping and schema before source Macro effects.
+    let selected = portable::aot::async_world::selected_group(&resolve, world)
+        .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+    portable::aot::async_data::check_declarations(&resolve, world)
+        .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+    // Only the legacy standalone profile supports retained ^:export shorthand.
+    // Validate all known mappings and every selected schema before expansion;
+    // infer missing world-function declarations from the prepared source later.
+    if options.exports.iter().any(|(path, _)| !selected.exports.iter().any(|export| export.path == *path)) {
+        return Err(CompileError::ExportMismatch("Async export mapping does not name the selected callable path exactly once".into()));
+    }
+    if (!standalone_ordinary && options.exports.len() != selected.exports.len())
+        || options.exports.len() > selected.exports.len() {
+        return Err(CompileError::ExportMismatch("Async export mappings must name every selected callable exactly once".into()));
+    }
+    let mut export_symbols = Vec::new();
+    for export in &selected.exports {
+        let matches = options.exports.iter().filter(|(path, _)| *path == export.path).collect::<Vec<_>>();
+        let root_function = matches!(resolve.worlds[world].exports.get(&wit_parser::WorldKey::Name(export.path.clone())), Some(wit_parser::WorldItem::Function(_)));
+        if matches.len() != 1 && !(matches.is_empty() && standalone_ordinary && root_function) {
+            return Err(CompileError::ExportMismatch("Async export mapping does not name the selected callable path exactly once".into()));
+        }
+        if let Some((_, source)) = matches.first() {
+            if source.namespace.as_deref().is_none_or(str::is_empty) || source.name.is_empty() {
+                return Err(CompileError::Semantic("Async exports require qualified source vars".into()));
+            }
+            export_symbols.push(source.clone());
+        }
+        match export.wit.kind {
+            wit_parser::FunctionKind::AsyncFreestanding | wit_parser::FunctionKind::AsyncStatic(_) | wit_parser::FunctionKind::AsyncMethod(_) => portable::aot::async_data::check_export_in_world(&resolve, world, export.wit),
+            wit_parser::FunctionKind::Freestanding => portable::aot::async_data::check_values_in_world(&resolve, world, export.wit),
+            wit_parser::FunctionKind::Constructor(_) | wit_parser::FunctionKind::Method(_) | wit_parser::FunctionKind::Static(_) => portable::aot::sync_imports::check(&resolve, world, export.wit),
+        }.map_err(|error| CompileError::Unsupported(error.to_string()))?;
+    }
+    let configured = options.async_imports.iter().map(|mapping| (mapping.wit_name.clone(), mapping.source.clone(), true))
+        .chain(options.imports.iter().map(|(path, source)| (path.clone(), source.clone(), false))).collect::<Vec<_>>();
+    if configured.len() != selected.imports.len() {
+        return Err(CompileError::Semantic("Async import mappings must name every selected callable path exactly once".into()));
+    }
+    let mut mappings = Vec::new();
+    let mut source_vars = std::collections::BTreeSet::new();
+    for import in &selected.imports {
+        let matches = configured.iter().filter(|(path,_,_)| *path == import.path).collect::<Vec<_>>();
+        if matches.len() != 1 {
+            return Err(CompileError::Semantic("Async import mapping does not name the selected callable path exactly once".into()));
+        }
+        let (_, source, asynchronous) = matches[0];
+        if *asynchronous {
+            portable::aot::async_data::check_in_world(&resolve, world, import.wit)
+                .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+        } else {
+            portable::aot::sync_imports::check(&resolve, world, import.wit)
+                .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+        }
+        let namespace = source.namespace.as_deref().filter(|name| !name.is_empty())
+            .ok_or_else(|| CompileError::Semantic("Async import source mapping must be namespace-qualified".into()))?;
+        if source.name.is_empty()
+            || export_symbols.contains(&source) || !source_vars.insert((namespace.to_owned(), source.name.clone()))
+            || matches!(namespace, "suss.core" | "cljs.core" | "clojure.core") {
+            return Err(CompileError::Semantic("Async mappings require distinct qualified source vars outside core imports".into()));
+        }
+        if !resource_symbols.is_empty() && namespace == "suss.resource" {
+            return Err(CompileError::Semantic("WIT mappings cannot replace resource lifetime bindings".into()));
+        }
+        if portable::resolve::locate_source_if_present(namespace, source_paths, 0..0)
+            .map_err(|error| CompileError::Semantic(error.to_string()))?.is_some() {
+            return Err(CompileError::Semantic(format!("Async host namespace {namespace} is owned by a source module; import mapping would hide its initialization")));
+        }
+        mappings.push(source);
+    }
+    if !resource_symbols.is_empty() && export_symbols.iter().any(|source| source.namespace.as_deref() == Some("suss.resource")) {
+        return Err(CompileError::Semantic("WIT mappings cannot replace resource lifetime bindings".into()));
+    }
+    let mut imported = mappings.iter().map(|source| (*source).clone()).collect::<Vec<_>>();
+    for source in &resource_symbols {
+        let namespace = source.namespace.as_deref().expect("resource namespace");
+        if portable::resolve::locate_source_if_present(namespace, source_paths, 0..0)
+            .map_err(|error| CompileError::Semantic(error.to_string()))?.is_some() {
+            return Err(CompileError::Semantic(format!("Async host namespace {namespace} is owned by a source module; resource lifetime bindings would hide its initialization")));
+        }
+    }
+    imported.extend(resource_symbols.iter().cloned());
+    let fragments = prepare_inputs_with_imports(inputs, source_paths, false, &imported, options.compile_fuel, true)
+        .map_err(|error| CompileError::Semantic(error.to_string()))?;
+    if standalone_ordinary {
+        let inferred = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
+            .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
+        export_symbols = selected.exports.iter().map(|export| {
+            let matches = inferred.iter().filter(|(path, _)| *path == export.path).collect::<Vec<_>>();
+            if matches.len() != 1 {
+                return Err(CompileError::ExportMismatch("Async export requires an explicit mapping or an unambiguous source export declaration".into()));
+            }
+            let source = matches[0].1.clone();
+            if mappings.contains(&&source) || (!resource_symbols.is_empty() && source.namespace.as_deref() == Some("suss.resource")) {
+                return Err(CompileError::Semantic("Inferred async export cannot replace imported or resource lifetime bindings".into()));
+            }
+            Ok(source)
+        }).collect::<CompileResult<Vec<_>>>()?;
+    }
+    let import_globals = mappings.iter().map(|source| fragments[0].cells.iter().find(|cell| {
+        cell.phase() == Phase::Runtime && Some(cell.namespace()) == source.namespace.as_deref() && cell.name() == source.name
+    }).ok_or_else(|| CompileError::Semantic("Predeclared async import cell is missing".into())))
+        .collect::<Result<Vec<_>, _>>()?;
+    let export_globals = export_symbols.iter().map(|source| {
+        fragments.iter().rev().flat_map(|fragment| fragment.cells.iter())
+            .find(|cell| cell.phase() == Phase::Runtime && Some(cell.namespace()) == source.namespace.as_deref() && cell.name() == source.name)
+            .ok_or_else(|| CompileError::ExportMismatch("Async export requires a literal source namespace definition".into()))
+    }).collect::<CompileResult<Vec<_>>>()?;
+    portable::command::async_component::component_in_world(
+        &fragments,
+        &resolve,
+        world,
+        &selected.imports.iter().zip(import_globals).map(|(import, global)| portable::command::async_component::ImportMapping {
+            function: import.wit, global,
+        }).collect::<Vec<_>>(),
+        &selected.exports.iter().zip(export_globals).map(|(export, global)| portable::command::async_component::ExportMapping {
+            function: export.wit, global,
+        }).collect::<Vec<_>>(),
+    )
+    .map_err(|error| CompileError::Component(error.to_string()))
+}
+
+/// Prepare a complete source input and its Runtime dependencies without running
+/// any Runtime initializer. Only compiled Macro-phase code executes in the host.
+/// The returned catalogs are compiler facts, not reconstructed raw-Wasm metadata.
+/// Initialize the complete artifact batch through the AOT assemblers: its
+/// source fragments require the shared load scope. The catalogs themselves
+/// remain reusable by ordinary independent fragment preparation.
+pub fn prepare_source(
+    source: &str,
+    path: Option<PathBuf>,
+    source_paths: &[PathBuf],
+) -> Result<Vec<PreparedFragment>, SessionError> {
+    prepare_source_with_compile_fuel(source, path, source_paths, None)
+}
+
+/// Prepare source with an explicit compilation-only allowance; None retains defaults.
+pub fn prepare_source_with_compile_fuel(
+    source: &str,
+    path: Option<PathBuf>,
+    source_paths: &[PathBuf],
+    compile_fuel: Option<u64>,
+) -> Result<Vec<PreparedFragment>, SessionError> {
+    // Parse the complete input before constructing the effectful Macro session.
+    let forms = read_script_forms(source)?;
+    prepare_forms(source, path, source_paths, forms, compile_fuel)
+}
+
+fn prepare_forms(
+    source: &str,
+    path: Option<PathBuf>,
+    source_paths: &[PathBuf],
+    forms: Vec<suss_reader::forms::Form>,
+    compile_fuel: Option<u64>,
+) -> Result<Vec<PreparedFragment>, SessionError> {
+    prepare_inputs_with_command(
+        &[SourceInput {
+            source: source.into(),
+            path,
+            forms,
+            namespace: None,
+        }],
+        source_paths,
+        false,
+        compile_fuel,
+    )
+}
+
+fn prepare_inputs(
+    inputs: &[SourceInput],
+    source_paths: &[PathBuf],
+) -> Result<Vec<PreparedFragment>, SessionError> {
+    prepare_inputs_with_command(inputs, source_paths, false, None)
+}
+
+pub(crate) fn prepare_inputs_with_command(
+    inputs: &[SourceInput],
+    source_paths: &[PathBuf],
+    command: bool,
+    compile_fuel: Option<u64>,
+) -> Result<Vec<PreparedFragment>, SessionError> {
+    prepare_inputs_with_imports(inputs, source_paths, command, &[], compile_fuel, true)
+}
+/// As an AOT build prepares its inputs, without direct linking, so analyzer
+/// output keeps each call's source shape (#360).
+pub(crate) fn prepare_inputs_for_analysis(
+    inputs: &[SourceInput],
+    source_paths: &[PathBuf],
+    compile_fuel: Option<u64>,
+) -> Result<Vec<PreparedFragment>, SessionError> {
+    prepare_inputs_with_imports(inputs, source_paths, false, &[], compile_fuel, false)
+}
+
+fn prepare_inputs_with_imports(
+    inputs: &[SourceInput],
+    source_paths: &[PathBuf],
+    command: bool,
+    imports: &[Symbol],
+    compile_fuel: Option<u64>,
+    direct_linking: bool,
+) -> Result<Vec<PreparedFragment>, SessionError> {
+    prepare_inputs_with_hints(inputs, source_paths, command, imports, compile_fuel, direct_linking, Default::default())
+}
+
+/// The numeric parameters of each explicitly mapped WIT export function, by
+/// its var (#385): integers are `^long` and floats `^double` in its fn.
+fn export_param_hints(
+    resolve: &portable::aot::Resolve,
+    world: portable::aot::WorldId,
+    exports: &[(String, Symbol)],
+) -> std::collections::BTreeMap<(String, String), Vec<Option<bool>>> {
+    use wit_parser::{Type, WorldItem};
+    let mut hints = std::collections::BTreeMap::new();
+    for (key, item) in &resolve.worlds[world].exports {
+        let WorldItem::Function(function) = item else { continue };
+        let name = resolve.name_world_key(key);
+        let Some((_, symbol)) = exports.iter().find(|(export, _)| *export == name) else { continue };
+        let Some(namespace) = symbol.namespace.clone() else { continue };
+        let kinds = function.params.iter().map(|parameter| match parameter.ty {
+            Type::U8 | Type::S8 | Type::U16 | Type::S16 | Type::U32 | Type::S32 | Type::S64 => Some(true),
+            Type::F32 | Type::F64 => Some(false),
+            _ => None,
+        }).collect::<Vec<_>>();
+        if kinds.iter().any(Option::is_some) {
+            hints.insert((namespace, symbol.name.clone()), kinds);
+        }
+    }
+    hints
+}
+
+fn prepare_inputs_with_hints(
+    inputs: &[SourceInput],
+    source_paths: &[PathBuf],
+    command: bool,
+    imports: &[Symbol],
+    compile_fuel: Option<u64>,
+    direct_linking: bool,
+    param_hints: std::collections::BTreeMap<(String, String), Vec<Option<bool>>>,
+) -> Result<Vec<PreparedFragment>, SessionError> {
+    let mut core = portable::bootstrap::shipped(Phase::Runtime)
+        .map_err(SessionError::Compile)?
+        .clone();
+    core.environment
+        .enter_namespace(Phase::Runtime, "user")
+        .map_err(SessionError::Compile)?;
+    if command {
+        let exit = core
+            .environment
+            .declare_cell(Phase::Runtime, "wasi.cli", "exit-with-code")
+            .map_err(SessionError::Compile)?;
+        core.cells.push(exit);
+    }
+    for symbol in imports {
+        let cell = core
+            .environment
+            .declare_cell(
+                Phase::Runtime,
+                symbol
+                    .namespace
+                    .as_deref()
+                    .expect("validated qualified import"),
+                &symbol.name,
+            )
+            .map_err(SessionError::Compile)?;
+        core.environment.reserve_import_definition(cell.clone());
+        core.cells.push(cell);
+    }
+    // AOT builds direct-link user code (#360); sessions and the REPL don't.
+    let mut environment = core.environment.clone();
+    environment.set_direct_linking(direct_linking);
+    environment.ordered_namespace_initialization = true;
+    environment.set_export_param_hints(param_hints);
+    let mut snapshot = CompilationSnapshot::new(
+        environment,
+        Phase::Runtime,
+        source_paths.to_vec(),
+        BTreeSet::from([
+            ModuleIdentity::new(Phase::Runtime, "suss.core").map_err(SessionError::Compile)?
+        ]),
+    );
+    for symbol in imports {
+        snapshot.provided.insert(
+            ModuleIdentity::new(
+                Phase::Runtime,
+                symbol
+                    .namespace
+                    .as_deref()
+                    .expect("validated qualified import"),
+            )
+            .map_err(SessionError::Compile)?,
+        );
+    }
+    let mut macros = compilation_macros(compile_fuel)?;
+    if command {
+        snapshot.provided.insert(
+            ModuleIdentity::new(Phase::Runtime, "wasi.cli").map_err(SessionError::Compile)?,
+        );
+    }
+    let mut fragments = vec![core];
+    // Only sources prepared during this batch suppress a later selected root.
+    // Bootstrap provisioning does not mean an explicitly selected file ran.
+    let mut prepared_sources = BTreeSet::new();
+    for source in inputs {
+        let identity = source
+            .namespace
+            .as_deref()
+            .map(|namespace| {
+                ModuleIdentity::new(Phase::Runtime, namespace).map_err(SessionError::Compile)
+            })
+            .transpose()?;
+        if identity
+            .as_ref()
+            .is_some_and(|identity| prepared_sources.contains(identity))
+        {
+            continue;
+        }
+        let origin = portable::SourceOrigin::new(source.source.as_str(), source.path.clone());
+        let (prepared, completed) = prepare_script_compiled_batch(
+            snapshot,
+            &mut macros,
+            source.forms.clone(),
+            source.source.len(),
+            &origin,
+        )
+        .map_err(|error| match error {
+            SessionError::Compile(mut diagnostic) => {
+                if let Some(path) = &source.path {
+                    diagnostic.message = format!(
+                        "While compiling {}: {}",
+                        path.display(), diagnostic.message
+                    );
+                }
+                SessionError::Compile(diagnostic)
+            }
+            error => error,
+        })?;
+        snapshot = completed;
+        if let Some(identity) = identity {
+            snapshot.provided.insert(identity.clone());
+            prepared_sources.insert(identity);
+        }
+        for input in prepared {
+            let PreparedScript::Runtime(input, _) = input else {
+                continue;
+            };
+            // All declarations are already staged by the common source pipeline.
+            // Module artifacts retain their own immutable source/phase identities.
+            for module in input.modules {
+                if inputs.iter().any(|selected| {
+                    selected.path.as_ref() == Some(&module.source_path)
+                        && selected.source != module.source
+                }) {
+                    return Err(SessionError::Compile(portable::Diagnostic {
+                        span: 0..0,
+                        message: format!(
+                            "Selected project source changed during compilation: {}",
+                            module.source_path.display()
+                        ),
+                    }));
+                }
+                prepared_sources.insert(module.identity.clone());
+                fragments.push(PreparedFragment {
+                    wasm: module.wasm,
+                    environment: input.fragment.environment.clone(),
+                    cells: input.fragment.cells.clone(),
+                    namespace_directive: None,
+                    definition: None,
+                });
+            }
+            fragments.push(input.fragment);
+        }
+    }
+    // Catalogs remain reusable by ordinary incremental preparation. Assembly
+    // reads the sealed artifact markers, not a sticky catalog policy (#312).
+    for fragment in &mut fragments {
+        fragment.environment.ordered_namespace_initialization = false;
+        fragment.environment.clear_import_definitions();
+    }
+    Ok(fragments)
+}
+
+// Configure the existing Macro Session once, before any selected-source preparation.
+// This changes neither caller Runtime options nor the generated artifact's execution policy.
+fn compilation_macros(compile_fuel: Option<u64>) -> Result<CompiledMacros, SessionError> {
+    let mut macros = CompiledMacros::new()?;
+    if let Some(fuel) = compile_fuel {
+        macros.set_operation_fuel(fuel);
+    }
+    Ok(macros)
+}
+
+#[cfg(all(test, not(suss_generator)))]
+mod compilation_budget_tests {
+    use super::*;
+    #[test]
+    fn aot_compilation_options_preserve_default_and_explicit_zero() {
+        assert_eq!(AotOptions::default().compile_fuel, None);
+        let mut macros = compilation_macros(None).unwrap();
+        assert_eq!(portable::ExpansionHost::expansion_work_fuel(&macros), portable::DEFAULT_OPERATION_FUEL);
+        macros = compilation_macros(Some(0)).unwrap();
+        assert_eq!(portable::ExpansionHost::expansion_work_fuel(&macros), 0);
+        macros = compilation_macros(Some(10_000_000_000)).unwrap();
+        assert_eq!(portable::ExpansionHost::expansion_work_fuel(&macros), 10_000_000_000);
+    }
+}

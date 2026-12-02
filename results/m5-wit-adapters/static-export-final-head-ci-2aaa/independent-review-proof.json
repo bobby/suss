@@ -1,0 +1,8 @@
+{
+  "head": "2aaa61e6bdc0a07dc81863e9f02d198e32cc89be",
+  "report_sha256": "938baef12758adbbb22ea3c353e13b76088c1c3ff5f4b906475db2da0a03e4e8",
+  "published_comment": "https://github.com/bobby/suss/pull/580#issuecomment-7313797438",
+  "no_outstanding_findings": true,
+  "evidence_attribution_correction_resolved": true,
+  "qualification": "Independent source/evidence review, not a new guest execution. Candidate code and final-head CI remain unchanged."
+}

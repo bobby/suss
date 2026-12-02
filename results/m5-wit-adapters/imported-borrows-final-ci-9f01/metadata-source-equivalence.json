@@ -1,0 +1,18 @@
+{
+  "current_head": "9f01c0692b585a5fb63c55da50f35923a1d79a81",
+  "previous_tree": "f878098942b29fd768e17b97bb86e331b613c701",
+  "current_tree": "f878098942b29fd768e17b97bb86e331b613c701",
+  "metadata_sha256": "bc9d40c3406d0c079e681714ebfb8322082edb4aee874221f74fb9ca5a39767d",
+  "command": [
+    "cargo",
+    "metadata",
+    "--locked",
+    "--no-deps",
+    "--format-version",
+    "1"
+  ],
+  "tracked_clean": true,
+  "actual_metadata_capture": true,
+  "captured_at": "2026-12-01T15:42:57.887712+00:00",
+  "qualification": "Fresh locked no-deps metadata captured at stable tracked-clean current head with no other local Cargo/JIT writer. Untracked archived native-result directory is separate from integration target declarations. No build/tests executed."
+}
