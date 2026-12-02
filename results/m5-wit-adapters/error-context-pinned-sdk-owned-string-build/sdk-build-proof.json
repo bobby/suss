@@ -1,0 +1,25 @@
+{
+  "head": "6a6db3adca2319a6c732342d890a89da7587c8da",
+  "seconds": 1.029606691095978,
+  "unchanged_inputs": 5791,
+  "SDK_source_hashes": 13,
+  "exact_upstream_licenses": 3,
+  "components": {
+    "provider": {
+      "core_bytes": 215820,
+      "core_sha256": "b3635ebe98b4026b345f35f37fe66376f55c14578d09b323b543a88e55578751",
+      "component_bytes": 218595,
+      "component_sha256": "ffb7d547119f1bacaab6684158e255c04cc5348067348b682785877ace4fa103"
+    },
+    "consumer": {
+      "core_bytes": 210877,
+      "core_sha256": "04726321b54a45367c646562f76815f589af0b6d233b93cb68e2d436f2cd10a0",
+      "component_bytes": 212987,
+      "component_sha256": "700617f259f92a20e15844d99d76acab9809061620c08068cc3fa7812e46416f"
+    }
+  },
+  "standard_componentizations": 2,
+  "compositions": 0,
+  "program_runtime_cases": 0,
+  "qualification": "Actual locked SDK Rust build and validated standard components only, with exact source/core/component/license identities. Neither component contains Suss; separate raw runtime captures establish positive and unsupported SDK routes. No runtime acceptance is inferred here."
+}
