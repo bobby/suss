@@ -12,6 +12,7 @@ pub(crate) mod async_world;
 pub(crate) mod sync_imports;
 mod characters;
 mod composite;
+pub(crate) mod error_contexts;
 mod imports;
 mod interface_exports;
 mod list_schema;
@@ -123,7 +124,7 @@ enum Boundary {
     String,
     StringOption,
     List(ListElement),
-    Generic(wit_parser::TypeId),
+    Generic(Type),
 }
 impl Boundary {
     fn flat(self, resolve: &Resolve) -> Vec<ValType> {
@@ -132,7 +133,7 @@ impl Boundary {
             Self::Option(ty) => vec![ValType::I32, ty.core()],
             Self::String | Self::List(_) => vec![ValType::I32, ValType::I32],
             Self::StringOption => vec![ValType::I32; 3],
-            Self::Generic(id) => composite::flat(resolve, Type::Id(id)),
+            Self::Generic(id) => composite::flat(resolve, id),
         }
     }
     fn core_result(self, resolve: &Resolve) -> Option<ValType> {
@@ -153,7 +154,7 @@ impl Boundary {
         match self {
             Self::Generic(id) => {
                 let mut registry = composite::Registry::new(resolve).permit_resources();
-                let index = registry.add(Type::Id(id)).expect("validated WIT value");
+                let index = registry.add(id).expect("validated WIT value");
                 registry
                     .nodes
                     .iter()
@@ -247,21 +248,19 @@ fn boundary(resolve: &Resolve, mut ty: Type, resources: bool) -> Result<Boundary
         if ty == Type::String {
             return Ok(Boundary::String);
         }
+        if ty == Type::ErrorContext {return generic_boundary(resolve,ty,resources);}
         return scalar(resolve, ty).map(Boundary::Scalar);
     }
     Err(error("WIT boundary alias nesting exceeds 64"))
 }
 
 fn generic_boundary(resolve: &Resolve, ty: Type, resources: bool) -> Result<Boundary, Diagnostic> {
-    let Type::Id(id) = ty else {
-        return Err(error("Expected a resolved WIT composite type"));
-    };
     let mut registry = composite::Registry::new(resolve);
     if resources {
         registry = registry.permit_resources();
     }
     registry.add(ty)?;
-    Ok(Boundary::Generic(id))
+    Ok(Boundary::Generic(ty))
 }
 
 impl Scalar {
@@ -511,20 +510,14 @@ fn has_unsupported_imports(resolve: &Resolve, world: WorldId) -> bool {
         })
 }
 
-pub(crate) fn resource_api_symbols(
-    resolve: &Resolve,
-    world: WorldId,
-) -> Result<Vec<Symbol>, Diagnostic> {
-    Ok(
-        if let Some(plan) = resources::Plan::selected(resolve, world)? {
-            plan.operations()
-                .into_iter()
-                .map(|name| Symbol::namespaced("suss.resource", name))
-                .collect()
-        } else {
-            Vec::new()
-        },
-    )
+pub(crate) fn resource_api_symbols(resolve:&Resolve,world:WorldId)->Result<Vec<Symbol>,Diagnostic> {
+    let mut symbols=if let Some(plan)=resources::Plan::selected(resolve,world)? {
+        plan.operations().into_iter().map(|name|Symbol::namespaced("suss.resource",name)).collect::<Vec<_>>()
+    } else {vec![]};
+    if error_contexts::selected(resolve,world) {
+        symbols.extend(error_contexts::OPERATIONS.iter().map(|name|Symbol::namespaced("suss.error-context",*name)));
+    }
+    Ok(symbols)
 }
 
 /// Check explicit host mappings without executing source or granting Macro authority.
@@ -924,7 +917,7 @@ pub fn component_with_imports(
     for export in &exports {
         for ty in export.params.iter().map(|(_, ty)| *ty).chain(export.result) {
             if let Boundary::Generic(id) = ty {
-                registry.add(Type::Id(id))?;
+                registry.add(id)?;
             }
         }
     }
@@ -952,6 +945,10 @@ pub fn component_with_imports(
     } else {
         vec![]
     };
+    let error_context_bindings=if error_contexts::selected(resolve,world) {
+        registry.add(Type::ErrorContext)?;
+        error_contexts::OPERATIONS.iter().map(|name|last.environment.resolve(Phase::Runtime,&Symbol::namespaced("suss.error-context",*name),0..0).map(|v|v.global().clone())).collect::<Result<Vec<_>,Diagnostic>>()?
+    } else {vec![]};
     let resource_count = resource_plan
         .as_ref()
         .map_or(0, |plan| plan.resources.len() as u32);
@@ -1050,7 +1047,7 @@ pub fn component_with_imports(
         .flat_map(|fragment| fragment.cells.iter().cloned())
         .collect::<Vec<_>>();
     let bindings = core_bindings::compile_with_cells(Phase::Runtime, &cells)?;
-    let has_host_adapter = !host_imports.is_empty() || resource_plan.is_some();
+    let has_host_adapter = !host_imports.is_empty() || resource_plan.is_some() || registry.has_error_contexts();
     let has_memory = has_host_adapter || exports.iter().any(Export::uses_memory);
     let initialization = super::initialization::Plan::new(
         &fragments,
@@ -1067,6 +1064,7 @@ pub fn component_with_imports(
         &import_globals,
         resource_plan.as_ref(),
         &resource_bindings,
+        &error_context_bindings,
         AdapterInitialization::Source,
     )?;
     let asynchronous = exports
@@ -1503,6 +1501,15 @@ pub fn component_with_imports(
             }
             component.section(&intrinsics);
         }
+        if registry.has_error_contexts() {
+            let first=3*local_count+random_count+1+host_count+resource_count;
+            let mut contexts=CanonicalFunctionSection::new();
+            contexts.error_context_new([CanonicalOption::Memory(0),CanonicalOption::UTF16]);
+            contexts.error_context_debug_message([CanonicalOption::Memory(0),CanonicalOption::Realloc(local_count+random_count),CanonicalOption::UTF16]);
+            contexts.error_context_drop();
+            component.section(&contexts);
+            provider_functions.extend([error_contexts::NEW,error_contexts::DEBUG,error_contexts::DROP].into_iter().enumerate().map(|(i,name)|(name.to_owned(),ExportKind::Func,first+i as u32)));
+        }
         installed.export_items(provider_functions);
         args.push((
             "suss.host".to_owned(),
@@ -1512,7 +1519,7 @@ pub fn component_with_imports(
         component.section(&installed);
     }
     let completion_base =
-        3 * local_count + random_count + host_count + resource_count + u32::from(has_memory);
+        3 * local_count + random_count + host_count + resource_count + u32::from(has_memory)+3*u32::from(registry.has_error_contexts());
     // Task-return builtins precede bridge instantiation, so the bridge can call
     // the canonical completion operation directly without a mutable shim.
     let mut completion = CanonicalFunctionSection::new();
@@ -1913,6 +1920,7 @@ fn adapter(
     import_globals: &[super::resolve::Global],
     resource_plan: Option<&resources::Plan>,
     resource_bindings: &[super::resolve::Global],
+    error_context_bindings: &[super::resolve::Global],
     initialization: AdapterInitialization,
 ) -> Result<Vec<u8>, Diagnostic> {
     let resolve = registry.resolve;
@@ -1920,7 +1928,7 @@ fn adapter(
     let fragment_count = initializers.len();
     // Resource-only providers still need lifetime closures and canonical drop
     // functions, even when no provider function is mapped into source.
-    let has_host_adapter = !host_imports.is_empty() || resource_plan.is_some();
+    let has_host_adapter = !host_imports.is_empty() || resource_plan.is_some() || registry.has_error_contexts();
     let has_memory = has_host_adapter || exports.iter().any(Export::uses_memory);
     let helpers = if has_memory { HELPERS + 4 } else { HELPERS }
         + if generic_schema {
@@ -2055,6 +2063,11 @@ fn adapter(
     let resource_wiring =
         resource_plan.map(|plan| resources::wire(&mut types, &mut imports, resource_first, plan));
     let resource_types = resource_plan.map(|_| resources::Types::declare(&mut types));
+    let context_wiring=registry.has_error_contexts().then(||error_contexts::wire(&mut types,&mut imports,
+        resource_first+resource_wiring.as_ref().map_or(0,|w|w.import_count),
+        resource_wiring.as_ref().map(|w|(w.descriptor_new,w.object_new))));
+    let context_state=context_wiring.map(|_|error_contexts::Carrier::state_type(&mut types));
+
     // Components forbid duplicate module/name imports. Multiple WIT exports
     // may intentionally map to one live source var, so share only its import.
     let mut global_indices = std::collections::BTreeMap::new();
@@ -2063,6 +2076,7 @@ fn adapter(
         .map(|export| &export.global)
         .chain(import_globals)
         .chain(resource_bindings)
+        .chain(error_context_bindings)
     {
         if !global_indices.contains_key(global) {
             let index = global_indices.len() as u32;
@@ -2102,7 +2116,8 @@ fn adapter(
         }
         + resource_wiring
             .as_ref()
-            .map_or(0, |wiring| wiring.import_count);
+            .map_or(0, |wiring| wiring.import_count)
+        + context_wiring.map_or(0,|w|w.import_count);
     let initialization_guard = matches!(initialization, AdapterInitialization::Bindings).then(|| {
         let ty = types.len() + runtime_abi::TYPE_COUNT - 1;
         types.ty().function([VALUE, ValType::I32], []);
@@ -2114,7 +2129,8 @@ fn adapter(
         .iter()
         .filter(|export| export.result.is_some_and(|ty| ty.needs_post(resolve)))
         .count() as u32;
-    let generic_base = imported + exports.len() as u32 + 1 + posts;
+    let context_base=imported+exports.len() as u32+1+posts;
+    let generic_base=context_base+error_contexts::FUNCTIONS*u32::from(context_wiring.is_some());
     let resource_base =
         composite::function(generic_base, registry.nodes.len(), 0) + host_imports.len() as u32;
     let resource_descriptor = generic_root + u32::from(generic_schema);
@@ -2150,6 +2166,10 @@ fn adapter(
             .and_then(|w| w.local.as_ref())
             .map(|_| local_base),
     });
+    let context_carrier=context_wiring.map(|wiring|error_contexts::Carrier {
+        state:context_state.unwrap(),descriptor:resource_descriptor+3*u32::from(resource_plan.is_some()),base:context_base,wiring,
+    });
+    let context_codec=context_carrier.map(|c|c.codec());
     let mut functions = FunctionSection::new();
     let mut public = ExportSection::new();
     let mut code = CodeSection::new();
@@ -2273,7 +2293,7 @@ fn adapter(
         for (ordinal, (_, ty)) in export.params.iter().enumerate() {
             match ty {
                 Boundary::Generic(id) => {
-                    let node = registry.index(Type::Id(*id));
+                    let node = registry.index(*id);
                     if let Some(layout) = &export.indirect_params {
                         body.instruction(&Instruction::LocalGet(0))
                             .instruction(&Instruction::I32Const(layout.offset(ordinal) as i32))
@@ -2386,7 +2406,7 @@ fn adapter(
         let mut parameter = parameter_base;
         for (ordinal, (_, ty)) in export.params.iter().enumerate() {
             if let Boundary::Generic(id) = ty {
-                let node = registry.index(Type::Id(*id));
+                let node = registry.index(*id);
                 if let Some(layout) = &export.indirect_params {
                     body.instruction(&Instruction::LocalGet(0))
                         .instruction(&Instruction::I32Const(layout.offset(ordinal) as i32))
@@ -2441,7 +2461,7 @@ fn adapter(
         match export.result {
             None => {}
             Some(Boundary::Generic(id)) => {
-                let node = registry.index(Type::Id(id));
+                let node = registry.index(id);
                 composite::schema_call(&mut body, generic_root, node, true, result);
                 body.instruction(&Instruction::LocalSet(result))
                     .instruction(&Instruction::LocalGet(result))
@@ -2673,6 +2693,12 @@ fn adapter(
     let schema_count =
         usize::from(option_schema) + usize::from(list_schema) + usize::from(generic_schema);
     let initialize_resources = |start: &mut Function| {
+        if let Some(carrier)=context_carrier {
+            carrier.initialize(start);
+            for (binding,offset) in error_context_bindings.iter().zip([6,7,8]) {
+                resources::install_operation(start,global_indices[binding],carrier.base+offset,1,host_wiring.as_ref().expect("context closure wiring"));
+            }
+        }
         if let Some(carrier) = &resource_carrier {
             resources::initialize_descriptor(
                 start,
@@ -2708,7 +2734,7 @@ fn adapter(
         }
         // Synchronous closures become available after Runtime core initialization;
         // seal them immediately, before any user initializer can run.
-        for global in import_globals.iter().chain(resource_bindings) {
+        for global in import_globals.iter().chain(resource_bindings).chain(error_context_bindings) {
             start.instruction(&Instruction::GlobalGet(global_indices[global]))
                 .instruction(&Instruction::I32Const(1))
                 .instruction(&Instruction::Call(initialization_guard.unwrap()));
@@ -2774,7 +2800,7 @@ fn adapter(
         public.export(&format!("post.{}", export.name), ExportKind::Func, index);
         let mut post = Function::new([(3, ValType::I32)]);
         if let Some(Boundary::Generic(id)) = export.result {
-            let node = registry.index(Type::Id(id));
+            let node = registry.index(id);
             post.instruction(&Instruction::LocalGet(0))
                 .instruction(&Instruction::Call(composite::function(
                     generic_base,
@@ -2825,6 +2851,10 @@ fn adapter(
         post.instruction(&Instruction::End);
         code.function(&post);
     }
+    if let Some(carrier)=context_carrier {
+        debug_assert_eq!(imported+functions.len(),carrier.base);
+        carrier.emit(&mut types,&mut functions,&mut code,&mut public);
+    }
     if generic_schema {
         debug_assert_eq!(imported + functions.len(), generic_base);
         registry.emit(
@@ -2835,10 +2865,11 @@ fn adapter(
             generic_root,
             sentinels,
             resource_codec.as_ref(),
+            context_codec.as_ref(),
         );
         for export in exports {
             if let Some(Boundary::Generic(id)) = export.result {
-                let node = registry.index(Type::Id(id));
+                let node = registry.index(id);
                 public.export(
                     &format!("flat.{}", export.name),
                     ExportKind::Func,
@@ -2933,7 +2964,7 @@ fn adapter(
         functions.function(start_type);
         public.export("finish-initialization", ExportKind::Func, index);
         let mut body = Function::new([]);
-        for global in import_globals.iter().chain(resource_bindings) {
+        for global in import_globals.iter().chain(resource_bindings).chain(error_context_bindings) {
             body.instruction(&Instruction::GlobalGet(global_indices[global]))
                 .instruction(&Instruction::I32Const(0))
                 .instruction(&Instruction::Call(guard));
@@ -2982,6 +3013,10 @@ fn adapter(
                 &ConstExpr::extended([runtime_abi::sentinel_value(runtime_abi::NIL)]),
             );
         }
+        if context_carrier.is_some() {
+            globals.global(GlobalType {val_type:VALUE,mutable:true,shared:false},&ConstExpr::extended([runtime_abi::sentinel_value(runtime_abi::NIL)]));
+            for _ in 0..3 {globals.global(GlobalType {val_type:ValType::I64,mutable:true,shared:false},&ConstExpr::i64_const(0));}
+        }
         module.section(&globals);
     }
     if matches!(initialization, AdapterInitialization::Bindings) {
@@ -2997,6 +3032,7 @@ fn adapter(
         let mut refs = (0..host_imports.len())
             .map(|i| first + i as u32)
             .collect::<Vec<_>>();
+        if let Some(carrier)=context_carrier {refs.extend([carrier.base+6,carrier.base+7,carrier.base+8]);}
         if let Some(wiring) = &resource_wiring {
             refs.extend(wiring.drop_calls.iter().copied());
             refs.extend([resource_base + 3, resource_base + 7, resource_base + 8, await_borrows_function + 1]);

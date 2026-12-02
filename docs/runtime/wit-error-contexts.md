@@ -1,11 +1,50 @@
 # WIT error-context boundaries
 
-Public Suss file AOT currently refuses builtin `error-context` values, including
-aliases and nested records/tuples/lists/options/results in synchronous and
-asynchronous signatures. The [42-profile refusal baseline](../../results/m5-wit-adapters/typed-error-context-leaf-diagnostics-baseline/README.md)
-retains the executing Source/WIT inputs and exact diagnostics. There is no shipped
-Source construction/debug/forward/disposal API for this builtin yet. Strings,
-ordinary language exceptions and WIT result errors retain their existing meanings.
+When the selected WIT graph contains builtin `error-context`, public file AOT
+provides an opaque `suss.error-context.Context` and these Source operations:
+
+- `(suss.error-context/new text)` creates a context from a Unicode string.
+- `(suss.error-context/debug-message context)` copies its current message to a
+  Source string, preserving empty text, Unicode and NUL.
+- `(suss.error-context/close! context)` drops the wrapper's local canonical
+  reference once. Repeated close is a no-op; debug and forwarding through a
+  closed Source alias reject. Forwarding a live wrapper does not move it.
+
+Require `[suss.error-context]` in the Source namespace. The carrier has a private
+per-component descriptor and canonical handle storage; an ordinary map, vector or
+string is not a context. Strings, ordinary language exceptions and WIT result
+errors retain their existing meanings. Explicit close manages the local reference;
+GC of Source objects is not evidence of canonical reference disposal. A Source
+alias shares that wrapper's liveness.
+
+The [Source runtime control](../../results/m5-wit-adapters/error-context-source-first-native-runtime/README.md)
+executes zero-host-import construction/debug/forward/close through original and
+observed root-export components, sixteen scopes each. Equal messages produce
+distinct Native context identity while actual Source references remain live.
+The observed local-reference/canonical-drop counters and temporary buffers return
+to zero. These counters are not global refcounts or physical destructor counts;
+Native observations are discarded before closing the Source reference.
+
+The [convenience compiler regression](../../results/m5-wit-adapters/error-context-convenience-api-bindings/README.md)
+also executes new/debug/close through `Compiler::compile`; an otherwise unused
+selected `error-context` alias enables the same reserved API bindings. Empty and
+Unicode/NUL messages pass alongside all ten toolchain profile tests. Source
+modules and explicit WIT mappings cannot replace the selected lifetime API.
+
+The [public AOT matrix](../../results/m5-wit-adapters/error-context-runtime-invoke-adapter/README.md)
+validates all 42 direct/alias/record/tuple/list/option/result profiles through root,
+named and canonical versioned interfaces, sync and async. This matrix does not
+execute their programs. Incoming SDK values, independent guest retention, nested
+runtime transport, genuine pending calls/cancellation and varied stress are not
+established by the root runtime control. Typed future/stream endpoints remain
+unsupported. The [preimplementation refusal baseline](../../results/m5-wit-adapters/typed-error-context-leaf-diagnostics-baseline/README.md)
+retains the earlier exact 42 refusals and inputs.
+
+```sh
+SUSS_TYPED_VALUE_ARTIFACT_DIR=/tmp/suss-error-context-source-artifacts \
+  cargo test -p suss-compile --locked --test portable_aot_wit_error_context \
+  source_runtime:: -- --test-threads=2 --nocapture
+```
 
 The independent pinned wit-bindgen 0.61.1 controls isolate SDK behavior before
 using it as a reference for the adapter. The [locked build](../../results/m5-wit-adapters/error-context-pinned-sdk-owned-string-build/README.md)

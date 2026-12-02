@@ -1,0 +1,5 @@
+# Convenience compiler selected boundary API
+
+All 10 toolchain profile tests pass (183.369 seconds; no failures/ignored/filtered). The new regression compiles and executes an actual component through Compiler::compile, constructing/debugging/closing contexts for empty and Unicode/NUL messages. An otherwise unused selected error-context alias enables the API. One exact component and its Source/WIT inputs are retained. Existing extended WIT/profile/package graph/maps/external IDs/async scalar/core-feature tests also pass. The prior unresolved-binding failure and its exact sources remain separately retained in error-context-existing-toolchain-profile before this fix.
+
+The entry point now installs selected boundary APIs through the common reserved-binding source pipeline, before component assembly. It also rejects source-module namespace collisions. Public file-AOT/low-level explicit mapping checks reserve the error-context lifetime namespace. Invalid selected mapping/initialization regressions are separate from this execution. Complete final-head workspace checks, independent review and issue acceptance remain separate.

@@ -16,7 +16,7 @@ mod async_initialization;
 mod async_invocations;
 #[path = "async_wake.rs"]
 mod async_wake;
-use crate::portable::aot::{async_data, async_world, sync_imports};
+use crate::portable::aot::{async_data, async_world, error_contexts, sync_imports};
 use crate::{
     portable::{
         Diagnostic, PreparedFragment, artifact_identity, core_bindings,
@@ -115,7 +115,14 @@ fn component_impl(
     let async_exports = exports
         .iter()
         .enumerate()
-        .filter(|(_, export)| matches!(export.function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_) | FunctionKind::AsyncMethod(_)))
+        .filter(|(_, export)| {
+            matches!(
+                export.function.kind,
+                FunctionKind::AsyncFreestanding
+                    | FunctionKind::AsyncStatic(_)
+                    | FunctionKind::AsyncMethod(_)
+            )
+        })
         .collect::<Vec<_>>();
     let sync_exports = exports
         .iter()
@@ -427,15 +434,25 @@ fn component_impl(
     let backing_module = sync.as_ref().and_then(|plan| plan.local_backing_module());
     let mut component = wasm_encoder::Component::new();
     if let Some(backing) = &backing_module {
-        component.section(&RawSection { id: ComponentSectionId::CoreModule.into(), data: &runtime_module });
-        component.section(&RawSection { id: ComponentSectionId::CoreModule.into(), data: backing });
+        component.section(&RawSection {
+            id: ComponentSectionId::CoreModule.into(),
+            data: &runtime_module,
+        });
+        component.section(&RawSection {
+            id: ComponentSectionId::CoreModule.into(),
+            data: backing,
+        });
         let mut early = InstanceSection::new();
         early.instantiate(0, [] as [(&str, ModuleArg); 0]);
         early.instantiate(1, [("suss.runtime", ModuleArg::Instance(0))]);
         component.section(&early);
         let mut aliases = ComponentAliasSection::new();
         for (ordinal, _, _, _) in &local_definitions {
-            aliases.alias(Alias::CoreInstanceExport { instance: 1, kind: ExportKind::Func, name: &format!("destructor.{ordinal}") });
+            aliases.alias(Alias::CoreInstanceExport {
+                instance: 1,
+                kind: ExportKind::Func,
+                name: &format!("destructor.{ordinal}"),
+            });
         }
         component.section(&aliases);
     }
@@ -576,28 +593,41 @@ fn component_impl(
     for (index, links) in links.iter().take(count as usize).enumerate() {
         let mut args = vec![
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(bindings_base)),
+            (
+                "suss.bindings.runtime".to_owned(),
+                ModuleArg::Instance(bindings_base),
+            ),
         ];
-        args.extend(
-            links.iter().map(|(module, definer)| {
-                (module.clone(), ModuleArg::Instance(fragment_base + *definer as u32))
-            }),
-        );
+        args.extend(links.iter().map(|(module, definer)| {
+            (
+                module.clone(),
+                ModuleArg::Instance(fragment_base + *definer as u32),
+            )
+        }));
         instances.instantiate(fragment_base + index as u32, args);
     }
     if load_count != 0 {
-        instances.instantiate(fragment_base + count, initialization.arguments(0, bindings_base, fragment_base));
+        instances.instantiate(
+            fragment_base + count,
+            initialization.arguments(0, bindings_base, fragment_base),
+        );
     }
     for index in 0..schema_count {
         let mut args = vec![
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(bindings_base)),
+            (
+                "suss.bindings.runtime".to_owned(),
+                ModuleArg::Instance(bindings_base),
+            ),
         ];
         args.extend(
             links[(count + index) as usize]
                 .iter()
                 .map(|(module, definer)| {
-                    (module.clone(), ModuleArg::Instance(fragment_base + *definer as u32))
+                    (
+                        module.clone(),
+                        ModuleArg::Instance(fragment_base + *definer as u32),
+                    )
                 }),
         );
         instances.instantiate(schema_module + index, args);
@@ -663,6 +693,25 @@ fn component_impl(
         let ty = types.existing(*resource).ok_or_else(|| diagnostic("Local resource type identity is missing"))?;
         canonical.resource_new(ty).resource_rep(ty);
     }
+    let context_intrinsics = if sync.as_ref().is_some_and(|plan| plan.uses_error_contexts()) {
+        vec![
+            error_contexts::NEW,
+            error_contexts::DEBUG,
+            error_contexts::DROP,
+        ]
+    } else {
+        vec![]
+    };
+    let first_error_context = canonical_core_base + canonical.len();
+    if !context_intrinsics.is_empty() {
+        canonical.error_context_new([CanonicalOption::Memory(0), CanonicalOption::UTF16]);
+        canonical.error_context_debug_message([
+            CanonicalOption::Memory(0),
+            CanonicalOption::Realloc(realloc_core),
+            CanonicalOption::UTF16,
+        ]);
+        canonical.error_context_drop();
+    }
     let first_wake_core = canonical_core_base + canonical.len();
     canonical
         .future_new(wake_type)
@@ -697,7 +746,13 @@ fn component_impl(
             ]
             .into_iter()
             .enumerate()
-            .map(|(offset, name)| (name, ExportKind::Func, canonical_core_base + total_imports + offset as u32)),
+            .map(|(offset, name)| {
+                (
+                    name,
+                    ExportKind::Func,
+                    canonical_core_base + total_imports + offset as u32,
+                )
+            }),
         );
         items.push((
             "return",
@@ -751,10 +806,25 @@ fn component_impl(
                         first_resource_drop + index as u32,
                     )
                 }))
-                .chain(local_definitions.iter().enumerate().flat_map(|(index, (_, _, new, rep))| [
-                    (new.as_str(), ExportKind::Func, first_local_intrinsic + 2 * index as u32),
-                    (rep.as_str(), ExportKind::Func, first_local_intrinsic + 2 * index as u32 + 1),
-                ]))
+                .chain(local_definitions.iter().enumerate().flat_map(
+                    |(index, (_, _, new, rep))| {
+                        [
+                            (
+                                new.as_str(),
+                                ExportKind::Func,
+                                first_local_intrinsic + 2 * index as u32,
+                            ),
+                            (
+                                rep.as_str(),
+                                ExportKind::Func,
+                                first_local_intrinsic + 2 * index as u32 + 1,
+                            ),
+                        ]
+                    },
+                ))
+                .chain(context_intrinsics.iter().enumerate().map(|(index, name)| {
+                    (*name, ExportKind::Func, first_error_context + index as u32)
+                }))
                 .collect::<Vec<_>>(),
         );
     }
@@ -793,6 +863,9 @@ fn component_impl(
                 ModuleArg::Instance(canonical_instance + index),
             ),
         ];
+        if data[index as usize].uses_error_contexts() {
+            args.push((error_contexts::MODULE, ModuleArg::Instance(sync_instance)));
+        }
         if data[index as usize].uses_resources() {
             args.push((
                 async_data::RESOURCE_MODULE,
@@ -853,7 +926,10 @@ fn component_impl(
                 ModuleArg::Instance(codec_instance + *codec),
             ),
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(bindings_base)),
+            (
+                "suss.bindings.runtime".to_owned(),
+                ModuleArg::Instance(bindings_base),
+            ),
             (
                 "suss.bridge".to_owned(),
                 ModuleArg::Instance(if grouped {
@@ -1252,11 +1328,18 @@ fn driver_with_data_initialization(
     });
     let project_result =
         data.map(|_| add("suss.codecs", "project-result", vec![value], vec![value]));
-    let borrow_scope = borrowed.then(|| (
+    let borrow_scope = borrowed.then(|| {
+        (
         add("suss.codecs", "begin-borrow-scope", vec![], vec![value]),
-        add("suss.codecs", "detach-borrow-scope", vec![value], vec![value]),
+            add(
+                "suss.codecs",
+                "detach-borrow-scope",
+                vec![value],
+                vec![value],
+            ),
         add("suss.codecs", "retire-borrow-scope", vec![value], vec![]),
-    ));
+        )
+    });
     let extra_initializers = extra_codecs
         .iter()
         .map(|module| add(module, "initialize", vec![], vec![]))
@@ -1353,8 +1436,14 @@ fn driver_with_data_initialization(
     }
     if borrowed {
         // Scratch root 12 is saved in the private invocation row across yields.
-        globals.global(GlobalType { val_type: value, mutable: true, shared: false },
-            &ConstExpr::extended([runtime_abi::sentinel_value(runtime_abi::NIL)]));
+        globals.global(
+            GlobalType {
+                val_type: value,
+                mutable: true,
+                shared: false,
+            },
+            &ConstExpr::extended([runtime_abi::sentinel_value(runtime_abi::NIL)]),
+        );
     }
     let allocate_row = index + 7;
     let restore_row = index + 8;
@@ -1577,7 +1666,12 @@ fn driver_with_data_initialization(
         // Source cleanup and all invocation import loans have drained above.
         // Expire incoming views and drop only borrowed canonical entries before
         // task.return or cancellation ACK can release the caller's owners.
-        body.extend([GlobalGet(12), Call(retire), runtime_abi::sentinel_value(runtime_abi::NIL), GlobalSet(12)]);
+        body.extend([
+            GlobalGet(12),
+            Call(retire),
+            runtime_abi::sentinel_value(runtime_abi::NIL),
+            GlobalSet(12),
+        ]);
     }
     if let Some((_, _, retire)) = wake {
         body.extend([GlobalGet(3), Call(retire)]);

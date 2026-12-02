@@ -4126,21 +4126,34 @@ independent-review and issue acceptance retain their own evidence. Bounded
 canonical/private observations do not measure whole heaps/RSS.
 
 
-Opaque WIT `error-context` value boundaries still reject during public file AOT.
-The [executed leaf-refusal baseline](../../results/m5-wit-adapters/typed-error-context-leaf-diagnostics-baseline/README.md)
-resolves all 42 signatures before their actual adapter refusals: root/named/
-canonical versioned selections, direct/alias/record/tuple/list/option/result
-shapes and synchronous/asynchronous exports. All 84 exact Source/WIT inputs
-reconstruct, with complete selected mappings and no external interface/callable
-imports. The command has zero passes, one failing regression, zero artifacts and
-zero program runtime cases. Its earlier one-profile diagnostic-expectation failure
-is separately retained. This establishes a missing builtin boundary; it does not
-provide Source construction/debug/drop APIs, runtime reference/identity semantics,
-independent SDK interoperability or typed future/stream transport.
+Opaque WIT `error-context` boundaries now encode and validate through the
+[42-profile public AOT matrix](../../results/m5-wit-adapters/error-context-runtime-invoke-adapter/README.md):
+root/named/canonical versioned selections, direct/alias/record/tuple/list/option/
+result shapes, synchronous/asynchronous exports. This is encoding/validation,
+not runtime execution. The [preimplementation refusal baseline](../../results/m5-wit-adapters/typed-error-context-leaf-diagnostics-baseline/README.md)
+retains all 42 earlier exact Source/WIT refusals.
 
+The [Source runtime control](../../results/m5-wit-adapters/error-context-source-first-native-runtime/README.md)
+executes sixteen varied scopes each through original and exact-prefix observed
+zero-host-import root-export components. Opaque Source new/debug-message/close!
+operations preserve empty/Unicode/NUL data, equal-message distinct Native identity
+while Source owners are live, forwarding aliases, idempotent close and rejection
+of closed/invalid values. Local live-reference counters and temporary buffers
+return to zero, with 32 actual local canonical drop calls per component. These are
+not global refcounts or physical destructor counts. Native observations are
+released before Source close. Incoming SDK values, independent guest retention,
+composite/async runtime, genuine pending/cancellation, stress and full acceptance
+are separate. See the [runtime APIs and limitations](../runtime/wit-error-contexts.md).
+
+
+The [convenience compiler API regression](../../results/m5-wit-adapters/error-context-convenience-api-bindings/README.md)
+executes Source new/debug/close for empty and Unicode/NUL messages via
+`Compiler::compile`, with an unused selected alias enabling the API. All ten
+existing/new toolchain profile tests pass. Its prior unresolved-binding failure
+is retained before the common reserved-binding preparation repair.
 
 The [pinned error-context SDK controls](../runtime/wit-error-contexts.md) distinguish
-actual toolchain limitations from the missing Suss adapter. A minimal single
+actual toolchain limitations from Suss adapter behavior. A minimal single
 synchronous scalar-return export reproduces wit-bindgen 0.61.1's post-return
 `sig.retptr` generator assertion. Structured components build and validate;
 retained incoming copies and asynchronous construction pass sixteen varied scopes
@@ -4150,5 +4163,5 @@ traces. The characterization test checks the exact mixed outcomes and rejects
 unexpected failure or pass; it does not count unsupported routes as passing
 interoperability. All raw failures, exact components, thirteen SDK source hashes
 and both exact nested components remain retained. These SDK-only controls have
-zero Suss runtime cases; Source APIs/codecs and actual identity/refcount/stress
-acceptance remain unimplemented or unassessed as above.
+zero Suss runtime cases. They do not certify Suss interop, global refcounts or
+stress; the separate Source runtime control has the narrower scope above.
