@@ -1,0 +1,121 @@
+(ns app (:require [host] [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(defn check [value] (when-not value (throw "Source composite check")))
+(defn expired [value] (try (do (suss.error-context/debug-message value) false) (catch :default error true)))
+(defn maybe-context [value] (if (= :some (first value)) [(second value)] []))
+(defn leaves [shape value]
+ (case shape
+  :direct [value]
+  :alias [value]
+  :record (into [(:context value)] (maybe-context (:repeated value)))
+  :tuple (into [(get value 1)] (maybe-context (get value 3)))
+  :list (reduce (fn [acc value] (into acc (maybe-context value))) [] value)
+  :option (maybe-context value)
+  :result (if (= :ok (first value)) [(second value)] [])))
+(defn payload-and-owners [shape even wide signed label]
+ (case shape
+  :direct (let [a (suss.error-context/new label)] [a [a]])
+  :alias (let [a (suss.error-context/new label)] [a [a]])
+  :record (let [a (suss.error-context/new label) b (suss.error-context/new label)] [{:wide wide :signed signed :context a :repeated [:some b] :label label} [a b]])
+  :tuple (let [a (suss.error-context/new label) b (suss.error-context/new label)] [[wide a label [:some b]] [a b]])
+  :list (let [a (suss.error-context/new label) b (suss.error-context/new label)] [[[:some a] [:none] [:some b]] [a b]])
+  :option (if even (let [a (suss.error-context/new label)] [[:some a] [a]]) [[:none] []])
+  :result (if even (let [a (suss.error-context/new label)] [[:ok a] [a]]) [[:err label] []])))
+(defn exercise [scope asynchronous wide signed label]
+ (future
+  (check (= 0 (host/live)))
+  (let [observed-wide (atom wide) observed-signed (atom signed) observed-text (atom label)]
+
+   (let [ticket (+ (* scope 16) 0) pair (payload-and-owners :direct (= (mod scope 2) 0) wide signed label)
+         value (get pair 0) owners (get pair 1)
+         output (if asynchronous (await (host/echo-direct-async ticket value)) (host/echo-direct ticket value))
+         returned (:payload output) returned-owners (leaves :direct returned)]
+    (check (= ticket (:scope output))) (check (= 1 (host/live)))
+    (check (host/close ticket)) (check (not (host/close ticket)))
+    (check (= 0 (host/live)))
+    (doseq [owner owners] (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (doseq [owner returned-owners]
+     (let [text (suss.error-context/debug-message owner)] (check (= label text)) (reset! observed-text text))
+     (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+   )
+
+   (let [ticket (+ (* scope 16) 1) pair (payload-and-owners :alias (= (mod scope 2) 0) wide signed label)
+         value (get pair 0) owners (get pair 1)
+         output (if asynchronous (await (host/echo-alias-async ticket value)) (host/echo-alias ticket value))
+         returned (:payload output) returned-owners (leaves :alias returned)]
+    (check (= ticket (:scope output))) (check (= 1 (host/live)))
+    (check (host/close ticket)) (check (not (host/close ticket)))
+    (check (= 0 (host/live)))
+    (doseq [owner owners] (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (doseq [owner returned-owners]
+     (let [text (suss.error-context/debug-message owner)] (check (= label text)) (reset! observed-text text))
+     (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+   )
+
+   (let [ticket (+ (* scope 16) 2) pair (payload-and-owners :record (= (mod scope 2) 0) wide signed label)
+         value (get pair 0) owners (get pair 1)
+         output (if asynchronous (await (host/echo-record-async ticket value)) (host/echo-record ticket value))
+         returned (:payload output) returned-owners (leaves :record returned)]
+    (check (= ticket (:scope output))) (check (= 1 (host/live)))
+    (check (host/close ticket)) (check (not (host/close ticket)))
+    (check (= 0 (host/live)))
+    (doseq [owner owners] (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (doseq [owner returned-owners]
+     (let [text (suss.error-context/debug-message owner)] (check (= label text)) (reset! observed-text text))
+     (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (check (= wide (:wide returned))) (check (= signed (:signed returned))) (check (= label (:label returned))) (reset! observed-wide (:wide returned)) (reset! observed-signed (:signed returned))
+   )
+
+   (let [ticket (+ (* scope 16) 3) pair (payload-and-owners :tuple (= (mod scope 2) 0) wide signed label)
+         value (get pair 0) owners (get pair 1)
+         output (if asynchronous (await (host/echo-tuple-async ticket value)) (host/echo-tuple ticket value))
+         returned (:payload output) returned-owners (leaves :tuple returned)]
+    (check (= ticket (:scope output))) (check (= 1 (host/live)))
+    (check (host/close ticket)) (check (not (host/close ticket)))
+    (check (= 0 (host/live)))
+    (doseq [owner owners] (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (doseq [owner returned-owners]
+     (let [text (suss.error-context/debug-message owner)] (check (= label text)) (reset! observed-text text))
+     (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (check (= wide (get returned 0))) (check (= label (get returned 2))) (reset! observed-wide (get returned 0))
+   )
+
+   (let [ticket (+ (* scope 16) 4) pair (payload-and-owners :list (= (mod scope 2) 0) wide signed label)
+         value (get pair 0) owners (get pair 1)
+         output (if asynchronous (await (host/echo-list-async ticket value)) (host/echo-list ticket value))
+         returned (:payload output) returned-owners (leaves :list returned)]
+    (check (= ticket (:scope output))) (check (= 1 (host/live)))
+    (check (host/close ticket)) (check (not (host/close ticket)))
+    (check (= 0 (host/live)))
+    (doseq [owner owners] (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (doseq [owner returned-owners]
+     (let [text (suss.error-context/debug-message owner)] (check (= label text)) (reset! observed-text text))
+     (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+   )
+
+   (let [ticket (+ (* scope 16) 5) pair (payload-and-owners :option (= (mod scope 2) 0) wide signed label)
+         value (get pair 0) owners (get pair 1)
+         output (if asynchronous (await (host/echo-option-async ticket value)) (host/echo-option ticket value))
+         returned (:payload output) returned-owners (leaves :option returned)]
+    (check (= ticket (:scope output))) (check (= 1 (host/live)))
+    (check (host/close ticket)) (check (not (host/close ticket)))
+    (check (= 0 (host/live)))
+    (doseq [owner owners] (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (doseq [owner returned-owners]
+     (let [text (suss.error-context/debug-message owner)] (check (= label text)) (reset! observed-text text))
+     (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+   )
+
+   (let [ticket (+ (* scope 16) 6) pair (payload-and-owners :result (= (mod scope 2) 0) wide signed label)
+         value (get pair 0) owners (get pair 1)
+         output (if asynchronous (await (host/echo-result-async ticket value)) (host/echo-result ticket value))
+         returned (:payload output) returned-owners (leaves :result returned)]
+    (check (= ticket (:scope output))) (check (= 1 (host/live)))
+    (check (host/close ticket)) (check (not (host/close ticket)))
+    (check (= 0 (host/live)))
+    (doseq [owner owners] (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (doseq [owner returned-owners]
+     (let [text (suss.error-context/debug-message owner)] (check (= label text)) (reset! observed-text text))
+     (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    (when (= :err (first returned)) (check (= label (second returned))) (reset! observed-text (second returned)))
+   )
+   (check (= 0 (host/live))) [scope @observed-wide @observed-signed @observed-text])))

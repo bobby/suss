@@ -1,0 +1,1 @@
+First Source-free SDK input probe host harness fails to compile: the pinned Wasmtime dynamic func_new callback takes four arguments, while the fixture supplied three. Actual exit 101 in 0.282 seconds; no Native/SDK runtime. Exact frozen inputs and raw Rust diagnostic retained before callback signature correction.

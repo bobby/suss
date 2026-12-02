@@ -1,0 +1,1 @@
+Selector preparation failed its assertion before any write. The subsequently launched command only rebuilds the unchanged prior fixture (0.366 s); the frozen caller contains no selector. It is retained as a NONRESULT for selector behavior, not evidence of profile isolation or runtime. Exact unchanged source/build bytes remain valid only for that unchanged build.

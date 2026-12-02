@@ -1,0 +1,33 @@
+package test:error-context-composites@1.0.0;
+interface contexts {
+ type context = error-context;
+ record packet {wide:u64,signed:s64,context:error-context,repeated:option<error-context>,label:string}
+ type pair = tuple<u64,error-context,string,option<error-context>>;
+ record direct-output {scope:u32,payload:error-context}
+ record alias-output {scope:u32,payload:context}
+ record record-output {scope:u32,payload:packet}
+ record tuple-output {scope:u32,payload:pair}
+ record list-output {scope:u32,payload:list<option<error-context>>}
+ record option-output {scope:u32,payload:option<error-context>}
+ record result-output {scope:u32,payload:result<error-context,string>}
+ echo-direct:func(ticket:u32,value:error-context)->direct-output;
+ echo-direct-async:async func(ticket:u32,value:error-context)->direct-output;
+ echo-alias:func(ticket:u32,value:context)->alias-output;
+ echo-alias-async:async func(ticket:u32,value:context)->alias-output;
+ echo-record:func(ticket:u32,value:packet)->record-output;
+ echo-record-async:async func(ticket:u32,value:packet)->record-output;
+ echo-tuple:func(ticket:u32,value:pair)->tuple-output;
+ echo-tuple-async:async func(ticket:u32,value:pair)->tuple-output;
+ echo-list:func(ticket:u32,value:list<option<error-context>>)->list-output;
+ echo-list-async:async func(ticket:u32,value:list<option<error-context>>)->list-output;
+ echo-option:func(ticket:u32,value:option<error-context>)->option-output;
+ echo-option-async:async func(ticket:u32,value:option<error-context>)->option-output;
+ echo-result:func(ticket:u32,value:result<error-context,string>)->result-output;
+ echo-result-async:async func(ticket:u32,value:result<error-context,string>)->result-output;
+ close:func(ticket:u32)->bool;
+ live:func()->u32;
+}
+world source-provider {export api:contexts;}
+world rust-caller {import api:contexts;export exercise:async func(scope:u32,asynchronous:bool)->u32;}
+
+world source-client {import api:contexts;export exercise:async func(scope:u32,asynchronous:bool,wide:u64,signed:s64,label:string)->tuple<u32,u64,s64,string>;}
