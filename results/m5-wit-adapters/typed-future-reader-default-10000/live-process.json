@@ -1,0 +1,12 @@
+{
+  "pid": 4009342,
+  "exe": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_future_readers-71d960e5e9499153",
+  "cwd": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wit-future-values/crates/suss-compile",
+  "args": [
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_future_readers-71d960e5e9499153",
+    "--test-threads=2",
+    "--nocapture"
+  ],
+  "scope_override_absent": true,
+  "observed_at": "2026-12-02T18:38:19.561556+00:00"
+}

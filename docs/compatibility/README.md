@@ -4325,3 +4325,14 @@ These focused results do not establish full Source read/write/new APIs, Source
 Pending/cancellation/ACK, all nested/owning runtime payloads, global endpoint
 counts, default stress or complete workspace acceptance. See the
 [APIs and limitations](../runtime/wit-futures.md).
+
+
+The [genuine default reader control](../../results/m5-wit-adapters/typed-future-reader-default-10000/README.md)
+executes10,000 varied scopes per mode and original/observed variant, with the
+reduced-scope override absent in the actual Native process. All40,000 reader
+transports,80,000 stale-alias rejections and220,000 Source API calls pass;
+independent wide decoding, original channel identity and zero observed Source
+buffers verify. This default establishes reader forwarding/close lifetime only,
+not Source payload reads/writes/new, Source Pending/cancellation/ACK, all nested
+or owning runtime payloads, global endpoint counts or complete workspace/issue
+acceptance.

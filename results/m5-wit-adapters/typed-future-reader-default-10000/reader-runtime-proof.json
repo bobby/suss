@@ -1,0 +1,16 @@
+{
+  "head": "3403578a0324f95b5d5810276902cd6ef491a071",
+  "seconds": 173.2182664978318,
+  "passed": 1,
+  "scopes_per_mode_per_variant": 10000,
+  "actual_reader_transports": 40000,
+  "forwarded_readers": 20000,
+  "explicitly_closed_readers": 20000,
+  "stale_moved_or_closed_rejections": 80000,
+  "Source_calls_derived_from_frozen_SDK_branches": 220000,
+  "SDK_source_hashes": 12,
+  "artifacts": 4,
+  "exact_Source_prefixes": 1,
+  "exact_Source_SDK_compositions": 2,
+  "qualification": "Actual sync-only zero-host-import Source reader forwarding across equivalent schema declarations, original-writer channel identity, explicit readable closure and stale aliases. Independent Rust wide-value decode and SDK Pending observations, zero observed Source transfer buffers. Generic opaque ownership carrier/journal, distinct canonical future drop callback. Not Source read/write/new APIs, Source Pending IO/cancellation, global endpoint counts/physical destruction, complete workspace or issue acceptance."
+}

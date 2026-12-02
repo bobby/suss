@@ -1,0 +1,1 @@
+package test:source-future-read@1.0.0; world api { export read:async func(reader:future<u64>)->u64; }

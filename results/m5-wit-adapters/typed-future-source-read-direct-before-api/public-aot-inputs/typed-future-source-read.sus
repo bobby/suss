@@ -1,0 +1,1 @@
+(ns app (:require [suss.async])) (defn read [reader] (suss.async/future (suss.async/await (suss.wit.future/read reader))))

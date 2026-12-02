@@ -37,8 +37,13 @@ SUSS_TYPED_FUTURE_SCOPES=16 cargo test -p suss-compile --locked \
   --test portable_aot_wit_future_readers -- --test-threads=2 --nocapture
 ```
 
-Omit the explicit scope override for the 10,000-scope default. The default must be executed
-separately; a focused run is not default acceptance.
+Omit the explicit scope override for the 10,000-scope default. The separate
+[default reader control](../../results/m5-wit-adapters/typed-future-reader-default-10000/README.md)
+executes both modes and variants:40,000 reader transports,80,000 stale-alias
+rejections and220,000 Source API calls, with independently decoded varied wide
+values and zero observed Source transfer buffers after each scope/mode. This is
+reader forwarding/close stress; the unsupported payload operations listed above
+retain their own acceptance criteria.
 
 The [216-profile AOT matrix](../../results/m5-wit-adapters/typed-future-readable-late-types-aot/README.md)
 compiles and validates actual artifacts for unit/scalar/wide/string, recursive

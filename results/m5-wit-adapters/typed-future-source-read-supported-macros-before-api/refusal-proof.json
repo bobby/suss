@@ -1,0 +1,13 @@
+{
+  "head": "3403578a0324f95b5d5810276902cd6ef491a071",
+  "seconds": 5.394446874968708,
+  "failed_tests": 1,
+  "passed_tests": 0,
+  "public_file_AOT_attempted": true,
+  "upstream_resolved_future_payload": "u64",
+  "selected_imports": 0,
+  "actual_diagnostic": "Unresolved Runtime name suss.wit.future/read",
+  "actual_Native_or_Source_program_runtime_cases": 0,
+  "artifacts": 0,
+  "qualification": "Actual missing Source payload-read API after valid type/mapping/async Macro setup. Prepared Native producer/Pending/GC code is unreached and proves no endpoint behavior. Not completed issue or workspace acceptance."
+}
