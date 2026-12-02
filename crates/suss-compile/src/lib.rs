@@ -246,9 +246,22 @@ impl Compiler {
                 .map_err(|error| CompileError::Wit(error.to_string()))?;
             portable::aot::validate_boundary(&resolve, world)
                 .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+            let bindings = portable::aot::resource_api_symbols(&resolve, world)
+                .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+            let source_paths = [std::path::PathBuf::from("src")];
+            for symbol in &bindings {
+                let namespace = symbol.namespace.as_deref().expect("qualified boundary API");
+                if portable::resolve::locate_source_if_present(namespace, &source_paths, 0..0)
+                    .map_err(|error| CompileError::Semantic(error.to_string()))?.is_some()
+                {
+                    return Err(CompileError::Semantic(format!(
+                        "Boundary API namespace {namespace} is owned by a source module"
+                    )));
+                }
+            }
             let fragments =
-                portable_aot::prepare_source_with_compile_fuel(
-                    source, None, &[std::path::PathBuf::from("src")], compile_fuel,
+                portable_aot::prepare_source_with_bindings(
+                    source, &source_paths, compile_fuel, &bindings,
                 )
                     .map_err(|error| CompileError::Semantic(error.to_string()))?;
             let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &[])

@@ -205,3 +205,6 @@ fn public_error_context_validates_complete_selected_world_aot_boundaries() {
 
 #[path = "support/error_context_sdk_control.rs"]
 mod sdk_control;
+
+#[path = "support/error_context_source_runtime.rs"]
+mod source_runtime;

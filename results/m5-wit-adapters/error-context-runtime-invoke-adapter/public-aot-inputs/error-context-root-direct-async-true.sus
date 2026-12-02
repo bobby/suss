@@ -1,0 +1,1 @@
+(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future]])) (defn run [value] (future value))
