@@ -1,0 +1,3 @@
+# Shared Ready context: first scheduling attempt
+
+Actual command fails in179.271 seconds, all10,143 inputs and HEAD unchanged, compiler432c4028. Five compiled/observed/composed artifacts are retained. The Native loop did not observe the context import becoming Ready after provider release before its bound; no child cancellation or late multi-await acceptance is established. The entire Store was consumed before the Native-only error. This is failed evidence, not a successful Ready/unclaimed result test. The first loop polls through immediately Ready callbacks without a Pending host yield; a subsequent harness correction and execution are separate evidence.

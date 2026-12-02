@@ -121,6 +121,19 @@ impl<'a> Registry<'a> {
             _ => false,
         }
     }
+    /// Raw returned values own references until COPY installs Source carriers.
+    /// This includes copyable contexts, independently of resource move leases.
+    pub fn needs_result_cleanup(&self, id: usize) -> bool {
+        match &self.nodes[id].shape {
+            Shape::ErrorContext | Shape::Resource { owned: true, .. } => true,
+            Shape::Product { fields, .. } => fields.iter()
+                .any(|(_, _, child)| self.needs_result_cleanup(*child)),
+            Shape::Variant { cases, .. } => cases.iter()
+                .any(|(_, child)| child.is_some_and(|child| self.needs_result_cleanup(child))),
+            Shape::List { element, .. } => self.needs_result_cleanup(*element),
+            _ => false,
+        }
+    }
     pub fn add(&mut self, ty: Type) -> Result<usize, Diagnostic> {
         self.add_at(ty, 0)
     }
@@ -1065,25 +1078,30 @@ impl Registry<'_> {
     /// Canonical ownership retirement for results that never became source
     /// values. Buffer FREE stays independent: copied owners belong to their
     /// opaque carriers, while unlifted owners must be dropped before FREE.
-    pub fn emit_owned_cleanup(
+    pub fn emit_result_cleanup(
         &self,
         functions: &mut FunctionSection,
         code: &mut CodeSection,
         ty: u32,
         base: u32,
-        resource: &super::resources::Codec<'_>,
+        resource: Option<&super::resources::Codec<'_>>,
+        context: Option<&super::error_contexts::Codec>,
     ) {
         use Instruction::*;
         for (id, node) in self.nodes.iter().enumerate() {
             functions.function(ty);
             let locals = Locals::new(1);
             let mut body = Function::new(Locals::declarations());
-            if self.contains_owned(id) {
+            if self.needs_result_cleanup(id) {
                 match &node.shape {
-                    Shape::Resource { id, owned: true } => resource.discard_owned(&mut body, *id),
+                    Shape::Resource { id, owned: true } => resource.expect("resource cleanup codec").discard_owned(&mut body, *id),
+                    Shape::ErrorContext => emit(&mut body, &[
+                        LocalGet(0), load(Scalar::U32),
+                        Call(context.expect("context cleanup codec").discard),
+                    ]),
                     Shape::Product { fields, .. } => {
                         for (_, offset, child) in fields {
-                            if self.contains_owned(*child) {
+                            if self.needs_result_cleanup(*child) {
                                 address(&mut body, 0, *offset);
                                 body.instruction(&Call(base + *child as u32));
                             }
@@ -1112,7 +1130,7 @@ impl Registry<'_> {
                                     If(BlockType::Empty),
                                 ],
                             );
-                            if let Some(child) = child.filter(|child| self.contains_owned(*child)) {
+                            if let Some(child) = child.filter(|child| self.needs_result_cleanup(*child)) {
                                 address(&mut body, 0, *payload);
                                 body.instruction(&Call(base + child as u32));
                             }
@@ -1127,7 +1145,7 @@ impl Registry<'_> {
                         body.instruction(&Call(base + *element as u32));
                         end_loop(&mut body, &locals);
                     }
-                    _ => unreachable!("owned resource shape"),
+                    _ => unreachable!("result cleanup shape"),
                 }
             }
             body.instruction(&End);
@@ -1144,18 +1162,22 @@ impl Registry<'_> {
         ty: u32,
         base: u32,
         close: u32,
+        context: Option<&super::error_contexts::Codec>,
     ) {
         use Instruction::*;
         for (id, node) in self.nodes.iter().enumerate() {
             functions.function(ty);
             let locals = Locals::new(1);
             let mut body = Function::new(Locals::declarations());
-            if self.contains_owned(id) {
+            if self.needs_result_cleanup(id) {
                 match &node.shape {
                     Shape::Resource { owned: true, .. } => { emit(&mut body, &[LocalGet(0), Call(close)]); }
+                    Shape::ErrorContext => emit(&mut body, &[
+                        LocalGet(0), Call(context.expect("context cleanup codec").close),
+                    ]),
                     Shape::Product { fields, .. } => {
                         for (index, (_, _, child)) in fields.iter().enumerate() {
-                            if self.contains_owned(*child) {
+                            if self.needs_result_cleanup(*child) {
                                 get(&mut body, 0, index as u32);
                                 body.instruction(&Call(base + *child as u32));
                             }
@@ -1173,7 +1195,7 @@ impl Registry<'_> {
                                     If(BlockType::Empty),
                                 ],
                             );
-                            if let Some(child) = child.filter(|child| self.contains_owned(*child)) {
+                            if let Some(child) = child.filter(|child| self.needs_result_cleanup(*child)) {
                                 get(&mut body, 0, 1);
                                 body.instruction(&Call(base + child as u32));
                             }
@@ -1187,7 +1209,7 @@ impl Registry<'_> {
                         body.instruction(&Call(base + *element as u32));
                         end_loop(&mut body, &locals);
                     }
-                    _ => unreachable!("owned resource shape"),
+                    _ => unreachable!("result cleanup shape"),
                 }
             }
             body.instruction(&End);

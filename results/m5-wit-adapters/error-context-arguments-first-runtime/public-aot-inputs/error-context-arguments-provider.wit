@@ -1,0 +1,9 @@
+package test:context-arguments;
+interface contexts {
+ record packet {context:error-context,nested:list<option<error-context>>,wide:u64,signed:s64,label:string}
+ take:func(value:packet,ticket:u32,tail:u32)->packet;
+ take-async:async func(value:packet,ticket:u32,tail:u32)->packet;
+ close:func(ticket:u32)->bool;entries:func()->u32;live:func()->u32;
+}
+world provider {export api:contexts;}
+world caller {import api:contexts;export exercise:async func(kind:u32,asynchronous:bool,invalid:bool,wide:u64,signed:s64,label:string)->tuple<u32,u32,u32,u64,s64,string>;}

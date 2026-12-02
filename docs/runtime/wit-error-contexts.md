@@ -159,3 +159,45 @@ The [affected-target capture](../../results/m5-wit-adapters/error-context-class-
 passes all 31 tests in the context, interface-import and toolchain-profile targets
 at the class-repair head. The added canonical control executes separately after
 that run. Neither command is complete workspace verification.
+
+The [Native fault control](../../results/m5-wit-adapters/error-context-native-fault-first-runtime/README.md)
+executes four healthy normal/Source-caught Stores and two Native operation failures.
+The [VM matrix](../../results/m5-wit-adapters/error-context-vm-codec-first-runtime/README.md)
+executes six actual WRITE/READ/FREE traps with independently verified one-byte
+patches and matching first trap frames. Entire failed Stores are consumed before
+Native-only traces. Source catch and cleanup do not follow failure; healthy cleanup
+can precede a later WRITE/FREE trap. Native I/O disposal is distinct from canonical
+context destruction, which is unmeasured after Store failure.
+
+The [argument guard control](../../results/m5-wit-adapters/error-context-arguments-first-runtime/README.md)
+executes seventeen invalid kinds through sync and async calls between two Source
+components, paired with matching valid controls. Source evaluation order and the
+valid prefix remain intact. Forged/closed contexts, invalid later leaves, malformed
+containers, range errors and extra/missing fields reject before provider effects.
+Observed invalid commands add no canonical allocation attempts relative to their
+controls; GC allocation is unmeasured. Three repeated references survive closing
+both other owners, and observed local references/buffers return to zero.
+
+The [Returned-before-COPY regression](../../results/m5-wit-adapters/error-context-returned-raw-retirement-first-repair/README.md)
+uses two Source components and an externally released Pending provider. If Source
+cancellation wins before the result is copied into a wrapper, the raw returned
+canonical reference is dropped. Recursive result retirement includes context
+leaves; freeing transfer buffers alone does not close a forwarded context. Plain
+context results keep ordinary shared Ready-future semantics. Owning-resource
+results retain their separate single-claim lease contract.
+
+The focused repaired race makes two caller canonical drop calls while creating
+only one caller wrapper: one call closes the original Source reference and one
+retires the unlifted return. Drop-call counts therefore need not equal wrapper
+creation counts. These are local counters, not global refcounts or physical
+destructor counts. Nested/mixed result retirement, shared Ready/multi-await,
+stress and complete workspace verification retain separate executed controls.
+
+The separate [shared Ready context regression](../../results/m5-wit-adapters/error-context-shared-ready-driver-yield/README.md)
+proves Ready before cancellation of a waiting child. Cancelling the completed
+context future leaves its value available; two late awaiters receive the identical
+wrapper after both original owners have closed. Native decodes the exact Unicode/NUL
+message. Closing that shared wrapper is idempotent and invalidates both aliases;
+local references and buffers end at zero. This is one focused two-Source control,
+not mixed owning-resource/context retirement, stress or complete workspace coverage.
+The earlier polling failure and interrupted duplicate retain their actual outcomes.

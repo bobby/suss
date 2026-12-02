@@ -10,7 +10,7 @@ pub(super) const OPERATIONS: &[&str] = &["new", "debug-message", "close!"];
 pub(crate) const NEW: &str = "\0suss.error-context.new";
 pub(crate) const DEBUG: &str = "\0suss.error-context.debug-message";
 pub(crate) const DROP: &str = "\0suss.error-context.drop";
-pub(super) const FUNCTIONS: u32 = 11;
+pub(super) const FUNCTIONS: u32 = 12;
 pub(crate) fn shared_name(name: &str) -> String {
     format!("{}suss.error-context.{name}", char::from(0_u8))
 }
@@ -135,12 +135,16 @@ pub(super) fn wire(
 pub(super) struct Codec {
     pub make: u32,
     pub handle: u32,
+    pub close: u32,
+    pub discard: u32,
 }
 impl Codec {
     pub fn wire(types: &mut TypeSection, imports: &mut ImportSection, first: u32) -> Self {
         for (name, params, results) in [
             ("make", vec![ValType::I32], vec![VALUE]),
             ("handle", vec![VALUE], vec![ValType::I32]),
+            ("close", vec![VALUE], vec![]),
+            ("discard", vec![ValType::I32], vec![]),
         ] {
             let ty = signature(types, params, results);
             imports.import(MODULE, &shared_name(name), EntityType::Function(ty));
@@ -148,6 +152,8 @@ impl Codec {
         Self {
             make: first,
             handle: first + 1,
+            close: first + 2,
+            discard: first + 3,
         }
     }
 }
@@ -189,6 +195,8 @@ impl Carrier {
         Codec {
             make: self.base,
             handle: self.base + 1,
+            close: self.base + 3,
+            discard: self.base + 11,
         }
     }
     fn cast(self) -> Instruction<'static> {
@@ -308,6 +316,7 @@ impl Carrier {
             (vec![VALUE; 2], vec![VALUE]),
             (vec![], vec![ValType::I64]),
             (vec![], vec![ValType::I64]),
+            (vec![ValType::I32], vec![]),
         ];
         for (index, (p, r)) in signatures.into_iter().enumerate() {
             let ty = if (6..=8).contains(&index) {
@@ -317,7 +326,14 @@ impl Carrier {
             };
             functions.function(ty);
         }
-        for (name, offset) in [("make", 0), ("handle", 1), ("stats", 9), ("drops", 10)] {
+        for (name, offset) in [
+            ("make", 0),
+            ("handle", 1),
+            ("close", 3),
+            ("stats", 9),
+            ("drops", 10),
+            ("discard", 11),
+        ] {
             exports.export(&shared_name(name), ExportKind::Func, self.base + offset);
         }
         let mut make = Function::new([(1, VALUE)]);
@@ -569,5 +585,12 @@ impl Carrier {
         let mut drops = Function::new([]);
         emit(&mut drops, &[GlobalGet(self.descriptor + 3), End]);
         code.function(&drops);
+        // A Returned result can own a local canonical reference before COPY
+        // creates any Source carrier. Retire it without fabricating a wrapper.
+        let mut discard = Function::new([]);
+        emit(&mut discard, &[LocalGet(0), Call(self.wiring.drop)]);
+        self.count(&mut discard, 3, 1);
+        discard.instruction(&End);
+        code.function(&discard);
     }
 }
