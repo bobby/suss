@@ -119,3 +119,12 @@ malformed-result checks, core redefinitions and10,000 nested calls constrained
 to one64KiB transfer-memory page. Arbitrary imported functions, resource scopes,
 future/stream scheduling and error-context lifetimes require their separate
 adapters and ownership rules.
+
+
+Public WIT `future<T>` endpoints remain unsupported. The
+[public compiler regression](../../results/m5-wit-adapters/typed-future-public-aot-before-support/README.md)
+retains exact supported-schema refusals across scalar, nested and owning payloads.
+Ordinary Source task futures and the private canonical unit wake do not provide
+this value boundary. The [Source-free pinned SDK control](../../results/m5-wit-adapters/typed-future-sdk-first-runtime/README.md)
+provides a separate executable reference for explicit writer fallback, reader
+closure and Pending read/write cancellation; it does not expose a Source API.

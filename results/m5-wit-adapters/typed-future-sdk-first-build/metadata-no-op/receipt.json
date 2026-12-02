@@ -1,0 +1,19 @@
+{
+  "command": [
+    "cargo",
+    "metadata",
+    "--offline",
+    "--manifest-path",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wit-future-values/tests/fixtures/wit-future-controls/Cargo.toml",
+    "--no-deps",
+    "--format-version",
+    "1"
+  ],
+  "exit_code": 0,
+  "seconds": 0.012996903154999018,
+  "before_sha256": "0cd33e79a41c43f5eef1dde5d007e96e571b7d54a1f95ea650710275ab585899",
+  "after_sha256": "0cd33e79a41c43f5eef1dde5d007e96e571b7d54a1f95ea650710275ab585899",
+  "registry_package_entries_byte_equivalent": true,
+  "registry_packages": 34,
+  "qualification": "Actual offline workspace graph update only; registry entries compared structurally including exact versions, checksums and dependency lists. No build/runtime acceptance."
+}

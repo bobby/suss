@@ -1,0 +1,1 @@
+The actual cargo metadata --no-deps command succeeded but did not update Cargo.lock. Its original/final bytes are identical and still describe the old fixture workspace. This is a no-op metadata observation, not a locked SDK build or successful workspace graph update. The separate workspace-only update retains the real graph change.

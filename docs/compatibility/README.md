@@ -4291,3 +4291,14 @@ executes 280,000 Source round trips across fourteen profiles. All retained bytes
 exact compositions and local-reference/buffer assertions verify; stock and
 patched SDK qualifications stay distinct. Neither command measures global
 refcounts, physical context destruction or complete workspace acceptance.
+
+
+Public typed WIT future values retain an [actual 216-profile compiler refusal
+baseline](../../results/m5-wit-adapters/typed-future-public-aot-before-support/README.md).
+All upstream payload graphs and selected mappings resolve before the missing
+adapter diagnostic; no component or Source runtime support is inferred.
+The separate [pinned SDK lifecycle control](../../results/m5-wit-adapters/typed-future-sdk-first-runtime/README.md)
+executes normal completion, explicit fallback-on-close, closed readers and
+cancellation/retry before or after actual Pending across 96 Native-decoded scopes.
+It contains zero Suss components and does not establish Source endpoint support,
+resource-owning payloads, global endpoint counts or stress acceptance.

@@ -1,0 +1,52 @@
+{
+  "head": "9cf65c5a8c24b44c80739466c7a029db362f807f",
+  "seconds": 4.7457504090853035,
+  "passed": 1,
+  "failed": 0,
+  "filtered": 0,
+  "actual_modes": 6,
+  "independently_decoded_scopes": 96,
+  "SDK_source_hashes": 11,
+  "unmodified_SDK": true,
+  "Suss_components": 0,
+  "public_Suss_typed_endpoint_cases": 0,
+  "modes": [
+    {
+      "mode": 0,
+      "write_Pending_observations": 16,
+      "read_Pending_observations": 0,
+      "explicit_fallback_invocations": 0
+    },
+    {
+      "mode": 1,
+      "write_Pending_observations": 0,
+      "read_Pending_observations": 0,
+      "explicit_fallback_invocations": 16
+    },
+    {
+      "mode": 2,
+      "write_Pending_observations": 0,
+      "read_Pending_observations": 0,
+      "explicit_fallback_invocations": 0
+    },
+    {
+      "mode": 3,
+      "write_Pending_observations": 16,
+      "read_Pending_observations": 0,
+      "explicit_fallback_invocations": 0
+    },
+    {
+      "mode": 4,
+      "write_Pending_observations": 32,
+      "read_Pending_observations": 0,
+      "explicit_fallback_invocations": 0
+    },
+    {
+      "mode": 5,
+      "write_Pending_observations": 16,
+      "read_Pending_observations": 16,
+      "explicit_fallback_invocations": 0
+    }
+  ],
+  "qualification": "Actual Source-free pinned SDK/Native lifecycle control: exact wide payloads, explicit fallback completion, closed reader and cancellation/retry before or after actual Pending. No Source endpoint transport, global endpoint counts, physical destruction, stress or whole issue acceptance is inferred."
+}

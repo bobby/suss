@@ -1,0 +1,20 @@
+{
+  "command": [
+    "cargo",
+    "update",
+    "--offline",
+    "--workspace",
+    "--manifest-path",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wit-future-values/tests/fixtures/wit-future-controls/Cargo.toml"
+  ],
+  "exit_code": 0,
+  "seconds": 0.07069136528298259,
+  "before_sha256": "0cd33e79a41c43f5eef1dde5d007e96e571b7d54a1f95ea650710275ab585899",
+  "after_sha256": "877c645e9e62f68d5672823f7c0ed6e0031a1f55390919982dd0d215b23d3fb0",
+  "registry_package_entries_equivalent": true,
+  "registry_packages": 34,
+  "workspace_packages": [
+    "suss-wit-future-sdk-control"
+  ],
+  "qualification": "Actual offline workspace-only lock update. Exact registry versions/checksums/dependencies are independently compared; no SDK build/runtime acceptance."
+}
