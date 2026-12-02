@@ -147,10 +147,10 @@ fn pinned_sdk_error_context_routes_characterize_supported_and_unsupported_lifeti
         components.push(bytes);
     }
     let bytes = compose(&components[0], &components[1]);
-    let output = std::path::PathBuf::from(
-        std::env::var_os("SUSS_ERROR_CONTEXT_SDK_CONTROL_ARTIFACT_DIR")
-            .expect("set control artifact output outside the source tree"),
-    );
+    let output_guard = tempfile::tempdir().unwrap();
+    let output = std::env::var_os("SUSS_ERROR_CONTEXT_SDK_CONTROL_ARTIFACT_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| output_guard.path().to_owned());
     std::fs::create_dir_all(&output).unwrap();
     std::fs::write(output.join("sdk-control-composed.wasm"), &bytes).unwrap();
     let component = Component::new(engine(), &bytes).unwrap();

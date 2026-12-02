@@ -6,7 +6,7 @@ use wasmtime::{
     component::{Component, Linker, Val},
 };
 #[path = "canonical_stats.rs"]
-mod canonical_stats;
+pub(super) mod canonical_stats;
 const SOURCE: &str = r#"(ns app (:require [suss.error-context]))
 (def owners (atom {}))
 (def saved (atom {}))
@@ -47,7 +47,7 @@ fn engine() -> &'static Engine {
         Engine::new(&c).unwrap()
     })
 }
-fn observe(bytes: &[u8]) -> Vec<u8> {
+pub(super) fn observe(bytes: &[u8]) -> Vec<u8> {
     use wasm_encoder::*;
     use wasmparser::{Instance, Parser, Payload};
     let validated = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
@@ -153,9 +153,10 @@ fn source_contexts_preserve_real_identity_aliases_and_explicit_local_reference_c
     let wit = dir.path().join("api.wit");
     std::fs::write(&source, SOURCE).unwrap();
     std::fs::write(&wit, WIT).unwrap();
-    let output = std::path::PathBuf::from(
-        std::env::var_os("SUSS_TYPED_VALUE_ARTIFACT_DIR").expect("set artifact directory"),
-    );
+    let output_guard = tempfile::tempdir().unwrap();
+    let output = std::env::var_os("SUSS_TYPED_VALUE_ARTIFACT_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| output_guard.path().to_owned());
     std::fs::create_dir_all(&output).unwrap();
     std::fs::write(output.join("error-context-Source.sus"), SOURCE).unwrap();
     std::fs::write(output.join("error-context-Source.wit"), WIT).unwrap();

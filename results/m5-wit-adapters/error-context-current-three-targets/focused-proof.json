@@ -1,0 +1,20 @@
+{
+  "head": "73b0ac12e8b8141e0461249dfc31cb66e283d579",
+  "compiler": "4b4365f364267497b855d3a02822aeb4edd7ba1c7dd40ea6bd4d1694b066a38b",
+  "seconds": 242.41890545515344,
+  "passed": 25,
+  "failed": 0,
+  "ignored": 0,
+  "filtered": 0,
+  "frozen_sources": 264,
+  "artifacts": 50,
+  "Source_WIT_files": 118,
+  "public_AOT_profiles": 42,
+  "exact_Source_observer_prefixes": 2,
+  "exact_nested_compositions": 3,
+  "SDK_source_hashes": 13,
+  "authority_negative_cases": 44,
+  "authority_positive_Macro_witnesses": 4,
+  "authority_actual_input_rows": 48,
+  "qualification": "Complete three named targets only, not full workspace/issue acceptance. AOT-only profiles do not count as runtime. SDK unsupported modes remain unsupported. Local reference/drop counters are not global refcounts or physical destruction; Pending/cancellation/stress remain separate."
+}

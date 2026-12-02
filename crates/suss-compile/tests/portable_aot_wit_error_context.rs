@@ -208,3 +208,9 @@ mod sdk_control;
 
 #[path = "support/error_context_source_runtime.rs"]
 mod source_runtime;
+
+#[path = "support/error_context_source_sdk.rs"]
+mod source_sdk;
+
+#[path = "support/error_context_authority.rs"]
+mod authority;

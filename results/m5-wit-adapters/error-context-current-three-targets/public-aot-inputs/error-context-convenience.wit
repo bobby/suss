@@ -1,0 +1,1 @@
+package test:convenience-context; world api { type context = error-context; export message:func(text:string)->string; }
