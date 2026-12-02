@@ -384,9 +384,9 @@ fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
             "future",
         ),
         (
-            "interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>); }",
+            "interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>) -> future<string>; }",
             vec![],
-            "resource",
+            "future",
         ),
     ] {
         std::fs::write(&wit, format!("package test:guards; {declarations}")).unwrap();
@@ -408,6 +408,29 @@ fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
         assert!(error.contains(expected), "{error}");
         assert!(!error.contains("macro-ran"), "{error}");
     }
+    // The incoming borrow is supported. Only its unsupported future result
+    // above is a negative profile; a bare borrow must reach the Macro witness.
+    std::fs::write(
+        &wit,
+        "package test:guards; interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>); }",
+    )
+    .unwrap();
+    let witness = compile_file_with_options(
+        &path,
+        &wit,
+        None,
+        &[],
+        &AotOptions {
+            exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(
+        witness.contains("Compiled macro expansion failed"),
+        "supported incoming borrow must reach the Macro witness: {witness}"
+    );
+    println!("interface-authority negative-cases=6 supported-borrow-Macro-witnesses=1 runtime-execution=false");
 }
 
 #[test]
