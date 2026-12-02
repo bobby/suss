@@ -1,0 +1,7 @@
+# Public typed-future AOT baseline before support
+
+Actual command at dc1fed5a5d7bc6cb184aeef7a2ed61d1a148bcd9 plus the retained new regression, compiler 432c4028, exits 101 in 152.518 seconds. One test fails at its final assertion after all 216 actual public-AOT attempts; zero tests pass and zero cases are ignored or filtered. All 4,491 captured inputs and HEAD remain unchanged.
+
+Each attempt first parses/resolves its real upstream Future type graph, verifies payload nodes and complete selected function mappings, then reaches the specific future boundary adapters remain unimplemented diagnostic. The matrix covers nine payloads (bare/unit, u32, u64, string, nested ordinary data, nested future, error context, owning resource, owning record/context), root/named/canonical interfaces, import/export directions, direct/nested values and sync/async functions. Zero-selected-async-import export profiles are included. The Resource payloads use actual defining-interface identities; no missing mapping or invalid schema substitutes for a future adapter refusal.
+
+All 432 exact Source/WIT inputs, 405 executed-source snapshots, raw diagnostics and receipt are retained. verify-baseline.py runs verify-bytes.py and independently checks all 216 profiles, their exact hashes/paths, payload-node counts and specific refusals. Both pass. There are zero component artifacts, zero program runtime cases and no SDK lifecycle or public endpoint support claim. This is a real failing regression before any typed-future production change, not acceptance of the unsupported behavior.

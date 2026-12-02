@@ -1,0 +1,2578 @@
+{
+  "head": "dc1fed5a5d7bc6cb184aeef7a2ed61d1a148bcd9",
+  "exit_code": 101,
+  "seconds": 152.5184876266867,
+  "unchanged_inputs": 4491,
+  "executed_sources": [
+    "Cargo.lock",
+    "Cargo.toml",
+    "crates/suss-compile-generator/Cargo.toml",
+    "crates/suss-compile-generator/build.rs",
+    "crates/suss-compile/src/build_cache.rs",
+    "crates/suss-compile/src/build_cache/builds.rs",
+    "crates/suss-compile/src/build_cache/inputs.rs",
+    "crates/suss-compile/src/config.rs",
+    "crates/suss-compile/src/error.rs",
+    "crates/suss-compile/src/lib.rs",
+    "crates/suss-compile/src/portable/analysis_record.rs",
+    "crates/suss-compile/src/portable/analyzer_edn.rs",
+    "crates/suss-compile/src/portable/aot.rs",
+    "crates/suss-compile/src/portable/aot/async_data.rs",
+    "crates/suss-compile/src/portable/aot/async_world.rs",
+    "crates/suss-compile/src/portable/aot/characters.rs",
+    "crates/suss-compile/src/portable/aot/composite.rs",
+    "crates/suss-compile/src/portable/aot/error_contexts.rs",
+    "crates/suss-compile/src/portable/aot/imports.rs",
+    "crates/suss-compile/src/portable/aot/interface_exports.rs",
+    "crates/suss-compile/src/portable/aot/list_schema.rs",
+    "crates/suss-compile/src/portable/aot/lists.rs",
+    "crates/suss-compile/src/portable/aot/optimize.rs",
+    "crates/suss-compile/src/portable/aot/parameters.rs",
+    "crates/suss-compile/src/portable/aot/provenance.rs",
+    "crates/suss-compile/src/portable/aot/random.rs",
+    "crates/suss-compile/src/portable/aot/resources.rs",
+    "crates/suss-compile/src/portable/aot/resources/async_borrows.rs",
+    "crates/suss-compile/src/portable/aot/resources/borrows.rs",
+    "crates/suss-compile/src/portable/aot/resources/loans.rs",
+    "crates/suss-compile/src/portable/aot/resources/local.rs",
+    "crates/suss-compile/src/portable/aot/resources/local_pool.rs",
+    "crates/suss-compile/src/portable/aot/resources/plan.rs",
+    "crates/suss-compile/src/portable/aot/resources/scopes.rs",
+    "crates/suss-compile/src/portable/aot/resources/tests.rs",
+    "crates/suss-compile/src/portable/aot/resources/wait.rs",
+    "crates/suss-compile/src/portable/aot/strings.rs",
+    "crates/suss-compile/src/portable/aot/sync_imports.rs",
+    "crates/suss-compile/src/portable/artifact_cache.rs",
+    "crates/suss-compile/src/portable/artifact_identity.rs",
+    "crates/suss-compile/src/portable/bootstrap.rs",
+    "crates/suss-compile/src/portable/command.rs",
+    "crates/suss-compile/src/portable/command/adapter.rs",
+    "crates/suss-compile/src/portable/command/assembly.rs",
+    "crates/suss-compile/src/portable/command/async_bridge.rs",
+    "crates/suss-compile/src/portable/command/async_component.rs",
+    "crates/suss-compile/src/portable/command/async_component_entry_tests.rs",
+    "crates/suss-compile/src/portable/command/async_import_group.rs",
+    "crates/suss-compile/src/portable/command/async_initialization.rs",
+    "crates/suss-compile/src/portable/command/async_invocations.rs",
+    "crates/suss-compile/src/portable/command/async_wake.rs",
+    "crates/suss-compile/src/portable/command/exit.rs",
+    "crates/suss-compile/src/portable/command/memory.rs",
+    "crates/suss-compile/src/portable/command/shape.rs",
+    "crates/suss-compile/src/portable/command/shape/resource_tests.rs",
+    "crates/suss-compile/src/portable/compiler_facts.rs",
+    "crates/suss-compile/src/portable/compiler_names.rs",
+    "crates/suss-compile/src/portable/core_bindings.rs",
+    "crates/suss-compile/src/portable/emit.rs",
+    "crates/suss-compile/src/portable/emit/async.rs",
+    "crates/suss-compile/src/portable/emit/captures.rs",
+    "crates/suss-compile/src/portable/emit/primitive.rs",
+    "crates/suss-compile/src/portable/emit/structured.rs",
+    "crates/suss-compile/src/portable/emit/unboxed.rs",
+    "crates/suss-compile/src/portable/emit/unboxed/long_bitwise.rs",
+    "crates/suss-compile/src/portable/emit/unboxed/numeric_casts.rs",
+    "crates/suss-compile/src/portable/emit/unboxed/numeric_core.rs",
+    "crates/suss-compile/src/portable/function_names.rs",
+    "crates/suss-compile/src/portable/hir.rs",
+    "crates/suss-compile/src/portable/hir/arrays.rs",
+    "crates/suss-compile/src/portable/hir/bitwise.rs",
+    "crates/suss-compile/src/portable/hir/callable_signatures.rs",
+    "crates/suss-compile/src/portable/hir/cases.rs",
+    "crates/suss-compile/src/portable/hir/collections.rs",
+    "crates/suss-compile/src/portable/hir/comparisons.rs",
+    "crates/suss-compile/src/portable/hir/controls.rs",
+    "crates/suss-compile/src/portable/hir/destructuring.rs",
+    "crates/suss-compile/src/portable/hir/division_overloads.rs",
+    "crates/suss-compile/src/portable/hir/dynamic.rs",
+    "crates/suss-compile/src/portable/hir/exceptions.rs",
+    "crates/suss-compile/src/portable/hir/extrema.rs",
+    "crates/suss-compile/src/portable/hir/function_parameters.rs",
+    "crates/suss-compile/src/portable/hir/letfn.rs",
+    "crates/suss-compile/src/portable/hir/local_bindings.rs",
+    "crates/suss-compile/src/portable/hir/local_hints.rs",
+    "crates/suss-compile/src/portable/hir/namespaces.rs",
+    "crates/suss-compile/src/portable/hir/nominal.rs",
+    "crates/suss-compile/src/portable/hir/object_context.rs",
+    "crates/suss-compile/src/portable/hir/primitive_returns.rs",
+    "crates/suss-compile/src/portable/hir/quotes.rs",
+    "crates/suss-compile/src/portable/hir/source_tags.rs",
+    "crates/suss-compile/src/portable/hir/vars.rs",
+    "crates/suss-compile/src/portable/initialization.rs",
+    "crates/suss-compile/src/portable/ir.rs",
+    "crates/suss-compile/src/portable/ir/aggregates.rs",
+    "crates/suss-compile/src/portable/ir/async.rs",
+    "crates/suss-compile/src/portable/ir/escape.rs",
+    "crates/suss-compile/src/portable/ir/liveness.rs",
+    "crates/suss-compile/src/portable/mod.rs",
+    "crates/suss-compile/src/portable/modules.rs",
+    "crates/suss-compile/src/portable/origin.rs",
+    "crates/suss-compile/src/portable/origin/form_metadata.rs",
+    "crates/suss-compile/src/portable/persistent.rs",
+    "crates/suss-compile/src/portable/primitive.rs",
+    "crates/suss-compile/src/portable/resolve.rs",
+    "crates/suss-compile/src/portable/resolve/native_effects.rs",
+    "crates/suss-compile/src/portable/resolve/publication.rs",
+    "crates/suss-compile/src/portable/source.rs",
+    "crates/suss-compile/src/portable/stdlib.rs",
+    "crates/suss-compile/src/portable/stdlib/async-macros.sus",
+    "crates/suss-compile/src/portable/stdlib/async.sus",
+    "crates/suss-compile/src/portable/stdlib/clojure-edn.sus",
+    "crates/suss-compile/src/portable/stdlib/edn.sus",
+    "crates/suss-compile/src/portable/syntax_quote.rs",
+    "crates/suss-compile/src/portable/syntax_quote/core_names.rs",
+    "crates/suss-compile/src/portable/syntax_quote/tests.rs",
+    "crates/suss-compile/src/portable_analyze.rs",
+    "crates/suss-compile/src/portable_aot.rs",
+    "crates/suss-compile/src/portable_aot/resource_contexts.rs",
+    "crates/suss-compile/src/portable_core_macros.rs",
+    "crates/suss-compile/src/portable_defn.rs",
+    "crates/suss-compile/src/portable_expression.rs",
+    "crates/suss-compile/src/portable_lazy_seq.rs",
+    "crates/suss-compile/src/portable_macro_data.rs",
+    "crates/suss-compile/src/portable_macro_data/borrowed_reader.rs",
+    "crates/suss-compile/src/portable_macro_data/exception.rs",
+    "crates/suss-compile/src/portable_macro_graph.rs",
+    "crates/suss-compile/src/portable_macro_graph/binding_sort_tests.rs",
+    "crates/suss-compile/src/portable_macro_graph/canonical_entries.rs",
+    "crates/suss-compile/src/portable_macro_graph/field_entry_work.rs",
+    "crates/suss-compile/src/portable_macro_graph/initializer_plan.rs",
+    "crates/suss-compile/src/portable_macro_graph/materialization_index.rs",
+    "crates/suss-compile/src/portable_macro_graph/occurrence_work.rs",
+    "crates/suss-compile/src/portable_macro_graph/plan_scratch_tests.rs",
+    "crates/suss-compile/src/portable_macro_graph/raw_heads.rs",
+    "crates/suss-compile/src/portable_macro_graph/raw_keys.rs",
+    "crates/suss-compile/src/portable_macros.rs",
+    "crates/suss-compile/src/portable_macros/definitions.rs",
+    "crates/suss-compile/src/portable_macros/evaluation.rs",
+    "crates/suss-compile/src/portable_macros/facade.rs",
+    "crates/suss-compile/src/portable_macros/lazy_result_interrupt_tests.rs",
+    "crates/suss-compile/src/portable_macros/native_invocation.rs",
+    "crates/suss-compile/src/portable_macros/reentry.rs",
+    "crates/suss-compile/src/portable_module_cache.rs",
+    "crates/suss-compile/src/portable_project.rs",
+    "crates/suss-compile/src/portable_record_emitter.rs",
+    "crates/suss-compile/src/portable_record_factories.rs",
+    "crates/suss-compile/src/portable_record_label.rs",
+    "crates/suss-compile/src/portable_record_protocol_facts.rs",
+    "crates/suss-compile/src/portable_record_public.rs",
+    "crates/suss-compile/src/portable_repl.rs",
+    "crates/suss-compile/src/portable_session.rs",
+    "crates/suss-compile/src/portable_session/compiler_state.rs",
+    "crates/suss-compile/src/portable_session/evaluation.rs",
+    "crates/suss-compile/src/portable_session/evaluation/function_pool.rs",
+    "crates/suss-compile/src/portable_session/evaluation/macro_binding.rs",
+    "crates/suss-compile/src/portable_session/evaluation/macro_function.rs",
+    "crates/suss-compile/src/portable_session/evaluation/math_context.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values/function_namespace.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values/macro_vars.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values/namespace_catalog.rs",
+    "crates/suss-compile/src/portable_session/evaluation/native_values/operations.rs",
+    "crates/suss-compile/src/portable_session/frontend.rs",
+    "crates/suss-compile/src/portable_session/installation.rs",
+    "crates/suss-compile/src/portable_session/native_async.rs",
+    "crates/suss-compile/src/portable_session/observation.rs",
+    "crates/suss-compile/src/portable_session/random_tests.rs",
+    "crates/suss-compile/src/portable_session/reentry.rs",
+    "crates/suss-compile/src/portable_session/store_access.rs",
+    "crates/suss-compile/src/portable_session/suspended.rs",
+    "crates/suss-compile/src/portable_state_macros.rs",
+    "crates/suss-compile/src/portable_when_let.rs",
+    "crates/suss-compile/src/runtime_abi.rs",
+    "crates/suss-compile/src/runtime_abi/apply.rs",
+    "crates/suss-compile/src/runtime_abi/apply/list.rs",
+    "crates/suss-compile/src/runtime_abi/arithmetic.rs",
+    "crates/suss-compile/src/runtime_abi/arrays.rs",
+    "crates/suss-compile/src/runtime_abi/arrays/bulk_copy.rs",
+    "crates/suss-compile/src/runtime_abi/async.rs",
+    "crates/suss-compile/src/runtime_abi/async_library.rs",
+    "crates/suss-compile/src/runtime_abi/bigints.rs",
+    "crates/suss-compile/src/runtime_abi/bitwise.rs",
+    "crates/suss-compile/src/runtime_abi/callable_properties.rs",
+    "crates/suss-compile/src/runtime_abi/case_hash.rs",
+    "crates/suss-compile/src/runtime_abi/chunks.rs",
+    "crates/suss-compile/src/runtime_abi/closure_calls.rs",
+    "crates/suss-compile/src/runtime_abi/closure_properties.rs",
+    "crates/suss-compile/src/runtime_abi/coercions.rs",
+    "crates/suss-compile/src/runtime_abi/comparisons.rs",
+    "crates/suss-compile/src/runtime_abi/decimals.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/addition.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/arithmetic.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/comparison.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/context.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/context/constructor.rs",
+    "crates/suss-compile/src/runtime_abi/decimals/conversions.rs",
+    "crates/suss-compile/src/runtime_abi/dynamic.rs",
+    "crates/suss-compile/src/runtime_abi/dynamic/redefs.rs",
+    "crates/suss-compile/src/runtime_abi/error_constructors.rs",
+    "crates/suss-compile/src/runtime_abi/error_properties.rs",
+    "crates/suss-compile/src/runtime_abi/evaluation.rs",
+    "crates/suss-compile/src/runtime_abi/exception_info.rs",
+    "crates/suss-compile/src/runtime_abi/exceptions.rs",
+    "crates/suss-compile/src/runtime_abi/extrema.rs",
+    "crates/suss-compile/src/runtime_abi/identity_hash.rs",
+    "crates/suss-compile/src/runtime_abi/longs.rs",
+    "crates/suss-compile/src/runtime_abi/maps.rs",
+    "crates/suss-compile/src/runtime_abi/named_properties.rs",
+    "crates/suss-compile/src/runtime_abi/native_identity.rs",
+    "crates/suss-compile/src/runtime_abi/native_object_factory.rs",
+    "crates/suss-compile/src/runtime_abi/native_object_methods.rs",
+    "crates/suss-compile/src/runtime_abi/native_object_properties.rs",
+    "crates/suss-compile/src/runtime_abi/native_objects.rs",
+    "crates/suss-compile/src/runtime_abi/native_protocols.rs",
+    "crates/suss-compile/src/runtime_abi/native_values.rs",
+    "crates/suss-compile/src/runtime_abi/nominal.rs",
+    "crates/suss-compile/src/runtime_abi/numeric.rs",
+    "crates/suss-compile/src/runtime_abi/numeric_cast_errors.rs",
+    "crates/suss-compile/src/runtime_abi/numeric_classes.rs",
+    "crates/suss-compile/src/runtime_abi/numeric_hash.rs",
+    "crates/suss-compile/src/runtime_abi/numeric_operands.rs",
+    "crates/suss-compile/src/runtime_abi/object_descriptors.rs",
+    "crates/suss-compile/src/runtime_abi/object_methods.rs",
+    "crates/suss-compile/src/runtime_abi/owned_prototypes.rs",
+    "crates/suss-compile/src/runtime_abi/owned_results.rs",
+    "crates/suss-compile/src/runtime_abi/packed_arrays.rs",
+    "crates/suss-compile/src/runtime_abi/parse_long.rs",
+    "crates/suss-compile/src/runtime_abi/predicates.rs",
+    "crates/suss-compile/src/runtime_abi/primitive_constructors.rs",
+    "crates/suss-compile/src/runtime_abi/random.rs",
+    "crates/suss-compile/src/runtime_abi/range_errors.rs",
+    "crates/suss-compile/src/runtime_abi/ratios.rs",
+    "crates/suss-compile/src/runtime_abi/streams.rs",
+    "crates/suss-compile/src/runtime_abi/string_char_at.rs",
+    "crates/suss-compile/src/runtime_abi/string_methods.rs",
+    "crates/suss-compile/src/runtime_abi/transient_maps.rs",
+    "crates/suss-compile/src/runtime_abi/transient_vectors.rs",
+    "crates/suss-compile/src/runtime_abi/type_values.rs",
+    "crates/suss-compile/src/worlds.rs",
+    "crates/suss-compile/tests/compiled_async_import_file.rs",
+    "crates/suss-compile/tests/compiled_async_wit_interfaces.rs",
+    "crates/suss-compile/tests/compiled_async_wit_standalone.rs",
+    "crates/suss-compile/tests/compiled_wit_async_owned_resources.rs",
+    "crates/suss-compile/tests/fixtures/canonical_standalone_manual_cancel.wasm",
+    "crates/suss-compile/tests/fixtures/canonical_standalone_manual_cancel.wat",
+    "crates/suss-compile/tests/portable_aot_wit_error_context.rs",
+    "crates/suss-compile/tests/portable_aot_wit_future_values.rs",
+    "crates/suss-compile/tests/portable_aot_wit_interface_imports.rs",
+    "crates/suss-compile/tests/support/async_allocation_attempts.rs",
+    "crates/suss-compile/tests/support/async_borrowed_arguments.rs",
+    "crates/suss-compile/tests/support/async_borrowed_cancel.rs",
+    "crates/suss-compile/tests/support/async_borrowed_event6.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_arguments.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_authority.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_cancel.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_event6.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_faults.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_lifetimes.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_methods.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_nested.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_nested_rust.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_no_imports.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_own_result.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_ready_owned.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_rust.rs",
+    "crates/suss-compile/tests/support/async_borrowed_export_zero_rust.rs",
+    "crates/suss-compile/tests/support/async_borrowed_exports.rs",
+    "crates/suss-compile/tests/support/async_borrowed_faults.rs",
+    "crates/suss-compile/tests/support/async_borrowed_generated.rs",
+    "crates/suss-compile/tests/support/async_borrowed_imports.rs",
+    "crates/suss-compile/tests/support/async_borrowed_nested.rs",
+    "crates/suss-compile/tests/support/async_borrowed_nominal.rs",
+    "crates/suss-compile/tests/support/async_borrowed_owned_results.rs",
+    "crates/suss-compile/tests/support/async_cancellation.rs",
+    "crates/suss-compile/tests/support/async_local_resource_arguments.rs",
+    "crates/suss-compile/tests/support/async_local_resource_authority.rs",
+    "crates/suss-compile/tests/support/async_local_resource_cancel.rs",
+    "crates/suss-compile/tests/support/async_local_resource_canonical_owned.rs",
+    "crates/suss-compile/tests/support/async_local_resource_dispose.rs",
+    "crates/suss-compile/tests/support/async_local_resource_event6.rs",
+    "crates/suss-compile/tests/support/async_local_resource_faults.rs",
+    "crates/suss-compile/tests/support/async_local_resource_future_loops.rs",
+    "crates/suss-compile/tests/support/async_local_resource_lifetimes.rs",
+    "crates/suss-compile/tests/support/async_local_resource_mixed.rs",
+    "crates/suss-compile/tests/support/async_local_resource_nested_owned.rs",
+    "crates/suss-compile/tests/support/async_local_resource_owned.rs",
+    "crates/suss-compile/tests/support/async_local_resource_owned_rust.rs",
+    "crates/suss-compile/tests/support/async_local_resource_ready_owned.rs",
+    "crates/suss-compile/tests/support/async_local_resource_recursive.rs",
+    "crates/suss-compile/tests/support/async_local_resource_rust.rs",
+    "crates/suss-compile/tests/support/async_owned_authority.rs",
+    "crates/suss-compile/tests/support/async_owned_contexts.rs",
+    "crates/suss-compile/tests/support/async_owned_event6.rs",
+    "crates/suss-compile/tests/support/async_owned_export_cancel.rs",
+    "crates/suss-compile/tests/support/async_owned_fault_injection.rs",
+    "crates/suss-compile/tests/support/async_owned_faults.rs",
+    "crates/suss-compile/tests/support/async_owned_nested.rs",
+    "crates/suss-compile/tests/support/async_owned_nested_receipt.rs",
+    "crates/suss-compile/tests/support/async_owned_result_stats.rs",
+    "crates/suss-compile/tests/support/async_owned_type_only.rs",
+    "crates/suss-compile/tests/support/async_ownership_stats.rs",
+    "crates/suss-compile/tests/support/async_receipt_race.rs",
+    "crates/suss-compile/tests/support/async_resource_static_authority.rs",
+    "crates/suss-compile/tests/support/async_resource_static_cancel.rs",
+    "crates/suss-compile/tests/support/async_resource_static_data.rs",
+    "crates/suss-compile/tests/support/async_resource_static_export_allocations.rs",
+    "crates/suss-compile/tests/support/async_resource_static_export_cancel.rs",
+    "crates/suss-compile/tests/support/async_resource_static_export_event6.rs",
+    "crates/suss-compile/tests/support/async_resource_static_export_faults.rs",
+    "crates/suss-compile/tests/support/async_resource_static_export_nested.rs",
+    "crates/suss-compile/tests/support/async_resource_static_export_nominal.rs",
+    "crates/suss-compile/tests/support/async_resource_static_export_rust.rs",
+    "crates/suss-compile/tests/support/async_resource_static_exports.rs",
+    "crates/suss-compile/tests/support/async_resource_static_nested.rs",
+    "crates/suss-compile/tests/support/async_resource_statics.rs",
+    "crates/suss-compile/tests/support/canonical_stats.rs",
+    "crates/suss-compile/tests/support/error_context_arguments.rs",
+    "crates/suss-compile/tests/support/error_context_authority.rs",
+    "crates/suss-compile/tests/support/error_context_canonical_cancel.rs",
+    "crates/suss-compile/tests/support/error_context_composites.rs",
+    "crates/suss-compile/tests/support/error_context_native_fault.rs",
+    "crates/suss-compile/tests/support/error_context_pending.rs",
+    "crates/suss-compile/tests/support/error_context_result_graph.rs",
+    "crates/suss-compile/tests/support/error_context_retained_composites.rs",
+    "crates/suss-compile/tests/support/error_context_retained_input_controls.rs",
+    "crates/suss-compile/tests/support/error_context_returned.rs",
+    "crates/suss-compile/tests/support/error_context_sdk_control.rs",
+    "crates/suss-compile/tests/support/error_context_sdk_inputs.rs",
+    "crates/suss-compile/tests/support/error_context_sdk_profile_inputs.rs",
+    "crates/suss-compile/tests/support/error_context_source_composites.rs",
+    "crates/suss-compile/tests/support/error_context_source_runtime.rs",
+    "crates/suss-compile/tests/support/error_context_source_sdk.rs",
+    "crates/suss-compile/tests/support/error_context_type_value.rs",
+    "crates/suss-compile/tests/support/standalone_ordinary_guards.rs",
+    "crates/suss-compile/tests/toolchain_profile.rs",
+    "tests/fixtures/wit-error-context-composites/Cargo.lock",
+    "tests/fixtures/wit-error-context-composites/Cargo.toml",
+    "tests/fixtures/wit-error-context-composites/README.md",
+    "tests/fixtures/wit-error-context-composites/api.wit",
+    "tests/fixtures/wit-error-context-composites/build.py",
+    "tests/fixtures/wit-error-context-composites/caller.wasm",
+    "tests/fixtures/wit-error-context-composites/caller/Cargo.toml",
+    "tests/fixtures/wit-error-context-composites/caller/src/lib.rs",
+    "tests/fixtures/wit-error-context-composites/license-provenance.json",
+    "tests/fixtures/wit-error-context-composites/licenses/LICENSE-APACHE",
+    "tests/fixtures/wit-error-context-composites/licenses/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "tests/fixtures/wit-error-context-composites/licenses/LICENSE-MIT",
+    "tests/fixtures/wit-error-context-composites/manifest.json",
+    "tests/fixtures/wit-error-context-composites/probe.wasm",
+    "tests/fixtures/wit-error-context-composites/probe.wit",
+    "tests/fixtures/wit-error-context-composites/probe/Cargo.toml",
+    "tests/fixtures/wit-error-context-composites/probe/src/lib.rs",
+    "tests/fixtures/wit-error-context-controls/Cargo.lock",
+    "tests/fixtures/wit-error-context-controls/Cargo.toml",
+    "tests/fixtures/wit-error-context-controls/README.md",
+    "tests/fixtures/wit-error-context-controls/api.wit",
+    "tests/fixtures/wit-error-context-controls/build.py",
+    "tests/fixtures/wit-error-context-controls/consumer.wasm",
+    "tests/fixtures/wit-error-context-controls/consumer/Cargo.toml",
+    "tests/fixtures/wit-error-context-controls/consumer/src/lib.rs",
+    "tests/fixtures/wit-error-context-controls/license-provenance.json",
+    "tests/fixtures/wit-error-context-controls/licenses/LICENSE-APACHE",
+    "tests/fixtures/wit-error-context-controls/licenses/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "tests/fixtures/wit-error-context-controls/licenses/LICENSE-MIT",
+    "tests/fixtures/wit-error-context-controls/manifest.json",
+    "tests/fixtures/wit-error-context-controls/provider.wasm",
+    "tests/fixtures/wit-error-context-controls/provider/Cargo.toml",
+    "tests/fixtures/wit-error-context-controls/provider/src/lib.rs",
+    "tests/fixtures/wit-error-context-retained-inputs/Cargo.lock",
+    "tests/fixtures/wit-error-context-retained-inputs/Cargo.toml",
+    "tests/fixtures/wit-error-context-retained-inputs/README.md",
+    "tests/fixtures/wit-error-context-retained-inputs/api.wit",
+    "tests/fixtures/wit-error-context-retained-inputs/build.py",
+    "tests/fixtures/wit-error-context-retained-inputs/caller.core.wasm",
+    "tests/fixtures/wit-error-context-retained-inputs/caller.wasm",
+    "tests/fixtures/wit-error-context-retained-inputs/caller/Cargo.toml",
+    "tests/fixtures/wit-error-context-retained-inputs/caller/src/lib.rs",
+    "tests/fixtures/wit-error-context-retained-inputs/context-argument-retention.patch",
+    "tests/fixtures/wit-error-context-retained-inputs/generator-provenance.json",
+    "tests/fixtures/wit-error-context-retained-inputs/license-provenance.json",
+    "tests/fixtures/wit-error-context-retained-inputs/licenses/LICENSE-APACHE",
+    "tests/fixtures/wit-error-context-retained-inputs/licenses/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "tests/fixtures/wit-error-context-retained-inputs/licenses/LICENSE-MIT",
+    "tests/fixtures/wit-error-context-retained-inputs/manifest.json",
+    "tests/fixtures/wit-error-context-retained-inputs/probe.core.wasm",
+    "tests/fixtures/wit-error-context-retained-inputs/probe.wasm",
+    "tests/fixtures/wit-error-context-retained-inputs/probe.wit",
+    "tests/fixtures/wit-error-context-retained-inputs/probe/Cargo.toml",
+    "tests/fixtures/wit-error-context-retained-inputs/probe/src/lib.rs",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/.cargo_vcs_info.json",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/Cargo.lock",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/Cargo.toml",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/Cargo.toml.orig",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/LICENSE-APACHE",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/LICENSE-MIT",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/build.rs",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/src/bindgen.rs",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/src/interface.rs",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/src/lib.rs",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/tests/codegen.rs",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/tests/wit/path1/world.wit",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/tests/wit/path2/world.wit",
+    "tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust/tests/wit/path3/package.wit"
+  ],
+  "public_aot_input_files": [
+    {
+      "name": "future-context-canonical-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-context-canonical-export-nested-false-async-false.wit",
+      "bytes": 226,
+      "sha256": "fad32ad60af696b919117e62030dfc29b579880a039e9a9eac45190c031febae"
+    },
+    {
+      "name": "future-context-canonical-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-context-canonical-export-nested-false-async-true.wit",
+      "bytes": 232,
+      "sha256": "7a195030e24fe558715cb3117abd76a911012c6653227b41be952e942998187a"
+    },
+    {
+      "name": "future-context-canonical-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-context-canonical-export-nested-true-async-false.wit",
+      "bytes": 226,
+      "sha256": "3fd8afdb9f72043d6ef4680850c1aad03aef9830888102101b01271cde40c84b"
+    },
+    {
+      "name": "future-context-canonical-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-context-canonical-export-nested-true-async-true.wit",
+      "bytes": 232,
+      "sha256": "4b8d515178f84674a2b305d199b15c5448d2ff8457eb4b61f2a80a041f06de54"
+    },
+    {
+      "name": "future-context-canonical-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-canonical-import-nested-false-async-false.wit",
+      "bytes": 253,
+      "sha256": "4f6bc1d76714f49e7c1ab482b03b5c5717098a28b67b2c67d8c3d6850fc853c7"
+    },
+    {
+      "name": "future-context-canonical-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-canonical-import-nested-false-async-true.wit",
+      "bytes": 259,
+      "sha256": "00d803f940a97bb8b1948d2ac0f83c960daf984a2220e07a51a045a91bda79e9"
+    },
+    {
+      "name": "future-context-canonical-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-canonical-import-nested-true-async-false.wit",
+      "bytes": 253,
+      "sha256": "a913f3d0fdf9460c69dbf293e0619370d22165a104308bc32e3867c1156fc10c"
+    },
+    {
+      "name": "future-context-canonical-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-canonical-import-nested-true-async-true.wit",
+      "bytes": 259,
+      "sha256": "04d985518da8645f9b72a81ba7c3923026279446f89ed14adf8eaf9df4cfc937"
+    },
+    {
+      "name": "future-context-named-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-context-named-export-nested-false-async-false.wit",
+      "bytes": 235,
+      "sha256": "c06c83a5071b4387a98ebb09e34c0f3774a30b56dbd54fb268282cd2c56d0233"
+    },
+    {
+      "name": "future-context-named-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-context-named-export-nested-false-async-true.wit",
+      "bytes": 241,
+      "sha256": "2d6b9277943266a9c5bef93c055b7f739190e78886b02c39a6c508235d4ade48"
+    },
+    {
+      "name": "future-context-named-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-context-named-export-nested-true-async-false.wit",
+      "bytes": 235,
+      "sha256": "a272c3576b9a492f395b1e8f047114d421b90671efede8fefb655eda743b54a6"
+    },
+    {
+      "name": "future-context-named-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-context-named-export-nested-true-async-true.wit",
+      "bytes": 241,
+      "sha256": "c5acfda34365646088df3963e837913d49a859c6f51b9c3c34f7e36fcafe666d"
+    },
+    {
+      "name": "future-context-named-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-named-import-nested-false-async-false.wit",
+      "bytes": 262,
+      "sha256": "c4565ae8ba64ebfb73f4eb044f1f0f205370a44254d6cb82e0fafcb9377e9494"
+    },
+    {
+      "name": "future-context-named-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-named-import-nested-false-async-true.wit",
+      "bytes": 268,
+      "sha256": "06c913f11488f0e175606325b8e544cf9b062b9a3962b2cd6173af5a469c6c9c"
+    },
+    {
+      "name": "future-context-named-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-named-import-nested-true-async-false.wit",
+      "bytes": 262,
+      "sha256": "2b04e3b9418b70830ed0c9e9bf576ba4b61482d2a88b0fda61a49e98fb4ae698"
+    },
+    {
+      "name": "future-context-named-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-named-import-nested-true-async-true.wit",
+      "bytes": 268,
+      "sha256": "7cfc5b66d3b622479af5a9d12cd97285848fa697c8af5094cbc073f06064d679"
+    },
+    {
+      "name": "future-context-root-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-context-root-export-nested-false-async-false.wit",
+      "bytes": 200,
+      "sha256": "3af79fcea55499f12b20c360424996d83baa0d60c725db7b481af2ed5666c764"
+    },
+    {
+      "name": "future-context-root-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-context-root-export-nested-false-async-true.wit",
+      "bytes": 206,
+      "sha256": "cf1ea3a673ea221e273afbdb4fa8c984debb1ae3b352a1c2d675aadf50279c9c"
+    },
+    {
+      "name": "future-context-root-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-context-root-export-nested-true-async-false.wit",
+      "bytes": 200,
+      "sha256": "0abcc80daadedaf6feeccf2ef46dc5be9bb1d769c9a71aee9d739ba7b23cdcb8"
+    },
+    {
+      "name": "future-context-root-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-context-root-export-nested-true-async-true.wit",
+      "bytes": 206,
+      "sha256": "7bc01408d6cd7576d40688656d454bbdfd74ad3862de13b590ce3fc8bcc479f8"
+    },
+    {
+      "name": "future-context-root-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-root-import-nested-false-async-false.wit",
+      "bytes": 227,
+      "sha256": "fdee6f93b41813a329d60d7983f3d32d42953c4fc215abc882dbfb5966f0937a"
+    },
+    {
+      "name": "future-context-root-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-root-import-nested-false-async-true.wit",
+      "bytes": 233,
+      "sha256": "f0fa61bd7f65b86fc827de37210c87db43bffd0d106a8c37690ab597b5da03db"
+    },
+    {
+      "name": "future-context-root-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-root-import-nested-true-async-false.wit",
+      "bytes": 227,
+      "sha256": "e32b39fd3549aa4eb9c58f45560a2a4355ec497bfbb752902f504f920c2a9270"
+    },
+    {
+      "name": "future-context-root-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-context-root-import-nested-true-async-true.wit",
+      "bytes": 233,
+      "sha256": "cdae72e5a1d113c01a54b211faff2b1f5d5b572016807cc577b6d3c95ed51e50"
+    },
+    {
+      "name": "future-nested-data-canonical-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-data-canonical-export-nested-false-async-false.wit",
+      "bytes": 316,
+      "sha256": "4555947fa0d9b23453d42131e61d586870b0f98886c38281efe850b04fabdca0"
+    },
+    {
+      "name": "future-nested-data-canonical-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-data-canonical-export-nested-false-async-true.wit",
+      "bytes": 322,
+      "sha256": "f827b906c952a8fbaaa2db398a4be7b22b97a60c11351893b271a1a080d79d1a"
+    },
+    {
+      "name": "future-nested-data-canonical-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-data-canonical-export-nested-true-async-false.wit",
+      "bytes": 316,
+      "sha256": "307dfc78ef8173ab8737494a03bcb642011d20488cf04004f3a817e5cb065d5d"
+    },
+    {
+      "name": "future-nested-data-canonical-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-data-canonical-export-nested-true-async-true.wit",
+      "bytes": 322,
+      "sha256": "f29682e25f8369c5102291ea888c06ad6dc84d8f1ddf6769d01f5f65e7c241ff"
+    },
+    {
+      "name": "future-nested-data-canonical-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-canonical-import-nested-false-async-false.wit",
+      "bytes": 343,
+      "sha256": "a01ad9fc11fef80f855411ca988e647c352752952461fb93046867c8fa030573"
+    },
+    {
+      "name": "future-nested-data-canonical-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-canonical-import-nested-false-async-true.wit",
+      "bytes": 349,
+      "sha256": "514d4d1ba01693dfc1a09ee357f22570d97ac86d16f8f14f2609a9e1cc54f60d"
+    },
+    {
+      "name": "future-nested-data-canonical-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-canonical-import-nested-true-async-false.wit",
+      "bytes": 343,
+      "sha256": "f4376f91f2f1c0d7a80eec00919227c60e4205a4164787f7c20e265f06000896"
+    },
+    {
+      "name": "future-nested-data-canonical-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-canonical-import-nested-true-async-true.wit",
+      "bytes": 349,
+      "sha256": "5aff33ee5821cd3356c34bfe6ab71194cd2c16eb33e6209b176d6d6c9d2b2fe8"
+    },
+    {
+      "name": "future-nested-data-named-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-data-named-export-nested-false-async-false.wit",
+      "bytes": 325,
+      "sha256": "8aef7d35600ede834fc82deab1f37790ef32363bb3754174e9e8640b1fab23d4"
+    },
+    {
+      "name": "future-nested-data-named-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-data-named-export-nested-false-async-true.wit",
+      "bytes": 331,
+      "sha256": "8ce4de71a3434f095681a6bccaf3d363f541023ecbfb85cb2a9ff7a41119abb2"
+    },
+    {
+      "name": "future-nested-data-named-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-data-named-export-nested-true-async-false.wit",
+      "bytes": 325,
+      "sha256": "b81ac510ab33e56953daf73a8476e809c2306325d303cd0d73af9b9432d00bce"
+    },
+    {
+      "name": "future-nested-data-named-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-data-named-export-nested-true-async-true.wit",
+      "bytes": 331,
+      "sha256": "4aeba38b013f32e18e675a22acab6243a7a075958b9f0642fce59ba0d4abb47f"
+    },
+    {
+      "name": "future-nested-data-named-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-named-import-nested-false-async-false.wit",
+      "bytes": 352,
+      "sha256": "dc1722b3939329b779833ba9b1f626f0656d6d14944d8a4784ba9e8e8ea7e697"
+    },
+    {
+      "name": "future-nested-data-named-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-named-import-nested-false-async-true.wit",
+      "bytes": 358,
+      "sha256": "040e466f8b68dbbfcfc758f6469c7a00d66ebf53b28df3fd85af0110eaf9f59a"
+    },
+    {
+      "name": "future-nested-data-named-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-named-import-nested-true-async-false.wit",
+      "bytes": 352,
+      "sha256": "5314adaaebfb27f3a73efec00be67673c655f733e09f4882729dac6d11ab752d"
+    },
+    {
+      "name": "future-nested-data-named-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-named-import-nested-true-async-true.wit",
+      "bytes": 358,
+      "sha256": "7a09391c5f3951dc68b892d33dd2999c30189da445eff9779330b28e34b17bdd"
+    },
+    {
+      "name": "future-nested-data-root-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-data-root-export-nested-false-async-false.wit",
+      "bytes": 290,
+      "sha256": "b5e5349cc3e9e2a39cf92a5d526404335d14e5efca72f0bfbc98a114bad6ad57"
+    },
+    {
+      "name": "future-nested-data-root-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-data-root-export-nested-false-async-true.wit",
+      "bytes": 296,
+      "sha256": "cf757b48f3738864e2125eedc6a7f72361eedd75fbd308462105d73050d3d07c"
+    },
+    {
+      "name": "future-nested-data-root-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-data-root-export-nested-true-async-false.wit",
+      "bytes": 290,
+      "sha256": "5c76f254750328dcfec0c1b508927f10edf846f8114a5cc40a63eb461b2a24e6"
+    },
+    {
+      "name": "future-nested-data-root-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-data-root-export-nested-true-async-true.wit",
+      "bytes": 296,
+      "sha256": "a099d65c6068e4b8f92ac01e957c977b6f74266d67d87e3aa5e7e1d3d07721da"
+    },
+    {
+      "name": "future-nested-data-root-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-root-import-nested-false-async-false.wit",
+      "bytes": 317,
+      "sha256": "61865fbe448b0b60e18ab55cf4fcc8a9d07df8aba78af645b0c07eeda2a7071c"
+    },
+    {
+      "name": "future-nested-data-root-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-root-import-nested-false-async-true.wit",
+      "bytes": 323,
+      "sha256": "dabe80bfbdcc0a72376aec49c88d4299ea5331b4e8c30da006b24c034614cdba"
+    },
+    {
+      "name": "future-nested-data-root-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-root-import-nested-true-async-false.wit",
+      "bytes": 317,
+      "sha256": "42fddb342217aebb11e43cf7f45f85d10a143faa4e033fe994f81d1621a69b35"
+    },
+    {
+      "name": "future-nested-data-root-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-data-root-import-nested-true-async-true.wit",
+      "bytes": 323,
+      "sha256": "953e5a025249078dd5b35854ebcaeeb5e52ad98474fa08516d809a5d5ca96660"
+    },
+    {
+      "name": "future-nested-future-canonical-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-future-canonical-export-nested-false-async-false.wit",
+      "bytes": 227,
+      "sha256": "faedaed331869a2fffea6ad5bd49841ac1b2d381c4a8e1392462684e44c7b470"
+    },
+    {
+      "name": "future-nested-future-canonical-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-future-canonical-export-nested-false-async-true.wit",
+      "bytes": 233,
+      "sha256": "a3470edf9843c30d5f5e35b4ba3af7dfd943b8fe0f98f92a408c1d31c9336db2"
+    },
+    {
+      "name": "future-nested-future-canonical-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-future-canonical-export-nested-true-async-false.wit",
+      "bytes": 227,
+      "sha256": "5a0be0f8e1de80acc46c069c071d174ec7fa7a7d9e050a860fe8bc29c9e395d8"
+    },
+    {
+      "name": "future-nested-future-canonical-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-future-canonical-export-nested-true-async-true.wit",
+      "bytes": 233,
+      "sha256": "991aa410a6b0060595f6826b5b9911da61d5880a017fda1faf565afff505100e"
+    },
+    {
+      "name": "future-nested-future-canonical-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-canonical-import-nested-false-async-false.wit",
+      "bytes": 254,
+      "sha256": "335dc66e55a603df9e4dfc78c582b00132bd25f8f1b7ec5c8701ba5f6546e479"
+    },
+    {
+      "name": "future-nested-future-canonical-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-canonical-import-nested-false-async-true.wit",
+      "bytes": 260,
+      "sha256": "ee153cb3504a3adcb8ef3f12b1367c0afe630f47e96b62abcda80353a03d5e4c"
+    },
+    {
+      "name": "future-nested-future-canonical-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-canonical-import-nested-true-async-false.wit",
+      "bytes": 254,
+      "sha256": "d792a0426186c070a01c1bb04c45c141be822f696b5c1b18604d7d97be587ae3"
+    },
+    {
+      "name": "future-nested-future-canonical-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-canonical-import-nested-true-async-true.wit",
+      "bytes": 260,
+      "sha256": "127d5de95f054c3c6a564b9c939f1a605ca48084b9d531ae4a7c4b0f6a98b799"
+    },
+    {
+      "name": "future-nested-future-named-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-future-named-export-nested-false-async-false.wit",
+      "bytes": 236,
+      "sha256": "23ba775359bf8bcde7507b7547b086a8ee0986b1c92396851e913179bb9f4fa1"
+    },
+    {
+      "name": "future-nested-future-named-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-future-named-export-nested-false-async-true.wit",
+      "bytes": 242,
+      "sha256": "34dd9be73919df0d2a04ce28e7b14fb801edb5505e78e6aa335a276efbe8a073"
+    },
+    {
+      "name": "future-nested-future-named-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-future-named-export-nested-true-async-false.wit",
+      "bytes": 236,
+      "sha256": "92ffa5ad0ece1f024267106aacf65ac7e0f39dba1adf48bae7bf46921509346c"
+    },
+    {
+      "name": "future-nested-future-named-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-future-named-export-nested-true-async-true.wit",
+      "bytes": 242,
+      "sha256": "c1ec10681a9092f7442ee530798b1c6e751b88208cf2300b26f08d2d139f0b5e"
+    },
+    {
+      "name": "future-nested-future-named-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-named-import-nested-false-async-false.wit",
+      "bytes": 263,
+      "sha256": "99fa33e3c34ea671ded65e6681e958b391ffc09dfd53d48d9b72f2f89a1f2d50"
+    },
+    {
+      "name": "future-nested-future-named-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-named-import-nested-false-async-true.wit",
+      "bytes": 269,
+      "sha256": "e5a172e8801f8483a918485b4a13c400bf43a42b1ececa7a1e5df539f5cd5f60"
+    },
+    {
+      "name": "future-nested-future-named-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-named-import-nested-true-async-false.wit",
+      "bytes": 263,
+      "sha256": "e65f1021f8b6f18ac9ba5b9d8efd05e5aaf010eb9ed8df238c76bcb29b14a715"
+    },
+    {
+      "name": "future-nested-future-named-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-named-import-nested-true-async-true.wit",
+      "bytes": 269,
+      "sha256": "9e184567f05eb771afd5576941e8cf9e238bf256cce85f818abf1f8377c6b242"
+    },
+    {
+      "name": "future-nested-future-root-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-future-root-export-nested-false-async-false.wit",
+      "bytes": 201,
+      "sha256": "9fb429ecb6efe30de5d86698fc09d8d02fe13f02d822dda7798522b101785f97"
+    },
+    {
+      "name": "future-nested-future-root-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-future-root-export-nested-false-async-true.wit",
+      "bytes": 207,
+      "sha256": "1f5551f0092ce9f8e63aff35d46e9645304259c6be80fac0b0f08f21fae5eff5"
+    },
+    {
+      "name": "future-nested-future-root-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-nested-future-root-export-nested-true-async-false.wit",
+      "bytes": 201,
+      "sha256": "8e59000711312d786119885c60468227975c5b3db1b503f1a22bf7accc6ec33b"
+    },
+    {
+      "name": "future-nested-future-root-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-nested-future-root-export-nested-true-async-true.wit",
+      "bytes": 207,
+      "sha256": "dfa5a816539038b6a5cc5c113299ce9143dc123550c68430a33c52bc920f1cf5"
+    },
+    {
+      "name": "future-nested-future-root-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-root-import-nested-false-async-false.wit",
+      "bytes": 228,
+      "sha256": "0615aec22670e934ef78883c9e4fc6e2d2d89863d1a8245fabdd07f5a85a3e5a"
+    },
+    {
+      "name": "future-nested-future-root-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-root-import-nested-false-async-true.wit",
+      "bytes": 234,
+      "sha256": "f2fdc57dd749907a6ccf35ca99c74130ff44a59f1259dfdd568ae66dd5620975"
+    },
+    {
+      "name": "future-nested-future-root-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-root-import-nested-true-async-false.wit",
+      "bytes": 228,
+      "sha256": "5f1a6ee4ed0d41a4d52b8a2229f1dcee8a8dd02385ba18b58d29204989058aa3"
+    },
+    {
+      "name": "future-nested-future-root-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-nested-future-root-import-nested-true-async-true.wit",
+      "bytes": 234,
+      "sha256": "062b10458c523a22897c825e6392f5ffcf0ffb0c1f03d16c704dd3083ce14edf"
+    },
+    {
+      "name": "future-owned-record-canonical-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owned-record-canonical-export-nested-false-async-false.wit",
+      "bytes": 312,
+      "sha256": "b99883d323dbb020cd7e51bf0560f29691f427fc48bfa127c999fb73d7463f22"
+    },
+    {
+      "name": "future-owned-record-canonical-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owned-record-canonical-export-nested-false-async-true.wit",
+      "bytes": 318,
+      "sha256": "b5cd3bfd3ef706fd216f5578fc6ec09afa837a95fa11c2f27e208dbf0babff1c"
+    },
+    {
+      "name": "future-owned-record-canonical-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owned-record-canonical-export-nested-true-async-false.wit",
+      "bytes": 312,
+      "sha256": "64a21c07a08a984528c33355d185ab38c6e648752f4ff3eb2c66b5dc19d1a8dc"
+    },
+    {
+      "name": "future-owned-record-canonical-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owned-record-canonical-export-nested-true-async-true.wit",
+      "bytes": 318,
+      "sha256": "aeb720cceba87598cd88817190b6fe0406623476c0be8c457afe07b5b113a34b"
+    },
+    {
+      "name": "future-owned-record-canonical-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-canonical-import-nested-false-async-false.wit",
+      "bytes": 339,
+      "sha256": "8630931cd4e8c1c3a8762884c3edffc54e3d336fe721ab9073c21edbb1a606d4"
+    },
+    {
+      "name": "future-owned-record-canonical-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-canonical-import-nested-false-async-true.wit",
+      "bytes": 345,
+      "sha256": "9a1f349ff345cad24034bd800100b2d630cccc3805eebdd9e3a67657336977cc"
+    },
+    {
+      "name": "future-owned-record-canonical-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-canonical-import-nested-true-async-false.wit",
+      "bytes": 339,
+      "sha256": "c30284bbb45a6df959e0b9614e5cb9bef601b22e7de67f0b0d3989c0fa52bdff"
+    },
+    {
+      "name": "future-owned-record-canonical-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-canonical-import-nested-true-async-true.wit",
+      "bytes": 345,
+      "sha256": "6d22afcbf6aaa57c2f6f1b4347c29fd954185e6b850f4470b7bbd5b8159e775f"
+    },
+    {
+      "name": "future-owned-record-named-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owned-record-named-export-nested-false-async-false.wit",
+      "bytes": 321,
+      "sha256": "191ef9cea518d27d0025163fbe865a6483ab6819bf067801c26855db7dc8dcfe"
+    },
+    {
+      "name": "future-owned-record-named-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owned-record-named-export-nested-false-async-true.wit",
+      "bytes": 327,
+      "sha256": "4a279310fd6336139467949f5a1983a1ec5c854672e514e179727e8ff3c87487"
+    },
+    {
+      "name": "future-owned-record-named-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owned-record-named-export-nested-true-async-false.wit",
+      "bytes": 321,
+      "sha256": "222f9bdb9573bcb45f251095ae6e1bcac7d4b8a9f6e9e7cbce7bdff36572cea3"
+    },
+    {
+      "name": "future-owned-record-named-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owned-record-named-export-nested-true-async-true.wit",
+      "bytes": 327,
+      "sha256": "cc03cf26d33ff5257a8978e7925bc2fe89a8a1ac808817ea2058f9872a1301fb"
+    },
+    {
+      "name": "future-owned-record-named-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-named-import-nested-false-async-false.wit",
+      "bytes": 348,
+      "sha256": "9a248e2664b9b8dce7fa75a0594ea6d24c84c3b12e1441e5ece52e053a54afff"
+    },
+    {
+      "name": "future-owned-record-named-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-named-import-nested-false-async-true.wit",
+      "bytes": 354,
+      "sha256": "8028504a688c74c24f0434d108812df1a74567fa2f985e6e156619307f96d8c6"
+    },
+    {
+      "name": "future-owned-record-named-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-named-import-nested-true-async-false.wit",
+      "bytes": 348,
+      "sha256": "710acb31d1cafa032281b563204e19eb00cb4be4f52755adbe80a2714b9f13f9"
+    },
+    {
+      "name": "future-owned-record-named-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-named-import-nested-true-async-true.wit",
+      "bytes": 354,
+      "sha256": "fe19fa404d03e5273d443eb618bac5463153ddc814686a1058e3174d896fc648"
+    },
+    {
+      "name": "future-owned-record-root-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owned-record-root-export-nested-false-async-false.wit",
+      "bytes": 340,
+      "sha256": "157931a8e09fb276df818eb56ad2cbc879b0e8976805abdb688390d1b57ab933"
+    },
+    {
+      "name": "future-owned-record-root-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owned-record-root-export-nested-false-async-true.wit",
+      "bytes": 346,
+      "sha256": "fefaffe44eba175fe9906219d8dd175a740b849965badd69de2ea73e44de607b"
+    },
+    {
+      "name": "future-owned-record-root-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owned-record-root-export-nested-true-async-false.wit",
+      "bytes": 340,
+      "sha256": "1e93d4a6fbb63a72d86c18d5d5e54d83a7ca8b92dfbbc86ecb48d5435526c0dc"
+    },
+    {
+      "name": "future-owned-record-root-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owned-record-root-export-nested-true-async-true.wit",
+      "bytes": 346,
+      "sha256": "0180bea0a67fbe7cb58cc6afd57854b740d9acb8621e64de06fbdddb0ead13bb"
+    },
+    {
+      "name": "future-owned-record-root-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-root-import-nested-false-async-false.wit",
+      "bytes": 367,
+      "sha256": "ccddb4d4e0633ea2cafb4f5939c296b303f4d2e58a3168a382f95feb79dcdec0"
+    },
+    {
+      "name": "future-owned-record-root-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-root-import-nested-false-async-true.wit",
+      "bytes": 373,
+      "sha256": "afda78379fac20010dc4b3e4c3cedf8f202596fdb1bd38d5d73a94cd09f776a1"
+    },
+    {
+      "name": "future-owned-record-root-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-root-import-nested-true-async-false.wit",
+      "bytes": 367,
+      "sha256": "30f37a399c352334199072707ed21346b4a6ec6edbd6e30a866b52b56c23110d"
+    },
+    {
+      "name": "future-owned-record-root-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owned-record-root-import-nested-true-async-true.wit",
+      "bytes": 373,
+      "sha256": "d927bcb58f138430d7fd4d953f3d475bd0cc2330a1fa40be9529292850522252"
+    },
+    {
+      "name": "future-owner-canonical-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owner-canonical-export-nested-false-async-false.wit",
+      "bytes": 236,
+      "sha256": "e5eb2b2f8548f8511741cb032bcc60fad89a0ae3bdd990aeb386e462b01cd285"
+    },
+    {
+      "name": "future-owner-canonical-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owner-canonical-export-nested-false-async-true.wit",
+      "bytes": 242,
+      "sha256": "ed18628400b2757f6bc7a95b0ace7f659fc06858227485573f64944606f207dc"
+    },
+    {
+      "name": "future-owner-canonical-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owner-canonical-export-nested-true-async-false.wit",
+      "bytes": 236,
+      "sha256": "0abbec14dca26b2a9b8a8e5a87ae84cb5907f247acb095a64981fdaf6a062efa"
+    },
+    {
+      "name": "future-owner-canonical-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owner-canonical-export-nested-true-async-true.wit",
+      "bytes": 242,
+      "sha256": "f1c3e419d70431a3dafb684248c1454c4d96eb6c0fb53506fb2d466466fa41bb"
+    },
+    {
+      "name": "future-owner-canonical-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-canonical-import-nested-false-async-false.wit",
+      "bytes": 263,
+      "sha256": "cfcfd80455dbffd957c6dd203a173b6e2eab501a519e1664d94b065137b8d1e5"
+    },
+    {
+      "name": "future-owner-canonical-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-canonical-import-nested-false-async-true.wit",
+      "bytes": 269,
+      "sha256": "9f7b637b287c2ecc3159dd820509c02fc4e0e16814ebbe98c8400d2c9ef82595"
+    },
+    {
+      "name": "future-owner-canonical-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-canonical-import-nested-true-async-false.wit",
+      "bytes": 263,
+      "sha256": "fe136cae5ae716d16b18ed808bb86e48330e0ea1b18e520e41129780ec02ea14"
+    },
+    {
+      "name": "future-owner-canonical-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-canonical-import-nested-true-async-true.wit",
+      "bytes": 269,
+      "sha256": "9bbfe3757b6671b4bc397f51f09e9ad4c65b1fdecfd2d9533eb1aed97562ed1d"
+    },
+    {
+      "name": "future-owner-named-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owner-named-export-nested-false-async-false.wit",
+      "bytes": 245,
+      "sha256": "e76474ab7344212bd63732962c626f03d959799d4a88d67fb685685b68ff6fc6"
+    },
+    {
+      "name": "future-owner-named-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owner-named-export-nested-false-async-true.wit",
+      "bytes": 251,
+      "sha256": "6e54d319227515bbcd6d9a950dd92a78708f73871e4858d457555049c9fbc93e"
+    },
+    {
+      "name": "future-owner-named-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owner-named-export-nested-true-async-false.wit",
+      "bytes": 245,
+      "sha256": "bb90334161766e838fb907ab5dec191f5c7a6171942f563d5fd744911fb18a47"
+    },
+    {
+      "name": "future-owner-named-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owner-named-export-nested-true-async-true.wit",
+      "bytes": 251,
+      "sha256": "18c903d2e0e281a5ab5e97b02bed6dd937d7182a5b203edde8034f68c6a2b291"
+    },
+    {
+      "name": "future-owner-named-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-named-import-nested-false-async-false.wit",
+      "bytes": 272,
+      "sha256": "bf2270d92bbfc4b5c971df7deb9daef7bb2632dcebc7c944d0fac5383ff02407"
+    },
+    {
+      "name": "future-owner-named-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-named-import-nested-false-async-true.wit",
+      "bytes": 278,
+      "sha256": "b01caaf994088d685b32c1a69cc2d648098284be9789a444dd89ab5bf0269f75"
+    },
+    {
+      "name": "future-owner-named-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-named-import-nested-true-async-false.wit",
+      "bytes": 272,
+      "sha256": "25d43c99c45e34326de3dea2e3c2507353bb2e058c302ccd2d8e6409aff5cc2e"
+    },
+    {
+      "name": "future-owner-named-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-named-import-nested-true-async-true.wit",
+      "bytes": 278,
+      "sha256": "673d276ae55ee68d77803727d6b7d86768bf5ce82491d1a46c055bbfe2f47dfe"
+    },
+    {
+      "name": "future-owner-root-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owner-root-export-nested-false-async-false.wit",
+      "bytes": 264,
+      "sha256": "fd9bd1083d9c4cc61854b6595d2d80aab2941cbffa005a6bf851e7ca0f898baa"
+    },
+    {
+      "name": "future-owner-root-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owner-root-export-nested-false-async-true.wit",
+      "bytes": 270,
+      "sha256": "d179e88d9ae3ed83e842c640e68ba17aa79b73f4b05becea3e3d51413abbaf10"
+    },
+    {
+      "name": "future-owner-root-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-owner-root-export-nested-true-async-false.wit",
+      "bytes": 264,
+      "sha256": "54257e556b44c74cb01d4af0322f46472f4871be2c4ee4f6db1a63ae93f7ae50"
+    },
+    {
+      "name": "future-owner-root-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-owner-root-export-nested-true-async-true.wit",
+      "bytes": 270,
+      "sha256": "a30f038453529453853b7aa32e688c8f70e825d2413a9091305bce670fab6aee"
+    },
+    {
+      "name": "future-owner-root-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-root-import-nested-false-async-false.wit",
+      "bytes": 291,
+      "sha256": "14465db6277aad069edef5097a586052fc85f9e94c112b9f8f79650435ad34ab"
+    },
+    {
+      "name": "future-owner-root-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-root-import-nested-false-async-true.wit",
+      "bytes": 297,
+      "sha256": "c061628f47ccf10fa7da1b00903fadd9410722ab3a5a993a0c8272881346f031"
+    },
+    {
+      "name": "future-owner-root-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-root-import-nested-true-async-false.wit",
+      "bytes": 291,
+      "sha256": "23f6e63b5fb7dfab4137bcd12c743cdb120fbcfd6a7b4a8eba47332fe6e8c4a9"
+    },
+    {
+      "name": "future-owner-root-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-owner-root-import-nested-true-async-true.wit",
+      "bytes": 297,
+      "sha256": "2e629ac4032fe20d40c9be148060e70221229ce998f011b00833d4e957a9c13b"
+    },
+    {
+      "name": "future-string-canonical-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-string-canonical-export-nested-false-async-false.wit",
+      "bytes": 219,
+      "sha256": "c739676f7668b68cf5d61c5cf8803830f7f46867212003281781db79e0c7de21"
+    },
+    {
+      "name": "future-string-canonical-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-string-canonical-export-nested-false-async-true.wit",
+      "bytes": 225,
+      "sha256": "05b42bd433fbc2b4d5ae838a155224a5c663a5a4e12260954b923e54326e2165"
+    },
+    {
+      "name": "future-string-canonical-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-string-canonical-export-nested-true-async-false.wit",
+      "bytes": 219,
+      "sha256": "3fcc8f553f057bcf6cee440b6dfdecd070191dee1a587316cc51cac73931535d"
+    },
+    {
+      "name": "future-string-canonical-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-string-canonical-export-nested-true-async-true.wit",
+      "bytes": 225,
+      "sha256": "46ee7e54365095336bbc94272f3f18ccd0db672163dba097c3bbb3ae1d167b05"
+    },
+    {
+      "name": "future-string-canonical-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-canonical-import-nested-false-async-false.wit",
+      "bytes": 246,
+      "sha256": "5b5acc5703420f7d29a398192b756199d73454829e51906e22af1bada57c49f9"
+    },
+    {
+      "name": "future-string-canonical-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-canonical-import-nested-false-async-true.wit",
+      "bytes": 252,
+      "sha256": "14168993c6d99fcd31ae680b9b60146b0dc42bb77f39ce38dabde2e6b779cea7"
+    },
+    {
+      "name": "future-string-canonical-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-canonical-import-nested-true-async-false.wit",
+      "bytes": 246,
+      "sha256": "e0643c63cf4b7291f578763afa264c950d472742bcdb7eae496ff20de8ff24e8"
+    },
+    {
+      "name": "future-string-canonical-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-canonical-import-nested-true-async-true.wit",
+      "bytes": 252,
+      "sha256": "a08a5353f7b30d514f0e22bfc3e419114c9fc0f0af510753dc8afae14293147c"
+    },
+    {
+      "name": "future-string-named-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-string-named-export-nested-false-async-false.wit",
+      "bytes": 228,
+      "sha256": "2139716910c7bb094883b25d7d9322fe8c49034075faea425527b68230b4ede7"
+    },
+    {
+      "name": "future-string-named-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-string-named-export-nested-false-async-true.wit",
+      "bytes": 234,
+      "sha256": "17a1e22d46373eba271b49d82537c5831787a39118ffa8bc2b68261c2e7f11ce"
+    },
+    {
+      "name": "future-string-named-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-string-named-export-nested-true-async-false.wit",
+      "bytes": 228,
+      "sha256": "ea3336f7d853193e54cac38dd6e10bde306e5119e87471b7124f19ea219c304a"
+    },
+    {
+      "name": "future-string-named-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-string-named-export-nested-true-async-true.wit",
+      "bytes": 234,
+      "sha256": "3399424165607681665ec09d39ffdd26e070023b5544f1df369029a48fa09dfb"
+    },
+    {
+      "name": "future-string-named-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-named-import-nested-false-async-false.wit",
+      "bytes": 255,
+      "sha256": "2f6c75c3a4a92be3e62b0c351541708b19d5ee82c572ee9fc07b7c5959aa3113"
+    },
+    {
+      "name": "future-string-named-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-named-import-nested-false-async-true.wit",
+      "bytes": 261,
+      "sha256": "eecefb06903b3cec565e655e1832320756fc4350eab4474323e7c198cf311cc4"
+    },
+    {
+      "name": "future-string-named-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-named-import-nested-true-async-false.wit",
+      "bytes": 255,
+      "sha256": "ae30ee1043764be70b2ff7c62a52319ab6fb4f7e2fdece097520c46b95bde73e"
+    },
+    {
+      "name": "future-string-named-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-named-import-nested-true-async-true.wit",
+      "bytes": 261,
+      "sha256": "2c50ef185bc083d70bfb661b142d936fccd8b0f72add33c4245061cf61d5b5da"
+    },
+    {
+      "name": "future-string-root-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-string-root-export-nested-false-async-false.wit",
+      "bytes": 193,
+      "sha256": "c1443b234ed21b473f01530769893b233bb27061c0ed3f633a35fc3d6d03dc67"
+    },
+    {
+      "name": "future-string-root-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-string-root-export-nested-false-async-true.wit",
+      "bytes": 199,
+      "sha256": "bc213a8126fd65286d2f52e5453ef061f854111c887dc831d11de36ec5238fb9"
+    },
+    {
+      "name": "future-string-root-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-string-root-export-nested-true-async-false.wit",
+      "bytes": 193,
+      "sha256": "dc47abdaccc5e088f96e252a20572f0ae9591d7b3dc1df6a5277c6fe45217d47"
+    },
+    {
+      "name": "future-string-root-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-string-root-export-nested-true-async-true.wit",
+      "bytes": 199,
+      "sha256": "6bc8e66f175a245fe1bd58c7e4c65476740d6a0f5254ec80c6e15aa2eb754503"
+    },
+    {
+      "name": "future-string-root-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-root-import-nested-false-async-false.wit",
+      "bytes": 220,
+      "sha256": "02927af1b1538fdfcfdead110d6172e6fff511f47619aa427de2b59673a40bef"
+    },
+    {
+      "name": "future-string-root-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-root-import-nested-false-async-true.wit",
+      "bytes": 226,
+      "sha256": "93d5b726d96829db4598584a0c6b87872326cce4230b9a7ffc9e0276b657961a"
+    },
+    {
+      "name": "future-string-root-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-root-import-nested-true-async-false.wit",
+      "bytes": 220,
+      "sha256": "61ca4d4097ccb7527dd7f3bbf91915a92f69ea9993d4800688446c0b36a4213d"
+    },
+    {
+      "name": "future-string-root-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-string-root-import-nested-true-async-true.wit",
+      "bytes": 226,
+      "sha256": "104f801e8502a3f13388d33abb44be2a478275f5a59ddca66d531b25cc178c87"
+    },
+    {
+      "name": "future-u32-canonical-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u32-canonical-export-nested-false-async-false.wit",
+      "bytes": 216,
+      "sha256": "74f8c922ae8739552afa741918bf0d8a8d32ef8968654ebadc64e0682c8f9522"
+    },
+    {
+      "name": "future-u32-canonical-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u32-canonical-export-nested-false-async-true.wit",
+      "bytes": 222,
+      "sha256": "72c1fbecac6745ea67f09e5fa9cb3623655669db7df667f9fee3ee5f3b25d821"
+    },
+    {
+      "name": "future-u32-canonical-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u32-canonical-export-nested-true-async-false.wit",
+      "bytes": 216,
+      "sha256": "18a6b2a950f1cda2e6ff75df38d8f1229d673a2c69a6d73a426f69e96b33ef90"
+    },
+    {
+      "name": "future-u32-canonical-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u32-canonical-export-nested-true-async-true.wit",
+      "bytes": 222,
+      "sha256": "f30884f63227c2919dc3e7e0357e505cfecfbbdb62caaf44362e7fa5129626d7"
+    },
+    {
+      "name": "future-u32-canonical-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-canonical-import-nested-false-async-false.wit",
+      "bytes": 243,
+      "sha256": "8030397d86bf176553b082bc71e233aacc7ca9271b6d7582dfc368a652bf8b41"
+    },
+    {
+      "name": "future-u32-canonical-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-canonical-import-nested-false-async-true.wit",
+      "bytes": 249,
+      "sha256": "23afe4a510259673cab4279f9a417c0c79fb91bcc8076d85152b184cb417780d"
+    },
+    {
+      "name": "future-u32-canonical-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-canonical-import-nested-true-async-false.wit",
+      "bytes": 243,
+      "sha256": "a4f4aa2b9053fcacaf52870cf7b03235280a539455c8717e2ab69f99eed4f757"
+    },
+    {
+      "name": "future-u32-canonical-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-canonical-import-nested-true-async-true.wit",
+      "bytes": 249,
+      "sha256": "a957e712b0591000f14d85cd7e55b206a3ce4c7e9ab8ae806a627a5c941f1ca4"
+    },
+    {
+      "name": "future-u32-named-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u32-named-export-nested-false-async-false.wit",
+      "bytes": 225,
+      "sha256": "6ed52b178fa3e14c7011d5ff9260308184d65a0bac2277585eeb33d93c7d19f3"
+    },
+    {
+      "name": "future-u32-named-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u32-named-export-nested-false-async-true.wit",
+      "bytes": 231,
+      "sha256": "a8703e4f4f0f0e6bb3bd69be08d93a162203a89acc37f4c3fe91706443e0ae49"
+    },
+    {
+      "name": "future-u32-named-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u32-named-export-nested-true-async-false.wit",
+      "bytes": 225,
+      "sha256": "8213d89b1f366f7994ceaf3bd0d1893827fe6188211ddac1865efab223498a56"
+    },
+    {
+      "name": "future-u32-named-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u32-named-export-nested-true-async-true.wit",
+      "bytes": 231,
+      "sha256": "8fdb23cd6d5d003d9944a2dec83fb78fba88590956c577a63f422eed973736d9"
+    },
+    {
+      "name": "future-u32-named-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-named-import-nested-false-async-false.wit",
+      "bytes": 252,
+      "sha256": "9875d33aa5bbf9d50711473c7da1b570adcf6ea10c4515cbd59c68a754247499"
+    },
+    {
+      "name": "future-u32-named-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-named-import-nested-false-async-true.wit",
+      "bytes": 258,
+      "sha256": "3e61c2baf575608da5ba812744c6f26921c0de55ff00019a6eeffe296a36bd9c"
+    },
+    {
+      "name": "future-u32-named-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-named-import-nested-true-async-false.wit",
+      "bytes": 252,
+      "sha256": "eedda91406bbe2e135caae18d48ef6a605049844b842b90b787d0d3b82d4f44a"
+    },
+    {
+      "name": "future-u32-named-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-named-import-nested-true-async-true.wit",
+      "bytes": 258,
+      "sha256": "b6cfa1912a9d2df03f2664304430a8cfae38011ae927ec7b0928f70fb676b5cf"
+    },
+    {
+      "name": "future-u32-root-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u32-root-export-nested-false-async-false.wit",
+      "bytes": 190,
+      "sha256": "16e32f346056e17516c42e4aa6672b4d9086c09b43c35309db48b78e49cdbab9"
+    },
+    {
+      "name": "future-u32-root-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u32-root-export-nested-false-async-true.wit",
+      "bytes": 196,
+      "sha256": "2988cb2e34d5943d590fd517f7d1a0c65a76d373b841d00ccd04839664b9e7a8"
+    },
+    {
+      "name": "future-u32-root-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u32-root-export-nested-true-async-false.wit",
+      "bytes": 190,
+      "sha256": "1ba16b954242d0c21bc75348e7c22f4f242043349b45760ea342acafdaedf263"
+    },
+    {
+      "name": "future-u32-root-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u32-root-export-nested-true-async-true.wit",
+      "bytes": 196,
+      "sha256": "7f328712e8ba1db9d3e04f6660cac819bbd546a560e9acd89732285b4830f4a9"
+    },
+    {
+      "name": "future-u32-root-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-root-import-nested-false-async-false.wit",
+      "bytes": 217,
+      "sha256": "59337c656b070893268bc6b2152221cd00e00e97b3bfb71aeffc5730ffc4f67e"
+    },
+    {
+      "name": "future-u32-root-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-root-import-nested-false-async-true.wit",
+      "bytes": 223,
+      "sha256": "6b7b16edf9fc286c2f29d95c293e246ef416521d7cf4f0da6449541b12cec2bf"
+    },
+    {
+      "name": "future-u32-root-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-root-import-nested-true-async-false.wit",
+      "bytes": 217,
+      "sha256": "b22913e7410f73fce7f01c6e81aeff3f067753f345eafa73008fb785bae4ad11"
+    },
+    {
+      "name": "future-u32-root-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u32-root-import-nested-true-async-true.wit",
+      "bytes": 223,
+      "sha256": "f4104fcfbef9a4dc2842bcf3d4bf5704e3856fae3d0b0457f1626b239343b646"
+    },
+    {
+      "name": "future-u64-canonical-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u64-canonical-export-nested-false-async-false.wit",
+      "bytes": 216,
+      "sha256": "1ad0ab3af49d06a4bd5c45f1fda5a7bdf4d9b7cdccbf91fe9258a560cb5abfc8"
+    },
+    {
+      "name": "future-u64-canonical-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u64-canonical-export-nested-false-async-true.wit",
+      "bytes": 222,
+      "sha256": "247b0dc2e6bfb46178745c2cfddaf9a7e9e69bb2754e4aa4f15eae485e1fabf6"
+    },
+    {
+      "name": "future-u64-canonical-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u64-canonical-export-nested-true-async-false.wit",
+      "bytes": 216,
+      "sha256": "6ad2b95e4a6bd2fca2033e2ef2b5eb348649f840b2c87fcf1bc16cd2dd74773b"
+    },
+    {
+      "name": "future-u64-canonical-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u64-canonical-export-nested-true-async-true.wit",
+      "bytes": 222,
+      "sha256": "6ae139bf231df281dd2de84208313378933f83e4c47ece76ed42d9e70c09d1aa"
+    },
+    {
+      "name": "future-u64-canonical-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-canonical-import-nested-false-async-false.wit",
+      "bytes": 243,
+      "sha256": "773d8ce3e2e8a8e28da7688c97bb8178133de32b1cbadc3fcba0b3cad95a015f"
+    },
+    {
+      "name": "future-u64-canonical-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-canonical-import-nested-false-async-true.wit",
+      "bytes": 249,
+      "sha256": "835088b0d93a66a4c1bcbb6908d950cc6850cc0d7b96bff89a73bc4a0e1675eb"
+    },
+    {
+      "name": "future-u64-canonical-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-canonical-import-nested-true-async-false.wit",
+      "bytes": 243,
+      "sha256": "a806196a469d9eb74628feb8dfd96e9190f8d4e0fe3fc4bcf1b2db5d59af0fde"
+    },
+    {
+      "name": "future-u64-canonical-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-canonical-import-nested-true-async-true.wit",
+      "bytes": 249,
+      "sha256": "a464384a16dfb5bc6afd323795628341b461c3a504337b8301bb79554de81ec4"
+    },
+    {
+      "name": "future-u64-named-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u64-named-export-nested-false-async-false.wit",
+      "bytes": 225,
+      "sha256": "69db7d937b1d899fbd912b6a2784e1c485179a9eaf511352ca7d7ec7cdfdd6c3"
+    },
+    {
+      "name": "future-u64-named-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u64-named-export-nested-false-async-true.wit",
+      "bytes": 231,
+      "sha256": "8b32629c462bdc15ec70c813025c3f0a673179f3d7ea7333ccbbc5c41eca920e"
+    },
+    {
+      "name": "future-u64-named-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u64-named-export-nested-true-async-false.wit",
+      "bytes": 225,
+      "sha256": "c5fbeda31fcd89ea81598a5827bcf2d0b599e9b3dc69e73ced15ae3b799a4029"
+    },
+    {
+      "name": "future-u64-named-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u64-named-export-nested-true-async-true.wit",
+      "bytes": 231,
+      "sha256": "40d35c9d715ae43e96343aa760feb40fe3193a88f50090ec8323dba383e3a076"
+    },
+    {
+      "name": "future-u64-named-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-named-import-nested-false-async-false.wit",
+      "bytes": 252,
+      "sha256": "89f42acfb9dfc8a7e6693d47c130e03b007dd38dab6bfc642d5ce3ea0afc15e1"
+    },
+    {
+      "name": "future-u64-named-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-named-import-nested-false-async-true.wit",
+      "bytes": 258,
+      "sha256": "472e869d2b54737e14f62b8cfeff7915e37af173539899173272be0447432dd1"
+    },
+    {
+      "name": "future-u64-named-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-named-import-nested-true-async-false.wit",
+      "bytes": 252,
+      "sha256": "b8bb30bcdf57204cdf678868671c62fdb6588e6f8862fa508fb3ae5da4126cb4"
+    },
+    {
+      "name": "future-u64-named-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-named-import-nested-true-async-true.wit",
+      "bytes": 258,
+      "sha256": "d62493d2644ae4ba375e3b1995c15a0ed19d97f9e09ec43a32c90ca30a28b9ec"
+    },
+    {
+      "name": "future-u64-root-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u64-root-export-nested-false-async-false.wit",
+      "bytes": 190,
+      "sha256": "0330ecceb4b0521678212d245e31fd29ff4dd2c85b623a74436d952ba3d17a7e"
+    },
+    {
+      "name": "future-u64-root-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u64-root-export-nested-false-async-true.wit",
+      "bytes": 196,
+      "sha256": "4bb06a59f638c0ea1bc2510ac1babe896ff1b1a28f63c595955cbda4081961a9"
+    },
+    {
+      "name": "future-u64-root-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-u64-root-export-nested-true-async-false.wit",
+      "bytes": 190,
+      "sha256": "0541896651ddd4e74f7b3dd3257159129e83de7d914ac1fd9b699f9f301a1b2a"
+    },
+    {
+      "name": "future-u64-root-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-u64-root-export-nested-true-async-true.wit",
+      "bytes": 196,
+      "sha256": "262e91c96593bfb1fd7534bebedc0d382c485cea58e1cb14d8463293d27095ec"
+    },
+    {
+      "name": "future-u64-root-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-root-import-nested-false-async-false.wit",
+      "bytes": 217,
+      "sha256": "dc9ad7cfc836673d63a82b3beb8bd3d8d7b6133465e10633642beac3cf81ce6c"
+    },
+    {
+      "name": "future-u64-root-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-root-import-nested-false-async-true.wit",
+      "bytes": 223,
+      "sha256": "f4d04b2633abc4b1259c990ce98cc96608a9212664a6eef82959686b9d958d9d"
+    },
+    {
+      "name": "future-u64-root-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-root-import-nested-true-async-false.wit",
+      "bytes": 217,
+      "sha256": "51a5e45c543be928b3bca28f49fdc28af2cb99411ecdfb0769f125ab9ec0f2e4"
+    },
+    {
+      "name": "future-u64-root-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-u64-root-import-nested-true-async-true.wit",
+      "bytes": 223,
+      "sha256": "f428b94f755972b7d3db26d7821cd341448fae7e75ccbcb065e02fa63db0ec35"
+    },
+    {
+      "name": "future-unit-canonical-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-unit-canonical-export-nested-false-async-false.wit",
+      "bytes": 211,
+      "sha256": "f36f7c85207507cf45fd0e878370c33043af45af36cd94f59e8ef3208a770234"
+    },
+    {
+      "name": "future-unit-canonical-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-unit-canonical-export-nested-false-async-true.wit",
+      "bytes": 217,
+      "sha256": "04e6d7ef6abf2928dd9e641390efcb44e0714361c98c2078c65e14bccfac0549"
+    },
+    {
+      "name": "future-unit-canonical-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-unit-canonical-export-nested-true-async-false.wit",
+      "bytes": 211,
+      "sha256": "55d7c8727dea9cd993a8df137079c3a9fb86aaa7ef7c920e41c9a083f17fc29f"
+    },
+    {
+      "name": "future-unit-canonical-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-unit-canonical-export-nested-true-async-true.wit",
+      "bytes": 217,
+      "sha256": "edef48ead533ffbb95c58681b05cf51f9efc475c7970c52610f6038b223103a9"
+    },
+    {
+      "name": "future-unit-canonical-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-canonical-import-nested-false-async-false.wit",
+      "bytes": 238,
+      "sha256": "c61763bb35cd6d3c290db020b9e91ee14f127583dbeb8d460d29f9402467eddf"
+    },
+    {
+      "name": "future-unit-canonical-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-canonical-import-nested-false-async-true.wit",
+      "bytes": 244,
+      "sha256": "aeabfe56badeea9199a9f7be49422c40b83cf3d08e84f93f3cd004ff632b8170"
+    },
+    {
+      "name": "future-unit-canonical-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-canonical-import-nested-true-async-false.wit",
+      "bytes": 238,
+      "sha256": "e7ff5103e639b9138c0599bc2d1f4780d3f0ae6c6b17d9d9b73c10929d69deea"
+    },
+    {
+      "name": "future-unit-canonical-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-canonical-import-nested-true-async-true.wit",
+      "bytes": 244,
+      "sha256": "470bb560078787a648f971b18d5977835e5b08041a22ae267c0b3d54d17d8d4a"
+    },
+    {
+      "name": "future-unit-named-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-unit-named-export-nested-false-async-false.wit",
+      "bytes": 220,
+      "sha256": "a46a2761d8b441aeb6ac517aad80438fd4c15696122f4a6bcd27a4127ff0dee3"
+    },
+    {
+      "name": "future-unit-named-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-unit-named-export-nested-false-async-true.wit",
+      "bytes": 226,
+      "sha256": "7c92e8eaed15634b23b8dcba4c65526f9d6e24c22188285e60bff5498d1eff15"
+    },
+    {
+      "name": "future-unit-named-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-unit-named-export-nested-true-async-false.wit",
+      "bytes": 220,
+      "sha256": "56f630795e44b6f1d94295219b0f53ad3911c219c49a25fb285bd38ff88a710a"
+    },
+    {
+      "name": "future-unit-named-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-unit-named-export-nested-true-async-true.wit",
+      "bytes": 226,
+      "sha256": "54863dbec29e94d7a8de480834a74aab64efacfb8e54382433b65755a997e783"
+    },
+    {
+      "name": "future-unit-named-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-named-import-nested-false-async-false.wit",
+      "bytes": 247,
+      "sha256": "8794d78c3fa28cfe1f58e3eb14c018f54a0bae70715a5fe6ceddfd47ddd06200"
+    },
+    {
+      "name": "future-unit-named-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-named-import-nested-false-async-true.wit",
+      "bytes": 253,
+      "sha256": "b2798c847fc979d657038475aaac1539c468c45cd2259612aaa7eba5986367ab"
+    },
+    {
+      "name": "future-unit-named-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-named-import-nested-true-async-false.wit",
+      "bytes": 247,
+      "sha256": "45399fdba55f30c6bcc22af2aa803af4983a00f7bf0b68380a48b43b49ab1f51"
+    },
+    {
+      "name": "future-unit-named-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-named-import-nested-true-async-true.wit",
+      "bytes": 253,
+      "sha256": "ceb8c861bff101595e5f0dcbca6ab3ade93fe4f53b81ce05d1cff1ec7c8f1d56"
+    },
+    {
+      "name": "future-unit-root-export-nested-false-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-unit-root-export-nested-false-async-false.wit",
+      "bytes": 185,
+      "sha256": "5ab1e1dd14c7b05b7f35a9e41edb7fd564991530bf79eec52dd68539fb3bf3f3"
+    },
+    {
+      "name": "future-unit-root-export-nested-false-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-unit-root-export-nested-false-async-true.wit",
+      "bytes": 191,
+      "sha256": "8f21fe48d87e83bf7add68558fec243754a671e649375607790d9b66bf9592d2"
+    },
+    {
+      "name": "future-unit-root-export-nested-true-async-false.sus",
+      "bytes": 33,
+      "sha256": "bca21ff960deb863f4c49715af1e2d45e15809b41d0ac896fcb3dfb87824a195"
+    },
+    {
+      "name": "future-unit-root-export-nested-true-async-false.wit",
+      "bytes": 185,
+      "sha256": "d11699ff6ffbc645b7a0aadab577779547fdb21fb031c8f6553eed98fb6e1dfa"
+    },
+    {
+      "name": "future-unit-root-export-nested-true-async-true.sus",
+      "bytes": 113,
+      "sha256": "1b19cf38ec504aa51c8c56b73d64be8f6de49c847fa23fb9307e9473dcb4c737"
+    },
+    {
+      "name": "future-unit-root-export-nested-true-async-true.wit",
+      "bytes": 191,
+      "sha256": "de807760cad7efab8098016db972072b27a4f0ddbc8c4057aa633bcee3288567"
+    },
+    {
+      "name": "future-unit-root-import-nested-false-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-root-import-nested-false-async-false.wit",
+      "bytes": 212,
+      "sha256": "e2bbe9825318b7db498289c7d34b3f603872e95e7f127a3221de61a28fba0a1b"
+    },
+    {
+      "name": "future-unit-root-import-nested-false-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-root-import-nested-false-async-true.wit",
+      "bytes": 218,
+      "sha256": "6e117e195d46c28f92ecdcfd0482222fe10f3671ba4c342dcc3b76866a5aeaaf"
+    },
+    {
+      "name": "future-unit-root-import-nested-true-async-false.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-root-import-nested-true-async-false.wit",
+      "bytes": 212,
+      "sha256": "3c69014f6154703c2878561ee6c999eccd8df0470cd3a6c1a6ce511956e7bea1"
+    },
+    {
+      "name": "future-unit-root-import-nested-true-async-true.sus",
+      "bytes": 28,
+      "sha256": "944e6fe5d83f51a3478316076566301fed5be011d9de9a36112ada7491dc66d7"
+    },
+    {
+      "name": "future-unit-root-import-nested-true-async-true.wit",
+      "bytes": 218,
+      "sha256": "3d06320375de6746a73451815280fae5d14a21454aac90db2bd479adb9ee3e94"
+    }
+  ],
+  "public_aot_profiles": [],
+  "artifacts": [],
+  "qualification": "Actual frozen command and per-profile Source/WIT bytes only. Compiler refusal, encoding or validation is not runtime execution or issue acceptance. Unexpected earlier failures retain their own actual outcome; absent profiles are not inferred."
+}
