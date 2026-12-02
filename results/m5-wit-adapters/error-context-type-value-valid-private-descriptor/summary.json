@@ -1,0 +1,39 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": null,
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "env",
+    "SUSS_TYPED_VALUE_ARTIFACT_DIR=/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/error-context-type-value-valid-private-descriptor-artifacts",
+    "cargo",
+    "test",
+    "-p",
+    "suss-compile",
+    "--locked",
+    "--test",
+    "portable_aot_wit_error_context",
+    "type_value::builtin_context_has_a_stable_class_value_before_and_after_close",
+    "--",
+    "--exact",
+    "--nocapture",
+    "--test-threads=2"
+  ],
+  "head": "cb08974cbab9251d1fd14b69041221072f7e96fb",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2450992-i115665485.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 0,
+  "seconds": 159.24752477090806,
+  "log_sha256": "26349e3a7771aada4e35e93b6a35e4343396dd06cf0316a713d76a2768a26198",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "a19f531edabbbb555124ca58578a99c9611f7a73085b2777fd0d96ad7ab564f6",
+  "inputs_count": 6239
+}

@@ -4208,3 +4208,13 @@ SDK return profiles. Nine artifacts, two Source prefixes, five exact nested
 compositions and 13/14 SDK source hashes verify. Neither capture establishes global
 refcounts, physical destruction, externally Pending/cancellation, varied stress or
 complete workspace/issue acceptance.
+
+The builtin context's [ordinary type regression](../../results/m5-wit-adapters/error-context-type-value-valid-private-descriptor/README.md)
+executes stable `type`/`identical?` class identity before and after close. The
+[externally Pending control](../../results/m5-wit-adapters/error-context-pending-two-drivers/README.md)
+executes original/observed sixteen-pair variants with GC during both body I/O and
+awaited cleanup, Source cancellation, normal/typed/caught outcomes and an
+independent Pending sibling. Exact Native values and local-reference/buffer
+bounds pass. Canonical event6/ACK, unclaimed context results, global refcounts and
+10,000-scope behavior retain separate acceptance tests; this control covers 32
+actual overlapping pairs total.

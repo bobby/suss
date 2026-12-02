@@ -123,3 +123,24 @@ SUSS_TYPED_VALUE_ARTIFACT_DIR=/tmp/suss-error-context-composite-artifacts \
   cargo test -p suss-compile --locked --test portable_aot_wit_error_context \
   source_composites:: -- --test-threads=2 --nocapture
 ```
+
+The [ordinary type regression](../../results/m5-wit-adapters/error-context-type-value-valid-private-descriptor/README.md)
+executes `type` and `identical?` on distinct contexts and after explicit close.
+The same per-component nominal class value survives disposal. Its descriptor uses
+the existing Runtime class cache and field grammar; the earlier invalid nominal
+operation and temporary diagnostic attempts remain separately retained.
+
+The [Pending lifetime control](../../results/m5-wit-adapters/error-context-pending-two-drivers/README.md)
+executes sixteen overlapping pairs per original/observed variant. Body I/O and
+awaited Source cleanup each become externally Pending, with GC and independent
+siblings. Normal, typed-error, caught ordinary Source-error and Source child
+cancellation outcomes preserve exact messages and wide signed/unsigned values.
+Contexts remain usable throughout awaited cleanup and close once before terminal
+return; closed aliases reject. The observed local-reference/drop counters and
+canonical buffers return to zero. This focused control does not establish
+canonical event6/ACK, unclaimed-result disposal, global refcounts or stress.
+
+```sh
+cargo test -p suss-compile --locked --test portable_aot_wit_error_context \
+  pending:: -- --test-threads=2 --nocapture
+```
