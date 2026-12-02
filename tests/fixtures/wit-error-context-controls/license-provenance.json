@@ -1,0 +1,19 @@
+{
+  "source_fixture": "tests/fixtures/wit-async-local-owned-rust",
+  "source_fixture_head": "d09cc36598f7e65e64984c5943b57dad774bcc4f",
+  "licenses": [
+    {
+      "name": "LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "name": "LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+    },
+    {
+      "name": "LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    }
+  ],
+  "qualification": "Exact license bytes copied from the existing pinned SDK fixture. At preparation every registry package entry was preserved and only local workspace package names changed. Actual per-run locked-build and execution captures govern validation."
+}

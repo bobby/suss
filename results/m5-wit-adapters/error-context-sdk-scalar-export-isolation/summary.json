@@ -1,0 +1,34 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": null,
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "cargo",
+    "build",
+    "--locked",
+    "--manifest-path",
+    "tests/fixtures/wit-error-context-scalar-probe/Cargo.toml",
+    "--target",
+    "wasm32-unknown-unknown",
+    "--target-dir",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/async-local-owned-rust-guest"
+  ],
+  "head": "6a6db3adca2319a6c732342d890a89da7587c8da",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2406346-i115627501.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 101,
+  "seconds": 0.050077162217348814,
+  "log_sha256": "d91e2dff2b28e8d42dd47392389e166ae04fe03eae21666cc630293be314bea1",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "cf04c5ef5ecd54f17dddd1b651c9829d9d43437f6af5ad0153ed32d78c02f121",
+  "inputs_count": 5257
+}

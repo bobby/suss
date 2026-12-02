@@ -202,3 +202,6 @@ fn public_error_context_validates_complete_selected_world_aot_boundaries() {
     );
     // This baseline establishes only AOT support. Runtime semantics require separate fixtures.
 }
+
+#[path = "support/error_context_sdk_control.rs"]
+mod sdk_control;
