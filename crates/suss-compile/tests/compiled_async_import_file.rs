@@ -310,8 +310,8 @@ fn unsupported_schema_only_async_types_reject_before_effectful_source_macros() {
             "Portable AOT stream boundary adapters remain unimplemented",
         ),
         (
-            "type unused = error-context;",
-            "Unsupported WIT value ErrorContext",
+            "type unused = future<error-context>;",
+            "Portable AOT future boundary adapters remain unimplemented",
         ),
     ] {
         let directory = tempfile::tempdir().unwrap();
@@ -327,6 +327,17 @@ fn unsupported_schema_only_async_types_reject_before_effectful_source_macros() {
             }],
             ..Default::default()
         };
+        // A builtin context declaration is supported even when unused.
+        // The complete same world must reach the positive Macro witness.
+        if declaration.contains("future<error-context>") {
+            let supported = format!("package test:declared-async; world api {{ type unused = error-context; import increment: async func(value:u32)->u32; export run: async func(value:u32)->u32; }}");
+            std::fs::write(&wit, supported).unwrap();
+            let witness = compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap_err();
+            assert!(witness.contains("Compiled macro expansion failed"),
+                "supported unused error-context declaration must reach Macro: {witness}");
+            println!("async-file-authority unused-error-context-positive-Macro-witness=true runtime-execution=false");
+            std::fs::write(&wit, format!("package test:declared-async; world api {{ {declaration} import increment: async func(value:u32)->u32; export run: async func(value:u32)->u32; }}")).unwrap();
+        }
         // Valid selected WIT: a syntax/resolve failure cannot satisfy this guard.
         let mut resolve = wit_parser::Resolve::default();
         let (package, _) = resolve.push_path(&wit).unwrap();

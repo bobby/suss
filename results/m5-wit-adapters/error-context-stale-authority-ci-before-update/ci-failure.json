@@ -1,0 +1,24 @@
+{
+  "head": "503e644d34b27a33b7638cc34da759f9c7791bf8",
+  "logs": [
+    {
+      "log": "593-503e644d-143191848137.log.gz",
+      "sha256": "60e0a810ee083b257e97f6b7d4989b8e9560ef76ceb945a27a0dbba2d430962d",
+      "checkout": "5ff900fdc038c675a8db35ba87d48fca359e70ed",
+      "exact_checkout_tree": "86c74e96cc0c2d8ce12da9a44b7454116f7d9f0f"
+    },
+    {
+      "log": "593-503e644d-143191847791.log.gz",
+      "sha256": "33649a1ea6e1e0398a88880a6e4df1665a8aa15d907738b05c94048c676a8a8d",
+      "checkout": "5ff900fdc038c675a8db35ba87d48fca359e70ed",
+      "exact_checkout_tree": "86c74e96cc0c2d8ce12da9a44b7454116f7d9f0f"
+    }
+  ],
+  "sources": {
+    "crates/suss-compile/tests/compiled_async_wit_interfaces.rs": "7b0e2a46e9deea37b999bca3a76ad2611dc86dba481e8a25fd7fb077d69bdcd2",
+    "crates/suss-compile/tests/compiled_async_import_file.rs": "22d49e5f8f25cfa531fdfc362d60c63a9108b38e25ce9db28ef0b65b4fd8c37c",
+    "crates/suss-compile/tests/support/standalone_ordinary_guards.rs": "3aac8fdeb8668198e3895cf40cacddec0a17b87012f7441f6604e4b0e6189148",
+    "crates/suss-compile/tests/compiled_async_wit_standalone.rs": "61cedd8d834da0a7b7fc4222f49aaaef606e45cd7223c2da7bf6d52b1aaf2065"
+  },
+  "qualification": "Actual failed CI partitions and exact checkout-tree/source bridge, retained before updates. Only listed target failures are in scope; other partitions/full workspace/final-head gates are separate. Stale unsupported-profile expectations must gain positive witnesses and keep true negative validation."
+}
