@@ -1,0 +1,15 @@
+{
+  "head": "27d73313634680a261a2919fe88da1fe0c19e03e",
+  "seconds": 86.72871552268043,
+  "runtime_variants": 4,
+  "overlapping_pairs": 64,
+  "Source_contexts": 128,
+  "successful_GC_callbacks": 192,
+  "Source_WIT_reconstructed": 2,
+  "artifacts": 5,
+  "exact_Source_prefixes": 1,
+  "exact_nested_Source_compositions": 2,
+  "unchanged_caller_core_modules_per_composition": 2,
+  "all_other_template_sections_exact": true,
+  "qualification": "Focused actual canonical cancellation/ACK and awaited context cleanup; local counters, not global refcounts/physical destruction. No stress or unclaimed-result disposal claim. Existing binary caller was used; WAT was not rebuilt."
+}

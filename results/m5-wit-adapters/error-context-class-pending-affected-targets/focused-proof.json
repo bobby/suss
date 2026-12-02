@@ -1,0 +1,20 @@
+{
+  "head": "27d73313634680a261a2919fe88da1fe0c19e03e",
+  "compiler": "422b747312982d3c772aaf4b6b39ab5ae2f12661e3b2209bc7ba8c352f206bb7",
+  "seconds": 601.9013188621029,
+  "passed": 31,
+  "failed": 0,
+  "ignored": 0,
+  "filtered": 0,
+  "frozen_sources": 291,
+  "retained_Source_WASM_artifacts": 62,
+  "Source_WIT_files": 128,
+  "public_AOT_profiles": 42,
+  "exact_Source_observer_prefixes": 6,
+  "exact_nested_compositions": 6,
+  "SDK_source_hashes": 27,
+  "authority_negative_cases": 44,
+  "authority_positive_Macro_witnesses": 4,
+  "authority_actual_input_rows": 48,
+  "qualification": "Complete three named targets only; not full workspace or issue acceptance. Forty-two AOT-only cases are not runtime. SDK-only outer compositions used temporary output in this command; their exact SDK fixture bytes and raw identities are retained, but those outer bytes are not claimed retained here. Nine unsupported SDK input routes and five other characterized failures do not count as positive interop. Pending control covers Source cancellation/cleanup, not canonical event6/ACK, unclaimed results or stress. Local counters are not global refcounts or physical destructors."
+}

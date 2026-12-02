@@ -232,3 +232,6 @@ mod type_value;
 
 #[path = "support/error_context_pending.rs"]
 mod pending;
+
+#[path = "support/error_context_canonical_cancel.rs"]
+mod canonical_cancel;
