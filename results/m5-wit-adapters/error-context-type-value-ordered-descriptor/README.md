@@ -1,0 +1,1 @@
+Ordered descriptor fields/mutable-fields/name repair plus cached class value: actual exit 101 in 161.428730 seconds; 5,641 unchanged inputs. The staged ordinary Source diagnostic still returns a first-type error. One real component retained; Source finally explicitly closes both references. This is a failed diagnostic, not acceptance.

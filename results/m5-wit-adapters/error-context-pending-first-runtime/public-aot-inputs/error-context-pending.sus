@@ -1,0 +1,30 @@
+(ns app (:require [host] [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(def held (atom {})) (def tasks (atom {})) (def stages (atom {}))
+(defn stage [ticket] (get @stages ticket 0))
+(defn inspect [ticket]
+ (try [:ok (suss.error-context/debug-message (get @held ticket))]
+  (catch :default error [:err "closed"])))
+(defn cancel-task [ticket]
+ (let [before (stage ticket) accepted (suss.async/cancel! (get @tasks ticket))]
+  [accepted before (stage ticket)]))
+(defn child [ticket mode label wide signed]
+ (future
+  (let [value (suss.error-context/new label) klass (type value) request (host/wait ticket)]
+   (swap! held assoc ticket value) (swap! stages assoc ticket 0)
+   (try
+    (await request)
+    (when-not (= label (suss.error-context/debug-message value)) (throw "context changed after Pending"))
+    (case mode 1 [:err label] 2 (throw "ordinary Source error") [:ok [ticket wide signed label]])
+    (finally
+     (suss.async/cancel! request)
+     (swap! stages assoc ticket 1)
+     (await (host/wait (+ ticket 100)))
+     (when-not (and (identical? klass (type value)) (= label (suss.error-context/debug-message value)))
+      (throw "context changed during awaited cleanup"))
+     (suss.error-context/close! value) (suss.error-context/close! value)
+     (swap! stages assoc ticket 2))))))
+(defn run [ticket mode label wide signed]
+ (future
+  (let [task (child ticket mode label wide signed)]
+   (swap! tasks assoc ticket task)
+   (try (await task) (catch :default error [:err "caught"])))))

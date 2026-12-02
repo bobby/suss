@@ -226,3 +226,9 @@ mod source_composites;
 
 #[path = "support/error_context_sdk_profile_inputs.rs"]
 mod sdk_profile_inputs;
+
+#[path = "support/error_context_type_value.rs"]
+mod type_value;
+
+#[path = "support/error_context_pending.rs"]
+mod pending;

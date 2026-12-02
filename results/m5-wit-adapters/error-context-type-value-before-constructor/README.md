@@ -1,0 +1,1 @@
+The focused class-operation probe stopped during Source compilation: `class?` is not an available Runtime name. Exit 101, 131.345456 seconds, 4,446 unchanged inputs. No component or application Store was created. This does not establish a context carrier defect. The next probe uses supported `type` and `identical?` operations.
