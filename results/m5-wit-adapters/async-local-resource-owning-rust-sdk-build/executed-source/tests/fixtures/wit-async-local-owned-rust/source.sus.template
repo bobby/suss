@@ -1,0 +1,38 @@
+(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(def counts (atom {:opened 0 :dropped 0 :started 0 :returned 0}))
+(def held (atom {})) (def gates (atom {})) (def finished (atom {}))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn destroy [state] (swap! counts update :dropped inc) (host/dropped (:value state)))
+(defn make [value label]
+ (let [id (:opened (swap! counts update :opened inc))]
+  (suss.resource/create "service#counter" {:id id :value value :label label} destroy)))
+(defn read [owner] (let [state (suss.resource/state owner)] [(:value state) (:label state)]))
+(defn identity [owner] (:id (suss.resource/state owner)))
+(defn statistics [] (let [snapshot @counts] (assoc snapshot :live (- (:opened snapshot) (:dropped snapshot)))))
+(defn retained [ticket]
+ (try (let [state (suss.resource/state (get @held ticket))]
+  (host/read-probe (:value state)) [:ok [(:value state) (:label state)]])
+  (catch :default error [:err "expired"])))
+(defn queued [ticket]
+ (if-let [gate (get @gates ticket)] (and (false? (get @finished ticket)) (== (suss.internal.async/status gate) 0)) false))
+(defn signal [ticket]
+ (if-let [gate (get @gates ticket)]
+  (let [before (get @finished ticket) accepted (suss.async/resolve! gate true)]
+   (when accepted
+    (when-not (and (false? before) (false? (get @finished ticket)) (false? (suss.async/resolve! gate false)))
+     (throw "local Rust owning completion ran inline or changed first outcome"))) accepted) false))
+(defn relay [packet ticket]
+ (future
+  (let [owner (nth (:owner packet) 1) before (suss.resource/state owner) value (:value packet) label (:label packet)]
+   (when-let [previous (get @held ticket)]
+    (when-not (rejected (fn [] (suss.resource/state previous))) (throw "previous local Rust owning alias revived")))
+   (when-not (and (= (nth (:owner packet) 0) :some) (== (:value before) value) (= (:label before) label))
+    (throw "local Rust owning input values changed"))
+   (swap! held assoc ticket owner) (swap! counts update :started inc)
+   (try
+    PAUSE_BODY
+    packet
+    (finally
+     (when-not (identical? before (suss.resource/state owner)) (throw "local Rust owning map identity changed"))
+     (swap! counts update :returned inc)
+     (swap! finished assoc ticket true) (swap! gates dissoc ticket))))))
