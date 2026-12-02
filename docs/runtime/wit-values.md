@@ -128,3 +128,11 @@ Ordinary Source task futures and the private canonical unit wake do not provide
 this value boundary. The [Source-free pinned SDK control](../../results/m5-wit-adapters/typed-future-sdk-first-runtime/README.md)
 provides a separate executable reference for explicit writer fallback, reader
 closure and Pending read/write cancellation; it does not expose a Source API.
+
+
+A selected future payload cannot retain a borrowed resource view beyond its call
+scope. The compiler diagnoses this lifetime violation before user Macro effects,
+including nested future payloads and unused selected declarations. Ordinary
+call-scoped resource borrowing retains its existing behavior. The
+[focused authority regression](../../results/m5-wit-adapters/typed-future-borrow-authority-explicit-guard/README.md)
+checks those distinctions; public typed future transport remains unsupported.

@@ -1,0 +1,3 @@
+# Initial future authority fixture failure
+
+Actual command fails in 146.981 seconds at 19baef7a plus the new regression, compiler 432c4028, with all 6,130 inputs/HEAD unchanged. One test fails and zero pass/ignore/filter; no component artifacts exist. The first ordinary-borrow positive control does reach a real compiled Macro invocation and throws at its exact Source bytes, but the test incorrectly requires the hidden thrown string in the outer diagnostic. No negative future-payload case is reached. This is a fixture assertion failure, not a demonstrated future-borrow adapter defect or a passing authority baseline. Source/WIT inputs, 421 source snapshots and raw diagnostics are retained before correction.

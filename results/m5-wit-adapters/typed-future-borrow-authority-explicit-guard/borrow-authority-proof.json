@@ -1,0 +1,15 @@
+{
+  "head": "1e435fe96ee13c592baff9d8849fd6da3cdd746f",
+  "seconds": 141.7884388701059,
+  "compiler": "e0221bb514f01bd0f3351dde6130ac72322e16a806de522f5d3543b5f90ad96e",
+  "passed": 1,
+  "failed": 0,
+  "ignored": 0,
+  "filtered": 0,
+  "upstream_resolved_profiles": 21,
+  "borrowed_future_rejections_before_Macro": 18,
+  "ordinary_borrow_actual_Macro_witnesses": 3,
+  "Source_WIT_files": 42,
+  "public_component_artifacts": 0,
+  "qualification": "Explicit retained-borrow lifetime validation before Macro for selected future parameters and unused declarations. Ordinary borrowed parameters still execute actual Macro witnesses. This does not supply readable/writable Source endpoints, canonical future transport, runtime lifetime/cancellation or full workspace/issue acceptance."
+}

@@ -4302,3 +4302,11 @@ executes normal completion, explicit fallback-on-close, closed readers and
 cancellation/retry before or after actual Pending across 96 Native-decoded scopes.
 It contains zero Suss components and does not establish Source endpoint support,
 resource-owning payloads, global endpoint counts or stress acceptance.
+
+
+Selected future payloads reject retained borrowed resource views before Macro
+execution, including nested and unused declarations. The [authority control](../../results/m5-wit-adapters/typed-future-borrow-authority-explicit-guard/README.md)
+executes eighteen negative profiles and three ordinary-borrow Macro witnesses.
+The [non-borrow control](../../results/m5-wit-adapters/typed-future-nonborrow-diagnostics-after-guard/README.md)
+still reaches all216 specific unimplemented future-adapter refusals. Neither
+control supplies a public typed endpoint or establishes its runtime lifetime.

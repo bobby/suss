@@ -1,0 +1,7 @@
+# Explicit future payload borrow-lifetime guard
+
+Actual focused regression passes one complete test in 141.788 seconds at 1e435fe9 plus the retained production/test changes, compiler e0221bb514f01bd0f3351dde6130ac72322e16a806de522f5d3543b5f90ad96e. All 5,368 inputs and HEAD stay unchanged; no failure, ignore or filter occurs.
+
+The selected-world scan rejects borrowed resource views retained in future payloads before Source Macro effects, including nested list/option payloads, nested futures and unused declarations. Eighteen resolved/mapped negative profiles span root, named and canonical interfaces. Three otherwise ordinary borrowed-parameter controls execute a real compiled Macro exception at the exact invocation Source span, proving the rule does not reject ordinary call-scoped borrowing. Actual positive and negative diagnostics are printed; no hidden thrown string is assumed in the outer Macro error.
+
+The byte verifier and standalone authority verifier pass over 422 source snapshots and 42 exact Source/WIT inputs. No public component artifacts or Source runtime cases are generated. The earlier fixture assertion failure and corrected pre-change generic-diagnostic failure remain distinct immutable captures. The guard establishes a payload lifetime restriction, not readable/writable Source endpoints or canonical future transport. The separate current non-borrow matrix still records all 216 unsupported adapter profiles, without converting them to success.

@@ -13,6 +13,7 @@ pub(crate) mod sync_imports;
 mod characters;
 mod composite;
 pub(crate) mod error_contexts;
+pub(crate) mod future_values;
 mod imports;
 mod interface_exports;
 mod list_schema;
@@ -511,6 +512,7 @@ fn has_unsupported_imports(resolve: &Resolve, world: WorldId) -> bool {
 }
 
 pub(crate) fn resource_api_symbols(resolve:&Resolve,world:WorldId)->Result<Vec<Symbol>,Diagnostic> {
+    future_values::validate_selected(resolve, world)?;
     let mut symbols=if let Some(plan)=resources::Plan::selected(resolve,world)? {
         plan.operations().into_iter().map(|name|Symbol::namespaced("suss.resource",name)).collect::<Vec<_>>()
     } else {vec![]};

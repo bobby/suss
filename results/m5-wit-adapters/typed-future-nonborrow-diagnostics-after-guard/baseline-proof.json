@@ -1,0 +1,15 @@
+{
+  "head": "1e435fe96ee13c592baff9d8849fd6da3cdd746f",
+  "seconds": 0.7871395139954984,
+  "exit_code": 101,
+  "tests_failed": 1,
+  "tests_passed": 0,
+  "actual_public_AOT_profiles": 216,
+  "upstream_graphs_resolved": 216,
+  "exact_Source_WIT_files": 432,
+  "expected_adapter_refusals": 216,
+  "encoded_components": 0,
+  "runtime_cases": 0,
+  "compiler": "e0221bb514f01bd0f3351dde6130ac72322e16a806de522f5d3543b5f90ad96e",
+  "qualification": "Actual preimplementation failure with resolved upstream future payload graphs and complete selected callable mappings. No successful encoding, Source typed endpoint, runtime, SDK or issue acceptance is inferred."
+}
