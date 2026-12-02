@@ -14,6 +14,7 @@ pub(crate) struct Resource {
 #[derive(Clone)]
 pub(crate) struct Plan {
     pub resources: Vec<Resource>,
+    pub futures: super::super::future_values::Schemas,
 }
 fn resource_id(resolve: &Resolve, mut id: TypeId) -> Option<TypeId> {
     for _ in 0..64 {
@@ -32,6 +33,7 @@ fn has_handle(resolve: &Resolve, ty: Type, own: Option<bool>) -> bool {
     live.iter().any(|id| match resolve.types[id].kind {
         TypeDefKind::Handle(wit_parser::Handle::Own(_)) => own != Some(false),
         TypeDefKind::Handle(wit_parser::Handle::Borrow(_)) => own != Some(true),
+        TypeDefKind::Future(_) => own != Some(false),
         _ => false,
     })
 }
@@ -147,10 +149,11 @@ impl Plan {
                 }
             }
         }
-        if resources.is_empty() {
+        let futures = super::super::future_values::Schemas::selected(resolve, world)?;
+        if resources.is_empty() && futures.types.is_empty() {
             return Ok(None);
         }
-        let plan = Self { resources };
+        let plan = Self { resources, futures };
         for item in resolve.worlds[world].imports.values() {
             let funcs = match item {
                 WorldItem::Function(function) => vec![function],
@@ -269,6 +272,12 @@ impl Plan {
             .iter()
             .position(|r| r.id == id)
             .map(|i| i as u32)
+    }
+    /// Resource and future readers participate in the same private move journal.
+    /// Only real resources appear in `resources` or acquire resource intrinsics.
+    pub fn owner_count(&self) -> usize { self.resources.len() + self.futures.types.len() }
+    pub fn owned_ordinal(&self, resolve: &Resolve, id: TypeId) -> Option<u32> {
+        self.ordinal(resolve, id).or_else(|| self.futures.ordinal(resolve, id).map(|i| self.resources.len() as u32 + i))
     }
     pub fn declaration(&self, resolve: &Resolve, id: TypeId) -> bool {
         self.ordinal(resolve, id).is_some()

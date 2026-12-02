@@ -1,0 +1,15 @@
+{
+  "head": "50629d88366f5366e07bf69578fc769b446badbf",
+  "seconds": 291.0451831817627,
+  "exit_code": 0,
+  "tests_failed": 0,
+  "tests_passed": 1,
+  "actual_public_AOT_profiles": 216,
+  "upstream_graphs_resolved": 216,
+  "exact_Source_WIT_files": 432,
+  "expected_adapter_refusals": 0,
+  "encoded_components": 216,
+  "runtime_cases": 0,
+  "compiler": "bc0b7d8999d45d6a47ba85fce429eedbbda0281e1eb7d722861559ff9b4213be",
+  "qualification": "Actual public file-AOT compilation and validation of all216 selected profiles. Encoding/validation does not prove program runtime, endpoint ownership, Source read/write APIs, SDK interoperability, stress or issue acceptance."
+}

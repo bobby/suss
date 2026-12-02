@@ -682,11 +682,15 @@ fn component_impl(
         .unwrap_or_default();
     let first_resource_drop = canonical_core_base + canonical.len();
     for (_, resource) in &resource_drops {
+        if matches!(resolve.types[*resource].kind, wit_parser::TypeDefKind::Future(_)) {
+            canonical.future_drop_readable(types.named(*resource)?);
+        } else {
         canonical.resource_drop(
             types
                 .existing(*resource)
                 .ok_or_else(|| diagnostic("Resource provider type identity is missing"))?,
         );
+        }
     }
     let first_local_intrinsic = canonical_core_base + canonical.len();
     for (_, resource, _, _) in &local_definitions {
@@ -720,6 +724,9 @@ fn component_impl(
         .future_cancel_read(wake_type, false)
         .future_drop_readable(wake_type)
         .future_drop_writable(wake_type);
+    // Drop callbacks can introduce an otherwise unnamed nested future schema.
+    // Publish those structural declarations before the canonical type uses.
+    types.flush(&mut component);
     component.section(&canonical);
     let mut instances = InstanceSection::new();
     // Every codec/bridge sees its own lowered call, while invocation builtins

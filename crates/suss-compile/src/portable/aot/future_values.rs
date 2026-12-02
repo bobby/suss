@@ -28,3 +28,112 @@ pub(crate) fn validate_selected(resolve: &Resolve, world: WorldId) -> Result<(),
     }
     Ok(())
 }
+
+/// Canonical value types are structural except for resource identity. Equivalent
+/// aliases share a private schema tag; distinct nominal resource payloads do not.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Key {
+    Primitive(String),
+    Owner(usize),
+    Product(bool, Vec<(String, Key)>),
+    Variant(Vec<(String, Option<Key>)>),
+    Option(Box<Key>),
+    Result(Option<Box<Key>>, Option<Box<Key>>),
+    Flags(Vec<String>),
+    Enum(Vec<String>),
+    List(Box<Key>),
+    Fixed(Box<Key>, u32),
+    Map(Box<Key>, Box<Key>),
+    Future(Option<Box<Key>>),
+    Stream(Option<Box<Key>>),
+}
+fn key(resolve: &Resolve, ty: Type, depth: usize) -> Result<Key, Diagnostic> {
+    if depth >= 64 {
+        return Err(error("WIT future payload nesting exceeds 64"));
+    }
+    let Type::Id(id) = ty else {
+        return Ok(Key::Primitive(format!("{ty:?}")));
+    };
+    let child = |ty| key(resolve, ty, depth + 1);
+    let optional = |ty: Option<Type>| ty.map(child).transpose().map(|v| v.map(Box::new));
+    Ok(match &resolve.types[id].kind {
+        TypeDefKind::Type(ty) => return child(*ty),
+        TypeDefKind::Resource => Key::Owner(id.index()),
+        TypeDefKind::Handle(Handle::Own(id)) => return child(Type::Id(*id)),
+        TypeDefKind::Handle(Handle::Borrow(_)) => {
+            return Err(error(
+                "WIT future payloads cannot retain borrowed resource views",
+            ));
+        }
+        TypeDefKind::Record(r) => Key::Product(
+            true,
+            r.fields
+                .iter()
+                .map(|f| Ok((f.name.clone(), child(f.ty)?)))
+                .collect::<Result<_, Diagnostic>>()?,
+        ),
+        TypeDefKind::Tuple(t) => Key::Product(
+            false,
+            t.types
+                .iter()
+                .map(|t| Ok((String::new(), child(*t)?)))
+                .collect::<Result<_, Diagnostic>>()?,
+        ),
+        TypeDefKind::Variant(v) => Key::Variant(
+            v.cases
+                .iter()
+                .map(|c| Ok((c.name.clone(), c.ty.map(child).transpose()?)))
+                .collect::<Result<_, Diagnostic>>()?,
+        ),
+        TypeDefKind::Option(t) => Key::Option(Box::new(child(*t)?)),
+        TypeDefKind::Result(r) => Key::Result(optional(r.ok)?, optional(r.err)?),
+        TypeDefKind::Enum(e) => Key::Enum(e.cases.iter().map(|c| c.name.clone()).collect()),
+        TypeDefKind::Flags(f) => Key::Flags(f.flags.iter().map(|f| f.name.clone()).collect()),
+        TypeDefKind::List(t) => Key::List(Box::new(child(*t)?)),
+        TypeDefKind::FixedLengthList(t, n) => Key::Fixed(Box::new(child(*t)?), *n),
+        TypeDefKind::Map(k, v) => Key::Map(Box::new(child(*k)?), Box::new(child(*v)?)),
+        TypeDefKind::Future(t) => Key::Future(optional(*t)?),
+        TypeDefKind::Stream(t) => Key::Stream(optional(*t)?),
+        TypeDefKind::Unknown => return Err(error("Unresolved WIT future payload")),
+    })
+}
+#[derive(Clone, Default)]
+pub(crate) struct Schemas {
+    /// One representative per structural schema, in selected graph order.
+    pub types: Vec<wit_parser::TypeId>,
+    ordinals: std::collections::BTreeMap<wit_parser::TypeId, u32>,
+}
+impl Schemas {
+    pub fn selected(resolve: &Resolve, world: WorldId) -> Result<Self, Diagnostic> {
+        validate_selected(resolve, world)?;
+        let mut live = LiveTypes::default();
+        live.add_world(resolve, world);
+        let mut result = Self::default();
+        let mut keys = std::collections::BTreeMap::new();
+        for id in live
+            .iter()
+            .filter(|id| matches!(resolve.types[*id].kind, TypeDefKind::Future(_)))
+        {
+            let value = key(resolve, Type::Id(id), 0)?;
+            let ordinal = if let Some(ordinal) = keys.get(&value) {
+                *ordinal
+            } else {
+                let ordinal = result.types.len() as u32;
+                result.types.push(id);
+                keys.insert(value, ordinal);
+                ordinal
+            };
+            result.ordinals.insert(id, ordinal);
+        }
+        Ok(result)
+    }
+    pub fn ordinal(&self, resolve: &Resolve, mut id: wit_parser::TypeId) -> Option<u32> {
+        for _ in 0..64 {
+            match resolve.types[id].kind {
+                TypeDefKind::Type(Type::Id(next)) => id = next,
+                _ => return self.ordinals.get(&id).copied(),
+            }
+        }
+        None
+    }
+}

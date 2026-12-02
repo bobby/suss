@@ -1,0 +1,10 @@
+{
+  "source_fixture": "tests/fixtures/wit-future-controls",
+  "source_head": "50629d88366f5366e07bf69578fc769b446badbf",
+  "licenses": {
+    "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+    "LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  "qualification": "Original Suss fixture source MIT OR Apache-2.0 with exact pinned upstream license bytes. Actual offline workspace-only update preserves all34 registry package entries, versions/checksums/dependencies. Build/runtime outcomes remain separately captured."
+}

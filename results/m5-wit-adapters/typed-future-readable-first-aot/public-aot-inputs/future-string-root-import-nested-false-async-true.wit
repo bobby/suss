@@ -1,0 +1,1 @@
+package test:typed-futures@1.0.0;world api { type endpoint=future<string>;record envelope {direct:endpoint,nested:list<option<endpoint>>,label:string}import run:async func(value:endpoint)->endpoint;export execute:func()->u32;}

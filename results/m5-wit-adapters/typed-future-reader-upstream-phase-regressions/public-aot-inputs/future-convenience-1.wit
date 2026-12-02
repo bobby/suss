@@ -1,0 +1,1 @@
+package test:future-readers; world boundary { export echo: func(x: future<u64>) -> future<u64>; }

@@ -349,24 +349,35 @@ fn asynchronous_export_calls_synchronous_interface_and_returns_nested_owned_valu
 
 #[test]
 fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
+    use sha2::{Digest, Sha256};
+    const SOURCE: &str = r#"(ns app) (defmacro effect [] (throw "macro-ran")) (defn run [] (effect))"#;
+    let record = |label: &str, schema: &str| {
+        if let Some(out) = std::env::var_os("SUSS_TYPED_VALUE_ARTIFACT_DIR") {
+            let out = std::path::PathBuf::from(out);
+            std::fs::create_dir_all(&out).unwrap();
+            std::fs::write(out.join(format!("{label}.sus")), SOURCE).unwrap();
+            std::fs::write(out.join(format!("{label}.wit")), schema).unwrap();
+        }
+        println!("interface-authority-input profile={label} Source-sha256={:x} WIT-sha256={:x}", Sha256::digest(SOURCE), Sha256::digest(schema));
+    };
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("app.sus");
     let wit = directory.path().join("api.wit");
     std::fs::write(
         &path,
-        r#"(ns app) (defmacro effect [] (throw "macro-ran")) (defn run [] (effect))"#,
+        SOURCE,
     )
     .unwrap();
-    for (declarations, mappings, expected) in [
+    for (index, (declarations, mappings, expected)) in [
         (
             "interface operations { first: func(); second: func(); } world api { import operations; export run: func(); }",
             vec![("test:guards/operations#first", "host/first")],
             "second needs an explicit source var mapping",
         ),
         (
-            "interface operations { type pending = future<string>; first: func(); } world api { import operations; export run: func(); }",
+            "interface operations { type pending = stream<string>; first: func(); } world api { import operations; export run: func(); }",
             vec![("test:guards/operations#first", "host/first")],
-            "future",
+            "stream",
         ),
         (
             "interface operations { first: async func(); } world api { import operations; export run: func(); }",
@@ -379,17 +390,19 @@ fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
             "mapping does not name a selected function",
         ),
         (
-            "interface operations { type pending = future<string>; } world api { import operations; export run: func(); }",
+            "interface operations { type pending = stream<string>; } world api { import operations; export run: func(); }",
             vec![],
-            "future",
+            "stream",
         ),
         (
-            "interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>) -> future<string>; }",
+            "interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>) -> future<borrow<item>>; }",
             vec![],
-            "future",
+            "returns a type which contains a `borrow<T>`",
         ),
-    ] {
-        std::fs::write(&wit, format!("package test:guards; {declarations}")).unwrap();
+    ].into_iter().enumerate() {
+        let schema = format!("package test:guards; {declarations}");
+        record(&format!("interface-authority-negative-{index}"), &schema);
+        std::fs::write(&wit, &schema).unwrap();
         let error = compile_file_with_options(
             &path,
             &wit,
@@ -408,29 +421,31 @@ fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
         assert!(error.contains(expected), "{error}");
         assert!(!error.contains("macro-ran"), "{error}");
     }
-    // The incoming borrow is supported. Only its unsupported future result
-    // above is a negative profile; a bare borrow must reach the Macro witness.
-    std::fs::write(
-        &wit,
-        "package test:guards; interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>); }",
-    )
-    .unwrap();
-    let witness = compile_file_with_options(
-        &path,
-        &wit,
-        None,
-        &[],
-        &AotOptions {
-            exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
-            ..Default::default()
-        },
-    )
-    .unwrap_err();
-    assert!(
-        witness.contains("Compiled macro expansion failed"),
-        "supported incoming borrow must reach the Macro witness: {witness}"
-    );
-    println!("interface-authority negative-cases=6 supported-borrow-Macro-witnesses=1 runtime-execution=false");
+    // Supported future declarations and ordinary incoming borrows reach the
+    // actual compiled Macro witness; unsupported payload lifetimes still reject.
+    for (index, (declarations, mappings)) in [
+        ("interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>); }", vec![]),
+        ("interface operations { type pending = future<string>; first: func(); } world api { import operations; export run: func(); }", vec![("test:guards/operations#first", "host/first")]),
+        ("interface operations { type pending = future<string>; } world api { import operations; export run: func(); }", vec![]),
+        ("interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>) -> future<string>; }", vec![]),
+    ].into_iter().enumerate() {
+        let schema = format!("package test:guards; {declarations}");
+        record(&format!("interface-authority-positive-{index}"), &schema);
+        std::fs::write(&wit, &schema).unwrap();
+        let witness = compile_file_with_options(
+            &path, &wit, None, &[],
+            &AotOptions {
+                imports: mappings.into_iter().map(|(path, source)| (path.into(), Symbol::parse(source))).collect(),
+                exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+                ..Default::default()
+            },
+        ).unwrap_err();
+        assert!(witness.contains("Compiled macro expansion failed during compiled macro invocation: Uncaught language exception")
+            && witness.contains(&format!("at bytes {}..{}", SOURCE.find("(defn run").unwrap(), SOURCE.len())),
+            "supported declaration must reach the actual Macro witness: {witness}");
+        println!("interface-authority positive-profile={index} actual-Macro-exception=true diagnostic={witness}");
+    }
+    println!("interface-authority negative-cases=6 supported-borrow-or-future-Macro-witnesses=4 program-runtime-execution=false");
 }
 
 #[test]

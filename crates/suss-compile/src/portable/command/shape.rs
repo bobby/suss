@@ -305,6 +305,12 @@ impl<'a, S: TypeSink> Types<'a, S> {
                 self.section.encoder().defined_type().list(ty);
                 index
             }
+            TypeDefKind::Future(payload) => {
+                let payload = payload.map(|ty| self.value(ty)).transpose()?;
+                let index = self.len();
+                self.section.encoder().defined_type().future(payload);
+                index
+            }
             TypeDefKind::Option(ty) => {
                 let ty = self.value(ty)?;
                 let index = self.len();

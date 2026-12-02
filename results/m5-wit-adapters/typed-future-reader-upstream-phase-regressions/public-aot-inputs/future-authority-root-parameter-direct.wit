@@ -1,0 +1,1 @@
+package test:future-authority@1.0.0;interface handles {resource item;}world api {import handles;use handles.{item};export run:func(value:future<borrow<item>>)->u32;}

@@ -1,0 +1,1 @@
+package test:typed-futures@1.0.0;world api { type endpoint=future<error-context>;record envelope {direct:endpoint,nested:list<option<endpoint>>,label:string}export run:func(value:endpoint)->endpoint;}

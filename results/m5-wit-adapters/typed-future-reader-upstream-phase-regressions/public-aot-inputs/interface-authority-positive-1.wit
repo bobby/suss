@@ -1,0 +1,1 @@
+package test:guards; interface operations { type pending = future<string>; first: func(); } world api { import operations; export run: func(); }

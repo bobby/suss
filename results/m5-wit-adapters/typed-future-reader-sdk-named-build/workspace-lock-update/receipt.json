@@ -1,0 +1,17 @@
+{
+  "command": [
+    "cargo",
+    "update",
+    "--offline",
+    "--workspace",
+    "--manifest-path",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wit-future-values/tests/fixtures/wit-future-reader-rust/Cargo.toml"
+  ],
+  "exit_code": 0,
+  "seconds": 0.09234302677214146,
+  "before_sha256": "877c645e9e62f68d5672823f7c0ed6e0031a1f55390919982dd0d215b23d3fb0",
+  "after_sha256": "35738e58a5e9b0e6ede2ff11d66ef30d3ddaf057d1ea7f23995622f93ccf691d",
+  "registry_entries_identical": true,
+  "registry_packages": 34,
+  "qualification": "Actual offline workspace-only graph update, not SDK build or runtime acceptance."
+}

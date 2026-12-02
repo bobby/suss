@@ -1,0 +1,1 @@
+package test:future-readers; world boundary { export echo: func(x: map<string, future<u32>>) -> map<string, future<u32>>; }

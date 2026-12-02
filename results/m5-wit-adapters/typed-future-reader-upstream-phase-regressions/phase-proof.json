@@ -1,0 +1,19 @@
+{
+  "head": "50629d88366f5366e07bf69578fc769b446badbf",
+  "seconds": 232.41438702167943,
+  "actual_full_targets": {
+    "portable_aot_wit_future_authority": 1,
+    "portable_aot_wit_future_sdk_control": 1,
+    "portable_aot_wit_interface_imports": 10,
+    "toolchain_profile": 11
+  },
+  "passed": 23,
+  "negative_selected_phase_profiles": 6,
+  "supported_actual_Macro_witnesses": 4,
+  "retained_borrow_rejections": 18,
+  "ordinary_borrow_Macro_witnesses": 3,
+  "convenience_future_validated_artifacts": 4,
+  "convenience_future_program_runtime_cases": 0,
+  "artifacts": 5,
+  "qualification": "All four named complete targets actually passed without filtered/ignored tests. Phase witnesses and actual compile/validation are distinguished from program runtime; unrelated interface/SDK/toolchain runtime controls are existing executed regressions, not full future endpoint or workspace acceptance."
+}

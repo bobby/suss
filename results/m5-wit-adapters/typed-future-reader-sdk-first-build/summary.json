@@ -1,0 +1,33 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": null,
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "python3",
+    "tests/fixtures/wit-future-reader-rust/build.py",
+    "--compiler-root",
+    ".",
+    "--guest-target",
+    "../typed-future-reader-guest-target",
+    "--output",
+    "../typed-future-reader-sdk-first-build-artifacts"
+  ],
+  "head": "50629d88366f5366e07bf69578fc769b446badbf",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3906763-i117134696.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 1,
+  "seconds": 22.341367336921394,
+  "log_sha256": "29212dedb23a23703e791be0a9df4aad122536394a986a256f597d94a34f1c80",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "06b5f638f4eb80ded1a3df72a37c93d7f4ae00ad46e7134e606ac44fe0f1649c",
+  "inputs_count": 8606
+}

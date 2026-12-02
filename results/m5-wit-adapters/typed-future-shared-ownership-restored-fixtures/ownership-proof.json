@@ -1,0 +1,8 @@
+{
+  "head": "50629d88366f5366e07bf69578fc769b446badbf",
+  "seconds": 118.89532853104174,
+  "passed": 2,
+  "filtered": 261,
+  "restored_fixture_bytes_verified": true,
+  "qualification": "Two actual existing owning/borrowed carrier regressions only; full library/workspace remains separate."
+}

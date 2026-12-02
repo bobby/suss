@@ -121,9 +121,13 @@ future/stream scheduling and error-context lifetimes require their separate
 adapters and ownership rules.
 
 
-Public WIT `future<T>` endpoints remain unsupported. The
+WIT `future<T>` values cross public boundaries as opaque owning readable endpoints.
+The focused Rust/Source control executes direct `future<u64>` forwarding and
+explicit readable closure; the broader selected-world matrix compiles and
+validates its direct/nested ordinary and owning payload schemas. The
 [public compiler regression](../../results/m5-wit-adapters/typed-future-public-aot-before-support/README.md)
-retains exact supported-schema refusals across scalar, nested and owning payloads.
+retains the original supported-schema refusals across scalar, nested and owning
+payloads before readable transport was added.
 Ordinary Source task futures and the private canonical unit wake do not provide
 this value boundary. The [Source-free pinned SDK control](../../results/m5-wit-adapters/typed-future-sdk-first-runtime/README.md)
 provides a separate executable reference for explicit writer fallback, reader
@@ -135,4 +139,5 @@ scope. The compiler diagnoses this lifetime violation before user Macro effects,
 including nested future payloads and unused selected declarations. Ordinary
 call-scoped resource borrowing retains its existing behavior. The
 [focused authority regression](../../results/m5-wit-adapters/typed-future-borrow-authority-explicit-guard/README.md)
-checks those distinctions; public typed future transport remains unsupported.
+checks those distinctions. Source creation/read/write operations remain
+unimplemented; see [readable future transport and limitations](wit-futures.md).

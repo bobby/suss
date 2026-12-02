@@ -10,6 +10,7 @@ pub(super) enum Shape {
     Scalar(Scalar),
     String,
     ErrorContext,
+    Future { id: wit_parser::TypeId },
     Resource {
         id: wit_parser::TypeId,
         owned: bool,
@@ -113,6 +114,7 @@ impl<'a> Registry<'a> {
     pub fn contains_owned(&self, id: usize) -> bool {
         match &self.nodes[id].shape {
             Shape::Resource { owned, .. } => *owned,
+            Shape::Future { .. } => true,
             Shape::Product { fields, .. } => fields.iter()
                 .any(|(_, _, child)| self.contains_owned(*child)),
             Shape::Variant { cases, .. } => cases.iter()
@@ -125,7 +127,7 @@ impl<'a> Registry<'a> {
     /// This includes copyable contexts, independently of resource move leases.
     pub fn needs_result_cleanup(&self, id: usize) -> bool {
         match &self.nodes[id].shape {
-            Shape::ErrorContext | Shape::Resource { owned: true, .. } => true,
+            Shape::ErrorContext | Shape::Resource { owned: true, .. } | Shape::Future { .. } => true,
             Shape::Product { fields, .. } => fields.iter()
                 .any(|(_, _, child)| self.needs_result_cleanup(*child)),
             Shape::Variant { cases, .. } => cases.iter()
@@ -168,6 +170,10 @@ impl<'a> Registry<'a> {
                 TypeDefKind::Handle(handle) if self.resource_values => match handle {
                     wit_parser::Handle::Own(id) => Shape::Resource { id, owned: true },
                     wit_parser::Handle::Borrow(id) => Shape::Resource { id, owned: false },
+                },
+                TypeDefKind::Future(payload) if self.resource_values => {
+                    if let Some(payload) = payload { self.add_at(payload, depth + 1)?; }
+                    Shape::Future { id }
                 },
                 TypeDefKind::Tuple(tuple) => {
                     if tuple.types.is_empty() {
@@ -376,7 +382,7 @@ impl<'a> Registry<'a> {
             return Err(error(format!("Unsupported WIT value {ty:?}")));
         };
         let dynamic = match &shape {
-            Shape::Scalar(_) | Shape::Resource { .. } | Shape::ErrorContext => false,
+            Shape::Scalar(_) | Shape::Resource { .. } | Shape::ErrorContext | Shape::Future { .. } => false,
             Shape::String | Shape::List { .. } => true,
             Shape::Product { fields, .. } => fields
                 .iter()
@@ -484,7 +490,7 @@ impl<'a> Registry<'a> {
                     Shape::Scalar(_)
                     | Shape::String
                     | Shape::Resource { .. }
-                    | Shape::ErrorContext => ("(fn [v] v)".into(), "(fn [v] v)".into()),
+                    | Shape::ErrorContext | Shape::Future { .. } => ("(fn [v] v)".into(), "(fn [v] v)".into()),
                     Shape::Product {
                         fields,
                         record: true,
@@ -1006,7 +1012,7 @@ impl Registry<'_> {
         use Instruction::*;
         fn has_resource(nodes: &[Node], id: usize) -> bool {
             match &nodes[id].shape {
-                Shape::Resource { .. } => true,
+                Shape::Resource { .. } | Shape::Future { .. } => true,
                 Shape::Product { fields, .. } => {
                     fields.iter().any(|(_, _, id)| has_resource(nodes, *id))
                 }
@@ -1026,6 +1032,7 @@ impl Registry<'_> {
                     Shape::Resource { id, owned } => {
                         resource.gather(&mut body, *id, *owned, reserve)
                     }
+                    Shape::Future { id, .. } => resource.gather(&mut body, *id, true, reserve),
                     Shape::Product { fields, .. } => {
                         for (index, (_, _, child)) in fields.iter().enumerate() {
                             get(&mut body, 0, index as u32);
@@ -1094,7 +1101,7 @@ impl Registry<'_> {
             let mut body = Function::new(Locals::declarations());
             if self.needs_result_cleanup(id) {
                 match &node.shape {
-                    Shape::Resource { id, owned: true } => resource.expect("resource cleanup codec").discard_owned(&mut body, *id),
+                    Shape::Resource { id, owned: true } | Shape::Future { id, .. } => resource.expect("canonical owner cleanup codec").discard_owned(&mut body, *id),
                     Shape::ErrorContext => emit(&mut body, &[
                         LocalGet(0), load(Scalar::U32),
                         Call(context.expect("context cleanup codec").discard),
@@ -1171,7 +1178,7 @@ impl Registry<'_> {
             let mut body = Function::new(Locals::declarations());
             if self.needs_result_cleanup(id) {
                 match &node.shape {
-                    Shape::Resource { owned: true, .. } => { emit(&mut body, &[LocalGet(0), Call(close)]); }
+                    Shape::Resource { owned: true, .. } | Shape::Future { .. } => { emit(&mut body, &[LocalGet(0), Call(close)]); }
                     Shape::ErrorContext => emit(&mut body, &[
                         LocalGet(0), Call(context.expect("context cleanup codec").close),
                     ]),
@@ -1237,6 +1244,11 @@ impl Registry<'_> {
                     body,
                     &[LocalGet(0), I32Load(memory(0, 2)), Call(codec.make)],
                 );
+                return;
+            }
+            Shape::Future { id, .. } => {
+                let codec = resource.expect("installed canonical future ownership carrier");
+                codec.copy(body, *id, true);
                 return;
             }
             Shape::Resource { id, owned } => {
@@ -1377,6 +1389,11 @@ impl Registry<'_> {
             Shape::ErrorContext => {
                 let codec = context.expect("installed error-context carrier");
                 emit(body, &[LocalGet(0), Call(codec.handle), Drop]);
+            }
+            Shape::Future { id, .. } => {
+                let codec = resource.expect("installed canonical future ownership carrier");
+                codec.validate(body, *id, true);
+                return;
             }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
@@ -1557,6 +1574,11 @@ impl Registry<'_> {
                         I32Store(memory(0, 2)),
                     ],
                 );
+            }
+            Shape::Future { id, .. } => {
+                let codec = resource.expect("installed canonical future ownership carrier");
+                codec.write(body, *id, true);
+                return;
             }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
@@ -1763,7 +1785,7 @@ impl Registry<'_> {
     fn free(&self, body: &mut Function, id: usize, base: u32, locals: &Locals) {
         use Instruction::*;
         match &self.nodes[id].shape {
-            Shape::Scalar(_) | Shape::Resource { .. } | Shape::ErrorContext => {}
+            Shape::Scalar(_) | Shape::Resource { .. } | Shape::ErrorContext | Shape::Future { .. } => {}
             Shape::String => emit(
                 body,
                 &[
@@ -1846,7 +1868,7 @@ impl Registry<'_> {
         let node = &self.nodes[id];
         let pointer = node.flat.len() as u32;
         match &node.shape {
-            Shape::Resource { .. } | Shape::ErrorContext => emit(
+            Shape::Resource { .. } | Shape::ErrorContext | Shape::Future { .. } => emit(
                 body,
                 &[LocalGet(pointer), LocalGet(0), I32Store(memory(0, 2))],
             ),
@@ -1932,7 +1954,7 @@ impl Registry<'_> {
         use Instruction::*;
         let node = &self.nodes[id];
         match &node.shape {
-            Shape::Resource { .. } | Shape::ErrorContext => {
+            Shape::Resource { .. } | Shape::ErrorContext | Shape::Future { .. } => {
                 emit(body, &[LocalGet(0), I32Load(memory(0, 2))])
             }
             Shape::Scalar(scalar) => emit(body, &[LocalGet(0), load(*scalar)]),

@@ -213,6 +213,7 @@ impl<'a> Plan<'a> {
                     .iter()
                     .enumerate()
                     .map(|(i, resource)| (resources::drop_name(i), resource.id))
+                    .chain(plan.futures.types.iter().enumerate().map(|(i, id)| (resources::drop_name(plan.resources.len() + i), *id)))
                     .collect()
             })
             .unwrap_or_default()

@@ -241,11 +241,7 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
                             }
                             Err(error) => {
                                 println!("public-typed-future refusal={name} diagnostic={error}");
-                                assert!(
-                                    error.contains("future boundary adapters remain unimplemented"),
-                                    "unexpected pre-adapter cause at {name}: {error}"
-                                );
-                                refusals.push(name);
+                                refusals.push((name, error));
                             }
                         }
                     }
@@ -260,7 +256,6 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
     assert_eq!(attempted, 216);
     assert!(
         refusals.is_empty(),
-        "public future adapter is absent in {} actual AOT profiles",
-        refusals.len()
+        "public future boundaries failed: {refusals:#?}"
     );
 }

@@ -1,0 +1,1 @@
+package test:future-authority@1.0.0;interface values {resource item;run:func(value:future<future<borrow<item>>>)->u32;}world api {export boundary:values;}

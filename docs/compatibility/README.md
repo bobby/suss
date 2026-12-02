@@ -4307,6 +4307,21 @@ resource-owning payloads, global endpoint counts or stress acceptance.
 Selected future payloads reject retained borrowed resource views before Macro
 execution, including nested and unused declarations. The [authority control](../../results/m5-wit-adapters/typed-future-borrow-authority-explicit-guard/README.md)
 executes eighteen negative profiles and three ordinary-borrow Macro witnesses.
-The [non-borrow control](../../results/m5-wit-adapters/typed-future-nonborrow-diagnostics-after-guard/README.md)
-still reaches all216 specific unimplemented future-adapter refusals. Neither
+The guard-only [non-borrow control](../../results/m5-wit-adapters/typed-future-nonborrow-diagnostics-after-guard/README.md)
+at that frozen pre-transport snapshot reaches all216 specific unimplemented future-adapter refusals. Neither
 control supplies a public typed endpoint or establishes its runtime lifetime.
+
+
+The [readable-future AOT matrix](../../results/m5-wit-adapters/typed-future-readable-late-types-aot/README.md)
+now compiles and validates all216 actual selected profiles; the original refusal
+and first late-type publication failure remain separate immutable evidence.
+The [first reader runtime control](../../results/m5-wit-adapters/typed-future-reader-first-runtime/README.md)
+executes64 Source/SDK reader transports through zero-host-import synchronous
+providers, with equivalent future schemas, original writer-pair identity, exact
+wide decode, explicit readable closure and128 stale-alias rejections. Observed
+Source transfer buffers end at zero. The two existing opaque resource and borrow
+cleanup unit regressions also pass after exact tracked sparse fixtures are restored.
+These focused results do not establish full Source read/write/new APIs, Source
+Pending/cancellation/ACK, all nested/owning runtime payloads, global endpoint
+counts, default stress or complete workspace acceptance. See the
+[APIs and limitations](../runtime/wit-futures.md).

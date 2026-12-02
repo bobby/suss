@@ -244,10 +244,10 @@ impl<'a> Plan<'a> {
         let (import_params, import_result) = import.map(&mut add).transpose()?.unwrap_or_default();
         let (export_params, export_result) = add(export)?;
         for node in &registry.nodes {
-            if let composite::Shape::Resource { id, .. } = node.shape {
+            if let composite::Shape::Resource { id, .. } | composite::Shape::Future { id, .. } = node.shape {
                 if !resources
                     .as_ref()
-                    .is_some_and(|plan| plan.ordinal(resolve, id).is_some())
+                    .is_some_and(|plan| plan.owned_ordinal(resolve, id).is_some())
                 {
                     return Err(error(
                         "Async resource value has no selected canonical provider",
@@ -266,7 +266,7 @@ impl<'a> Plan<'a> {
             registry
                 .nodes
                 .iter()
-                .any(|node| matches!(node.shape, composite::Shape::Resource { .. }))
+                .any(|node| matches!(node.shape, composite::Shape::Resource { .. } | composite::Shape::Future { .. }))
         });
         let import_frame = import
             .map(|import| Frame::new(&registry, import, true))

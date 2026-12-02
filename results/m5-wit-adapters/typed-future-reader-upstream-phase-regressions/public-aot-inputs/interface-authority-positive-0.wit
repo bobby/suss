@@ -1,0 +1,1 @@
+package test:guards; interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>); }

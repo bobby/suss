@@ -1,0 +1,1 @@
+package test:guards; interface operations { type pending = stream<string>; } world api { import operations; export run: func(); }

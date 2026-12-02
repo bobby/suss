@@ -1,0 +1,10 @@
+(ns app (:require [suss.resource]))
+(def saved (atom nil))
+(def close-count (atom 0))
+(defn echo [reader] (reset! saved reader) reader)
+(defn abandon [reader]
+ (reset! saved reader)
+ (suss.resource/close! reader)
+ (swap! close-count inc) @close-count)
+(defn stale [] (try (do (suss.resource/close! @saved) false) (catch :default error true)))
+(defn closes [] @close-count)

@@ -1,0 +1,3 @@
+# Readable future phase regression before expectation repair
+
+Actual bounded Cargo command exited 101 in 186.239 seconds with 10,675 unchanged input hashes and unchanged HEAD. The future borrow-authority test and stock SDK lifecycle control passed. Nine interface tests passed; its phase-authority test failed because a formerly unsupported future declaration now correctly reaches the compiled Macro witness at bytes 50..72. Cargo stopped before the toolchain target; no success is inferred for it. Retained source/receipt bytes verify. This capture contains zero retained program artifacts and does not establish workspace or issue acceptance. The later expectation repair keeps unsupported stream and retained-borrow negative profiles and adds supported future Macro witnesses.
