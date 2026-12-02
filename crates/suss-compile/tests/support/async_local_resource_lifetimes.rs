@@ -587,3 +587,6 @@ mod nested_owned;
 
 #[path = "async_local_resource_arguments.rs"]
 mod arguments;
+
+#[path = "async_local_resource_owned_rust.rs"]
+mod generated_owned_rust;

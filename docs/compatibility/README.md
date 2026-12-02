@@ -4091,3 +4091,19 @@ retain every original instruction except the added counter entry/getter. Source
 state is not substituted by a Rust resource provider. Earlier failed/interrupted
 fixture experiments retain their own outcomes. This fixed matrix does not certify
 stress defaults, generated Rust owning transport or complete workspace/review gates.
+
+
+The [independent owning Rust caller](../../results/m5-wit-adapters/async-local-resource-owning-rust-first-runtime/README.md)
+passes one selected test at `2203a756` plus recorded additions, compiler `a46ca886`,
+in 141.382 seconds with 8,902 unchanged inputs/HEAD. Eight explicit sixteen-pair
+variants execute 128 overlapping pairs, 256 owning inputs/returns and 256 actual
+caller canonical Source destructors. Nested record/option ownership, exact wide/
+Unicode/NUL/list/tuple data, real Source map identity, moved-alias expiration and
+Rust Drop with a Pending sibling verify through free/static exports, with Native
+I/O or zero-selected-async-import Source completions. The separate SDK 0.61.1 fixture
+is a consumer only; no resource provider substitutes for Source state. Nine artifacts,
+two exact Source prefixes, eight SDK source hashes, four exact Source/consumer
+compositions and both reconstructed Source/WIT profiles verify. The locked build
+capture retains exact licenses/core/component/tool provenance with no runtime claim.
+This focused capture does not establish genuine stress defaults or complete final-
+head workspace/independent-review gates; borrowed SDK fixture bytes are unchanged.

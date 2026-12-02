@@ -1741,3 +1741,27 @@ cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resource
 This command has fixed case counts. Genuine stress defaults, independent owning
 Rust consumers and complete final-head workspace/review acceptance retain their
 separate evidence requirements.
+
+
+An [independent pinned Rust owning caller](../../results/m5-wit-adapters/async-local-resource-owning-rust-first-runtime/README.md)
+moves Source-defined resources inside record/option packets through freestanding
+and static async exports. Rust consumes each input wrapper and independently checks
+returned identity, wide integers, Unicode/NUL strings and list/tuple fields. Source
+preserves actual map identity across suspension; its old owning aliases expire
+after the canonical return. Dropping the first returned Rust owner invokes the real
+Source destructor while the sibling is Pending. Both Native-I/O and zero-selected-
+async-import Source-completion signatures execute. This uses a separate consumer-
+only SDK fixture; the borrowed fixture and its default evidence stay unchanged.
+
+```sh
+SUSS_ASYNC_LOCAL_OWN_RUST_SCOPES=16 cargo test -p suss-compile --locked \
+  --test portable_aot_wit_async_local_resources lifetimes::generated_owned_rust:: \
+  -- --test-threads=2 --nocapture
+```
+
+Omit the scope override for 10,000 pairs per variant. The retained focused capture
+uses sixteen pairs in each of eight variants: 128 pairs, 256 real Source destructors,
+128 Native I/O and 128 Source completions. Its nine artifacts, two exact prefixes, four
+exact compositions and SDK provenance do not certify those larger defaults or
+complete workspace/review acceptance. Fixture rebuild instructions retain their
+own build-only scope under `tests/fixtures/wit-async-local-owned-rust/`.
