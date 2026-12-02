@@ -1,0 +1,16 @@
+{
+  "command": [
+    "cargo",
+    "update",
+    "--offline",
+    "--manifest-path",
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wit-error-context/tests/fixtures/wit-error-context-retained-inputs/Cargo.toml",
+    "-p",
+    "wit-bindgen-rust"
+  ],
+  "exit_code": 0,
+  "seconds": 0.16703417897224426,
+  "before_sha256": "0cd33e79a41c43f5eef1dde5d007e96e571b7d54a1f95ea650710275ab585899",
+  "after_sha256": "92ab423fe980f30e7b260ff756e99634489fb30e82d80048b32d246d28ec46d2",
+  "qualification": "Actual offline lock graph update only. No SDK build or runtime acceptance."
+}

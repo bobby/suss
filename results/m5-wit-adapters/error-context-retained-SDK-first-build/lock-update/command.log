@@ -1,0 +1,4 @@
+     Locking 1 package to highest Rust 1.99.1 compatible version
+      Adding wit-bindgen-rust v0.61.1 (/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wit-error-context/tests/fixtures/wit-error-context-retained-inputs/vendor/wit-bindgen-rust)
+    Removing wit-bindgen-rust v0.61.1
+note: pass `--verbose` to see 1 unchanged dependencies behind latest

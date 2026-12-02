@@ -1,0 +1,33 @@
+{
+  "prerequisite_tools": {},
+  "pinned_clojurescript": null,
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "python3",
+    "tests/fixtures/wit-error-context-retained-inputs/build.py",
+    "--compiler-root",
+    ".",
+    "--guest-target",
+    "../error-context-retained-SDK-guest-target",
+    "--output",
+    "../error-context-retained-SDK-first-build-artifacts"
+  ],
+  "head": "931cc72137e39150040216f1aaeb3d032570b6ec",
+  "runner_sha256": "6991a43ed741dbe30f455faa7a099c62794b55a086ad983b1af6ab47f1ead8a9",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3713327-i116933869.scope\n",
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_TOOLCHAIN": "stable"
+  },
+  "complete": true,
+  "exit_code": 0,
+  "seconds": 27.70533741125837,
+  "log_sha256": "9f1bb14e8879b8a833f2da46951a2d2dff92d4fe10d9d9fbe16b47384307e7ff",
+  "changed_inputs": [],
+  "head_unchanged": true,
+  "prerequisites_unchanged": true,
+  "receipt_sha256": "3ba73fc73afaa3f1117884374e8e540840fb93eed99f8f9b7c3171e74353e21f",
+  "inputs_count": 8850
+}

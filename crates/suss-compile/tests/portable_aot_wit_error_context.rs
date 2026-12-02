@@ -258,3 +258,9 @@ mod returned;
 
 #[path = "support/error_context_result_graph.rs"]
 mod result_graph;
+
+#[path = "support/error_context_retained_input_controls.rs"]
+mod retained_input_controls;
+
+#[path = "support/error_context_retained_composites.rs"]
+mod retained_composites;

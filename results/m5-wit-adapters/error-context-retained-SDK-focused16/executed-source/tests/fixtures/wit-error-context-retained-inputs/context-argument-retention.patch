@@ -1,0 +1,164 @@
+--- a/src/bindgen.rs
++++ b/src/bindgen.rs
+@@ -7,6 +7,15 @@
+ use std::mem;
+ use wit_bindgen_core::abi::{Bindgen, Instruction, LiftLower, WasmType};
+ use wit_bindgen_core::{ChainingMode, Source, dealias, uwrite, uwriteln, wit_parser::*};
++
++// Development control: canonical error-context arguments are copied, so their
++// Rust owners must outlive parameter lowering and the actual canonical call.
++#[derive(Clone, Copy)]
++pub(super) enum ErrorContextRetention {
++    None,
++    Function,
++    Subtask,
++}
+ 
+ pub(super) struct FunctionBindgen<'a, 'b> {
+     pub r#gen: &'b mut InterfaceGenerator<'a>,
+@@ -20,6 +29,8 @@
+     pub import_return_pointer_area_size: ArchitectureSize,
+     pub import_return_pointer_area_align: Alignment,
+     pub handle_decls: Vec<String>,
++    pub error_context_retention: ErrorContextRetention,
++    pub error_context_guards: Vec<String>,
+     always_owned: bool,
+     return_self: Option<ChainingMode>,
+ }
+@@ -46,6 +57,8 @@
+             import_return_pointer_area_size: Default::default(),
+             import_return_pointer_area_align: Default::default(),
+             handle_decls: Vec::new(),
++            error_context_retention: ErrorContextRetention::None,
++            error_context_guards: Vec::new(),
+             always_owned,
+             return_self,
+         }
+@@ -462,7 +475,31 @@
+ 
+             Instruction::ErrorContextLower { .. } => {
+                 let op = &operands[0];
+-                results.push(format!("({op}).handle() as i32"))
++                match self.error_context_retention {
++                    ErrorContextRetention::None => results.push(format!("({op}).handle() as i32")),
++                    retention => {
++                        let tmp = self.tmp();
++                        let value = format!("error_context{tmp}");
++                        let handle = format!("error_context_handle{tmp}");
++                        uwriteln!(
++                            self.src,
++                            "let {value} = {op}; let {handle} = {value}.handle() as i32;"
++                        );
++                        let target = match retention {
++                            ErrorContextRetention::Function => {
++                                let guard = format!("error_context_guard{tmp}");
++                                let vec = self.r#gen.path_to_vec();
++                                self.error_context_guards
++                                    .push(format!("let mut {guard} = {vec}::new();"));
++                                guard
++                            }
++                            ErrorContextRetention::Subtask => "self._error_contexts".to_string(),
++                            ErrorContextRetention::None => unreachable!(),
++                        };
++                        uwriteln!(self.src, "{target}.push({value});");
++                        results.push(handle);
++                    }
++                }
+             }
+ 
+             Instruction::ErrorContextLift { .. } => {
+--- a/src/interface.rs
++++ b/src/interface.rs
+@@ -1,4 +1,4 @@
+-use crate::bindgen::{FunctionBindgen, POINTER_SIZE_EXPRESSION};
++use crate::bindgen::{ErrorContextRetention, FunctionBindgen, POINTER_SIZE_EXPRESSION};
+ use crate::{
+     ConstructorReturnType, FnSig, Identifier, InterfaceName, Ownership, RuntimeItem, RustFlagsRepr,
+     RustWasm, TypeGeneration, classify_constructor_return_type, full_wit_type_name, int_repr,
+@@ -845,6 +845,20 @@
+         format!("unsafe {{ {} }}", String::from(f.src))
+     }
+ 
++    // Retain owned argument contexts in the Subtask, including indirect graphs.
++    fn lower_import_param_to_memory(
++        &mut self,
++        address: &str,
++        value: &str,
++        ty: &Type,
++        module: &str,
++    ) -> String {
++        let mut f = FunctionBindgen::new(self, Vec::new(), module, true, None);
++        f.error_context_retention = ErrorContextRetention::Subtask;
++        abi::lower_to_memory(f.r#gen.resolve, &mut f, address.into(), value.into(), ty);
++        format!("unsafe {{ {} }}", String::from(f.src))
++    }
++
+     fn deallocate_lists(
+         &mut self,
+         types: &[Type],
+@@ -883,6 +897,7 @@
+         should_return_self: Option<ChainingMode>,
+     ) {
+         let mut f = FunctionBindgen::new(self, params, module, false, should_return_self);
++        f.error_context_retention = ErrorContextRetention::Function;
+         abi::call(
+             f.r#gen.resolve,
+             AbiVariant::GuestImport,
+@@ -897,9 +912,14 @@
+             import_return_pointer_area_size,
+             import_return_pointer_area_align,
+             handle_decls,
++            error_context_guards,
+             ..
+         } = f;
+ 
++        for guard in error_context_guards {
++            self.src.push_str(&guard);
++            self.src.push_str("\n");
++        }
+         if needs_cleanup_list {
+             let vec = self.path_to_vec();
+             uwriteln!(self.src, "let mut cleanup_list = {vec}::new();");
+@@ -931,6 +951,7 @@
+             .map(|Param { ty, .. }| *ty)
+             .collect::<Vec<_>>();
+         let async_support = self.r#gen.async_support_path();
++        let vec = self.path_to_vec();
+         let sig = self
+             .resolve
+             .wasm_signature(AbiVariant::GuestImportAsync, func);
+@@ -964,7 +985,7 @@
+             self.src,
+             "
+ use {async_support}::Subtask as _Subtask;
+-struct _MySubtask<'a> {{ _unused: core::marker::PhantomData<&'a ()> }}
++struct _MySubtask<'a> {{ _unused: core::marker::PhantomData<&'a ()>, _error_contexts: {vec}<{async_support}::ErrorContext> }}
+ #[allow(unused_parens)]
+ unsafe impl<'a> _Subtask for _MySubtask<'a> {{
+             "
+@@ -1099,7 +1120,7 @@
+                     "let _param_ptr = unsafe {{ _ptr.add({}) }};\n",
+                     offset.format(POINTER_SIZE_EXPRESSION)
+                 );
+-                let lower = self.lower_to_memory("_param_ptr", &name, ty, module);
++                let lower = self.lower_import_param_to_memory("_param_ptr", &name, ty, module);
+                 start.push_str(&lower);
+                 lowers.push(start);
+                 param_lowers.push(name);
+@@ -1107,6 +1128,7 @@
+             lowers.push("ParamsLower(_ptr,)".to_string());
+         } else {
+             let mut f = FunctionBindgen::new(self, Vec::new(), module, true, None);
++            f.error_context_retention = ErrorContextRetention::Subtask;
+             let mut results = Vec::new();
+             for (i, Param { ty, .. }) in func.params.iter().enumerate() {
+                 let name = format!("_lower{i}");
+@@ -1152,7 +1174,7 @@
+         }
+         uwriteln!(
+             self.src,
+-            "_MySubtask {{ _unused: core::marker::PhantomData }}.call(({})).await{}",
++            "_MySubtask {{ _unused: core::marker::PhantomData, _error_contexts: {vec}::new() }}.call(({})).await{}",
+             params.join(" "),
+             if should_return_self.is_some() {
+                 ";\nself"
