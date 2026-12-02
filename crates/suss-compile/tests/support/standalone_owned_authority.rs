@@ -74,6 +74,11 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
         assert!(witness.contains("Compiled macro expansion failed"), "supported {label}: {witness}");
         println!("standalone-supported-Macro-witness={label} zero-async-imports=true runtime-execution=false");
     }
+    let local = WIT.replacen("interface service {", "interface service {resource local;", 1);
+    let witness = reject(&local, &baseline, false);
+    assert!(witness.contains("Compiled macro expansion failed"),
+        "supported local resource declaration must reach Macro: {witness}");
+    println!("standalone-supported-Macro-witness=local-resource-declaration zero-async-imports=true runtime-execution=false");
     let mut cases: Vec<(&str, String, AotOptions, bool, &str)> = vec![];
     let mut value = baseline.clone();
     value.imports.pop();
@@ -162,10 +167,10 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
             "Async import mappings",
         ),
         (
-            "local resource implementation",
+            "unmapped local resource constructor",
             "interface service {",
-            "interface service {resource local;",
-            "resource",
+            "interface service {resource local {constructor();}",
+            "mapping",
         ),
     ] {
         assert!(WIT.contains(from));
@@ -204,7 +209,7 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
         );
     }
     println!(
-        "standalone-pre-macro rejected={} positive-effect-witnesses=3 resource-component-execution=false zero-async-imports=true",
+        "standalone-pre-macro rejected={} positive-effect-witnesses=4 resource-component-execution=false zero-async-imports=true",
         cases.len()
     );
 }
