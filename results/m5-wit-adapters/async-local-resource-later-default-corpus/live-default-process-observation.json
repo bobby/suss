@@ -1,0 +1,33 @@
+{
+  "observed_at": "2026-12-02T00:09:00.577954+00:00",
+  "head": "d09cc36598f7e65e64984c5943b57dad774bcc4f",
+  "label": "async-local-resource-later-default-corpus",
+  "live_process": {
+    "pid": 2377952,
+    "exe": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_async_local_resources-290b2decbf2f1a61",
+    "exe_sha256": "5ad06ad27780d18768951a75e66f97253a1db1a9f49abf3182bde3796546a105",
+    "argv": [
+      "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_async_local_resources-290b2decbf2f1a61",
+      "lifetimes::source_cancel::",
+      "lifetimes::mixed::",
+      "lifetimes::dispose::",
+      "lifetimes::ready_owned::",
+      "lifetimes::nested_owned::",
+      "lifetimes::generated_owned_rust::",
+      "--test-threads=2",
+      "--nocapture"
+    ],
+    "cwd": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-async-local-resources/crates/suss-compile",
+    "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2377910-i115587631.scope\n",
+    "scope_overrides": {},
+    "checked_scope_keys": [
+      "SUSS_ASYNC_LOCAL_CANCEL_SCOPES",
+      "SUSS_ASYNC_LOCAL_MIXED_SCOPES",
+      "SUSS_ASYNC_LOCAL_DISPOSE_SCOPES",
+      "SUSS_ASYNC_LOCAL_READY_OWN_SCOPES",
+      "SUSS_ASYNC_LOCAL_NESTED_OWN_SCOPES",
+      "SUSS_ASYNC_LOCAL_OWN_RUST_SCOPES"
+    ]
+  },
+  "qualification": "Direct live /proc observation of exact six-filter argv, actual package cwd, executable hash and command cgroup. All six selected scope overrides are absent. Terminal test/per-variant counters and frozen-source receipt are separate; this unfinished command is not acceptance. Only the named scope environment keys are retained."
+}

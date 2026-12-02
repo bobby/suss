@@ -1,0 +1,20 @@
+{
+  "generator": "wit-bindgen=0.61.1; locked standard wit-component",
+  "source_hashes": {
+    "Cargo.toml": "fc3ababd2a1e1ac1a4cdea8c132ff4055469eb2ee005a1cf321231afde6ce830",
+    "Cargo.lock": "2b9d19fd1d646cfc7c5bcc4fc3efa0258bb5571e48c5b66d569617af023fbdf6",
+    "api.wit": "49ff6e99694f89cd1ddf3316244a9733b4c2e9951e5b797512232149e0ad93af",
+    "consumer/Cargo.toml": "8343b3cd7da9bc16a2b34c98c0019d38c6649ed6c457902383cabaf77d1ba17b",
+    "consumer/src/lib.rs": "9162e70c130d17c78bb2e561c6f7060100d51de04fbd1134cdab41f0e4bd6b48",
+    "source.sus.template": "5a0af5d5e10724384c0493dec07bde9890eb582b8566eb43704b60d2d960516d",
+    "README.md": "d81f96acc10f65c7635e018a608ffb1633c0ca941ba96c0969e789e2cf5ea731",
+    "build.py": "f26db4ac7f3299e576ac68b39a3abebc01a37c49bdb6c6e7670d4a518ad9dde7"
+  },
+  "consumer": {
+    "component_bytes": 274431,
+    "component_sha256": "10d5d99e3f637721162aa6067196cdd218e1261abdae859b85d63c933a0a6675",
+    "core_bytes": 272022,
+    "core_sha256": "ba361e252231f630f79a2a971f56fa8bdb0093a439161fe8a68e40d06b892c91"
+  },
+  "qualification": "Actual locked Rust caller build and validated standard componentization only; no Rust resource provider. Actual Source-local state/lifetime/interop runtime requires separate composition/execution evidence."
+}

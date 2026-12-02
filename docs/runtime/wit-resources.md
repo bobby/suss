@@ -1765,3 +1765,29 @@ uses sixteen pairs in each of eight variants: 128 pairs, 256 real Source destruc
 exact compositions and SDK provenance do not certify those larger defaults or
 complete workspace/review acceptance. Fixture rebuild instructions retain their
 own build-only scope under `tests/fixtures/wit-async-local-owned-rust/`.
+
+
+The separate [later default corpus](../../results/m5-wit-adapters/async-local-resource-later-default-corpus/README.md)
+executes all six tests for Source cancellation, mixed local/imported backing,
+explicit Source disposal, Ready/unclaimed owning results, nested owning records
+and the independent owning Rust caller. Each of 22 original/observed variants
+runs 10,000 overlapping pairs: 220,000 pairs, 400,000 caller canonical Source
+destructors, 40,000 explicit Source destructors, 120,000 physical imported Box
+destructors, 400,000 Native I/O operations and 80,000 Source completions. The
+six tests pass with eleven other tests filtered. Nineteen actual artifacts,
+seven exact Source prefixes, four exact Source/Rust-consumer compositions,
+seven Source/WIT profiles and eight SDK source hashes verify. The earlier focused
+captures retain their smaller counts; fixed cancellation, fault and argument
+matrices and complete workspace/review acceptance retain their separate scope.
+
+Clear all six overrides to run those actual defaults together:
+
+```sh
+env -u SUSS_ASYNC_LOCAL_CANCEL_SCOPES -u SUSS_ASYNC_LOCAL_MIXED_SCOPES \
+  -u SUSS_ASYNC_LOCAL_DISPOSE_SCOPES -u SUSS_ASYNC_LOCAL_READY_OWN_SCOPES \
+  -u SUSS_ASYNC_LOCAL_NESTED_OWN_SCOPES -u SUSS_ASYNC_LOCAL_OWN_RUST_SCOPES \
+  cargo test -p suss-compile --locked --test portable_aot_wit_async_local_resources \
+  -- lifetimes::source_cancel:: lifetimes::mixed:: lifetimes::dispose:: \
+  lifetimes::ready_owned:: lifetimes::nested_owned:: lifetimes::generated_owned_rust:: \
+  --test-threads=2 --nocapture
+```

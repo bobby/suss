@@ -1,0 +1,32 @@
+{
+  "command": [
+    "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_async_local_resources-290b2decbf2f1a61",
+    "lifetimes::source_cancel::",
+    "lifetimes::mixed::",
+    "lifetimes::dispose::",
+    "lifetimes::ready_owned::",
+    "lifetimes::nested_owned::",
+    "lifetimes::generated_owned_rust::",
+    "--list"
+  ],
+  "exit_code": 0,
+  "binary_sha256": "5ad06ad27780d18768951a75e66f97253a1db1a9f49abf3182bde3796546a105",
+  "filters": [
+    "lifetimes::source_cancel::",
+    "lifetimes::mixed::",
+    "lifetimes::dispose::",
+    "lifetimes::ready_owned::",
+    "lifetimes::nested_owned::",
+    "lifetimes::generated_owned_rust::"
+  ],
+  "selected_tests": [
+    "lifetimes::dispose::explicit_source_close_disposes_transferred_local_owners_after_normal_typed_and_caught_results",
+    "lifetimes::generated_owned_rust::generated_rust_caller_moves_local_owning_packets_with_and_without_native_io",
+    "lifetimes::mixed::distinct_local_async_types_keep_actual_imported_backing_owners_and_nominality",
+    "lifetimes::nested_owned::nested_local_owners_and_exact_data_survive_pending_round_trips",
+    "lifetimes::ready_owned::local_views_and_backing_owners_outlive_ready_results_until_claim_or_cancellation",
+    "lifetimes::source_cancel::local_source_cancellation_preserves_views_through_new_and_entered_cleanup"
+  ],
+  "actual_list_output": "lifetimes::dispose::explicit_source_close_disposes_transferred_local_owners_after_normal_typed_and_caught_results: test\nlifetimes::generated_owned_rust::generated_rust_caller_moves_local_owning_packets_with_and_without_native_io: test\nlifetimes::mixed::distinct_local_async_types_keep_actual_imported_backing_owners_and_nominality: test\nlifetimes::nested_owned::nested_local_owners_and_exact_data_survive_pending_round_trips: test\nlifetimes::ready_owned::local_views_and_backing_owners_outlive_ready_results_until_claim_or_cancellation: test\nlifetimes::source_cancel::local_source_cancellation_preserves_views_through_new_and_entered_cleanup: test\n\n6 tests, 0 benchmarks\n",
+  "qualification": "Actual current libtest multi-filter enumeration only, without compilation/JIT or executing a test. Exactly six intended default-profile tests select; not runtime acceptance."
+}
