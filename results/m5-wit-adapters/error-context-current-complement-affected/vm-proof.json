@@ -1,0 +1,12 @@
+{
+  "head": "dc1fed5a5d7bc6cb184aeef7a2ed61d1a148bcd9",
+  "seconds": 1024.9540343792178,
+  "actual_failed_VM_Stores": 6,
+  "exact_observer_prefixes": 3,
+  "one_byte_unreachable_patches": 3,
+  "all_original_function_bytes_retained": true,
+  "other_core_modules_and_sections_identical": true,
+  "actual_trap_frames_matched": true,
+  "artifacts": 7,
+  "qualification": "Actual WRITE/READ/FREE faults, whole Store consumed before Native-only traces. Healthy Source cleanup precedes WRITE/FREE; no Source cleanup runs after fault. Failed-Store canonical context destruction/global refs are unmeasured. No stress, unclaimed result or full workspace claim."
+}
