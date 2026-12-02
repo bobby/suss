@@ -1,0 +1,13 @@
+package test:context-result-graph;
+interface contexts {
+ type context = error-context; type alias = context;
+ type pair = tuple<alias,option<context>>;
+ record packet {direct:alias,nested:list<option<result<pair,string>>>,wide:u64,signed:s64,label:string}
+ 
+ type returned=packet;
+ exchange:async func(ticket:u32,value:context,shape:u32,wide:u64,signed:s64,label:string)->returned;
+ close:func(ticket:u32)->bool;status:func(ticket:u32)->u32;release:func(ticket:u32)->bool;
+ lifecycle:func()->tuple<u32,u32>;
+}
+world provider {export api:contexts;}
+world caller {import api:contexts;export run:async func(ticket:u32,action:u32,wide:u64,signed:s64,label:string)->result<tuple<u64,s64,string,u32>,string>;}

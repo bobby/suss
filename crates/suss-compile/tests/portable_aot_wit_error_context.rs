@@ -244,3 +244,6 @@ mod arguments;
 
 #[path = "support/error_context_returned.rs"]
 mod returned;
+
+#[path = "support/error_context_result_graph.rs"]
+mod result_graph;
