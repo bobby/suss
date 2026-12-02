@@ -1,0 +1,1 @@
+Actual CI failure before updating the stale unsupported-local-resource guard. See ci-failure.json and the unchanged compressed partition log. The entire checkout tree matches the published PR head; no full-workspace success is inferred.
