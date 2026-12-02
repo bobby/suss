@@ -68,6 +68,7 @@ fn client_source() -> String {
 }
 #[test]
 fn source_composites_preserve_independent_contexts_through_all_sync_async_shapes() {
+    let scopes = super::context_scopes();
     let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/wit-error-context-composites");
     let provider_wit = std::fs::read_to_string(fixture.join("api.wit")).unwrap();
@@ -232,7 +233,12 @@ fn source_composites_preserve_independent_contexts_through_all_sync_async_shapes
             }
         }
         let mut created = 0u64;
-        for scope in 0..16u32 {
+        for scope in 0..scopes {
+            if scope != 0 && scope % 1_000 == 0 {
+                println!(
+                    "error-context-stress profile=error_context_source_composites.rs observed={observed} completed-scopes={scope} expected-scopes={scopes}"
+                );
+            }
             for asynchronous in [false, true] {
                 let wide = u64::MAX - u64::from(scope) * 19;
                 let signed = i64::MIN + i64::from(scope) * 37;
@@ -271,9 +277,12 @@ fn source_composites_preserve_independent_contexts_through_all_sync_async_shapes
                 }
             }
         }
-        assert_eq!(created, 288);
+        assert_eq!(created, u64::from(scopes) * 18 + u64::from(scopes % 2) * 2);
+        let caller_refs = created * 2;
+        let total_drops = created * 3;
+        let transports = u64::from(scopes) * 14;
         println!(
-            "error-context-Source-composite observed={observed} scopes-per-mode=16 shapes=7 modes=2 payload-transports=224 provider-local-refs=288 caller-local-refs=576 actual-canonical-drop-calls=864 both-local-live-end=0 both-buffer-end=0 independent-returned-copies-survive-all-other-closes=true wide-signed-Unicode-NUL-empty-Native-decode=true externally-pending-unassessed=true global-refcounts-unassessed=true"
+            "error-context-Source-composite observed={observed} scopes-per-mode={scopes} shapes=7 modes=2 payload-transports={transports} provider-local-refs={created} caller-local-refs={caller_refs} actual-canonical-drop-calls={total_drops} both-local-live-end=0 both-buffer-end=0 independent-returned-copies-survive-all-other-closes=true wide-signed-Unicode-NUL-empty-Native-decode=true externally-pending-unassessed=true global-refcounts-unassessed=true"
         );
     }
 }
