@@ -1,0 +1,1 @@
+package test:typed-values@1.0.0;interface values {run:async func(value:option<error-context>)->option<error-context>;}world api {export public:values;}

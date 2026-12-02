@@ -1,0 +1,26 @@
+{
+  "head": "dc1fed5a5d7bc6cb184aeef7a2ed61d1a148bcd9",
+  "current_command_passed": 33,
+  "current_command_filtered": 7,
+  "reference_actual_default_passes": 7,
+  "unique_named_tests": 40,
+  "complete_context_target_names": 20,
+  "whole_other_targets": 2,
+  "source_bridges": [
+    {
+      "reference": "five-defaults",
+      "executing_head": "2518e73e12bd0d53087e236909b3a662b28d0be7",
+      "actual_passed": 5,
+      "identical_production_inputs": 240,
+      "main_registration_only_difference": true
+    },
+    {
+      "reference": "patched-SDK-defaults",
+      "executing_head": "6a3d9db250505909dfec12b147c4a9ca6f0171a5",
+      "actual_passed": 2,
+      "identical_production_inputs": 240,
+      "main_registration_only_difference": false
+    }
+  ],
+  "qualification": "Named affected-test coverage with exact production/helper/SDK source equivalence. Five earlier defaults differ in test-module registrations only; their actual frozen command/head qualifications remain. This is not a single unfiltered command, full workspace verification, final-head CI or independent review."
+}

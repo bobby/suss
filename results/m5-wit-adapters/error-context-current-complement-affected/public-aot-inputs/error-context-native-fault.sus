@@ -1,0 +1,13 @@
+(ns app (:require [host] [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(defn run [ticket label source-error]
+ (future
+  (let [value (suss.error-context/new label)]
+   (try
+    (await (host/wait ticket (suss.error-context/debug-message value)))
+    (when source-error (throw "intentional ordinary Source error"))
+    [:ok (suss.error-context/debug-message value)]
+    (catch :default error (host/caught ticket) [:err "caught"])
+    (finally
+     (host/cleanup-entered ticket)
+     (suss.error-context/close! value) (suss.error-context/close! value)
+     (host/finished ticket))))))

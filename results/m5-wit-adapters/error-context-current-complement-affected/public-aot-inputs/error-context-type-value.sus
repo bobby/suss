@@ -1,0 +1,9 @@
+(ns app (:require [suss.error-context]))
+(defn check []
+ (let [a (suss.error-context/new "first") b (suss.error-context/new "second")]
+  (try
+   (let [klass (type a) other (type b) same (identical? klass other)]
+    (suss.error-context/close! a)
+    [:ok [same (identical? klass (type a))]])
+   (catch :default error [:err (str error)])
+   (finally (suss.error-context/close! a) (suss.error-context/close! b)))))
