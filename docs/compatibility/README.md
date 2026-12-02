@@ -1,3 +1,53 @@
+[Explicit Source close after local suspension](../../results/m5-wit-adapters/async-local-resource-explicit-close-focused/README.md)
+executes32focused normal/typed/caught pairs at unchanged compiler a46ca886.
+Source finally explicitly closes transferred owners:64real Source destructors and
+64Native I/O operations,with a Pending sibling at first destruction. Source map
+identity survives suspension/GC; closed aliases reject before Native probe.
+The Rust caller never disposes its handed-off handles. Two artifacts,one exact
+prefix and pool/journal/result/driver bounds verify. The explicit16scope override
+is separate from genuine-default and other lifetime/input/SDK/full-workspace gates.
+
+[Local Native/VM failure controls](../../results/m5-wit-adapters/async-local-resource-native-vm-two-drivers/README.md)
+execute four healthy controls and ten failed Stores at unchanged compiler a46ca886.
+Native-operation/cleanup errors and actual WRITE/READ/FREE VM traps consume the
+whole Store before Native-only traces; no guest recovery, diagnostics, GC or replay
+follows failure. Both calls enter once, the sibling is never released and20Native
+I/O guards drop. The two explicit cleanup-destructor attempts remain distinct from
+caller Source destruction and physical Store teardown. Thirteen artifacts,six
+exact prefixes and three one-byte VM patches with matching first trap frames
+verify. The initial observer-discovery failure is separately retained. SDK/default,
+input/owning-Ready and complete workspace/review gates are separate.
+
+[Repeated local async aliases with imported backing](../../results/m5-wit-adapters/async-local-resource-mixed-alias-two-drivers/README.md)
+execute32focused pairs at unchanged compiler a46ca886. Two aliases of one WIT
+schema become distinct runtime local types, each backed by actual imported
+Box owners. Sixty-four caller Source destructors and64physical backing destructors
+execute; exact id/value/address, Source map identity, nominal guards, independent
+expiry and real destruction with a Pending sibling pass. Two artifacts, one
+prefix and both private-driver bounds verify. The initial inherited one-driver
+observer assertion remains a failed command; the fixture now requires exactly
+two. These focused results do not establish the separate genuine-default, SDK,
+cancellation/input/Native-VM or full-workspace/review gates.
+
+[Local Source cancellation](../../results/m5-wit-adapters/async-local-resource-source-cancel-focused/README.md)
+executes96focused pairs at unchanged compiler a46ca886: body-only, newly awaited
+cleanup and already-entered cleanup, both target orders, original/observed. Views
+retain actual Source state identity through cleanup and expire before Native
+access; real target destruction leaves a Pending sibling. All192Source destructors,
+256Native I/O operations and64awaited cleanups retire to the asserted bounds.
+
+[Real local canonical cancellation/ACK](../../results/m5-wit-adapters/async-local-resource-canonical-event6-range-fixed/README.md)
+executes16fixed cases with32Source destructors and44I/O operations. Saved target
+views expire before the caller reads and destroys its own target handle; the
+sibling stays Pending through ACK. Body/new/entered cleanup and ordinary
+Ready/unclaimed results execute through the actual canonical protocol. Five
+artifacts, an exact Source prefix and two exact Source/caller compositions verify.
+The initial test-composer Rust range error remains a separate pre-AOT failure.
+
+These commands preserve Source map identity, caller ownership and bounded private
+observations; they do not establish owning-Ready cancellation, SDK/genuine stress,
+invalid-input/Native-VM matrices or full workspace/review acceptance.
+
 The [genuine incoming-scope/Ready-owning defaults](../../results/m5-wit-adapters/async-borrowed-export-ready-owned-default/README.md)
 execute 20,000 pairs at unchanged compiler 379cf2c: 40,000 Native owning operations,
 80,000 physical backing destructors, 40,000 callee canonical donor drops and 40,000
@@ -17,6 +67,46 @@ live. Native id/value/address checks, 128 physical destructors, 64 callee canoni
 donor drops, invalid late claims and expired-view rejection before Native access
 pass. Two artifacts and one exact prefix verify. The explicit 16-scope override
 is separate from genuine defaults and canonical ACK/SDK/full-workspace acceptance.
+
+The [complete local native default corpus](../../results/m5-wit-adapters/async-local-resource-native-default-corpus/README.md)
+executes all four selected native tests at compiler a46ca886, with two other tests
+filtered. Twenty variants each run 10,000 overlapping pairs: 200,000 pairs,
+400,000 caller canonical Source destructors, 240,000 Native I/O operations and
+160,000 Source completions. Recursive variants check 864,000 borrowed leaves
+active and expired. Twenty-one artifacts, ten exact prefixes and eight
+independently reconstructed Source/WIT profiles verify. The recorded live process
+has no scope override. Pool/journal/result/driver bounds are checked per pair;
+these observations do not measure whole heaps/RSS. The SDK default corpus,
+cancellation/ACK, invalid-input/native-VM matrices and complete workspace checks
+retain separate qualifications.
+
+[Recursive Source-defined async resources](../../results/m5-wit-adapters/async-local-resource-recursive-cooperative-controls/README.md)
+execute 256 focused overlapping pairs at compiler a46ca886: static/freestanding,
+named/canonical defining interfaces, Native I/O/Source completions and
+original/observed components. All 1,360 nested borrowed leaves are checked active
+and expired; normal/typed/caught errors, exact wide/Unicode/NUL values and Source
+map identity survive suspension/GC. All 512 caller canonical Source destructors
+execute, with no callee disposal; the pool goes2→1→0, reuses two slots and every
+private driver retires. Corrected phase checks and the synchronous resource-export
+implementation also execute. The separate borrowed-method control retains its
+32-pair qualification. Sixteen AOT profiles validate other signatures without
+executing them. Genuine defaults, local owning transport, cancellation/ACK,
+invalid input/native-VM matrices and independent Rust require their own evidence.
+The earlier Ready-only Rust polling failures are preserved; a genuine host yield
+lets queued canonical CPU continuations run without a compiler change. These
+counters do not measure whole heaps or imported Rust allocation addresses.
+
+[Local owning parameters/results](../../results/m5-wit-adapters/async-local-resource-owning-state-first-control/README.md)
+execute32focused pairs at compilera46,with64returned-owner canonical Source
+destructors,exact Source state identity and moved-alias expiration. The
+[independent pinned Rust caller](../../results/m5-wit-adapters/async-local-resource-independent-rust-first-runtime/README.md)
+executes128focused method/static pairs through the real Source service,with
+Native I/O or Source completions,256caller destructors and808saved leaves checked
+active/expired. It independently decodes wide/Unicode/NUL/report/errors; no Rust
+resource provider substitutes for Source state. Nine components,two prefixes,
+eight SDK hashes and four exact compositions verify. Genuine defaults,other
+owning/data/SDK profiles,cancellation and invalid-input/native-VM matrices retain
+separate acceptance. The locked SDK build is a separate non-runtime capture.
 
 [Native incoming async-borrow defaults](../../results/m5-wit-adapters/async-borrowed-export-native-default-corpus/README.md)
 execute all 11 selected native tests at compiler 379cf2c. Eighteen variants each
@@ -3957,3 +4047,80 @@ zero components or program runtime cases execute. The first mapping-only failure
 is preserved separately. World-level type use adds its canonical provider beside
 a named alias, and both are explicitly mapped. No deeper contextual behavior or
 runtime support is inferred from this common preimplementation rejection.
+
+
+The [Source-local independent Rust defaults](../../results/m5-wit-adapters/async-local-resource-independent-rust-default-corpus/README.md)
+pass one selected test at `0b19140c`, compiler `a46ca886`, with 5,951 unchanged inputs.
+Eight original/observed method/static × Native-Pending/Source-completion variants
+each execute 10,000 pairs: 80,000 pairs,160,000 caller canonical Source destructors,
+80,000 Native operations,80,000 Source completions and 512,000 active/expired borrowed
+leaves. Nine artifacts, two exact Source prefixes, eight SDK source hashes and four
+exact two-component Source/consumer compositions verify. Actual live process
+observations prove the scope override is absent. No Rust provider replaces the
+Source backing state; owning SDK transfers retain separate qualification.
+
+The additional [Ready-owning local view](../../results/m5-wit-adapters/async-local-resource-ready-owned-focused/README.md),
+[real canonical owning-result cancellation](../../results/m5-wit-adapters/async-local-resource-canonical-owned-ready-witness/README.md),
+and [nested owning record](../../results/m5-wit-adapters/async-local-resource-nested-owned-focused/README.md)
+captures pass at unchanged compiler `a46ca886` with their recorded test additions.
+They execute 32 focused pairs,16 fixed cancellation cases (4 actual Source-Ready
+unclaimed owning cases), and 32 focused nested pairs respectively. Source map and
+imported physical identity, independent scope retirement, payload/loan cleanup
+before actual canonical ACK, real Source/canonical destruction and private bounds
+verify. The [Macro authority matrix](../../results/m5-wit-adapters/async-local-resource-authority-route-diagnostics/README.md)
+adds 16 positive witnesses and 64 invalid mapping/creation-authority cases before user
+Macro effects; zero program runtime cases execute in that phase command. Exact
+sources, artifacts and initial failed fixture assumptions remain retained with
+separate outcomes. These focused/fixed captures do not certify owning defaults,
+invalid-input/transfer-allocation matrices or complete final-head workspace/review
+acceptance.
+
+
+The [Source-local argument/allocation matrix](../../results/m5-wit-adapters/async-local-resource-arguments-two-Source-balanced-witness/README.md)
+passes at `2d956c1b` plus recorded test edits, unchanged compiler `a46ca886`, in
+116.879 seconds with 8,501 unchanged inputs/HEAD. Eighteen bad-argument cases pair
+with matching controls in original/observed actual Suss provider/consumer compositions:
+72 overlapping pair runs, 432 real Source destructors and 216 Native I/O operations.
+Thirty-six Native rejection/order witnesses and thirty-six identical-shape control
+observations verify the executed Source paths. Every measured canonical delta is
+36 and each target uses two valid async frames; invalid calls add none. Actual
+Source map identity, canonical type/context, independent scope expiration and real
+caller destruction with a Pending sibling verify. Eight artifacts, two exact Source
+prefixes, two exact compositions and four independently decoded allocator patches
+retain every original instruction except the added counter entry/getter. Source
+state is not substituted by a Rust resource provider. Earlier failed/interrupted
+fixture experiments retain their own outcomes. This fixed matrix does not certify
+stress defaults, generated Rust owning transport or complete workspace/review gates.
+
+
+The [independent owning Rust caller](../../results/m5-wit-adapters/async-local-resource-owning-rust-first-runtime/README.md)
+passes one selected test at `2203a756` plus recorded additions, compiler `a46ca886`,
+in 141.382 seconds with 8,902 unchanged inputs/HEAD. Eight explicit sixteen-pair
+variants execute 128 overlapping pairs, 256 owning inputs/returns and 256 actual
+caller canonical Source destructors. Nested record/option ownership, exact wide/
+Unicode/NUL/list/tuple data, real Source map identity, moved-alias expiration and
+Rust Drop with a Pending sibling verify through free/static exports, with Native
+I/O or zero-selected-async-import Source completions. The separate SDK 0.61.1 fixture
+is a consumer only; no resource provider substitutes for Source state. Nine artifacts,
+two exact Source prefixes, eight SDK source hashes, four exact Source/consumer
+compositions and both reconstructed Source/WIT profiles verify. The locked build
+capture retains exact licenses/core/component/tool provenance with no runtime claim.
+This focused capture does not establish genuine stress defaults or complete final-
+head workspace/independent-review gates; borrowed SDK fixture bytes are unchanged.
+
+
+The [Source-local later default corpus](../../results/m5-wit-adapters/async-local-resource-later-default-corpus/README.md)
+executes six tests at compiler a46ca886 with all six selected scope overrides
+explicitly cleared. Twenty-two variants each run 10,000 overlapping pairs,
+covering Source cancellation through body/new/entered cleanup, mixed imported
+backing identities, explicit disposal, Ready/unclaimed owning results, nested
+owning records and the independent free/static owning Rust consumer with Native
+I/O or zero selected async imports. All six tests pass: 220,000 pairs, 400,000
+caller canonical Source destructors, 40,000 explicit Source destructors, 120,000
+physical imported Box destructors, 400,000 Native I/O and 80,000 Source completions.
+The actual live selection, unchanged inputs, nineteen artifacts, seven exact
+Source prefixes, four exact Source/Rust-consumer compositions and seven Source/WIT
+profiles verify. These genuine defaults supplement the separately qualified
+focused/fixed captures above; eleven unselected tests and complete workspace,
+independent-review and issue acceptance retain their own evidence. Bounded
+canonical/private observations do not measure whole heaps/RSS.

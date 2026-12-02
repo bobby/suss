@@ -1,0 +1,34 @@
+{
+  "head": "9c2d0512274c694e8caf4c46ceb222b868237540",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 735.8381124441512,
+  "unchanged_inputs": 5871,
+  "scope_mode": "explicit16 override",
+  "variants": 16,
+  "pairs": 256,
+  "Source_caller_canonical_destructors": 512,
+  "callee_caller_disposals": 0,
+  "native_IO": 256,
+  "Source_completions": 256,
+  "wait_callback_entry_GC": 256,
+  "Source_destructor_callback_GC": 512,
+  "actual_post_Pending_GC": 512,
+  "return_GC": 256,
+  "active_and_expired_borrowed_leaves_per_variant": 85,
+  "total_borrowed_leaves": 1360,
+  "local_backing_live_sequence": [
+    2,
+    1,
+    0
+  ],
+  "local_backing_slot_bound": 2,
+  "every_private_driver_retired": true,
+  "reconstructed_Source_WIT_profiles": 8,
+  "artifacts": 18,
+  "exact_prefixes": 8,
+  "passed": 4,
+  "filtered": 7,
+  "qualification": "Focused actual local static/freestanding recursive borrows through named/canonical defining interfaces, native Pending I/O or Source completions with zero selected async imports. Caller ownership, exact wide/Unicode/NUL values, actual Source state identity, normal/typed/caught errors, repeated nested leaves, both completion orders, active/expired views and real canonical Source destruction while sibling Pending execute. Complete corrected local/resource phase checks pass; earlier failed synchronous command remains separate. This does not certify genuine10000defaults, owning local transport, Source/canonical cancellation, independent SDK/failures, workspace, issue closure or review."
+}

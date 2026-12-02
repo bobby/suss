@@ -125,11 +125,9 @@ pub(crate) fn check_declarations(
     world: wit_parser::WorldId,
 ) -> Result<(), Diagnostic> {
     let resources = super::resources::Plan::selected(resolve, world)?;
-    if resources.as_ref().is_some_and(|plan| !plan.local_ordinals().is_empty()) {
-        return Err(error("Asynchronous resource function lifetimes remain unimplemented for local resource declarations"));
-    }
-    // Declaration validation may admit imported resource types used only by
-    // synchronous calls. Async function codecs retain their ordinary registry.
+    // Imported and local definitions share the installed resource carrier.
+    // The assembler defines local identities/destructors before their use;
+    // codecs retain the same ordinary recursive value layouts.
     let mut registry = composite::Registry::new(resolve);
     if resources.is_some() { registry = registry.permit_resources(); }
     for item in resolve.worlds[world]
@@ -384,7 +382,7 @@ impl<'a> Plan<'a> {
         import(&mut types, &mut imports, "suss.runtime", "closure-new",
             vec![VALUE, ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::INVOKE) }), ValType::I32, ValType::I32], vec![VALUE]);
         let shared = self.resources.as_ref().map(|plan|
-            resources::Shared::wire(&mut types, &mut imports, imported, plan.resources.len()));
+            resources::Shared::wire(&mut types, &mut imports, imported, plan));
         let scope_first = imported + shared.as_ref().map_or(0, |shared| shared.import_count);
         let borrow_scope = self.borrowed_export.then(|| resources::BorrowFunctions::wire(&mut types, &mut imports, scope_first));
         let first = scope_first + if borrow_scope.is_some() { 3 } else { 0 };
@@ -397,7 +395,7 @@ impl<'a> Plan<'a> {
             plan, resolve: self.registry.resolve, drop_calls: &shared.drop_calls,
             make_function: shared.make, make_borrow_function: shared.make_borrow,
             check_function: shared.check, state_type: shared.types.state,
-            local_borrow_drop: None,
+            local_borrow_drop: shared.local_borrow_drop,
             async_borrow: self.borrowed_import,
         });
         let tag = signature(&mut types, vec![VALUE], vec![]);
@@ -801,6 +799,9 @@ impl<'a> Plan<'a> {
         let mut elements = ElementSection::new();
         if let Some(shared) = &shared {
             elements.declared(Elements::Functions(std::borrow::Cow::Borrowed(&shared.drop_calls)));
+            if let Some(drop) = shared.local_borrow_drop {
+                elements.declared(Elements::Functions(std::borrow::Cow::Borrowed(&[drop])));
+            }
             if self.owned_import_result() {
                 elements.declared(Elements::Functions(std::borrow::Cow::Borrowed(&[result_cleanup])));
             }

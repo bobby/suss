@@ -384,10 +384,10 @@ fn resource_export_capability_guards_precede_supported_macro_effects() {
     .unwrap();
     for (label, schema, export, expected, macro_witness) in [
         (
-            "local async method without selected async imports",
+            "incomplete local async method mappings",
             "package test:resource-export-guards; interface counters { resource counter { wait: async func(); } } world api { export api: counters; export mirror: counters; }",
             "api#[method]counter.wait",
-            "Portable AOT resource function adapters remain unimplemented",
+            "Async export mapping does not name the selected callable path exactly once",
             false,
         ),
         (
@@ -414,9 +414,8 @@ fn resource_export_capability_guards_precede_supported_macro_effects() {
         )
         .unwrap_err();
         assert!(error.contains(expected), "{label}: {error}");
-        // The local method still rejects before Source effects. Incoming
-        // asynchronous borrows now have a lifetime adapter, so the unchanged
-        // throwing Macro is a positive witness that the schema was admitted.
+        // The unmapped local alias rejects before Source effects. The fully
+        // mapped incoming borrow reaches the unchanged throwing Macro witness.
         assert_eq!(
             error.contains("Compiled macro expansion failed"),
             macro_witness

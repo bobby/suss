@@ -1,0 +1,17 @@
+{
+  "head": "99dd1307c1eb2948326164796ff9cec54d911bb4",
+  "checkout": "02fb9b6d647642bc97cf228ada6bb2f5a95db112",
+  "exact_checkout_tree": "dc8ccda91e141dec8f5c70ee2c55229f22947651",
+  "run": 46790147699,
+  "job": 143150369865,
+  "log_sha256": "8894cf6e4e34916d4393726c6d98158e72675988f0dddb9f2bea4f471b430248",
+  "sources": {
+    "crates/suss-compile/tests/support/mixed_resource_authority.rs": "34d015de41fc36c9f03de3650da1ed8eef1a251a0a33d0ff477891101f8ed0db",
+    "crates/suss-compile/tests/compiled_wit_mixed_resources.rs": "8bd1375316e0f4e6854faefe70f0eaa7ce45b04bc037b6363f9f86f24f5f4da5",
+    ".github/workflows/ci.yml": "91f04e06e12730ef3b4083f07d7a0dd3066523f42380c3aa16b3fd70adb5bb49"
+  },
+  "failed_test": "mixed_resource_authority::mixed_resource_mapping_and_schema_checks_precede_effectful_macros",
+  "target_passed": 10,
+  "target_failed": 1,
+  "qualification": "Actual CI partition log and exact checkout tree/source proof. Other partitions and final-head full verification are separate. Failed unsupported-profile expectation reached Macro after local resources became supported."
+}

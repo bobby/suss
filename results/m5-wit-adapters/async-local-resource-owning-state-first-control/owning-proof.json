@@ -1,0 +1,29 @@
+{
+  "head": "251c2e6476599f335424218d20393c3d7619c992",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 42.10336155584082,
+  "unchanged_inputs": 6043,
+  "passed": 1,
+  "filtered": 4,
+  "explicit_scopes_per_variant": 16,
+  "variants": 2,
+  "pairs": 32,
+  "caller_canonical_Source_destructors": 64,
+  "callee_disposals": 0,
+  "native_IO": 64,
+  "wait_entry_GC": 64,
+  "destructor_GC": 64,
+  "actual_post_Pending_GC": 64,
+  "return_GC": 32,
+  "pool_live": [
+    2,
+    1,
+    0
+  ],
+  "pool_slots_bound": 2,
+  "artifacts": 2,
+  "exact_prefixes": 1,
+  "qualification": "Focused Native local owning parameter/result transport at one named defining interface. Source owns the transferred backing while Pending, preserves actual Source state identity, then moves its alias into the returned caller owner. The caller never reuses a handed-off canonical handle; returned ownership/nominality/exact wide payload and moved-alias expiry are checked. Real returned-owner destruction leaves a Pending sibling. This does not certify other local owning/data/zero-import/cancellation/fault/SDK/default/workspace profiles."
+}

@@ -1,0 +1,28 @@
+{
+  "head": "9e1ea57fd80f54415ff760d5cd446fd5b3aae5a6",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 4378.327593485825,
+  "unchanged_inputs": 6555,
+  "passed": 4,
+  "filtered": 2,
+  "genuine_default_scopes_per_variant": 10000,
+  "stress_variants": 20,
+  "pairs": 200000,
+  "caller_canonical_Source_destructors": 400000,
+  "native_IO": 240000,
+  "Source_completions": 160000,
+  "wait_callback_entry_GC": 240000,
+  "Source_destructor_callback_GC": 400000,
+  "actual_post_Pending_GC": 400000,
+  "return_GC": 200000,
+  "recursive_borrowed_leaves_per_variant": 54000,
+  "total_recursive_borrowed_leaves": 864000,
+  "fixed_ordinary_loop_cases": 1,
+  "SDK_runtime_tests_selected": false,
+  "artifacts": 21,
+  "exact_prefixes": 10,
+  "Source_WIT_profiles_reconstructed": 8,
+  "qualification": "Actual complete Native local-resource module selection at genuine10000defaults, excluding the separate SDK test and validation-only AOT probe. Borrowed method,recursive static/freestanding/named/canonical/zero-async and scalar owning parameter/result variants execute; fixed ordinary loop confirms host callback scheduling. No cancellation/ACK,input/native-VM/SDK-default/full-workspace/issue/review acceptance inferred; bounded counters do not measure whole heaps/RSS."
+}

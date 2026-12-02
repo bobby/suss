@@ -1,0 +1,142 @@
+{
+  "head": "ee6f4570e0c58320c1e56e156e30c6db457663c2",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 151.2609241339378,
+  "unchanged_inputs": 4672,
+  "public_AOT_calls": 16,
+  "validated_components": 16,
+  "runtime_cases": 0,
+  "profiles": [
+    {
+      "profile": "local-probe-method-canonical-false-pending-false",
+      "source_sha256": "ca351b2217a9f67b964e5ac188b8f9fde2be138b6143d84b6d058818dc7bf422",
+      "wit_sha256": "99752f934b035e3815e0055e9d29b1a15f323e6d1eb3786d0cdd3651c6c56527",
+      "artifact_sha256": "af7fcca04ea3d4dc10aa496cc59959cccb17c30bf78d85376d8b8bf65b0e40c4",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-method-canonical-false-pending-true",
+      "source_sha256": "5b69a665cc8c57417f9b02dd8cbc9e2b8cfcbd3b2a7c65581de0fa528c39679c",
+      "wit_sha256": "7f389e97911a8c2aa9a7b109b71414a077d0124517031610cd1ca9728bc9808b",
+      "artifact_sha256": "332c524849932e6a63b3afa8bb56e5bcc1f7bf8e175840679b2479f4c7dac046",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-method-canonical-true-pending-false",
+      "source_sha256": "bb24a4e591a8b12503d89dab269b1255b301929ab9acb5fe3acac9c23e07b1ae",
+      "wit_sha256": "ebfc6079182b47d1c9dd18b36c433740e07e839eeb1f08423ac5f416c778b12e",
+      "artifact_sha256": "6f4a2667ef501ffd58a4d093b1eb720fc8dcae2f917039e9d1b6ed3377ca7da1",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-method-canonical-true-pending-true",
+      "source_sha256": "23714c6224273338625eb837a9746c66337657d4067dcde5b0eac8c562756cc4",
+      "wit_sha256": "8f589864c287b8c99be18df269f80cb0513aea4078667a8433ce3011012aa048",
+      "artifact_sha256": "2a2690245ff9e69e11dce55411285acedca8ef86b635c68476d5f885a5b757e6",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-static-canonical-false-pending-false",
+      "source_sha256": "ca351b2217a9f67b964e5ac188b8f9fde2be138b6143d84b6d058818dc7bf422",
+      "wit_sha256": "4e21adfabc508d030b15c50cea35211a373c8d1db71fc81d431f2a59e6d8810b",
+      "artifact_sha256": "6c8570c556bdbb2826e3ddf07db722b3ec7350189b5a1ab28802c74222fa7785",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-static-canonical-false-pending-true",
+      "source_sha256": "5b69a665cc8c57417f9b02dd8cbc9e2b8cfcbd3b2a7c65581de0fa528c39679c",
+      "wit_sha256": "f7409a28f6bfce5e8355058605de65055a219ece9a7bcb61f1d894cc57f1460b",
+      "artifact_sha256": "a811b82c448b24c37bb413941119252fcf244052169c4b163e4cacc4d555ae32",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-static-canonical-true-pending-false",
+      "source_sha256": "bb24a4e591a8b12503d89dab269b1255b301929ab9acb5fe3acac9c23e07b1ae",
+      "wit_sha256": "86d7808f2e9c085b2d15981f450fa0b74be7db7d1b8eb8712cd44845dd5d98d8",
+      "artifact_sha256": "2cbc989e8fc23adbd93913f72837652d1d016e42ef3c4f8c3a0b68219a5fc7d2",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-static-canonical-true-pending-true",
+      "source_sha256": "23714c6224273338625eb837a9746c66337657d4067dcde5b0eac8c562756cc4",
+      "wit_sha256": "1f15117e3d709ac253efe320b6de7fd3e93b1587e7cbd04e7afa4150c5298a8c",
+      "artifact_sha256": "6fc7b6929dde9ab7bdf385eda08a8ca4ba5ad732c2524cef53e036ce69344616",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-borrow-canonical-false-pending-false",
+      "source_sha256": "ca351b2217a9f67b964e5ac188b8f9fde2be138b6143d84b6d058818dc7bf422",
+      "wit_sha256": "501c145c764ec6cf6dec21ab6e723f09eaea272c72e25a9417fa4820459a3394",
+      "artifact_sha256": "b9f97cb1651bbf35d2cda629edd690b0473689b284568a0bc237f54cc7ba656a",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-borrow-canonical-false-pending-true",
+      "source_sha256": "5b69a665cc8c57417f9b02dd8cbc9e2b8cfcbd3b2a7c65581de0fa528c39679c",
+      "wit_sha256": "62a489a3929c0dad737673ccf1d2dc643be570d549bc5b9c1f163d4db19faf1f",
+      "artifact_sha256": "2e46973cc1e87c3c33b98a32bbfcd292849e5a29b2651bff23c70b1d00835311",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-borrow-canonical-true-pending-false",
+      "source_sha256": "bb24a4e591a8b12503d89dab269b1255b301929ab9acb5fe3acac9c23e07b1ae",
+      "wit_sha256": "417cacadc74c09bcc4f7069e351c2c48a9cc77ccda31f71e9fc782bb1143a05d",
+      "artifact_sha256": "1343b0d4a8bfd19731eaaa9bb35a066ee55758b83c4bfb4187c93c7e56da7e46",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-borrow-canonical-true-pending-true",
+      "source_sha256": "23714c6224273338625eb837a9746c66337657d4067dcde5b0eac8c562756cc4",
+      "wit_sha256": "894aeb3191221174337903ca4005562d8863718f2e0d5b99f72d4a29ab479c15",
+      "artifact_sha256": "9220793fab2b855670a1e5aecc221ba0df9ba9f4e1848fa1476d7a68adeb125d",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-own-canonical-false-pending-false",
+      "source_sha256": "ca351b2217a9f67b964e5ac188b8f9fde2be138b6143d84b6d058818dc7bf422",
+      "wit_sha256": "bfdad7582bcb20fb7b2426fddab9a9bccc601b617ce55aa7018936b569d53e1b",
+      "artifact_sha256": "395b2a7674eeca999436aed321c1213eff0cbd5343695d64e20020ac8d5e1c14",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-own-canonical-false-pending-true",
+      "source_sha256": "5b69a665cc8c57417f9b02dd8cbc9e2b8cfcbd3b2a7c65581de0fa528c39679c",
+      "wit_sha256": "84dc58f28005dbe1f9090b675508dee05d7c065d74f6fc66cd7e220104000718",
+      "artifact_sha256": "0ff1b8e57e8293ecacb786004f56d36c046dd2d559958664db1b25ac46472d92",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-own-canonical-true-pending-false",
+      "source_sha256": "bb24a4e591a8b12503d89dab269b1255b301929ab9acb5fe3acac9c23e07b1ae",
+      "wit_sha256": "26405544e024ed89863228a1d81888b224c03c9ff200ab3960e9ea7c2d929dec",
+      "artifact_sha256": "1ec3771e8422824d48822f532465967a544185ac4c356c54ce0d73eaa78418f4",
+      "validation_only": true,
+      "runtime_cases": 0
+    },
+    {
+      "profile": "local-probe-own-canonical-true-pending-true",
+      "source_sha256": "23714c6224273338625eb837a9746c66337657d4067dcde5b0eac8c562756cc4",
+      "wit_sha256": "c4b50f06443f0072273752d6131d2d5f797a5983ad124c72f8cb260e039b74c1",
+      "artifact_sha256": "1a4bf251343116187e3b7c9aec23abe65ddd949b9882b86816d6d34eb62fb944",
+      "validation_only": true,
+      "runtime_cases": 0
+    }
+  ],
+  "qualification": "Actual public file-AOT success after the retained preimplementation failure. Upstream local identities, complete mappings and exact reconstructed Source/WIT inputs cover methods/statics/borrowed-owning freestanding calls, named/canonical interfaces and zero/pending imports. These artifacts validate but execute no program runtime; the unregistered runtime helper is only a frozen input here. Lifetime/cleanup/cancellation/interop/default/workspace acceptance remain separate."
+}

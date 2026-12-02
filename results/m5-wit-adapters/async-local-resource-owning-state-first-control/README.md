@@ -1,0 +1,5 @@
+# First owning local async state transfer
+
+Actual PASS at251c2e64 plus recorded own-helper registration/source inputs,compilera46. One selected test passes,fourothers filtered. Original/observed Native callers each execute16overlapping pairs:32pairs,64real caller canonical Source destructors,64NativeIO. Source retains the actual backing map across NativePending and GC; own return invalidates saved Source aliases and returns a canonical owner with the exact wide payload and nominal type. The caller does not reuse its handed-off handle; it reads/drops the returned owner while its unrelated sibling remains Pending. Pool2→1→0,slots≤2,every private driver retired.
+
+GC distinguishes64wait callback entries,64Source destructor callbacks,64actual post-Pending gates and32final collections. Two components and one exact prefix verify. Run python3 verify-owning.py. These focused16scope counts establish one named scalar own-parameter/result route,not other owning/data/zero-import/cancellation/SDK/default/whole-workspace acceptance. Source state identity is distinct from a Rust allocation address. No production changes were needed.

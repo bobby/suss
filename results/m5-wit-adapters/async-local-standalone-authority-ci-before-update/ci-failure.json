@@ -1,0 +1,16 @@
+{
+  "head": "59d523c202a599f3ada11b7351ed3bd32915ee43",
+  "logs": [
+    {
+      "log": "587-59d523c2-143179015974.log.gz",
+      "sha256": "009ccb8ccd9149670fcd8d5c62b1d332f39bf131897517680e874dbc63af8c5c",
+      "checkout": "a21f16a7de73e07d675070d27376ec6cc4901bf3",
+      "exact_checkout_tree": "e899b0cc4dda6d4865d09575fc5fa6717c72031e"
+    }
+  ],
+  "sources": {
+    "crates/suss-compile/tests/support/standalone_owned_authority.rs": "190b941775a6bc1f8e3824f9b370f87c0096b300261ba73f6d03db8d37a5f1ac",
+    "crates/suss-compile/tests/compiled_wit_async_owned_standalone.rs": "8b7a105977a14bb4d9c7ecf49a6451405a10f41d8ef0527b2d76cd867e2bc717"
+  },
+  "qualification": "Actual failed CI partitions and exact checkout-tree/source bridge, retained before updates. Only listed target failures are in scope; other partitions/full workspace/final-head gates are separate. Stale unsupported-profile expectations must gain positive witnesses and keep true negative validation."
+}

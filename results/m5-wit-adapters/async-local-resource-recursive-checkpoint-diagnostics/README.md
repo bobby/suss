@@ -1,0 +1,3 @@
+# Finer recursive Source checkpoints and256driver turns
+
+Actual failed command75.852seconds/4,965unchangedinputs at9c2d0512 plus recorded diagnostic helper/compilera46. Both futures enter/project state (1010,2010,1020,2020), neither reaches the newly inserted checkpoint after the first state-validation doseq (2100+ticket), nor later authority/tag/save checkpoints. Increasing the healthy scheduling witness from32to256turns does not resolve it. The whole Store is consumed before Native-only tracing. One component,0pass/1fail/2filtered; later variants unreached. This localizes the failing witness but does not infer its root cause or successful recursive behavior.
