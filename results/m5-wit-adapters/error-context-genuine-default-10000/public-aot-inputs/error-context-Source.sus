@@ -1,0 +1,21 @@
+(ns app (:require [suss.error-context]))
+(def owners (atom {}))
+(def saved (atom {}))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn make [ticket label]
+ (when-let [previous (get @saved ticket)]
+  (when-not (rejected (fn [] (suss.error-context/debug-message previous))) (throw "closed context alias revived")))
+ (let [value (suss.error-context/new label)]
+  (swap! owners assoc ticket value) (swap! saved assoc ticket value) value))
+(defn duplicate [ticket] (get @owners ticket))
+(defn debug [ticket] (suss.error-context/debug-message (get @owners ticket)))
+(defn close [ticket]
+ (let [value (get @owners ticket)]
+  (suss.error-context/close! value) (suss.error-context/close! value)
+  (swap! owners dissoc ticket) true))
+(defn expired [ticket] (rejected (fn [] (suss.error-context/debug-message (get @saved ticket)))))
+(defn invalid [kind]
+ (rejected (fn [] (case kind
+  0 (suss.error-context/new 7)
+  1 (suss.error-context/debug-message {})
+  2 (suss.error-context/close! [])))))
