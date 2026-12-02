@@ -1,0 +1,33 @@
+{
+  "head": "d09cc36598f7e65e64984c5943b57dad774bcc4f",
+  "compiler": [
+    "a46ca88699109c6b76a701284d4586c9dd6ec045731d3c908c9910e7313ff446"
+  ],
+  "seconds": 5870.390376562718,
+  "unchanged_inputs": 9110,
+  "passed": 6,
+  "filtered": 11,
+  "genuine_default_scopes_per_variant": 10000,
+  "selected_profiles": [
+    "source_cancel",
+    "mixed",
+    "dispose",
+    "ready_owned",
+    "nested_owned",
+    "generated_owned_rust"
+  ],
+  "variants": 22,
+  "pairs": 220000,
+  "caller_canonical_Source_destructors": 400000,
+  "Source_explicit_destructors": 40000,
+  "total_Source_destructors": 440000,
+  "physical_imported_Box_destructors": 120000,
+  "Native_IO": 400000,
+  "Source_completions": 80000,
+  "artifacts": 19,
+  "exact_Source_observer_prefixes": 7,
+  "exact_Source_Rust_owning_compositions": 4,
+  "Source_WIT_profiles_reconstructed": 7,
+  "SDK_source_hashes": 8,
+  "qualification": "Actual six-test selected later-default corpus with all six scope overrides cleared and an exact live process/argv/cgroup/executable observation. Each of22 independently decoded variants runs10000 overlapping pairs: Source cancellation, repeated aliases with imported backing, explicit Source disposal, Ready/unclaimed owning results, nested owning records and independent pinned Rust owning caller with NativePending or zero-selected-async Source completion. All per-profile runtime counters, Source/WIT digests, private bounded observations and SDK source/composition byte proofs are checked by retained profile validators. Fixed argument/canonical-cancellation/fault/Macro matrices and earlier borrowed/native defaults retain their own scope; this is not complete workspace, issue completion or independent promotion review. Heaps/RSS unmeasured."
+}

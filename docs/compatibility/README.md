@@ -4107,3 +4107,20 @@ compositions and both reconstructed Source/WIT profiles verify. The locked build
 capture retains exact licenses/core/component/tool provenance with no runtime claim.
 This focused capture does not establish genuine stress defaults or complete final-
 head workspace/independent-review gates; borrowed SDK fixture bytes are unchanged.
+
+
+The [Source-local later default corpus](../../results/m5-wit-adapters/async-local-resource-later-default-corpus/README.md)
+executes six tests at compiler a46ca886 with all six selected scope overrides
+explicitly cleared. Twenty-two variants each run 10,000 overlapping pairs,
+covering Source cancellation through body/new/entered cleanup, mixed imported
+backing identities, explicit disposal, Ready/unclaimed owning results, nested
+owning records and the independent free/static owning Rust consumer with Native
+I/O or zero selected async imports. All six tests pass: 220,000 pairs, 400,000
+caller canonical Source destructors, 40,000 explicit Source destructors, 120,000
+physical imported Box destructors, 400,000 Native I/O and 80,000 Source completions.
+The actual live selection, unchanged inputs, nineteen artifacts, seven exact
+Source prefixes, four exact Source/Rust-consumer compositions and seven Source/WIT
+profiles verify. These genuine defaults supplement the separately qualified
+focused/fixed captures above; eleven unselected tests and complete workspace,
+independent-review and issue acceptance retain their own evidence. Bounded
+canonical/private observations do not measure whole heaps/RSS.
