@@ -214,3 +214,15 @@ mod source_sdk;
 
 #[path = "support/error_context_authority.rs"]
 mod authority;
+
+#[path = "support/error_context_composites.rs"]
+mod composites;
+
+#[path = "support/error_context_sdk_inputs.rs"]
+mod sdk_inputs;
+
+#[path = "support/error_context_source_composites.rs"]
+mod source_composites;
+
+#[path = "support/error_context_sdk_profile_inputs.rs"]
+mod sdk_profile_inputs;

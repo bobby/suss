@@ -1,0 +1,20 @@
+{
+  "head": "503e644d34b27a33b7638cc34da759f9c7791bf8",
+  "seconds": 66.33824164001271,
+  "passed": 5,
+  "filtered": 4,
+  "artifacts": 9,
+  "exact_nested_compositions": 5,
+  "exact_Source_observer_prefixes": 2,
+  "SDK_source_hashes": [
+    13,
+    14
+  ],
+  "real_composite_SDK_supported_profiles": 5,
+  "scopes_per_supported_profile_per_variant": 16,
+  "real_composite_Source_calls": 160,
+  "observed_composite_Source_local_refs_and_drop_calls": 128,
+  "Source_free_reachable_entry_controls": 5,
+  "Source_free_unsupported_input_controls": 9,
+  "qualification": "Real SDK/Source interop for exactly five supported sync input routes and the separately scoped earlier SDK retention/construction modes. The nine input, two primitive input and three earlier return-route failures remain unsupported; a passing characterization does not make them passing interop. No global refcounts, physical destruction, externally Pending/cancellation, varied stress, full workspace or issue completion claim."
+}

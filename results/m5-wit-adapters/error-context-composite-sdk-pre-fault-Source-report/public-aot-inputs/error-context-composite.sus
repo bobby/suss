@@ -1,0 +1,26 @@
+(ns app (:require [host] [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future]]))
+(def saved (atom {}))
+(defn save [ticket values]
+ (when (contains? @saved ticket) (throw "duplicate context ticket"))
+ (swap! saved assoc ticket values))
+(defn close-values [ticket]
+ (if-let [values (get @saved ticket)]
+  (do (doseq [value values] (when value (suss.error-context/close! value) (suss.error-context/close! value)))
+      (swap! saved dissoc ticket) true) false))
+(defn live [] (count @saved))
+(defn echo-direct [ticket value] (do (save ticket [value]) {:scope ticket :payload value}))
+(defn echo-direct-async [ticket value] (future (do (save ticket [value]) {:scope ticket :payload value})))
+(defn echo-alias [ticket value] (do (save ticket [value]) {:scope ticket :payload value}))
+(defn echo-alias-async [ticket value] (future (do (save ticket [value]) {:scope ticket :payload value})))
+(defn echo-record [ticket value] (do (save ticket [(:context value) (:repeated value)]) {:scope ticket :payload value}))
+(defn echo-record-async [ticket value] (future (do (save ticket [(:context value) (:repeated value)]) {:scope ticket :payload value})))
+(defn echo-tuple [ticket value] (do (save ticket [(get value 1) (get value 3)]) {:scope ticket :payload value}))
+(defn echo-tuple-async [ticket value] (future (do (save ticket [(get value 1) (get value 3)]) {:scope ticket :payload value})))
+(defn echo-list [ticket value] (do (save ticket value) {:scope ticket :payload value}))
+(defn echo-list-async [ticket value] (future (do (save ticket value) {:scope ticket :payload value})))
+(defn echo-option [ticket value] (do (save ticket [value]) {:scope ticket :payload value}))
+(defn echo-option-async [ticket value] (future (do (save ticket [value]) {:scope ticket :payload value})))
+(defn echo-result [ticket value] (do (save ticket (if (= :ok (first value)) [(second value)] [])) {:scope ticket :payload value}))
+(defn echo-result-async [ticket value] (future (do (save ticket (if (= :ok (first value)) [(second value)] [])) {:scope ticket :payload value})))
+
+(defn close [ticket] (try (close-values ticket) (catch :default error (host/report (str error)) (throw error))))

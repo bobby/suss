@@ -4187,3 +4187,24 @@ remain unsupported. This is the complete three named targets, not the workspace,
 stress or issue-acceptance gate. Standard-environment runtime modules separately
 pass without custom output variables; temporary artifacts from that run are not
 retained or treated as byte evidence.
+
+The [complete Source-to-Source composite control](../../results/m5-wit-adapters/error-context-Source-composite-helper-futures-runtime/README.md)
+executes 448 payload transports across original/observed compositions: seven shapes,
+sync/async, sixteen scopes per mode per variant. Returned context copies survive
+provider and original caller close; Native decodes exact wide signed/unsigned and
+Unicode/NUL/empty data. Observed provider 288/caller 576 local references and canonical
+drop calls balance, with both local-live and temporary-buffer observations zero.
+Six artifacts, two exact Source prefixes, two exact nested Source compositions and
+four independently reconstructed Source/WIT inputs verify. The raw inherited SDK
+label is explicitly qualified; both actual nested components are Source.
+
+[Independent pinned SDK coverage](../../results/m5-wit-adapters/error-context-sdk-supported-routes-current/README.md)
+passes all five SDK-focused modules. Actual original/observed interop covers five
+supported sync input profiles, sixteen scopes each, with 128 Source local references
+and drops per variant. Nine other input routes fail before Native entry in a
+Source-free fourteen-route control; Some/Ok cases have their smaller Source-free
+probe. Their exact failures remain unsupported, alongside the earlier unsupported
+SDK return profiles. Nine artifacts, two Source prefixes, five exact nested
+compositions and 13/14 SDK source hashes verify. Neither capture establishes global
+refcounts, physical destruction, externally Pending/cancellation, varied stress or
+complete workspace/issue acceptance.

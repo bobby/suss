@@ -1,0 +1,25 @@
+{
+  "generator": "wit-bindgen=0.61.1; locked standard wit-component",
+  "source_hashes": {
+    "Cargo.toml": "a6a3f880c355baab0c162dbea8ed3b77b6eb255ed4bfd2ec383e84d7679b33be",
+    "Cargo.lock": "8ffdb78108dc6ad61ce237aa1acb1674ca24abaa6bd0043307a782f310e4ac1a",
+    "api.wit": "c8b010f4369e6c406d195390ab0a98036905f21715d2370366c2ba92672ddb0b",
+    "caller/Cargo.toml": "39de4252993bfb12251400ec34c14f35d82112d86603f6714d8cf0d281502804",
+    "caller/src/lib.rs": "579a185e606d5229f16a5f0c9ef109cc0961588e950a8ad7b69665e5a2d927ce",
+    "README.md": "ba6bc5167aeadc543c06968feb214fcd6540b79579964117ea369758771eb6e6",
+    "build.py": "5d08f1cb639c764a3cfe2608fe377923f1408e1b674c63406c4938f4ec4b6e08",
+    "license-provenance.json": "dbecbc49e9efd4c8503bcf9e4b3d84caef0aa79ac2261a5881b1720b4e2f0ad1",
+    "licenses/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+    "licenses/LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "licenses/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  "artifacts": {
+    "caller": {
+      "core_bytes": 358326,
+      "core_sha256": "7f57980d6c3919d77d4343de18dfe08c9b3da2ba764339889180143511bae260",
+      "component_bytes": 362378,
+      "component_sha256": "ea2b2ee36dbfd170e23a5e35c8d40ce1475f2c0c8bf05c7fbc923b0f76772564"
+    }
+  },
+  "qualification": "Actual locked SDK Rust build and standard componentization only. The caller contains no Suss. Source composition and actual sync/async composite execution are separate; encoding and validation prove no runtime lifetime, identity, global-refcount or stress contract."
+}
