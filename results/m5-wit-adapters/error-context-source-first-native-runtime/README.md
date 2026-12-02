@@ -1,0 +1,7 @@
+# Source error-context runtime
+
+Actual command passed in 156.967 seconds: one test, two filtered. Original and exact-prefix observed components each execute 16 scopes with two independently constructed contexts of equal message. Native identity checks happen while actual Source-owned references remain live; equal messages have distinct context identity, forwarding preserves aliases, and repeated explicit close is a no-op. Source reads exact empty/Unicode/NUL messages, catches three invalid wrapper/input classes per scope and rejects saved closed aliases after GC. Both close orders leave the sibling readable.
+
+The observed component reports 32 created local references and 32 actual canonical drop calls, with live local references and temporary input/debug buffers returning to zero. These local counters do not measure global reference counts or physical destructors. Native observations are discarded before Source close; the pinned Native API is not treated as an independently retained guest owner.
+
+Exact frozen sources, Source/WIT inputs, two components and raw command receipt/log are retained. `python3 verify-runtime.py` checks their bytes, reconstructs the inputs and proves the exact observer prefix and printed runtime outcomes. Independent guest retention/incoming values, broader composite and asynchronous semantics, pending/cancellation, varied 10,000-scope defaults and final-head workspace/review gates remain separate.

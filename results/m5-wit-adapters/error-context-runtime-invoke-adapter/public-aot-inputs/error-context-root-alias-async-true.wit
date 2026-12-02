@@ -1,0 +1,1 @@
+package test:typed-values@1.0.0;world api {type inner = error-context;type payload = inner;export run:async func(value:payload)->payload;}

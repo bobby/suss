@@ -1,0 +1,1 @@
+package test:typed-values@1.0.0;world api {record payload { ticket:u64, value:option<error-context>, label:string }export run:func(value:payload)->payload;}
