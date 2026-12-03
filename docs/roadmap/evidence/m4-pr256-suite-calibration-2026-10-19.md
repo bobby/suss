@@ -84,4 +84,4 @@ explicitly cancelled with exit 143 after 53 completed passing tests, not a
 completed baseline. Required fresh complete-target/workspace and committed-head
 CI results must be reported separately from these captures.
 
-Retained capture archive: [m4-pr256-suite-calibration-2026-10-19.tar.gz](m4-pr256-suite-calibration-2026-10-19.tar.gz), SHA-256 `a7dd899264eb82f0d66f57035697ca44b17f381f2a74522d88c32fbcf03ccd04`. Its manifest binds every payload.
+Retained capture archive: m4-pr256-suite-calibration-2026-10-19.tar.gz (removed in #595), SHA-256 `a7dd899264eb82f0d66f57035697ca44b17f381f2a74522d88c32fbcf03ccd04`. Its manifest binds every payload.

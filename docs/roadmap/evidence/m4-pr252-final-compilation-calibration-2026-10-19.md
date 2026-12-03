@@ -84,5 +84,5 @@ reproduction, the exact unfiltered workspace command and final-head CI remain
 required after publication. No closure, draft promotion or merge is claimed here.
 
 Raw logs, source patches, terminal receipts and SHA-256 file manifest are in
-[m4-pr252-final-compilation-calibration-2026-10-19.tar.gz](m4-pr252-final-compilation-calibration-2026-10-19.tar.gz).
+m4-pr252-final-compilation-calibration-2026-10-19.tar.gz (removed in #595).
 Archive SHA-256: `d97c85f198f0fba2b2e22d71225ca6e28d65ea12ed9288cd5f39dac4944eccf6`.

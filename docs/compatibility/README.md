@@ -1697,14 +1697,14 @@ negative review receipts are preserved.
 Native eval charges context transport before choosing the isolated Macro
 allowance. Independent caller/direct-child/public-entry resource measurements
 pass in both phases without raising budgets. New focused evidence is under
-[eval receipts](../../results/m12-eval/context-fuel-accounting-focused/commands.json.gz).
+eval receipts (removed in #595).
 Prior A482 workspace is an intentional101, not a pass; fresh full validation,
 review and CI retain separate gates.
 
 Native eval defers invalid math-context validation until consumption and keeps
 unused lazy/function bindings inert. Private frame snapshots preserve deferred
 values while macros override and restore context. Twenty fresh primary controls
-and focused40+60+3 tests pass; see [receipts](../../results/m12-eval/lazy-math-context-frame-focused/commands.json.gz).
+and focused40+60+3 tests pass; see receipts (removed in #595).
 Historical workspace evidence below predates this source change; new broader
 validation, independent review and final CI remain separate gates.
 
@@ -1743,8 +1743,8 @@ construction timing, shared arities, Clojure capture/failure boundaries and
 owned macro exception payloads. Runtime/Macro math-context transfer restores
 caller and leased-store state. All38 public-eval controls, all10 broader
 commands and the exact two-thread workspace baseline return0 with frozen
-source/HEAD. The immutable [workspace receipt](../../results/m12-eval/full-workspace-after-promotion-review-fixes/command.json.gz)
-and [broader receipts](../../results/m12-eval/promotion-review-all-fixes-broader/commands.json.gz)
+source/HEAD. The immutable workspace receipt (removed in #595)
+and broader receipts (removed in #595)
 retain actual results. Independent follow-up review and final-head CI remain
 separate gates; no whole-language or complete numeric-source claim is inferred.
 

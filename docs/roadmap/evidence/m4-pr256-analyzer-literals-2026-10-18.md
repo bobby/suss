@@ -68,8 +68,8 @@ focused run. Its temporary test change was restored.
 
 ## Archives
 
-- [Focused literal and entry-buffer evidence](m4-pr256-literal-field-entry-focused-2026-10-18.tar.gz), SHA256 `8bc19828aca5c844b669672db8cd234e35ebf2ba0061b8b6f59fe79cf8b16cae`.
-- [Separate c170 2B diagnostic](m4-pr256-coreenv-2b-c170-diagnostic-2026-10-18.tar.gz), SHA256 `467ce857796e754568c5cab62f0378a808a9d1dab5f2e5a2bd71370763d631f6`.
+- Focused literal and entry-buffer evidence (removed in #595), SHA256 `8bc19828aca5c844b669672db8cd234e35ebf2ba0061b8b6f59fe79cf8b16cae`.
+- Separate c170 2B diagnostic (removed in #595), SHA256 `467ce857796e754568c5cab62f0378a808a9d1dab5f2e5a2bd71370763d631f6`.
 
 This evidence establishes a restored original regression and the stated focused
 checks. It does not establish issue closure, draft promotion, whole-suite

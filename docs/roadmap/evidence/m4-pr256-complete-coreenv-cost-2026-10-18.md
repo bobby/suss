@@ -72,6 +72,6 @@ full baseline, readiness or issue completion is claimed. Do not infer complete
 suite counts from the job verdicts. The required full baseline remains
 `cargo test --workspace --locked -- --test-threads=2` after focused blockers pass.
 
-[Raw diagnostic evidence](m4-pr256-complete-coreenv-cost-2026-10-18.tar.gz)
+Raw diagnostic evidence (removed in #595)
 SHA256: `c3f328b7a949450327c9e22fd652af90b90d8bacc303da29f5f43b57e2762afe`. Archive members are regular relative paths; SHA256SUMS.json
 binds all other payloads, including the raw logs and source freezes.

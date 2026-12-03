@@ -28,4 +28,4 @@ Focused configuration results do not waive existing original inference/CoreEnv/c
 
 Archive SHA256: `3490a570cae944f5b8448c51dfca167c6e4103733cf9fcb62d7ca19860c0c253`. Exact archive link is supplied by main when copying into repository evidence.
 
-[Raw configuration evidence](m4-pr252-repl-compile-fuel-2026-10-18.tar.gz) — SHA256 `3490a570cae944f5b8448c51dfca167c6e4103733cf9fcb62d7ca19860c0c253`. The archive contains65 safe regular members,64 content-addressed payloads and135 logical bindings.
+Raw configuration evidence (removed in #595) — SHA256 `3490a570cae944f5b8448c51dfca167c6e4103733cf9fcb62d7ca19860c0c253`. The archive contains65 safe regular members,64 content-addressed payloads and135 logical bindings.

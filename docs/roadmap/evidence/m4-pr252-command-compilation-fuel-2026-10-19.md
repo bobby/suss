@@ -74,4 +74,4 @@ These focused results do not replace the exact unfiltered required workspace
 command, Java/Node-free byte-exact reproduction or final committed-head CI.
 No issue closure, draft promotion, merge or full-core conformance is claimed.
 
-[Retained evidence archive](m4-pr252-command-compilation-fuel-2026-10-19.tar.gz), SHA-256 `9c8fd6a56dea8ee2c2cbf17d500cfdeca8b718e3c4ed458b69626f758ce89883`. Its manifest binds all payloads.
+Retained evidence archive (removed in #595), SHA-256 `9c8fd6a56dea8ee2c2cbf17d500cfdeca8b718e3c4ed458b69626f758ce89883`. Its manifest binds all payloads.

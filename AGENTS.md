@@ -44,10 +44,17 @@ Read [the accepted design](docs/design/suss-0.3.1.md), [ROADMAP](ROADMAP.md),
   and the next unblocked task as comments on the relevant issue; close an issue
   only when its acceptance criteria pass. Keep `[Mx-yy]` issue title IDs stable.
 * Keep supported commands and limitations in the relevant runtime/example docs.
-  Keep progress, dependencies and next work on GitHub issues and PRs. Retain raw
-  commands, results and source qualifications in separate per-run `results/`
-  files. Temporary agent/session notes belong in ignored local files; do not
-  maintain a shared execution diary.
+  Keep progress, dependencies and next work on GitHub issues and PRs. Temporary
+  agent/session notes belong in ignored local files; do not maintain a shared
+  execution diary.
+* Evidence is a short summary in the PR or issue: the commands, revisions and
+  outcomes. Never commit archives, raw logs, captures or transcripts, and never
+  add a file over 1 MB; CI rejects them. Attach raw output as a CI artifact or
+  keep it local.
+* A new compatibility check is a data case in an existing corpus and test, not
+  a new script, shell driver or test binary.
+* Add no new top-level `portable_*.rs` modules; new compiler code goes under
+  `portable/`. Split a module past about 1,000 lines in the change that grows it.
 
 Existing crates: `suss-core` (forms), `suss-reader`, `suss-compile`, `suss-cli`.
 The tree-walking macro evaluator and prototype expression route are removed;
