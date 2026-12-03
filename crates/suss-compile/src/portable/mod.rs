@@ -1,6 +1,7 @@
-//! Replacement source -> HIR -> verified explicit IR -> shared-ABI fragments.
-//! Native sessions use this pipeline; AOT and source macro integration remain incomplete.
-//! Supports scalars, resolved cells, fixed closures/universal calls and numeric bootstrap.
+//! The compiler pipeline: source forms -> HIR -> verified explicit IR ->
+//! shared-ABI fragments, plus the shipped core bootstrap (`bootstrap`) and
+//! component assembly (`aot`, `command`). Native sessions, expression bundles
+//! and AOT components all compile through it.
 mod emit;
 mod function_names;
 pub mod analysis_record;

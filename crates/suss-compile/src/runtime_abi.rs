@@ -1,5 +1,7 @@
-//! Shared GC ABI v12. Longs, doubles and BigInts have distinct representations;
-//! typed primitive entries keep numeric arguments/results raw. Strings use UTF-16.
+//! The shared GC runtime: an import-free core module that every fragment links
+//! against, versioned by [`VERSION`]. Longs, doubles, BigInts, ratios and
+//! BigDecimals have distinct representations; typed primitive entries keep
+//! numeric arguments/results raw. Strings use UTF-16.
 //! Construction indices below are implementation details, not artifact ABI IDs.
 pub(crate) use bitwise::CAST_RAW_EXPORTS;
 

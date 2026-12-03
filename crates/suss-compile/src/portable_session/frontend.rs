@@ -1,5 +1,4 @@
 //! Native frontend observations; no source invocation, implicit await or replay.
-//! Deliberately unlinked until the Session owner integrates this child module.
 use super::*;
 
 /// Explicit observation roots a terminal payload only for Ready or Failed.
