@@ -128,11 +128,11 @@ impl fmt::Display for Tagged {
     }
 }
 
-/// EDN value - the core data type for Suss/Clojure
+/// EDN value - the data model of the legacy chumsky parser
 ///
-/// All variants (except Primitive and Function) support read-print isomorphism:
+/// All variants support read-print isomorphism:
 /// `read(edn.to_string()) == edn`
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Edn {
     /// nil - the empty/null value
     Nil,
@@ -160,38 +160,6 @@ pub enum Edn {
     Tagged(Tagged),
     /// Reader conditional #?(:platform expr ...)
     ReaderConditional(Vec<(Keyword, Edn)>),
-    /// Built-in primitive function (runtime only, not serializable)
-    Primitive(String),
-    /// User-defined function/closure (runtime only, not serializable)
-    Function {
-        params: Vec<Symbol>,
-        body: Box<Edn>,
-        env: Box<crate::Env>,
-    },
-}
-
-impl PartialEq for Edn {
-    fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Edn::Nil, Edn::Nil) => true,
-            (Edn::Bool(a), Edn::Bool(b)) => a == b,
-            (Edn::Number(a), Edn::Number(b)) => a == b,
-            (Edn::Char(a), Edn::Char(b)) => a == b,
-            (Edn::String(a), Edn::String(b)) => a == b,
-            (Edn::Symbol(a), Edn::Symbol(b)) => a == b,
-            (Edn::Keyword(a), Edn::Keyword(b)) => a == b,
-            (Edn::List(a), Edn::List(b)) => a == b,
-            (Edn::Vector(a), Edn::Vector(b)) => a == b,
-            (Edn::Set(a), Edn::Set(b)) => a == b,
-            (Edn::Map(a), Edn::Map(b)) => a == b,
-            (Edn::Tagged(a), Edn::Tagged(b)) => a == b,
-            (Edn::ReaderConditional(a), Edn::ReaderConditional(b)) => a == b,
-            (Edn::Primitive(a), Edn::Primitive(b)) => a == b,
-            // Functions are never equal (like Clojure)
-            (Edn::Function { .. }, Edn::Function { .. }) => false,
-            _ => false,
-        }
-    }
 }
 
 impl Edn {
@@ -264,8 +232,6 @@ impl fmt::Display for Edn {
                 }
                 write!(f, ")")
             }
-            Edn::Primitive(name) => write!(f, "#<primitive:{}>", name),
-            Edn::Function { .. } => write!(f, "#<function>"),
         }
     }
 }

@@ -1,19 +1,18 @@
-//! Suss Static Compiler
+//! Suss compiler
 //!
-//! Compiles Suss source code to WASM components implementing user-specified WIT worlds.
+//! Compiles Suss source to WebAssembly GC expression bundles and components
+//! for user-selected WIT worlds. Every entry point uses the compiled
+//! Macro/Runtime pipeline: `suss_reader::forms` reads source, macros run as
+//! compiled Wasm in an isolated Macro phase, and `portable` analyzes, lowers
+//! and emits Runtime fragments that link against the shared GC runtime
+//! (`runtime_abi`) and the shipped core bootstrap.
 //!
-//! # Compilable Subset
+//! Values follow Clojure: longs, doubles, BigInts, ratios and BigDecimals;
+//! strings are UTF-16; collections are persistent GC structures.
 //!
-//! The compiler supports a subset of Suss suitable for static compilation:
-//!
-//! - `def` - Top-level constants
-//! - `defn` - Named functions (with `^:export` metadata for WIT exports)
-//! - `fn` - Lambda expressions (no mutable capture)
-//! - `let`, `if`, `do` - Control flow
-//! - `loop/recur` - Loops (maps to WASM loops)
-//! - Numbers - i32, i64, f64 (no BigInt)
-//! - Strings - Linear memory strings
-//! - Vectors - Linear memory arrays
+//! Compilation runs macros, so it needs the native Wasmtime host
+//! (`cfg(suss_host)`). Built for a wasm target, the expression entry points
+//! are absent and the component entry points return `CompileError::Unsupported`.
 //!
 //! # Example
 //!
@@ -32,7 +31,7 @@
 //!     }
 //! "#;
 //!
-//! let compiler = Compiler::new();
+//! let mut compiler = Compiler::new();
 //! let wasm = compiler.compile(source, wit)?;
 //! ```
 
@@ -126,8 +125,6 @@ impl CompiledExpr {
     }
 }
 
-use suss_core::Edn;
-use suss_reader::ParserState;
 use wit_parser::Resolve;
 
 /// The Suss static compiler: expression artifacts and AOT components, all
@@ -360,359 +357,6 @@ impl Compiler {
         }
     }
 
-    // ========================================================================
-    // Namespace File Resolution
-    // ========================================================================
-
-    /// Convert a namespace name to a file path following Clojure conventions.
-    ///
-    /// Conversion rules:
-    /// - Dots become directory separators: `myapp.core` → `myapp/core.sus`
-    /// - Hyphens become underscores: `my-app.core` → `my_app/core.sus`
-    ///
-    /// # Arguments
-    ///
-    /// * `ns` - Namespace name (e.g., "myapp.utils", "my-app.core")
-    /// * `src_paths` - List of source directories to search
-    ///
-    /// # Returns
-    ///
-    /// The first matching file path, or None if not found
-    pub fn ns_to_path(ns: &str, src_paths: &[std::path::PathBuf]) -> Option<std::path::PathBuf> {
-        // Convert dots to path separators, hyphens to underscores
-        let path_str = ns.replace('.', "/").replace('-', "_");
-        let file_name = format!("{}.sus", path_str);
-
-        for src_path in src_paths {
-            let candidate = src_path.join(&file_name);
-            if candidate.exists() {
-                return Some(candidate);
-            }
-        }
-        None
-    }
-
-    /// Convert a file path back to a namespace name.
-    ///
-    /// This is the inverse of `ns_to_path`.
-    ///
-    /// # Arguments
-    ///
-    /// * `path` - File path relative to a src-path
-    /// * `src_paths` - List of source directories
-    ///
-    /// # Returns
-    ///
-    /// The namespace name, or None if path doesn't match any src-path
-    pub fn path_to_ns(path: &std::path::Path, src_paths: &[std::path::PathBuf]) -> Option<String> {
-        for src_path in src_paths {
-            if let Ok(relative) = path.strip_prefix(src_path) {
-                // Remove .sus extension
-                let without_ext = relative.with_extension("");
-                // Convert path separators to dots, underscores to hyphens
-                let ns = without_ext
-                    .to_string_lossy()
-                    .replace(std::path::MAIN_SEPARATOR, ".")
-                    .replace('_', "-");
-                return Some(ns);
-            }
-        }
-        None
-    }
-}
-
-// ============================================================================
-// Dependency Resolution
-// ============================================================================
-
-use std::path::PathBuf;
-
-/// Resolves dependencies between Suss namespaces for correct compilation order.
-///
-/// The resolver scans source files, extracts namespace declarations and requires,
-/// builds a dependency graph, and produces a topological ordering for compilation.
-#[derive(Debug, Default)]
-pub struct DependencyResolver {
-    /// Maps namespace name to its dependencies (required namespaces)
-    deps: std::collections::HashMap<String, Vec<String>>,
-    /// Maps namespace name to its parsed expressions
-    parsed: std::collections::HashMap<String, Vec<Edn>>,
-    /// Maps namespace name to its source file path
-    files: std::collections::HashMap<String, PathBuf>,
-    /// Source paths for namespace resolution
-    src_paths: Vec<PathBuf>,
-}
-
-impl DependencyResolver {
-    /// Create a new dependency resolver with the given source paths.
-    pub fn new(src_paths: Vec<PathBuf>) -> Self {
-        Self {
-            deps: std::collections::HashMap::new(),
-            parsed: std::collections::HashMap::new(),
-            files: std::collections::HashMap::new(),
-            src_paths,
-        }
-    }
-
-    /// Scan a source file and extract namespace info.
-    ///
-    /// This performs a quick parse to extract the `(ns ...)` declaration
-    /// and any `(require ...)` statements.
-    pub fn scan_file(&mut self, path: &PathBuf) -> CompileResult<Option<String>> {
-        let source = std::fs::read_to_string(path).map_err(|e| {
-            CompileError::IoError(format!("Failed to read {}: {}", path.display(), e))
-        })?;
-
-        let mut parser_state = suss_reader::ParserState::new("suss");
-        let exprs = suss_reader::parse_all(&source, &mut parser_state).map_err(|e| {
-            CompileError::Parse(format!("Parse error in {}: {}", path.display(), e))
-        })?;
-
-        // Extract namespace name and dependencies from (ns ...) form
-        let mut ns_name: Option<String> = None;
-        let mut ns_deps: Vec<String> = Vec::new();
-
-        for expr in &exprs {
-            if let Edn::List(items) = expr {
-                if let Some(Edn::Symbol(sym)) = items.first() {
-                    if sym.name == "ns" {
-                        // (ns myapp.core (require '[...]) ...)
-                        if items.len() >= 2 {
-                            if let Edn::Symbol(ns_sym) = &items[1] {
-                                ns_name = Some(ns_sym.name.clone());
-                            }
-                        }
-                        // Extract requires from ns form
-                        for item in items.iter().skip(2) {
-                            if let Edn::List(req_items) = item {
-                                if let Some(Edn::Symbol(req_sym)) = req_items.first() {
-                                    if req_sym.name == "require" {
-                                        if let Some(dep) = self.extract_require_ns(req_items) {
-                                            ns_deps.push(dep);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else if sym.name == "require" {
-                        // Top-level (require '[...])
-                        if let Some(dep) = self.extract_require_ns(items) {
-                            ns_deps.push(dep);
-                        }
-                    }
-                }
-            }
-        }
-
-        if let Some(ref name) = ns_name {
-            self.deps.insert(name.clone(), ns_deps);
-            self.parsed.insert(name.clone(), exprs);
-            self.files.insert(name.clone(), path.clone());
-        }
-
-        Ok(ns_name)
-    }
-
-    /// Extract namespace name from a require form.
-    ///
-    /// Returns None for WASI requires (contain ':').
-    fn extract_require_ns(&self, items: &[Edn]) -> Option<String> {
-        // (require '[myapp.utils :as utils])
-        if items.len() < 2 {
-            return None;
-        }
-
-        // Get the spec - either quoted or unquoted vector
-        let spec = match &items[1] {
-            Edn::List(quote_items) if quote_items.len() == 2 => {
-                if let Edn::Symbol(sym) = &quote_items[0] {
-                    if sym.name == "quote" {
-                        if let Edn::Vector(vec_items) = &quote_items[1] {
-                            Some(vec_items)
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
-            }
-            Edn::Vector(vec_items) => Some(vec_items),
-            _ => None,
-        }?;
-
-        if spec.is_empty() {
-            return None;
-        }
-
-        // First element is the namespace/interface name
-        let name = match &spec[0] {
-            Edn::Symbol(sym) => &sym.name,
-            _ => return None,
-        };
-
-        // Skip WASI requires (contain ':')
-        if name.contains(':') {
-            return None;
-        }
-
-        Some(name.clone())
-    }
-
-    /// Scan starting from an entry namespace, discovering dependencies.
-    ///
-    /// This recursively discovers and scans all required namespaces.
-    pub fn scan_from_entry(&mut self, entry_ns: &str) -> CompileResult<()> {
-        let mut to_scan = vec![entry_ns.to_string()];
-        let mut scanned = std::collections::HashSet::new();
-
-        while let Some(ns) = to_scan.pop() {
-            if scanned.contains(&ns) {
-                continue;
-            }
-            scanned.insert(ns.clone());
-
-            // Skip if already scanned
-            if self.deps.contains_key(&ns) {
-                // Add its dependencies to the scan queue
-                if let Some(deps) = self.deps.get(&ns) {
-                    for dep in deps {
-                        if !scanned.contains(dep) {
-                            to_scan.push(dep.clone());
-                        }
-                    }
-                }
-                continue;
-            }
-
-            // Find and scan the file
-            if let Some(path) = Compiler::ns_to_path(&ns, &self.src_paths) {
-                self.scan_file(&path)?;
-
-                // Add discovered dependencies to scan queue
-                if let Some(deps) = self.deps.get(&ns) {
-                    for dep in deps {
-                        if !scanned.contains(dep) {
-                            to_scan.push(dep.clone());
-                        }
-                    }
-                }
-            } else {
-                // Namespace not found - might be suss.core or external
-                // We don't error here; missing deps are caught later
-            }
-        }
-
-        Ok(())
-    }
-
-    /// Check for circular dependencies.
-    ///
-    /// Returns an error if a cycle is detected.
-    pub fn check_cycles(&self) -> CompileResult<()> {
-        use std::collections::HashSet;
-
-        fn visit(
-            ns: &str,
-            deps: &std::collections::HashMap<String, Vec<String>>,
-            visiting: &mut HashSet<String>,
-            visited: &mut HashSet<String>,
-            path: &mut Vec<String>,
-        ) -> CompileResult<()> {
-            if visited.contains(ns) {
-                return Ok(());
-            }
-            if visiting.contains(ns) {
-                path.push(ns.to_string());
-                return Err(CompileError::CyclicDependency(path.join(" -> ")));
-            }
-
-            visiting.insert(ns.to_string());
-            path.push(ns.to_string());
-
-            if let Some(ns_deps) = deps.get(ns) {
-                for dep in ns_deps {
-                    visit(dep, deps, visiting, visited, path)?;
-                }
-            }
-
-            path.pop();
-            visiting.remove(ns);
-            visited.insert(ns.to_string());
-            Ok(())
-        }
-
-        let mut visiting = HashSet::new();
-        let mut visited = HashSet::new();
-        let mut path = Vec::new();
-
-        for ns in self.deps.keys() {
-            visit(ns, &self.deps, &mut visiting, &mut visited, &mut path)?;
-        }
-
-        Ok(())
-    }
-
-    /// Return namespaces in compilation order (dependencies first).
-    ///
-    /// Uses topological sort to ensure each namespace is compiled
-    /// after all its dependencies.
-    pub fn resolve_order(&self) -> CompileResult<Vec<String>> {
-        self.check_cycles()?;
-
-        use std::collections::HashSet;
-
-        let mut result = Vec::new();
-        let mut visited = HashSet::new();
-
-        fn visit(
-            ns: &str,
-            deps: &std::collections::HashMap<String, Vec<String>>,
-            visited: &mut HashSet<String>,
-            result: &mut Vec<String>,
-        ) {
-            if visited.contains(ns) {
-                return;
-            }
-            visited.insert(ns.to_string());
-
-            // Visit dependencies first
-            if let Some(ns_deps) = deps.get(ns) {
-                for dep in ns_deps {
-                    visit(dep, deps, visited, result);
-                }
-            }
-
-            result.push(ns.to_string());
-        }
-
-        // Visit all namespaces
-        for ns in self.deps.keys() {
-            visit(ns, &self.deps, &mut visited, &mut result);
-        }
-
-        Ok(result)
-    }
-
-    /// Get parsed expressions for a namespace.
-    pub fn get_parsed(&self, ns: &str) -> Option<&Vec<Edn>> {
-        self.parsed.get(ns)
-    }
-
-    /// Get source file path for a namespace.
-    pub fn get_file(&self, ns: &str) -> Option<&PathBuf> {
-        self.files.get(ns)
-    }
-
-    /// Get all discovered namespaces.
-    pub fn namespaces(&self) -> impl Iterator<Item = &String> {
-        self.deps.keys()
-    }
-}
-
-impl Compiler {
     /// Compile the configured selected worlds through isolated compiled phases.
     /// Namespace entries, selected WIT worlds and explicit export mappings share
     /// the CLI project rules. Return all artifacts without publishing output.

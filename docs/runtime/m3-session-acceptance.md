@@ -62,31 +62,14 @@ The referenced namespace contract also has executed coverage:
 actual isolated phase execution is established by `compiled_phase_session` and
 `compiled_macro_imports`, not by discovery or encoding alone.
 
-## Remaining public legacy compiler path
+## Public compiler API
 
-The public `suss_compile::Compiler::compile_with_namespaces` still discovers
-sources through `DependencyResolver` and calls `expand::expand_all` before the
-prototype backend. Its `Compiler::ns_to_path` searches only `.sus` files and
-returns the first existing candidate across roots. This does not implement the
-design section3 contract to accept `.cljs`/`.cljc` and reject ambiguous namespace
-sources. Native command success does not prove that public API's behavior.
-The public legacy expression/file/project/main methods likewise call the
-production tree-walking macro expander. The optional wasm component CLI also
-imports a WIT evaluator rather than the native persistent session.
-
-The scoped Rust caller search also finds legacy Compiler usage in the compile
-crate's expression/component/conformance/oracle/toolchain tests, its performance
-benchmark and `examples/test_compile.rs`, and the CLI's test-only session fixture.
-Migration must preserve those semantic and failure observations; changing only
-the command router or hiding these tests cannot prove retirement.
-
-These paths require migration/retirement and executing acceptance at their actual
-boundaries. Do not close #13 for the complete referenced public contract solely
-from the native namespace command results. The listed #12 persistence criteria
-have direct native executing evidence; coverage of any shipped alternate REPL
-path must be resolved rather than assumed. #14's evaluator retirement remains
-required; keeping the old resolver in production is not cured by documentation.
-No alternate target build or runtime result is claimed from this source inspection.
+Every `suss_compile::Compiler` entry point uses the compiled Macro/Runtime
+pipeline and the shipped bootstrap. `compile_with_namespaces` resolves sources
+with `portable::resolve::locate_source`, which accepts `.sus`, `.cljs` and
+`.cljc` files and rejects a namespace with more than one candidate. The
+prototype `DependencyResolver`, its `ns_to_path`/`path_to_ns` helpers and the
+tree-walking expander are removed (#596).
 
 ## Executed cross-frontend coverage
 
@@ -100,12 +83,14 @@ requires each resolution to use its correct phase and the excluded arithmetic
 name to call the user function. The candidate executed successfully: one regression passed in10.86 seconds,
 zero failed/ignored/filtered. Both shipped prompt outputs and actual AOT component
 calls matched53/57, including a call after GC. This supplies direct combination
-coverage across frontends; it does not certify the public legacy compiler path.
+coverage across frontends. (At the time it did not certify the public legacy
+compiler path; #596 removed that path.)
 
 ## Review gate and remaining milestone work
 
 The explicitly listed criteria have merged native execution evidence. The public
-legacy namespace path remains an identified gap in the referenced contract. This acceptance
+legacy namespace path was then an identified gap in the referenced contract; #596
+removed it. This acceptance
 record still needs independent PR review, required full validation on its final
 head and exact final-head CI before marking this partial acceptance PR ready. Issues
 remain open during preparation. Their original proposed commands are:

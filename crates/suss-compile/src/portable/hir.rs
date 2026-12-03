@@ -1,4 +1,4 @@
-//! Source-aware HIR for the replacement pipeline. No EDN conversion occurs.
+//! Source-aware HIR for the compiler pipeline. No EDN conversion occurs.
 mod arrays;
 mod letfn;
 mod local_bindings;
