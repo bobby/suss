@@ -128,9 +128,9 @@ impl fmt::Display for Tagged {
     }
 }
 
-/// EDN value - the core data type for Suss/Clojure
+/// EDN value - the data model of the legacy chumsky parser
 ///
-/// All variants (except Primitive and Function) support read-print isomorphism:
+/// All variants support read-print isomorphism:
 /// `read(edn.to_string()) == edn`
 #[derive(Debug, Clone, PartialEq)]
 pub enum Edn {

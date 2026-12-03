@@ -83,12 +83,14 @@ requires each resolution to use its correct phase and the excluded arithmetic
 name to call the user function. The candidate executed successfully: one regression passed in10.86 seconds,
 zero failed/ignored/filtered. Both shipped prompt outputs and actual AOT component
 calls matched53/57, including a call after GC. This supplies direct combination
-coverage across frontends; it does not certify the public legacy compiler path.
+coverage across frontends. (At the time it did not certify the public legacy
+compiler path; #596 removed that path.)
 
 ## Review gate and remaining milestone work
 
 The explicitly listed criteria have merged native execution evidence. The public
-legacy namespace path remains an identified gap in the referenced contract. This acceptance
+legacy namespace path was then an identified gap in the referenced contract; #596
+removed it. This acceptance
 record still needs independent PR review, required full validation on its final
 head and exact final-head CI before marking this partial acceptance PR ready. Issues
 remain open during preparation. Their original proposed commands are:
