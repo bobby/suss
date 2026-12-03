@@ -1,0 +1,20 @@
+(ns app (:require [host] [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(def active (atom nil)) (def raced (atom false)) (def cancellations (atom 0))
+(defn cancel-saved []
+ (when-not @raced
+  (reset! raced true)
+  (if (suss.async/cancel! @active) (swap! cancellations inc)
+   (throw "context operation was not Pending before Returned callback"))))
+(defn run [label]
+ (future
+  (if (= label "probe") [:ok (str @cancellations)]
+   (let [owner (suss.error-context/new label) operation (host/exchange owner label)]
+    (reset! active operation) (reset! raced false)
+    (try
+     (let [returned (await operation)]
+      (try [:ok (suss.error-context/debug-message returned)]
+       (finally (suss.error-context/close! returned))))
+     (catch :default error [:err "cancelled"])
+     (finally
+      (suss.error-context/close! owner)
+      (when-not (host/close) (throw "provider reference did not close"))))))))

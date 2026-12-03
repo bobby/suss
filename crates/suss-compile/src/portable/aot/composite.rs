@@ -9,6 +9,7 @@ use wit_parser::{Int, Resolve, SizeAlign, Type, TypeDefKind};
 pub(super) enum Shape {
     Scalar(Scalar),
     String,
+    ErrorContext,
     Resource {
         id: wit_parser::TypeId,
         owned: bool,
@@ -97,6 +98,11 @@ impl<'a> Registry<'a> {
             nodes: vec![],
         }
     }
+    pub fn has_error_contexts(&self) -> bool {
+        self.nodes
+            .iter()
+            .any(|n| matches!(n.shape, Shape::ErrorContext))
+    }
     pub fn permit_resources(mut self) -> Self {
         self.resource_values = true;
         self
@@ -112,6 +118,19 @@ impl<'a> Registry<'a> {
             Shape::Variant { cases, .. } => cases.iter()
                 .any(|(_, child)| child.is_some_and(|child| self.contains_owned(child))),
             Shape::List { element, .. } => self.contains_owned(*element),
+            _ => false,
+        }
+    }
+    /// Raw returned values own references until COPY installs Source carriers.
+    /// This includes copyable contexts, independently of resource move leases.
+    pub fn needs_result_cleanup(&self, id: usize) -> bool {
+        match &self.nodes[id].shape {
+            Shape::ErrorContext | Shape::Resource { owned: true, .. } => true,
+            Shape::Product { fields, .. } => fields.iter()
+                .any(|(_, _, child)| self.needs_result_cleanup(*child)),
+            Shape::Variant { cases, .. } => cases.iter()
+                .any(|(_, child)| child.is_some_and(|child| self.needs_result_cleanup(child))),
+            Shape::List { element, .. } => self.needs_result_cleanup(*element),
             _ => false,
         }
     }
@@ -138,7 +157,9 @@ impl<'a> Registry<'a> {
         };
         let mut symbols = None;
         let mut fixed_element = None;
-        let shape = if ty == Type::String {
+        let shape = if ty == Type::ErrorContext {
+            Shape::ErrorContext
+        } else if ty == Type::String {
             Shape::String
         } else if let Ok(scalar) = super::scalar(self.resolve, ty) {
             Shape::Scalar(scalar)
@@ -355,7 +376,7 @@ impl<'a> Registry<'a> {
             return Err(error(format!("Unsupported WIT value {ty:?}")));
         };
         let dynamic = match &shape {
-            Shape::Scalar(_) | Shape::Resource { .. } => false,
+            Shape::Scalar(_) | Shape::Resource { .. } | Shape::ErrorContext => false,
             Shape::String | Shape::List { .. } => true,
             Shape::Product { fields, .. } => fields
                 .iter()
@@ -460,9 +481,10 @@ impl<'a> Registry<'a> {
                 }
             } else {
                 match &node.shape {
-                    Shape::Scalar(_) | Shape::String | Shape::Resource { .. } => {
-                        ("(fn [v] v)".into(), "(fn [v] v)".into())
-                    }
+                    Shape::Scalar(_)
+                    | Shape::String
+                    | Shape::Resource { .. }
+                    | Shape::ErrorContext => ("(fn [v] v)".into(), "(fn [v] v)".into()),
                     Shape::Product {
                         fields,
                         record: true,
@@ -901,6 +923,7 @@ impl Registry<'_> {
         root: u32,
         sentinels: u32,
         resource: Option<&super::resources::Codec<'_>>,
+        context: Option<&super::error_contexts::Codec>,
     ) {
         let mut signatures = vec![];
         let mut blocks = vec![];
@@ -951,9 +974,13 @@ impl Registry<'_> {
                 }
                 let mut body = Function::new(declarations);
                 match operation {
-                    COPY => self.copy(&mut body, id, base, root, sentinels, &locals, resource),
-                    VALIDATE => self.validate(&mut body, id, base, sentinels, &locals, resource),
-                    WRITE => self.write(&mut body, id, base, sentinels, &locals, resource),
+                    COPY => self.copy(
+                        &mut body, id, base, root, sentinels, &locals, resource, context,
+                    ),
+                    VALIDATE => {
+                        self.validate(&mut body, id, base, sentinels, &locals, resource, context)
+                    }
+                    WRITE => self.write(&mut body, id, base, sentinels, &locals, resource, context),
                     FREE => self.free(&mut body, id, base, &locals),
                     STORE_FLAT => self.store_flat(&mut body, id, base, &locals),
                     LOAD_FLAT => self.load_flat(&mut body, id, base, blocks[id], &locals),
@@ -1051,36 +1078,59 @@ impl Registry<'_> {
     /// Canonical ownership retirement for results that never became source
     /// values. Buffer FREE stays independent: copied owners belong to their
     /// opaque carriers, while unlifted owners must be dropped before FREE.
-    pub fn emit_owned_cleanup(
+    pub fn emit_result_cleanup(
         &self,
         functions: &mut FunctionSection,
         code: &mut CodeSection,
         ty: u32,
         base: u32,
-        resource: &super::resources::Codec<'_>,
+        resource: Option<&super::resources::Codec<'_>>,
+        context: Option<&super::error_contexts::Codec>,
     ) {
         use Instruction::*;
         for (id, node) in self.nodes.iter().enumerate() {
             functions.function(ty);
             let locals = Locals::new(1);
             let mut body = Function::new(Locals::declarations());
-            if self.contains_owned(id) {
+            if self.needs_result_cleanup(id) {
                 match &node.shape {
-                    Shape::Resource { id, owned: true } => resource.discard_owned(&mut body, *id),
+                    Shape::Resource { id, owned: true } => resource.expect("resource cleanup codec").discard_owned(&mut body, *id),
+                    Shape::ErrorContext => emit(&mut body, &[
+                        LocalGet(0), load(Scalar::U32),
+                        Call(context.expect("context cleanup codec").discard),
+                    ]),
                     Shape::Product { fields, .. } => {
                         for (_, offset, child) in fields {
-                            if self.contains_owned(*child) {
+                            if self.needs_result_cleanup(*child) {
                                 address(&mut body, 0, *offset);
                                 body.instruction(&Call(base + *child as u32));
                             }
                         }
                     }
-                    Shape::Variant { tag, payload, cases } => {
-                        emit(&mut body, &[LocalGet(0), load(tag_scalar(*tag)), LocalSet(locals.integer)]);
+                    Shape::Variant {
+                        tag,
+                        payload,
+                        cases,
+                    } => {
+                        emit(
+                            &mut body,
+                            &[
+                                LocalGet(0),
+                                load(tag_scalar(*tag)),
+                                LocalSet(locals.integer),
+                            ],
+                        );
                         for (index, (_, child)) in cases.iter().enumerate() {
-                            emit(&mut body, &[LocalGet(locals.integer), I32Const(index as i32),
-                                I32Eq, If(BlockType::Empty)]);
-                            if let Some(child) = child.filter(|child| self.contains_owned(*child)) {
+                            emit(
+                                &mut body,
+                                &[
+                                    LocalGet(locals.integer),
+                                    I32Const(index as i32),
+                                    I32Eq,
+                                    If(BlockType::Empty),
+                                ],
+                            );
+                            if let Some(child) = child.filter(|child| self.needs_result_cleanup(*child)) {
                                 address(&mut body, 0, *payload);
                                 body.instruction(&Call(base + child as u32));
                             }
@@ -1095,7 +1145,7 @@ impl Registry<'_> {
                         body.instruction(&Call(base + *element as u32));
                         end_loop(&mut body, &locals);
                     }
-                    _ => unreachable!("owned resource shape"),
+                    _ => unreachable!("result cleanup shape"),
                 }
             }
             body.instruction(&End);
@@ -1112,18 +1162,22 @@ impl Registry<'_> {
         ty: u32,
         base: u32,
         close: u32,
+        context: Option<&super::error_contexts::Codec>,
     ) {
         use Instruction::*;
         for (id, node) in self.nodes.iter().enumerate() {
             functions.function(ty);
             let locals = Locals::new(1);
             let mut body = Function::new(Locals::declarations());
-            if self.contains_owned(id) {
+            if self.needs_result_cleanup(id) {
                 match &node.shape {
                     Shape::Resource { owned: true, .. } => { emit(&mut body, &[LocalGet(0), Call(close)]); }
+                    Shape::ErrorContext => emit(&mut body, &[
+                        LocalGet(0), Call(context.expect("context cleanup codec").close),
+                    ]),
                     Shape::Product { fields, .. } => {
                         for (index, (_, _, child)) in fields.iter().enumerate() {
-                            if self.contains_owned(*child) {
+                            if self.needs_result_cleanup(*child) {
                                 get(&mut body, 0, index as u32);
                                 body.instruction(&Call(base + *child as u32));
                             }
@@ -1132,8 +1186,16 @@ impl Registry<'_> {
                     Shape::Variant { cases, .. } => {
                         self.tree_tag(&mut body, &locals);
                         for (index, (_, child)) in cases.iter().enumerate() {
-                            emit(&mut body, &[LocalGet(locals.integer), I32Const(index as i32), I32Eq, If(BlockType::Empty)]);
-                            if let Some(child) = child.filter(|child| self.contains_owned(*child)) {
+                            emit(
+                                &mut body,
+                                &[
+                                    LocalGet(locals.integer),
+                                    I32Const(index as i32),
+                                    I32Eq,
+                                    If(BlockType::Empty),
+                                ],
+                            );
+                            if let Some(child) = child.filter(|child| self.needs_result_cleanup(*child)) {
                                 get(&mut body, 0, 1);
                                 body.instruction(&Call(base + child as u32));
                             }
@@ -1147,7 +1209,7 @@ impl Registry<'_> {
                         body.instruction(&Call(base + *element as u32));
                         end_loop(&mut body, &locals);
                     }
-                    _ => unreachable!("owned resource shape"),
+                    _ => unreachable!("result cleanup shape"),
                 }
             }
             body.instruction(&End);
@@ -1164,10 +1226,19 @@ impl Registry<'_> {
         sentinels: u32,
         locals: &Locals,
         resource: Option<&super::resources::Codec<'_>>,
+        context: Option<&super::error_contexts::Codec>,
     ) {
         use Instruction::*;
         let node = &self.nodes[id];
         match &node.shape {
+            Shape::ErrorContext => {
+                let codec = context.expect("installed error-context carrier");
+                emit(
+                    body,
+                    &[LocalGet(0), I32Load(memory(0, 2)), Call(codec.make)],
+                );
+                return;
+            }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
                     codec.copy(body, *id, *owned);
@@ -1298,10 +1369,15 @@ impl Registry<'_> {
         sentinels: u32,
         locals: &Locals,
         resource: Option<&super::resources::Codec<'_>>,
+        context: Option<&super::error_contexts::Codec>,
     ) {
         use Instruction::*;
         let node = &self.nodes[id];
         match &node.shape {
+            Shape::ErrorContext => {
+                let codec = context.expect("installed error-context carrier");
+                emit(body, &[LocalGet(0), Call(codec.handle), Drop]);
+            }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
                     codec.validate(body, *id, *owned);
@@ -1465,10 +1541,23 @@ impl Registry<'_> {
         sentinels: u32,
         locals: &Locals,
         resource: Option<&super::resources::Codec<'_>>,
+        context: Option<&super::error_contexts::Codec>,
     ) {
         use Instruction::*;
         let node = &self.nodes[id];
         match &node.shape {
+            Shape::ErrorContext => {
+                let codec = context.expect("installed error-context carrier");
+                emit(
+                    body,
+                    &[
+                        LocalGet(1),
+                        LocalGet(0),
+                        Call(codec.handle),
+                        I32Store(memory(0, 2)),
+                    ],
+                );
+            }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
                     codec.write(body, *id, *owned);
@@ -1674,7 +1763,7 @@ impl Registry<'_> {
     fn free(&self, body: &mut Function, id: usize, base: u32, locals: &Locals) {
         use Instruction::*;
         match &self.nodes[id].shape {
-            Shape::Scalar(_) | Shape::Resource { .. } => {}
+            Shape::Scalar(_) | Shape::Resource { .. } | Shape::ErrorContext => {}
             Shape::String => emit(
                 body,
                 &[
@@ -1757,7 +1846,7 @@ impl Registry<'_> {
         let node = &self.nodes[id];
         let pointer = node.flat.len() as u32;
         match &node.shape {
-            Shape::Resource { .. } => emit(
+            Shape::Resource { .. } | Shape::ErrorContext => emit(
                 body,
                 &[LocalGet(pointer), LocalGet(0), I32Store(memory(0, 2))],
             ),
@@ -1843,7 +1932,9 @@ impl Registry<'_> {
         use Instruction::*;
         let node = &self.nodes[id];
         match &node.shape {
-            Shape::Resource { .. } => emit(body, &[LocalGet(0), I32Load(memory(0, 2))]),
+            Shape::Resource { .. } | Shape::ErrorContext => {
+                emit(body, &[LocalGet(0), I32Load(memory(0, 2))])
+            }
             Shape::Scalar(scalar) => emit(body, &[LocalGet(0), load(*scalar)]),
             Shape::String | Shape::List { .. } => emit(
                 body,

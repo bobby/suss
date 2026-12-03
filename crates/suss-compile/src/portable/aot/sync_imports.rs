@@ -1,6 +1,6 @@
 //! Bind synchronous selected functions inside the pending-import assembly.
 //! Value projection, transfer and retirement reuse the synchronous AOT invokers.
-use super::{Diagnostic, composite, error, imports, resources};
+use super::{Diagnostic, composite, error, error_contexts, imports, resources};
 use crate::portable::resolve::{Environment, Global, Phase};
 use suss_reader::Symbol;
 use wit_parser::{FunctionKind, Resolve, WorldId};
@@ -18,6 +18,7 @@ pub(crate) struct Plan<'a> {
     exports: Vec<super::Export>,
     resources: Option<resources::Plan>,
     resource_bindings: Vec<Global>,
+    context_bindings: Vec<Global>,
 }
 
 /// The same resource/member selection and recursive codecs used by synchronous
@@ -82,9 +83,29 @@ impl<'a> Plan<'a> {
             })
             .transpose()?
             .unwrap_or_default();
+        let context_bindings =
+            if world.is_some_and(|world| error_contexts::selected(resolve, world)) {
+                error_contexts::OPERATIONS
+                    .iter()
+                    .map(|name| {
+                        environment
+                            .resolve(
+                                Phase::Runtime,
+                                &Symbol::namespaced("suss.error-context", *name),
+                                0..0,
+                            )
+                            .map(|v| v.global().clone())
+                    })
+                    .collect::<Result<Vec<_>, Diagnostic>>()?
+            } else {
+                vec![]
+            };
         let mut registry = composite::Registry::new(resolve);
         if resources.is_some() {
             registry = registry.permit_resources();
+        }
+        if !context_bindings.is_empty() {
+            registry.add(wit_parser::Type::ErrorContext)?;
         }
         let mut imports = Vec::new();
         let mut globals = Vec::new();
@@ -145,7 +166,7 @@ impl<'a> Plan<'a> {
             // exported ordinary values, captured before user initialization.
             for ty in params.iter().map(|(_, ty)| *ty).chain(result) {
                 if let super::Boundary::Generic(id) = ty {
-                    registry.add(wit_parser::Type::Id(id))?;
+                    registry.add(id)?;
                 }
             }
             let indirect_params = (params
@@ -172,13 +193,17 @@ impl<'a> Plan<'a> {
             exports,
             resources,
             resource_bindings,
+            context_bindings,
         })
     }
     pub fn resource_plan(&self) -> Option<resources::Plan> {
         self.resources.clone()
     }
-    pub fn resource_bindings(&self) -> &[Global] {
-        &self.resource_bindings
+    pub fn resource_bindings(&self) -> impl Iterator<Item = &Global> {
+        self.resource_bindings.iter().chain(&self.context_bindings)
+    }
+    pub fn uses_error_contexts(&self) -> bool {
+        self.registry.has_error_contexts()
     }
     pub fn resource_drops(&self) -> Vec<(String, wit_parser::TypeId)> {
         self.resources
@@ -195,14 +220,22 @@ impl<'a> Plan<'a> {
     /// Resolved local ordinals/type identities and the existing new/rep names.
     /// This is assembly metadata derived from the common resource plan.
     pub fn local_definitions(&self) -> Vec<(u32, wit_parser::TypeId, String, String)> {
-        self.resources.as_ref().map(|plan| {
-            plan.local_ordinals().into_iter().map(|ordinal| (
+        self.resources
+            .as_ref()
+            .map(|plan| {
+                plan.local_ordinals()
+                    .into_iter()
+                    .map(|ordinal| {
+                        (
                 ordinal,
                 plan.resources[ordinal as usize].id,
                 resources::new_name(ordinal),
                 resources::rep_name(ordinal),
-            )).collect()
-        }).unwrap_or_default()
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
     }
     pub fn local_backing_module(&self) -> Option<Vec<u8>> {
         let plan = self.resources.as_ref()?;
@@ -233,6 +266,7 @@ impl<'a> Plan<'a> {
             &self.globals,
             self.resources.as_ref(),
             &self.resource_bindings,
+            &self.context_bindings,
             super::AdapterInitialization::Bindings,
         )
     }

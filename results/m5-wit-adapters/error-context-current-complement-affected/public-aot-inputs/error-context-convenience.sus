@@ -1,0 +1,1 @@
+(ns app (:require [suss.error-context])) (defn ^:export message [text] (let [value (suss.error-context/new text) copied (suss.error-context/debug-message value)] (suss.error-context/close! value) copied))

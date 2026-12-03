@@ -1,0 +1,55 @@
+(ns app (:require [host] [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn reject-arguments [kind asynchronous value closed]
+ (let [effects (atom [])
+       bad (case kind
+        0 (assoc value :context 7)
+        1 (assoc value :context {:context (:context value)})
+        2 (assoc value :context [(:context value)])
+        3 (assoc value :context closed)
+        4 (assoc value :nested [[:some (:context value)] [:some closed]])
+        5 (assoc value :nested [[:some (:context value)] [:some {}]])
+        6 (assoc value :nested "not-a-list")
+        7 (assoc value :nested [[:unknown (:context value)]])
+        8 (assoc value :nested [[:some (:context value) (:context value)]])
+        9 (assoc value :wide -1)
+        10 (assoc value :signed 18446744073709551615N)
+        11 (assoc value :label 7)
+        12 (dissoc value :context)
+        13 (assoc value :unknown (:context value)) value)
+       bad-ticket (if (= kind 15) "bad-ticket" 7) bad-tail (if (= kind 14) -1 42)]
+  (when-not
+   (rejected (fn []
+    (if asynchronous
+     (host/take-async
+      (do (swap! effects conj 1) bad)
+      (do (swap! effects conj 2) (if (= kind 16) (throw :argument) bad-ticket))
+      (do (swap! effects conj 3) bad-tail))
+     (host/take
+      (do (swap! effects conj 1) bad)
+      (do (swap! effects conj 2) (if (= kind 16) (throw :argument) bad-ticket))
+      (do (swap! effects conj 3) bad-tail)))))
+   (throw "invalid context call did not reject synchronously"))
+  (when-not (= @effects (if (= kind 16) [1 2] [1 2 3])) (throw "context argument evaluation order changed"))
+  (reduce (fn [code step] (+ (* code 4) step)) 0 @effects)))
+(defn exercise [kind asynchronous invalid wide signed label]
+ (future
+  (let [a (suss.error-context/new label) closed (suss.error-context/new label)
+        value {:context a :nested [[:some a] [:none] [:some a]] :wide wide :signed signed :label label}
+        before (host/entries)]
+   (suss.error-context/close! closed)
+   (let [steps (if invalid (reject-arguments kind asynchronous value closed) 0)]
+    (when-not (and (= before (host/entries)) (= 0 (host/live)) (= label (suss.error-context/debug-message a)))
+     (throw "invalid context arguments reached provider or changed valid prefix"))
+    (let [returned (if asynchronous (await (host/take-async value 7 42)) (host/take value 7 42))
+          owners [(:context returned) (second (get (:nested returned) 0)) (second (get (:nested returned) 2))]]
+     (when-not (and (= (inc before) (host/entries)) (= 1 (host/live)) (host/close 7) (not (host/close 7)) (= 0 (host/live)))
+      (throw "valid context provider did not enter/close exactly once"))
+     (suss.error-context/close! a)
+     (let [text (suss.error-context/debug-message (first owners))]
+      (when-not (and (= wide (:wide returned)) (= signed (:signed returned)) (= label (:label returned)) (= label text))
+       (throw "context argument control changed exact payload"))
+      (doseq [owner owners] (when-not (= label (suss.error-context/debug-message owner)) (throw "repeated context copy changed"))
+       (suss.error-context/close! owner) (suss.error-context/close! owner)
+       (when-not (rejected (fn [] (suss.error-context/debug-message owner))) (throw "closed return alias revived")))
+      [steps kind 1 (:wide returned) (:signed returned) text]))))))

@@ -45,6 +45,11 @@ pub(super) fn selected(
         ));
     }
     let resources = super::resources::Plan::selected(resolve, world)?;
+    if super::error_contexts::selected(resolve, world)
+        && mappings.iter().any(|(_, source)| source.namespace.as_deref() == Some("suss.error-context"))
+    {
+        return Err(error("WIT mappings cannot replace error-context lifetime bindings"));
+    }
     if resources.is_some()
         && mappings
             .iter()

@@ -1,0 +1,25 @@
+{
+  "observed_unix": 1796225068.2406778,
+  "runner_pid": 3592833,
+  "processes": [
+    {
+      "pid": 3592933,
+      "cmdline": [
+        "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_error_context-53b67d4376e4e6d9",
+        "--exact",
+        "source_runtime::source_contexts_preserve_real_identity_aliases_and_explicit_local_reference_close",
+        "source_sdk::source_and_sdk_retain_independent_references_after_the_source_wrapper_closes",
+        "source_composites::source_composites_preserve_independent_contexts_through_all_sync_async_shapes",
+        "composites::independent_sdk_supported_composites_roundtrip_after_source_close",
+        "pending::contexts_survive_pending_gc_outcomes_and_source_cancellation_through_awaited_cleanup",
+        "--nocapture",
+        "--test-threads=2"
+      ],
+      "scope_override_absent": true,
+      "exe": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/cargo/debug/deps/portable_aot_wit_error_context-53b67d4376e4e6d9",
+      "exe_sha256": "05a0d6a96309330cf7e4852882dd4c9a253c15daf9b05f3167ce59e55eda5f62",
+      "cwd": "/home/bobby/.codex-workspaces/worktrees/ios-bc59f46b-2529-47d6-9d06-a888fafcdd03/suss/target/probe/m5-wit-error-context/crates/suss-compile"
+    }
+  ],
+  "qualification": "Actual live selected test process only; no passing or completed runtime claim. Only scope-override absence is inspected, other environment values are not saved."
+}

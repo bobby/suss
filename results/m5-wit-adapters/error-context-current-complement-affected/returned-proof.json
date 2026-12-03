@@ -1,0 +1,16 @@
+{
+  "head": "dc1fed5a5d7bc6cb184aeef7a2ed61d1a148bcd9",
+  "seconds": 1024.9540343792178,
+  "artifacts": 9,
+  "Source_WIT_reconstructed": 4,
+  "Source_observer_prefixes": 3,
+  "exact_Source_compositions": 2,
+  "original_core_modules_unchanged": true,
+  "other_outer_sections_unchanged": true,
+  "actual_Source_cancel_probe": 1,
+  "raw_returned_canonical_drop_calls": 1,
+  "normal_caller_created_references": 2,
+  "cancelled_caller_created_references": 1,
+  "canonical_caller_drop_calls_both": 2,
+  "qualification": "Actual externally Pending Source provider and normal/Returned-before-COPY Source cancellation. Local wrapper counts and canonical drop calls only; no global refcount or physical destructor measurement, nested/mixed/Ready multi-await/stress/full-workspace acceptance inferred."
+}

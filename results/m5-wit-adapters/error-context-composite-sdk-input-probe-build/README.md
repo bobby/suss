@@ -1,0 +1,1 @@
+Actual Source-free SDK input-probe build stops before Rust compilation: fixture lock preparation inserted the same local probe package twice. Exit 1 in 0.062 seconds; no core/component/runtime. Exact original lock, fixture/compiler/tool inputs and raw failure retained before deduplicating only the local package entry. Registry package versions/checksums remain unchanged.

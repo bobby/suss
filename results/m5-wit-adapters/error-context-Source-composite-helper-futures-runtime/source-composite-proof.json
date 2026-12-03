@@ -1,0 +1,17 @@
+{
+  "head": "503e644d34b27a33b7638cc34da759f9c7791bf8",
+  "seconds": 303.2545142020099,
+  "Source_components_per_composition": 2,
+  "variants": 2,
+  "scopes_per_mode": 16,
+  "shapes": 7,
+  "modes": 2,
+  "payload_transports": 448,
+  "observed_provider_local_refs_and_drop_calls": 288,
+  "observed_caller_local_refs_and_drop_calls": 576,
+  "artifacts": 6,
+  "exact_Source_observer_prefixes": 2,
+  "exact_nested_Source_compositions": 2,
+  "Source_WIT_inputs_reconstructed": 4,
+  "qualification": "Actual normal Source/Source interop only. Raw inherited composition label incorrectly says SDK/Suss1; exact bytes prove two Source components. No SDK coverage, global refcount/physical destruction, externally Pending/cancellation, varied stress or full workspace/issue acceptance is inferred."
+}

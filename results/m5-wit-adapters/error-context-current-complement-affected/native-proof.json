@@ -1,0 +1,10 @@
+{
+  "head": "dc1fed5a5d7bc6cb184aeef7a2ed61d1a148bcd9",
+  "seconds": 1024.9540343792178,
+  "healthy_Stores": 4,
+  "failed_Native_Stores": 2,
+  "exact_Source_observer_prefixes": 1,
+  "artifacts": 2,
+  "actual_Source_WIT_reconstructed": 2,
+  "qualification": "Actual Native operation faults consume whole Store before Native-only traces; ordinary Source catch/cleanup healthy controls remain separate. IO RAII disposal is not canonical context destruction. No VM/stress/unclaimed/full-workspace inference."
+}

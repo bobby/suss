@@ -1,0 +1,1 @@
+(ns suss.error-context) (def new identity)

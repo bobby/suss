@@ -1,0 +1,16 @@
+{
+  "head": "73b0ac12e8b8141e0461249dfc31cb66e283d579",
+  "seconds": 38.685781185049564,
+  "original_observed_variants": 2,
+  "modes": [
+    "Source construction",
+    "incoming pinned SDK async construction"
+  ],
+  "scopes_per_mode_per_variant": 16,
+  "created_local_references": 128,
+  "Source_close_invocations": 192,
+  "SDK_source_hashes": 13,
+  "exact_nested_compositions": 2,
+  "exact_Source_observer_prefix": true,
+  "qualification": "Actual independent SDK copies survive Source close in both modes, with exact Native-decoded strings and local/provider/buffer bounds. No global refcounts, physical destructors, externally Pending calls, cancellation, varied stress or complete acceptance is inferred."
+}

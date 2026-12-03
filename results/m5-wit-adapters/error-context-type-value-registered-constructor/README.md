@@ -1,0 +1,1 @@
+Actual first registration repair: exit 101, 156.925327 seconds, one failed/nine filtered tests and 5,043 unchanged inputs. The actual public-AOT component still returned caught ordinary Source `Error: Invalid nominal operation`; the entire healthy Store was consumed before the Native result assertion. Registration alone did not fix the regression. No acceptance is inferred.

@@ -4124,3 +4124,170 @@ profiles verify. These genuine defaults supplement the separately qualified
 focused/fixed captures above; eleven unselected tests and complete workspace,
 independent-review and issue acceptance retain their own evidence. Bounded
 canonical/private observations do not measure whole heaps/RSS.
+
+
+Opaque WIT `error-context` boundaries now encode and validate through the
+[42-profile public AOT matrix](../../results/m5-wit-adapters/error-context-runtime-invoke-adapter/README.md):
+root/named/canonical versioned selections, direct/alias/record/tuple/list/option/
+result shapes, synchronous/asynchronous exports. This is encoding/validation,
+not runtime execution. The [preimplementation refusal baseline](../../results/m5-wit-adapters/typed-error-context-leaf-diagnostics-baseline/README.md)
+retains all 42 earlier exact Source/WIT refusals.
+
+The [Source runtime control](../../results/m5-wit-adapters/error-context-source-first-native-runtime/README.md)
+executes sixteen varied scopes each through original and exact-prefix observed
+zero-host-import root-export components. Opaque Source new/debug-message/close!
+operations preserve empty/Unicode/NUL data, equal-message distinct Native identity
+while Source owners are live, forwarding aliases, idempotent close and rejection
+of closed/invalid values. Local live-reference counters and temporary buffers
+return to zero, with 32 actual local canonical drop calls per component. These are
+not global refcounts or physical destructor counts. Native observations are
+released before Source close. Incoming SDK values, independent guest retention,
+composite/async runtime, genuine pending/cancellation, stress and full acceptance
+are separate. See the [runtime APIs and limitations](../runtime/wit-error-contexts.md).
+
+
+The [convenience compiler API regression](../../results/m5-wit-adapters/error-context-convenience-api-bindings/README.md)
+executes Source new/debug/close for empty and Unicode/NUL messages via
+`Compiler::compile`, with an unused selected alias enabling the API. All ten
+existing/new toolchain profile tests pass. Its prior unresolved-binding failure
+is retained before the common reserved-binding preparation repair.
+
+The [Source/SDK retention control](../../results/m5-wit-adapters/error-context-source-sdk-independent-retention/README.md)
+executes sixteen scopes per mode through original/observed compositions: Source
+construction and incoming SDK asynchronous construction. Independent pinned Rust
+copies survive Source close, retain exact Native-decoded empty/Unicode/NUL
+messages and retire through explicit Rust forget. Observed local live handles,
+temporary buffers and the actual Rust retained table return to zero. Two outer
+compositions independently verify their exact nested SDK/Source bytes; their
+Source components have an exact observer prefix. This is focused interop, not
+global refcounts, physical destruction, externally Pending/cancellation or stress.
+
+The [pinned error-context SDK controls](../runtime/wit-error-contexts.md) distinguish
+actual toolchain limitations from Suss adapter behavior. A minimal single
+synchronous scalar-return export reproduces wit-bindgen 0.61.1's post-return
+`sig.retptr` generator assertion. Structured components build and validate;
+retained incoming copies and asynchronous construction pass sixteen varied scopes
+each. Synchronous construction and sync/async relay trap at scope zero with
+`unknown handle index 1`. Their failed Stores are consumed before Native-only
+traces. The characterization test checks the exact mixed outcomes and rejects
+unexpected failure or pass; it does not count unsupported routes as passing
+interoperability. All raw failures, exact components, thirteen SDK source hashes
+and both exact nested components remain retained. These SDK-only controls have
+zero Suss runtime cases. They do not certify Suss interop, global refcounts or
+stress; the separate Source runtime control has the narrower scope above.
+
+The [current three-target error-context capture](../../results/m5-wit-adapters/error-context-current-three-targets/README.md)
+passes all 25 tests without failures/ignored/filtering at compiler 4b4365f3.
+The explicit synchronous export-path ordering repair is covered by four supported
+Macro witnesses and 44 invalid pre-Macro declarations/mappings/namespace cases.
+Fifty exact components, 118 Source/WIT inputs, 264 frozen sources, two Source observer
+prefixes and three exact nested SDK/Source compositions verify. The 42 AOT matrix
+is separately distinguished from actual Source/SDK runtime; known SDK negatives
+remain unsupported. This is the complete three named targets, not the workspace,
+stress or issue-acceptance gate. Standard-environment runtime modules separately
+pass without custom output variables; temporary artifacts from that run are not
+retained or treated as byte evidence.
+
+The [complete Source-to-Source composite control](../../results/m5-wit-adapters/error-context-Source-composite-helper-futures-runtime/README.md)
+executes 448 payload transports across original/observed compositions: seven shapes,
+sync/async, sixteen scopes per mode per variant. Returned context copies survive
+provider and original caller close; Native decodes exact wide signed/unsigned and
+Unicode/NUL/empty data. Observed provider 288/caller 576 local references and canonical
+drop calls balance, with both local-live and temporary-buffer observations zero.
+Six artifacts, two exact Source prefixes, two exact nested Source compositions and
+four independently reconstructed Source/WIT inputs verify. The raw inherited SDK
+label is explicitly qualified; both actual nested components are Source.
+
+[Independent pinned SDK coverage](../../results/m5-wit-adapters/error-context-sdk-supported-routes-current/README.md)
+passes all five SDK-focused modules. Actual original/observed interop covers five
+supported sync input profiles, sixteen scopes each, with 128 Source local references
+and drops per variant. Nine other input routes fail before Native entry in a
+Source-free fourteen-route control; Some/Ok cases have their smaller Source-free
+probe. Their exact failures remain unsupported, alongside the earlier unsupported
+SDK return profiles. Nine artifacts, two Source prefixes, five exact nested
+compositions and 13/14 SDK source hashes verify. Neither capture establishes global
+refcounts, physical destruction, externally Pending/cancellation, varied stress or
+complete workspace/issue acceptance.
+
+The builtin context's [ordinary type regression](../../results/m5-wit-adapters/error-context-type-value-valid-private-descriptor/README.md)
+executes stable `type`/`identical?` class identity before and after close. The
+[externally Pending control](../../results/m5-wit-adapters/error-context-pending-two-drivers/README.md)
+executes original/observed sixteen-pair variants with GC during both body I/O and
+awaited cleanup, Source cancellation, normal/typed/caught outcomes and an
+independent Pending sibling. Exact Native values and local-reference/buffer
+bounds pass. Canonical event6/ACK, unclaimed context results, global refcounts and
+10,000-scope behavior retain separate acceptance tests; this control covers 32
+actual overlapping pairs total.
+
+The [canonical context cancellation control](../../results/m5-wit-adapters/error-context-canonical-cancel-binary-caller/README.md)
+executes 64 actual overlapping pairs across four caller/component variants:
+awaited cleanup and context closure precede cancellation ACK, while an unrelated
+sibling stays Pending. Native exact values, 192 Pending GC callbacks and observed
+local-reference/buffer bounds pass. The [31-test affected capture](../../results/m5-wit-adapters/error-context-class-pending-affected-targets/README.md)
+retains its earlier class-repair head and complete three-target scope. Unclaimed
+context results, stress and full workspace verification remain separate.
+
+Context [Native](../../results/m5-wit-adapters/error-context-native-fault-first-runtime/README.md)
+and [VM fault](../../results/m5-wit-adapters/error-context-vm-codec-first-runtime/README.md)
+controls execute four healthy Stores and eight failed Stores. Whole Store disposal
+precedes Native-only traces; no guest recovery, cleanup, GC or replay follows a
+failure. The [two-Source argument matrix](../../results/m5-wit-adapters/error-context-arguments-first-runtime/README.md)
+executes 136 commands with 68 rejected invalid attempts, exact argument-order and
+Native value witnesses, repeated context references and 34 observed matching
+allocation pairs with no extra invalid-command canonical allocations. These are
+focused controls; unclaimed results, stress and complete workspace verification
+retain their own tests.
+
+The [Returned-before-COPY context control](../../results/m5-wit-adapters/error-context-returned-raw-retirement-first-repair/README.md)
+retains the actual Pending failure and first repair separately. The repaired raw
+return is dropped on cancellation before creating a Source wrapper. Normal and
+raced controls both finish with zero local live references and transfer buffers;
+canonical drop calls include the raw reference and can exceed wrapper creations.
+This focused two-component case does not establish nested/mixed or shared-Ready
+retirement, stress, global reference counts or complete workspace verification.
+
+The separate [shared Ready context regression](../../results/m5-wit-adapters/error-context-shared-ready-driver-yield/README.md)
+proves Ready before cancellation of a waiting child. Cancelling the completed
+context future leaves its value available; two late awaiters receive the identical
+wrapper after both original owners have closed. Native decodes the exact Unicode/NUL
+message. Closing that shared wrapper is idempotent and invalidates both aliases;
+local references and buffers end at zero. This is one focused two-Source control,
+not mixed owning-resource/context retirement, stress or complete workspace coverage.
+The earlier polling failure and interrupted duplicate retain their actual outcomes.
+
+The [recursive result matrix](../../results/m5-wit-adapters/error-context-result-graph-resource-close-contract/README.md)
+executes sixteen fixed original/observed cases through two Source components.
+Nested aliases, records, tuples, lists, options and results retain repeated context
+references, optionally with an actual Source-owned resource. Raw cancellation
+retires unlifted references. Cancelling the creating task discards its unclaimed
+owning payload, including context leaves; normal creator completion retains that
+Ready result for a valid late claim. Cancelling a waiting child alone does not
+change that retention contract. Plain context results retain shared multiple-await
+behavior. Context close is idempotent; explicit resource reuse after close rejects.
+Native exact values, Source backing identity/destructors, independent Pending
+sibling lifetime, and zero final local references/buffers pass. Ready controls
+explicitly drive both provider and consumer. These fixed cases do not establish
+default stress, global context refcounts or complete workspace verification.
+
+
+The [qualified development SDK control](../../results/m5-wit-adapters/error-context-retained-SDK-focused16/README.md)
+adds actual Native-entry and Source interoperability coverage for all seven
+context input shapes in both sync/async modes. It retains lowering-time argument
+owners with a two-file local wit-bindgen-rust 0.61.1 patch; stock SDK fixtures and
+known unsupported input routes remain unchanged. The focused original/observed
+run checks both option/result branches, independent Rust reads after Source close,
+exact ordinary data and zero final Source references/buffers. Exact patched
+sources, upstream provenance/licenses and the separate locked build are retained.
+This patched reference does not establish unmodified SDK support, global refcounts
+or physical context destruction. See the [commands and limitations](../runtime/wit-error-contexts.md).
+
+
+The [default context lifetime control](../../results/m5-wit-adapters/error-context-genuine-default-10000/README.md)
+executes 10,000 independently decoded scopes per original/observed variant for
+Native identity, Source/SDK retention, all Source composite shapes, supported
+stock SDK inputs and externally Pending cleanup/cancellation. The separate
+[default patched SDK control](../../results/m5-wit-adapters/error-context-retained-SDK-default-10000/README.md)
+executes 280,000 Source round trips across fourteen profiles. All retained bytes,
+exact compositions and local-reference/buffer assertions verify; stock and
+patched SDK qualifications stay distinct. Neither command measures global
+refcounts, physical context destruction or complete workspace acceptance.

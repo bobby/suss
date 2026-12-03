@@ -313,6 +313,15 @@ pub(crate) fn compile_inputs_with_options(
     resource_contexts::select_export_identities(&mut resolve, world);
     let resource_symbols = portable::aot::resource_api_symbols(&resolve, world)
         .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+    if resource_symbols.iter().any(|symbol| symbol.namespace.as_deref() == Some("suss.error-context"))
+        && options.imports.iter().chain(&options.exports).map(|(_, source)| source)
+            .chain(options.async_imports.iter().map(|mapping| &mapping.source))
+            .any(|source| source.namespace.as_deref() == Some("suss.error-context"))
+    {
+        return Err(CompileError::Semantic(
+            "WIT mappings cannot replace error-context lifetime bindings".into(),
+        ));
+    }
     let standalone_owned = options.async_imports.is_empty()
         && portable::aot::has_owned_async_exports(&resolve, world)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
@@ -321,6 +330,19 @@ pub(crate) fn compile_inputs_with_options(
     let standalone_ordinary = options.async_imports.is_empty() && !standalone_owned
         && !options.optimize && portable::aot::has_async_exports(&resolve, world);
     let standalone_async = standalone_owned || standalone_ordinary;
+    if options.async_imports.is_empty() && !standalone_async {
+        // Root export shorthand may still be inferred after source preparation,
+        // but an explicit path is already authoritative and can be checked now.
+        let selected = portable::aot::async_world::functions(&resolve, world, false);
+        let mut seen = BTreeSet::new();
+        for (path, _) in &options.exports {
+            if !selected.iter().any(|function| function.path == *path) || !seen.insert(path) {
+                return Err(CompileError::ExportMismatch(
+                    "Explicit WIT export mapping must name a selected callable exactly once".into(),
+                ));
+            }
+        }
+    }
     if options.async_imports.is_empty() && !standalone_async && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
         if !options.async_imports.is_empty() || options.optimize {
             return Err(CompileError::Unsupported("Synchronous import mappings currently require the unoptimized synchronous-import route".into()));
@@ -507,6 +529,24 @@ pub fn prepare_source_with_compile_fuel(
     // Parse the complete input before constructing the effectful Macro session.
     let forms = read_script_forms(source)?;
     prepare_forms(source, path, source_paths, forms, compile_fuel)
+}
+
+/// Prepare a convenience-compiler input with the selected boundary's Runtime APIs.
+pub(crate) fn prepare_source_with_bindings(
+    source: &str,
+    source_paths: &[PathBuf],
+    compile_fuel: Option<u64>,
+    bindings: &[Symbol],
+) -> Result<Vec<PreparedFragment>, SessionError> {
+    let forms = read_script_forms(source)?;
+    prepare_inputs_with_imports(
+        &[SourceInput { source: source.into(), path: None, forms, namespace: None }],
+        source_paths,
+        false,
+        bindings,
+        compile_fuel,
+        true,
+    )
 }
 
 fn prepare_forms(

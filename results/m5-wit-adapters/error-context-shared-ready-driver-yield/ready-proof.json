@@ -1,0 +1,15 @@
+{
+  "head": "d8ef9c75b150dc744bccb592eff7ea4bb9fdc590",
+  "seconds": 56.613208550959826,
+  "artifacts": 5,
+  "Source_WIT_reconstructed": 4,
+  "exact_Source_prefixes": 2,
+  "exact_Source_compositions": 1,
+  "actual_externally_Pending_provider": true,
+  "actual_Ready_before_child_cancel": true,
+  "late_multi_await_shared_identical_wrapper": true,
+  "original_and_provider_closed_before_late_await": true,
+  "local_live_final": 0,
+  "canonical_buffers_final": 0,
+  "qualification": "One focused observed two-Source fixture with exact Native Unicode/NUL result. Ordinary shared Ready behavior, first terminal wins, duplicate cancellation/close and both alias closure verified. No mixed/nested/stress/full-workspace or global refcount acceptance inferred."
+}

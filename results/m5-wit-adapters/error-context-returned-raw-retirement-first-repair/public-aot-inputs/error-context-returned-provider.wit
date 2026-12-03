@@ -1,0 +1,4 @@
+package test:context-returned;
+interface contexts {exchange:async func(value:error-context,label:string)->error-context;close:func()->bool;status:func()->u32;release:func()->bool;}
+world provider {export api:contexts;}
+world caller {import api:contexts;export run:async func(value:string)->result<string,string>;}

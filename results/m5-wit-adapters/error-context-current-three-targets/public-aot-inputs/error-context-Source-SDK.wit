@@ -1,0 +1,16 @@
+package test:error-context-controls@1.0.0;
+interface contexts {
+ record envelope { tag:u32, context:error-context }
+ make:func(text:string)->envelope;
+ make-async:async func(text:string)->envelope;
+ relay:func(value:error-context)->envelope;
+ relay-async:async func(value:error-context)->envelope;
+ keep:func(ticket:u32,value:error-context);
+ read:func(ticket:u32)->string;
+ forget:func(ticket:u32)->bool;
+ retained:func()->u32;
+}
+world rust-provider {export api:contexts;}
+world rust-consumer {import api:contexts;export exercise:async func(scope:u32,mode:u32)->u32;}
+
+world suss-consumer { import api:contexts; export exercise:async func(scope:u32,mode:u32,left:string,right:string)->tuple<u32,string,string>; }

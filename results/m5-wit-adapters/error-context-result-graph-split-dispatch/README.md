@@ -1,0 +1,5 @@
+# Recursive graph: partial execution before Ready observation timeout
+
+Actual command fails after197.786seconds at compiler432c4028; all5,201 inputs/HEAD unchanged. Twenty actual artifacts and four Source/WIT inputs are retained. Both pure-context normal-claim variants and both Returned-before-COPY cancellation variants execute with exact Native wide/signed/Unicode/NUL results and a still Pending sibling. Observed raw cancellation creates only four caller wrappers overall but makes eight canonical drops, retiring all four unlifted target leaves and the sibling/original references. Local live references and buffers end at zero in those completed variants.
+
+The following original Ready-cancellation variant never observes Ready within its polling bound. The entire Store is consumed before Native-only error text. Ready retirement and both mixed-resource profiles are unreached; this failed command is not a successful full matrix. The next harness change polls both live Native calls and retains the actual last decoded status before a bound failure. No production change or inferred Ready success is made.

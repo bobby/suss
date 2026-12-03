@@ -1,0 +1,13 @@
+(ns app (:require [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(def held (atom nil)) (def gate (atom nil))
+(defn exchange [value label]
+ (future
+  (when @held (throw "previous provider reference not closed"))
+  (when-not (= label (suss.error-context/debug-message value)) (throw "provider context message changed"))
+  (reset! held value)
+  (let [waiting (suss.async/completion)] (reset! gate waiting) (await waiting)) value))
+(defn close []
+ (if-let [value @held]
+  (do (suss.error-context/close! value) (suss.error-context/close! value) (reset! held nil) (reset! gate nil) true) false))
+(defn status [] (if @gate 1 0))
+(defn release [] (if-let [waiting @gate] (suss.async/resolve! waiting nil) false))

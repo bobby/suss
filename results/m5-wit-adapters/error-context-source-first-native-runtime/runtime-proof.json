@@ -1,0 +1,12 @@
+{
+  "head": "c322830adb6957e20841195a7f52fa89eb09cb69",
+  "seconds": 156.96719449711964,
+  "artifacts": 2,
+  "exact_observer_prefix": true,
+  "scopes_per_artifact": 16,
+  "created_local_references": 64,
+  "actual_local_canonical_drop_calls": 64,
+  "invalid_input_cases": 96,
+  "Source_WIT_files_reconstructed": 2,
+  "qualification": "Actual Source construction/debug/forward/close runtime. Counters measure local references and canonical drop calls, not global refcounts or physical destructors. Native identity compares live Source-owned references. Independent guest retention, incoming SDK values, pending/cancellation, stress and full acceptance remain separate."
+}

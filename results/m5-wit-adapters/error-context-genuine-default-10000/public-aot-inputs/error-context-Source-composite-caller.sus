@@ -1,0 +1,58 @@
+(ns app (:require [host] [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
+(defn check [value] (when-not value (throw "Source composite check")))
+(defn expired [value] (try (do (suss.error-context/debug-message value) false) (catch :default error true)))
+(defn maybe-context [value] (if (= :some (first value)) [(second value)] []))
+(defn leaves [shape value]
+ (case shape
+  :direct [value] :alias [value]
+  :record (into [(:context value)] (maybe-context (:repeated value)))
+  :tuple (into [(get value 1)] (maybe-context (get value 3)))
+  :list (reduce (fn [acc value] (into acc (maybe-context value))) [] value)
+  :option (maybe-context value)
+  :result (if (= :ok (first value)) [(second value)] [])))
+(defn payload-and-owners [shape even wide signed label]
+ (case shape
+  :direct (let [a (suss.error-context/new label)] [a [a]])
+  :alias (let [a (suss.error-context/new label)] [a [a]])
+  :record (let [a (suss.error-context/new label) b (suss.error-context/new label)] [{:wide wide :signed signed :context a :repeated [:some b] :label label} [a b]])
+  :tuple (let [a (suss.error-context/new label) b (suss.error-context/new label)] [[wide a label [:some b]] [a b]])
+  :list (let [a (suss.error-context/new label) b (suss.error-context/new label)] [[[:some a] [:none] [:some b]] [a b]])
+  :option (if even (let [a (suss.error-context/new label)] [[:some a] [a]]) [[:none] []])
+  :result (if even (let [a (suss.error-context/new label)] [[:ok a] [a]]) [[:err label] []])))
+(defn exercise-one [shape ticket scope asynchronous wide signed label]
+ (future
+  (let [pair (payload-and-owners shape (= (mod scope 2) 0) wide signed label)
+        value (get pair 0) owners (get pair 1)
+        output (case shape
+         :direct (if asynchronous (await (host/echo-direct-async ticket value)) (host/echo-direct ticket value))
+         :alias (if asynchronous (await (host/echo-alias-async ticket value)) (host/echo-alias ticket value))
+         :record (if asynchronous (await (host/echo-record-async ticket value)) (host/echo-record ticket value))
+         :tuple (if asynchronous (await (host/echo-tuple-async ticket value)) (host/echo-tuple ticket value))
+         :list (if asynchronous (await (host/echo-list-async ticket value)) (host/echo-list ticket value))
+         :option (if asynchronous (await (host/echo-option-async ticket value)) (host/echo-option ticket value))
+         :result (if asynchronous (await (host/echo-result-async ticket value)) (host/echo-result ticket value))
+        ) returned (:payload output) returned-owners (leaves shape returned)]
+   (check (= ticket (:scope output))) (check (= 1 (host/live)))
+   (check (host/close ticket)) (check (not (host/close ticket))) (check (= 0 (host/live)))
+   (doseq [owner owners] (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+   (let [texts (mapv suss.error-context/debug-message returned-owners)
+         observed-wide (case shape :record (:wide returned) :tuple (get returned 0) wide)
+         observed-signed (if (= shape :record) (:signed returned) signed)
+         text (if (seq texts) (first texts) (if (= shape :result) (second returned) label))]
+    (check (= wide observed-wide)) (check (= signed observed-signed)) (check (= label text))
+    (when (= shape :record) (check (= label (:label returned))))
+    (when (= shape :tuple) (check (= label (get returned 2))))
+    (doseq [message texts] (check (= label message)))
+    (doseq [owner returned-owners] (suss.error-context/close! owner) (suss.error-context/close! owner) (check (expired owner)))
+    [observed-wide observed-signed text]))))
+(defn exercise [scope asynchronous wide signed label]
+ (future
+  (check (= 0 (host/live)))
+  (loop [shapes [:direct :alias :record :tuple :list :option :result] index 0 observed-wide wide observed-signed signed observed-text label]
+   (if (seq shapes)
+    (let [shape (first shapes) value (await (exercise-one shape (+ (* scope 16) index) scope asynchronous wide signed label))]
+     (recur (next shapes) (inc index)
+      (if (= shape :record) (get value 0) observed-wide)
+      (if (= shape :record) (get value 1) observed-signed)
+      (get value 2)))
+    (do (check (= 0 (host/live))) [scope observed-wide observed-signed observed-text])))))
