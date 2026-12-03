@@ -86,8 +86,27 @@ cover the complete original hash-map and hash-set tests;
 [actual classifications](../compatibility/caching-hash-callable/jank-results.json)
 record 19 host-decided passes. These tests exercise collection hashing and equality;
 the supplemental callable fixture supplies the IFn hash-function boundary.
-The raw capture archives from this repair (focused, Jank, workspace baseline,
-collision reproducer and doctest rechecks) were removed in #595.
+The Jank run kept the unchanged failure baseline: 931 passes, 17 guest-judged
+results, 21 failures and 4,885 unexecuted assertions across 189 failed
+namespaces, with zero skips.
+
+The initial workspace baseline failed with an async startup timeout before
+reset. Unchanged focused rechecks passed 1/1 for that test and 8/8 for its
+target. The timeout's cause remains unexplained. These rechecks do not
+substitute for the required full workspace baseline or final-head CI.
+
+A repeated baseline completed 1,802 passing tests and 21 explicit ignores across
+250 suites, then failed with a doctest dependency-loading error in suss_cli, so
+later doctest targets did not run. An isolated reproducer showed the same error
+after replacing an unversioned `cdylib`/`rlib` dependency from a different
+checkout; rebuilding the original checkout restored rustdoc execution. That
+identifies a reproducible build-artifact collision without replaying the exact
+original process. An exclusive doctest recheck then completed all four targets
+with one explicit ignore, and an exclusive full workspace baseline completed all
+254 targets with 1,802 passing tests, 0 failures and 22 explicit ignores. Earlier
+failed commands keep their original outcomes. Final-head CI remains required.
+
+The raw capture archives behind these results were removed in #595.
 
 Hash caches of built-in types are private to `suss.core` (design decision
 2026-10-25): core's own hash fills them, user code cannot read or write them,

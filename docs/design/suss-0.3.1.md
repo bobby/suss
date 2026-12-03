@@ -3,7 +3,7 @@
 Status: accepted target design, 2026-09-29. **This describes the intended system,
 not features already implemented.** Implementation status lives in
 [GitHub milestones and issues](https://github.com/bobby/suss/milestones); the plan is
-[the roadmap](../../ROADMAP.md). Execution evidence is retained under `results/`;
+[the roadmap](../../ROADMAP.md). Execution evidence,
 current progress and next work belong on the relevant GitHub issues and PRs.
 
 [ADR-0001](../adr/0001-result-option-and-panic.md) proposes a staged move to nominal

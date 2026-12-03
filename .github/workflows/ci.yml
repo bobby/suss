@@ -24,13 +24,16 @@ jobs:
       # artifacts, not in history (#595).
       - name: Reject archives, logs and large added files
         run: |
-          archives=$(git ls-files -- '*.gz' '*.tgz' '*.tar' '*.zip' '*.xz' '*.zst')
+          archives=$(git ls-files -- ':(icase)*.gz' ':(icase)*.tgz' ':(icase)*.tar' \
+            ':(icase)*.zip' ':(icase)*.xz' ':(icase)*.zst' ':(icase)*.bz2' ':(icase)*.7z' ':(icase)*.lz4')
           if [ -n "$archives" ]; then
             echo "::error::Tracked archives:"; echo "$archives"; exit 1
           fi
-          bad=$(git diff --name-only --diff-filter=A HEAD^1 HEAD | while IFS= read -r f; do
-            size=$(stat -c %s "$f")
-            if [ "${f%.log}" != "$f" ] || [ "$size" -gt 1000000 ]; then echo "$f ($size bytes)"; fi
+          # Renames count as additions, and -z keeps non-ASCII names unquoted.
+          bad=$(git diff -z --no-renames --name-only --diff-filter=A HEAD^1 HEAD | while IFS= read -r -d '' f; do
+            size=$(stat -c %s -- "$f")
+            case "$f" in *.[lL][oO][gG]) log=1 ;; *) log= ;; esac
+            if [ -n "$log" ] || [ "$size" -gt 1000000 ]; then echo "$f ($size bytes)"; fi
           done)
           if [ -n "$bad" ]; then
             echo "::error::Added files that are logs or larger than 1 MB:"; echo "$bad"; exit 1

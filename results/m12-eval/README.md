@@ -369,7 +369,7 @@ No original primary/baseline/count/skip/opaque judgments are changed.
 
 Fuel-accounting controls pass: 118 host-library and all40 public-eval tests,
 including four independently measured whole-budget cases in Runtime/Macro. See
-[receipts](context-fuel-accounting-focused/commands.json.gz) and
+receipts (removed in #595) and
 [checkpoint conservation](verify-context-fuel-checkpoint.py). Earlier A482
 workspace was intentionally interrupted, actualCargo101; its preceding ten
 guards/native capture pass on their recorded source. Fresh broader/workspace/
@@ -377,7 +377,7 @@ review/final CI remain separate gates.
 
 Fresh lazy-context validation records20 pinned controls, all40 public-eval,
 all60 runtime ABI and all3 borrowed-installation tests at actual0. See
-[lazy-context terminals](lazy-math-context-frame-focused/commands.json.gz) and
+lazy-context terminals (removed in #595) and
 [source conservation](verify-lazy-context-checkpoint.py). Prior full workspace
 results below predate this source change. Fresh broader/workspace/review/final CI
 remain separate gates; nominal cross-phase data limits remain explicit.
@@ -391,8 +391,8 @@ The full workspace returns actual exit 0 in 13637.983s; source
 and HEAD remain unchanged throughout the durable run. The broader gate also
 reproduces bootstrap without Java/Node and returns actual native exit 0 in
 469.394s with strict complete-capture conservation. See the
-[broader terminals](promotion-review-all-fixes-broader/commands.json.gz) and
-[full workspace receipt](full-workspace-after-promotion-review-fixes/command.json.gz).
+broader terminals (removed in #595) and
+full workspace receipt (removed in #595).
 
 Function constants follow source-function construction timing, alias/arity
 sharing and Clojure's capture/materialization failure boundaries. Isolated
@@ -452,7 +452,7 @@ original5/0/8 guest judgments. The105 unrelated accepted assertion failures and
 language or complete numeric source-form acceptance.
 
 [Fresh strict capture review](eval-broader-after-indexed-seq-repair/complete-capture/current-complete-capture-review.json)
-and [actual native0 receipt](eval-broader-after-indexed-seq-repair/complete-capture/suite-commands.json.gz)
+and actual native0 receipt (removed in #595)
 retain the new evidence. Historical101 attempts below keep their original source
 qualification and outcomes. The exact workspace baseline, independent promotion
 review and final-head CI remain separate gates.
@@ -476,7 +476,7 @@ promise. The unchanged host comparator returns0 against that reviewed update.
 
 [Capture review](eval-broader-after-symbol-and-var-contract/complete-capture/complete-capture-review.json),
 [baseline write qualification](eval-broader-after-symbol-and-var-contract/complete-capture/reviewed-eval-baseline-write.json),
-[original native101 receipt](eval-broader-after-symbol-and-var-contract/complete-capture/suite-commands.json.gz),
+original native101 receipt (removed in #595),
 and [adversarial review controls](test_complete_capture_review.py) retain the exact
 evidence. Nine guard controls reject altered operands even with a pass verdict,
 missing/reordered rows, changed guest verdicts, erased unrelated failures,

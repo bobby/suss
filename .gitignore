@@ -37,3 +37,6 @@ __pycache__/
 *.xz
 *.zst
 *.log
+*.bz2
+*.7z
+*.lz4
