@@ -2,9 +2,9 @@
 //!
 //! `forms` provides portable source syntax with byte spans, binary64 and UTF-16;
 //! the compiler reads all source through it. The legacy chumsky EDN API
-//! (`parse`, `parse_all`) now only reads `deps.sus` project configuration and
-//! backs the optional wasm `component` export. Neither API claims full
-//! upstream reader support.
+//! (`parse`, `parse_all`) now only reads `deps.sus` project configuration, the
+//! compile crate's conformance corpora and the optional wasm `component`
+//! export. Neither API claims full upstream reader support.
 
 mod parser;
 pub mod forms;

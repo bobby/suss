@@ -11,8 +11,8 @@
 //! strings are UTF-16; collections are persistent GC structures.
 //!
 //! Compilation runs macros, so it needs the native Wasmtime host
-//! (`cfg(suss_host)`); built for a wasm target, the entry points return
-//! `CompileError::Unsupported`.
+//! (`cfg(suss_host)`). Built for a wasm target, the expression entry points
+//! are absent and the component entry points return `CompileError::Unsupported`.
 //!
 //! # Example
 //!
