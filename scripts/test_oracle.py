@@ -1,4 +1,5 @@
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,58 +11,88 @@ class OracleTest(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.root = Path(self.directory.name)
-        (self.root / 'reader.rs').write_text('include_str!("x-cases.json")')
-        self.entry = {'name': 'x', 'corpus': 'x-cases.json', 'readers': ['reader.rs']}
-        self.write([{'id': 'one', 'source': '(+ 1 2)'},
-                    {'id': 'caught', 'source': '(try (throw (ex-info "m" {})) (catch :default e (ex-message e)))'}])
+        (self.root / 'tests/oracle').mkdir(parents=True)
+        shutil.copy(oracle.ROOT / oracle.HARNESS, self.root / oracle.HARNESS)
+        (self.root / 'reader.rs').write_text('include_str!("../tests/oracle/x-cases.json")')
+        self.entry = {'name': 'x', 'corpus': 'tests/oracle/x-cases.json', 'readers': ['reader.rs']}
+        self.write([{'id': 'one', 'source': '(+ 1 2)'}, {'id': 'two', 'source': '(/ 1 0)'}])
 
     def tearDown(self):
         self.directory.cleanup()
 
     def write(self, cases):
-        (self.root / 'x-cases.json').write_text(json.dumps({'cases': cases}))
+        (self.root / self.entry['corpus']).write_text(json.dumps({'cases': cases}))
 
     def corpus(self):
-        return json.loads((self.root / 'x-cases.json').read_text())
+        return json.loads((self.root / self.entry['corpus']).read_text())
 
-    def fake_run(self, clojure, text):
-        self.program = text
-        return 'one\t3\ncaught\t"m"\n'
+    def fake_run(self, root, clojure, prelude, cases):
+        return 'one\tV\t3\ntwo\tE\tjava.lang.ArithmeticException: Divide by zero\n'
 
-    def test_record_fills_expected_and_digest(self):
+    def test_record_fills_expected_and_check_accepts_it(self):
         self.assertEqual(oracle.record(self.entry, '1.12.6', self.root, self.fake_run), 2)
-        corpus = self.corpus()
-        self.assertEqual([case['expected'] for case in corpus['cases']], ['3', '"m"'])
-        self.assertEqual(corpus['clojure'], '1.12.6')
-        self.assertIn('(catch Exception e ', self.program)
-        self.assertIn('(catch :default e ', corpus['cases'][1]['source'])
-        self.assertIn('(ns oracle.x)', self.program)
+        self.assertEqual([case['expected'] for case in self.corpus()['cases']],
+                         ['3', '[:threw "java.lang.ArithmeticException: Divide by zero"]'])
         self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
 
-    def test_check_rejects_edited_and_unrecorded_cases(self):
+    def test_check_rejects_edits_after_recording(self):
+        stale = 'cases, expected values, prelude or harness changed since recording'
+        for edit in (lambda c: c['cases'][0].update(source='(+ 1 4)'),
+                     lambda c: c['cases'][0].update(expected='4'),
+                     lambda c: c['cases'].reverse()):
+            oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+            corpus = self.corpus()
+            edit(corpus)
+            (self.root / self.entry['corpus']).write_text(json.dumps(corpus))
+            self.assertIn(stale, oracle.check_entry(self.entry, '1.12.6', self.root))
+        oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+        (self.root / oracle.HARNESS).write_text(';; changed')
+        self.assertIn(stale, oracle.check_entry(self.entry, '1.12.6', self.root))
+
+    def test_check_rejects_unrecorded_case_other_clojure_and_missing_reader(self):
         oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
         corpus = self.corpus()
-        corpus['cases'][0]['source'] = '(+ 1 4)'
         corpus['cases'].append({'id': 'new', 'source': '(inc 1)'})
-        (self.root / 'x-cases.json').write_text(json.dumps(corpus))
-        problems = oracle.check_entry(self.entry, '1.12.6', self.root)
-        self.assertIn('new: not recorded', problems)
-        self.assertIn('cases changed since recording', problems)
-
-    def test_check_rejects_other_clojure_and_missing_reader(self):
-        oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
-        (self.root / 'reader.rs').write_text('')
+        (self.root / self.entry['corpus']).write_text(json.dumps(corpus))
+        (self.root / 'reader.rs').write_text('include_str!("old-x-cases.json")')
         problems = oracle.check_entry(self.entry, '1.12.7', self.root)
+        self.assertIn('new: not recorded', problems)
         self.assertTrue(any('manifest says 1.12.7' in problem for problem in problems))
-        self.assertIn('reader.rs does not read x-cases.json', problems)
+        self.assertIn('reader.rs does not read tests/oracle/x-cases.json', problems)
 
-    def test_record_rejects_oracle_errors_and_duplicate_ids(self):
+    def test_record_rejects_missing_cases_lone_surrogates_and_duplicate_ids(self):
         with self.assertRaises(SystemExit):
-            oracle.record(self.entry, '1.12.6', self.root,
-                          lambda clojure, text: 'one\t3\ncaught\t[:oracle-error "x" "y"]\n')
+            oracle.record(self.entry, '1.12.6', self.root, lambda *_: 'one\tV\t3\n')
+        with self.assertRaises(SystemExit):
+            oracle.record(self.entry, '1.12.6', self.root, lambda *_: 'one\tV\t\\u0022\\ud800\\u0022\ntwo\tV\t1\n')
         self.write([{'id': 'one', 'source': '1'}, {'id': 'one', 'source': '2'}])
         with self.assertRaises(SystemExit):
             oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+
+    def test_parse_output_splits_only_on_newline(self):
+        self.assertEqual(oracle.parse_output('a\tV\t\\u0022x\\u2028y\\u000a\\u0022\n'), {'a': ('V', '"x\u2028y\n"')})
+
+    @unittest.skipUnless(shutil.which('clojure'), 'needs JVM Clojure')
+    def test_harness_on_jvm_clojure(self):
+        cases = {
+            'namespaced-map': ('{:a/x 1 :a/y 2}', '{:a/x 1, :a/y 2}'),
+            'user-ns': ('(def leak 5)', "#'user/leak"),
+            'auto-keyword': ('::k', ':user/k'),
+            'separator': ('(str "a\\u2028b")', '"a\u2028b"'),
+            'regex-newline': ('(re-pattern "x\\n")', '#"x\n"'),
+            'prints': ('(println "noise") 1', '1'),
+            'catch-in-string': ('(str "(catch :default e " 1)', '"(catch :default e 1"'),
+            'catch-default': ('(try (assert false)\n (catch :default\n  ex :threw))', ':threw'),
+            'reader-conditional': ('#?(:clj 1 :cljs 2)', '1'),
+            'throws': ('(/ 1 0)', '[:threw "java.lang.ArithmeticException: Divide by zero"]'),
+            'prelude': ('(twice 4)', '8'),
+        }
+        (self.root / 'prelude.clj').write_text('(defn twice [x] (* 2 x))\n')
+        self.entry['prelude'] = 'prelude.clj'
+        self.write([{'id': i, 'source': s} for i, (s, _) in cases.items()])
+        oracle.record(self.entry, '1.12.6', self.root)
+        actual = {case['id']: case['expected'] for case in self.corpus()['cases']}
+        self.assertEqual(actual, {i: e for i, (_, e) in cases.items()})
 
     def test_manifest_corpora_are_current(self):
         manifest = oracle.load_manifest()
