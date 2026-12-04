@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "bd6149332e41c2425027fe3661fe743426eccb7fb7d9f17987bb806a6909f454",
+  "cases-sha256": "6a7d63e4f91a2baec618d04c454b82a0dd1129df320b3d817e43d6c4142f157e",
   "known-failures": {
     "select-keys-pinned-sentinel": "#613"
   },

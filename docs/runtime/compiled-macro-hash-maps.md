@@ -69,8 +69,8 @@ through the eight→nine-entry array-map/hash-map transition, and bidirectional
 cross-representation equality/hash (including unequal swapped nil/false values).
 Persistent and transient removal paths both have public observations.
 
-`tests/oracle/hash-map-fixture.sus` extends the existing collision fixture with
-original development probes. Constant-hash CollisionKey is reused; SlotKey
+`tests/oracle/preludes/hash-map.cljc` defines the collision fixture and
+original development probes, for both JVM Clojure and Suss. Constant-hash CollisionKey is reused; SlotKey
 returns its ordinal as hash to force all 32 root slots independently of host
 numeric hash behavior. Removing slots 0..24 leaves only high slots 25..31: losing
 high children during packing must fail individual lookups and seq/count checks.

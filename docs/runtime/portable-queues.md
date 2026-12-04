@@ -16,6 +16,10 @@ licensed full forms. The canonical EMPTY initializer and Queue/QueueSeq printer
 extensions are pinned complete source stanzas; loader/patch hashes are updated.
 These counts establish reproducible bytes, not native compatibility.
 
+Since #597 the corpus is recorded on JVM Clojure by `scripts/oracle.py`; the ClojureScript runner and scripts named below are deleted. JVM Clojure has no queue printer, so the two printing cases are Suss-only;
+queue seqs keeping metadata through `rest` and `empty` is a known failure (#615).
+The three `clone` cases were ClojureScript-only and are deleted.
+
 The [shared corpus](../../tests/oracle/queue-cases.json) preserves23 original
 cases and adds18: nil/false elements, nil/false metadata, rear-vector trie
 boundaries at65, transfer/pop/regrowth and queue-sequence metadata. Fresh

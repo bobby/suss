@@ -3,6 +3,10 @@ use suss_cli::{
     portable_session::{Session, SessionError},
 };
 use suss_reader::forms::{Kind, read_forms};
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+
+const PRELUDE: &str = include_str!("../../../tests/oracle/preludes/hash-map.cljc");
 
 // Probes also inspect HAMT node structure, which is private to suss.core;
 // these core-internal checks use the host's privileged evaluation.
@@ -166,26 +170,12 @@ fn compiled_macro_hash_maps_transients_cross_array_boundary_and_close_after_pers
     }
 }
 
+/// Hash maps behave as JVM Clojure's in both phases (#597).
 #[test]
-fn compiled_macro_hash_maps_match_fresh_pinned_observations_in_both_phases() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/hash-map-cases.json")).unwrap();
-    assert_eq!(corpus["cases"].as_array().unwrap().len(), 111);
+fn compiled_macro_hash_maps_match_jvm_clojure_in_both_phases_after_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        session
-            .eval(include_str!("../../../tests/oracle/hash-map-fixture.sus"))
-            .unwrap();
-        for case in corpus["cases"].as_array().unwrap() {
-            session.collect().unwrap();
-            // The pinned corpus records every (integral) result as f64 bits;
-            // Clojure returns each as a long, which `number` requires.
-            let actual = number(&mut session, case["source"].as_str().unwrap());
-            let expected = f64::from_bits(
-                u64::from_str_radix(case["expected"]["bits"].as_str().unwrap(), 16).unwrap(),
-            );
-            assert_eq!(actual as f64, expected, "{}", case["id"]);
-        }
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/hash-map-cases.json"), Some(PRELUDE), &mut session);
     }
 }
 
@@ -262,9 +252,7 @@ fn compiled_macro_hash_maps_validate_counts_flags_nodes_and_cycles() {
 fn compiled_hash_map_deletion_crosses_collision_and_dense_boundaries_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        session
-            .eval(include_str!("../../../tests/oracle/hash-map-fixture.sus"))
-            .unwrap();
+        session.eval(PRELUDE).unwrap();
         session.collect().unwrap();
         for source in [
             "(instance? HashCollisionNode (aget (.-arr (.-root deletion-collision-old)) 1))",

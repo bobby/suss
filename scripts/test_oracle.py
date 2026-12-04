@@ -134,9 +134,14 @@ class OracleTest(unittest.TestCase):
             'object-in-string': ('(pr-str "#object[")', '"\\"#object[\\""'),
             'wrapped-cause': ('(throw (ex-info "outer" {} (ex-info "inner" {})))', None),
             'prelude': ('(twice 4)', '8'),
+            'prelude-conditional': ('side', ':clj'),
+            'prelude-catch': ('(guarded)', ':caught'),
         }
-        (self.root / 'prelude.clj').write_text('(defn twice [x] (* 2 x))\n')
-        self.entry['prelude'] = 'prelude.clj'
+        # A .cljc prelude takes the :clj branch and may use (catch :default ...).
+        (self.root / 'prelude.cljc').write_text(
+            '(defn twice [x] (* 2 x))\n(def side #?(:clj :clj :default :suss))\n'
+            '(defn guarded [] (try (/ 1 0) (catch :default e :caught)))\n')
+        self.entry['prelude'] = 'prelude.cljc'
         self.write([{'id': i, 'source': s} for i, (s, _) in cases.items()])
         oracle.record(self.entry, '1.12.6', self.root)
         recorded = {case['id']: case for case in self.corpus()['cases']}

@@ -11,11 +11,11 @@ and checked out at `c4295f303100bbf5afac449242d30bca1126f1a1`.
 
 ## Shared fixture and exact observations
 
-The original shared fixture `tests/oracle/fixtures/chunk-effect-probe.sus` uses
-public vector/sequence/chunk accessors, `concat`, `reduce`/`reduced`, metadata and
-canonical `cljs.core/LazySeq`. Its explicitly original producer records an ordered
+The shared prelude `tests/oracle/preludes/chunk-effect.cljc` uses public
+vector/sequence/chunk accessors, `concat`, `reduce`/`reduced`, metadata and a
+`LazySeq` built directly. Its explicitly original producer records an ordered
 persistent vector of elements processed and a thunk-entry count. Chunked input
-uses real `chunk-first`, `array-chunk`, `chunk-cons` and `chunk-rest`; unchunked
+uses real `chunk-first`, `chunk-buffer`, `chunk-cons` and `chunk-rest`; unchunked
 input uses `first`, `rest` and `cons`. It is not a copied or substituted upstream
 map implementation. Public `map`/`filter` are not retained in this core artifact;
 map-specific callback/effect acceptance remains a separate unsupported dependency.
@@ -84,6 +84,10 @@ The relevant protocol/helper declarations also remain `:in-progress`; this test
 slice does not reclassify them or imply compiled upstream defprotocol support.
 
 ## Commands and results
+
+Since #597 the corpus is recorded on JVM Clojure by `scripts/oracle.py`; the ClojureScript runner and scripts named below are deleted. JVM Clojure differs on three
+cases, recorded as known failures: `demand-31` and `demand-32` (#618) and
+`chunk-retry` (#619).
 
 - First pinned run failed because the original fixture incorrectly required
   IChunkedSeq on a31-element IndexedSeq. Retained failure log:

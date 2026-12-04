@@ -51,10 +51,22 @@
                                 ["E" (str (.getName (class t)) ": " (ex-message t))]))))]
     (deref result timeout-ms ["E" (str "timed out after " timeout-ms " ms")])))
 
+(defn load-prelude
+  "Like load-file, but takes the :clj branch of reader conditionals in any
+  file and rewrites (catch :default ...) as the cases do."
+  [path]
+  (binding [*ns* (the-ns 'user)]
+    (let [reader (clojure.lang.LineNumberingPushbackReader.
+                  (java.io.StringReader. (slurp path :encoding "UTF-8")))]
+      (loop []
+        (let [form (read {:read-cond :allow :features #{:clj} :eof ::eof} reader)]
+          (when-not (= ::eof form)
+            (eval (jvm-form form))
+            (recur)))))))
+
 (let [[prelude cases-path out-path] *command-line-args*]
   (when (seq prelude)
-    (binding [*ns* (the-ns 'user)]
-      (load-file prelude)))
+    (load-prelude prelude))
   (with-open [out (clojure.java.io/writer out-path :encoding "UTF-8")]
     (doseq [[id source] (edn/read-string (slurp cases-path :encoding "UTF-8"))]
       (let [[kind text] (outcome source)]

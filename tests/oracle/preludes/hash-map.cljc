@@ -1,11 +1,23 @@
-(deftype CollisionKey [id] IHash (-hash [_] 7) IEquiv (-equiv [_ other] (and (instance? CollisionKey other) (== id (.-id other)))))
+;; Keys with chosen hashes: CollisionKey always hashes to 7, so 20 of them
+;; share one collision node; SlotKey hashes to its id, which picks root slots
+;; directly, so dense maps keep high slots 25..31.
+#?(:clj
+   (do
+     (deftype CollisionKey [id]
+       clojure.lang.IHashEq (hasheq [_] 7)
+       Object (hashCode [_] 7)
+       (equals [_ other] (and (instance? CollisionKey other) (== id (.-id ^CollisionKey other)))))
+     (deftype SlotKey [id]
+       clojure.lang.IHashEq (hasheq [_] (int id))
+       Object (hashCode [_] (int id))
+       (equals [_ other] (and (instance? SlotKey other) (== id (.-id ^SlotKey other))))))
+   :default
+   (do
+     (deftype CollisionKey [id] IHash (-hash [_] 7)
+       IEquiv (-equiv [_ other] (and (instance? CollisionKey other) (== id (.-id other)))))
+     (deftype SlotKey [id] IHash (-hash [_] id)
+       IEquiv (-equiv [_ other] (and (instance? SlotKey other) (== id (.-id other)))))))
 (def collision-map {(CollisionKey. 0) 100 (CollisionKey. 1) 101 (CollisionKey. 2) 102 (CollisionKey. 3) 103 (CollisionKey. 4) 104 (CollisionKey. 5) 105 (CollisionKey. 6) 106 (CollisionKey. 7) 107 (CollisionKey. 8) 108 (CollisionKey. 9) 109 (CollisionKey. 10) 110 (CollisionKey. 11) 111 (CollisionKey. 12) 112 (CollisionKey. 13) 113 (CollisionKey. 14) 114 (CollisionKey. 15) 115 (CollisionKey. 16) 116 (CollisionKey. 17) 117 (CollisionKey. 18) 118 (CollisionKey. 19) 119})
-
-;; Original Suss development probes (MIT/Apache-2.0), not upstream implementation.
-;; Constant collision hashes reuse CollisionKey above; SlotKey controls root slots
-;; independently of host numeric hashing so packing must retain high slots 25..31.
-(deftype SlotKey [id] IHash (-hash [_] id) IEquiv
-  (-equiv [_ other] (and (instance? SlotKey other) (== id (.-id other)))))
 (def deletion-collision-old (with-meta collision-map {:deletion 17}))
 (def deletion-collision-one
   (loop [m deletion-collision-old i 0]
