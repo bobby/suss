@@ -59,7 +59,7 @@ closure retention across GC and native inspection callback trap recovery.
 These are historical results. Their pre-initializer snapshot and definition
 rollback expectations are superseded by pinned Clojure1.12.6 observations.
 Current full-baseline/review/final-head CI results belong on the relevant GitHub
-issue, with raw execution receipts in per-run `results/` files.
+issue.
 
 Executing regressions are crates/suss-cli/tests/portable_dynamic_bindings.rs and
 crates/suss-compile/tests/portable_dynamic_bindings.rs. Initial six source tests

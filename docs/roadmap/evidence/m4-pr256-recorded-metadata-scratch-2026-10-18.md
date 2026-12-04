@@ -78,7 +78,7 @@ No issue closure, draft promotion or merge is claimed.
 
 ## Archive
 
-[Source, execution, controls and publication evidence](m4-pr256-recorded-metadata-scratch-2026-10-18.tar.gz),
+Source, execution, controls and publication evidence (removed in #595),
 SHA256 `3def04d1eb59916d9f209602224c96611d50662a116d5882fc0a9bccf0d1eb32`.
 It includes234 hashed payloads representing594 logical files, the preceding
 diagnostic bundle and CI logs. Final Git correspondence is checked separately

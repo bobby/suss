@@ -76,8 +76,8 @@ claimed as pre-run frozen inputs. The original failures remain archived.
 
 ## Archives
 
-- [m4-pr256-main-reconciliation-2026-10-18.tar.gz](m4-pr256-main-reconciliation-2026-10-18.tar.gz) — SHA256 `d1e7d73445a8f28a7b71b7cc88c28a59ec3308bdd38e3ae0ab71707c63cab7f3`
-- [m4-pr256-compact-canonical-heads-2026-10-18.tar.gz](m4-pr256-compact-canonical-heads-2026-10-18.tar.gz) — SHA256 `616a17c5bade300f1e5b16e22e02afdd63694e09616f1602e0f7ab685461e0b8`
-- [m4-pr256-d38-terminal-ci-2026-10-18.tar.gz](m4-pr256-d38-terminal-ci-2026-10-18.tar.gz) — SHA256 `f06ca92173b96758e4e04e384aedc9cd7f1ceec0f80b381d8cf3a760f68b474f`
-- [m4-pr256-d38-workspace-baseline-2026-10-18.tar.gz](m4-pr256-d38-workspace-baseline-2026-10-18.tar.gz) — SHA256 `3342cfa792210eb383289f44a7d173b70d10ae1695aedab99d9291f985ffe8ea`
-- [m4-pr256-coreenv-200m-diagnostic-2026-10-18.tar.gz](m4-pr256-coreenv-200m-diagnostic-2026-10-18.tar.gz) — SHA256 `2adfe9c8e2e10337b144a72300b3f4694fa37c027ac225dc73dd84f2baef40b9`
+- m4-pr256-main-reconciliation-2026-10-18.tar.gz (removed in #595) — SHA256 `d1e7d73445a8f28a7b71b7cc88c28a59ec3308bdd38e3ae0ab71707c63cab7f3`
+- m4-pr256-compact-canonical-heads-2026-10-18.tar.gz (removed in #595) — SHA256 `616a17c5bade300f1e5b16e22e02afdd63694e09616f1602e0f7ab685461e0b8`
+- m4-pr256-d38-terminal-ci-2026-10-18.tar.gz (removed in #595) — SHA256 `f06ca92173b96758e4e04e384aedc9cd7f1ceec0f80b381d8cf3a760f68b474f`
+- m4-pr256-d38-workspace-baseline-2026-10-18.tar.gz (removed in #595) — SHA256 `3342cfa792210eb383289f44a7d173b70d10ae1695aedab99d9291f985ffe8ea`
+- m4-pr256-coreenv-200m-diagnostic-2026-10-18.tar.gz (removed in #595) — SHA256 `2adfe9c8e2e10337b144a72300b3f4694fa37c027ac225dc73dd84f2baef40b9`

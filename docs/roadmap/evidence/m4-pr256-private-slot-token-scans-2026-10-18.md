@@ -36,6 +36,6 @@ Archive evidence keeps source variants and their normal bootstrap bytes separate
 
 No unchanged default-budget CoreEnv success is established. Full-fixture V4 gain is UNKNOWN until a new complete diagnostic on the published source. No full baseline, final-head CI, issue completion, promotion or merge is claimed. Normal command arguments and environment are in each run.py/receipt; bootstrap command was cargo run --locked --profile test -p suss-cli --bin suss-bootstrap -- runtime/bootstrap, followed by target-aware scripts/verify_bootstrap_identity.py and the exact receipt test selectors. No RUSTFLAGS were set by these controllers.
 
-[Raw evidence archive](m4-pr256-private-slot-token-scans-2026-10-18.tar.gz) — SHA256 `0646005bd790b1dc9dcf8803c62e45ba00b2464b7f86a6691f7f36362831dbd8`.
+Raw evidence archive (removed in #595) — SHA256 `0646005bd790b1dc9dcf8803c62e45ba00b2464b7f86a6691f7f36362831dbd8`.
 
 The archive contains 133 safe regular members, 132 content-addressed payloads and 266 logical file bindings. `MANIFEST.json` maps each logical path to its blob and digest.

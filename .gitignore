@@ -28,3 +28,15 @@ __pycache__/
 # Development-only ClojureScript oracle build/cache
 /tests/oracle/.cpcache/
 /tests/oracle/out/
+
+# Raw captures belong in PR or issue comments, or CI artifacts (#595)
+*.gz
+*.tgz
+*.tar
+*.zip
+*.xz
+*.zst
+*.log
+*.bz2
+*.7z
+*.lz4

@@ -110,8 +110,8 @@ slot-log candidate was applied.
 
 ## Archives
 
-- [m4-pr256-raw-key-scratch-focused-2026-10-18.tar.gz](m4-pr256-raw-key-scratch-focused-2026-10-18.tar.gz) — SHA256 `3fadfbd82b1ab70f359432ef0538ab67afde3dcff13f09620d0d163b139105cd`
-- [m4-pr256-4f-terminal-ci-2026-10-18.tar.gz](m4-pr256-4f-terminal-ci-2026-10-18.tar.gz) — SHA256 `b16ddf5b615533520253e269247c68f877e3398a9ad613b867c2bf4f0aae8241`
-- [m4-pr256-4f-workspace-baseline-2026-10-18.tar.gz](m4-pr256-4f-workspace-baseline-2026-10-18.tar.gz) — SHA256 `6c07c82e7d5e2c9bbbde3e40adc33909ef279f1eab4a8af384bf3abc929b8eeb`
-- [m4-pr256-coreenv-2b-diagnostic-2026-10-18.tar.gz](m4-pr256-coreenv-2b-diagnostic-2026-10-18.tar.gz) — SHA256 `d4804dd266f6d565c291e1f25a308c1e7dc4f5fbcae86e2da5a89529fdbecae1`
-- [m4-pr256-private-slot-log-focused-2026-10-18.tar.gz](m4-pr256-private-slot-log-focused-2026-10-18.tar.gz) — SHA256 `f5dbb950e2a4b376a0bdae861f2bb2debe80071821c89985ad8af3d61b47f278`
+- m4-pr256-raw-key-scratch-focused-2026-10-18.tar.gz (removed in #595) — SHA256 `3fadfbd82b1ab70f359432ef0538ab67afde3dcff13f09620d0d163b139105cd`
+- m4-pr256-4f-terminal-ci-2026-10-18.tar.gz (removed in #595) — SHA256 `b16ddf5b615533520253e269247c68f877e3398a9ad613b867c2bf4f0aae8241`
+- m4-pr256-4f-workspace-baseline-2026-10-18.tar.gz (removed in #595) — SHA256 `6c07c82e7d5e2c9bbbde3e40adc33909ef279f1eab4a8af384bf3abc929b8eeb`
+- m4-pr256-coreenv-2b-diagnostic-2026-10-18.tar.gz (removed in #595) — SHA256 `d4804dd266f6d565c291e1f25a308c1e7dc4f5fbcae86e2da5a89529fdbecae1`
+- m4-pr256-private-slot-log-focused-2026-10-18.tar.gz (removed in #595) — SHA256 `f5dbb950e2a4b376a0bdae861f2bb2debe80071821c89985ad8af3d61b47f278`
