@@ -1,0 +1,83 @@
+//! Check Suss against a corpus that scripts/oracle.py recorded on JVM
+//! Clojure (#597). A value case must print as JVM Clojure printed it,
+//! after a GC with the value rooted; a case JVM Clojure threw on (`threw`)
+//! must throw. A Suss-only case ("oracle": "suss") pins Suss's own value for a
+//! platform choice or an internal, evaluated as core when it is
+//! "privileged". A corpus's `known-failures` maps case
+//! ids to the issue tracking each difference; those cases must still
+//! differ, so a fix is noticed.
+#![allow(dead_code)]
+use suss_cli::portable_session::Session;
+
+/// The UTF-16 code units of the string that `source` evaluates to.
+fn eval_string(session: &mut Session, source: &str, privileged: bool) -> Result<Vec<u16>, String> {
+    let value = if privileged { session.eval_privileged(source) } else { session.eval(source) };
+    let value = value.map_err(|error| error.to_string())?;
+    session
+        .inspect(&value, |mut store, value| {
+            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            Ok(array.elems(&mut store)?.map(|v| v.unwrap_i32() as u16).collect::<Vec<_>>())
+        })
+        .map_err(|error| error.to_string())
+}
+
+/// A case's expected printed value as UTF-16 code units; `expected-utf16`
+/// holds one with a lone surrogate, which a JSON string can't.
+fn expected_units(case: &serde_json::Value) -> Vec<u16> {
+    match case["expected"].as_str() {
+        Some(text) => text.encode_utf16().collect(),
+        None => case["expected-utf16"].as_array().unwrap().iter().map(|unit| unit.as_u64().unwrap() as u16).collect(),
+    }
+}
+
+/// How Suss prints the value of `source` once a GC has run with only a var
+/// holding it, or its error. A privileged case (a Suss-only probe of core
+/// internals) evaluates as core.
+pub fn outcome(session: &mut Session, source: &str, privileged: bool) -> Result<Vec<u16>, String> {
+    let value = if privileged { session.eval_privileged(&format!("(def oracle-value (do {source}\n))")) } else { session.eval(&format!("(def oracle-value (do {source}\n))")) };
+    value.map_err(|error| error.to_string())?;
+    session.collect().unwrap();
+    eval_string(session, "(pr-str oracle-value)", privileged)
+}
+
+/// Evaluate the corpus's prelude, if any, then every case in `session`, in
+/// corpus order as the recorder did, and fail listing each unexpected
+/// difference.
+pub fn assert_matches_jvm(corpus: &str, prelude: Option<&str>, session: &mut Session) {
+    if let Some(prelude) = prelude {
+        session.eval(prelude).unwrap();
+    }
+    let (failures, total) = differences(corpus, session);
+    assert!(failures.is_empty(), "{} of {total} cases differ:\n{}", failures.len(), failures.join("\n"));
+}
+
+/// The cases that differ without a known-failure entry, or match despite
+/// one, and the number of cases.
+pub fn differences(corpus: &str, session: &mut Session) -> (Vec<String>, usize) {
+    let corpus: serde_json::Value = serde_json::from_str(corpus).unwrap();
+    let known = corpus["known-failures"].as_object().cloned().unwrap_or_default();
+    let cases = corpus["cases"].as_array().unwrap();
+    let mut failures = vec![];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let source = case["source"].as_str().unwrap();
+        let threw = case["threw"].as_str();
+        let expected = if threw.is_some() { vec![] } else { expected_units(case) };
+        let actual = outcome(session, source, case["privileged"] == true);
+        let matches = match &actual {
+            Ok(actual) => threw.is_none() && *actual == expected,
+            Err(_) => threw.is_some(),
+        };
+        match (matches, known.get(id)) {
+            (true, None) | (false, Some(_)) => {}
+            (true, Some(issue)) => failures.push(format!("{id}: now matches; remove it from known-failures ({issue})")),
+            (false, None) => failures.push(format!(
+                "{id}: {source}\n  expected: {}\n  Suss:     {:?}",
+                threw.map(|threw| format!("a throw, as JVM Clojure's {threw}")).unwrap_or_else(|| String::from_utf16_lossy(&expected)),
+                actual.map(|units| String::from_utf16_lossy(&units))
+            )),
+        }
+        session.collect().unwrap();
+    }
+    (failures, cases.len())
+}

@@ -2,11 +2,63 @@
   "clojure": "1.12.6",
   "corpora": [
     {
+      "name": "hamt-sequence",
+      "corpus": "tests/oracle/hamt-sequence-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_hamt_sequences.rs"
+      ]
+    },
+    {
       "name": "jvm-array",
       "corpus": "tests/oracle/jvm-array-cases.json",
       "prelude": "tests/oracle/preludes/jvm-array.clj",
       "issue": 425,
-      "readers": ["crates/suss-cli/tests/portable_arrays.rs"]
+      "readers": [
+        "crates/suss-cli/tests/portable_arrays.rs"
+      ]
+    },
+    {
+      "name": "quoted-identifier",
+      "corpus": "tests/oracle/quoted-identifier-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_quoted_identifiers.rs"
+      ]
+    },
+    {
+      "name": "record-graph-runtime",
+      "corpus": "tests/oracle/record-graph-runtime-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs"
+      ]
+    },
+    {
+      "name": "record-helper",
+      "corpus": "tests/oracle/record-helper-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_record_helpers.rs"
+      ]
+    },
+    {
+      "name": "record-helper-raw",
+      "corpus": "tests/oracle/record-helper-raw-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_record_helpers.rs"
+      ]
+    },
+    {
+      "name": "set-data",
+      "corpus": "tests/oracle/set-data-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_set_oracle.rs"
+      ]
+    },
+    {
+      "name": "source-apply",
+      "corpus": "tests/oracle/source-apply-cases.json",
+      "prelude": "tests/oracle/preludes/source-apply.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_source_apply.rs"
+      ]
     }
   ]
 }

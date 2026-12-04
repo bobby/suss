@@ -43,7 +43,12 @@
 (defn outcome [source]
   (let [result (future (try ["V" (evaluate source)]
                             (catch Throwable t
-                              ["E" (str (.getName (class t)) ": " (ex-message t))])))]
+                              ;; A compiler error wraps the error the case raised.
+                              (let [t (loop [t t]
+                                        (if (and (instance? clojure.lang.Compiler$CompilerException t) (ex-cause t))
+                                          (recur (ex-cause t))
+                                          t))]
+                                ["E" (str (.getName (class t)) ": " (ex-message t))]))))]
     (deref result timeout-ms ["E" (str "timed out after " timeout-ms " ms")])))
 
 (let [[prelude cases-path out-path] *command-line-args*]

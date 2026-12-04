@@ -31,8 +31,9 @@ class OracleTest(unittest.TestCase):
 
     def test_record_fills_expected_and_check_accepts_it(self):
         self.assertEqual(oracle.record(self.entry, '1.12.6', self.root, self.fake_run), 2)
-        self.assertEqual([case['expected'] for case in self.corpus()['cases']],
-                         ['3', '[:threw "java.lang.ArithmeticException: Divide by zero"]'])
+        cases = self.corpus()['cases']
+        self.assertEqual(cases[0]['expected'], '3')
+        self.assertEqual(cases[1]['threw'], 'java.lang.ArithmeticException: Divide by zero')
         self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
 
     def test_check_rejects_edits_after_recording(self):
@@ -60,11 +61,55 @@ class OracleTest(unittest.TestCase):
         self.assertTrue(any('manifest says 1.12.7' in problem for problem in problems))
         self.assertIn('reader.rs does not read tests/oracle/x-cases.json', problems)
 
-    def test_record_rejects_missing_cases_lone_surrogates_and_duplicate_ids(self):
+    def test_lone_surrogates_record_as_utf16_and_known_failures_survive(self):
+        corpus = {'known-failures': {'one': '#1'}, 'cases': [{'id': 'one', 'source': '1'}, {'id': 'two', 'source': '2'}]}
+        (self.root / self.entry['corpus']).write_text(json.dumps(corpus))
+        oracle.record(self.entry, '1.12.6', self.root,
+                      lambda *_: 'one\tV\t\\u0022\\ud800\\u0022\ntwo\tV\t\\u0022\\ud83d\\ude00\\u0022\n')
+        corpus = self.corpus()
+        self.assertEqual(corpus['known-failures'], {'one': '#1'})
+        self.assertEqual(corpus['cases'][0]['expected-utf16'], [0x22, 0xD800, 0x22])
+        self.assertEqual(corpus['cases'][1]['expected'], '"\U0001F600"')
+        self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
+
+    def test_suss_only_cases_keep_their_value_and_skip_the_jvm(self):
+        pinned = {'id': 'chars', 'source': '(seq "ab")', 'oracle': 'suss',
+                  'why': 'characters are one-unit strings', 'expected': '("a" "b")'}
+        self.write([{'id': 'one', 'source': '(+ 1 2)'}, pinned])
+        seen = []
+        oracle.record(self.entry, '1.12.6', self.root,
+                      lambda root, clojure, prelude, cases: seen.extend(cases) or 'one\tV\t3\n')
+        self.assertEqual(seen, [('one', '(+ 1 2)')])
+        self.assertEqual(self.corpus()['cases'][1], pinned)
+        self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
+        self.write([{'id': 'chars', 'source': '(seq "ab")', 'oracle': 'suss', 'expected': '("a" "b")'}])
+        with self.assertRaises(SystemExit):
+            oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+
+    def test_check_rejects_unknown_known_failures(self):
+        oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+        corpus = self.corpus()
+        corpus['known-failures'] = {'gone': '#1'}
+        (self.root / self.entry['corpus']).write_text(json.dumps(corpus))
+        self.assertIn('known failure gone is not a case', oracle.check_entry(self.entry, '1.12.6', self.root))
+
+    def test_record_refuses_js_interop(self):
+        self.write([{'id': 'one', 'source': '(js/Error. "x")'}, {'id': 'two', 'source': '1'}])
+        with self.assertRaises(SystemExit):
+            oracle.record(self.entry, '1.12.6', self.root, lambda *_: 'one\tV\t1\ntwo\tV\t1\n')
+
+    def test_record_refuses_cases_the_jvm_cannot_compile(self):
+        unresolved = 'one\tE\tjava.lang.RuntimeException: Unable to resolve symbol: probe in this context\ntwo\tV\t1\n'
+        with self.assertRaises(SystemExit):
+            oracle.record(self.entry, '1.12.6', self.root, lambda *_: unresolved)
+        oracle.record(self.entry, '1.12.6', self.root, lambda *_: unresolved, allow_unrunnable=True)
+        with self.assertRaises(SystemExit):
+            oracle.record(self.entry, '1.12.6', self.root,
+                          lambda *_: 'one\tV\t#object[user$eval1$fn__2 0x1f]\ntwo\tV\t1\n')
+
+    def test_record_rejects_missing_cases_and_duplicate_ids(self):
         with self.assertRaises(SystemExit):
             oracle.record(self.entry, '1.12.6', self.root, lambda *_: 'one\tV\t3\n')
-        with self.assertRaises(SystemExit):
-            oracle.record(self.entry, '1.12.6', self.root, lambda *_: 'one\tV\t\\u0022\\ud800\\u0022\ntwo\tV\t1\n')
         self.write([{'id': 'one', 'source': '1'}, {'id': 'one', 'source': '2'}])
         with self.assertRaises(SystemExit):
             oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
@@ -84,15 +129,20 @@ class OracleTest(unittest.TestCase):
             'catch-in-string': ('(str "(catch :default e " 1)', '"(catch :default e 1"'),
             'catch-default': ('(try (assert false)\n (catch :default\n  ex :threw))', ':threw'),
             'reader-conditional': ('#?(:clj 1 :cljs 2)', '1'),
-            'throws': ('(/ 1 0)', '[:threw "java.lang.ArithmeticException: Divide by zero"]'),
+            'throws': ('(/ 1 0)', None),
+            'caught-vector': ('(try (/ 1 0) (catch :default e [:threw (ex-message e)]))', '[:threw "Divide by zero"]'),
+            'object-in-string': ('(pr-str "#object[")', '"\\"#object[\\""'),
+            'wrapped-cause': ('(throw (ex-info "outer" {} (ex-info "inner" {})))', None),
             'prelude': ('(twice 4)', '8'),
         }
         (self.root / 'prelude.clj').write_text('(defn twice [x] (* 2 x))\n')
         self.entry['prelude'] = 'prelude.clj'
         self.write([{'id': i, 'source': s} for i, (s, _) in cases.items()])
         oracle.record(self.entry, '1.12.6', self.root)
-        actual = {case['id']: case['expected'] for case in self.corpus()['cases']}
-        self.assertEqual(actual, {i: e for i, (_, e) in cases.items()})
+        recorded = {case['id']: case for case in self.corpus()['cases']}
+        self.assertEqual({i: c.get('expected') for i, c in recorded.items()}, {i: e for i, (_, e) in cases.items()})
+        self.assertEqual(recorded['throws']['threw'], 'java.lang.ArithmeticException: Divide by zero')
+        self.assertEqual(recorded['wrapped-cause']['threw'], 'clojure.lang.ExceptionInfo: outer')
 
     def test_manifest_corpora_are_current(self):
         manifest = oracle.load_manifest()

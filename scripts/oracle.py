@@ -4,10 +4,21 @@
 tests/oracle/manifest.json lists each corpus: a JSON file of cases, each
 {id, source, expected}, that a Rust test checks Suss against. `source` is
 Suss source; `expected` is how JVM Clojure prints its value with pr-str,
-or [:threw "Class: message"] when JVM Clojure throws. A case may hold
-several forms and evaluates in `user`, after the corpus's prelude, if it
-names one. tests/oracle/harness.clj runs the cases; it reads
-(catch :default e ...) as (catch Throwable e ...).
+or, when JVM Clojure throws, `threw` holds "Class: message" instead and
+Suss must throw too. A printed value
+with a lone UTF-16 surrogate is kept as `expected-utf16`, its code units.
+A corpus's `known-failures` maps case ids to issues and survives
+recording. A case may hold several forms and evaluates in `user`, after
+the corpus's prelude, if it names one. tests/oracle/harness.clj runs the
+cases; it reads (catch :default e ...) as (catch Throwable e ...).
+
+A case JVM Clojure can't compile or link (an unresolved symbol,
+namespace or class, a missing field or method, or js/ interop) is refused: recording it as a throw would let any Suss failure
+pass. A case for a Suss platform choice that Clojure leaves to the host,
+such as one-unit-string characters, or for a Suss internal, is marked
+"oracle": "suss" with a "why"; its expected value is Suss's own, kept as
+written, and the JVM doesn't run it. One that constructs core types
+directly is also "privileged": Suss evaluates it as core.
 
 To add a case, add {id, source} to the corpus and record it:
 
@@ -20,6 +31,7 @@ of them changes without recording again.
 """
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -40,7 +52,8 @@ def digest(root, clojure, entry, cases):
     data = {'clojure': clojure,
             'harness': (root / HARNESS).read_text(),
             'prelude': (root / prelude).read_text() if prelude else None,
-            'cases': [[case['id'], case['source'], case.get('expected')] for case in cases]}
+            'cases': [[case['id'], case['source'], case.get('expected'), case.get('expected-utf16'), case.get('threw'),
+                       case.get('oracle'), case.get('why'), case.get('privileged')] for case in cases]}
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
@@ -71,27 +84,57 @@ def run_clojure(root, clojure, prelude, cases):
         return out_path.read_text()
 
 
-def expected_value(kind, text):
-    return text if kind == 'V' else '[:threw %s]' % json.dumps(text)
+def expected_fields(kind, text):
+    """A case's recorded expectation. JSON strings can't hold a lone UTF-16
+    surrogate, so a value that prints one is kept as its UTF-16 code units."""
+    if kind != 'V':
+        return {'threw': text}
+    if any(0xD800 <= ord(ch) <= 0xDFFF for ch in text):
+        units = text.encode('utf-16-le', 'surrogatepass')
+        return {'expected-utf16': [int.from_bytes(units[i:i + 2], 'little') for i in range(0, len(units), 2)]}
+    return {'expected': text}
 
 
-def record(entry, clojure, root=ROOT, run=run_clojure):
+UNRUNNABLE = re.compile(
+    r'(java\.lang\.RuntimeException: (Unable to resolve symbol|No such namespace|Unable to resolve var|No such var)'
+    r'|java\.lang\.ClassNotFoundException'
+    r'|java\.lang\.IllegalArgumentException: (Unable to resolve classname|No matching (field|method|ctor)))')
+# Host interop the JVM would quietly reinterpret: js/Error is java.lang.Error.
+HOST = re.compile(r'\bjs/')
+
+
+IDENTITY = re.compile(r'(?<!")(#object\[|#error \{)')
+
+
+def suss_only(case):
+    return case.get('oracle') == 'suss'
+
+
+def record(entry, clojure, root=ROOT, run=run_clojure, allow_unrunnable=False):
     path = root / entry['corpus']
     corpus = json.loads(path.read_text())
     cases = corpus['cases']
     problems = validate_cases(cases)
     if problems:
         raise SystemExit(f'{entry["name"]}: ' + '; '.join(problems))
-    observed = parse_output(run(root, clojure, entry.get('prelude'), [(c['id'], c['source']) for c in cases]))
-    problems = [f'{c["id"]}: not evaluated' for c in cases if c['id'] not in observed]
-    problems += [f'{i}: prints a lone surrogate, which a JSON corpus cannot hold'
-                 for i, (kind, text) in observed.items() if any(0xD800 <= ord(ch) <= 0xDFFF for ch in text)]
+    jvm = [c for c in cases if not suss_only(c)]
+    observed = parse_output(run(root, clojure, entry.get('prelude'), [(c['id'], c['source']) for c in jvm])) if jvm else {}
+    problems = [f'{c["id"]}: not evaluated' for c in jvm if c['id'] not in observed]
+    if not allow_unrunnable:
+        problems += [f'{i}: JVM Clojure cannot compile it: {text}' for i, (kind, text) in observed.items()
+                     if kind == 'E' and UNRUNNABLE.match(text)]
+    problems += [f'{c["id"]}: uses js/ interop; make it Suss-only or rewrite it' for c in jvm if HOST.search(c['source'])]
+    problems += [f'{i}: prints a JVM object or stack trace, which differs run to run; observe ex-message or data instead'
+                 for i, (kind, text) in observed.items() if kind == 'V' and IDENTITY.search(text)]
     if problems:
         raise SystemExit(f'{entry["name"]}: ' + '; '.join(problems))
-    recorded = [{'id': c['id'], 'source': c['source'], 'expected': expected_value(*observed[c['id']])}
+    recorded = [dict(c) if suss_only(c) else {'id': c['id'], 'source': c['source'], **expected_fields(*observed[c['id']])}
                 for c in cases]
-    corpus = {'schema': 1, 'clojure': clojure, 'cases-sha256': digest(root, clojure, entry, recorded),
-              'cases': recorded}
+    known = corpus.get('known-failures')
+    corpus = {'schema': 1, 'clojure': clojure, 'cases-sha256': digest(root, clojure, entry, recorded)}
+    if known:
+        corpus['known-failures'] = known
+    corpus['cases'] = recorded
     path.write_text(json.dumps(corpus, indent=2) + '\n')
     return len(cases)
 
@@ -108,6 +151,9 @@ def validate_cases(cases):
         seen.add(identifier)
         if not isinstance(case.get('source'), str):
             problems.append(f'{identifier}: source is not a string')
+        recorded = isinstance(case.get('expected'), str) or isinstance(case.get('expected-utf16'), list)
+        if suss_only(case) and not (isinstance(case.get('why'), str) and case['why'] and recorded):
+            problems.append(f'{identifier}: a Suss-only case needs a why and an expected value')
     return problems
 
 
@@ -119,7 +165,11 @@ def check_entry(entry, clojure, root=ROOT):
     corpus = json.loads(path.read_text())
     cases = corpus.get('cases', [])
     problems = validate_cases(cases)
-    problems += [f'{case.get("id")}: not recorded' for case in cases if not isinstance(case.get('expected'), str)]
+    problems += [f'{case.get("id")}: not recorded' for case in cases
+                 if not isinstance(case.get('expected'), str) and not isinstance(case.get('expected-utf16'), list)
+                 and not isinstance(case.get('threw'), str)]
+    ids = {case.get('id') for case in cases}
+    problems += [f'known failure {i} is not a case' for i in corpus.get('known-failures', {}) if i not in ids]
     if corpus.get('clojure') != clojure:
         problems.append(f'recorded on Clojure {corpus.get("clojure")}, manifest says {clojure}')
     if corpus.get('cases-sha256') != digest(root, clojure, entry, cases):

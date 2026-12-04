@@ -1,3 +1,5 @@
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 use suss_cli::portable_session::{RuntimeNumber, Session, SessionValue};
 
 fn number(session: &mut Session, value: &SessionValue) -> RuntimeNumber {
@@ -114,61 +116,17 @@ fn source_apply_high_arity_and_sequence_tail_are_preserved() {
     );
 }
 
+/// `apply` behaves as JVM Clojure's in both phases (#597), including strict
+/// fixed and vector arity.
 #[test]
-fn source_apply_corpus_matches_in_both_phases_with_explicit_jvm_boundaries() {
+fn source_apply_corpus_matches_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         let _bridge = suss_cli::portable_macro_data::FormBridge::new(&mut session).unwrap();
         session.enter_namespace("user").unwrap();
-        session
-            .eval(include_str!(
-                "../../../tests/oracle/source-apply-fixture.sus"
-            ))
-            .unwrap();
-        let corpus: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../tests/oracle/source-apply-cases.json"
-        ))
-        .unwrap();
-        let mut matching = 0;
-        let mut boundaries = 0;
-        for case in corpus["cases"].as_array().unwrap() {
-            session.collect().unwrap();
-            let source = case["source"].as_str().unwrap();
-            let actual = eval_number(&mut session, source);
-            // The ClojureScript primary encodes every number as a double; these
-            // integral results are longs in JVM Clojure.
-            let primary = RuntimeNumber::Long(
-                f64::from_bits(
-                    u64::from_str_radix(case["expected"]["bits"].as_str().unwrap(), 16)
-                        .unwrap(),
-                ) as i64,
-            );
-            if case["id"] == "strict-fixed-arity-boundary" {
-                assert_eq!(primary, RuntimeNumber::Long(7));
-                assert_eq!(
-                    actual,
-                    RuntimeNumber::Long(111),
-                    "accepted design requires strict arity"
-                );
-                boundaries += 1;
-            } else if case["id"] == "vector-wrong-arity" {
-                assert_eq!(primary, RuntimeNumber::Long(1));
-                assert_eq!(
-                    actual,
-                    RuntimeNumber::Long(47),
-                    "accepted design requires strict vector arity"
-                );
-                boundaries += 1;
-            } else if case["id"] == "sequence-forcing" {
-                // Keep the historical CLJS recording intact. Clojure 1.12.6
-                // advances the final required argument with next, not rest.
-                assert_eq!(primary, RuntimeNumber::Long(124));
-                assert_eq!(actual, RuntimeNumber::Long(25), "JVM apply traversal");
-                boundaries += 1;
-            } else {
-                assert_eq!(actual, primary, "{}", case["id"]);
-                matching += 1;
-            }
-        }
-        assert_eq!((matching, boundaries), (19, 3));
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/source-apply-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/source-apply.cljc")),
+            &mut session,
+        );
     }
 }
