@@ -60,11 +60,43 @@ class OracleTest(unittest.TestCase):
         self.assertTrue(any('manifest says 1.12.7' in problem for problem in problems))
         self.assertIn('reader.rs does not read tests/oracle/x-cases.json', problems)
 
-    def test_record_rejects_missing_cases_lone_surrogates_and_duplicate_ids(self):
+    def test_lone_surrogates_record_as_utf16_and_known_failures_survive(self):
+        corpus = {'known-failures': {'one': '#1'}, 'cases': [{'id': 'one', 'source': '1'}, {'id': 'two', 'source': '2'}]}
+        (self.root / self.entry['corpus']).write_text(json.dumps(corpus))
+        oracle.record(self.entry, '1.12.6', self.root,
+                      lambda *_: 'one\tV\t\\u0022\\ud800\\u0022\ntwo\tV\t\\u0022\\ud83d\\ude00\\u0022\n')
+        corpus = self.corpus()
+        self.assertEqual(corpus['known-failures'], {'one': '#1'})
+        self.assertEqual(corpus['cases'][0]['expected-utf16'], [0x22, 0xD800, 0x22])
+        self.assertEqual(corpus['cases'][1]['expected'], '"\U0001F600"')
+        self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
+
+    def test_suss_only_cases_keep_their_value_and_skip_the_jvm(self):
+        pinned = {'id': 'chars', 'source': '(seq "ab")', 'oracle': 'suss',
+                  'why': 'characters are one-unit strings', 'expected': '("a" "b")'}
+        self.write([{'id': 'one', 'source': '(+ 1 2)'}, pinned])
+        seen = []
+        oracle.record(self.entry, '1.12.6', self.root,
+                      lambda root, clojure, prelude, cases: seen.extend(cases) or 'one\tV\t3\n')
+        self.assertEqual(seen, [('one', '(+ 1 2)')])
+        self.assertEqual(self.corpus()['cases'][1], pinned)
+        self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
+        self.write([{'id': 'chars', 'source': '(seq "ab")', 'oracle': 'suss', 'expected': '("a" "b")'}])
+        with self.assertRaises(SystemExit):
+            oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+
+    def test_record_refuses_cases_the_jvm_cannot_compile(self):
+        unresolved = 'one\tE\tjava.lang.RuntimeException: Unable to resolve symbol: probe in this context\ntwo\tV\t1\n'
+        with self.assertRaises(SystemExit):
+            oracle.record(self.entry, '1.12.6', self.root, lambda *_: unresolved)
+        oracle.record(self.entry, '1.12.6', self.root, lambda *_: unresolved, allow_unrunnable=True)
+        with self.assertRaises(SystemExit):
+            oracle.record(self.entry, '1.12.6', self.root,
+                          lambda *_: 'one\tV\t#object[user$eval1$fn__2 0x1f]\ntwo\tV\t1\n')
+
+    def test_record_rejects_missing_cases_and_duplicate_ids(self):
         with self.assertRaises(SystemExit):
             oracle.record(self.entry, '1.12.6', self.root, lambda *_: 'one\tV\t3\n')
-        with self.assertRaises(SystemExit):
-            oracle.record(self.entry, '1.12.6', self.root, lambda *_: 'one\tV\t\\u0022\\ud800\\u0022\ntwo\tV\t1\n')
         self.write([{'id': 'one', 'source': '1'}, {'id': 'one', 'source': '2'}])
         with self.assertRaises(SystemExit):
             oracle.record(self.entry, '1.12.6', self.root, self.fake_run)

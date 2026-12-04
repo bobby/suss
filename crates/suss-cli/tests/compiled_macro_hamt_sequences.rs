@@ -1,6 +1,5 @@
-#[path = "../../suss-compile/tests/support/probe_eval.rs"]
-mod probe_eval;
-use probe_eval::ProbeEval;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
 use suss_reader::forms::{Form, Kind};
 
@@ -25,20 +24,6 @@ fn tagged(form: &Form) -> serde_json::Value {
         other => panic!("Unexpected sequence observation: {other:?}"),
     }
 }
-/// JVM Clojure 1.12's observation of a hash-ordered case of `corpus`, which
-/// replaces its pinned ClojureScript order (#336).
-fn clojure_order(corpus: &str, id: &str) -> Option<serde_json::Value> {
-    let observations: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/clojure-hash-order-observations.json"
-    ))
-    .unwrap();
-    observations["cases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|case| case["corpus"] == corpus && case["id"] == id)
-        .map(|case| case["expected"].clone())
-}
 fn literal(n: usize) -> String {
     format!(
         "{{{}}}",
@@ -49,48 +34,13 @@ fn literal(n: usize) -> String {
     )
 }
 
+/// HAMT sequences print as JVM Clojure's, in its order, in both phases (#597).
 #[test]
-fn compiled_macro_hamt_sequences_match_exact_pinned_order_in_both_phases_after_gc() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/hamt-sequence-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["cases"].as_array().unwrap().len(), 27);
-    let mut failures = Vec::new();
-    for (phase, mut session) in [
-        ("Runtime", Session::new_repl().unwrap()),
-        ("Macro", Session::new_macro().unwrap()),
-    ] {
+fn compiled_macro_hamt_sequences_match_jvm_clojure_in_both_phases_after_gc() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        let bridge = FormBridge::new(&mut session).unwrap();
-        for case in corpus["cases"].as_array().unwrap() {
-            let source = case["source"].as_str().unwrap();
-            let value = match session.eval_probe(source) {
-                Ok(value) => value,
-                Err(error) => {
-                    failures.push(format!("{phase} {} execution: {error:?}", case["id"]));
-                    continue;
-                }
-            };
-            session.collect().unwrap();
-            match bridge.read(&mut session, &value, 70..80) {
-                Ok(form) => {
-                    assert_eq!(form.span, 70..80);
-                    let actual = tagged(&form);
-                    let expected = clojure_order("hamt-sequence-cases.json", case["id"].as_str().unwrap())
-                        .unwrap_or_else(|| case["expected"].clone());
-                    if actual != expected {
-                        failures.push(format!(
-                            "{phase} {}: actual {actual}, expected {expected}",
-                            case["id"]
-                        ));
-                    }
-                }
-                Err(error) => failures.push(format!("{phase} {} transport: {error:?}", case["id"])),
-            }
-        }
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/hamt-sequence-cases.json"), None, &mut session);
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]

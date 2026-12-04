@@ -1,6 +1,5 @@
-#[path = "../../suss-compile/tests/support/probe_eval.rs"]
-mod probe_eval;
-use probe_eval::ProbeEval;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 use suss_cli::portable_session::{Session, SessionValue};
 
 fn units(session: &mut Session, value: &SessionValue) -> Vec<u16> {
@@ -167,54 +166,14 @@ fn decode(
         other => panic!("unsupported nominal observation {other}"),
     }
 }
-/// `expected` with each integral ClojureScript double observation as the long
-/// JVM Clojure reads for it.
-fn clojure_numbers(expected: &serde_json::Value) -> serde_json::Value {
-    match expected {
-        serde_json::Value::Object(fields) if fields.get("tag").is_some_and(|tag| tag == "f64") => {
-            let bits = u64::from_str_radix(fields["bits"].as_str().unwrap(), 16).unwrap();
-            let value = f64::from_bits(bits);
-            // `1e21` and the like stay doubles: Clojure reads them as such.
-            if value.fract() == 0.0 && value.abs() < 2f64.powi(53) && bits != (-0.0f64).to_bits() {
-                serde_json::json!({"tag":"long", "value":value as i64})
-            } else {
-                expected.clone()
-            }
-        }
-        serde_json::Value::Object(fields) => serde_json::Value::Object(
-            fields.iter().map(|(key, value)| (key.clone(), clojure_numbers(value))).collect(),
-        ),
-        serde_json::Value::Array(items) => items.iter().map(clojure_numbers).collect(),
-        other => other.clone(),
-    }
-}
+/// Quoted identifiers behave as JVM Clojure's (#597).
 #[test]
-fn compiled_macro_prerequisite_quotes_match_lossless_primary_observations() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/quoted-identifier-cases.json"
-    ))
-    .unwrap();
-    let mut session = Session::new_repl().unwrap();
-    let classes = ["Symbol", "Keyword", "List", "EmptyList"]
-        .into_iter()
-        .map(|name| (class_id(&mut session, name), name))
-        .collect::<std::collections::BTreeMap<_, _>>();
-    let mut ids = std::collections::BTreeSet::new();
-    for case in corpus["cases"].as_array().unwrap() {
-        assert!(ids.insert(case["id"].as_str().unwrap()));
-        let source = case["source"].as_str().unwrap();
-        let value = session
-            .eval_probe(source)
-            .unwrap_or_else(|error| panic!("{source}: {error}"));
-        session.collect().unwrap();
-        let actual = session
-            .inspect(&value, |mut store, value| {
-                decode(&mut store, &value, &classes, 0)
-            })
-            .unwrap();
-        assert_eq!(actual, clojure_numbers(&case["expected"]), "{source}");
-    }
-    assert_eq!(ids.len(), 48);
+fn compiled_macro_prerequisite_quotes_match_jvm_clojure() {
+    jvm_oracle::assert_matches_jvm(
+        include_str!("../../../tests/oracle/quoted-identifier-cases.json"),
+        None,
+        &mut Session::new_repl().unwrap(),
+    );
 }
 
 #[test]

@@ -43,7 +43,9 @@
 (defn outcome [source]
   (let [result (future (try ["V" (evaluate source)]
                             (catch Throwable t
-                              ["E" (str (.getName (class t)) ": " (ex-message t))])))]
+                              ;; The root cause: a compiler error wraps the real one.
+                              (let [root (last (take-while some? (iterate ex-cause t)))]
+                                ["E" (str (.getName (class root)) ": " (ex-message root))]))))]
     (deref result timeout-ms ["E" (str "timed out after " timeout-ms " ms")])))
 
 (let [[prelude cases-path out-path] *command-line-args*]
