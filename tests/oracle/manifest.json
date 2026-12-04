@@ -1,0 +1,12 @@
+{
+  "clojure": "1.12.6",
+  "corpora": [
+    {
+      "name": "jvm-array",
+      "corpus": "tests/oracle/jvm-array-cases.json",
+      "prelude": "tests/oracle/preludes/jvm-array.clj",
+      "issue": 425,
+      "readers": ["crates/suss-cli/tests/portable_arrays.rs"]
+    }
+  ]
+}
