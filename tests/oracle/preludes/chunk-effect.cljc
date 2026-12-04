@@ -59,16 +59,15 @@
     (chunk-effect-reset)
     (reset! chunk-effect-fail true)
     (let [pending (chunk-effect-producer (chunk-effect-input 65))
-          decorated (with-meta pending {:marker 17})
-          before (chunk-effect-snapshot (get (meta decorated) :marker))
-          first-value (chunk-effect-snapshot (first decorated))
-          caught (chunk-effect-snapshot (try (nth decorated 32) (catch :default e (ex-message e))))
+          before (chunk-effect-snapshot -1)
+          first-value (chunk-effect-snapshot (first pending))
+          caught (chunk-effect-snapshot (try (nth pending 32) (catch :default e (ex-message e))))
           status [(realized? pending) (realized? (chunk-rest (seq pending)))]]
       (reset! chunk-effect-fail false)
-      (let [retried (chunk-effect-snapshot (nth decorated 32))
+      (let [retried (chunk-effect-snapshot (nth pending 32))
             same-chunk (chunk-effect-snapshot (nth pending 33))
             last-value (chunk-effect-snapshot (nth pending 64))
-            repeated (chunk-effect-snapshot (first decorated))]
+            repeated (chunk-effect-snapshot (first pending))]
         [before first-value caught status retried same-chunk last-value repeated]))))
 (def chunk-reduced-observations
   (fn [stop]

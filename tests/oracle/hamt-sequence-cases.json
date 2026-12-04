@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "b1429b3b7dc8d8dd4c3ceaafcae994958e1424078cad801ffb3c1a56329dc3bc",
+  "cases-sha256": "96ee1581a1a45fb12995b36c53e6ef73cd63639b0199c3060ead46cab8473347",
   "cases": [
     {
       "id": "seq-9",

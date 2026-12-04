@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "00c6d53fe7cdeaadc73e250ba493f15cab2aac708401c0d287c4c0bdf877a5a1",
+  "cases-sha256": "51643c02922a7de1bff7b5816e6ad153e537d24381502662cd0ac53aff792c9e",
   "known-failures": {
     "nested-extends-parent": "#616",
     "nested-negative-relative": "#616",

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "7f87bd372885032ebb558a488a8be0bd9fa8e9f152cb914bc40921982bd569a3",
+  "cases-sha256": "7d26758d97e9f7a2423968a20c8bd34131506e01825544df2ff88efc23224ee6",
   "cases": [
     {
       "id": "public-fallback-selected-and-accumulates-real-map-entries",
@@ -27,6 +27,13 @@
       "id": "public-fallback-normal-accumulation-exposes-ordered-callback-trace",
       "source": "(let [trace (atom []) result (reduce-kv (fn [acc k v] (swap! trace conj [k v]) (+ acc v)) 0 kv-fallback-sample)] [result @trace])",
       "expected": "[6 [[:a 1] [:b 2] [:c 3]]]"
+    },
+    {
+      "id": "fixture-takes-the-fallback",
+      "source": "(satisfies? IKVReduce kv-fallback-sample)",
+      "oracle": "suss",
+      "why": "Suss internal: the fixture must lack Suss's IKVReduce so reduce-kv falls back; on the JVM IKVReduce covers every IPersistentMap, so the check means nothing there.",
+      "expected": "false"
     }
   ]
 }

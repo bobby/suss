@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "7d4e3bb0e7068b5c56e546f944f425dd68c677724f59e82a15c68ee8935c258b",
+  "cases-sha256": "8eeb22e0c3fb5923485af1cf19ff934ab76dc41721e747ea169b7682f337dddb",
   "known-failures": {
     "call-missing": "#611"
   },

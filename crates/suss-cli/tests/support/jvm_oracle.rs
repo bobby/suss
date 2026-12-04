@@ -1,24 +1,43 @@
 //! Check Suss against a corpus that scripts/oracle.py recorded on JVM
 //! Clojure (#597). A value case must print as JVM Clojure printed it,
 //! after a GC with the value rooted; a case JVM Clojure threw on (`threw`)
-//! must throw. A Suss-only case ("oracle": "suss") pins Suss's own value for a
-//! platform choice or an internal, evaluated as core when it is
-//! "privileged". A corpus's `known-failures` maps case
-//! ids to the issue tracking each difference; those cases must still
-//! differ, so a fix is noticed.
+//! must throw at run time, not fail to compile. A Suss-only case
+//! ("oracle": "suss") pins Suss's own value for a platform choice or an
+//! internal, evaluated as core when it is "privileged". A corpus's
+//! `known-failures` maps case ids to the issue tracking each difference;
+//! those cases must still differ, so a fix is noticed.
 #![allow(dead_code)]
-use suss_cli::portable_session::Session;
+use suss_cli::portable_session::{Session, SessionError};
+
+/// Why a case produced no printed value: `thrown` when it threw at run time,
+/// otherwise it failed to compile or the session faulted.
+#[derive(Debug)]
+pub struct Failure {
+    pub thrown: bool,
+    pub message: String,
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}{}", if self.thrown { "threw: " } else { "" }, self.message)
+    }
+}
+
+impl From<SessionError> for Failure {
+    fn from(error: SessionError) -> Self {
+        Failure { thrown: matches!(error, SessionError::Language(_)), message: error.to_string() }
+    }
+}
 
 /// The UTF-16 code units of the string that `source` evaluates to.
-fn eval_string(session: &mut Session, source: &str, privileged: bool) -> Result<Vec<u16>, String> {
-    let value = if privileged { session.eval_privileged(source) } else { session.eval(source) };
-    let value = value.map_err(|error| error.to_string())?;
+fn eval_string(session: &mut Session, source: &str, privileged: bool) -> Result<Vec<u16>, Failure> {
+    let value = if privileged { session.eval_privileged(source) } else { session.eval(source) }?;
     session
         .inspect(&value, |mut store, value| {
             let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
             Ok(array.elems(&mut store)?.map(|v| v.unwrap_i32() as u16).collect::<Vec<_>>())
         })
-        .map_err(|error| error.to_string())
+        .map_err(Failure::from)
 }
 
 /// A case's expected printed value as UTF-16 code units; `expected-utf16`
@@ -33,9 +52,9 @@ fn expected_units(case: &serde_json::Value) -> Vec<u16> {
 /// How Suss prints the value of `source` once a GC has run with only a var
 /// holding it, or its error. A privileged case (a Suss-only probe of core
 /// internals) evaluates as core.
-pub fn outcome(session: &mut Session, source: &str, privileged: bool) -> Result<Vec<u16>, String> {
-    let value = if privileged { session.eval_privileged(&format!("(def oracle-value (do {source}\n))")) } else { session.eval(&format!("(def oracle-value (do {source}\n))")) };
-    value.map_err(|error| error.to_string())?;
+pub fn outcome(session: &mut Session, source: &str, privileged: bool) -> Result<Vec<u16>, Failure> {
+    let source = format!("(def oracle-value (do {source}\n))");
+    if privileged { session.eval_privileged(&source) } else { session.eval(&source) }?;
     session.collect().unwrap();
     eval_string(session, "(pr-str oracle-value)", privileged)
 }
@@ -66,15 +85,18 @@ pub fn differences(corpus: &str, session: &mut Session) -> (Vec<String>, usize) 
         let actual = outcome(session, source, case["privileged"] == true);
         let matches = match &actual {
             Ok(actual) => threw.is_none() && *actual == expected,
-            Err(_) => threw.is_some(),
+            Err(failure) => threw.is_some() && failure.thrown,
         };
         match (matches, known.get(id)) {
             (true, None) | (false, Some(_)) => {}
             (true, Some(issue)) => failures.push(format!("{id}: now matches; remove it from known-failures ({issue})")),
             (false, None) => failures.push(format!(
-                "{id}: {source}\n  expected: {}\n  Suss:     {:?}",
+                "{id}: {source}\n  expected: {}\n  Suss:     {}",
                 threw.map(|threw| format!("a throw, as JVM Clojure's {threw}")).unwrap_or_else(|| String::from_utf16_lossy(&expected)),
-                actual.map(|units| String::from_utf16_lossy(&units))
+                match actual {
+                    Ok(units) => String::from_utf16_lossy(&units),
+                    Err(failure) => failure.to_string(),
+                }
             )),
         }
         session.collect().unwrap();

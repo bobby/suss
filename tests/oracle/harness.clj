@@ -55,7 +55,8 @@
   "Like load-file, but takes the :clj branch of reader conditionals in any
   file and rewrites (catch :default ...) as the cases do."
   [path]
-  (binding [*ns* (the-ns 'user)]
+  (binding [*ns* (the-ns 'user)
+            *file* path]
     (let [reader (clojure.lang.LineNumberingPushbackReader.
                   (java.io.StringReader. (slurp path :encoding "UTF-8")))]
       (loop []

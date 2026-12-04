@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "cd4d4456d4c67ee73da2232530e245db7c57404d64af2141a4475a647a986431",
+  "cases-sha256": "66b09965bd6292afadb0f0e9c0d46ec52639c60936bd77cd4e1b3cd6307ac320",
   "known-failures": {
     "seq-metadata-rest": "#615",
     "seq-empty-metadata": "#615"
