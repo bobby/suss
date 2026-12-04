@@ -125,7 +125,7 @@ fn source_apply_corpus_matches_jvm_clojure_in_both_phases() {
         session.enter_namespace("user").unwrap();
         jvm_oracle::assert_matches_jvm(
             include_str!("../../../tests/oracle/source-apply-cases.json"),
-            Some(include_str!("../../../tests/oracle/source-apply-fixture.sus")),
+            Some(include_str!("../../../tests/oracle/preludes/source-apply.cljc")),
             &mut session,
         );
     }

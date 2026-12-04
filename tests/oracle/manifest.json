@@ -55,6 +55,7 @@
     {
       "name": "source-apply",
       "corpus": "tests/oracle/source-apply-cases.json",
+      "prelude": "tests/oracle/preludes/source-apply.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_source_apply.rs"
       ]

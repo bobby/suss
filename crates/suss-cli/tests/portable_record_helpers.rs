@@ -51,8 +51,6 @@ fn fnil_sole_host_handle_keeps_callback_captures_and_defaults_across_gc() {
 }
 
 
-// Host comparisons use decoded values and binary64 bits, never guest equality.
-
 /// The record helpers' raw values and traces print as JVM Clojure's in both
 /// phases (#597).
 #[test]

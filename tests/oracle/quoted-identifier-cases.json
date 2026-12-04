@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "82034718fd072d9b5ad39858e790b9edb8313a998610556cd4ed302e7e7ca0ed",
+  "cases-sha256": "c9bb1695c4c7a35d8c66e71b4f5e3d5b916beb2b4e11514ce613738cce144753",
   "cases": [
     {
       "id": "symbol-0",
@@ -277,6 +277,13 @@
       "id": "runtime-hash-keyword",
       "source": "(hash (keyword \"app\" \"\u00e9\ud83d\ude00\"))",
       "expected": "-2068833003"
+    },
+    {
+      "id": "literal-hash-ignores-redefs",
+      "source": "(with-redefs [cljs.core/hash-symbol (fn [x] 17)] (hash 'hello))",
+      "oracle": "suss",
+      "why": "Redefines Suss's internal cljs.core/hash-symbol, which quoted literals must not call",
+      "expected": "1395506130"
     }
   ]
 }

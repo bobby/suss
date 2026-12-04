@@ -43,6 +43,26 @@ fn compiled_macro_hamt_sequences_match_jvm_clojure_in_both_phases_after_gc() {
     }
 }
 
+/// The macro data bridge decodes node, offset and collision cursors that
+/// survived a GC, in both phases.
+#[test]
+fn compiled_macro_hamt_sequence_cursors_cross_the_bridge_after_gc() {
+    let corpus: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/oracle/hamt-sequence-cases.json")).unwrap();
+    let cases = corpus["cases"].as_array().unwrap();
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        let bridge = FormBridge::new(&mut session).unwrap();
+        for id in ["next-65", "nnext-65", "nil-33", "packed-17", "collision-20", "collision-next-20"] {
+            let case = cases.iter().find(|case| case["id"] == id).unwrap();
+            let value = session.eval(case["source"].as_str().unwrap()).unwrap();
+            session.collect().unwrap();
+            let form = bridge.read(&mut session, &value, 70..80).unwrap_or_else(|error| panic!("{id}: {error:?}"));
+            assert!(matches!(form.kind, Kind::List(ref items) if !items.is_empty()), "{id}: {form:?}");
+        }
+    }
+}
+
 #[test]
 fn compiled_macro_hamt_sequences_retain_metadata_old_descriptors_and_reject_foreign_layouts() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {

@@ -31,8 +31,9 @@ class OracleTest(unittest.TestCase):
 
     def test_record_fills_expected_and_check_accepts_it(self):
         self.assertEqual(oracle.record(self.entry, '1.12.6', self.root, self.fake_run), 2)
-        self.assertEqual([case['expected'] for case in self.corpus()['cases']],
-                         ['3', '[:threw "java.lang.ArithmeticException: Divide by zero"]'])
+        cases = self.corpus()['cases']
+        self.assertEqual(cases[0]['expected'], '3')
+        self.assertEqual(cases[1]['threw'], 'java.lang.ArithmeticException: Divide by zero')
         self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
 
     def test_check_rejects_edits_after_recording(self):
@@ -85,6 +86,18 @@ class OracleTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
 
+    def test_check_rejects_unknown_known_failures(self):
+        oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+        corpus = self.corpus()
+        corpus['known-failures'] = {'gone': '#1'}
+        (self.root / self.entry['corpus']).write_text(json.dumps(corpus))
+        self.assertIn('known failure gone is not a case', oracle.check_entry(self.entry, '1.12.6', self.root))
+
+    def test_record_refuses_js_interop(self):
+        self.write([{'id': 'one', 'source': '(js/Error. "x")'}, {'id': 'two', 'source': '1'}])
+        with self.assertRaises(SystemExit):
+            oracle.record(self.entry, '1.12.6', self.root, lambda *_: 'one\tV\t1\ntwo\tV\t1\n')
+
     def test_record_refuses_cases_the_jvm_cannot_compile(self):
         unresolved = 'one\tE\tjava.lang.RuntimeException: Unable to resolve symbol: probe in this context\ntwo\tV\t1\n'
         with self.assertRaises(SystemExit):
@@ -116,15 +129,20 @@ class OracleTest(unittest.TestCase):
             'catch-in-string': ('(str "(catch :default e " 1)', '"(catch :default e 1"'),
             'catch-default': ('(try (assert false)\n (catch :default\n  ex :threw))', ':threw'),
             'reader-conditional': ('#?(:clj 1 :cljs 2)', '1'),
-            'throws': ('(/ 1 0)', '[:threw "java.lang.ArithmeticException: Divide by zero"]'),
+            'throws': ('(/ 1 0)', None),
+            'caught-vector': ('(try (/ 1 0) (catch :default e [:threw (ex-message e)]))', '[:threw "Divide by zero"]'),
+            'object-in-string': ('(pr-str "#object[")', '"\\"#object[\\""'),
+            'wrapped-cause': ('(throw (ex-info "outer" {} (ex-info "inner" {})))', None),
             'prelude': ('(twice 4)', '8'),
         }
         (self.root / 'prelude.clj').write_text('(defn twice [x] (* 2 x))\n')
         self.entry['prelude'] = 'prelude.clj'
         self.write([{'id': i, 'source': s} for i, (s, _) in cases.items()])
         oracle.record(self.entry, '1.12.6', self.root)
-        actual = {case['id']: case['expected'] for case in self.corpus()['cases']}
-        self.assertEqual(actual, {i: e for i, (_, e) in cases.items()})
+        recorded = {case['id']: case for case in self.corpus()['cases']}
+        self.assertEqual({i: c.get('expected') for i, c in recorded.items()}, {i: e for i, (_, e) in cases.items()})
+        self.assertEqual(recorded['throws']['threw'], 'java.lang.ArithmeticException: Divide by zero')
+        self.assertEqual(recorded['wrapped-cause']['threw'], 'clojure.lang.ExceptionInfo: outer')
 
     def test_manifest_corpora_are_current(self):
         manifest = oracle.load_manifest()

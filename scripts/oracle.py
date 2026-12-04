@@ -4,15 +4,16 @@
 tests/oracle/manifest.json lists each corpus: a JSON file of cases, each
 {id, source, expected}, that a Rust test checks Suss against. `source` is
 Suss source; `expected` is how JVM Clojure prints its value with pr-str,
-or [:threw "Class: message"] when JVM Clojure throws. A printed value
+or, when JVM Clojure throws, `threw` holds "Class: message" instead and
+Suss must throw too. A printed value
 with a lone UTF-16 surrogate is kept as `expected-utf16`, its code units.
 A corpus's `known-failures` maps case ids to issues and survives
 recording. A case may hold several forms and evaluates in `user`, after
 the corpus's prelude, if it names one. tests/oracle/harness.clj runs the
 cases; it reads (catch :default e ...) as (catch Throwable e ...).
 
-A case JVM Clojure can't compile (an unresolved symbol, namespace or
-class) is refused: recording it as a throw would let any Suss failure
+A case JVM Clojure can't compile or link (an unresolved symbol,
+namespace or class, a missing field or method, or js/ interop) is refused: recording it as a throw would let any Suss failure
 pass. A case for a Suss platform choice that Clojure leaves to the host,
 such as one-unit-string characters, or for a Suss internal, is marked
 "oracle": "suss" with a "why"; its expected value is Suss's own, kept as
@@ -51,7 +52,7 @@ def digest(root, clojure, entry, cases):
     data = {'clojure': clojure,
             'harness': (root / HARNESS).read_text(),
             'prelude': (root / prelude).read_text() if prelude else None,
-            'cases': [[case['id'], case['source'], case.get('expected'), case.get('expected-utf16'),
+            'cases': [[case['id'], case['source'], case.get('expected'), case.get('expected-utf16'), case.get('threw'),
                        case.get('oracle'), case.get('why'), case.get('privileged')] for case in cases]}
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
@@ -87,7 +88,7 @@ def expected_fields(kind, text):
     """A case's recorded expectation. JSON strings can't hold a lone UTF-16
     surrogate, so a value that prints one is kept as its UTF-16 code units."""
     if kind != 'V':
-        return {'expected': '[:threw %s]' % json.dumps(text)}
+        return {'threw': text}
     if any(0xD800 <= ord(ch) <= 0xDFFF for ch in text):
         units = text.encode('utf-16-le', 'surrogatepass')
         return {'expected-utf16': [int.from_bytes(units[i:i + 2], 'little') for i in range(0, len(units), 2)]}
@@ -97,10 +98,12 @@ def expected_fields(kind, text):
 UNRUNNABLE = re.compile(
     r'(java\.lang\.RuntimeException: (Unable to resolve symbol|No such namespace|Unable to resolve var|No such var)'
     r'|java\.lang\.ClassNotFoundException'
-    r'|java\.lang\.IllegalArgumentException: Unable to resolve classname)')
+    r'|java\.lang\.IllegalArgumentException: (Unable to resolve classname|No matching (field|method|ctor)))')
+# Host interop the JVM would quietly reinterpret: js/Error is java.lang.Error.
+HOST = re.compile(r'\bjs/')
 
 
-IDENTITY = re.compile(r'#object\[|#error \{')
+IDENTITY = re.compile(r'(?<!")(#object\[|#error \{)')
 
 
 def suss_only(case):
@@ -120,6 +123,7 @@ def record(entry, clojure, root=ROOT, run=run_clojure, allow_unrunnable=False):
     if not allow_unrunnable:
         problems += [f'{i}: JVM Clojure cannot compile it: {text}' for i, (kind, text) in observed.items()
                      if kind == 'E' and UNRUNNABLE.match(text)]
+    problems += [f'{c["id"]}: uses js/ interop; make it Suss-only or rewrite it' for c in jvm if HOST.search(c['source'])]
     problems += [f'{i}: prints a JVM object or stack trace, which differs run to run; observe ex-message or data instead'
                  for i, (kind, text) in observed.items() if kind == 'V' and IDENTITY.search(text)]
     if problems:
@@ -162,7 +166,10 @@ def check_entry(entry, clojure, root=ROOT):
     cases = corpus.get('cases', [])
     problems = validate_cases(cases)
     problems += [f'{case.get("id")}: not recorded' for case in cases
-                 if not isinstance(case.get('expected'), str) and not isinstance(case.get('expected-utf16'), list)]
+                 if not isinstance(case.get('expected'), str) and not isinstance(case.get('expected-utf16'), list)
+                 and not isinstance(case.get('threw'), str)]
+    ids = {case.get('id') for case in cases}
+    problems += [f'known failure {i} is not a case' for i in corpus.get('known-failures', {}) if i not in ids]
     if corpus.get('clojure') != clojure:
         problems.append(f'recorded on Clojure {corpus.get("clojure")}, manifest says {clojure}')
     if corpus.get('cases-sha256') != digest(root, clojure, entry, cases):

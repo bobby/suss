@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "58d812fb2e69688e7226526557cac33edeca268007d3e58d59413e9f05f49b91",
+  "cases-sha256": "f38e871f2907ea23f2e250dc6a71c4b7d62a640fa21b79c4bbde230b457d1a20",
   "known-failures": {
     "call-missing": "#611"
   },
@@ -59,7 +59,7 @@
     {
       "id": "call-missing",
       "source": "(#{1 2} 3 99)",
-      "expected": "[:threw \"clojure.lang.ArityException: Wrong number of args (2) passed to: clojure.lang.PersistentHashSet\"]"
+      "threw": "clojure.lang.ArityException: Wrong number of args (2) passed to: clojure.lang.PersistentHashSet"
     },
     {
       "id": "deduplicate",

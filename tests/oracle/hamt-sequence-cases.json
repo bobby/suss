@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "fa413c5f12119c941c861564c72c9483c240a6b6e7377c9b0c2bdbddfb9a10ca",
+  "cases-sha256": "d14e2b947ca172adc6fcc9b1489a48f6f642f23a3b7868dc35900675bf0b6790",
   "cases": [
     {
       "id": "seq-9",
@@ -60,19 +60,13 @@
     },
     {
       "id": "collision-20",
-      "source": "(seq (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc {} (cljs.core/Symbol. nil \"key0\" \"key0\" 7 nil) 100) (cljs.core/Symbol. nil \"key1\" \"key1\" 7 nil) 101) (cljs.core/Symbol. nil \"key2\" \"key2\" 7 nil) 102) (cljs.core/Symbol. nil \"key3\" \"key3\" 7 nil) 103) (cljs.core/Symbol. nil \"key4\" \"key4\" 7 nil) 104) (cljs.core/Symbol. nil \"key5\" \"key5\" 7 nil) 105) (cljs.core/Symbol. nil \"key6\" \"key6\" 7 nil) 106) (cljs.core/Symbol. nil \"key7\" \"key7\" 7 nil) 107) (cljs.core/Symbol. nil \"key8\" \"key8\" 7 nil) 108) (cljs.core/Symbol. nil \"key9\" \"key9\" 7 nil) 109) (cljs.core/Symbol. nil \"key10\" \"key10\" 7 nil) 110) (cljs.core/Symbol. nil \"key11\" \"key11\" 7 nil) 111) (cljs.core/Symbol. nil \"key12\" \"key12\" 7 nil) 112) (cljs.core/Symbol. nil \"key13\" \"key13\" 7 nil) 113) (cljs.core/Symbol. nil \"key14\" \"key14\" 7 nil) 114) (cljs.core/Symbol. nil \"key15\" \"key15\" 7 nil) 115) (cljs.core/Symbol. nil \"key16\" \"key16\" 7 nil) 116) (cljs.core/Symbol. nil \"key17\" \"key17\" 7 nil) 117) (cljs.core/Symbol. nil \"key18\" \"key18\" 7 nil) 118) (cljs.core/Symbol. nil \"key19\" \"key19\" 7 nil) 119))",
-      "oracle": "suss",
-      "why": "Forces hash collisions with Suss's internal Symbol constructor",
-      "privileged": true,
-      "expected": "([key0 100] [key1 101] [key2 102] [key3 103] [key4 104] [key5 105] [key6 106] [key7 107] [key8 108] [key9 109] [key10 110] [key11 111] [key12 112] [key13 113] [key14 114] [key15 115] [key16 116] [key17 117] [key18 118] [key19 119])"
+      "source": "(seq (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc {} \"AaAaAaAaAa\" 100) \"AaAaAaAaBB\" 101) \"AaAaAaBBAa\" 102) \"AaAaAaBBBB\" 103) \"AaAaBBAaAa\" 104) \"AaAaBBAaBB\" 105) \"AaAaBBBBAa\" 106) \"AaAaBBBBBB\" 107) \"AaBBAaAaAa\" 108) \"AaBBAaAaBB\" 109) \"AaBBAaBBAa\" 110) \"AaBBAaBBBB\" 111) \"AaBBBBAaAa\" 112) \"AaBBBBAaBB\" 113) \"AaBBBBBBAa\" 114) \"AaBBBBBBBB\" 115) \"BBAaAaAaAa\" 116) \"BBAaAaAaBB\" 117) \"BBAaAaBBAa\" 118) \"BBAaAaBBBB\" 119))",
+      "expected": "([\"AaAaAaAaAa\" 100] [\"AaAaAaAaBB\" 101] [\"AaAaAaBBAa\" 102] [\"AaAaAaBBBB\" 103] [\"AaAaBBAaAa\" 104] [\"AaAaBBAaBB\" 105] [\"AaAaBBBBAa\" 106] [\"AaAaBBBBBB\" 107] [\"AaBBAaAaAa\" 108] [\"AaBBAaAaBB\" 109] [\"AaBBAaBBAa\" 110] [\"AaBBAaBBBB\" 111] [\"AaBBBBAaAa\" 112] [\"AaBBBBAaBB\" 113] [\"AaBBBBBBAa\" 114] [\"AaBBBBBBBB\" 115] [\"BBAaAaAaAa\" 116] [\"BBAaAaAaBB\" 117] [\"BBAaAaBBAa\" 118] [\"BBAaAaBBBB\" 119])"
     },
     {
       "id": "collision-next-20",
-      "source": "(next (seq (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc {} (cljs.core/Symbol. nil \"key0\" \"key0\" 7 nil) 100) (cljs.core/Symbol. nil \"key1\" \"key1\" 7 nil) 101) (cljs.core/Symbol. nil \"key2\" \"key2\" 7 nil) 102) (cljs.core/Symbol. nil \"key3\" \"key3\" 7 nil) 103) (cljs.core/Symbol. nil \"key4\" \"key4\" 7 nil) 104) (cljs.core/Symbol. nil \"key5\" \"key5\" 7 nil) 105) (cljs.core/Symbol. nil \"key6\" \"key6\" 7 nil) 106) (cljs.core/Symbol. nil \"key7\" \"key7\" 7 nil) 107) (cljs.core/Symbol. nil \"key8\" \"key8\" 7 nil) 108) (cljs.core/Symbol. nil \"key9\" \"key9\" 7 nil) 109) (cljs.core/Symbol. nil \"key10\" \"key10\" 7 nil) 110) (cljs.core/Symbol. nil \"key11\" \"key11\" 7 nil) 111) (cljs.core/Symbol. nil \"key12\" \"key12\" 7 nil) 112) (cljs.core/Symbol. nil \"key13\" \"key13\" 7 nil) 113) (cljs.core/Symbol. nil \"key14\" \"key14\" 7 nil) 114) (cljs.core/Symbol. nil \"key15\" \"key15\" 7 nil) 115) (cljs.core/Symbol. nil \"key16\" \"key16\" 7 nil) 116) (cljs.core/Symbol. nil \"key17\" \"key17\" 7 nil) 117) (cljs.core/Symbol. nil \"key18\" \"key18\" 7 nil) 118) (cljs.core/Symbol. nil \"key19\" \"key19\" 7 nil) 119)))",
-      "oracle": "suss",
-      "why": "Forces hash collisions with Suss's internal Symbol constructor",
-      "privileged": true,
-      "expected": "([key1 101] [key2 102] [key3 103] [key4 104] [key5 105] [key6 106] [key7 107] [key8 108] [key9 109] [key10 110] [key11 111] [key12 112] [key13 113] [key14 114] [key15 115] [key16 116] [key17 117] [key18 118] [key19 119])"
+      "source": "(next (seq (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc (assoc {} \"AaAaAaAaAa\" 100) \"AaAaAaAaBB\" 101) \"AaAaAaBBAa\" 102) \"AaAaAaBBBB\" 103) \"AaAaBBAaAa\" 104) \"AaAaBBAaBB\" 105) \"AaAaBBBBAa\" 106) \"AaAaBBBBBB\" 107) \"AaBBAaAaAa\" 108) \"AaBBAaAaBB\" 109) \"AaBBAaBBAa\" 110) \"AaBBAaBBBB\" 111) \"AaBBBBAaAa\" 112) \"AaBBBBAaBB\" 113) \"AaBBBBBBAa\" 114) \"AaBBBBBBBB\" 115) \"BBAaAaAaAa\" 116) \"BBAaAaAaBB\" 117) \"BBAaAaBBAa\" 118) \"BBAaAaBBBB\" 119)))",
+      "expected": "([\"AaAaAaAaBB\" 101] [\"AaAaAaBBAa\" 102] [\"AaAaAaBBBB\" 103] [\"AaAaBBAaAa\" 104] [\"AaAaBBAaBB\" 105] [\"AaAaBBBBAa\" 106] [\"AaAaBBBBBB\" 107] [\"AaBBAaAaAa\" 108] [\"AaBBAaAaBB\" 109] [\"AaBBAaBBAa\" 110] [\"AaBBAaBBBB\" 111] [\"AaBBBBAaAa\" 112] [\"AaBBBBAaBB\" 113] [\"AaBBBBBBAa\" 114] [\"AaBBBBBBBB\" 115] [\"BBAaAaAaAa\" 116] [\"BBAaAaAaBB\" 117] [\"BBAaAaBBAa\" 118] [\"BBAaAaBBBB\" 119])"
     },
     {
       "id": "into-zero",

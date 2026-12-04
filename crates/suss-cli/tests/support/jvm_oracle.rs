@@ -1,7 +1,7 @@
 //! Check Suss against a corpus that scripts/oracle.py recorded on JVM
-//! Clojure (#597). A value case must print as JVM Clojure printed it; a
-//! case JVM Clojure threw on, recorded as [:threw "Class: message"], must
-//! throw. A Suss-only case ("oracle": "suss") pins Suss's own value for a
+//! Clojure (#597). A value case must print as JVM Clojure printed it,
+//! after a GC with the value rooted; a case JVM Clojure threw on (`threw`)
+//! must throw. A Suss-only case ("oracle": "suss") pins Suss's own value for a
 //! platform choice or an internal, evaluated as core when it is
 //! "privileged". A corpus's `known-failures` maps case
 //! ids to the issue tracking each difference; those cases must still
@@ -30,10 +30,14 @@ fn expected_units(case: &serde_json::Value) -> Vec<u16> {
     }
 }
 
-/// How Suss prints the value of `source`, or its error. A privileged case
-/// (a Suss-only probe of core internals) evaluates as core.
+/// How Suss prints the value of `source` once a GC has run with only a var
+/// holding it, or its error. A privileged case (a Suss-only probe of core
+/// internals) evaluates as core.
 pub fn outcome(session: &mut Session, source: &str, privileged: bool) -> Result<Vec<u16>, String> {
-    eval_string(session, &format!("(pr-str (do {source}\n))"), privileged)
+    let value = if privileged { session.eval_privileged(&format!("(def oracle-value (do {source}\n))")) } else { session.eval(&format!("(def oracle-value (do {source}\n))")) };
+    value.map_err(|error| error.to_string())?;
+    session.collect().unwrap();
+    eval_string(session, "(pr-str oracle-value)", privileged)
 }
 
 /// Evaluate the corpus's prelude, if any, then every case in `session`, in
@@ -57,19 +61,19 @@ pub fn differences(corpus: &str, session: &mut Session) -> (Vec<String>, usize) 
     for case in cases {
         let id = case["id"].as_str().unwrap();
         let source = case["source"].as_str().unwrap();
-        let expected = expected_units(case);
-        let threw = case["expected"].as_str().is_some_and(|text| text.starts_with("[:threw "));
+        let threw = case["threw"].as_str();
+        let expected = if threw.is_some() { vec![] } else { expected_units(case) };
         let actual = outcome(session, source, case["privileged"] == true);
         let matches = match &actual {
-            Ok(actual) => *actual == expected,
-            Err(_) => threw,
+            Ok(actual) => threw.is_none() && *actual == expected,
+            Err(_) => threw.is_some(),
         };
         match (matches, known.get(id)) {
             (true, None) | (false, Some(_)) => {}
             (true, Some(issue)) => failures.push(format!("{id}: now matches; remove it from known-failures ({issue})")),
             (false, None) => failures.push(format!(
                 "{id}: {source}\n  expected: {}\n  Suss:     {:?}",
-                String::from_utf16_lossy(&expected),
+                threw.map(|threw| format!("a throw, as JVM Clojure's {threw}")).unwrap_or_else(|| String::from_utf16_lossy(&expected)),
                 actual.map(|units| String::from_utf16_lossy(&units))
             )),
         }
