@@ -54,7 +54,7 @@ fn eval_string(session: &mut Session, source: &str) -> Result<String, String> {
 }
 
 /// Suss's arrays are Clojure's (#425): each case prints as JVM Clojure 1.12
-/// printed it, as `scripts/jvm_array_oracle.py` recorded.
+/// printed it, as `scripts/oracle.py` recorded.
 #[test]
 fn arrays_match_jvm_clojure() {
     let corpus: serde_json::Value =
