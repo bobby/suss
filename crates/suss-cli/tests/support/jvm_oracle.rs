@@ -59,12 +59,21 @@ pub fn outcome(session: &mut Session, source: &str, privileged: bool) -> Result<
     eval_string(session, "(pr-str oracle-value)", privileged)
 }
 
+/// Evaluate a prelude one top-level form at a time, as the recorder loads it,
+/// so a form such as `ns` can come after others.
+pub fn load_prelude(session: &mut Session, prelude: &str) {
+    for form in suss_reader::forms::read_forms(prelude).unwrap() {
+        let source = &prelude[form.span.clone()];
+        session.eval(source).unwrap_or_else(|error| panic!("prelude form {source}: {error}"));
+    }
+}
+
 /// Evaluate the corpus's prelude, if any, then every case in `session`, in
 /// corpus order as the recorder did, and fail listing each unexpected
 /// difference.
 pub fn assert_matches_jvm(corpus: &str, prelude: Option<&str>, session: &mut Session) {
     if let Some(prelude) = prelude {
-        session.eval(prelude).unwrap();
+        load_prelude(session, prelude);
     }
     let (failures, total) = differences(corpus, session);
     assert!(failures.is_empty(), "{} of {total} cases differ:\n{}", failures.len(), failures.join("\n"));

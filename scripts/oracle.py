@@ -11,6 +11,8 @@ A corpus's `known-failures` maps case ids to issues and survives
 recording. A case may hold several forms and evaluates in `user`, after
 the corpus's prelude, if it names one. tests/oracle/harness.clj runs the
 cases; it reads (catch :default e ...) as (catch Throwable e ...).
+A prelude may require a namespace from tests/oracle/preludes, which is on
+the JVM's classpath; the entry lists such files under `sources`.
 
 A case JVM Clojure can't compile or link (an unresolved symbol,
 namespace or class, a missing field or method, or js/ interop) is refused: recording it as a throw would let any Suss failure
@@ -26,8 +28,8 @@ To add a case, add {id, source} to the corpus and record it:
     python3 scripts/oracle.py --check             # no JVM; CI runs this
 
 Recording stores a digest of the Clojure version, the harness, the prelude
-and every case's id, source and expected value, so --check fails when any
-of them changes without recording again.
+and its sources, and every case's id, source and expected value, so --check
+fails when any of them changes without recording again.
 """
 import hashlib
 import json
@@ -40,6 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / 'tests/oracle/manifest.json'
 HARNESS = 'tests/oracle/harness.clj'
+PRELUDES = 'tests/oracle/preludes'
 TIMEOUT = 1800
 
 
@@ -54,6 +57,8 @@ def digest(root, clojure, entry, cases):
             'prelude': (root / prelude).read_text() if prelude else None,
             'cases': [[case['id'], case['source'], case.get('expected'), case.get('expected-utf16'), case.get('threw'),
                        case.get('oracle'), case.get('why'), case.get('privileged')] for case in cases]}
+    if entry.get('sources'):
+        data['sources'] = [[path, (root / path).read_text()] for path in entry['sources']]
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
@@ -73,7 +78,8 @@ def run_clojure(root, clojure, prelude, cases):
         cases_path = Path(directory) / 'cases.edn'
         out_path = Path(directory) / 'out.tsv'
         cases_path.write_text('[' + '\n'.join(f'[{json.dumps(i)} {json.dumps(s)}]' for i, s in cases) + ']')
-        command = ['clojure', '-Sdeps', '{:deps {org.clojure/clojure {:mvn/version "%s"}}}' % clojure,
+        deps = '{:paths [%s] :deps {org.clojure/clojure {:mvn/version "%s"}}}' % (json.dumps(str(root / PRELUDES)), clojure)
+        command = ['clojure', '-Sdeps', deps,
                    '-M', str(root / HARNESS), str(root / prelude) if prelude else '', str(cases_path), str(out_path)]
         try:
             result = subprocess.run(command, capture_output=True, text=True, timeout=TIMEOUT)
@@ -157,6 +163,21 @@ def validate_cases(cases):
     return problems
 
 
+def required_sources(root, entry):
+    """The namespace files in tests/oracle/preludes that the entry's prelude names."""
+    prelude = entry.get('prelude')
+    if not prelude or not (root / PRELUDES).is_dir():
+        return []
+    text = (root / prelude).read_text()
+    found = []
+    for path in sorted((root / PRELUDES).iterdir()):
+        declared = re.match(r'(?:\s|;[^\n]*\n)*\(ns\s+([^\s()]+)', path.read_text())
+        # A prelude may itself switch to user; only other namespaces are sources.
+        if declared and declared.group(1) != 'user' and path != root / prelude and re.search(r'(?<![\w.*+!?/-])' + re.escape(declared.group(1)) + r'(?![\w.*+!?/-])', text):
+            found.append(path.relative_to(root).as_posix())
+    return found
+
+
 def check_entry(entry, clojure, root=ROOT):
     """Problems that make a corpus stale or unreadable; empty when current."""
     path = root / entry['corpus']
@@ -174,6 +195,8 @@ def check_entry(entry, clojure, root=ROOT):
         problems.append(f'recorded on Clojure {corpus.get("clojure")}, manifest says {clojure}')
     if corpus.get('cases-sha256') != digest(root, clojure, entry, cases):
         problems.append('cases, expected values, prelude or harness changed since recording')
+    problems += [f'prelude uses {path}; list it under sources' for path in required_sources(root, entry)
+                 if path not in entry.get('sources', [])]
     for reader in entry.get('readers', []):
         reader_path = root / reader
         if not reader_path.exists() or entry['corpus'] not in reader_path.read_text():

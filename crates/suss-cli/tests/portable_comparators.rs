@@ -1,7 +1,8 @@
-//! Complete comparator source draft: both phases and independent scalar decoding.
-//! Authored only; bootstrap regeneration and all native execution remain pending.
-use suss_cli::portable_session::{Session, SessionError, SessionOptions, SessionValue};
-use suss_compile::portable::resolve::Phase;
+//! compare against JVM Clojure (#597), plus Suss's own fn->comparator:
+//! numeric results, error layout and a retained capture.
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+use suss_cli::portable_session::{Session, SessionError, SessionValue};
 
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,128 +34,29 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
         },
     )
 }
-const CORE: &str = include_str!("../../../runtime/core-import/suss/core.sus");
-const PROBE: &str = include_str!("../../../tests/oracle/fixtures/comparator-probe.sus");
-const IDS: &[&str] = &[
-    "identity-object",
-    "nil-order",
-    "distinct-nil-undefined",
-    "number-nan",
-    "number-infinity",
-    "numeric-order",
-    "utf16-order",
-    "boolean-order",
-    "comparable-return-not-normalized",
-    "comparable-identity-no-call",
-    "comparable-original-false",
-    "numeric-before-comparable",
-    "live-type-mixed",
-    "live-array-predicate",
-    "public-primitive-predicate-rebind",
-    "wrapper-number-unchanged",
-    "wrapper-truthy-empty",
-    "wrapper-false-nil-undefined",
-    "wrapper-reverse-zero-truthy",
-    "wrapper-reverse-nan-truthy",
-    "wrapper-reverse-effects",
-    "wrapper-number-once",
-    "wrapper-first-throw-no-reverse",
-    "wrapper-reverse-throw",
-    "wrapper-live-compare",
-    "wrapper-equality-changes-compare",
-    "indexed-length-first",
-    "indexed-four-arity",
-    "indexed-stops-first-difference",
-    "indexed-live-compare",
-    "format-order",
-    "format-throw-stops-second",
-    "format-live-str",
-    "str-nil-single-variadic-rebind",
-    "format-live-str-results-convert-after-calls",
-];
-/// Pinned ClojureScript observations that rebinding a core var changes core's
-/// own behaviour. Shipped core is direct-linked, as Clojure core is since 1.8,
-/// so Suss does not execute these; the reference corpus keeps them (#278).
-const LIVE_CORE_REBINDING: &[&str] = &[
-    "live-type-mixed",
-    "live-array-predicate",
-    "wrapper-live-compare",
-    "wrapper-equality-changes-compare",
-    "indexed-stops-first-difference",
-    "indexed-live-compare",
-    "format-live-str",
-    "format-live-str-results-convert-after-calls",
-];
-fn setup(phase: Phase) -> Session {
-    let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
-    session.set_operation_fuel(100_000_000);
-    // Ported core reads other types' private fields, so it runs as core (#278);
-    // the probe's types stay user types.
-    session.eval_privileged(CORE).unwrap();
-    session.enter_namespace("user").unwrap();
-    session.eval(PROBE).unwrap();
-    session.collect().unwrap();
-    session
+const PRELUDE: &str = include_str!("../../../tests/oracle/preludes/comparator.cljc");
+fn sessions() -> [Session; 2] {
+    [Session::new_repl().unwrap(), Session::new_macro().unwrap()]
 }
 fn bits(session: &mut Session, value: &SessionValue) -> Number {
     session
         .inspect(value, |mut store, value| exact_number(&mut store, &value))
         .unwrap()
 }
+/// compare on nil, numbers, strings, booleans, vectors, Comparable types and
+/// incomparable values, and sort with a comparator fn, as JVM Clojure in
+/// both phases (#597).
 #[test]
-fn complete_comparator_source_candidates_and_policy_in_both_phases_after_gc() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/comparator-cases.json")).unwrap();
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), IDS.len());
-    for (case, expected_id) in cases.iter().zip(IDS) {
-        assert_eq!(case["id"].as_str().unwrap(), *expected_id);
-        assert_eq!(
-            case["expected"],
-            serde_json::json!({"tag":"bool","value":true})
-        );
-    }
-    let policy: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/comparator-policy-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(policy["cases"].as_array().unwrap().len(), 2);
-    assert_eq!(policy["cases"][0]["id"], "compare-wrong-arity");
-    assert_eq!(policy["cases"][1]["id"], "wrapper-wrong-arity");
-    assert!(LIVE_CORE_REBINDING.iter().all(|id| IDS.contains(id)));
-    for phase in [Phase::Runtime, Phase::Macro] {
-        let mut session = setup(phase);
-        for case in cases.iter().chain(policy["cases"].as_array().unwrap()) {
-            if LIVE_CORE_REBINDING.contains(&case["id"].as_str().unwrap()) {
-                continue;
-            }
-            let source = case["source"].as_str().unwrap();
-            let value = session
-                .eval(source)
-                .unwrap_or_else(|e| panic!("{}: {source}: {e}", case["id"]));
-            session.collect().unwrap();
-            session
-                .inspect(&value, |mut store, value| {
-                    assert_eq!(
-                        suss_cli::portable_session::sentinel_tag(&mut store, &value)?.expect("Boolean"),
-                        4,
-                        "{}",
-                        case["id"]
-                    );
-                    Ok(())
-                })
-                .unwrap();
-        }
+fn compare_matches_jvm_clojure_in_both_phases_after_gc() {
+    for mut session in sessions() {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/comparator-cases.json"), Some(PRELUDE), &mut session);
     }
 }
 #[test]
 fn comparator_numeric_return_bits_errors_and_retained_capture_after_gc() {
-    for phase in [Phase::Runtime, Phase::Macro] {
-        let mut session = setup(phase);
+    for mut session in sessions() {
+        session.set_operation_fuel(100_000_000);
         for (source, expected) in [
             (
                 "((fn->comparator (fn [_ _] -0.0)) 2 3)",
