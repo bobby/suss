@@ -1,4 +1,8 @@
-use suss_cli::portable_session::{Session, SessionError, SessionValue};
+//! Comparison operators against JVM Clojure (#597), plus Suss's own arity,
+//! naming, fuel and large-argument behaviour.
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+use suss_cli::portable_session::{Session, SessionError, SessionOptions, SessionValue};
 use suss_compile::portable_session::sentinel_tag;
 
 /// An exact runtime number: a long, or a double by its bits.
@@ -31,34 +35,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
         },
     )
 }
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
-}
-
 fn number(session: &mut Session, value: &SessionValue) -> Number {
     session
         .inspect(value, |mut store, value| {
@@ -84,116 +60,34 @@ fn eval_bool(session: &mut Session, source: &str) -> bool {
         .unwrap()
 }
 
+/// First-class and inline comparisons, their operand evaluation and
+/// non-number operands, as JVM Clojure in both phases (#597).
 #[test]
-fn comparisons_match_independently_encoded_primary_corpus() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/comparison-cases.json")).unwrap();
-    let mut session = Session::new().unwrap();
-    let mut ids = std::collections::BTreeSet::new();
-    let mut corrected = 0;
-    let mut evaluated = 0;
-    let cases = corpus["cases"].as_array().unwrap();
-    let recorded = |id: &str| {
-        &cases
-            .iter()
-            .find(|case| case["id"] == id)
-            .unwrap_or_else(|| panic!("no case {id}"))["expected"]
+fn comparisons_match_jvm_clojure_in_both_phases_after_gc() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/comparison-cases.json"), None, &mut session);
+    }
+}
+
+/// A user namespace's comparison functions, aliased and referred (#597).
+#[test]
+fn referred_and_aliased_user_comparisons_match_jvm_clojure_in_both_phases() {
+    let options = || SessionOptions {
+        source_paths: vec![concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/oracle/preludes").into()],
+        ..Default::default()
     };
-    for case in cases {
-        let id = case["id"].as_str().unwrap();
-        assert!(ids.insert(id));
-        let source = case["source"].as_str().unwrap();
-        // Clojure governs (#293, #294): an inline comparison evaluates each
-        // operand once, as its first-class call does, so the recorded macro
-        // erasure and repeated middle operands give way to the call's result.
-        let expected = match clojure_evaluates(id) {
-            Some(call) => {
-                evaluated += 1;
-                recorded(call)
-            }
-            None => &case["expected"],
-        };
-        // Clojure governs: the recorded primary coerced non-number operands.
-        if let Some(operator) = clojure_rejects(id) {
-            corrected += 1;
-            assert_eq!(
-                thrown(&mut session, source),
-                format!("{operator} requires number operands"),
-                "{source}"
-            );
-            session.collect().unwrap();
-            continue;
-        }
-        let actual = match expected["tag"].as_str().unwrap() {
-            "bool" => serde_json::json!({"tag":"bool", "value":eval_bool(&mut session, source)}),
-            "f64" => {
-                number_observation(eval_number(&mut session, source), expected, source)
-            }
-            tag => panic!("unexpected tag {tag}"),
-        };
-        assert_eq!(&actual, expected, "{source}");
-        session.collect().unwrap();
+    for mut session in [
+        Session::new_repl_with_options(options()).unwrap(),
+        Session::new_macro_with_options(options()).unwrap(),
+    ] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/comparison-refers.json"),
+            Some(include_str!("../../../tests/oracle/preludes/comparison-refers.cljc")),
+            &mut session,
+        );
     }
-    assert_eq!(ids.len(), 123);
-    assert_eq!(corrected, 49);
-    assert_eq!(evaluated, 12);
 }
 
-/// The first-class call case whose recorded result an inline comparison case
-/// must match: unary operands are evaluated, middle operands once, and
-/// operands after a false pair still run.
-fn clojure_evaluates(id: &str) -> Option<&'static str> {
-    Some(match id {
-        "lt-macro-unary" => "lt-runtime-unary",
-        "le-macro-unary" => "le-runtime-unary",
-        "gt-macro-unary" => "gt-runtime-unary",
-        "ge-macro-unary" => "ge-runtime-unary",
-        "eq-unary-macro-erases" => "eq-unary-runtime-effects",
-        "lt-macro-chain" => "lt-runtime-chain",
-        "le-macro-chain" => "le-runtime-chain",
-        "gt-macro-chain" => "gt-runtime-chain",
-        "ge-macro-chain" => "ge-runtime-chain",
-        "eq-chain-macro" => "eq-chain-runtime",
-        "false-chain-macro" => "false-chain-runtime",
-        "macro-false-skips-throw" => "runtime-false-evaluates-throw",
-        _ => return None,
-    })
-}
-
-/// Cases whose recorded primary result coerced a non-number operand, with
-/// the operator Clojure rejects it in.
-fn clojure_rejects(id: &str) -> Option<&'static str> {
-    const NON_NUMBERS: [&str; 10] = [
-        "nil",
-        "false",
-        "true",
-        "strings",
-        "mixed-string",
-        "bad-string",
-        "empty-string",
-        "astral-order",
-        "surrogate-order",
-        "undefined",
-    ];
-    for (prefix, operator) in [("lt-", "<"), ("le-", "<="), ("gt-", ">"), ("ge-", ">=")] {
-        if id.strip_prefix(prefix).is_some_and(|rest| NON_NUMBERS.contains(&rest)) {
-            return Some(operator);
-        }
-    }
-    [
-        "macro-eq-strings",
-        "macro-eq-mixed",
-        "macro-eq-boolean-number",
-        "macro-eq-false-number",
-        "macro-eq-nil-false",
-        "macro-eq-nil-undefined",
-        "macro-eq-nil-nil",
-        "strict-object-identity",
-        "strict-object-distinct",
-    ]
-    .contains(&id)
-    .then_some("==")
-}
 /// The message of the language error `source` throws; the session has no
 /// core, so the error is caught and its message read from the error struct.
 fn thrown(session: &mut Session, source: &str) -> String {
@@ -214,23 +108,6 @@ fn thrown(session: &mut Session, source: &str) -> String {
             .unwrap())
         })
         .unwrap()
-}
-
-#[test]
-fn retained_comparison_captures_follow_accepted_design_with_explicit_primary_divergence() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/comparison-capture-divergences.json"
-    ))
-    .unwrap();
-    let mut session = Session::new().unwrap();
-    for case in corpus["cases"].as_array().unwrap() {
-        assert_eq!(case["expected-primary"]["tag"], "string");
-        assert_eq!(
-            eval_bool(&mut session, case["source"].as_str().unwrap()),
-            case["expected-native"]["value"].as_bool().unwrap()
-        );
-        session.collect().unwrap();
-    }
 }
 
 #[test]
@@ -363,35 +240,4 @@ fn large_comparisons_execute_runtime_alias_and_direct_form_without_truncating_ar
         .map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
     assert!(!eval_bool(&mut session, &format!("(< {late_equal})")));
     assert!(eval_bool(&mut session, "(< 1 2)"));
-}
-
-#[test]
-fn explicit_user_refers_preserve_pinned_core_macros_but_aliases_call_user_vars() {
-    let root = tempfile::tempdir().unwrap();
-    std::fs::write(root.path().join("comparison_provider.sus"), "(ns comparison-provider) (def < (fn [x y] 77)) (def <= (fn [x y] 78)) (def > (fn [x y] 79)) (def >= (fn [x y] 80)) (def == (fn [x y] 81))").unwrap();
-    let mut session = Session::with_options(suss_cli::portable_session::SessionOptions {
-        source_paths: vec![root.path().into()],
-        ..Default::default()
-    })
-    .unwrap();
-    session
-        .eval(
-            "(ns comparison-referrer (:require [comparison-provider :as p :refer [< <= > >= ==]]))",
-        )
-        .unwrap();
-    session.collect().unwrap();
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/comparison-refers.json")).unwrap();
-    for case in corpus["cases"].as_array().unwrap() {
-        let source = case["source"].as_str().unwrap();
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "bool" => serde_json::json!({"tag":"bool", "value":eval_bool(&mut session, source)}),
-            "f64" => {
-                number_observation(eval_number(&mut session, source), &case["expected"], source)
-            }
-            tag => panic!("unexpected referral tag {tag}"),
-        };
-        assert_eq!(actual, case["expected"], "{source}");
-    }
-    assert!(eval_bool(&mut session, "(cljs.core/< 1 2)"));
 }

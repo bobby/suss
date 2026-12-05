@@ -1,86 +1,69 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "916ff3045659b1aee49f22a88c0a70fa8ba4ec37eeea93bc4ebc2819a255beff",
+  "known-failures": {
+    "lt-referred": "#624",
+    "le-referred": "#624",
+    "gt-referred": "#624",
+    "ge-referred": "#624",
+    "eq-referred": "#624"
+  },
   "cases": [
     {
       "id": "lt-referred",
       "source": "(< 1 2)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "77"
     },
     {
       "id": "lt-aliased",
       "source": "(p/< 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4053400000000000"
-      }
+      "expected": "77"
     },
     {
       "id": "le-referred",
       "source": "(<= 1 2)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "78"
     },
     {
       "id": "le-aliased",
       "source": "(p/<= 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4053800000000000"
-      }
+      "expected": "78"
     },
     {
       "id": "gt-referred",
       "source": "(> 1 2)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "79"
     },
     {
       "id": "gt-aliased",
       "source": "(p/> 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4053c00000000000"
-      }
+      "expected": "79"
     },
     {
       "id": "ge-referred",
       "source": "(>= 1 2)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "80"
     },
     {
       "id": "ge-aliased",
       "source": "(p/>= 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4054000000000000"
-      }
+      "expected": "80"
     },
     {
       "id": "eq-referred",
       "source": "(== 1 2)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "81"
     },
     {
       "id": "eq-aliased",
       "source": "(p/== 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4054400000000000"
-      }
+      "expected": "81"
+    },
+    {
+      "id": "core-qualified",
+      "source": "(clojure.core/< 1 2)",
+      "expected": "true"
     }
   ]
 }

@@ -1,286 +1,128 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "506ee45448ff8a84d38b26e65afd9ee23d963310eda04afaeac66480089078cd",
+  "known-failures": {
+    "utf16-order": "#625",
+    "format-order": "#626",
+    "sort-stable": "#627",
+    "comparator-fn": "#627"
+  },
   "cases": [
     {
       "id": "identity-object",
-      "source": "(let [x (reify Object (toString [_] (throw 17)))] (= (compare x x) 0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [x (reify Object (toString [_] (throw (ex-info \"toString\" {}))))] (compare x x))",
+      "expected": "0"
     },
     {
       "id": "nil-order",
-      "source": "(and (= (compare nil false) -1) (= (compare false nil) 1) (= (compare nil nil) 0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "distinct-nil-undefined",
-      "source": "(let [u js/undefined] (and (= (compare nil u) -1) (= (compare u nil) -1) (= (compare u u) 0)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "[(compare nil false) (compare false nil) (compare nil nil)]",
+      "expected": "[-1 1 0]"
     },
     {
       "id": "number-nan",
-      "source": "(and (= (compare ##NaN ##NaN) 0) (= (compare ##NaN 2) 0) (= (compare 2 ##NaN) 0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "[(compare ##NaN ##NaN) (compare ##NaN 2) (compare 2 ##NaN)]",
+      "expected": "[0 0 0]"
     },
     {
       "id": "number-infinity",
-      "source": "(and (= (compare ##Inf ##-Inf) 1) (= (compare -0.0 0.0) 0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "[(compare ##Inf ##-Inf) (compare -0.0 0.0)]",
+      "expected": "[1 0]"
     },
     {
       "id": "numeric-order",
-      "source": "(and (= (compare 2 10) -1) (= (compare 10 2) 1))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "[(compare 2 10) (compare 10 2)]",
+      "expected": "[-1 1]"
     },
     {
       "id": "utf16-order",
-      "source": "(and (= (compare \"\\ud83d\\ude00\" \"\\ue000\") -1) (= (compare \"\\ud800\" \"\\ud801\") -1) (= (compare \"a\" \"aa\") -1))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "[(compare \"\\ud83d\\ude00\" \"\\ue000\") (compare \"\\ud800\" \"\\ud801\") (compare \"a\" \"aa\") (compare \"b\" \"abc\")]",
+      "expected": "[-1987 -1 -1 1]"
     },
     {
       "id": "boolean-order",
-      "source": "(and (= (compare false true) -1) (= (compare true false) 1))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "[(compare false true) (compare true false)]",
+      "expected": "[-1 1]"
     },
     {
       "id": "comparable-return-not-normalized",
-      "source": "(let [p (ComparatorProbe. 17)] (= (compare p 5) 12))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (ComparatorProbe. 17) 5)",
+      "expected": "12"
     },
     {
       "id": "comparable-identity-no-call",
-      "source": "(let [p (ThrowingComparatorProbe.)] (= (compare p p) 0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [p (ThrowingComparatorProbe.)] (compare p p))",
+      "expected": "0"
     },
     {
       "id": "comparable-original-false",
-      "source": "(try (compare (ThrowingComparatorProbe.) 5) false (catch :default e (false? e)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(try (compare (ThrowingComparatorProbe.) 5) (catch :default e (ex-message e)))",
+      "expected": "\"probe\""
     },
     {
       "id": "numeric-before-comparable",
-      "source": "(try (compare 5 (ComparatorProbe. 17)) false (catch :default e (= (.-message e) \"Cannot compare 5 to 17\")))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "live-type-mixed",
-      "source": "(let [saved type] (try (set! type (fn [_] nil)) (= (compare \"2\" 10) -1) (finally (set! type saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "live-array-predicate",
-      "source": "(let [saved array?] (try (set! array? (fn [_] false)) (try (compare (array 2) (array 10)) false (catch :default e (= (.-message e) \"Cannot compare 2 to 10\"))) (finally (set! array? saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare 5 (ComparatorProbe. 17))",
+      "threw": "java.lang.ClassCastException: class user.ComparatorProbe cannot be cast to class java.lang.Number (user.ComparatorProbe is in unnamed module of loader clojure.lang.DynamicClassLoader @73386d72; java.lang.Number is in module java.base of loader 'bootstrap')"
     },
     {
       "id": "public-primitive-predicate-rebind",
-      "source": "(let [n number? s string? z nil? t true? f false? i identical?] (try (set! number? (fn [_] false)) (set! string? (fn [_] false)) (set! nil? (fn [_] false)) (set! true? (fn [_] false)) (set! false? (fn [_] false)) (set! identical? (fn [_ _] false)) (and (= (compare 2 10) -1) (= (compare \"2\" \"10\") 1) (= (compare nil 2) -1) (= (compare false true) -1)) (finally (set! number? n) (set! string? s) (set! nil? z) (set! true? t) (set! false? f) (set! identical? i))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-number-unchanged",
-      "source": "(= ((fn->comparator (fn [_ _] -7)) 2 3) -7)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-truthy-empty",
-      "source": "(and (= ((fn->comparator (fn [_ _] \"\")) 2 3) -1) (= ((fn->comparator (fn [_ _] (array))) 2 3) -1))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-false-nil-undefined",
-      "source": "(and (= ((fn->comparator (fn [_ _] false)) 2 3) 0) (= ((fn->comparator (fn [_ _] nil)) 2 3) 0) (= ((fn->comparator (fn [_ _] js/undefined)) 2 3) 0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-reverse-zero-truthy",
-      "source": "(let [n (atom 0)] (and (= ((fn->comparator (fn [_ _] (if (= (swap! n inc) 1) false 0))) 2 3) 1) (= @n 2)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-reverse-nan-truthy",
-      "source": "(let [n (atom 0)] (= ((fn->comparator (fn [_ _] (if (= (swap! n inc) 1) nil ##NaN))) 2 3) 1))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-reverse-effects",
-      "source": "(let [trace (atom []) f (fn [x y] (swap! trace conj x y) (< x y))] (and (= ((fn->comparator f) 3 2) 1) (= @trace [3 2 2 3])))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-number-once",
-      "source": "(let [n (atom 0)] (and (= ((fn->comparator (fn [_ _] (swap! n inc) 0)) 2 3) 0) (= @n 1)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-first-throw-no-reverse",
-      "source": "(let [n (atom 0)] (try ((fn->comparator (fn [_ _] (swap! n inc) (throw nil))) 2 3) false (catch :default e (and (nil? e) (= @n 1)))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-reverse-throw",
-      "source": "(let [n (atom 0)] (try ((fn->comparator (fn [_ _] (if (= (swap! n inc) 1) false (throw 17)))) 2 3) false (catch :default e (and (= e 17) (= @n 2)))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-live-compare",
-      "source": "(let [saved compare f (fn [_ _] 17)] (try (set! compare f) (identical? (fn->comparator f) f) (finally (set! compare saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "wrapper-equality-changes-compare",
-      "source": "(let [saved-eq = saved-cmp compare replacement (fn [_ _] 17)] (try (set! = (fn ([x] true) ([x y] (set! compare replacement) true) ([x y & more] false))) (identical? (fn->comparator (fn [_ _] 0)) replacement) (finally (set! = saved-eq) (set! compare saved-cmp))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(with-redefs [number? (fn [_] false) string? (fn [_] false) nil? (fn [_] false) true? (fn [_] false) false? (fn [_] false)] [(compare 2 10) (compare \"2\" \"10\") (compare nil 2) (compare false true)])",
+      "expected": "[-1 1 -1 -1]"
     },
     {
       "id": "indexed-length-first",
-      "source": "(and (= (compare-indexed [100] [0 0]) -1) (= (compare-indexed [] []) 0) (= (compare-indexed [0 0] [100]) 1))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "[(compare [100] [0 0]) (compare [] []) (compare [0 0] [100])]",
+      "expected": "[-1 0 1]"
     },
     {
       "id": "indexed-four-arity",
-      "source": "(and (= (compare-indexed [99 2 3] [0 2 10] 3 1) -1) (= (compare-indexed [2 3] [2 10]) -1))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "indexed-stops-first-difference",
-      "source": "(let [trace (atom 0) saved nth] (try (set! nth (fn ([xs n] (reset! trace (+ (* @trace 10) (inc n))) (-nth xs n)) ([xs n nf] (-nth xs n nf)))) (and (= (compare-indexed [1 9] [2 0]) -1) (= @trace 11)) (finally (set! nth saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "indexed-live-compare",
-      "source": "(let [saved compare trace (atom [])] (try (set! compare (fn [x y] (swap! trace conj x y) 17)) (and (= (compare-indexed [1] [2]) 17) (= @trace [1 2])) (finally (set! compare saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "[(compare [2 3] [2 10]) (compare [1 \"b\"] [1 \"a\"])]",
+      "expected": "[-1 1]"
     },
     {
       "id": "format-order",
-      "source": "(let [trace (atom []) x (reify Object (toString [_] (swap! trace conj 1) \"left\")) y (reify Object (toString [_] (swap! trace conj 2) \"right\"))] (try (compare x y) false (catch :default e (and (= (.-message e) \"Cannot compare left to right\") (= @trace [1 2])))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [trace (atom []) x (reify Object (toString [_] (swap! trace conj 1) \"left\")) y (reify Object (toString [_] (swap! trace conj 2) \"right\"))] (try (compare x y) (catch :default e nil)) @trace)",
+      "expected": "[]"
     },
     {
-      "id": "format-throw-stops-second",
-      "source": "(let [trace (atom []) x (reify Object (toString [_] (swap! trace conj 1) (throw 73))) y (reify Object (toString [_] (swap! trace conj 2) \"right\"))] (try (compare x y) false (catch :default e (and (= e 73) (= @trace [1])))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "id": "compare-wrong-arity",
+      "source": "(let [f compare] (f 1))",
+      "threw": "clojure.lang.ArityException: Wrong number of args (1) passed to: clojure.core/compare"
     },
     {
-      "id": "format-live-str",
-      "source": "(let [saved str_ trace (atom [])] (try (set! str_ (fn [x] (swap! trace conj x) \"z\")) (try (compare 1 \"x\") false (catch :default e (and (= (.-message e) \"Cannot compare z to z\") (= @trace [1 \"x\"])))) (finally (set! str_ saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "id": "compare-keywords-symbols",
+      "source": "[(compare :a :b) (compare :b/a :a/b) (compare 'a 'a/b) (compare :a :a)]",
+      "expected": "[-1 1 -1 0]"
     },
     {
-      "id": "str-nil-single-variadic-rebind",
-      "source": "(let [saved nil?] (try (set! nil? (fn [_] false)) (and (= (str_ nil) \"\") (= (str_ nil \"ignored\") \"\") (= (str_ \"x\" nil \"y\") \"xy\")) (finally (set! nil? saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "id": "compare-mixed-types",
+      "source": "(compare 1 \"x\")",
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
-      "id": "format-live-str-results-convert-after-calls",
-      "source": "(let [saved str_ trace (atom [])] (try (set! str_ (fn [x] (swap! trace conj x) (reify Object (toString [_] (swap! trace conj 17) \"z\")))) (try (compare 1 \"x\") false (catch :default e (and (= (.-message e) \"Cannot compare z to z\") (= @trace [1 \"x\" 17 17])))) (finally (set! str_ saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "id": "sort-numeric-comparator",
+      "source": "(sort (fn [x y] (- y x)) [1 3 2])",
+      "expected": "(3 2 1)"
+    },
+    {
+      "id": "sort-boolean-comparator",
+      "source": "(sort (fn [x y] (> x y)) [1 3 2])",
+      "expected": "(3 2 1)"
+    },
+    {
+      "id": "sort-stable",
+      "source": "(sort-by first [[1 :a] [0 :b] [1 :c] [0 :d]])",
+      "expected": "([0 :b] [0 :d] [1 :a] [1 :c])"
+    },
+    {
+      "id": "sort-default-mixed-numbers",
+      "source": "(sort [3 1.5 2 -0.0 0])",
+      "expected": "(-0.0 0 1.5 2 3)"
+    },
+    {
+      "id": "comparator-fn",
+      "source": "((comparator <) 1 2)",
+      "expected": "-1"
     }
   ]
 }

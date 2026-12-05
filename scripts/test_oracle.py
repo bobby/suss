@@ -49,6 +49,13 @@ class OracleTest(unittest.TestCase):
         oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
         (self.root / oracle.HARNESS).write_text(';; changed')
         self.assertIn(stale, oracle.check_entry(self.entry, '1.12.6', self.root))
+        # A namespace the prelude requires is part of the recording too.
+        (self.root / 'provider.cljc').write_text('(ns provider)')
+        self.entry['sources'] = ['provider.cljc']
+        oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+        self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
+        (self.root / 'provider.cljc').write_text('(ns provider) (def f 1)')
+        self.assertIn(stale, oracle.check_entry(self.entry, '1.12.6', self.root))
 
     def test_check_rejects_unrecorded_case_other_clojure_and_missing_reader(self):
         oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
@@ -136,11 +143,16 @@ class OracleTest(unittest.TestCase):
             'prelude': ('(twice 4)', '8'),
             'prelude-conditional': ('side', ':clj'),
             'prelude-catch': ('(guarded)', ':caught'),
+            'prelude-requires': ('(p/f)', ':provided'),
         }
         # A .cljc prelude takes the :clj branch and may use (catch :default ...).
         (self.root / 'prelude.cljc').write_text(
             '(defn twice [x] (* 2 x))\n(def side #?(:clj :clj :default :suss))\n'
-            '(defn guarded [] (try (/ 1 0) (catch :default e :caught)))\n')
+            '(defn guarded [] (try (/ 1 0) (catch :default e :caught)))\n'
+            '(require \'[harness-provider :as p])\n')
+        # A prelude can require a namespace from tests/oracle/preludes.
+        (self.root / oracle.PRELUDES).mkdir(parents=True)
+        (self.root / oracle.PRELUDES / 'harness_provider.cljc').write_text('(ns harness-provider)\n(defn f [] :provided)\n')
         self.entry['prelude'] = 'prelude.cljc'
         self.write([{'id': i, 'source': s} for i, (s, _) in cases.items()])
         oracle.record(self.entry, '1.12.6', self.root)

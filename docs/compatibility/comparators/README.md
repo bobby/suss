@@ -39,14 +39,16 @@ are still pending. None of these changes modifies the frozen Array worktree.
 
 ## Reference and execution boundaries
 
-The strict shared candidate corpus and original generated driver are
-`tests/oracle/comparator-cases.json` and
-`tests/oracle/src/suss_oracle/comparators.cljs`. The two native arity-policy
-probes are separate in `comparator-policy-cases.json`; they are not disguised as
-pinned matches. The Python harness rejects missing/reordered/duplicate/unknown
-IDs, numeric Boolean values, extra keys and malformed source forms. It has no
-import-time execution or writes. The runner checks the pin and driver before
-compilation. Private-function warnings are expected and retained.
+Since #597, `tests/oracle/comparator-cases.json` is recorded on JVM Clojure by
+`scripts/oracle.py`, with the Comparable probes in
+`tests/oracle/preludes/comparator.cljc`; the ClojureScript driver, the Python
+harness and the separate policy cases are deleted. Cases that tested
+ClojureScript-only API (`fn->comparator`, `compare-indexed`, `str_`, `set!` on
+core vars, `js/undefined`) are deleted; the rest return the values `compare`
+gives, and a few `sort` cases are added. Known failures: string `compare`
+returns -1/1 rather than the code-unit difference (#625), comparing
+incomparable values calls their `toString` (#626), and `sort-by` and
+`comparator` are missing (#627).
 
 The old 64-case fixture, observations and actual logs are copied unchanged into
 `evidence/historical-64/`, with hash/byte receipts. They are historical pinned
@@ -54,13 +56,9 @@ reference only, not execution of this source draft. New authoring failures are
 retained separately and are not passes. Record current gate results on the relevant GitHub issue and in the evidence
 README after terminal status.
 
-`portable_comparators.rs` is authored, UNCOMPILED/UNEXECUTED. It evaluates the
-complete candidate corpus and separate policy cases in both caller phases after
-GC, independently decodes signed-zero/infinity/NaN returns and actual Error
-layout/descriptor/message, tests recovery and a captured vector across fragments
-and GC. The capture remains source-rooted; this is not a sole-host-handle claim.
-No bootstrap regeneration, Cargo build, native run, full baseline or CI has been
-performed for this draft. Base bootstrap files are intentionally stale.
+`portable_comparators.rs` checks the corpus in both phases after GC, and keeps
+Suss's own `fn->comparator` checks: signed-zero/infinity/NaN returns, the Error
+layout and message, and a captured vector across fragments and GC.
 
 ## Genuine remaining requirements
 
