@@ -60,10 +60,11 @@ def units(targets, weights, count):
         entry = weights.get(f"{group[0][0]}:{name}")
         tests = entry.get("tests") if isinstance(entry, dict) and len(group) == 1 else None
         weight = sum(seconds[t] for t in group)
-        if not tests or weight <= limit:
+        if not tests or len(tests) < 2 or weight <= limit:
             result.append((weight, tuple(group), None, (), ()))
             continue
-        parts = math.ceil(weight / limit)
+        # An earlier part with no names would run the whole target again.
+        parts = min(math.ceil(weight / limit), len(tests))
         bins = [[0, []] for _ in range(parts)]
         for test, cost in sorted(tests.items(), key=lambda item: (-item[1], item[0])):
             lightest = min(bins, key=lambda b: b[0])
@@ -71,6 +72,7 @@ def units(targets, weights, count):
             lightest[1].append(test)
         # The last part runs everything the others don't name, including tests
         # added since the weights were recorded.
+        bins = [b for b in bins[:-1] if b[1]] + bins[-1:]
         bins[-1][0] = max(weight - sum(b[0] for b in bins[:-1]), 1)
         named = sorted(test for b in bins[:-1] for test in b[1])
         package = group[0][0]

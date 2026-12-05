@@ -59,6 +59,19 @@ class ShardTests(unittest.TestCase):
         whole = [unit for shard in shards for unit in shard if unit[2] is None]
         self.assertNotIn(("first", "0"), [t for unit in whole for t in unit[1]])
 
+    def test_no_split_part_runs_without_names(self):
+        weights = {f"first:{i}": 10 for i in range(1, 17)}
+        for tests in ({"m::a": 100}, {"m::a": 0.0, "m::b": 0.0, "m::c": 0.0}):
+            weights["first:0"] = {"seconds": 5000, "tests": tests}
+            shards = partitions(self.metadata(), 8, weights)
+            parts = [unit for shard in shards for unit in shard if unit[2] is not None]
+            # One recorded test can't be split: the target runs whole.
+            self.assertEqual(len([unit for unit in parts if not unit[3]]), len(tests) > 1)
+            self.assertLessEqual(len(parts), len(tests))
+            for command in commands([unit for shard in shards for unit in shard]):
+                if "--exact" in command:
+                    self.assertGreater(len(command), command.index("--exact") + 1)
+
     def test_cargo_commands_keep_complete_suites_and_bounded_workers(self):
         result = list(commands([(1, (("first", "a"),), None, (), ()),
                                 (1, (("first", "b"), ("second", "b")), None, (), ()),
