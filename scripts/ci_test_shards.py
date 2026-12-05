@@ -4,15 +4,28 @@
 Libraries, binaries, examples and doctests are executed by the foundation job.
 Discover targets from locked Cargo metadata so new integration suites cannot be
 silently omitted. Invoke Cargo (rather than executables) to preserve its test env.
+
+Shards are balanced by the measured times in ci_test_weights.json. A target
+slower than half a shard is split by test name: every part but the last runs
+named tests, and the last skips those names, so it also runs any test added
+since the weights were recorded. Refresh the weights from the logs of a CI run:
+
+    gh api repos/OWNER/REPO/actions/jobs/JOB/logs > JOB.log   # each shard
+    python3 scripts/ci_test_shards.py --record *.log > scripts/ci_test_weights.json
 """
 import argparse
 import json
+import math
+import re
 import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+WEIGHTS = Path(__file__).with_name("ci_test_weights.json")
 
 
-def partitions(metadata, count):
-    if count < 1:
-        raise ValueError("shard count must be positive")
+def targets_of(metadata):
     members = set(metadata["workspace_members"])
     targets = sorted(
         (package["name"], target["name"])
@@ -23,44 +36,154 @@ def partitions(metadata, count):
     )
     if not targets or len(targets) != len(set(targets)):
         raise ValueError("missing or duplicate integration-test targets")
-    # Cargo selects --test names across all workspace packages. Keep names shared
-    # by multiple packages in one shard so those suites still execute exactly once.
-    names = sorted({name for _, name in targets})
-    owner = {name: index % count for index, name in enumerate(names)}
-    return [[target for target in targets if owner[target[1]] == index]
-            for index in range(count)]
+    return targets
 
 
-def commands(targets):
+def units(targets, weights, count):
+    """Schedulable units: (weight, targets, package, exact, skip) tuples.
+
+    Unsplit units run whole targets in one shared Cargo command. Cargo selects
+    --test names across all workspace packages, so targets sharing a name stay
+    in one unit and still execute exactly once.
+    """
+    known = [w["seconds"] if isinstance(w, dict) else w for w in weights.values()]
+    default = sorted(known)[len(known) // 2] if known else 1
+    seconds = {t: weights.get(f"{t[0]}:{t[1]}", default) for t in targets}
+    seconds = {t: w["seconds"] if isinstance(w, dict) else w for t, w in seconds.items()}
+    total = sum(seconds.values())
+    limit = total / count / 2
+    shared = {}
+    for target in targets:
+        shared.setdefault(target[1], []).append(target)
+    result = []
+    for name, group in sorted(shared.items()):
+        entry = weights.get(f"{group[0][0]}:{name}")
+        tests = entry.get("tests") if isinstance(entry, dict) and len(group) == 1 else None
+        weight = sum(seconds[t] for t in group)
+        if not tests or len(tests) < 2 or weight <= limit:
+            result.append((weight, tuple(group), None, (), ()))
+            continue
+        # An earlier part with no names would run the whole target again.
+        parts = min(math.ceil(weight / limit), len(tests))
+        bins = [[0, []] for _ in range(parts)]
+        for test, cost in sorted(tests.items(), key=lambda item: (-item[1], item[0])):
+            lightest = min(bins, key=lambda b: b[0])
+            lightest[0] += cost
+            lightest[1].append(test)
+        # The last part runs everything the others don't name, including tests
+        # added since the weights were recorded.
+        bins = [b for b in bins[:-1] if b[1]] + bins[-1:]
+        bins[-1][0] = max(weight - sum(b[0] for b in bins[:-1]), 1)
+        named = sorted(test for b in bins[:-1] for test in b[1])
+        package = group[0][0]
+        for cost, names in bins[:-1]:
+            result.append((cost, tuple(group), package, tuple(sorted(names)), ()))
+        result.append((bins[-1][0], tuple(group), package, (), tuple(named)))
+    return result
+
+
+def partitions(metadata, count, weights=None):
+    if count < 1:
+        raise ValueError("shard count must be positive")
+    pieces = units(targets_of(metadata), weights or {}, count)
+    shards = [[0, []] for _ in range(count)]
+    # Longest processing time first: each unit goes to the lightest shard.
+    for piece in sorted(pieces, key=lambda p: (-p[0], p[1], p[3], p[4])):
+        lightest = min(shards, key=lambda s: s[0])
+        lightest[0] += piece[0]
+        lightest[1].append(piece)
+    return [sorted(units, key=lambda p: (p[1], p[3], p[4])) for _, units in shards]
+
+
+def commands(units):
     # Finish every selected harness while Cargo retains a failing exit status.
-    command = ["cargo", "test", "--workspace", "--locked", "--no-fail-fast"]
-    for target in sorted({name for _, name in targets}):
-        command.extend(["--test", target])
-    yield command + ["--", "--test-threads=2"]
+    # Always --workspace: selecting a package can unify features differently
+    # and rebuild dependencies. Split targets have names unique to the workspace.
+    base = ["cargo", "test", "--workspace", "--locked", "--no-fail-fast"]
+    whole = sorted({name for unit in units if unit[2] is None for _, name in unit[1]})
+    if whole:
+        command = list(base)
+        for name in whole:
+            command.extend(["--test", name])
+        yield command + ["--", "--test-threads=2"]
+    for _, group, package, exact, skip in units:
+        if package is None:
+            continue
+        command = base + ["--test", group[0][1], "--", "--test-threads=2", "--exact"]
+        command.extend(exact)
+        for name in skip:
+            command.extend(["--skip", name])
+        yield command
+
+
+def record(paths):
+    """Measured seconds per target from CI shard logs; per test for slow targets."""
+    ansi = re.compile(r"\x1b\[[0-9;]*m")
+    running = re.compile(r"Running tests/(\S+)\.rs \(target/\S*?/(suss-[a-z-]+)/")
+    finished = re.compile(r"test result: \w+\..*finished in ([\d.]+)s")
+    test = re.compile(r" test (\S+) \.\.\. \w+$")
+    seconds, per_test = {}, {}
+    for path in paths:
+        current = previous = None
+        tests = {}
+        for line in Path(path).read_text(errors="replace").splitlines():
+            line = ansi.sub("", line)
+            try:
+                stamp = datetime.fromisoformat(line[:26])
+            except ValueError:
+                stamp = None
+            if match := running.search(line):
+                current, previous, tests = f"{match.group(2)}:{match.group(1)}", stamp, {}
+            elif current and (match := test.search(line)) and stamp and previous:
+                # With two test threads this is the gap between completions,
+                # which still sums to the target's time.
+                tests[match.group(1)] = round((stamp - previous).total_seconds(), 1)
+                previous = stamp
+            elif current and (match := finished.search(line)):
+                # A split target runs in several parts; add them up.
+                seconds[current] = seconds.get(current, 0) + float(match.group(1))
+                per_test.setdefault(current, {}).update(tests)
+                current = None
+    weights = {}
+    for target, total in sorted(seconds.items()):
+        total = max(round(total), 1)
+        weights[target] = {"seconds": total, "tests": per_test[target]} if total >= 1800 else total
+    return weights
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--count", type=int, required=True)
-    parser.add_argument("--index", type=int, required=True)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--count", type=int)
+    parser.add_argument("--index", type=int)
     parser.add_argument("--plan", action="store_true")
+    parser.add_argument("--record", nargs="+", metavar="LOG")
     args = parser.parse_args()
-    if not 0 <= args.index < args.count:
-        parser.error("index must be in [0, count)")
+    if args.record:
+        json.dump(record(args.record), sys.stdout, indent=1)
+        print()
+        return
+    if args.count is None or args.index is None or not 0 <= args.index < args.count:
+        parser.error("--count and --index in [0, count) are required")
     result = subprocess.run(
         ["cargo", "metadata", "--locked", "--no-deps", "--format-version=1"],
         check=True, capture_output=True, text=True,
     )
-    shards = partitions(json.loads(result.stdout), args.count)
-    targets = shards[args.index]
-    if not targets:
+    weights = json.loads(WEIGHTS.read_text())
+    shards = partitions(json.loads(result.stdout), args.count, weights)
+    units = shards[args.index]
+    if not units:
         parser.error("empty shard; reduce count")
     print(json.dumps({"index": args.index, "count": args.count,
-                      "total_targets": sum(map(len, shards)), "targets": targets}), flush=True)
-    for command in commands(targets):
+                      "estimated_minutes": round(sum(u[0] for u in units) / 60),
+                      "units": [[list(map(list, u[1])), list(u[3]), list(u[4])] for u in units]}),
+          flush=True)
+    failed = False
+    for command in commands(units):
         print(" ".join(command), flush=True)
         if not args.plan:
-            subprocess.run(command, check=True)
+            failed |= subprocess.run(command).returncode != 0
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == "__main__":
