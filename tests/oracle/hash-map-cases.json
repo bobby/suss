@@ -1,894 +1,562 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "d7dfb33f64476a890e670558215e3e1f54ed2502c0be3757c1435073936dc75c",
   "cases": [
     {
       "id": "count-9",
       "source": "(count {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108})",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "expected": "9"
     },
     {
       "id": "lookup-9",
       "source": "(get {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108} 8)",
-      "expected": {
-        "tag": "f64",
-        "bits": "405b000000000000"
-      }
+      "expected": "108"
     },
     {
       "id": "count-16",
       "source": "(count {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115})",
-      "expected": {
-        "tag": "f64",
-        "bits": "4030000000000000"
-      }
+      "expected": "16"
     },
     {
       "id": "lookup-16",
       "source": "(get {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115} 15)",
-      "expected": {
-        "tag": "f64",
-        "bits": "405cc00000000000"
-      }
+      "expected": "115"
     },
     {
       "id": "count-17",
       "source": "(count {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116})",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "expected": "17"
     },
     {
       "id": "lookup-17",
       "source": "(get {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116} 16)",
-      "expected": {
-        "tag": "f64",
-        "bits": "405d000000000000"
-      }
+      "expected": "116"
     },
     {
       "id": "count-32",
       "source": "(count {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131})",
-      "expected": {
-        "tag": "f64",
-        "bits": "4040000000000000"
-      }
+      "expected": "32"
     },
     {
       "id": "lookup-32",
       "source": "(get {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131} 31)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060600000000000"
-      }
+      "expected": "131"
     },
     {
       "id": "count-33",
       "source": "(count {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132})",
-      "expected": {
-        "tag": "f64",
-        "bits": "4040800000000000"
-      }
+      "expected": "33"
     },
     {
       "id": "lookup-33",
       "source": "(get {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} 32)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060800000000000"
-      }
+      "expected": "132"
     },
     {
       "id": "count-65",
       "source": "(count {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132 33 133 34 134 35 135 36 136 37 137 38 138 39 139 40 140 41 141 42 142 43 143 44 144 45 145 46 146 47 147 48 148 49 149 50 150 51 151 52 152 53 153 54 154 55 155 56 156 57 157 58 158 59 159 60 160 61 161 62 162 63 163 64 164})",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "expected": "65"
     },
     {
       "id": "lookup-65",
       "source": "(get {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132 33 133 34 134 35 135 36 136 37 137 38 138 39 139 40 140 41 141 42 142 43 143 44 144 45 145 46 146 47 147 48 148 49 149 50 150 51 151 52 152 53 153 54 154 55 155 56 156 57 157 58 158 59 159 60 160 61 161 62 162 63 163 64 164} 64)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4064800000000000"
-      }
+      "expected": "164"
     },
     {
       "id": "count-128",
       "source": "(count {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132 33 133 34 134 35 135 36 136 37 137 38 138 39 139 40 140 41 141 42 142 43 143 44 144 45 145 46 146 47 147 48 148 49 149 50 150 51 151 52 152 53 153 54 154 55 155 56 156 57 157 58 158 59 159 60 160 61 161 62 162 63 163 64 164 65 165 66 166 67 167 68 168 69 169 70 170 71 171 72 172 73 173 74 174 75 175 76 176 77 177 78 178 79 179 80 180 81 181 82 182 83 183 84 184 85 185 86 186 87 187 88 188 89 189 90 190 91 191 92 192 93 193 94 194 95 195 96 196 97 197 98 198 99 199 100 200 101 201 102 202 103 203 104 204 105 205 106 206 107 207 108 208 109 209 110 210 111 211 112 212 113 213 114 214 115 215 116 216 117 217 118 218 119 219 120 220 121 221 122 222 123 223 124 224 125 225 126 226 127 227})",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060000000000000"
-      }
+      "expected": "128"
     },
     {
       "id": "lookup-128",
       "source": "(get {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132 33 133 34 134 35 135 36 136 37 137 38 138 39 139 40 140 41 141 42 142 43 143 44 144 45 145 46 146 47 147 48 148 49 149 50 150 51 151 52 152 53 153 54 154 55 155 56 156 57 157 58 158 59 159 60 160 61 161 62 162 63 163 64 164 65 165 66 166 67 167 68 168 69 169 70 170 71 171 72 172 73 173 74 174 75 175 76 176 77 177 78 178 79 179 80 180 81 181 82 182 83 183 84 184 85 185 86 186 87 187 88 188 89 189 90 190 91 191 92 192 93 193 94 194 95 195 96 196 97 197 98 198 99 199 100 200 101 201 102 202 103 203 104 204 105 205 106 206 107 207 108 208 109 209 110 210 111 211 112 212 113 213 114 214 115 215 116 216 117 217 118 218 119 219 120 220 121 221 122 222 123 223 124 224 125 225 126 226 127 227} 127)",
-      "expected": {
-        "tag": "f64",
-        "bits": "406c600000000000"
-      }
+      "expected": "227"
     },
     {
       "id": "replacement-count",
       "source": "(count (assoc {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} 3 999))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4040800000000000"
-      }
+      "expected": "33"
     },
     {
       "id": "replacement-value",
       "source": "(get (assoc {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} 3 999) 3)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408f380000000000"
-      }
+      "expected": "999"
     },
     {
       "id": "dissoc-count",
       "source": "(count (dissoc {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} 0 1))",
-      "expected": {
-        "tag": "f64",
-        "bits": "403f000000000000"
-      }
+      "expected": "31"
     },
     {
       "id": "dissoc-missing",
       "source": "(get (dissoc {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} 3) 3 888)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408bc00000000000"
-      }
+      "expected": "888"
     },
     {
       "id": "nil-count",
       "source": "(count (assoc {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} nil 700))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4041000000000000"
-      }
+      "expected": "34"
     },
     {
       "id": "nil-value",
       "source": "(get (assoc {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} nil 700) nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e00000000000"
-      }
+      "expected": "700"
     },
     {
       "id": "nil-removal",
       "source": "(get (dissoc (assoc {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} nil 700) nil) nil 888)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408bc00000000000"
-      }
+      "expected": "888"
     },
     {
       "id": "nil-stored",
       "source": "(if (contains? (assoc {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} nil nil) nil) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "persistent-old-root",
       "source": "(let [m {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132} n (assoc m 3 999)] (get m 3))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4059c00000000000"
-      }
+      "expected": "103"
     },
     {
       "id": "unordered-equality",
       "source": "(let [m {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132}] (if (= m (assoc (dissoc m 0) 0 100)) 1 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "unordered-hash",
       "source": "(let [m {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132}] (if (== (hash m) (hash (assoc (dissoc m 0) 0 100))) 1 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "collision-count",
       "source": "(count collision-map)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4034000000000000"
-      }
+      "expected": "20"
     },
     {
       "id": "collision-equivalent-key",
       "source": "(get collision-map (CollisionKey. 3))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4059c00000000000"
-      }
+      "expected": "103"
     },
     {
       "id": "collision-replacement",
       "source": "(get (assoc collision-map (CollisionKey. 3) 999) (CollisionKey. 3))",
-      "expected": {
-        "tag": "f64",
-        "bits": "408f380000000000"
-      }
+      "expected": "999"
     },
     {
       "id": "collision-removal",
       "source": "(get (dissoc collision-map (CollisionKey. 4)) (CollisionKey. 4) 888)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408bc00000000000"
-      }
+      "expected": "888"
     },
     {
       "id": "collision-tail",
       "source": "(get (dissoc collision-map (CollisionKey. 4)) (CollisionKey. 19))",
-      "expected": {
-        "tag": "f64",
-        "bits": "405dc00000000000"
-      }
+      "expected": "119"
     },
     {
       "id": "transient-growth",
       "source": "(count (persistent! (loop [m (transient {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107}) i 8] (if (< i 40) (recur (assoc! m i (+ i 100)) (+ i 1)) m))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4044000000000000"
-      }
+      "expected": "40"
     },
     {
       "id": "transient-remove",
       "source": "(get (persistent! (dissoc! (transient {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132}) 3)) 3 888)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408bc00000000000"
-      }
+      "expected": "888"
     },
     {
       "id": "closed-assoc",
       "source": "(let [t (transient {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132}) p (persistent! t)] (try (assoc! t 50 150) 0 (catch :default _ 1)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "closed-dissoc",
       "source": "(let [t (transient {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132}) p (persistent! t)] (try (dissoc! t 0) 0 (catch :default _ 1)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "closed-persist",
       "source": "(let [t (transient {0 100 1 101 2 102 3 103 4 104 5 105 6 106 7 107 8 108 9 109 10 110 11 111 12 112 13 113 14 114 15 115 16 116 17 117 18 118 19 119 20 120 21 121 22 122 23 123 24 124 25 125 26 126 27 127 28 128 29 129 30 130 31 131 32 132}) p (persistent! t)] (try (persistent! t) 0 (catch :default _ 1)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-collision-count-old",
       "source": "(count deletion-collision-old)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4034000000000000"
-      }
+      "expected": "20"
     },
     {
       "id": "deletion-collision-count-one",
       "source": "(count deletion-collision-one)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-collision-count-empty",
       "source": "(count deletion-collision-empty)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "deletion-collision-count-reinserted",
       "source": "(count deletion-collision-reinserted)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-collision-count-transient-one",
       "source": "(count deletion-collision-transient-one)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-collision-count-transient-empty",
       "source": "(count deletion-collision-transient-empty)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "deletion-collision-survivor-one",
       "source": "(get deletion-collision-one (CollisionKey. 19))",
-      "expected": {
-        "tag": "f64",
-        "bits": "405dc00000000000"
-      }
+      "expected": "119"
     },
     {
       "id": "deletion-collision-survivor-transient-one",
       "source": "(get deletion-collision-transient-one (CollisionKey. 19))",
-      "expected": {
-        "tag": "f64",
-        "bits": "405dc00000000000"
-      }
+      "expected": "119"
     },
     {
       "id": "deletion-collision-removed",
       "source": "(get deletion-collision-one (CollisionKey. 0) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408f380000000000"
-      }
+      "expected": "999"
     },
     {
       "id": "deletion-collision-old-value",
       "source": "(get deletion-collision-old (CollisionKey. 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4059000000000000"
-      }
+      "expected": "100"
     },
     {
       "id": "deletion-collision-reinserted-value",
       "source": "(get deletion-collision-reinserted (CollisionKey. 3))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4072f00000000000"
-      }
+      "expected": "303"
     },
     {
       "id": "deletion-collision-empty-lookup",
       "source": "(get deletion-collision-empty (CollisionKey. 19) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408f380000000000"
-      }
+      "expected": "999"
     },
     {
       "id": "deletion-collision-empty-seq",
       "source": "(if (nil? (seq deletion-collision-empty)) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-collision-empty-equality",
       "source": "(if (= deletion-collision-empty {}) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-collision-empty-hash",
       "source": "(if (== (hash deletion-collision-empty) (hash {})) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-collision-metadata",
       "source": "(:deletion (meta deletion-collision-empty))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "expected": "17"
     },
     {
       "id": "deletion-dense-count-old",
       "source": "(count deletion-dense-old)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4040000000000000"
-      }
+      "expected": "32"
     },
     {
       "id": "deletion-dense-count-eight",
       "source": "(count deletion-dense-eight)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4020000000000000"
-      }
+      "expected": "8"
     },
     {
       "id": "deletion-dense-count-seven",
       "source": "(count deletion-dense-seven)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "deletion-dense-count-empty",
       "source": "(count deletion-dense-empty)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "deletion-dense-count-regrown",
       "source": "(count deletion-dense-regrown)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4040000000000000"
-      }
+      "expected": "32"
     },
     {
       "id": "deletion-dense-count-transient-seven",
       "source": "(count deletion-dense-transient-seven)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "deletion-dense-count-transient-empty",
       "source": "(count deletion-dense-transient-empty)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "deletion-dense-survivor-seven-25",
       "source": "(get deletion-dense-seven (SlotKey. 25) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "405f400000000000"
-      }
+      "expected": "125"
     },
     {
       "id": "deletion-dense-survivor-seven-26",
       "source": "(get deletion-dense-seven (SlotKey. 26) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "405f800000000000"
-      }
+      "expected": "126"
     },
     {
       "id": "deletion-dense-survivor-seven-27",
       "source": "(get deletion-dense-seven (SlotKey. 27) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "405fc00000000000"
-      }
+      "expected": "127"
     },
     {
       "id": "deletion-dense-survivor-seven-28",
       "source": "(get deletion-dense-seven (SlotKey. 28) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060000000000000"
-      }
+      "expected": "128"
     },
     {
       "id": "deletion-dense-survivor-seven-29",
       "source": "(get deletion-dense-seven (SlotKey. 29) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060200000000000"
-      }
+      "expected": "129"
     },
     {
       "id": "deletion-dense-survivor-seven-30",
       "source": "(get deletion-dense-seven (SlotKey. 30) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060400000000000"
-      }
+      "expected": "130"
     },
     {
       "id": "deletion-dense-survivor-seven-31",
       "source": "(get deletion-dense-seven (SlotKey. 31) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060600000000000"
-      }
+      "expected": "131"
     },
     {
       "id": "deletion-dense-seq-count-seven",
       "source": "(count (seq deletion-dense-seven))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "deletion-dense-survivor-transient-seven-25",
       "source": "(get deletion-dense-transient-seven (SlotKey. 25) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "405f400000000000"
-      }
+      "expected": "125"
     },
     {
       "id": "deletion-dense-survivor-transient-seven-26",
       "source": "(get deletion-dense-transient-seven (SlotKey. 26) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "405f800000000000"
-      }
+      "expected": "126"
     },
     {
       "id": "deletion-dense-survivor-transient-seven-27",
       "source": "(get deletion-dense-transient-seven (SlotKey. 27) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "405fc00000000000"
-      }
+      "expected": "127"
     },
     {
       "id": "deletion-dense-survivor-transient-seven-28",
       "source": "(get deletion-dense-transient-seven (SlotKey. 28) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060000000000000"
-      }
+      "expected": "128"
     },
     {
       "id": "deletion-dense-survivor-transient-seven-29",
       "source": "(get deletion-dense-transient-seven (SlotKey. 29) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060200000000000"
-      }
+      "expected": "129"
     },
     {
       "id": "deletion-dense-survivor-transient-seven-30",
       "source": "(get deletion-dense-transient-seven (SlotKey. 30) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060400000000000"
-      }
+      "expected": "130"
     },
     {
       "id": "deletion-dense-survivor-transient-seven-31",
       "source": "(get deletion-dense-transient-seven (SlotKey. 31) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4060600000000000"
-      }
+      "expected": "131"
     },
     {
       "id": "deletion-dense-seq-count-transient-seven",
       "source": "(count (seq deletion-dense-transient-seven))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "deletion-dense-removed",
       "source": "(get deletion-dense-seven (SlotKey. 24) 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408f380000000000"
-      }
+      "expected": "999"
     },
     {
       "id": "deletion-dense-old-removed-key",
       "source": "(get deletion-dense-old (SlotKey. 24))",
-      "expected": {
-        "tag": "f64",
-        "bits": "405f000000000000"
-      }
+      "expected": "124"
     },
     {
       "id": "deletion-dense-empty-metadata",
       "source": "(:deletion (meta deletion-dense-empty))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4032000000000000"
-      }
+      "expected": "18"
     },
     {
       "id": "deletion-dense-empty-seq",
       "source": "(if (nil? (seq deletion-dense-empty)) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-dense-regrown-equality-forward",
       "source": "(if (= deletion-dense-old deletion-dense-regrown) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-dense-regrown-equality-reverse",
       "source": "(if (= deletion-dense-regrown deletion-dense-old) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-dense-regrown-hash",
       "source": "(if (== (hash deletion-dense-old) (hash deletion-dense-regrown)) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-nil-small",
       "source": "(get deletion-small nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e00000000000"
-      }
+      "expected": "700"
     },
     {
       "id": "deletion-conversion-false-small",
       "source": "(get deletion-small false)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e80000000000"
-      }
+      "expected": "701"
     },
     {
       "id": "deletion-conversion-contains-nil-small",
       "source": "(if (contains? deletion-small nil) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-contains-false-small",
       "source": "(if (contains? deletion-small false) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-nil-grown",
       "source": "(get deletion-grown nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e00000000000"
-      }
+      "expected": "700"
     },
     {
       "id": "deletion-conversion-false-grown",
       "source": "(get deletion-grown false)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e80000000000"
-      }
+      "expected": "701"
     },
     {
       "id": "deletion-conversion-contains-nil-grown",
       "source": "(if (contains? deletion-grown nil) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-contains-false-grown",
       "source": "(if (contains? deletion-grown false) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-nil-shrunk",
       "source": "(get deletion-shrunk nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e00000000000"
-      }
+      "expected": "700"
     },
     {
       "id": "deletion-conversion-false-shrunk",
       "source": "(get deletion-shrunk false)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e80000000000"
-      }
+      "expected": "701"
     },
     {
       "id": "deletion-conversion-contains-nil-shrunk",
       "source": "(if (contains? deletion-shrunk nil) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-contains-false-shrunk",
       "source": "(if (contains? deletion-shrunk false) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-nil-converted-transient",
       "source": "(get deletion-converted-transient nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e00000000000"
-      }
+      "expected": "700"
     },
     {
       "id": "deletion-conversion-false-converted-transient",
       "source": "(get deletion-converted-transient false)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e80000000000"
-      }
+      "expected": "701"
     },
     {
       "id": "deletion-conversion-contains-nil-converted-transient",
       "source": "(if (contains? deletion-converted-transient nil) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-contains-false-converted-transient",
       "source": "(if (contains? deletion-converted-transient false) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-nil-removed",
       "source": "(get deletion-nil-removed nil 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408f380000000000"
-      }
+      "expected": "999"
     },
     {
       "id": "deletion-conversion-false-preserved",
       "source": "(get deletion-nil-removed false)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e80000000000"
-      }
+      "expected": "701"
     },
     {
       "id": "deletion-conversion-false-removed",
       "source": "(get deletion-false-removed false 999)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408f380000000000"
-      }
+      "expected": "999"
     },
     {
       "id": "deletion-conversion-nil-preserved",
       "source": "(get deletion-false-removed nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e00000000000"
-      }
+      "expected": "700"
     },
     {
       "id": "deletion-cross-type-equality-forward",
       "source": "(if (= deletion-small deletion-shrunk) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-cross-type-equality-reverse",
       "source": "(if (= deletion-shrunk deletion-small) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-cross-type-equal-hash",
       "source": "(if (== (hash deletion-small) (hash deletion-shrunk)) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-transient-conversion-equality",
       "source": "(if (= deletion-grown deletion-converted-transient) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-transient-conversion-hash",
       "source": "(if (== (hash deletion-grown) (hash deletion-converted-transient)) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-conversion-count-small",
       "source": "(count deletion-small)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4020000000000000"
-      }
+      "expected": "8"
     },
     {
       "id": "deletion-conversion-count-grown",
       "source": "(count deletion-grown)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "expected": "9"
     },
     {
       "id": "deletion-conversion-count-shrunk",
       "source": "(count deletion-shrunk)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4020000000000000"
-      }
+      "expected": "8"
     },
     {
       "id": "deletion-cross-type-unequal-forward",
       "source": "(if (= deletion-small (assoc deletion-shrunk nil 701 false 700)) 0 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "deletion-cross-type-unequal-reverse",
       "source": "(if (= (assoc deletion-shrunk nil 701 false 700) deletion-small) 0 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     }
   ]
 }

@@ -2,10 +2,33 @@
   "clojure": "1.12.6",
   "corpora": [
     {
+      "name": "chunk-effect",
+      "corpus": "tests/oracle/chunk-effect-cases.json",
+      "prelude": "tests/oracle/preludes/chunk-effect.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_chunk_effects.rs"
+      ]
+    },
+    {
+      "name": "hamt-lookup",
+      "corpus": "tests/oracle/hamt-lookup-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_hamt_lookup.rs"
+      ]
+    },
+    {
       "name": "hamt-sequence",
       "corpus": "tests/oracle/hamt-sequence-cases.json",
       "readers": [
         "crates/suss-cli/tests/compiled_macro_hamt_sequences.rs"
+      ]
+    },
+    {
+      "name": "hash-map",
+      "corpus": "tests/oracle/hash-map-cases.json",
+      "prelude": "tests/oracle/preludes/hash-map.cljc",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_hash_maps.rs"
       ]
     },
     {
@@ -15,6 +38,14 @@
       "issue": 425,
       "readers": [
         "crates/suss-cli/tests/portable_arrays.rs"
+      ]
+    },
+    {
+      "name": "queue",
+      "corpus": "tests/oracle/queue-cases.json",
+      "prelude": "tests/oracle/preludes/queue.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_queues.rs"
       ]
     },
     {
@@ -46,6 +77,22 @@
       ]
     },
     {
+      "name": "reduce-kv-fallback",
+      "corpus": "tests/oracle/reduce-kv-fallback-cases.json",
+      "prelude": "tests/oracle/preludes/reduce-kv-fallback.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_reduce_kv_fallback.rs"
+      ]
+    },
+    {
+      "name": "reduction-boundary",
+      "corpus": "tests/oracle/reduction-boundary-cases.json",
+      "prelude": "tests/oracle/preludes/reduction-boundary.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_reduction.rs"
+      ]
+    },
+    {
       "name": "set-data",
       "corpus": "tests/oracle/set-data-cases.json",
       "readers": [
@@ -58,6 +105,14 @@
       "prelude": "tests/oracle/preludes/source-apply.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_source_apply.rs"
+      ]
+    },
+    {
+      "name": "subvector",
+      "corpus": "tests/oracle/subvector-cases.json",
+      "prelude": "tests/oracle/preludes/subvector.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_subvector.rs"
       ]
     }
   ]

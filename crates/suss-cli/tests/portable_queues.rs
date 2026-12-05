@@ -1,45 +1,19 @@
-//! Original FIFO/metadata/equality regressions shared with the pinned CLJS oracle.
-//! Queue support must execute; missing constructors are failures, never skips.
+//! Persistent queues: FIFO, metadata and equality against JVM Clojure, plus
+//! Suss's own storage sharing and iterator.
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 use suss_compile::portable_session::sentinel_tag;
 use suss_cli::portable_session::RuntimeNumber::Long;
 use suss_cli::portable_session::{Session, runtime_number};
 
+const PRELUDE: &str = include_str!("../../../tests/oracle/preludes/queue.cljc");
+
+/// Queues behave as JVM Clojure's in both phases (#597).
 #[test]
-fn persistent_queues_match_pinned_fifo_and_value_contract_in_both_phases() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/queue-cases.json")).unwrap();
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    assert_eq!(corpus["cases"].as_array().unwrap().len(), 41);
+fn persistent_queues_match_jvm_clojure_in_both_phases_after_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        session
-            .eval(include_str!(
-                "../../../tests/oracle/fixtures/queue-probe.sus"
-            ))
-            .unwrap();
-        for case in corpus["cases"].as_array().unwrap() {
-            let value = session.eval(case["source"].as_str().unwrap()).unwrap();
-            session.collect().unwrap();
-            let actual = session
-                .inspect(&value, |mut store, value| {
-                    let raw = sentinel_tag(&mut store, &value)?.expect("Boolean ABI");
-                    Ok(match raw {
-                        2 => false,
-                        4 => true,
-                        _ => panic!("Unexpected Boolean sentinel {raw}"),
-                    })
-                })
-                .unwrap();
-            assert_eq!(
-                serde_json::json!({"tag":"bool","value":actual}),
-                case["expected"],
-                "{}",
-                case["id"]
-            );
-        }
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/queue-cases.json"), Some(PRELUDE), &mut session);
     }
 }
 
@@ -47,11 +21,7 @@ fn persistent_queues_match_pinned_fifo_and_value_contract_in_both_phases() {
 fn queue_versions_share_front_and_rear_storage_and_sole_handle_survives_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        session
-            .eval(include_str!(
-                "../../../tests/oracle/fixtures/queue-probe.sus"
-            ))
-            .unwrap();
+        session.eval(PRELUDE).unwrap();
         let original = session.eval("q3").unwrap();
         let storage = session
             .eval("(array q3 qm (clone qm) (conj q3 4))")
@@ -159,11 +129,7 @@ fn queue_iterator_preserves_mutation_exhaustion_and_returned_error_contract() {
     use suss_cli::portable_session::{SessionError, SessionValue};
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        session
-            .eval(include_str!(
-                "../../../tests/oracle/fixtures/queue-probe.sus"
-            ))
-            .unwrap();
+        session.eval(PRELUDE).unwrap();
         session.eval("(def qi (-iterator q3))").unwrap();
         // Queue storage is private to suss.core; this structural probe is privileged.
         let first_identity = session

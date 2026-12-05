@@ -63,6 +63,10 @@ sufficiency. No default production budget is changed.
 
 ## Evidence and remaining gates
 
+Since #597 the corpus is recorded on JVM Clojure by `scripts/oracle.py`; the ClojureScript runner and scripts named below are deleted. The bounds errors are now corpus cases
+that must throw; their ClojureScript messages are no longer pinned. Known failures:
+nested subvector bounds (#616) and invoking with a not-found argument (#617).
+
 - `sh scripts/test-subvector-oracle.sh`: 45 complete pinned observations match
   exactly, including error messages. Log: `/private/tmp/suss-m4-subvector-oracle.log`.
   The development runner verifies the exact checkout pin and forces

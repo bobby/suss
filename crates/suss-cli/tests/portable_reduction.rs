@@ -2,6 +2,8 @@ use suss_cli::portable_session::{RuntimeNumber, Session, SessionValue};
 
 #[path = "support/clojure_corrections.rs"]
 mod clojure_corrections;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 /// Recorded observations that coerced a non-number operand; Clojure rejects them.
 const CORRECTIONS: &[clojure_corrections::Correction] = &[
@@ -146,52 +148,16 @@ fn reduced_values_and_saved_reducers_survive_gc_and_language_errors() {
     );
 }
 
+/// Reduced stops reduce and reduce-kv at the 32-item chunk boundary as in
+/// JVM Clojure, in both phases (#597).
 #[test]
 fn reduced_stops_vector_callbacks_at_chunk_boundaries_in_both_phases() {
-    use suss_cli::portable_session::SessionOptions;
-    use suss_compile::portable::resolve::Phase;
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/reduction-boundary-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 108);
-    for phase in [Phase::Runtime, Phase::Macro] {
-        let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        session
-            .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-            .unwrap();
-        session.enter_namespace("user").unwrap();
-        session
-            .eval(include_str!(
-                "../../../tests/oracle/fixtures/reduction-boundary-probe.sus"
-            ))
-            .unwrap();
-        let mut ids = std::collections::BTreeSet::new();
-        for case in cases {
-            let id = case["id"].as_str().unwrap();
-            assert!(ids.insert(id));
-            let source = case["source"].as_str().unwrap();
-            let value = session
-                .eval(source)
-                .unwrap_or_else(|error| panic!("{phase:?}, {id}: {error}"));
-            session.collect().unwrap();
-            let actual = match case["expected"]["tag"].as_str().unwrap() {
-                "bool" => {
-                    serde_json::json!({"tag":"bool", "value":boolean(&mut session, &value)})
-                }
-                "f64" => {
-                    number_json(number(&mut session, &value))
-                }
-                tag => panic!("unexpected boundary observation tag {tag}"),
-            };
-            assert_eq!(actual, clojure_number(&case["expected"]), "{phase:?}, {id}: {source}");
-        }
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/reduction-boundary-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/reduction-boundary.cljc")),
+            &mut session,
+        );
     }
 }

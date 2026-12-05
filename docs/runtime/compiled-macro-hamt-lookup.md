@@ -27,8 +27,9 @@ persisted map. No undefined syntax transport is accepted and no ordinary functio
 arity is weakened. The tests use the existing bounded 100M operation fuel; default
 budget performance and complete core acceptance are not established.
 
-Run `scripts/test-hamt-lookup-oracle.sh` for fresh development-only JVM/Node oracle
-observations and the independently decoded native regressions. The shipped path
+`python3 scripts/oracle.py record hamt-lookup` re-records the corpus on JVM
+Clojure (#597); the native regressions compare Suss against it. A missing key
+still returns JS `undefined` rather than `nil`, a known failure tracked by #437. The shipped path
 has no Java/JavaScript dependency. Commands, results and initial failed probes are
 recorded in [archived execution notes][execution-archive]; full baseline, independent review and
 exact final-head CI are required before PR readiness.

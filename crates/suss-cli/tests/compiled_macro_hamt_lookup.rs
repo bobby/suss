@@ -1,6 +1,5 @@
-#[path = "../../suss-compile/tests/support/probe_eval.rs"]
-mod probe_eval;
-use probe_eval::ProbeEval;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 use suss_cli::portable_session::Session;
 
 #[test]
@@ -74,34 +73,11 @@ fn compiled_macro_transient_hash_map_rejects_lookup_after_persistence() {
     }
 }
 
+/// Transient hash map lookups behave as JVM Clojure's in both phases (#597).
 #[test]
-fn compiled_macro_transient_hash_map_lookup_matches_pinned_active_observations() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/hamt-lookup-cases.json")).unwrap();
-    assert_eq!(corpus["cases"].as_array().unwrap().len(), 12);
+fn compiled_macro_transient_hash_map_lookup_matches_jvm_clojure_in_both_phases_after_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        let bridge = suss_cli::portable_macro_data::FormBridge::new(&mut session).unwrap();
-        for case in corpus["cases"].as_array().unwrap() {
-            let value = session.eval_probe(case["source"].as_str().unwrap()).unwrap();
-            session.collect().unwrap();
-            let decoded = bridge.read(&mut session, &value, 0..1).unwrap();
-            let actual = match decoded.into_parts().2 {
-                suss_reader::forms::Kind::Bool(value) => {
-                    serde_json::json!({"tag":"bool", "value":value})
-                }
-                // The pinned corpus tags every number "f64" (all integral);
-                // Clojure returns each as a long, so a double is tagged apart.
-                suss_reader::forms::Kind::Long(n) => {
-                    serde_json::json!({"tag":"f64", "bits":format!("{:016x}", (n as f64).to_bits())})
-                }
-                suss_reader::forms::Kind::Number(n) => {
-                    let tag = if n.is_finite() && n.fract() == 0.0 && n.to_bits() != (-0.0f64).to_bits() { "double" } else { "f64" };
-                    serde_json::json!({"tag":tag, "bits":format!("{:016x}", n.to_bits())})
-                }
-                other => panic!("Unexpected observation: {other:?}"),
-            };
-            assert_eq!(actual, case["expected"], "{}", case["id"]);
-        }
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/hamt-lookup-cases.json"), None, &mut session);
     }
 }

@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "fixture": {
-    "path": "tests/oracle/fixtures/reduce-kv-fallback-probe.sus",
+    "path": "tests/oracle/preludes/reduce-kv-fallback.cljc",
     "origin": "newly authored focused fixture; no upstream test implementation copied",
-    "sha256": "530a82a2750b9bd598105723f334095b47e6c26d7000443d0d130bec4bc59a39"
+    "sha256": "b0ad60a6083efa563606cec185d73431c5615b3607720a6fc4a060fee28f3805"
   },
   "contract": {
     "project": "ClojureScript portable contract",

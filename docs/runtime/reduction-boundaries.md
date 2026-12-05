@@ -3,18 +3,19 @@
 This original #19 acceptance slice targets vector termination at element indexes
 31, 32 and 33. It does not certify all collection reduction paths or M4 completion.
 
-The shared original fixture `tests/oracle/fixtures/reduction-boundary-probe.sus`
+The shared prelude `tests/oracle/preludes/reduction-boundary.cljc`
 runs three modes: two-argument `reduce`, initialized `reduce`, and vector
 `reduce-kv`. Each uses a 35-element vector. Callbacks assert ascending element
 order and the expected incoming accumulator; `reduce-kv` additionally checks that
 each key equals its element index. A callback beyond the selected stop throws
 instead of allowing an extra effect to go unnoticed. At the stop it returns a
-Reduced containing 17, nil or false. Four independent scalar observations check
-the unwrapped result, callback count, next expected index and sum of visited values.
+Reduced containing 17, nil or false. Each case returns the unwrapped result,
+callback count, next expected index and sum of visited values.
 The two-argument reduction starts callbacks at index 1, so its count differs by
 one from the initialized paths.
 
-The corpus has 108 prewritten expectations. Fresh pinned ClojureScript 1.12.134
+Since #597 the corpus is recorded on JVM Clojure by `scripts/oracle.py`; the ClojureScript runner and scripts named below are deleted. It has 27 cases, one per
+mode, stop and terminal. Before that, the corpus had 108 prewritten expectations. Fresh pinned ClojureScript 1.12.134
 at `c4295f303100bbf5afac449242d30bca1126f1a1` matches every expectation. Command:
 `sh scripts/test-reduction-boundary-oracle.sh`, exit 0; log
 `/private/tmp/suss-m4-reduction-boundary-oracle.log`. The runner has no Cargo step

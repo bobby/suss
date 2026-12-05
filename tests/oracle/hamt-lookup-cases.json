@@ -1,102 +1,71 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "a03cb62bd69601eb1c426d9adb2e7e09cf6ef3c912c09147a95bc1cc204237ff",
+  "known-failures": {
+    "missing-identical-nil": "#437",
+    "call-missing-identical": "#437"
+  },
   "cases": [
     {
       "id": "present",
-      "source": "(get (transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)) 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4059400000000000"
-      }
+      "source": "(get (transient (hash-map 1 101)) 1)",
+      "expected": "101"
     },
     {
       "id": "missing-is-nil",
-      "source": "(nil? (get (transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)) 2))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(nil? (get (transient (hash-map 1 101)) 2))",
+      "expected": "true"
     },
     {
       "id": "missing-identical-nil",
-      "source": "(identical? nil (get (transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)) 2))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "source": "(identical? nil (get (transient (hash-map 1 101)) 2))",
+      "expected": "true"
     },
     {
       "id": "empty-identical-nil",
-      "source": "(identical? nil (get (transient (PersistentHashMap. nil 0 nil false nil nil)) 2))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(identical? nil (get (transient (dissoc (hash-map 1 1) 1)) 2))",
+      "expected": "true"
     },
     {
       "id": "nil-missing-identical",
-      "source": "(identical? nil (get (transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)) nil))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(identical? nil (get (transient (hash-map 1 101)) nil))",
+      "expected": "true"
     },
     {
       "id": "nil-present",
-      "source": "(get (transient (assoc (PersistentHashMap. nil 0 nil false nil nil) nil 700 1 101)) nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4085e00000000000"
-      }
+      "source": "(get (transient (hash-map nil 700 1 101)) nil)",
+      "expected": "700"
     },
     {
       "id": "explicit-notfound",
-      "source": "(get (transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)) 2 909)",
-      "expected": {
-        "tag": "f64",
-        "bits": "408c680000000000"
-      }
+      "source": "(get (transient (hash-map 1 101)) 2 909)",
+      "expected": "909"
     },
     {
       "id": "explicit-nil",
-      "source": "(identical? nil (get (transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)) 2 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(identical? nil (get (transient (hash-map 1 101)) 2 nil))",
+      "expected": "true"
     },
     {
       "id": "missing-truth",
-      "source": "(if (get (transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)) 2) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "source": "(if (get (transient (hash-map 1 101)) 2) 1 0)",
+      "expected": "0"
     },
     {
       "id": "call-present",
-      "source": "((transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)) 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4059400000000000"
-      }
+      "source": "((transient (hash-map 1 101)) 1)",
+      "expected": "101"
     },
     {
       "id": "call-missing-identical",
-      "source": "(identical? nil ((transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)) 2))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "source": "(identical? nil ((transient (hash-map 1 101)) 2))",
+      "expected": "true"
     },
     {
       "id": "persistent-missing-identical",
-      "source": "(identical? nil (get (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101) 2))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(identical? nil (get (hash-map 1 101) 2))",
+      "expected": "true"
     }
   ]
 }
