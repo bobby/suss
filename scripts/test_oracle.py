@@ -57,6 +57,24 @@ class OracleTest(unittest.TestCase):
         (self.root / 'provider.cljc').write_text('(ns provider) (def f 1)')
         self.assertIn(stale, oracle.check_entry(self.entry, '1.12.6', self.root))
 
+    def test_check_requires_prelude_namespaces_listed_as_sources(self):
+        (self.root / oracle.PRELUDES).mkdir(parents=True)
+        (self.root / oracle.PRELUDES / 'my_provider.cljc').write_text(';; provider\n(ns my-provider)\n')
+        (self.root / oracle.PRELUDES / 'other.cljc').write_text('(def other 1)\n')
+        (self.root / 'prelude.cljc').write_text('(ns user (:require [my-provider :as p]))\n')
+        self.entry['prelude'] = 'prelude.cljc'
+        oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+        missing = 'prelude uses tests/oracle/preludes/my_provider.cljc; list it under sources'
+        self.assertIn(missing, oracle.check_entry(self.entry, '1.12.6', self.root))
+        self.entry['sources'] = ['tests/oracle/preludes/my_provider.cljc']
+        oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+        self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
+        # Only a whole namespace name counts.
+        (self.root / 'prelude.cljc').write_text('(def my-provider-x 1)\n')
+        self.entry.pop('sources')
+        oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+        self.assertEqual(oracle.check_entry(self.entry, '1.12.6', self.root), [])
+
     def test_check_rejects_unrecorded_case_other_clojure_and_missing_reader(self):
         oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
         corpus = self.corpus()

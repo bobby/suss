@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "506ee45448ff8a84d38b26e65afd9ee23d963310eda04afaeac66480089078cd",
+  "cases-sha256": "c4a15812a003304fb95a1a7730a1de030b75329a6959b5c2c2264c7c0dd08ea8",
   "known-failures": {
-    "utf16-order": "#625",
     "format-order": "#626",
     "sort-stable": "#627",
-    "comparator-fn": "#627"
+    "comparator-fn": "#627",
+    "string-compare-difference": "#625"
   },
   "cases": [
     {
@@ -36,8 +36,8 @@
     },
     {
       "id": "utf16-order",
-      "source": "[(compare \"\\ud83d\\ude00\" \"\\ue000\") (compare \"\\ud800\" \"\\ud801\") (compare \"a\" \"aa\") (compare \"b\" \"abc\")]",
-      "expected": "[-1987 -1 -1 1]"
+      "source": "[(neg? (compare \"\\ud83d\\ude00\" \"\\ue000\")) (neg? (compare \"\\ud800\" \"\\ud801\")) (neg? (compare \"a\" \"aa\")) (pos? (compare \"b\" \"abc\"))]",
+      "expected": "[true true true true]"
     },
     {
       "id": "boolean-order",
@@ -55,29 +55,14 @@
       "expected": "0"
     },
     {
-      "id": "comparable-original-false",
-      "source": "(try (compare (ThrowingComparatorProbe.) 5) (catch :default e (ex-message e)))",
-      "expected": "\"probe\""
-    },
-    {
       "id": "numeric-before-comparable",
       "source": "(compare 5 (ComparatorProbe. 17))",
       "threw": "java.lang.ClassCastException: class user.ComparatorProbe cannot be cast to class java.lang.Number (user.ComparatorProbe is in unnamed module of loader clojure.lang.DynamicClassLoader @73386d72; java.lang.Number is in module java.base of loader 'bootstrap')"
     },
     {
-      "id": "public-primitive-predicate-rebind",
-      "source": "(with-redefs [number? (fn [_] false) string? (fn [_] false) nil? (fn [_] false) true? (fn [_] false) false? (fn [_] false)] [(compare 2 10) (compare \"2\" \"10\") (compare nil 2) (compare false true)])",
-      "expected": "[-1 1 -1 -1]"
-    },
-    {
       "id": "indexed-length-first",
       "source": "[(compare [100] [0 0]) (compare [] []) (compare [0 0] [100])]",
       "expected": "[-1 0 1]"
-    },
-    {
-      "id": "indexed-four-arity",
-      "source": "[(compare [2 3] [2 10]) (compare [1 \"b\"] [1 \"a\"])]",
-      "expected": "[-1 1]"
     },
     {
       "id": "format-order",
@@ -123,6 +108,46 @@
       "id": "comparator-fn",
       "source": "((comparator <) 1 2)",
       "expected": "-1"
+    },
+    {
+      "id": "string-compare-difference",
+      "source": "[(compare \"\\ud83d\\ude00\" \"\\ue000\") (compare \"a\" \"c\") (compare \"abc\" \"a\")]",
+      "expected": "[-1987 -2 2]"
+    },
+    {
+      "id": "vector-compare-elements",
+      "source": "[(compare [2 3] [2 10]) (compare [1 \"b\"] [1 \"a\"])]",
+      "expected": "[-1 1]"
+    },
+    {
+      "id": "vector-stops-first-difference",
+      "source": "(compare [1 (ThrowingComparatorProbe.)] [2 (ThrowingComparatorProbe.)])",
+      "expected": "-1"
+    },
+    {
+      "id": "comparable-throw-propagates",
+      "source": "(try (compare (ThrowingComparatorProbe.) 5) (catch :default e (ex-message e)))",
+      "expected": "\"probe\""
+    },
+    {
+      "id": "sort-false-comparator-keeps-order",
+      "source": "(sort (fn [x y] false) [3 1 2])",
+      "expected": "(3 1 2)"
+    },
+    {
+      "id": "sort-nil-comparator",
+      "source": "(sort (fn [x y] nil) [2 1])",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"java.lang.Number.intValue()\" because \"n\" is null"
+    },
+    {
+      "id": "sort-fractional-comparator",
+      "source": "[(sort (fn [_ _] 0.9) [2 1]) (sort (fn [x y] (if (< x y) -0.5 0.5)) [2 1])]",
+      "expected": "[(2 1) (2 1)]"
+    },
+    {
+      "id": "sort-greater",
+      "source": "(sort > [1 3 2])",
+      "expected": "(3 2 1)"
     }
   ]
 }

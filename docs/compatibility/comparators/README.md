@@ -45,8 +45,10 @@ Since #597, `tests/oracle/comparator-cases.json` is recorded on JVM Clojure by
 harness and the separate policy cases are deleted. Cases that tested
 ClojureScript-only API (`fn->comparator`, `compare-indexed`, `str_`, `set!` on
 core vars, `js/undefined`) are deleted; the rest return the values `compare`
-gives, and a few `sort` cases are added. Known failures: string `compare`
-returns -1/1 rather than the code-unit difference (#625), comparing
+gives. `sort` cases cover a fn used as a comparator, as JVM Clojure's
+`AFunction.compare` treats its true, false, nil and fractional results.
+Known failures: string `compare` returns -1/1 rather than the code-unit
+difference (#625), comparing
 incomparable values calls their `toString` (#626), and `sort-by` and
 `comparator` are missing (#627).
 

@@ -163,6 +163,21 @@ def validate_cases(cases):
     return problems
 
 
+def required_sources(root, entry):
+    """The namespace files in tests/oracle/preludes that the entry's prelude names."""
+    prelude = entry.get('prelude')
+    if not prelude or not (root / PRELUDES).is_dir():
+        return []
+    text = (root / prelude).read_text()
+    found = []
+    for path in sorted((root / PRELUDES).iterdir()):
+        declared = re.match(r'(?:\s|;[^\n]*\n)*\(ns\s+([^\s()]+)', path.read_text())
+        # A prelude may itself switch to user; only other namespaces are sources.
+        if declared and declared.group(1) != 'user' and path != root / prelude and re.search(r'(?<![\w.*+!?/-])' + re.escape(declared.group(1)) + r'(?![\w.*+!?/-])', text):
+            found.append(path.relative_to(root).as_posix())
+    return found
+
+
 def check_entry(entry, clojure, root=ROOT):
     """Problems that make a corpus stale or unreadable; empty when current."""
     path = root / entry['corpus']
@@ -180,6 +195,8 @@ def check_entry(entry, clojure, root=ROOT):
         problems.append(f'recorded on Clojure {corpus.get("clojure")}, manifest says {clojure}')
     if corpus.get('cases-sha256') != digest(root, clojure, entry, cases):
         problems.append('cases, expected values, prelude or harness changed since recording')
+    problems += [f'prelude uses {path}; list it under sources' for path in required_sources(root, entry)
+                 if path not in entry.get('sources', [])]
     for reader in entry.get('readers', []):
         reader_path = root / reader
         if not reader_path.exists() or entry['corpus'] not in reader_path.read_text():
