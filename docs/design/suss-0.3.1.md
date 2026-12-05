@@ -597,12 +597,14 @@ types), the WIT mapping, the `:suss`/`:default` reader features, the explicit
 copying collector and the staging; until it is implemented, the binary64
 implementation is a known gap.
 
-2026-12-05 negative vector index deviation (#622): `assoc` with a negative
+2026-12-05 negative vector index deviation (#597, #622): `assoc` with a negative
 index throws for every vector, subvectors included. JVM Clojure's
-`SubVector.assocN` checks only the upper bound, so `(assoc (subvec v 1 3) -1 x)`
-writes the backing vector outside the view and returns a subvector whose visible
-elements are unchanged. Suss doesn't copy that unchecked case; it rejects the
-index as Clojure does for plain vectors and as `nth` and `get` do for subvectors.
+`SubVector.assocN` has no lower bound check of its own; it passes `start + i` to
+the backing vector, which throws only when that is negative. So when `-i` is at
+most the view's start, `(assoc (subvec v 1 3) -1 x)` for example, it writes the
+backing vector outside the view and returns a subvector whose visible elements
+are unchanged. Suss doesn't copy that unchecked case; it rejects the index as
+Clojure does for plain vectors and as `nth` does for subvectors.
 The `assoc-negative` case in `tests/oracle/subvector-cases.json` keeps Suss's
 throw as its expected value.
 

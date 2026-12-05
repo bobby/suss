@@ -134,6 +134,21 @@ class ShardTests(unittest.TestCase):
                 "suss-cli:small": 6,
                 "suss-compile:big": {"seconds": 2100, "tests": {"m::slow": 1200.0, "m::other": 900.0}}})
 
+    def test_record_keeps_output_with_its_target_when_running_overtakes_it(self):
+        log = """\
+2026-12-05T00:00:00.0000000Z      Running tests/first.rs (target/debug/build/suss-compile/0a/out/first-0a)
+2026-12-05T00:00:01.0000000Z test a ... ok
+2026-12-05T00:00:01.1000000Z      Running tests/second.rs (target/debug/build/suss-compile/0b/out/second-0b)
+2026-12-05T00:00:02.0000000Z test b ... ok
+2026-12-05T00:00:02.1000000Z test result: ok. 2 passed; 0 failed; finished in 2.00s
+2026-12-05T00:00:05.0000000Z test c ... ok
+2026-12-05T00:00:05.1000000Z test result: ok. 1 passed; 0 failed; finished in 3.00s
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "shard.log"
+            path.write_text(log)
+            self.assertEqual(record([path]), {"suss-compile:first": 2, "suss-compile:second": 3})
+
     def test_checked_in_weights_are_well_formed(self):
         import json
         weights = json.loads(WEIGHTS.read_text())

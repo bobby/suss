@@ -124,8 +124,9 @@ def record(paths):
     test = re.compile(r" test (\S+) \.\.\. \w+$")
     seconds, per_test = {}, {}
     for path in paths:
-        current = previous = None
-        tests = {}
+        # Cargo prints "Running" on stderr, which can overtake the previous
+        # target's stdout, so output belongs to the oldest unfinished target.
+        pending = []
         for line in Path(path).read_text(errors="replace").splitlines():
             line = ansi.sub("", line)
             try:
@@ -133,17 +134,22 @@ def record(paths):
             except ValueError:
                 stamp = None
             if match := running.search(line):
-                current, previous, tests = f"{match.group(2)}:{match.group(1)}", stamp, {}
-            elif current and (match := test.search(line)) and stamp and previous:
+                pending.append({"name": f"{match.group(2)}:{match.group(1)}",
+                                "previous": stamp, "tests": {}})
+            elif pending and (match := test.search(line)) and stamp and pending[0]["previous"]:
                 # With two test threads this is the gap between completions,
                 # which still sums to the target's time.
-                tests[match.group(1)] = round((stamp - previous).total_seconds(), 1)
-                previous = stamp
-            elif current and (match := finished.search(line)):
+                current = pending[0]
+                current["tests"][match.group(1)] = round((stamp - current["previous"]).total_seconds(), 1)
+                current["previous"] = stamp
+            elif pending and (match := finished.search(line)):
                 # A split target runs in several parts; add them up.
-                seconds[current] = seconds.get(current, 0) + float(match.group(1))
-                per_test.setdefault(current, {}).update(tests)
-                current = None
+                current = pending.pop(0)
+                name = current["name"]
+                seconds[name] = seconds.get(name, 0) + float(match.group(1))
+                per_test.setdefault(name, {}).update(current["tests"])
+                if pending and stamp:
+                    pending[0]["previous"] = stamp
     weights = {}
     for target, total in sorted(seconds.items()):
         total = max(round(total), 1)
