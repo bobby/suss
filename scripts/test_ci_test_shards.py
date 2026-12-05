@@ -1,5 +1,8 @@
+import tempfile
 import unittest
-from ci_test_shards import partitions, commands
+from pathlib import Path
+
+from ci_test_shards import WEIGHTS, commands, partitions, record
 
 
 class ShardTests(unittest.TestCase):
@@ -14,9 +17,12 @@ class ShardTests(unittest.TestCase):
             {"id": "dependency", "name": "dependency", "targets": [
                 {"kind": ["test"], "name": "external", "test": True}]}]}
 
+    def targets(self, shard):
+        return [target for unit in shard for target in unit[1]]
+
     def test_all_workspace_suites_once_and_new_suites_discovered(self):
         shards = partitions(self.metadata(), 8)
-        flattened = [target for shard in shards for target in shard]
+        flattened = [target for shard in shards for target in self.targets(shard)]
         self.assertEqual(len(flattened), 18)
         self.assertEqual(len(set(flattened)), 18)
         self.assertIn(("second", "added_later"), flattened)
@@ -25,22 +31,66 @@ class ShardTests(unittest.TestCase):
         changed["packages"].reverse()
         self.assertEqual(shards, partitions(changed, 8))
 
+    def test_measured_weights_balance_shards(self):
+        weights = {f"first:{i}": 10 for i in range(1, 17)}
+        weights["first:0"] = 1000
+        shards = partitions(self.metadata(), 2, weights)
+        heavy = [shard for shard in shards if ("first", "0") in self.targets(shard)][0]
+        self.assertEqual(self.targets(heavy), [("first", "0")])
+        # The unmeasured target weighs the median measurement.
+        self.assertEqual(sum(unit[0] for shard in shards for unit in shard), 1000 + 17 * 10)
+
+    def test_slow_targets_split_by_test_name_and_new_tests_run_last(self):
+        tests = {f"m::t{i}": 10 * (i + 1) for i in range(8)}
+        weights = {f"first:{i}": 10 for i in range(1, 17)}
+        weights["first:0"] = {"seconds": sum(tests.values()), "tests": tests}
+        shards = partitions(self.metadata(), 4, weights)
+        parts = [unit for shard in shards for unit in shard if unit[2] is not None]
+        self.assertGreater(len(parts), 1)
+        self.assertTrue(all(unit[1] == (("first", "0"),) for unit in parts))
+        exact = [name for unit in parts for name in unit[3]]
+        self.assertEqual(len(exact), len(set(exact)))
+        last = [unit for unit in parts if not unit[3]]
+        self.assertEqual(len(last), 1)
+        # The last part skips exactly what the others name, so a test missing
+        # from the weights still runs once.
+        self.assertEqual(sorted(last[0][4]), sorted(exact))
+        self.assertLess(len(exact), len(tests))
+        whole = [unit for shard in shards for unit in shard if unit[2] is None]
+        self.assertNotIn(("first", "0"), [t for unit in whole for t in unit[1]])
+
     def test_cargo_commands_keep_complete_suites_and_bounded_workers(self):
-        result = list(commands([("first", "a"), ("first", "b"), ("second", "c")]))
+        result = list(commands([(1, (("first", "a"),), None, (), ()),
+                                (1, (("first", "b"), ("second", "b")), None, (), ()),
+                                (1, (("second", "c"),), None, (), ())]))
         self.assertEqual(result, [["cargo", "test", "--workspace", "--locked", "--no-fail-fast",
-                                  "--test", "a", "--test", "b", "--test", "c",
-                                  "--", "--test-threads=2"]])
+                                   "--test", "a", "--test", "b", "--test", "c",
+                                   "--", "--test-threads=2"]])
+
+    def test_split_parts_run_alone_with_exact_filters(self):
+        result = list(commands([(1, (("first", "a"),), None, (), ()),
+                                (1, (("first", "big"),), "first", ("x", "y"), ()),
+                                (1, (("first", "big"),), "first", (), ("z",))]))
+        prefix = ["cargo", "test", "--workspace", "--locked", "--no-fail-fast", "--test"]
+        self.assertEqual(result, [
+            prefix + ["a", "--", "--test-threads=2"],
+            prefix + ["big", "--", "--test-threads=2", "--exact", "x", "y"],
+            prefix + ["big", "--", "--test-threads=2", "--exact", "--skip", "z"]])
 
     def test_same_named_suites_stay_together_across_packages(self):
         metadata = self.metadata()
         metadata["packages"][1]["targets"].append(
             {"kind": ["test"], "name": "0", "test": True})
-        shards = partitions(metadata, 8)
-        containing = [shard for shard in shards if ("first", "0") in shard]
+        tests = {f"t{i}": 100 for i in range(8)}
+        # Shared names are never split: a filtered command would select both.
+        weights = {"first:0": {"seconds": 800, "tests": tests}}
+        shards = partitions(metadata, 8, weights)
+        containing = [shard for shard in shards if ("first", "0") in self.targets(shard)]
         self.assertEqual(len(containing), 1)
-        self.assertIn(("second", "0"), containing[0])
+        self.assertIn(("second", "0"), self.targets(containing[0]))
         command = list(commands(containing[0]))[0]
         self.assertEqual(command.count("0"), 1)
+        self.assertNotIn("--exact", command)
 
     def test_empty_duplicate_and_invalid_counts_fail(self):
         with self.assertRaises(ValueError):
@@ -51,3 +101,36 @@ class ShardTests(unittest.TestCase):
         duplicate["packages"][0]["targets"].append(duplicate["packages"][0]["targets"][0])
         with self.assertRaises(ValueError):
             partitions(duplicate, 8)
+
+    def test_record_reads_shard_logs_and_sums_split_parts(self):
+        log = """\
+2026-12-05T00:29:41.0000000Z \x1b[1m\x1b[92m     Running\x1b[0m tests/small.rs (target/debug/build/suss-cli/0a/out/small-0a)
+2026-12-05T00:29:47.0000000Z test one ... ok
+2026-12-05T00:29:47.5000000Z test result: ok. 1 passed; 0 failed; finished in 6.45s
+2026-12-05T01:00:00.0000000Z      Running tests/big.rs (target/debug/deps/suss-compile/big-0b)
+2026-12-05T01:20:00.0000000Z test m::slow ... ok
+2026-12-05T01:20:00.5000000Z test result: ok. 1 passed; 0 failed; finished in 1200.00s
+2026-12-05T02:00:00.0000000Z      Running tests/big.rs (target/debug/deps/suss-compile/big-0b)
+2026-12-05T02:15:00.0000000Z test m::other ... ok
+2026-12-05T02:15:00.5000000Z test result: ok. 1 passed; 0 failed; finished in 900.00s
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "shard.log"
+            path.write_text(log)
+            self.assertEqual(record([path]), {
+                "suss-cli:small": 6,
+                "suss-compile:big": {"seconds": 2100, "tests": {"m::slow": 1200.0, "m::other": 900.0}}})
+
+    def test_checked_in_weights_are_well_formed(self):
+        import json
+        weights = json.loads(WEIGHTS.read_text())
+        self.assertGreater(len(weights), 100)
+        for name, weight in weights.items():
+            self.assertRegex(name, r"^suss-[a-z-]+:\w+$")
+            seconds = weight["seconds"] if isinstance(weight, dict) else weight
+            self.assertIsInstance(seconds, int)
+            self.assertGreater(seconds, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
