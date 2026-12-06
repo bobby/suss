@@ -67,6 +67,29 @@ fn scalar_case_matches_jvm_clojure_in_both_phases_after_gc() {
     }
 }
 
+/// Cases where the bootstrap `case` calls a redefined `=` and JVM Clojure
+/// doesn't.
+const BOOTSTRAP_EQUALITY: &[(&str, &str)] = &[
+    ("generic-ignores-redefined-equality", "#638"),
+    ("mixed-ignores-redefined-equality", "#638"),
+    ("generic-ignores-redefined-equality-order", "#638"),
+    ("generic-redefined-equality-no-effects", "#638"),
+    ("generic-group-redefined-equality-no-calls", "#638"),
+];
+
+/// The same corpus through plain `Session::eval`, the bootstrap `case`.
+#[test]
+fn bootstrap_case_matches_jvm_clojure_but_reads_redefined_equality() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_bootstrap_matches_jvm(
+            include_str!("../../../tests/oracle/case-cases.json"),
+            &mut session,
+            BOOTSTRAP_EQUALITY,
+        );
+    }
+}
+
 /// Expanding `case` with an empty group fails as in JVM Clojure 1.12.6,
 /// whose expansion calls `max` with no arguments (#597).
 #[test]
@@ -75,10 +98,14 @@ fn empty_case_group_fails_expansion_as_in_jvm_clojure_in_both_phases() {
     use suss_compile::portable_macros::CompiledMacros;
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         let mut macros = CompiledMacros::new().unwrap();
-        let Err(error @ SessionError::Compile(_)) = session.eval_with_macros("(case 1 () 17 19)", &mut macros) else {
+        let source = "(def case-macro-ghost 17) (case 1 () 17 19)";
+        let Err(error @ SessionError::Compile(_)) = session.eval_with_macros(source, &mut macros) else {
             panic!("expansion failure");
         };
         assert!(error.to_string().contains("Wrong number of args (0) passed to: clojure.core/max"), "{error}");
+        let SessionError::Compile(located) = &error else { unreachable!() };
+        assert!(located.span.end > located.span.start);
+        assert!(matches!(session.eval("case-macro-ghost"), Err(SessionError::Compile(_))));
         session.collect().unwrap();
     }
 }
@@ -167,6 +194,8 @@ fn case_errors_and_namespace_guards_keep_effects_and_recover_after_gc() {
     assert_eq!(number(&mut session, &value), num(17.0));
 }
 
+/// The bootstrap `case` calls a redefined `=` for boolean constants, which
+/// JVM Clojure's doesn't (#638).
 #[test]
 fn generic_case_throw_restores_equality_and_bounds_are_located() {
     use suss_cli::portable_session::SessionError;

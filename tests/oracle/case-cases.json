@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "23b8444c9594c1dcbb7fe15a1bd00ec41fce3d0b73a0bae7da5e8860cb92a190",
+  "cases-sha256": "deb0b17b8a7f5e0dda6122653bdc79a1702c8de1e64c4cf07f3e59c1b99af204",
   "cases": [
     {
       "id": "number-match",
@@ -146,12 +146,12 @@
       "expected": "17"
     },
     {
-      "id": "generic-reads-equality",
+      "id": "generic-ignores-redefined-equality",
       "source": "(with-redefs [clojure.core/= (fn [a b] false)] (case true true 17 19))",
       "expected": "17"
     },
     {
-      "id": "mixed-reads-equality",
+      "id": "mixed-ignores-redefined-equality",
       "source": "(with-redefs [clojure.core/= (fn [a b] false)] (case 1 true 23 1 17 19))",
       "expected": "17"
     },
@@ -161,7 +161,7 @@
       "expected": "17"
     },
     {
-      "id": "generic-constant-first",
+      "id": "generic-ignores-redefined-equality-order",
       "source": "(with-redefs [clojure.core/= (fn [a b] (identical? a false))] (case true false 17 true 23 19))",
       "expected": "23"
     },
@@ -181,12 +181,12 @@
       "expected": "17"
     },
     {
-      "id": "generic-test-effects-order",
+      "id": "generic-redefined-equality-no-effects",
       "source": "(do (def case-review-trace (atom 0)) (with-redefs [clojure.core/= (fn [a b] (do (reset! case-review-trace (+ (* @case-review-trace 10) (if (identical? a false) 1 2))) (identical? a b)))] (case true false 23 true @case-review-trace 19)))",
       "expected": "0"
     },
     {
-      "id": "generic-group-short-circuit",
+      "id": "generic-group-redefined-equality-no-calls",
       "source": "(do (def case-review-count (atom 0)) (with-redefs [clojure.core/= (fn [a b] (do (reset! case-review-count (+ @case-review-count 1)) true))] (case true (false nil true) @case-review-count 19)))",
       "expected": "0"
     },

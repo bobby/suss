@@ -34,7 +34,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
     )
 }
 
-
 /// and/or/when/when-not/if-not/cond/if-let values, effect order, short
 /// circuits, cleanup, shadowing, qualification and tail recur match JVM
 /// Clojure in both phases (#597).
@@ -46,6 +45,20 @@ fn control_macros_match_jvm_clojure_in_both_phases_after_gc() {
             include_str!("../../../tests/oracle/control-flow-cases.json"),
             None,
             &mut session,
+        );
+    }
+}
+
+/// The same corpus through plain `Session::eval`, whose bootstrap lowers
+/// the control macros that compile core.
+#[test]
+fn bootstrap_control_macros_match_jvm_clojure_in_both_phases_after_gc() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_bootstrap_matches_jvm(
+            include_str!("../../../tests/oracle/control-flow-cases.json"),
+            &mut session,
+            &[],
         );
     }
 }
@@ -174,7 +187,6 @@ fn control_macro_aliases_exclusions_and_macro_phase_are_resolved_explicitly() {
         .unwrap();
     }
 }
-
 
 // Execute the two direct control-tail recursion edges, not only their encodings.
 // Minimal sessions avoid unrelated core provisioning; both artifact phases run.
