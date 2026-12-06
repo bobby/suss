@@ -9,6 +9,8 @@ use wasmtime::{Engine, Store};
 mod support;
 #[path = "support/portable_decode.rs"]
 mod portable_decode;
+#[path = "../../suss-cli/tests/support/jvm_oracle.rs"]
+mod jvm_oracle;
 use portable_decode::{Decoder, Observation};
 
 /// Compile through the shared compiled Macro/Runtime pipeline, execute the
@@ -2619,39 +2621,26 @@ fn known_function_wrong_arity_raises_runtime_exceptions() {
 }
 
 
+/// Reactivated comp, partial and destructuring helpers match JVM Clojure in
+/// both session phases and through the compiled-expression caller (#597).
 #[test]
-fn reactivated_helpers_preserve_raw_values_effects_and_captures_after_gc() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/compiled-support-reactivation-cases.json"
-    )).unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    let ids = ["test_comp", "test_debug_comp_simple", "test_partial", "test_fn_map_destructuring_keys", "test_defn_map_destructuring", "test_fn_map_destructuring_as", "test_multi_arity_map_destructuring", "comp-effect-order-and-capture", "partial-effect-order-and-capture", "parameter-eager-default-capture-once", "multi-arity-zero-and-map"];
-    assert_eq!(cases.len(), ids.len());
-    for (case, id) in cases.iter().zip(ids) {
-        assert_eq!(case["id"].as_str(), Some(id));
-        let expected = &case["expected"];
-        let actual = observe(case["source"].as_str().unwrap());
-        // The corpus was pinned from ClojureScript, whose f64 can't say long
-        // or double; each case's integral results are Clojure longs.
-        let number = |bits: &str| {
-            let bits = u64::from_str_radix(bits, 16).unwrap();
-            let value = f64::from_bits(bits);
-            if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-                Observation::Long(value as i64)
-            } else {
-                Observation::Number(bits)
-            }
-        };
-        match expected["tag"].as_str().unwrap() {
-            "f64" => assert_eq!(actual, number(expected["bits"].as_str().unwrap()), "{id}"),
-            "vector" => {
-                let values = expected["items"].as_array().unwrap().iter().map(|item| {
-                    assert_eq!(item["tag"].as_str(), Some("f64"));
-                    number(item["bits"].as_str().unwrap())
-                }).collect();
-                assert_eq!(actual, Observation::Vector(values), "{id}");
-            }
-            tag => panic!("unreviewed expected tag {tag}"),
+fn reactivated_helpers_match_jvm_clojure_in_sessions_and_compiled_expressions() {
+    let text = include_str!("../../../tests/oracle/compiled-support-reactivation-cases.json");
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_matches_jvm(text, None, &mut session);
+    }
+    // The compiled-expression caller prints each value case; known failures
+    // are left to the sessions above.
+    let corpus: serde_json::Value = serde_json::from_str(text).unwrap();
+    for case in corpus["cases"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        if corpus["known-failures"].get(id).is_some() {
+            continue;
         }
+        let expected = case["expected"].as_str().unwrap_or_else(|| panic!("{id}: expected a printed value"));
+        let source = case["source"].as_str().unwrap();
+        let printed = observe(&format!("(pr-str (do {source}))"));
+        assert_eq!(printed, Observation::String(expected.encode_utf16().collect()), "{id}");
     }
 }

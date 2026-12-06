@@ -84,4 +84,5 @@ REPL displays them with `pr-str` ([display](compiled-repl.md#display)).
   run and match the reviewed observations. Patch 0004 selects the suite's Clojure
   assertions for atom options.
 - `cargo test -p suss-cli --test portable_atoms --test persistent_repl`: the
-  original GC, alias and operand-order cases and the 28-case ClojureScript corpus.
+  original GC, alias and operand-order cases and the 28-case corpus, recorded on
+  JVM Clojure by `scripts/oracle.py` (#597) and checked in both phases.

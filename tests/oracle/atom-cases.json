@@ -1,230 +1,147 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "11ef1d12d84f2fb00570eafd11b875ce676fee7a30394651c9d1541a8b5e4cc6",
   "cases": [
     {
       "id": "atom-initial",
       "source": "(do (def a (atom 17)) @a)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "expected": "17"
     },
     {
       "id": "reset-return",
       "source": "(reset! a 21)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4035000000000000"
-      }
+      "expected": "21"
     },
     {
       "id": "reset-visible",
       "source": "@a",
-      "expected": {
-        "tag": "f64",
-        "bits": "4035000000000000"
-      }
+      "expected": "21"
     },
     {
       "id": "swap-two",
       "source": "(swap! a (fn [x] (+ x 1)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4036000000000000"
-      }
+      "expected": "22"
     },
     {
       "id": "swap-three",
       "source": "(swap! a (fn [x y] (+ x y)) 3)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4039000000000000"
-      }
+      "expected": "25"
     },
     {
       "id": "swap-four",
       "source": "(swap! a (fn [x y z] (+ x y z)) 3 4)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4040000000000000"
-      }
+      "expected": "32"
     },
     {
       "id": "alias-mutation",
       "source": "(let [alias a] (reset! alias 41) @a)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4044800000000000"
-      }
+      "expected": "41"
     },
     {
       "id": "capture-reader",
       "source": "(do (def reader (let [old a] (fn [] @old))) (reader))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4044800000000000"
-      }
+      "expected": "41"
     },
     {
       "id": "captured-reader-live",
       "source": "(do (reset! a 43) (reader))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045800000000000"
-      }
+      "expected": "43"
     },
     {
       "id": "global-rebind",
       "source": "(do (def a (atom 53)) @a)",
-      "expected": {
-        "tag": "f64",
-        "bits": "404a800000000000"
-      }
+      "expected": "53"
     },
     {
       "id": "old-reader-rebind",
       "source": "(reader)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045800000000000"
-      }
+      "expected": "43"
     },
     {
       "id": "nil-state",
       "source": "(nil? (reset! a nil))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "nil-read",
       "source": "(nil? @a)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "false-state",
       "source": "(false? (reset! a false))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "false-read",
       "source": "(false? @a)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "closure-store",
       "source": "(do (reset! a (fn [x] (+ x 61))) (@a 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "404f800000000000"
-      }
+      "expected": "63"
     },
     {
       "id": "closure-captured",
       "source": "(do (def previous @a) (reset! a (fn [x] (+ x 71))) (previous 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "404f800000000000"
-      }
+      "expected": "63"
     },
     {
       "id": "closure-current",
       "source": "(@a 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4052400000000000"
-      }
+      "expected": "73"
     },
     {
       "id": "identity-self",
       "source": "(= a a)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "identity-distinct",
       "source": "(= (atom 1) (atom 1))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "stable-hash",
       "source": "(let [before (hash a)] (reset! a 81) (= before (hash a)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "atom-meta",
       "source": "(nil? (meta a))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "operand-order",
-      "source": "(do (def trace 0) (swap! (do (set! trace (+ (* trace 10) 1)) a) (do (set! trace (+ (* trace 10) 2)) (fn [v x y] (+ v x y))) (do (set! trace (+ (* trace 10) 3)) 2) (do (set! trace (+ (* trace 10) 4)) 3)) trace)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4093480000000000"
-      }
+      "source": "(do (def trace (atom 0)) (swap! (do (swap! trace (fn [t] (+ (* t 10) 1))) a) (do (swap! trace (fn [t] (+ (* t 10) 2))) (fn [v x y] (+ v x y))) (do (swap! trace (fn [t] (+ (* t 10) 3))) 2) (do (swap! trace (fn [t] (+ (* t 10) 4))) 3)) @trace)",
+      "expected": "1234"
     },
     {
       "id": "callback-throw",
-      "source": "(try (swap! a (fn [x] (do (set! trace 9) (throw 31)))) (catch :default e e))",
-      "expected": {
-        "tag": "f64",
-        "bits": "403f000000000000"
-      }
+      "source": "(try (swap! a (fn [x] (reset! trace 9) (throw (ex-info \"t\" {:v 31})))) (catch :default e (:v (ex-data e))))",
+      "expected": "31"
     },
     {
       "id": "throw-preserves-state",
       "source": "@a",
-      "expected": {
-        "tag": "f64",
-        "bits": "4055800000000000"
-      }
+      "expected": "86"
     },
     {
       "id": "throw-keeps-prior-effects",
-      "source": "trace",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "source": "@trace",
+      "expected": "9"
     },
     {
       "id": "reset-throw-before-write",
-      "source": "(do (try (reset! a (throw 99)) (catch :default e nil)) @a)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4055800000000000"
-      }
+      "source": "(do (try (reset! a (throw (ex-info \"t\" {}))) (catch :default e nil)) @a)",
+      "expected": "86"
     },
     {
       "id": "array-state",
-      "source": "(do (reset! a (array 7 8)) (aget @a 1))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4020000000000000"
-      }
+      "source": "(do (reset! a (object-array [7 8])) (aget @a 1))",
+      "expected": "8"
     }
   ]
 }

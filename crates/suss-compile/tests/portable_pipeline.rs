@@ -292,39 +292,21 @@ fn empty_let_body_returns_nil() {
         Some(runtime_abi::NIL as u32)
     );
 }
+/// Compiled scalar literals keep their exact bits, decoded without the
+/// printer; reader_runtime.rs checks their printed values against JVM Clojure.
 #[test]
-fn compiled_scalars_match_the_pinned_reader_observations() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/reader-cases.json")).unwrap();
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let mut ids = std::collections::HashSet::new();
-    for case in corpus["cases"].as_array().unwrap() {
-        assert!(ids.insert(case["id"].as_str().unwrap()));
-        let (mut store, value) = execute(case["source"].as_str().unwrap());
-        let reference = value.unwrap_anyref().unwrap();
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "f64" => {
-                let _ = reference;
-                tagged(&mut store, &value)
-            }
-            "string" => {
-                let array = reference.as_array(&store).unwrap().unwrap();
-                let units = array
-                    .elems(&mut store)
-                    .unwrap()
-                    .map(|unit| unit.unwrap_i32() as u16)
-                    .collect::<Vec<_>>();
-                serde_json::json!({"tag":"string","units":units})
-            }
-            _ => panic!("unknown oracle tag"),
-        };
-        let source = case["source"].as_str().unwrap();
-        assert_eq!(actual, clojure_expected(&case["expected"], source), "{source}");
+fn compiled_scalar_literals_keep_exact_bits() {
+    for (source, expected) in [
+        ("9007199254740993.0", serde_json::json!({"tag":"f64","bits":"4340000000000000"})),
+        ("-0.0", serde_json::json!({"tag":"f64","bits":"8000000000000000"})),
+        ("-0e0", serde_json::json!({"tag":"f64","bits":"8000000000000000"})),
+        ("##Inf", serde_json::json!({"tag":"f64","bits":"7ff0000000000000"})),
+        ("-0", serde_json::json!({"tag":"long","value":"0"})),
+        ("-0x10", serde_json::json!({"tag":"long","value":"-16"})),
+    ] {
+        let (mut store, value) = execute(source);
+        assert_eq!(tagged(&mut store, &value), expected, "{source}");
     }
-    assert_eq!(ids.len(), 14);
 }
 #[test]
 fn numeric_calls_and_truthiness_execute_with_portable_bits() {
