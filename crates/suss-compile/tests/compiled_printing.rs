@@ -1,135 +1,51 @@
 //! Printing dependencies required by the public compiled-expression caller.
 #![cfg(not(target_family = "wasm"))]
+#[path = "../../suss-cli/tests/support/jvm_oracle.rs"]
+mod jvm_oracle;
 #[path = "support/portable_decode.rs"]
 mod portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_compile::{portable_macros::CompiledMacros, portable_session::Session};
 
-fn printing_fixture_expected(value: &serde_json::Value) -> Observation {
-    match value["tag"].as_str().unwrap() {
-        "nil" => Observation::Nil,
-        "bool" => Observation::Bool(value["value"].as_bool().unwrap()),
-        "string" => Observation::String(
-            value["units"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|unit| u16::try_from(unit.as_u64().unwrap()).unwrap())
-                .collect(),
-        ),
-        "vector" => Observation::Vector(
-            value["items"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(printing_fixture_expected)
-                .collect(),
-        ),
-        tag => panic!("unsupported printing fixture tag {tag}"),
+/// Keyword conversions match JVM Clojure; the map writer's namespace-map
+/// and limit order are Suss printer internals (#597).
+#[test]
+fn keyword_conversions_and_map_writer_order_match_both_phases_after_gc() {
+    assert_corpus(include_str!("../../../tests/oracle/map-printing-cases.json"));
+}
+
+/// A function prints its namespace and source name, including nested scopes
+/// and after redefinition, a Suss platform choice (#597).
+#[test]
+fn source_function_names_preserve_scopes_capture_and_arities_after_gc() {
+    assert_corpus(include_str!("../../../tests/oracle/function-name-cases.json"));
+}
+
+fn assert_corpus(corpus: &str) {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_matches_jvm(corpus, None, &mut session);
     }
 }
 
+/// A printed function name munges its namespace, `.` to `$` and `-` to `_`,
+/// and a redefined function's saved original still prints and runs after GC.
 #[test]
-fn pinned_keyword_conversions_and_map_writer_order_match_both_phases_after_gc() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/map-printing-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 4);
-    assert_eq!(cases[0]["id"], "keyword-conversions");
-    assert_eq!(cases[1]["id"], "map-writer-namespace-and-limit-order");
-    assert_eq!(cases[2]["id"], "runtime-internal-string-nil-first");
-    assert_eq!(cases[3]["id"], "map-lift-custom-cursor-order");
-    assert_eq!(cases[0]["expected"]["items"].as_array().unwrap().len(), 15);
-    assert_eq!(cases[1]["expected"]["items"].as_array().unwrap().len(), 8);
-    for macro_phase in [false, true] {
-        let mut session = if macro_phase {
-            Session::new_macro().unwrap()
-        } else {
-            Session::new_repl().unwrap()
-        };
-        let mut decoder = Decoder::capture(&mut session, 100_000).unwrap();
+fn function_names_munge_the_namespace_and_survive_redefinition_and_gc() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         let mut macros = CompiledMacros::new().unwrap();
-        // Exercise private formatter dispatch from its actual core namespace.
-        session.enter_namespace("suss.core").unwrap();
-        for case in cases {
-            let identity = case["id"].as_str().unwrap();
-            let result = session
-                .eval_with_macros(case["source"].as_str().unwrap(), &mut macros)
-                .unwrap_or_else(|error| panic!("phase {macro_phase}, {identity}: {error}"));
-            session.collect().unwrap();
-            assert_eq!(
-                decoder.decode_session(&mut session, &result).unwrap(),
-                printing_fixture_expected(&case["expected"]),
-                "phase {macro_phase}, {identity}"
-            );
-        }
-    }
-}
-
-#[test]
-fn pinned_source_function_names_preserve_scopes_capture_and_arities_after_gc() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/function-name-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 8);
-    let ids = cases
-        .iter()
-        .map(|case| case["id"].as_str().unwrap())
-        .collect::<std::collections::BTreeSet<_>>();
-    assert_eq!(ids.len(), 8);
-    for macro_phase in [false, true] {
-        let mut session = if macro_phase {
-            Session::new_macro().unwrap()
-        } else {
-            Session::new_repl().unwrap()
-        };
-        let mut decoder = Decoder::capture(&mut session, 100_000).unwrap();
-        let mut macros = CompiledMacros::new().unwrap();
+        session.enter_namespace("suss-oracle.function-name-cases").unwrap();
         session
-            .enter_namespace("suss-oracle.function-name-cases")
+            .eval_with_macros("(def name-old (fn [x] (+ x 1))) (def name-saved name-old) (def name-old (fn fresh [x] (+ x 2)))", &mut macros)
             .unwrap();
-        for case in cases {
-            let source = format!(
-                "(defn observations [] {}) (observations)",
-                case["source"].as_str().unwrap()
-            );
-            let result = session
-                .eval_with_macros(&source, &mut macros)
-                .unwrap_or_else(|error| panic!("phase {macro_phase}, {}: {error}", case["id"]));
-            session.collect().unwrap();
-            assert_eq!(
-                decoder.decode_session(&mut session, &result).unwrap(),
-                printing_fixture_expected(&case["expected"]),
-                "phase {macro_phase}, {}",
-                case["id"]
-            );
-            if case["id"] == "function-name-capture-redefinition-properties" {
-                // Re-read and call actual captured closures after collection,
-                // rather than only checking strings produced before collection.
-                let retained = session.eval_with_macros(
-                    "[(pr-str name-saved) (pr-str name-old) (pr-str (name-saved 2)) (pr-str (name-old 2))]", &mut macros).unwrap();
-                session.collect().unwrap();
-                assert_eq!(
-                    decoder.decode_session(&mut session, &retained).unwrap(),
-                    printing_fixture_expected(&case["expected"])
-                );
-            }
-        }
+        session.collect().unwrap();
+        let printed = jvm_oracle::outcome(&mut session, &mut macros, "[(name-saved 2) (name-old 2) name-saved name-old (fn foo [x] x)]", false).unwrap();
+        assert_eq!(
+            String::from_utf16(&printed).unwrap(),
+            "[3 4 #object[suss_oracle$function_name_cases$name_old] #object[suss_oracle$function_name_cases$fresh] \
+             #object[suss_oracle$function_name_cases$foo]]"
+        );
     }
 }
 
@@ -284,77 +200,11 @@ fn printer_constructor_guard_tracks_owned_type_values_across_redefinition() {
 }
 
 
+/// pr-str of scalars, strings, collections, print options, metadata and a
+/// print-method matches JVM Clojure; functions print Suss's source names (#597).
 #[test]
-fn shared_pinned_printing_corpus_matches_both_phases_after_gc() {
-    assert_shared_printing_cases(0..16);
-}
-
-#[test]
-fn original_anonymous_and_named_function_printing_match_both_phases_after_gc() {
-    assert_shared_printing_cases(14..16);
-}
-
-#[test]
-fn collection_printers_preserve_limits_metadata_and_effects_in_both_phases_after_gc() {
-    // Run the unchanged collection fixture range independently so both Stores
-    // are exercised even while later function-name printing is incomplete.
-    assert_shared_printing_cases(7..14);
-}
-
-fn assert_shared_printing_cases(selected: std::ops::Range<usize>) {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/printing-cases.json")).unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 16);
-    let identities = cases
-        .iter()
-        .map(|case| case["id"].as_str().unwrap())
-        .collect::<std::collections::BTreeSet<_>>();
-    assert_eq!(identities.len(), cases.len(), "duplicate printing case ID");
-    for macro_phase in [false, true] {
-        let mut session = if macro_phase {
-            Session::new_macro().unwrap()
-        } else {
-            Session::new_repl().unwrap()
-        };
-        let mut decoder = Decoder::capture(&mut session, 100_000).unwrap();
-        // The primary runner evaluates expressions inside this actual namespace
-        // and function. Match that source context, including observable fn names.
-        session
-            .enter_namespace("suss-oracle.printing-cases")
-            .unwrap();
-        let mut macros = CompiledMacros::new().unwrap();
-        for case in &cases[selected.clone()] {
-            let identity = case["id"].as_str().unwrap();
-            let source = case["source"].as_str().unwrap();
-            assert_eq!(case["expected"]["tag"], "string", "{identity}");
-            let mut expected = case["expected"]["units"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|value| u16::try_from(value.as_u64().unwrap()).unwrap())
-                .collect::<Vec<_>>();
-            // ClojureScript prints the double -0.0 as 0; Clojure keeps the double's sign.
-            if identity == "printing-numbers" {
-                expected = "0 -0.0 1.5 ##NaN ##Inf ##-Inf".encode_utf16().collect();
-            }
-            let source = format!("(defn observations [] {source}) (observations)");
-            let value = session
-                .eval_with_macros(&source, &mut macros)
-                .unwrap_or_else(|error| panic!("phase {macro_phase}, {identity}: {error}"));
-            session.collect().unwrap();
-            assert_eq!(
-                decoder.decode_session(&mut session, &value).unwrap(),
-                Observation::String(expected),
-                "phase {macro_phase}, {identity}"
-            );
-        }
-    }
+fn printing_corpus_matches_jvm_clojure_in_both_phases_after_gc() {
+    assert_corpus(include_str!("../../../tests/oracle/printing-cases.json"));
 }
 
 #[test]
