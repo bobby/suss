@@ -1300,7 +1300,7 @@
    :status :in-progress
    :adaptation-path "docs/runtime/scalar-case.md"
    :alternative nil
-   :tests ["crates/suss-cli/tests/portable_case.rs" "tests/oracle/case-cases.json" "tests/oracle/case-reference-boundaries.json"]}
+   :tests ["crates/suss-cli/tests/portable_case.rs" "tests/oracle/case-cases.json"]}
 
   "runtime:root-obj:1486"
   {:source-sha256 "8a808825ab5fd049e3f1d28932a655074c2d1930a2b2175080edf16f78734951" :visibility :private

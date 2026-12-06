@@ -28,7 +28,8 @@ before a case label. Node rejects it with SyntaxError: Unexpected token 'return'
 The reference harness checks exit1, empty stdout, exact diagnostic and source
 caret; a changed failure or unexpected pass fails. Native rejects the same input
 with a located nonempty-group diagnostic before publication. This is neither a
-skip nor a value match. Its source is retained in the boundary corpus.
+skip nor a value match. Since #597 `portable_case.rs` keeps the source inline;
+with compiled macros, expansion fails as JVM Clojure 1.12.6's does.
 
 Initial regression41004 failed101 on unresolved Runtime case; implementation3264
 passed1. Initial fresh88591 ended1 on the empty-group generated-JS parse failure,
@@ -44,7 +45,7 @@ upstream macros or complete macro bootstrap. Root full16020 ended0 through final
 Commands use shared target/build2/--locked/--test-threads=2 without RUSTFLAGS:
 
 ```
-sh scripts/test-case-oracle.sh
+python3 scripts/oracle.py record case  # JVM Clojure, since #597
 cargo test -p suss-compile --test portable_case --locked -- --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check
