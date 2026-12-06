@@ -125,6 +125,8 @@ def record(paths):
     between runs, so weights averaged over a few runs balance the next better.
     """
     runs = [sorted(Path(p).glob("*.log")) for p in paths if Path(p).is_dir()]
+    if not all(runs):
+        raise ValueError("a run directory has no *.log files")
     files = [p for p in paths if not Path(p).is_dir()]
     if files:
         runs.append(files)

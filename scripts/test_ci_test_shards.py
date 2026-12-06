@@ -175,9 +175,25 @@ class ShardTests(unittest.TestCase):
                 "suss-cli:small": 6,
                 "suss-compile:big": {"seconds": 2035, "tests": {"m::other": 15.0, "m::slow": 20.0}}})
             # A target missing from a run is averaged over the runs that ran it.
+            # (small: 4 and 9 seconds average to 6.5, which rounds to even.)
             self.assertEqual(record([Path(directory) / "a", Path(directory) / "c"]), {
                 "suss-cli:small": 6,
                 "suss-compile:big": {"seconds": 2030, "tests": {"m::other": 20.0, "m::slow": 10.0}}})
+            # A test missing from a run is averaged over the runs that ran it,
+            # and a directory combines with loose log files given as one run.
+            added = big(10, 20).replace("test m::other", "test m::added")
+            (Path(directory) / "loose.log").write_text(added.replace("2030.00s", "1000.00s"))
+            self.assertEqual(record([Path(directory) / "b", Path(directory) / "loose.log"]), {
+                "suss-cli:small": 8,
+                "suss-compile:big": 1520})
+            self.assertEqual(record([Path(directory) / "a", Path(directory) / "loose.log"])["suss-compile:big"],
+                             1515)
+            (Path(directory) / "loose.log").write_text(added)
+            self.assertEqual(record([Path(directory) / "a", Path(directory) / "loose.log"])["suss-compile:big"],
+                             {"seconds": 2030, "tests": {"m::added": 20.0, "m::other": 20.0, "m::slow": 10.0}})
+            (Path(directory) / "empty").mkdir()
+            with self.assertRaises(ValueError):
+                record([Path(directory) / "a", Path(directory) / "empty"])
 
     def test_checked_in_weights_are_well_formed(self):
         import json
