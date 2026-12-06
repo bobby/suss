@@ -5,7 +5,9 @@
 //! ("oracle": "suss") pins Suss's own value for a platform choice or an
 //! internal, evaluated as core when it is "privileged". A corpus's
 //! `known-failures` maps case ids to the issue tracking each difference;
-//! those cases must still differ, so a fix is noticed.
+//! those cases must still differ, so a fix is noticed. Cases expand with
+//! compiled macros, as the REPL's do, or through the bootstrap lowering of
+//! plain `Session::eval`.
 #![allow(dead_code)]
 use suss_compile::portable_macros::CompiledMacros;
 use suss_compile::portable_session::{Session, SessionError};
@@ -55,8 +57,18 @@ fn expected_units(case: &serde_json::Value) -> Vec<u16> {
 /// does. A privileged case (a Suss-only probe of core internals) evaluates
 /// as core.
 pub fn outcome(session: &mut Session, macros: &mut CompiledMacros, source: &str, privileged: bool) -> Result<Vec<u16>, Failure> {
+    evaluate(session, Some(macros), source, privileged)
+}
+
+/// [`outcome`], or with no `macros` through plain `Session::eval`, whose
+/// bootstrap lowers the core control macros itself.
+fn evaluate(session: &mut Session, macros: Option<&mut CompiledMacros>, source: &str, privileged: bool) -> Result<Vec<u16>, Failure> {
     let source = format!("(def oracle-value (do {source}\n))");
-    if privileged { session.eval_privileged(&source) } else { session.eval_with_macros(&source, macros) }?;
+    match macros {
+        _ if privileged => session.eval_privileged(&source),
+        Some(macros) => session.eval_with_macros(&source, macros),
+        None => session.eval(&source),
+    }?;
     session.collect().unwrap();
     eval_string(session, "(pr-str oracle-value)", privileged)
 }
@@ -82,11 +94,25 @@ pub fn assert_matches_jvm(corpus: &str, prelude: Option<&str>, session: &mut Ses
     assert!(failures.is_empty(), "{} of {total} cases differ:\n{}", failures.len(), failures.join("\n"));
 }
 
+/// Evaluate every case with plain `Session::eval`, through the bootstrap
+/// lowering of the core macros rather than compiled ones, and fail listing
+/// each unexpected difference. `bootstrap_known` maps the ids of cases that
+/// differ only on this path to their issues.
+pub fn assert_bootstrap_matches_jvm(corpus: &str, session: &mut Session, bootstrap_known: &[(&str, &str)]) {
+    let (failures, total) = compare(corpus, session, None, bootstrap_known);
+    assert!(failures.is_empty(), "{} of {total} cases differ on the bootstrap path:\n{}", failures.len(), failures.join("\n"));
+}
+
 /// The cases that differ without a known-failure entry, or match despite
 /// one, and the number of cases.
 pub fn differences(corpus: &str, session: &mut Session, macros: &mut CompiledMacros) -> (Vec<String>, usize) {
+    compare(corpus, session, Some(macros), &[])
+}
+
+fn compare(corpus: &str, session: &mut Session, mut macros: Option<&mut CompiledMacros>, extra_known: &[(&str, &str)]) -> (Vec<String>, usize) {
     let corpus: serde_json::Value = serde_json::from_str(corpus).unwrap();
-    let known = corpus["known-failures"].as_object().cloned().unwrap_or_default();
+    let mut known = corpus["known-failures"].as_object().cloned().unwrap_or_default();
+    known.extend(extra_known.iter().map(|(id, issue)| (id.to_string(), serde_json::json!(issue))));
     let cases = corpus["cases"].as_array().unwrap();
     let mut failures = vec![];
     for case in cases {
@@ -94,7 +120,7 @@ pub fn differences(corpus: &str, session: &mut Session, macros: &mut CompiledMac
         let source = case["source"].as_str().unwrap();
         let threw = case["threw"].as_str();
         let expected = if threw.is_some() { vec![] } else { expected_units(case) };
-        let actual = outcome(session, macros, source, case["privileged"] == true);
+        let actual = evaluate(session, macros.as_deref_mut(), source, case["privileged"] == true);
         let matches = match &actual {
             Ok(actual) => threw.is_none() && *actual == expected,
             Err(failure) => threw.is_some() && failure.thrown,

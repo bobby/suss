@@ -1,3 +1,5 @@
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 use suss_cli::portable_session::{Session, SessionValue};
 
 /// An exact runtime number: a long, or a double by its bits.
@@ -30,33 +32,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
         },
     )
 }
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
-}
 
 fn number(session: &mut Session, value: &SessionValue) -> Number {
     session
@@ -77,53 +52,74 @@ fn scalar_case_evaluates_selector_once_and_only_selected_result() {
     assert_eq!(number(&mut session, &value), num(1.0));
 }
 
+/// Scalar, string, boolean and grouped constants, signed zeros, NaN,
+/// selector effects, capture, recur and a redefined `=` match JVM Clojure in
+/// both phases (#597).
 #[test]
-fn scalar_case_matches_independently_decoded_pinned_observations() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/case-cases.json")).unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 40);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    for case in cases {
-        let value = session
-            .eval(case["source"].as_str().unwrap())
-            .unwrap_or_else(|error| panic!("{}: {error:?}", case["id"]));
-        // Clojure governs: a long constant never matches a double selector
-        // or the reverse (#335), so both signed-zero cases take the default.
-        if matches!(case["id"].as_str(), Some("positive-zero" | "negative-zero")) {
-            assert_eq!(number(&mut session, &value), num(19.0), "{}", case["id"]);
-            continue;
-        }
-        assert_eq!(
-            number_observation(number(&mut session, &value), &case["expected"], case["source"].as_str().unwrap()),
-            case["expected"],
-            "{}",
-            case["id"]
+fn scalar_case_matches_jvm_clojure_in_both_phases_after_gc() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/case-cases.json"),
+            None,
+            &mut session,
         );
+    }
+}
+
+/// Cases where the bootstrap `case` calls a redefined `=` and JVM Clojure
+/// doesn't.
+const BOOTSTRAP_EQUALITY: &[(&str, &str)] = &[
+    ("generic-ignores-redefined-equality", "#638"),
+    ("mixed-ignores-redefined-equality", "#638"),
+    ("generic-ignores-redefined-equality-order", "#638"),
+    ("generic-redefined-equality-no-effects", "#638"),
+    ("generic-group-redefined-equality-no-calls", "#638"),
+];
+
+/// The same corpus through plain `Session::eval`, the bootstrap `case`.
+#[test]
+fn bootstrap_case_matches_jvm_clojure_but_reads_redefined_equality() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_bootstrap_matches_jvm(
+            include_str!("../../../tests/oracle/case-cases.json"),
+            &mut session,
+            BOOTSTRAP_EQUALITY,
+        );
+    }
+}
+
+/// Expanding `case` with an empty group fails as in JVM Clojure 1.12.6,
+/// whose expansion calls `max` with no arguments (#597).
+#[test]
+fn empty_case_group_fails_expansion_as_in_jvm_clojure_in_both_phases() {
+    use suss_cli::portable_session::SessionError;
+    use suss_compile::portable_macros::CompiledMacros;
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let mut macros = CompiledMacros::new().unwrap();
+        let source = "(def case-macro-ghost 17) (case 1 () 17 19)";
+        let Err(error @ SessionError::Compile(_)) = session.eval_with_macros(source, &mut macros) else {
+            panic!("expansion failure");
+        };
+        assert!(error.to_string().contains("Wrong number of args (0) passed to: clojure.core/max"), "{error}");
+        let SessionError::Compile(located) = &error else { unreachable!() };
+        assert!(located.span.end > located.span.start);
+        assert!(matches!(session.eval("case-macro-ghost"), Err(SessionError::Compile(_))));
         session.collect().unwrap();
     }
 }
 
+/// The bootstrap `case` rejects an empty group with its own located error,
+/// and publishes nothing from the failed fragment.
 #[test]
 fn empty_case_group_has_exact_located_boundary_without_publication() {
     use suss_cli::portable_session::SessionError;
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/case-reference-boundaries.json"
-    ))
-    .unwrap();
-    let case = &corpus["cases"][0];
     let mut session = Session::new().unwrap();
-    let Err(SessionError::Compile(error)) = session.eval(&format!(
-        "(def case-ghost 17) {}",
-        case["source"].as_str().unwrap()
-    )) else {
+    let Err(SessionError::Compile(error)) = session.eval("(def case-ghost 17) (case 1 () 17 19)") else {
         panic!("exact compile boundary");
     };
-    assert_eq!(error.message, case["native"]["message"].as_str().unwrap());
+    assert_eq!(error.message, "case bootstrap requires nonempty groups");
     assert!(error.span.end > error.span.start);
     assert!(matches!(
         session.eval("case-ghost"),
@@ -198,6 +194,8 @@ fn case_errors_and_namespace_guards_keep_effects_and_recover_after_gc() {
     assert_eq!(number(&mut session, &value), num(17.0));
 }
 
+/// The bootstrap `case` calls a redefined `=` for boolean constants, which
+/// JVM Clojure's doesn't (#638).
 #[test]
 fn generic_case_throw_restores_equality_and_bounds_are_located() {
     use suss_cli::portable_session::SessionError;

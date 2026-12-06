@@ -9,7 +9,9 @@ The selector is evaluated once into a fresh binding. Grouped scalar constants
 short-circuit their comparisons and execute only the selected result. Number and
 UTF16 string tables use private primitive identity comparison, as the pin's
 case* path does. Tables containing boolean/nil constants use live qualified core
-=, constant first, preserving redefinition and ignoring lexical = shadowing.
+=, constant first, preserving redefinition and ignoring lexical = shadowing. JVM
+Clojure's case never calls a redefined = for these constants, nor does Suss's
+compiled case; this bootstrap difference is #638.
 Results are analyzed in source order and retain tail recur. Runtime aliases,
 exclusions and lexical macro shadowing use ordinary phase namespace resolution.
 
@@ -21,14 +23,18 @@ errors and constant-time case* dispatch remain unfinished. The duplicate guard
 uses the accepted binary64/UTF16 representation, including signed-zero aliases.
 No unsupported form silently becomes a matching value.
 
-Fresh observations:40 exact primary/native value matches, preserving the first33
-certified cases, plus1 separate exact reference boundary. The empty grouped
+Fresh observations at the time: 40 exact primary/native value matches, preserving
+the first33 certified cases, plus1 separate exact reference boundary. Since #597
+the corpus has 39 cases recorded on JVM Clojure; `portable_case.rs` checks it
+through compiled macros and through this bootstrap, where five redefined-`=`
+cases are known to differ (#638). The empty grouped
 clause `(case 1 () 17 19)` compiles to invalid pinned JavaScript with a return
 before a case label. Node rejects it with SyntaxError: Unexpected token 'return'.
 The reference harness checks exit1, empty stdout, exact diagnostic and source
 caret; a changed failure or unexpected pass fails. Native rejects the same input
 with a located nonempty-group diagnostic before publication. This is neither a
-skip nor a value match. Its source is retained in the boundary corpus.
+skip nor a value match. Since #597 `portable_case.rs` keeps the source inline;
+with compiled macros, expansion fails as JVM Clojure 1.12.6's does.
 
 Initial regression41004 failed101 on unresolved Runtime case; implementation3264
 passed1. Initial fresh88591 ended1 on the empty-group generated-JS parse failure,
@@ -44,8 +50,8 @@ upstream macros or complete macro bootstrap. Root full16020 ended0 through final
 Commands use shared target/build2/--locked/--test-threads=2 without RUSTFLAGS:
 
 ```
-sh scripts/test-case-oracle.sh
-cargo test -p suss-compile --test portable_case --locked -- --test-threads=2
+python3 scripts/oracle.py --check
+cargo test -p suss-cli --test portable_case --locked -- --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check
 python3 scripts/cljs_reviews.py
