@@ -1,3 +1,5 @@
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
 
 /// An exact runtime number: a long, or a double by its bits.
@@ -29,33 +31,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
             }
         },
     )
-}
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
 }
 
 fn number(session: &mut Session, value: &SessionValue) -> Number {
@@ -193,37 +168,12 @@ fn session_lifecycle_atom_core_is_reprovisioned_on_reset_and_failed_reset_preser
     assert_eq!(eval_number(&mut session, "@(atom 23)"), num(23.0));
 }
 
+/// Atom reads, writes, identity, closures and errors match JVM Clojure in
+/// one persistent session, in both phases (#597).
 #[test]
-fn persistent_session_atoms_match_independent_pinned_observations() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/atom-cases.json")).unwrap();
-    let mut session = Session::new_repl().unwrap();
-    let mut ids = std::collections::BTreeSet::new();
-    for case in corpus["cases"].as_array().unwrap() {
-        assert!(ids.insert(case["id"].as_str().unwrap()));
-        let source = case["source"].as_str().unwrap();
-        let result = session
-            .eval(source)
-            .unwrap_or_else(|e| panic!("{source}: {e}"));
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "bool" => session
-                .inspect(&result, |mut store, value| {
-                    let sentinel = suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap();
-                    let boolean = match sentinel {
-                        2 => false,
-                        4 => true,
-                        other => panic!("Boolean {other}"),
-                    };
-                    Ok(serde_json::json!({"tag":"bool", "value":boolean}))
-                })
-                .unwrap(),
-            "f64" => {
-                number_observation(number(&mut session, &result), &case["expected"], source)
-            }
-            tag => panic!("unexpected tag {tag}"),
-        };
-        assert_eq!(actual, case["expected"], "{source}");
-        session.collect().unwrap();
+fn persistent_session_atoms_match_jvm_clojure_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/atom-cases.json"), None, &mut session);
     }
-    assert_eq!(ids.len(), 28);
 }

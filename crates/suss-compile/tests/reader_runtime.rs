@@ -1,45 +1,20 @@
 //! Execute the new reader scalar boundary through production ABI intrinsics.
 //! This does not claim that the legacy compiler lowers portable forms yet.
 mod support;
-use suss_compile::runtime_abi;
+#[path = "../../suss-cli/tests/support/jvm_oracle.rs"]
+mod jvm_oracle;
+use suss_compile::{portable_session::Session, runtime_abi};
 use suss_reader::forms::{Kind, read_forms};
 use wasmtime::{Instance, Module, Store, Val};
 
+/// Number and string literals read and print as JVM Clojure's in both
+/// phases (#597).
 #[test]
-fn portable_reader_matches_the_pinned_scalar_corpus() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/reader-cases.json")).unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let mut ids = std::collections::HashSet::new();
-    for case in corpus["cases"].as_array().unwrap() {
-        assert!(ids.insert(case["id"].as_str().unwrap()));
-        let source = case["source"].as_str().unwrap();
-        let forms = read_forms(source).unwrap();
-        assert_eq!(forms.len(), 1);
-        let value = match &forms[0].kind {
-            Kind::Number(number) => {
-                serde_json::json!({"tag":"f64", "bits":format!("{:016x}", number.to_bits())})
-            }
-            Kind::Long(number) => serde_json::json!({"tag":"long", "value":number.to_string()}),
-            Kind::String(units) => serde_json::json!({"tag":"string", "units":units}),
-            _ => panic!("unknown scalar reader observation"),
-        };
-        // Pinned from ClojureScript, whose binary64 can't say long or double:
-        // Clojure reads an integer literal as a long.
-        let mut expected = case["expected"].clone();
-        if matches!(forms[0].kind, Kind::Long(_)) && expected["tag"] == "f64" {
-            let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-            let number = f64::from_bits(bits);
-            assert!(number.is_finite() && number.fract() == 0.0, "{source}");
-            expected = serde_json::json!({"tag":"long", "value":(number as i64).to_string()});
-        }
-        assert_eq!(value, expected, "{source}");
+fn portable_reader_scalars_match_jvm_clojure_in_both_phases_after_gc() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/reader-cases.json"), None, &mut session);
     }
-    assert_eq!(ids.len(), 14);
 }
 
 #[test]

@@ -94,12 +94,11 @@ inputs and expected values and now executes through the native cached bundle API
 
 ## Portable reader boundary
 
-`scripts/test-reader-oracle.sh` executes a separate original 14-case scalar
-corpus in the pinned compiler's tools.reader 1.3.6 dependency and Node, comparing
-binary64 bits and UTF-16 units exactly. Rust reads the same sources and transfers
-parsed scalars into generated ABI runtime objects, inspecting them after GC.
-These are reader-boundary observations, not additional compiler compatibility
-passes; the shared full-source corpus now has 16 passing/0 failures/0 skips
+The scalar corpus `reader-cases.json` is recorded on JVM Clojure by
+`scripts/oracle.py` (#597), and `reader_runtime.rs` checks it in both phases.
+Rust also transfers parsed scalars into generated ABI runtime objects,
+inspecting them after GC. These are reader-boundary observations, not
+additional compiler compatibility passes; the shared full-source corpus now has 16 passing/0 failures/0 skips
 through the native cached expression route. Remaining prototype compiler routes
 still use their EDN reader. See [portable forms](../../docs/runtime/reader-forms.md).
 

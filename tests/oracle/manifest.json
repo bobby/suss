@@ -2,6 +2,13 @@
   "clojure": "1.12.6",
   "corpora": [
     {
+      "name": "atom",
+      "corpus": "tests/oracle/atom-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_atoms.rs"
+      ]
+    },
+    {
       "name": "chunk-effect",
       "corpus": "tests/oracle/chunk-effect-cases.json",
       "prelude": "tests/oracle/preludes/chunk-effect.cljc",
@@ -33,6 +40,13 @@
       ],
       "sources": [
         "tests/oracle/preludes/comparison_provider.cljc"
+      ]
+    },
+    {
+      "name": "compiled-support-reactivation",
+      "corpus": "tests/oracle/compiled-support-reactivation-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/compile_expr.rs"
       ]
     },
     {
@@ -110,6 +124,13 @@
       ]
     },
     {
+      "name": "reader",
+      "corpus": "tests/oracle/reader-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/reader_runtime.rs"
+      ]
+    },
+    {
       "name": "record-graph-runtime",
       "corpus": "tests/oracle/record-graph-runtime-cases.json",
       "readers": [
@@ -144,6 +165,14 @@
       "prelude": "tests/oracle/preludes/reduction-boundary.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_reduction.rs"
+      ]
+    },
+    {
+      "name": "reify",
+      "corpus": "tests/oracle/reify-prerequisite-cases.json",
+      "prelude": "tests/oracle/preludes/reify.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_reify.rs"
       ]
     },
     {

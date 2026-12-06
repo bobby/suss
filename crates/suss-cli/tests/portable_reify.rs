@@ -1,58 +1,19 @@
-//! Complete reify prerequisite regression; missing macro support is a failure.
+//! Reify against JVM Clojure; missing macro support is a failure.
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 use suss_cli::portable_session::Session;
 
+/// Reify captures, metadata, per-site types, protocol dispatch and method
+/// recur match JVM Clojure in both phases (#597).
 #[test]
 fn reify_preserves_capture_metadata_and_nominal_identity_in_both_phases() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/reify-prerequisite-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    assert_eq!(corpus["cases"].as_array().unwrap().len(), 7);
-    let ids: Vec<_> = corpus["cases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c["id"].as_str().unwrap())
-        .collect();
-    assert_eq!(
-        ids,
-        [
-            "captured-local",
-            "with-meta-preserves-capture",
-            "reader-meta-transfer",
-            "same-site-nominal-class",
-            "different-sites-distinct-types",
-            "protocol-dispatch",
-            "method-head-recur"
-        ]
-    );
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        for case in corpus["cases"].as_array().unwrap() {
-            let source = case["source"].as_str().unwrap();
-            let value = session.eval(source).unwrap();
-            session.collect().unwrap();
-            let actual = session
-                .inspect(&value, |mut store, value| {
-                    let raw = suss_cli::portable_session::sentinel_tag(&mut store, &value)?.expect("Boolean ABI");
-                    Ok(match raw {
-                        2 => false,
-                        4 => true,
-                        _ => panic!("Unexpected Boolean sentinel {raw}"),
-                    })
-                })
-                .unwrap();
-            assert_eq!(
-                serde_json::json!({"tag":"bool","value":actual}),
-                case["expected"],
-                "{}",
-                case["id"]
-            );
-        }
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/reify-prerequisite-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/reify.cljc")),
+            &mut session,
+        );
     }
 }
 

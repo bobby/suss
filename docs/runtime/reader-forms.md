@@ -80,15 +80,14 @@ against the pinned ClojureScript compiler source at
 `c4295f303100bbf5afac449242d30bca1126f1a1`, using its tools.reader 1.3.6 dependency.
 The development runner executes that upstream dependency under its EPL-1.0
 license; no upstream reader/core implementation is copied into the shipped code.
-The shared, original 14-case scalar corpus is `tests/oracle/reader-cases.json`.
-`scripts/test-reader-oracle.sh` compiles and executes fresh Node observations,
-compares float bits and UTF-16 units exactly, then runs the Rust boundary checks.
-The JVM and Node remain development-only.
+The scalar corpus `tests/oracle/reader-cases.json` is recorded on JVM Clojure
+by `scripts/oracle.py` since #597. Character literals there are Suss-only, since
+Suss characters are one-unit strings. The JVM remains development-only.
 
 Eleven reader tests check syntax, byte spans, metadata, ordering, rejection and
-stack bounds. Two `reader_runtime` tests check the same scalar corpus and transfer
-parsed values into the generated ABI v1 runtime, inspect actual GC fields/units
-and force collection. The initial surrogate regression failed against the old
+stack bounds. One `reader_runtime` test checks that the scalar corpus prints as
+JVM Clojure's in both phases after GC; another transfers parsed values into the
+generated ABI v1 runtime, inspects actual GC fields/units and forces collection. The initial surrogate regression failed against the old
 EDN path, and the first excessive-nesting test exposed an actual stack overflow;
 both now pass with explicit results/diagnostics.
 
