@@ -292,6 +292,22 @@ fn empty_let_body_returns_nil() {
         Some(runtime_abi::NIL as u32)
     );
 }
+/// Compiled scalar literals keep their exact bits, decoded without the
+/// printer; reader_runtime.rs checks their printed values against JVM Clojure.
+#[test]
+fn compiled_scalar_literals_keep_exact_bits() {
+    for (source, expected) in [
+        ("9007199254740993.0", serde_json::json!({"tag":"f64","bits":"4340000000000000"})),
+        ("-0.0", serde_json::json!({"tag":"f64","bits":"8000000000000000"})),
+        ("-0e0", serde_json::json!({"tag":"f64","bits":"8000000000000000"})),
+        ("##Inf", serde_json::json!({"tag":"f64","bits":"7ff0000000000000"})),
+        ("-0", serde_json::json!({"tag":"long","value":"0"})),
+        ("-0x10", serde_json::json!({"tag":"long","value":"-16"})),
+    ] {
+        let (mut store, value) = execute(source);
+        assert_eq!(tagged(&mut store, &value), expected, "{source}");
+    }
+}
 #[test]
 fn numeric_calls_and_truthiness_execute_with_portable_bits() {
     use RuntimeNumber::{Double, Long};

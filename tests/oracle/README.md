@@ -98,8 +98,8 @@ The scalar corpus `reader-cases.json` is recorded on JVM Clojure by
 `scripts/oracle.py` (#597), and `reader_runtime.rs` checks it in both phases.
 Rust also transfers parsed scalars into generated ABI runtime objects,
 inspecting them after GC. These are reader-boundary observations, not
-additional compiler compatibility passes; the shared full-source corpus now has 16 passing/0 failures/0 skips
-through the native cached expression route. Remaining prototype compiler routes
+additional compiler compatibility passes; the shared full-source corpus
+now has 16 passing/0 failures/0 skips through the native cached expression route. Remaining prototype compiler routes
 still use their EDN reader. See [portable forms](../../docs/runtime/reader-forms.md).
 
 ## Portable compiler bootstrap

@@ -2624,16 +2624,23 @@ fn known_function_wrong_arity_raises_runtime_exceptions() {
 /// Reactivated comp, partial and destructuring helpers match JVM Clojure in
 /// both session phases and through the compiled-expression caller (#597).
 #[test]
-fn reactivated_helpers_preserve_raw_values_effects_and_captures_after_gc() {
+fn reactivated_helpers_match_jvm_clojure_in_sessions_and_compiled_expressions() {
     let text = include_str!("../../../tests/oracle/compiled-support-reactivation-cases.json");
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         jvm_oracle::assert_matches_jvm(text, None, &mut session);
     }
+    // The compiled-expression caller prints each value case; known failures
+    // are left to the sessions above.
     let corpus: serde_json::Value = serde_json::from_str(text).unwrap();
     for case in corpus["cases"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        if corpus["known-failures"].get(id).is_some() {
+            continue;
+        }
+        let expected = case["expected"].as_str().unwrap_or_else(|| panic!("{id}: expected a printed value"));
         let source = case["source"].as_str().unwrap();
-        let expected = case["expected"].as_str().unwrap().encode_utf16().collect();
-        assert_eq!(observe(&format!("(pr-str (do {source}))")), Observation::String(expected), "{}", case["id"]);
+        let printed = observe(&format!("(pr-str (do {source}))"));
+        assert_eq!(printed, Observation::String(expected.encode_utf16().collect()), "{id}");
     }
 }

@@ -7,19 +7,17 @@ comp/debug-comp (12), partial (15), fn keys (30), defn keys (10), fn map alias
 (12), multi-arity map (20). Their corresponding unsupported rows alone are
 removed; all 30 other diagnostic rows and ignored tests remain unchanged.
 
-A closed eleven-case raw fixture independently confirms each original expression
-(embedded in do only for the pinned runner), plus ordered composition/partial
-effects and captures, eager parameter defaults and zero/map arities. Fresh pinned
-c4295f303100bbf5afac449242d30bca1126f1a1 compilation/Node execution exited zero:
-all eleven tagged binary64/ordered-vector observations match. Sources remain
-compiled core forms, with no production adaptation changes. A new executing host
-test consumes all eleven cases, performs GC and independently decodes exact
-values/effects through the existing observation harness and existing fuel budget.
-Native execution is pending the coordinated parent lane. This is not evidence of
-let/loop destructuring, lazy-seq, range, missing macros or M4 completion.
+A ten-case corpus, `tests/oracle/compiled-support-reactivation-cases.json`,
+confirms each original expression, plus ordered composition/partial effects and
+captures, eager parameter defaults and zero/map arities. It was first recorded
+on pinned ClojureScript under Node; since #597 `scripts/oracle.py` records it on
+JVM Clojure, and the duplicate debug-comp case is gone. `compile_expr.rs` checks
+that every case prints as JVM Clojure's in both session phases after GC, and
+through the compiled-expression caller. This is not evidence of let/loop
+destructuring, lazy-seq, range, missing macros or M4 completion.
 
-Run `sh scripts/test-compiled-support-reactivation-oracle.sh`; all raw evidence
-is in evidence/. Freeze receipt records hashes without inferring pending gates.
+The historical raw evidence and freeze receipt are in evidence/; the receipt's
+hashes name the ClojureScript runner, since deleted.
 
 Author checks: 272 Python tests passed (22.486s); core-import --check verifies
 360 files; Rustfmt parsed the full Rust test without rewriting old formatting;

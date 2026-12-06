@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "fba4e91534acc409c7f7598bf367c731e918bfe90859307ff4055c80b013782e",
+  "cases-sha256": "9b8b86b40dc7091f6bfec34b8090dafd98d436ee1fd0dd2496c1c214e1f7e46c",
   "cases": [
     {
       "id": "double-rounding",
@@ -75,6 +75,16 @@
       "oracle": "suss",
       "why": "Suss characters are one-unit strings (design doc section 4), so a character literal prints as a string.",
       "expected": "\"\u00ff\""
+    },
+    {
+      "id": "character-str",
+      "source": "(str \\u0041)",
+      "expected": "\"A\""
+    },
+    {
+      "id": "octal-character-str",
+      "source": "[(str \\o377) (count (str \\o377))]",
+      "expected": "[\"\u00ff\" 1]"
     },
     {
       "id": "string-escapes",

@@ -174,6 +174,10 @@ fn session_lifecycle_atom_core_is_reprovisioned_on_reset_and_failed_reset_preser
 fn persistent_session_atoms_match_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/atom-cases.json"), None, &mut session);
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/atom-cases.json"),
+            None,
+            &mut session,
+        );
     }
 }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c67bef39b536fce58bd2d398f9a263788277c295d47f8eff57960560fa8b84ab",
+  "cases-sha256": "0c9a595b8e84a1d450d4a0fb29516718ae94224cf358b3adf89387c21da4d81f",
   "known-failures": {
     "method-head-recur": "#635"
   },
@@ -10,6 +10,11 @@
       "id": "captured-local",
       "source": "(let [x 17 r (reify Valued (value [_] x))] (= (value r) 17))",
       "expected": "true"
+    },
+    {
+      "id": "object-tostring-capture",
+      "source": "(let [x 17 r (reify Object (toString [_] (str \"r\" x)))] (str r))",
+      "expected": "\"r17\""
     },
     {
       "id": "with-meta-preserves-capture",

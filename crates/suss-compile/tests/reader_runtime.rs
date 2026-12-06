@@ -1,5 +1,5 @@
-//! Execute the new reader scalar boundary through production ABI intrinsics.
-//! This does not claim that the legacy compiler lowers portable forms yet.
+//! Reader scalars: their printed values against JVM Clojure, and their
+//! transfer into the runtime through production ABI intrinsics.
 mod support;
 #[path = "../../suss-cli/tests/support/jvm_oracle.rs"]
 mod jvm_oracle;
@@ -13,7 +13,11 @@ use wasmtime::{Instance, Module, Store, Val};
 fn portable_reader_scalars_match_jvm_clojure_in_both_phases_after_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/reader-cases.json"), None, &mut session);
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/reader-cases.json"),
+            None,
+            &mut session,
+        );
     }
 }
 
