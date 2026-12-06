@@ -29,6 +29,26 @@ fn assert_corpus(corpus: &str) {
     }
 }
 
+/// A printed function name munges its namespace, `.` to `$` and `-` to `_`,
+/// and a redefined function's saved original still prints and runs after GC.
+#[test]
+fn function_names_munge_the_namespace_and_survive_redefinition_and_gc() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let mut macros = CompiledMacros::new().unwrap();
+        session.enter_namespace("suss-oracle.function-name-cases").unwrap();
+        session
+            .eval_with_macros("(def name-old (fn [x] (+ x 1))) (def name-saved name-old) (def name-old (fn fresh [x] (+ x 2)))", &mut macros)
+            .unwrap();
+        session.collect().unwrap();
+        let printed = jvm_oracle::outcome(&mut session, &mut macros, "[(name-saved 2) (name-old 2) name-saved name-old (fn foo [x] x)]", false).unwrap();
+        assert_eq!(
+            String::from_utf16(&printed).unwrap(),
+            "[3 4 #object[suss_oracle$function_name_cases$name_old] #object[suss_oracle$function_name_cases$fresh] \
+             #object[suss_oracle$function_name_cases$foo]]"
+        );
+    }
+}
+
 #[test]
 fn printer_native_object_guard_uses_descriptor_identity_and_evaluates_once() {
     for macro_phase in [false, true] {

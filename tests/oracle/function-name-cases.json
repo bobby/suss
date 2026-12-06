@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "3a5526ecee178dfa0b2669c531cc6d677fb965e85da527f6ee6ed43876245499",
+  "cases-sha256": "720e408e162784845e918bcc1bc954965c962524243ba6b9bd4b2a7b49f7373e",
   "cases": [
     {
       "id": "function-name-anonymous",
@@ -12,10 +12,10 @@
     },
     {
       "id": "function-name-nested",
-      "source": "(pr-str (fn foo [x] x))",
+      "source": "(do (defn observations [] (pr-str (fn foo [x] x))) (observations))",
       "oracle": "suss",
       "why": "A function prints with its host class name and identity hash on the JVM; Suss prints its namespace and source name.",
-      "expected": "\"#object[user$foo]\""
+      "expected": "\"#object[user$observations_$_foo]\""
     },
     {
       "id": "function-name-punctuation",
@@ -56,7 +56,7 @@
       "id": "function-name-portable-core",
       "source": "(pr-str clojure.core/pr-str)",
       "oracle": "suss",
-      "why": "A function prints with its host class name and identity hash on the JVM; Suss prints its namespace and source name.",
+      "why": "A function prints with its host class name and identity hash on the JVM; Suss prints its namespace and source name. The cljs$core prefix is a ClojureScript leftover, to change with #437.",
       "expected": "\"#object[cljs$core$pr_str]\""
     }
   ]

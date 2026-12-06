@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "96319fdc52f332ccc8fa7e357f2a25e490f7c133c1efc03c53c51472ee1c3439",
+  "cases-sha256": "a0e331471e911b17be30ec7cdbb29ca1a0d41c35eedba4df41f74ada8d842dc1",
   "cases": [
     {
       "id": "printing-empty",
@@ -85,7 +85,7 @@
       "id": "printing-anonymous-function",
       "source": "(pr-str (fn [x] x))",
       "oracle": "suss",
-      "why": "A function prints with its host class name and identity hash on the JVM; Suss prints its source name.",
+      "why": "A function prints with its host class name and identity hash on the JVM; Suss prints an anonymous one as #object[Function].",
       "expected": "\"#object[Function]\""
     },
     {

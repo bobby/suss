@@ -1,12 +1,13 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8716ab196df3cc3e257309c5c33e37e4ca724c59f21e84a2cb01e069821e25fd",
+  "cases-sha256": "c6fb4ba2b031ed8d903d86d0be0916da684268b8268e2c5cf8aecf291f60c999",
   "known-failures": {
     "map-strs-qualified": "#631",
     "nested-vector-collision-promotion-removal": "#631",
     "nested-map-pattern-key-hash-order": "#631",
-    "redefs-get-map": "#632"
+    "redefs-get-map": "#632",
+    "redefs-get-map-default": "#632"
   },
   "cases": [
     {
@@ -210,6 +211,26 @@
       "id": "redefs-get-map",
       "source": "(let [effects (atom 0)] [(with-redefs [get (fn ([m k] (swap! effects inc) (k m)) ([m k nf] (swap! effects inc) (k m nf)))] ((fn [{:keys [a b]}] [a b]) {:a 17 :b 23})) @effects])",
       "expected": "[[17 23] 0]"
+    },
+    {
+      "id": "nested-map-pattern-key-order",
+      "source": "(let [effects (atom [])] [((fn [{{a :entry} (do (swap! effects conj 1) :1) {b :entry} (do (swap! effects conj 2) :2) {c :entry} (do (swap! effects conj 3) :3) {d :entry} (do (swap! effects conj 4) :4) {e :entry} (do (swap! effects conj 5) :5) {f :entry} (do (swap! effects conj 6) :6) {g :entry} (do (swap! effects conj 7) :7) {h :entry} (do (swap! effects conj 8) :8) {i :entry} (do (swap! effects conj 9) :9)}] [a i]) {}) @effects])",
+      "expected": "[[nil nil] [5 1 8 2 6 7 4 3 9]]"
+    },
+    {
+      "id": "nested-vector-pattern-key-order",
+      "source": "(let [effects (atom [])] [((fn [{[x] (do (swap! effects conj 1) :1) [y] (do (swap! effects conj 2) :2) [a] (do (swap! effects conj 3) :3) [b] (do (swap! effects conj 4) :4) [c] (do (swap! effects conj 5) :5) [d] (do (swap! effects conj 6) :6) [e] (do (swap! effects conj 7) :7) [f] (do (swap! effects conj 8) :8) [g] (do (swap! effects conj 9) :9) :as all}] x) {:1 [false] :2 [nil]}) @effects])",
+      "expected": "[false [1 7 8 6 5 9 4 3 2]]"
+    },
+    {
+      "id": "redefs-first-next-nested",
+      "source": "(let [effects (atom [])] [(with-redefs [first (let [f first] (fn [s] (swap! effects conj [:first (count (seq s))]) (f s))) next (let [n next] (fn [s] (swap! effects conj [:next (count (seq s))]) (n s)))] ((fn [[[a & x] & more]] [a (vec x) (vec more)]) (list (list 17 19) 23 31))) @effects])",
+      "expected": "[[17 [19] [23 31]] [[:first 3] [:next 3] [:first 2] [:next 2]]]"
+    },
+    {
+      "id": "redefs-get-map-default",
+      "source": "(let [effects (atom 0)] [(with-redefs [get (fn ([m k] (swap! effects inc) (k m)) ([m k nf] (swap! effects inc) (k m nf)))] ((fn [{a :a b :b :or {b 31}}] [a b]) {:a 17})) @effects])",
+      "expected": "[[17 31] 0]"
     },
     {
       "id": "redefs-first-next-rest",

@@ -48,12 +48,14 @@ nil? and the exact canonical `. ary push` spelling to `.push ary`.
 - `python3 -B -m unittest discover -s scripts -p 'test_*.py'`: 269 passed, 21.278s.
 - Rustfmt parsed/formatted the new Rust modules/tests; `git diff --check` passed.
 
-The closed shared corpus includes >8 promotion, nested vector/map pattern keys,
-independently observed symbol hash collisions and reversed insertion, removals,
-24-key promotion, nonselected eager-default throws, recurrence, live public calls
-and captured defaults. The native test independently decodes every result after
-GC in both phases; a separate sole-host callable test retains captured vectors
-and invokes it repeatedly across GC. Those tests require final frozen-head execution.
+The corpus includes >8 promotion, nested vector/map pattern key order, symbol
+hash collisions and reversed insertion, removals, 24-key promotion, nonselected
+eager-default throws, recurrence, `with-redefs` of `nth`, `get`, `first` and
+`next` (including `next` before nested extraction), and captured defaults. Each
+case's printed value is compared with JVM Clojure's after GC in both phases; a
+separate sole-host callable test retains captured vectors and invokes it
+repeatedly across GC. Qualified `:strs` and `:or` keys that are patterns are
+ClojureScript-only forms that Clojure's core specs reject (#631).
 
 ## Retained diagnostics and limits
 
