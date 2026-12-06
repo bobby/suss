@@ -9,6 +9,13 @@
       ]
     },
     {
+      "name": "case",
+      "corpus": "tests/oracle/case-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_case.rs"
+      ]
+    },
+    {
       "name": "chunk-effect",
       "corpus": "tests/oracle/chunk-effect-cases.json",
       "prelude": "tests/oracle/preludes/chunk-effect.cljc",
@@ -47,6 +54,13 @@
       "corpus": "tests/oracle/compiled-support-reactivation-cases.json",
       "readers": [
         "crates/suss-compile/tests/compile_expr.rs"
+      ]
+    },
+    {
+      "name": "control-flow",
+      "corpus": "tests/oracle/control-flow-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_control_flow.rs"
       ]
     },
     {

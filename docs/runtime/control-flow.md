@@ -24,17 +24,18 @@ in the pinned submodule. Licensed generated core source retains its25 files with
 an updated review overlay hash. Expansion consumes the configured compilation
 allowance rather than imposing a fixed256-operand cap.
 
-A separate59-case corpus is freshly compiled/executed by the pinned development
-runner, then independently decoded from actual native Wasm. Exact binary64,
-Boolean/nil sentinels and UTF-16 results are checked; unknown values fail. GC runs
-between cases. Effects, short circuiting, exception/finally cleanup, nominal
-identity, lexical/runtime shadowing, core qualification and tail recur execute.
+A separate corpus, `tests/oracle/control-flow-cases.json`, was first recorded by
+the pinned ClojureScript runner; since #597 `scripts/oracle.py` records it on JVM
+Clojure, with root-var `set!` traces replaced by atoms. Each case's printed value
+is compared with JVM Clojure's in both phases, through this bootstrap lowering
+under plain `Session::eval` and through compiled macros. GC runs between cases.
+Effects, short circuiting, exception/finally cleanup, nominal identity, lexical/runtime shadowing, core qualification and tail recur execute.
 Located malformed arity/odd-pair/non-tail recur/resource errors preserve session
 compile atomicity. Additional native tests check aliases, exclusions and both
 phase compilation paths. JVM/Node are development tools only.
 
 ```sh
-CARGO_BUILD_JOBS=2 sh scripts/test-control-flow-oracle.sh
+python3 scripts/oracle.py --check
 ```
 
 Complete compiled macro execution with &form/&env, source metadata, syntax quote,
