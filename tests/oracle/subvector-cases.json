@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "51643c02922a7de1bff7b5816e6ad153e537d24381502662cd0ac53aff792c9e",
+  "cases-sha256": "81d35c77768e310288c3d4088af4f01d892a23345d9b847e83e16d42839af3cd",
   "known-failures": {
     "nested-extends-parent": "#616",
     "nested-negative-relative": "#616",
@@ -242,7 +242,7 @@
       "id": "assoc-negative",
       "source": "(try (assoc sv-nested -1 9) :returned (catch :default e :threw))",
       "oracle": "suss",
-      "why": "JVM Clojure's SubVector.assocN has no lower bound check, so it writes index 30 of the backing vector and returns the view unchanged; Suss throws, as ClojureScript does.",
+      "why": "Deliberate deviation, design doc section 12 (2026-12-05): JVM Clojure's SubVector.assocN has no lower bound check, so it writes index 30 of the backing vector and returns the view unchanged; Suss throws.",
       "expected": ":threw"
     }
   ]
