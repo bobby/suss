@@ -7,7 +7,8 @@
 //! `known-failures` maps case ids to the issue tracking each difference;
 //! those cases must still differ, so a fix is noticed.
 #![allow(dead_code)]
-use suss_cli::portable_session::{Session, SessionError};
+use suss_compile::portable_macros::CompiledMacros;
+use suss_compile::portable_session::{Session, SessionError};
 
 /// Why a case produced no printed value: `thrown` when it threw at run time,
 /// otherwise it failed to compile or the session faulted.
@@ -50,21 +51,22 @@ fn expected_units(case: &serde_json::Value) -> Vec<u16> {
 }
 
 /// How Suss prints the value of `source` once a GC has run with only a var
-/// holding it, or its error. A privileged case (a Suss-only probe of core
-/// internals) evaluates as core.
-pub fn outcome(session: &mut Session, source: &str, privileged: bool) -> Result<Vec<u16>, Failure> {
+/// holding it, or its error. Source expands with `macros`, as the REPL's
+/// does. A privileged case (a Suss-only probe of core internals) evaluates
+/// as core.
+pub fn outcome(session: &mut Session, macros: &mut CompiledMacros, source: &str, privileged: bool) -> Result<Vec<u16>, Failure> {
     let source = format!("(def oracle-value (do {source}\n))");
-    if privileged { session.eval_privileged(&source) } else { session.eval(&source) }?;
+    if privileged { session.eval_privileged(&source) } else { session.eval_with_macros(&source, macros) }?;
     session.collect().unwrap();
     eval_string(session, "(pr-str oracle-value)", privileged)
 }
 
 /// Evaluate a prelude one top-level form at a time, as the recorder loads it,
 /// so a form such as `ns` can come after others.
-pub fn load_prelude(session: &mut Session, prelude: &str) {
+pub fn load_prelude(session: &mut Session, macros: &mut CompiledMacros, prelude: &str) {
     for form in suss_reader::forms::read_forms(prelude).unwrap() {
         let source = &prelude[form.span.clone()];
-        session.eval(source).unwrap_or_else(|error| panic!("prelude form {source}: {error}"));
+        session.eval_with_macros(source, macros).unwrap_or_else(|error| panic!("prelude form {source}: {error}"));
     }
 }
 
@@ -72,16 +74,17 @@ pub fn load_prelude(session: &mut Session, prelude: &str) {
 /// corpus order as the recorder did, and fail listing each unexpected
 /// difference.
 pub fn assert_matches_jvm(corpus: &str, prelude: Option<&str>, session: &mut Session) {
+    let mut macros = CompiledMacros::new().unwrap();
     if let Some(prelude) = prelude {
-        load_prelude(session, prelude);
+        load_prelude(session, &mut macros, prelude);
     }
-    let (failures, total) = differences(corpus, session);
+    let (failures, total) = differences(corpus, session, &mut macros);
     assert!(failures.is_empty(), "{} of {total} cases differ:\n{}", failures.len(), failures.join("\n"));
 }
 
 /// The cases that differ without a known-failure entry, or match despite
 /// one, and the number of cases.
-pub fn differences(corpus: &str, session: &mut Session) -> (Vec<String>, usize) {
+pub fn differences(corpus: &str, session: &mut Session, macros: &mut CompiledMacros) -> (Vec<String>, usize) {
     let corpus: serde_json::Value = serde_json::from_str(corpus).unwrap();
     let known = corpus["known-failures"].as_object().cloned().unwrap_or_default();
     let cases = corpus["cases"].as_array().unwrap();
@@ -91,7 +94,7 @@ pub fn differences(corpus: &str, session: &mut Session) -> (Vec<String>, usize) 
         let source = case["source"].as_str().unwrap();
         let threw = case["threw"].as_str();
         let expected = if threw.is_some() { vec![] } else { expected_units(case) };
-        let actual = outcome(session, source, case["privileged"] == true);
+        let actual = outcome(session, macros, source, case["privileged"] == true);
         let matches = match &actual {
             Ok(actual) => threw.is_none() && *actual == expected,
             Err(failure) => threw.is_some() && failure.thrown,

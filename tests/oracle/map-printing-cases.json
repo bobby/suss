@@ -1,876 +1,161 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "0bcc168226fe4cb4920ae819591909db41396250c1bedfef2af08c8a0b512116",
+  "known-failures": {
+    "keyword-two-names": "#633",
+    "keyword-from-strings-multiple-slashes": "#633"
+  },
   "cases": [
     {
-      "id": "keyword-conversions",
-      "source": "(do\n (defn keyword-facts [k] [(namespace k) (name k) (pr-str k)])\n [(keyword-facts (keyword \"\"))\n  (keyword-facts (keyword \"/\"))\n  (keyword-facts (keyword \"n/a\"))\n  (keyword-facts (keyword \"/a\"))\n  (keyword-facts (keyword \"n/\"))\n  (keyword-facts (keyword \"n/a/b\"))\n  (keyword-facts (keyword \"//\"))\n  (keyword-facts (keyword \"n/\\ud800\"))\n  (keyword-facts (keyword 'n/\ud83d\ude42))\n  (keyword-facts (keyword :x/n 'y/k))\n  (let [k :ready] (identical? k (keyword k)))\n  [(keyword nil) (keyword 42) (keyword false)]\n  (let [trace (atom [])\n        k (keyword (do (swap! trace conj \"ns\") :x/n)\n                   (do (swap! trace conj \"name\") 'y/k))]\n    [(keyword-facts k) @trace])\n  (keyword-facts (keyword \"\" \"a\"))\n  (keyword-facts (keyword nil \"a/b\"))])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "nil"
-              },
-              {
-                "tag": "string",
-                "units": []
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "nil"
-              },
-              {
-                "tag": "string",
-                "units": [
-                  47
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  47
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  110
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  97
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  110,
-                  47,
-                  97
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": []
-              },
-              {
-                "tag": "string",
-                "units": [
-                  97
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  47,
-                  97
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  110
-                ]
-              },
-              {
-                "tag": "string",
-                "units": []
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  110,
-                  47
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "nil"
-              },
-              {
-                "tag": "string",
-                "units": [
-                  110
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  110,
-                  47,
-                  97,
-                  47,
-                  98
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "nil"
-              },
-              {
-                "tag": "string",
-                "units": []
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  47,
-                  47
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  110
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  55296
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  110,
-                  47,
-                  55296
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  110
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  55357,
-                  56898
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  110,
-                  47,
-                  55357,
-                  56898
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  110
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  107
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  110,
-                  47,
-                  107
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "bool",
-            "value": true
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "nil"
-              },
-              {
-                "tag": "nil"
-              },
-              {
-                "tag": "nil"
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "vector",
-                "items": [
-                  {
-                    "tag": "string",
-                    "units": [
-                      110
-                    ]
-                  },
-                  {
-                    "tag": "string",
-                    "units": [
-                      107
-                    ]
-                  },
-                  {
-                    "tag": "string",
-                    "units": [
-                      58,
-                      110,
-                      47,
-                      107
-                    ]
-                  }
-                ]
-              },
-              {
-                "tag": "vector",
-                "items": [
-                  {
-                    "tag": "string",
-                    "units": [
-                      110,
-                      115
-                    ]
-                  },
-                  {
-                    "tag": "string",
-                    "units": [
-                      110,
-                      97,
-                      109,
-                      101
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": []
-              },
-              {
-                "tag": "string",
-                "units": [
-                  97
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  47,
-                  97
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "nil"
-              },
-              {
-                "tag": "string",
-                "units": [
-                  97,
-                  47,
-                  98
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  97,
-                  47,
-                  98
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "map-writer-namespace-and-limit-order",
-      "source": "(do\n (deftype MapTraceWriter [events]\n   IWriter\n   (-write [_ text] (swap! events conj text))\n   (-flush [_] nil))\n (defn map-trace [m opts]\n   (let [events (atom [])]\n     (print-map m cljs.core/pr-writer (MapTraceWriter. events) opts)\n     @events))\n [(map-trace {} nil)\n  (map-trace {:x 1} nil)\n  (binding [*print-namespace-maps* true]\n    (map-trace {:alpha/x 1 'alpha/y 2} nil))\n  (binding [*print-namespace-maps* true]\n    (map-trace {:alpha/x 1 :beta/y 2} nil))\n  (binding [*print-namespace-maps* true]\n    (map-trace {:alpha/x 1 :y 2} nil))\n  (binding [*print-namespace-maps* true]\n    (map-trace {} nil))\n  (binding [*print-namespace-maps* true]\n    (map-trace {:alpha/x 1 'alpha/y 2} {:print-length 1}))\n  *print-namespace-maps*])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  123
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  125
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  123
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  120
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  49
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  125
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  35,
-                  58,
-                  97,
-                  108,
-                  112,
-                  104,
-                  97,
-                  123
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  120
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  49
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  44,
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  121
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  50
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  125
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  123
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  97,
-                  108,
-                  112,
-                  104,
-                  97,
-                  47,
-                  120
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  49
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  44,
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  98,
-                  101,
-                  116,
-                  97,
-                  47,
-                  121
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  50
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  125
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  123
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  97,
-                  108,
-                  112,
-                  104,
-                  97,
-                  47,
-                  120
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  49
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  44,
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  121
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  50
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  125
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  123
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  125
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  35,
-                  58,
-                  97,
-                  108,
-                  112,
-                  104,
-                  97,
-                  123
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  58,
-                  120
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  49
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  44,
-                  32
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  46,
-                  46,
-                  46
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  125
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "bool",
-            "value": false
-          }
-        ]
-      }
-    },
-    {
-      "id": "runtime-internal-string-nil-first",
-      "source": "(let [f cljs.core/str_] [(f nil \"later\") (f \"first\" nil \"last\") (f nil)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "string",
-            "units": []
-          },
-          {
-            "tag": "string",
-            "units": [
-              102,
-              105,
-              114,
-              115,
-              116,
-              108,
-              97,
-              115,
-              116
-            ]
-          },
-          {
-            "tag": "string",
-            "units": []
-          }
-        ]
-      }
+      "source": "(do\n (deftype MapTraceWriter [events]\n   IWriter\n   (-write [_ text] (swap! events conj text))\n   (-flush [_] nil))\n (def map-trace (fn [m opts]\n   (let [events (atom [])]\n     (print-map m pr-writer (MapTraceWriter. events) opts)\n     @events)))\n [(map-trace {} nil)\n  (map-trace {:x 1} nil)\n  (binding [*print-namespace-maps* true]\n    (map-trace {:alpha/x 1 'alpha/y 2} nil))\n  (binding [*print-namespace-maps* true]\n    (map-trace {:alpha/x 1 :beta/y 2} nil))\n  (binding [*print-namespace-maps* true]\n    (map-trace {:alpha/x 1 :y 2} nil))\n  (binding [*print-namespace-maps* true]\n    (map-trace {} nil))\n  (binding [*print-namespace-maps* true]\n    (map-trace {:alpha/x 1 'alpha/y 2} {:print-length 1}))\n  *print-namespace-maps*])",
+      "oracle": "suss",
+      "why": "Suss's printer internals, which follow ClojureScript's; JVM Clojure prints through print-method and java.io.Writer.",
+      "privileged": true,
+      "expected": "[[\"{\" \"}\"] [\"{\" \":x\" \" \" \"1\" \"}\"] [\"#:alpha{\" \":x\" \" \" \"1\" \", \" \"y\" \" \" \"2\" \"}\"] [\"{\" \":alpha/x\" \" \" \"1\" \", \" \":beta/y\" \" \" \"2\" \"}\"] [\"{\" \":alpha/x\" \" \" \"1\" \", \" \":y\" \" \" \"2\" \"}\"] [\"{\" \"}\"] [\"#:alpha{\" \":x\" \" \" \"1\" \", \" \"...\" \"}\"] false]"
     },
     {
       "id": "map-lift-custom-cursor-order",
-      "source": "(do\n (deftype LiftTraceEntry [trace]\n   IIndexed\n   (-nth [_ i]\n     (swap! trace conj (if (= i 0) \"nth0\" \"nth1\"))\n     (if (= i 0) :alpha/x 1))\n   (-nth [_ i not-found]\n     (swap! trace conj (if (= i 0) \"nth0\" \"nth1\"))\n     (if (= i 0) :alpha/x 1)))\n (deftype LiftTraceCursor [entries trace]\n   ISeqable\n   (-seq [this] (swap! trace conj \"seq\") this)\n   ISeq\n   (-first [_] (swap! trace conj \"first\") (first entries))\n   (-rest [_] (rest entries))\n   INext\n   (-next [_]\n     (swap! trace conj \"next\")\n     (let [tail (next entries)]\n       (when tail (LiftTraceCursor. tail trace)))))\n (deftype LiftTraceMap [cursor trace]\n   IMap (-dissoc [this _] this)\n   ISeqable (-seq [_] (swap! trace conj \"map-seq\") cursor))\n (binding [*print-namespace-maps* true]\n   (let [trace (atom [])\n         cursor (LiftTraceCursor. [(LiftTraceEntry. trace)] trace)\n         result (cljs.core/lift-ns (LiftTraceMap. cursor trace))]\n     [(aget result 0) @trace])))",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "string",
-            "units": [
-              97,
-              108,
-              112,
-              104,
-              97
-            ]
-          },
-          {
-            "tag": "vector",
-            "items": [
-              {
-                "tag": "string",
-                "units": [
-                  109,
-                  97,
-                  112,
-                  45,
-                  115,
-                  101,
-                  113
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  115,
-                  101,
-                  113
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  102,
-                  105,
-                  114,
-                  115,
-                  116
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  110,
-                  101,
-                  120,
-                  116
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  110,
-                  116,
-                  104,
-                  48
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  110,
-                  116,
-                  104,
-                  49
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  115,
-                  101,
-                  113
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  102,
-                  105,
-                  114,
-                  115,
-                  116
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  110,
-                  101,
-                  120,
-                  116
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  110,
-                  116,
-                  104,
-                  48
-                ]
-              },
-              {
-                "tag": "string",
-                "units": [
-                  110,
-                  116,
-                  104,
-                  49
-                ]
-              }
-            ]
-          }
-        ]
-      }
+      "source": "(do\n (deftype LiftTraceEntry [trace]\n   IIndexed\n   (-nth [_ i]\n     (swap! trace conj (if (= i 0) \"nth0\" \"nth1\"))\n     (if (= i 0) :alpha/x 1))\n   (-nth [_ i not-found]\n     (swap! trace conj (if (= i 0) \"nth0\" \"nth1\"))\n     (if (= i 0) :alpha/x 1)))\n (deftype LiftTraceCursor [entries trace]\n   ISeqable\n   (-seq [this] (swap! trace conj \"seq\") this)\n   ISeq\n   (-first [_] (swap! trace conj \"first\") (first entries))\n   (-rest [_] (rest entries))\n   INext\n   (-next [_]\n     (swap! trace conj \"next\")\n     (let [tail (next entries)]\n       (when tail (LiftTraceCursor. tail trace)))))\n (deftype LiftTraceMap [cursor trace]\n   IMap (-dissoc [this _] this)\n   ISeqable (-seq [_] (swap! trace conj \"map-seq\") cursor))\n (binding [*print-namespace-maps* true]\n   (let [trace (atom [])\n         cursor (LiftTraceCursor. [(LiftTraceEntry. trace)] trace)\n         result (lift-ns (LiftTraceMap. cursor trace))]\n     [(aget result 0) @trace])))",
+      "oracle": "suss",
+      "why": "Suss's printer internals, which follow ClojureScript's; JVM Clojure prints through print-method and java.io.Writer.",
+      "privileged": true,
+      "expected": "[\"alpha\" [\"map-seq\" \"seq\" \"first\" \"next\" \"nth0\" \"nth1\" \"seq\" \"first\" \"next\" \"nth0\" \"nth1\"]]"
+    },
+    {
+      "id": "keyword-from-strings",
+      "source": "(let [facts (fn [k] [(namespace k) (name k) (pr-str k)])] (mapv (comp facts keyword) [\"\" \"/\" \"n/a\" \"/a\" \"n/\" \"n/\\ud800\"]))",
+      "expected-utf16": [
+        91,
+        91,
+        110,
+        105,
+        108,
+        32,
+        34,
+        34,
+        32,
+        34,
+        58,
+        34,
+        93,
+        32,
+        91,
+        110,
+        105,
+        108,
+        32,
+        34,
+        47,
+        34,
+        32,
+        34,
+        58,
+        47,
+        34,
+        93,
+        32,
+        91,
+        34,
+        110,
+        34,
+        32,
+        34,
+        97,
+        34,
+        32,
+        34,
+        58,
+        110,
+        47,
+        97,
+        34,
+        93,
+        32,
+        91,
+        34,
+        34,
+        32,
+        34,
+        97,
+        34,
+        32,
+        34,
+        58,
+        47,
+        97,
+        34,
+        93,
+        32,
+        91,
+        34,
+        110,
+        34,
+        32,
+        34,
+        34,
+        32,
+        34,
+        58,
+        110,
+        47,
+        34,
+        93,
+        32,
+        91,
+        34,
+        110,
+        34,
+        32,
+        34,
+        55296,
+        34,
+        32,
+        34,
+        58,
+        110,
+        47,
+        55296,
+        34,
+        93,
+        93
+      ]
+    },
+    {
+      "id": "keyword-from-strings-multiple-slashes",
+      "source": "(let [facts (fn [k] [(namespace k) (name k) (pr-str k)])] (mapv (comp facts keyword) [\"n/a/b\" \"//\"]))",
+      "expected": "[[\"n\" \"a/b\" \":n/a/b\"] [\"\" \"/\" \"://\"]]"
+    },
+    {
+      "id": "keyword-from-symbol",
+      "source": "(let [k (keyword 'n/\ud83d\ude42)] [(namespace k) (name k) (pr-str k)])",
+      "expected": "[\"n\" \"\ud83d\ude42\" \":n/\ud83d\ude42\"]"
+    },
+    {
+      "id": "keyword-of-keyword-identical",
+      "source": "(let [k :ready] (identical? k (keyword k)))",
+      "expected": "true"
+    },
+    {
+      "id": "keyword-of-non-names",
+      "source": "[(keyword nil) (keyword 42) (keyword false)]",
+      "expected": "[nil nil nil]"
+    },
+    {
+      "id": "keyword-two-strings",
+      "source": "(let [facts (fn [k] [(namespace k) (name k) (pr-str k)])] [(facts (keyword \"\" \"a\")) (facts (keyword nil \"a/b\")) (facts (keyword \"x\" \"k\"))])",
+      "expected": "[[\"\" \"a\" \":/a\"] [nil \"a/b\" \":a/b\"] [\"x\" \"k\" \":x/k\"]]"
+    },
+    {
+      "id": "keyword-two-arguments-order",
+      "source": "(let [trace (atom []) k (keyword (do (swap! trace conj \"ns\") \"x\") (do (swap! trace conj \"name\") \"k\"))] [k @trace])",
+      "expected": "[:x/k [\"ns\" \"name\"]]"
+    },
+    {
+      "id": "keyword-two-names",
+      "source": "(keyword :x/n 'y/k)",
+      "threw": "java.lang.ClassCastException: class clojure.lang.Keyword cannot be cast to class java.lang.String (clojure.lang.Keyword is in unnamed module of loader 'app'; java.lang.String is in module java.base of loader 'bootstrap')"
     }
   ]
 }

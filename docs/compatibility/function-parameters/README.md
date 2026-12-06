@@ -35,8 +35,12 @@ nil? and the exact canonical `. ary push` spelling to `.push ary`.
 
 ## Author checks
 
-- `sh scripts/test-function-parameter-oracle.sh`: fresh pinned 39 raw observations
-  match exact tags, numeric bits, UTF-16, ordered values and effect traces.
+- `tests/oracle/function-parameter-cases.json` is recorded on JVM Clojure by
+  `scripts/oracle.py` since #597, and `portable_function_parameters.rs` checks
+  it in both phases after GC. The `set!` cases on core vars are replaced by
+  `with-redefs` cases; known failures are #631 (core specs) and #632 (inline
+  `get`). The earlier ClojureScript runner and its 39 pinned observations are
+  deleted.
 - `python3 -B scripts/core_import.py --check`: 360 import files verified.
 - `python3 -B scripts/check_function_parameter_provenance.py`: five whole parents.
 - `python3 -B scripts/check_function_parameter_runtime_provenance.py`: six exact

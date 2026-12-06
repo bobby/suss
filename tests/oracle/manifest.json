@@ -36,6 +36,20 @@
       ]
     },
     {
+      "name": "function-name",
+      "corpus": "tests/oracle/function-name-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/compiled_printing.rs"
+      ]
+    },
+    {
+      "name": "function-parameter",
+      "corpus": "tests/oracle/function-parameter-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_function_parameters.rs"
+      ]
+    },
+    {
       "name": "hamt-lookup",
       "corpus": "tests/oracle/hamt-lookup-cases.json",
       "readers": [
@@ -64,6 +78,20 @@
       "issue": 425,
       "readers": [
         "crates/suss-cli/tests/portable_arrays.rs"
+      ]
+    },
+    {
+      "name": "map-printing",
+      "corpus": "tests/oracle/map-printing-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/compiled_printing.rs"
+      ]
+    },
+    {
+      "name": "printing",
+      "corpus": "tests/oracle/printing-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/compiled_printing.rs"
       ]
     },
     {
