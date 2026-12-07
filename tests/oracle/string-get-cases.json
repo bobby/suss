@@ -1,8 +1,37 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "86333daac451ce88a0591018d44e99acc75ff15b30d20090227a16ee83421de3",
+  "cases-sha256": "139a7040a646cfd9f0ee18a3d4b6cd6f7a07e0eebb705942932e8da1723a8f1a",
   "known-failures": {
+    "char-at-ascii-negative": "#654",
+    "char-at-ascii-two": "#654",
+    "char-at-ascii-three": "#654",
+    "char-at-ascii-past": "#654",
+    "char-at-ascii-huge": "#654",
+    "char-at-ascii-infinity": "#654",
+    "char-at-ascii-nil": "#654",
+    "char-at-ascii-false": "#654",
+    "char-at-ascii-string": "#654",
+    "char-at-utf16-negative": "#654",
+    "char-at-utf16-past": "#654",
+    "char-at-utf16-huge": "#654",
+    "char-at-utf16-infinity": "#654",
+    "char-at-utf16-nil": "#654",
+    "char-at-utf16-false": "#654",
+    "char-at-utf16-string": "#654",
+    "char-at-empty-negative": "#654",
+    "char-at-empty-zero": "#654",
+    "char-at-empty-fraction": "#654",
+    "char-at-empty-one": "#654",
+    "char-at-empty-two": "#654",
+    "char-at-empty-three": "#654",
+    "char-at-empty-past": "#654",
+    "char-at-empty-huge": "#654",
+    "char-at-empty-nan": "#654",
+    "char-at-empty-infinity": "#654",
+    "char-at-empty-nil": "#654",
+    "char-at-empty-false": "#654",
+    "char-at-empty-string": "#654",
     "get-two-false": "#650",
     "get-two-string": "#650",
     "get-two-huge": "#650",
@@ -11,6 +40,251 @@
     "get-three-huge": "#650"
   },
   "cases": [
+    {
+      "id": "char-at-ascii-negative",
+      "source": "(char-str (.charAt \"ab\" -1))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index -1 out of bounds for length 2"
+    },
+    {
+      "id": "char-at-ascii-zero",
+      "source": "(char-str (.charAt \"ab\" 0))",
+      "expected": "\"a\""
+    },
+    {
+      "id": "char-at-ascii-fraction",
+      "source": "(char-str (.charAt \"ab\" 1.5))",
+      "expected": "\"b\""
+    },
+    {
+      "id": "char-at-ascii-one",
+      "source": "(char-str (.charAt \"ab\" 1))",
+      "expected": "\"b\""
+    },
+    {
+      "id": "char-at-ascii-two",
+      "source": "(char-str (.charAt \"ab\" 2))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 2 out of bounds for length 2"
+    },
+    {
+      "id": "char-at-ascii-three",
+      "source": "(char-str (.charAt \"ab\" 3))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 3 out of bounds for length 2"
+    },
+    {
+      "id": "char-at-ascii-past",
+      "source": "(char-str (.charAt \"ab\" 4))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 4 out of bounds for length 2"
+    },
+    {
+      "id": "char-at-ascii-huge",
+      "source": "(char-str (.charAt \"ab\" 4294967297))",
+      "threw": "java.lang.ArithmeticException: integer overflow"
+    },
+    {
+      "id": "char-at-ascii-nan",
+      "source": "(char-str (.charAt \"ab\" ##NaN))",
+      "expected": "\"a\""
+    },
+    {
+      "id": "char-at-ascii-infinity",
+      "source": "(char-str (.charAt \"ab\" ##Inf))",
+      "threw": "java.lang.IllegalArgumentException: Value out of range for long: Infinity"
+    },
+    {
+      "id": "char-at-ascii-nil",
+      "source": "(char-str (.charAt \"ab\" nil))",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"java.lang.Character.charValue()\" because \"x\" is null"
+    },
+    {
+      "id": "char-at-ascii-false",
+      "source": "(char-str (.charAt \"ab\" false))",
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "char-at-ascii-string",
+      "source": "(char-str (.charAt \"ab\" \"1.2\"))",
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "char-at-utf16-negative",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" -1))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index -1 out of bounds for length 4"
+    },
+    {
+      "id": "char-at-utf16-zero",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" 0))",
+      "expected": "\"A\""
+    },
+    {
+      "id": "char-at-utf16-fraction",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" 1.5))",
+      "expected-utf16": [
+        34,
+        55357,
+        34
+      ]
+    },
+    {
+      "id": "char-at-utf16-one",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" 1))",
+      "expected-utf16": [
+        34,
+        55357,
+        34
+      ]
+    },
+    {
+      "id": "char-at-utf16-two",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" 2))",
+      "expected-utf16": [
+        34,
+        56832,
+        34
+      ]
+    },
+    {
+      "id": "char-at-utf16-three",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" 3))",
+      "expected": "\"Z\""
+    },
+    {
+      "id": "char-at-utf16-past",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" 4))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 4 out of bounds for length 4"
+    },
+    {
+      "id": "char-at-utf16-huge",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" 4294967297))",
+      "threw": "java.lang.ArithmeticException: integer overflow"
+    },
+    {
+      "id": "char-at-utf16-nan",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" ##NaN))",
+      "expected": "\"A\""
+    },
+    {
+      "id": "char-at-utf16-infinity",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" ##Inf))",
+      "threw": "java.lang.IllegalArgumentException: Value out of range for long: Infinity"
+    },
+    {
+      "id": "char-at-utf16-nil",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" nil))",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"java.lang.Character.charValue()\" because \"x\" is null"
+    },
+    {
+      "id": "char-at-utf16-false",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" false))",
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "char-at-utf16-string",
+      "source": "(char-str (.charAt \"A\\uD83D\\uDE00Z\" \"1.2\"))",
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "char-at-empty-negative",
+      "source": "(char-str (.charAt \"\" -1))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index -1 out of bounds for length 0"
+    },
+    {
+      "id": "char-at-empty-zero",
+      "source": "(char-str (.charAt \"\" 0))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 0 out of bounds for length 0"
+    },
+    {
+      "id": "char-at-empty-fraction",
+      "source": "(char-str (.charAt \"\" 1.5))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 1 out of bounds for length 0"
+    },
+    {
+      "id": "char-at-empty-one",
+      "source": "(char-str (.charAt \"\" 1))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 1 out of bounds for length 0"
+    },
+    {
+      "id": "char-at-empty-two",
+      "source": "(char-str (.charAt \"\" 2))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 2 out of bounds for length 0"
+    },
+    {
+      "id": "char-at-empty-three",
+      "source": "(char-str (.charAt \"\" 3))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 3 out of bounds for length 0"
+    },
+    {
+      "id": "char-at-empty-past",
+      "source": "(char-str (.charAt \"\" 4))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 4 out of bounds for length 0"
+    },
+    {
+      "id": "char-at-empty-huge",
+      "source": "(char-str (.charAt \"\" 4294967297))",
+      "threw": "java.lang.ArithmeticException: integer overflow"
+    },
+    {
+      "id": "char-at-empty-nan",
+      "source": "(char-str (.charAt \"\" ##NaN))",
+      "threw": "java.lang.StringIndexOutOfBoundsException: Index 0 out of bounds for length 0"
+    },
+    {
+      "id": "char-at-empty-infinity",
+      "source": "(char-str (.charAt \"\" ##Inf))",
+      "threw": "java.lang.IllegalArgumentException: Value out of range for long: Infinity"
+    },
+    {
+      "id": "char-at-empty-nil",
+      "source": "(char-str (.charAt \"\" nil))",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"java.lang.Character.charValue()\" because \"x\" is null"
+    },
+    {
+      "id": "char-at-empty-false",
+      "source": "(char-str (.charAt \"\" false))",
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "char-at-empty-string",
+      "source": "(char-str (.charAt \"\" \"1.2\"))",
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "char-at-ordered-receiver-index",
+      "source": "(let [e (atom [])] [(char-str (.charAt (do (swap! e conj 1) \"ab\") (do (swap! e conj 2) 1))) @e])",
+      "expected": "[\"b\" [1 2]]"
+    },
+    {
+      "id": "get-utf16-0",
+      "source": "(char-str (get \"A\\uD83D\\uDE00Z\" 0))",
+      "expected": "\"A\""
+    },
+    {
+      "id": "get-utf16-1",
+      "source": "(char-str (get \"A\\uD83D\\uDE00Z\" 1))",
+      "expected-utf16": [
+        34,
+        55357,
+        34
+      ]
+    },
+    {
+      "id": "get-utf16-2",
+      "source": "(char-str (get \"A\\uD83D\\uDE00Z\" 2))",
+      "expected-utf16": [
+        34,
+        56832,
+        34
+      ]
+    },
+    {
+      "id": "get-utf16-3",
+      "source": "(char-str (get \"A\\uD83D\\uDE00Z\" 3))",
+      "expected": "\"Z\""
+    },
+    {
+      "id": "get-utf16-4",
+      "source": "(char-str (get \"A\\uD83D\\uDE00Z\" 4))",
+      "expected": "nil"
+    },
     {
       "id": "get-two-negative",
       "source": "(char-str (get \"ab\" -1))",

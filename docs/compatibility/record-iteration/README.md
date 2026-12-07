@@ -20,7 +20,13 @@ integrated head, but `nil-iter` itself remains unimported in this checkpoint
 and the complete `defrecord` helper graph remains required. No record
 acceptance criterion is complete from this staging.
 
-Fresh pinned observations pass all fourteen cases. At the integrated head the
+Since #597, `tests/oracle/record-iteration-cases.json` is checked by
+`scripts/oracle.py`. Its prelude builds the iterator as `RecordIter` on Suss
+and `clojure.lang.RecordIterator` on JVM Clojure, so twelve cases run against
+the JVM; `returned-remove-error` is a known failure (#655), since the JVM's
+`remove` throws, and the two cases that redefine `nth` or `-lookup` with
+`set!` pin Suss's own values. Before that, fresh ClojureScript pinned
+observations passed all fourteen cases. At the integrated head the
 three native tests execute and pass: pinned order/effects in both phases,
 host-handle survival with cross-fragment mutation after GC, and the
 independently decoded returned Error for `remove`. The earlier RecordIter

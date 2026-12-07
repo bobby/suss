@@ -4,6 +4,7 @@
     {
       "name": "apply-sequences",
       "corpus": "tests/oracle/apply-sequences-cases.json",
+      "prelude": "tests/oracle/preludes/apply-sequences.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_apply_sequences.rs"
       ]
@@ -292,7 +293,7 @@
       "corpus": "tests/oracle/string-get-cases.json",
       "prelude": "tests/oracle/preludes/string-get.cljc",
       "readers": [
-        "crates/suss-cli/tests/portable_string_char_at.rs"
+        "crates/suss-cli/tests/portable_string_get.rs"
       ]
     },
     {

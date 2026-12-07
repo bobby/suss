@@ -1,7 +1,10 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "733be953bf23d25607e7eb45733d63aedad46a218236faeb3c1f8fd5ca0f8a2d",
+  "cases-sha256": "ea7206fb8a8bcbbca1d938425c6e157ce07590bbc6aad8e6d271e47c690ce31e",
+  "known-failures": {
+    "private-qualified": "#656"
+  },
   "cases": [
     {
       "id": "sequence-0",
@@ -76,6 +79,11 @@
       "id": "count-4",
       "source": "(count (list* 1 2 3 4 [5 6]))",
       "expected": "6"
+    },
+    {
+      "id": "private-qualified",
+      "source": "(apply.private/hidden 42)",
+      "threw": "java.lang.IllegalStateException: var: #'apply.private/hidden is not public"
     }
   ]
 }

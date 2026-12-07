@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
-  "reviews-sha256": "c796bd88ef851ab914eb0873c9d05fa7e803c59149b84544c2ef857ad756d2a2",
+  "reviews-sha256": "fcf862bdd58b30163a555146e384e271811b2c7d1e4f9fb46126ea8008b7be2a",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -5483,7 +5483,7 @@
       ],
       "semantic-tests": [
         "crates/suss-cli/tests/compiled_macro_maps.rs",
-        "crates/suss-cli/tests/portable_string_char_at.rs",
+        "crates/suss-cli/tests/portable_string_get.rs",
         "tests/oracle/string-get-cases.json"
       ]
     },
@@ -11001,8 +11001,8 @@
         "macro:when"
       ],
       "semantic-tests": [
-        "crates/suss-cli/tests/portable_record_iteration.rs (3 tests pass in both phases after GC; 0 failed/ignored/filtered)",
-        "tests/oracle/record-iteration-cases.json (14 fresh pinned cases pass)"
+        "crates/suss-cli/tests/portable_record_iteration.rs",
+        "tests/oracle/record-iteration-cases.json"
       ]
     },
     {
@@ -11035,8 +11035,8 @@
         "Object iterator methods"
       ],
       "semantic-tests": [
-        "crates/suss-cli/tests/portable_record_iteration.rs (3 tests pass in both phases after GC; 0 failed/ignored/filtered)",
-        "tests/oracle/record-iteration-cases.json (14 fresh pinned cases pass)"
+        "crates/suss-cli/tests/portable_record_iteration.rs",
+        "tests/oracle/record-iteration-cases.json"
       ]
     },
     {

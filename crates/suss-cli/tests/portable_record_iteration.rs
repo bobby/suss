@@ -3,6 +3,7 @@ use suss_cli::portable_session::Session;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 
+/// The oracle prelude; the other tests use its Suss stand-in extension types.
 const PRELUDE: &str = include_str!("../../../tests/oracle/preludes/record-iteration.cljc");
 
 #[test]
@@ -15,7 +16,6 @@ fn not_empty_matches_jvm_clojure_and_record_iterator_keeps_its_pinned_suss_value
         );
     }
 }
-
 
 #[test]
 fn record_iterator_survives_with_only_host_handle_and_mutates_across_fragments() {

@@ -1,7 +1,10 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "eb13e45b38e17c756d55fb1715d1790d956386df60eabd777bcba97f3102bc3c",
+  "cases-sha256": "17f8a82b7f6dfd204f18040aabb77d2bdb9a637b05660ed882d0997f464a67ea",
+  "known-failures": {
+    "returned-remove-error": "#655"
+  },
   "cases": [
     {
       "id": "not-empty-nil",
@@ -20,52 +23,38 @@
     },
     {
       "id": "declared-field-order",
-      "source": "(let [r (RecordIter. 0 {:a nil :b false} 2 [:a :b] (EmptyRecordExtension.)) a (.next r) b (.next r)] (and (= (key a) :a) (nil? (val a)) (= (key b) :b) (false? (val b)) (false? (.hasNext r))))",
-      "oracle": "suss",
-      "why": "Drives RecordIter, the iterator ClojureScript's defrecord returns, directly with stand-in extensions; JVM Clojure records iterate through clojure.lang.RecordIterator and have no public counterpart.",
+      "source": "(let [r (record-iter {:a nil :b false} [:a :b] (empty-ext)) a (.next r) b (.next r)] (and (= (key a) :a) (nil? (val a)) (= (key b) :b) (false? (val b)) (false? (.hasNext r))))",
       "expected": "true"
     },
     {
       "id": "short-circuit-extension",
-      "source": "(do (set! record-iteration-trace []) (let [r (RecordIter. 0 {:a 7} 1 [:a] (TracedRecordExtension.))] (and (true? (.hasNext r)) (= record-iteration-trace []))))",
-      "oracle": "suss",
-      "why": "Drives RecordIter, the iterator ClojureScript's defrecord returns, directly with stand-in extensions; JVM Clojure records iterate through clojure.lang.RecordIterator and have no public counterpart.",
+      "source": "(let [trace (atom []) r (record-iter {:a 7} [:a] (traced-ext trace))] (and (true? (.hasNext r)) (= @trace [])))",
       "expected": "true"
     },
     {
       "id": "extension-availability-delegation",
-      "source": "(do (set! record-iteration-trace []) (let [r (RecordIter. 0 {} 0 [] (TracedRecordExtension.))] (and (= (.hasNext r) :available) (= record-iteration-trace [:has-next]))))",
-      "oracle": "suss",
-      "why": "Drives RecordIter, the iterator ClojureScript's defrecord returns, directly with stand-in extensions; JVM Clojure records iterate through clojure.lang.RecordIterator and have no public counterpart.",
+      "source": "(let [trace (atom []) r (record-iter {} [] (traced-ext trace))] (and (true? (.hasNext r)) (= @trace [:has-next])))",
       "expected": "true"
     },
     {
       "id": "extension-next-delegation",
-      "source": "(do (set! record-iteration-trace []) (let [r (RecordIter. 0 {} 0 [] (TracedRecordExtension.))] (and (= (.next r) :extension-result) (= record-iteration-trace [:next]))))",
-      "oracle": "suss",
-      "why": "Drives RecordIter, the iterator ClojureScript's defrecord returns, directly with stand-in extensions; JVM Clojure records iterate through clojure.lang.RecordIterator and have no public counterpart.",
+      "source": "(let [trace (atom []) r (record-iter {} [] (traced-ext trace))] (and (= (.next r) :extension-result) (= @trace [:next])))",
       "expected": "true"
     },
     {
       "id": "lookup-throw-advances-index",
-      "source": "(do (set! record-iteration-trace []) (let [r (RecordIter. 0 (ThrowingRecordLookup.) 2 [:a :b] (EmptyRecordExtension.)) caught (try (.next r) false (catch :default e (= e :lookup-failure))) second (.next r)] (and caught (= (key second) :b) (= (val second) 19) (= record-iteration-trace [:a :b]))))",
-      "oracle": "suss",
-      "why": "Drives RecordIter, the iterator ClojureScript's defrecord returns, directly with stand-in extensions; JVM Clojure records iterate through clojure.lang.RecordIterator and have no public counterpart.",
+      "source": "(let [trace (atom []) r (record-iter (throwing-lookup trace) [:a :b] (empty-ext)) caught (try (.next r) false (catch :default e (= (ex-message e) \"lookup-failure\"))) second (.next r)] (and caught (= (key second) :b) (= (val second) 19) (= @trace [:a :b])))",
       "expected": "true"
     },
     {
       "id": "missing-field-lookup-nil",
-      "source": "(let [r (RecordIter. 0 {} 1 [:missing] (EmptyRecordExtension.)) e (.next r)] (and (= (key e) :missing) (nil? (val e))))",
-      "oracle": "suss",
-      "why": "Drives RecordIter, the iterator ClojureScript's defrecord returns, directly with stand-in extensions; JVM Clojure records iterate through clojure.lang.RecordIterator and have no public counterpart.",
+      "source": "(let [r (record-iter {} [:missing] (empty-ext)) e (.next r)] (and (= (key e) :missing) (nil? (val e))))",
       "expected": "true"
     },
     {
       "id": "returned-remove-error",
-      "source": "(let [r (RecordIter. 0 {} 0 [] (EmptyRecordExtension.)) result (.remove r)] (and (suss.bootstrap/error? result) (= (.-message result) \"Unsupported operation\")))",
-      "oracle": "suss",
-      "why": "Drives RecordIter, the iterator ClojureScript's defrecord returns, directly with stand-in extensions; JVM Clojure records iterate through clojure.lang.RecordIterator and have no public counterpart.",
-      "expected": "true"
+      "source": "(try (.remove (record-iter {} [] (empty-ext))) :returned (catch :default e :threw))",
+      "expected": ":threw"
     },
     {
       "id": "not-empty-argument-once",
@@ -79,16 +68,16 @@
     },
     {
       "id": "record-iterator-live-nth",
-      "source": "(let [original nth calls (atom 0) r (RecordIter. 0 {:replacement 29} 1 [:original] (EmptyRecordExtension.))] (set! nth (fn ([coll i] (swap! calls inc) :replacement) ([coll i not-found] (swap! calls inc) :replacement))) (try (let [e (.next r)] (and (= (key e) :original) (nil? (val e)) (= @calls 0))) (finally (set! nth original))))",
+      "source": "(let [original nth calls (atom 0) r (record-iter {:replacement 29} [:original] (empty-ext))] (set! nth (fn ([coll i] (swap! calls inc) :replacement) ([coll i not-found] (swap! calls inc) :replacement))) (try (let [e (.next r)] (and (= (key e) :original) (nil? (val e)) (= @calls 0))) (finally (set! nth original))))",
       "oracle": "suss",
-      "why": "Drives RecordIter, the iterator ClojureScript's defrecord returns, directly with stand-in extensions; JVM Clojure records iterate through clojure.lang.RecordIterator and have no public counterpart. It also redefines a core var with set!, which JVM Clojure rejects for a root binding.",
+      "why": "Redefines a core var with set!, which JVM Clojure rejects for a root binding, to check that RecordIter does not call the redefined nth or -lookup.",
       "expected": "true"
     },
     {
       "id": "record-iterator-live-lookup",
-      "source": "(let [original -lookup calls (atom 0) r (RecordIter. 0 {:a 1} 1 [:a] (EmptyRecordExtension.))] (set! -lookup (fn ([coll k] (swap! calls inc) 37) ([coll k not-found] (swap! calls inc) 37))) (try (let [e (.next r)] (and (= (key e) :a) (= (val e) 1) (= @calls 0))) (finally (set! -lookup original))))",
+      "source": "(let [original -lookup calls (atom 0) r (record-iter {:a 1} [:a] (empty-ext))] (set! -lookup (fn ([coll k] (swap! calls inc) 37) ([coll k not-found] (swap! calls inc) 37))) (try (let [e (.next r)] (and (= (key e) :a) (= (val e) 1) (= @calls 0))) (finally (set! -lookup original))))",
       "oracle": "suss",
-      "why": "Drives RecordIter, the iterator ClojureScript's defrecord returns, directly with stand-in extensions; JVM Clojure records iterate through clojure.lang.RecordIterator and have no public counterpart. It also redefines a core var with set!, which JVM Clojure rejects for a root binding.",
+      "why": "Redefines a core var with set!, which JVM Clojure rejects for a root binding, to check that RecordIter does not call the redefined nth or -lookup.",
       "expected": "true"
     }
   ]

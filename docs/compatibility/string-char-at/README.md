@@ -18,6 +18,17 @@ guard) for both its two- and three-arity calls. Its pinned expectations are
 unchanged, and the suite's two string-get assertions
 (`clojure.core-test.get/test-get#13`, `#28`) now execute and pass.
 
+Since #597 the corpus is `tests/oracle/string-get-cases.json`, checked against
+JVM Clojure by `scripts/oracle.py` and by `portable_string_get.rs` in both
+phases. It keeps the `get` and `.charAt` cases JVM Clojure can run: in-range
+indexes, including surrogate halves, fractions and NaN, agree; `.charAt`
+outside the string or with a non-numeric index is a known failure (#654), and
+`get` with a non-integer key another (#650). The borrowed-method,
+method-identity, default-index and extra-argument cases were JavaScript-only
+and were deleted; `char_at_public_method_identity_is_canonical_shared_after_gc`
+still checks method identity. The rest of this section describes the
+ClojureScript-recorded corpus it replaced.
+
 The closed 74-case corpus independently compares raw UTF16 units, binary64
 bits, nil/Boolean results, throw payloads and ordered `valueOf`/`toString`
 effect traces across ascii/UTF16/empty receivers and

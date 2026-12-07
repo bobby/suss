@@ -55,8 +55,6 @@ fn identity_uids_remain_owned_stable_and_distinct_across_gc_fragments() {
     );
 }
 
-
-
 fn assert_wrong_arity(session: &mut Session, source: &str) {
     let Err(suss_cli::portable_session::SessionError::Language(value)) = session.eval(source) else {
         panic!("exact typed arity boundary: {source}");
