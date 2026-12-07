@@ -149,6 +149,52 @@ class ShardTests(unittest.TestCase):
             path.write_text(log)
             self.assertEqual(record([path]), {"suss-compile:first": 2, "suss-compile:second": 3})
 
+    def test_record_averages_runs_given_as_directories(self):
+        def small(seconds):
+            return f"""\
+2026-12-05T00:00:00.0000000Z      Running tests/small.rs (target/debug/deps/suss-cli/small-0a)
+2026-12-05T00:00:01.0000000Z test result: ok. 1 passed; 0 failed; finished in {seconds}s
+"""
+
+        def big(slow, other):
+            return f"""\
+2026-12-05T01:00:00.0000000Z      Running tests/big.rs (target/debug/deps/suss-compile/big-0b)
+2026-12-05T01:00:{slow:02d}.0000000Z test m::slow ... ok
+2026-12-05T01:00:{slow + other:02d}.0000000Z test m::other ... ok
+2026-12-05T01:00:59.0000000Z test result: ok. 2 passed; 0 failed; finished in {2000 + slow + other}.00s
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            runs = {"a": {"0.log": small(4), "1.log": big(10, 20)},
+                    "b": {"0.log": small(8) + big(30, 10)},
+                    "c": {"0.log": small(9)}}
+            for run, logs in runs.items():
+                (Path(directory) / run).mkdir()
+                for name, text in logs.items():
+                    (Path(directory) / run / name).write_text(text)
+            self.assertEqual(record([Path(directory) / "a", Path(directory) / "b"]), {
+                "suss-cli:small": 6,
+                "suss-compile:big": {"seconds": 2035, "tests": {"m::other": 15.0, "m::slow": 20.0}}})
+            # A target missing from a run is averaged over the runs that ran it.
+            # (small: 4 and 9 seconds average to 6.5, which rounds to even.)
+            self.assertEqual(record([Path(directory) / "a", Path(directory) / "c"]), {
+                "suss-cli:small": 6,
+                "suss-compile:big": {"seconds": 2030, "tests": {"m::other": 20.0, "m::slow": 10.0}}})
+            # A test missing from a run is averaged over the runs that ran it,
+            # and a directory combines with loose log files given as one run.
+            added = big(10, 20).replace("test m::other", "test m::added")
+            (Path(directory) / "loose.log").write_text(added.replace("2030.00s", "1000.00s"))
+            self.assertEqual(record([Path(directory) / "b", Path(directory) / "loose.log"]), {
+                "suss-cli:small": 8,
+                "suss-compile:big": 1520})
+            self.assertEqual(record([Path(directory) / "a", Path(directory) / "loose.log"])["suss-compile:big"],
+                             1515)
+            (Path(directory) / "loose.log").write_text(added)
+            self.assertEqual(record([Path(directory) / "a", Path(directory) / "loose.log"])["suss-compile:big"],
+                             {"seconds": 2030, "tests": {"m::added": 20.0, "m::other": 20.0, "m::slow": 10.0}})
+            (Path(directory) / "empty").mkdir()
+            with self.assertRaises(ValueError):
+                record([Path(directory) / "a", Path(directory) / "empty"])
+
     def test_checked_in_weights_are_well_formed(self):
         import json
         weights = json.loads(WEIGHTS.read_text())

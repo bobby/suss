@@ -8,10 +8,11 @@ silently omitted. Invoke Cargo (rather than executables) to preserve its test en
 Shards are balanced by the measured times in ci_test_weights.json. A target
 slower than half a shard is split by test name: every part but the last runs
 named tests, and the last skips those names, so it also runs any test added
-since the weights were recorded. Refresh the weights from the logs of a CI run:
+since the weights were recorded. Refresh the weights from the logs of recent
+CI runs, one directory per run; times are averaged over the runs:
 
-    gh api repos/OWNER/REPO/actions/jobs/JOB/logs > JOB.log   # each shard
-    python3 scripts/ci_test_shards.py --record *.log > scripts/ci_test_weights.json
+    gh api repos/OWNER/REPO/actions/jobs/JOB/logs > RUN/JOB.log   # each shard
+    python3 scripts/ci_test_shards.py --record RUN... > scripts/ci_test_weights.json
 """
 import argparse
 import json
@@ -117,7 +118,36 @@ def commands(units):
 
 
 def record(paths):
-    """Measured seconds per target from CI shard logs; per test for slow targets."""
+    """Mean seconds per target over CI runs; per test for slow targets.
+
+    Each directory holds the shard logs of one run, and log files named
+    directly form one run together. A target's time varies by a fifth or more
+    between runs, so weights averaged over a few runs balance the next better.
+    """
+    runs = [sorted(Path(p).glob("*.log")) for p in paths if Path(p).is_dir()]
+    if not all(runs):
+        raise ValueError("a run directory has no *.log files")
+    files = [p for p in paths if not Path(p).is_dir()]
+    if files:
+        runs.append(files)
+    measured = [measure(run) for run in runs]
+    weights = {}
+    for target in sorted(set().union(*(seconds for seconds, _ in measured))):
+        found = [(seconds[target], tests[target]) for seconds, tests in measured if target in seconds]
+        total = max(round(sum(seconds for seconds, _ in found) / len(found)), 1)
+        if total < 1800:
+            weights[target] = total
+            continue
+        tests = {}
+        for name in sorted({name for _, times in found for name in times}):
+            times = [times[name] for _, times in found if name in times]
+            tests[name] = round(sum(times) / len(times), 1)
+        weights[target] = {"seconds": total, "tests": tests}
+    return weights
+
+
+def measure(paths):
+    """Seconds per target, and per test, from the shard logs of one CI run."""
     ansi = re.compile(r"\x1b\[[0-9;]*m")
     running = re.compile(r"Running tests/(\S+)\.rs \(target/\S*?/(suss-[a-z-]+)/")
     finished = re.compile(r"test result: \w+\..*finished in ([\d.]+)s")
@@ -150,11 +180,7 @@ def record(paths):
                 per_test.setdefault(name, {}).update(current["tests"])
                 if pending and stamp:
                     pending[0]["previous"] = stamp
-    weights = {}
-    for target, total in sorted(seconds.items()):
-        total = max(round(total), 1)
-        weights[target] = {"seconds": total, "tests": per_test[target]} if total >= 1800 else total
-    return weights
+    return seconds, per_test
 
 
 def main():
@@ -163,7 +189,7 @@ def main():
     parser.add_argument("--count", type=int)
     parser.add_argument("--index", type=int)
     parser.add_argument("--plan", action="store_true")
-    parser.add_argument("--record", nargs="+", metavar="LOG")
+    parser.add_argument("--record", nargs="+", metavar="RUN_OR_LOG")
     args = parser.parse_args()
     if args.record:
         json.dump(record(args.record), sys.stdout, indent=1)
