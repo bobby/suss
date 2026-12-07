@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
-  "reviews-sha256": "9ce533d7a8ffc106690182e7c976f41f7b2d0274d4263d70fd51253499f6f297",
+  "reviews-sha256": "6fae778fa5d76ce83b1c50aa7ae8034c2aa67abe84cb47fe7eefc432b0552916",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {

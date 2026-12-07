@@ -193,22 +193,31 @@ fn compiled_macro_vectors_large_literals_use_retained_transient_factory() {
     }
 }
 
+const VECTOR_CASES: &str = include_str!("../../../tests/oracle/macro-vector-cases.json");
+const BOUNDARY_FIXTURE: &str = include_str!("../../../tests/oracle/vector-boundary-fixture.sus");
+// Equality/hash observations traverse complete 1,057-element vectors.
+// Measured whole-eval cost is 248,329,586 fuel in both phases, including the
+// inspection checkpoint. Use a finite allowance with roughly twofold
+// headroom; production/default budgets stay unchanged.
+const STRESS_CORPUS_FUEL: u64 = 500_000_000;
+
 /// Vector literals, updates, transients and the 1,057-element boundary
 /// fixture match JVM Clojure in both phases after GC (#597).
 #[test]
 fn compiled_macro_vectors_match_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        // Equality/hash observations traverse complete 1,057-element vectors.
-        // Measured whole-eval cost is 248,329,586 fuel in both phases,
-        // including the inspection checkpoint. Use a finite allowance with
-        // roughly twofold headroom; production/default budgets stay unchanged.
-        const STRESS_CORPUS_FUEL: u64 = 500_000_000;
         session.set_operation_fuel(STRESS_CORPUS_FUEL);
-        jvm_oracle::assert_matches_jvm(
-            include_str!("../../../tests/oracle/macro-vector-cases.json"),
-            Some(include_str!("../../../tests/oracle/vector-boundary-fixture.sus")),
-            &mut session,
-        );
+        jvm_oracle::assert_matches_jvm(VECTOR_CASES, Some(BOUNDARY_FIXTURE), &mut session);
+    }
+}
+
+/// The same cases through plain `Session::eval`'s bootstrap lowering.
+#[test]
+fn bootstrap_macro_vectors_match_jvm_clojure_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(STRESS_CORPUS_FUEL);
+        session.eval(BOUNDARY_FIXTURE).unwrap();
+        jvm_oracle::assert_bootstrap_matches_jvm(VECTOR_CASES, &mut session, &[]);
     }
 }
 

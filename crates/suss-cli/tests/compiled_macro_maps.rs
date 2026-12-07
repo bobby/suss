@@ -140,17 +140,24 @@ fn compiled_macro_maps_reject_foreign_and_malformed_storage_and_recover() {
     ));
 }
 
+const MAP_CASES: &str = include_str!("../../../tests/oracle/macro-map-cases.json");
+
 /// Map literals, lookups, assoc, dissoc and reduce-kv match JVM Clojure in
 /// both phases after GC (#597).
 #[test]
 fn compiled_macro_maps_match_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        jvm_oracle::assert_matches_jvm(
-            include_str!("../../../tests/oracle/macro-map-cases.json"),
-            None,
-            &mut session,
-        );
+        jvm_oracle::assert_matches_jvm(MAP_CASES, None, &mut session);
+    }
+}
+
+/// The same cases through plain `Session::eval`'s bootstrap lowering.
+#[test]
+fn bootstrap_macro_maps_match_jvm_clojure_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_bootstrap_matches_jvm(MAP_CASES, &mut session, &[]);
     }
 }
 

@@ -62,8 +62,10 @@ Since #597 the corpus is recorded on JVM Clojure by `scripts/oracle.py`, with th
 boundary fixture below as its prelude; run `python3 scripts/oracle.py --check`
 and `cargo test -p suss-cli --test compiled_macro_vectors`. Protocol-method
 calls such as `-conj` became the public functions. Three transient `pop!` cases
-are known failures until `pop!` is in core (#643), and the two
-`PersistentVector.fromArray` cases are Suss-only. JVM Clojure remains a
+are known failures until `pop!` is in core (#643); Suss-only copies that call
+`-pop!` keep transient pop covered until then. The two
+`PersistentVector.fromArray` cases are also Suss-only. The 85 cases run through
+compiled macros and through plain `Session::eval`. JVM Clojure remains a
 development-only oracle. Full baseline, independent PR
 review and final-head CI remain required before readiness. The first full baseline
 stopped on a stale test assuming the vector class was absent. That test now uses a
@@ -75,7 +77,7 @@ missing-constructor guard, while real imported constructors have separate tests.
 
 The shared original fixture `tests/oracle/vector-boundary-fixture.sus` exercises
 public 1057→1056→1057 pop/association/conj transitions with metadata. The pinned
-corpus now has 91 observations: the original 40 remain unchanged and 51 cover
+corpus then had 91 observations: the original 40 remain unchanged and 51 cover
 counts, selected boundary elements, metadata, equality and equal hashes. Fresh
 pinned Node observations match all 91 exactly; this is reference verification,
 not yet a native pass.
@@ -120,7 +122,7 @@ and ran GC between observations; it is cost evidence, not full corpus acceptance
 
 The corpus alone now uses a finite 500-million per-operation allowance, about
 2.01 times the measured maximum. Existing sharing/smaller stress limits and
-production/default budgets remain unchanged. All 91 cases, expectations,
+production/default budgets remain unchanged. All of the then 91 cases, expectations,
 independent decoding and GC checks remain intact, with no skip or retry.
 Measurement log: `/private/tmp/suss-m4-vector-fuel-measurements.log`; archived
 source: `/private/tmp/suss-m4-vector-fuel-diagnostic.rs`. The temporary test was

@@ -5276,7 +5276,7 @@
    :arities {:fixed [1 2] :variadic-min nil}
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-2695-completing-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:butlast:9673"
@@ -5284,7 +5284,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-9673-butlast-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:Many:4262"
@@ -5292,7 +5292,7 @@
    :arities nil
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4262-Many-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:NONE:4274"
@@ -5300,7 +5300,7 @@
    :arities nil
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4274-NONE-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:Single:4276"
@@ -5308,7 +5308,7 @@
    :arities nil
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4276-Single-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:Empty:4295"
@@ -5316,7 +5316,7 @@
    :arities nil
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4295-Empty-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:EMPTY:4306"
@@ -5324,7 +5324,7 @@
    :arities nil
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4306-EMPTY-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:MultiIterator:4308"
@@ -5332,7 +5332,7 @@
    :arities nil
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4308-MultiIterator-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:chunkIteratorSeq:4324"
@@ -5340,7 +5340,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4324-chunkIteratorSeq-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:TransformerIterator:4335"
@@ -5348,7 +5348,7 @@
    :arities nil
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4335-TransformerIterator-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:transformer-iterator:4374"
@@ -5356,7 +5356,7 @@
    :arities {:fixed [3] :variadic-min nil}
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4374-transformer-iterator-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:sequence:4394"
@@ -5364,7 +5364,7 @@
    :arities {:fixed [1 2] :variadic-min 2}
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-4394-sequence-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:Eduction:11023"
@@ -5372,7 +5372,7 @@
    :arities nil
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-11023-Eduction-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:eduction:11053"
@@ -5380,7 +5380,7 @@
    :arities {:fixed [] :variadic-min 0}
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Candidate direct compilation matches26 pinned raw observations ineachphase with independent post-GC decoding and bounded binding/eval; public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 28 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 25 match and 3 are known failures (#640, #641); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/declaration-11053-eduction-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
 
@@ -5406,7 +5406,7 @@
    :arities {:fixed [1 2] :variadic-min nil}
    :dependencies ["complete pinned non-coercing initialization" "make-array/into-array/seq/ordered aset" "compiled fn/loop"]
    :classification :adapted :status :in-progress
-   :rationale "Expand complete defn to def/fn, preserving docs/all public clauses. Array initialization retains number/seq discrimination, nil/false and non-coercing values, short/long sequence stopping and unfilled holes. Expand complete dotimes with once-only bound and ordered writes. Production/oracle acceptance pending; no branches removed."
+   :rationale "Expand complete defn to def/fn, preserving docs/all public clauses. Array initialization retains number/seq discrimination and short/long sequence stopping. An int array is packed (#336), so it zero-fills and rejects non-number values, as JVM Clojure does. Expand complete dotimes with once-only bound and ordered writes. Production/oracle acceptance pending; no branches removed."
    :adaptation-path "docs/compatibility/transducers/dependency-3840-int-array-patch.json" :alternative nil
    :tests ["crates/suss-cli/tests/portable_transducers.rs" "tests/oracle/array-initializer-cases.json" "scripts/check_transducer_provenance.py"]}
   "runtime:object-array:3906"
@@ -5414,7 +5414,7 @@
    :arities {:fixed [1 2] :variadic-min nil}
    :dependencies ["complete pinned non-coercing initialization" "make-array/into-array/seq/ordered aset" "compiled fn/loop"]
    :classification :adapted :status :in-progress
-   :rationale "Expand complete defn to def/fn, preserving docs/all public clauses. Array initialization retains number/seq discrimination, nil/false and non-coercing values, short/long sequence stopping and unfilled holes. Expand complete dotimes with once-only bound and ordered writes. Production/oracle acceptance pending; no branches removed."
+   :rationale "Expand complete defn to def/fn, preserving docs/all public clauses. Array initialization retains number/seq discrimination, nil/false and non-coercing values, short/long sequence stopping and unfilled holes. The two-argument arity is ClojureScript's; since #597 no JVM Clojure case covers it. Expand complete dotimes with once-only bound and ordered writes. Production/oracle acceptance pending; no branches removed."
    :adaptation-path "docs/compatibility/transducers/dependency-3906-object-array-patch.json" :alternative nil
    :tests ["crates/suss-cli/tests/portable_transducers.rs" "tests/oracle/array-initializer-cases.json" "scripts/check_transducer_provenance.py"]}
   "runtime:realized?:10948"

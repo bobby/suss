@@ -6,15 +6,17 @@ parent and es6-iterable/lazy-seq macros are retained. This target uses the origi
 `@@iterator` fallback; native Symbol and instance property lookup are not covered
 by the retained execution evidence.
 
-The 26 cases in `tests/oracle/transducer-cases.json`, recorded on JVM Clojure by
+The 28 cases in `tests/oracle/transducer-cases.json`, recorded on JVM Clojure by
 `scripts/oracle.py` since #597, cover sequence's one/two/variadic clauses,
 completing, eduction reductions and repeated traversal, multi-output and
 completion buffering, nil/false, shortest input, throws, Reduced stopping and
 31/32/33 effect boundaries. A case that records effects binds its own `trace`
 atom and returns the trace with its value. `portable_transducers` checks them
-through compiled macros in both Session phases after GC. Six are known
+through compiled macros in both Session phases after GC. Three are known
 failures: JVM Clojure's `sequence` steps its first input when created (#640),
-and its eduction rejects `reduce` without an init (#641). This is bounded
+and its eduction rejects `reduce` without an init (#641). The chunk-boundary
+cases leave out the count at creation, and the init arity of `reduce` over an
+eduction has cases of its own, so both still match. This is bounded
 evidence; it does not establish every portable collection or reduction contract.
 
 The complete pinned constantly, int-array and object-array dependencies are
@@ -24,8 +26,9 @@ constantly, int-array sizes, sources, fills and short/long sequences, and
 object-array sizes and sources, with ordered effects. The ClojureScript-only
 two-argument object-array cases were removed in #597; JVM Clojure's object-array
 takes one argument. The native comparison is in
-`crates/suss-cli/tests/portable_transducers.rs`. Invalid-size and
-initialization-exception behavior are not certified by these 14 cases.
+`crates/suss-cli/tests/portable_transducers.rs`. Three int-array cases throw on
+JVM Clojure, a non-number source or fill, and must throw in Suss too; invalid
+sizes are not covered. Suss's two-argument object-array is now untested.
 
 The retained Jank drop_while source/excerpts carry MPL-2.0 and provide separate
 primary source provenance. Whole-suite outcomes must retain failures, unknowns and

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "863c665c5146aed35d95475854ef64976291293f14c3d3837186d0e2c6e2dd92",
+  "cases-sha256": "a64375a34a77978eccd633537a6726a5bce5af846204acecc77e186cb35ce545",
   "known-failures": {
     "transient-pop-then-grow": "#643",
     "post-persistent-pop": "#643",
@@ -420,6 +420,27 @@
     {
       "id": "boundary-metadata-ignored-by-hash",
       "source": "(== (hash boundary-regrown) (hash (with-meta boundary-regrown nil)))",
+      "expected": "true"
+    },
+    {
+      "id": "transient-pop-then-grow-protocol",
+      "source": "(let [t (transient [1 2 3]) _ (-pop! t) _ (conj! t 99) p (persistent! t)] (and (= (count p) 3) (= (nth p 2) 99)))",
+      "oracle": "suss",
+      "why": "Calls the -pop! protocol method directly, which JVM Clojure does not have, to keep transient pop covered until pop! is in core (#643).",
+      "expected": "true"
+    },
+    {
+      "id": "post-persistent-pop-protocol",
+      "source": "(let [t (transient [1]) _ (persistent! t)] (try (-pop! t) false (catch :default e true)))",
+      "oracle": "suss",
+      "why": "Calls the -pop! protocol method directly, which JVM Clojure does not have, to keep transient pop covered until pop! is in core (#643).",
+      "expected": "true"
+    },
+    {
+      "id": "transient-pop-trie-boundary-protocol",
+      "source": "(let [v [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64] t (transient v) _ (-pop! t) p (persistent! t)] (and (= (count v) 65) (= (count p) 64) (= (nth p 63) 63)))",
+      "oracle": "suss",
+      "why": "Calls the -pop! protocol method directly, which JVM Clojure does not have, to keep transient pop covered until pop! is in core (#643).",
       "expected": "true"
     }
   ]

@@ -1,12 +1,9 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "128a7574b18facd4ac8edb5b002a08049d523ee0d9fee710475484388066c3cf",
+  "cases-sha256": "a438550b0ac3ece6a9c0eff3ab2ed1bc51dc9485ec5b8447c0e69073c5fa4cff",
   "known-failures": {
     "sequence-transducer-demand": "#640",
-    "sequence-chunk-boundary-31": "#640",
-    "sequence-chunk-boundary-32": "#640",
-    "sequence-chunk-boundary-33": "#640",
     "eduction-reduce-both-arities": "#641",
     "eduction-empty-both-arities": "#641"
   },
@@ -128,18 +125,28 @@
     },
     {
       "id": "sequence-chunk-boundary-31",
-      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30])] [(count @calls) (first s) (count @calls) (vec s) (count @calls)])",
-      "expected": "[1 0 31 [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30] 31]"
+      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30])] [(first s) (count @calls) (vec s) (count @calls)])",
+      "expected": "[0 31 [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30] 31]"
     },
     {
       "id": "sequence-chunk-boundary-32",
-      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31])] [(count @calls) (first s) (count @calls) (vec s) (count @calls)])",
-      "expected": "[1 0 32 [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31] 32]"
+      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31])] [(first s) (count @calls) (vec s) (count @calls)])",
+      "expected": "[0 32 [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31] 32]"
     },
     {
       "id": "sequence-chunk-boundary-33",
-      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32])] [(count @calls) (first s) (count @calls) (vec s) (count @calls)])",
-      "expected": "[1 0 33 [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32] 33]"
+      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32])] [(first s) (count @calls) (vec s) (count @calls)])",
+      "expected": "[0 33 [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32] 33]"
+    },
+    {
+      "id": "eduction-reduce-init",
+      "source": "(reduce + 10 (eduction (map inc) [1 2 3]))",
+      "expected": "19"
+    },
+    {
+      "id": "eduction-empty-init",
+      "source": "(let [trace (atom []) result (try (reduce (fn ([] (swap! trace conj :init) 7) ([a b] (+ a b))) 17 (eduction (map identity) [])) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
+      "expected": "[17 []]"
     }
   ]
 }
