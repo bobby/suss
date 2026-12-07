@@ -19,13 +19,15 @@ suss.core/cljs.core aliases, captured method values, invalid arities and recover
 Both -nth signatures execute with distinct results, along with clone/conj/metadata adapters,
 seq identity, same/different object equivalence and nil-returning methods.
 
-The development-only pinned ClojureScript runner certifies a separate 65-case
-source corpus using strict scalar transport. Native execution checks those same
-observations independently. JVM/Node are development dependencies only.
+The 65 cases in `tests/oracle/core-interface-cases.json` are Suss-only since
+#597, because they call the ClojureScript-derived protocol methods that JVM
+Clojure has as Java interfaces. Their expected values are Suss's own, pinned
+when the corpus moved; they equal the earlier ClojureScript observations.
+`core_sequence_interfaces` checks them in both phases after GC.
 
 ```sh
-CARGO_BUILD_JOBS=2 sh scripts/test-core-interface-oracle.sh
-CARGO_BUILD_JOBS=2 sh scripts/test-core-import-oracle.sh
+cargo test -p suss-cli --test core_sequence_interfaces
+python3 scripts/oracle.py --check
 python3 scripts/core_import.py --check
 ```
 

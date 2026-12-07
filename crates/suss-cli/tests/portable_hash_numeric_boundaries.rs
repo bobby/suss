@@ -1,4 +1,6 @@
 use suss_cli::portable_session::{Session, SessionValue};
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,35 +32,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
         },
     )
 }
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    // The f64 primitives return doubles for non-long operands.
-                    || source.contains("suss.bootstrap/f64-")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
-}
 
 fn number(session: &mut Session, value: &SessionValue) -> Number {
     session
@@ -71,63 +44,18 @@ fn eval_number(session: &mut Session, source: &str) -> Number {
     let value = session.eval(source).unwrap();
     number(session, &value)
 }
-fn eval_bool(session: &mut Session, source: &str) -> bool {
-    let value = session.eval(source).unwrap();
-    session
-        .inspect(&value, |mut store, value| {
-            match suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap()
-            {
-                2 => Ok(false),
-                4 => Ok(true),
-                other => panic!("Boolean {other}"),
-            }
-        })
-        .unwrap()
-}
 
+/// Long remainders match JVM Clojure's rem, and double floor/finite match
+/// Math/floor and Double/isFinite; the helpers' JavaScript-style coercions are
+/// Suss-only (#597). Each case runs in both phases after GC.
 #[test]
-fn hash_numeric_boundaries_match_independently_encoded_primary_observations() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/hash-numeric-boundaries-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 75);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    let mut identities = std::collections::BTreeSet::new();
-    for case in cases {
-        let id = case["id"].as_str().unwrap();
-        assert!(identities.insert(id));
-        let source = case["source"].as_str().unwrap();
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "bool" => serde_json::json!({"tag":"bool", "value":eval_bool(&mut session, source)}),
-            "f64" => {
-                let actual = eval_number(&mut session, source);
-                // Clojure governs: a remainder of longs is a long, never the
-                // pinned ClojureScript negative zero. safe-integer-remainder
-                // is hash's private integral remainder, so -0.0 gives long 0
-                // too (rem-57).
-                let long_zero = [
-                    "rem-57",
-                    "rem-59",
-                    "review-rem-negative-divisor-zero",
-                    "review-rem-negative-unit",
-                ];
-                if long_zero.contains(&id) {
-                    assert_eq!(actual, Number::Long(0), "{id}: {source}");
-                    case["expected"].clone()
-                } else {
-                    number_observation(actual, &case["expected"], source)
-                }
-            }
-            tag => panic!("unexpected numeric hashing observation tag {tag}"),
-        };
-        assert_eq!(actual, case["expected"], "{id}: {source}");
-        session.collect().unwrap();
+fn hash_numeric_boundaries_match_jvm_clojure_or_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/hash-numeric-boundaries-cases.json"),
+            None,
+            &mut session,
+        );
     }
 }
 

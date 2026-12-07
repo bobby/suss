@@ -23,8 +23,15 @@ remain unchanged.
 The bounded `pos?` macro compares one operand with zero; the retained function
 value uses its own canonical cell. Full compiled macro execution remains open.
 
-96 fresh pinned observations match independently decoded validated native Wasm
-following forced GC, preserving the original 82 probes. Three native guards cover
+The 126 cases in `tests/oracle/string-hash-cases.json` run in both phases after
+GC. Since #597, `hash-string*` is checked against JVM `String.hashCode`,
+`m3-hash-unencoded-chars` against `clojure.lang.Murmur3/hashUnencodedChars`,
+and in-range `charCodeAt` against `(int (.charAt s i))`; 30 new cases check
+`hash` of strings and symbols, and the `pos?` cases are public, all against JVM
+Clojure. The other `charCodeAt` cases and the probes that capture or redefine
+the hash internals are Suss-only. Shipped core is direct-linked, so only a
+session that evaluates `core.sus` reaches the source fallback of
+`m3-hash-unencoded-chars`; a separate test covers it there. Three native guards cover
 located compile-atomic predicate diagnostics, both phases/aliases/exclusions,
 member domain failures, detached calls and recovery after GC. Missing/extra index
 observations are separate from core function arity behavior. Source-level warnings

@@ -1,774 +1,727 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "ff53daf5fcc22be89cf13869431b00c9d4f75aeb992ed2a0ea6cbaa1370a8d5b",
   "cases": [
     {
       "id": "index-0",
-      "source": "(.charCodeAt \"AB\" 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "source": "#?(:suss (.charCodeAt \"AB\" 0) :clj (int (.charAt \"AB\" 0)))",
+      "expected": "65"
     },
     {
       "id": "index-1",
-      "source": "(.charCodeAt \"AB\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "source": "#?(:suss (.charCodeAt \"AB\" 1) :clj (int (.charAt \"AB\" 1)))",
+      "expected": "66"
     },
     {
       "id": "index-2",
       "source": "(.charCodeAt \"AB\" 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "##NaN"
     },
     {
       "id": "index-3",
       "source": "(.charCodeAt \"AB\" -1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "##NaN"
     },
     {
       "id": "index-4",
       "source": "(.charCodeAt \"AB\" 0.9)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "index-5",
       "source": "(.charCodeAt \"AB\" -0.9)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "index-6",
       "source": "(.charCodeAt \"AB\" 1.9)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "66"
     },
     {
       "id": "index-7",
       "source": "(.charCodeAt \"AB\" ##NaN)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "index-8",
       "source": "(.charCodeAt \"AB\" ##Inf)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "##NaN"
     },
     {
       "id": "index-9",
       "source": "(.charCodeAt \"AB\" ##-Inf)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "##NaN"
     },
     {
       "id": "index-10",
       "source": "(.charCodeAt \"AB\" nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "index-11",
       "source": "(.charCodeAt \"AB\" false)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "index-12",
       "source": "(.charCodeAt \"AB\" true)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "66"
     },
     {
       "id": "index-13",
       "source": "(.charCodeAt \"AB\" \"1\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "66"
     },
     {
       "id": "index-14",
       "source": "(.charCodeAt \"AB\" \"bad\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "index-15",
       "source": "(.charCodeAt \"AB\" \"\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "index-16",
       "source": "(.charCodeAt \"AB\" 4294967296)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "##NaN"
     },
     {
       "id": "index-17",
       "source": "(.charCodeAt \"AB\" 1.7976931348623157e308)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "##NaN"
     },
     {
       "id": "index-18",
       "source": "(.charCodeAt \"AB\" 5e-324)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "index-19",
       "source": "(.charCodeAt \"AB\" -0.0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "unit-0",
       "source": "(.charCodeAt \"\" 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "##NaN"
     },
     {
       "id": "unit-1",
-      "source": "(.charCodeAt \"\\ud83d\\ude00\" 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "40eb07a000000000"
-      }
+      "source": "#?(:suss (.charCodeAt \"\\ud83d\\ude00\" 0) :clj (int (.charAt \"\\ud83d\\ude00\" 0)))",
+      "expected": "55357"
     },
     {
       "id": "unit-2",
-      "source": "(.charCodeAt \"\\ud83d\\ude00\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "40ebc00000000000"
-      }
+      "source": "#?(:suss (.charCodeAt \"\\ud83d\\ude00\" 1) :clj (int (.charAt \"\\ud83d\\ude00\" 1)))",
+      "expected": "56832"
     },
     {
       "id": "unit-3",
-      "source": "(.charCodeAt \"\\ud800\" 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "40eb000000000000"
-      }
+      "source": "#?(:suss (.charCodeAt \"\\ud800\" 0) :clj (int (.charAt \"\\ud800\" 0)))",
+      "expected": "55296"
     },
     {
       "id": "unit-4",
-      "source": "(.charCodeAt \"\\udfff\" 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "40ebffe000000000"
-      }
+      "source": "#?(:suss (.charCodeAt \"\\udfff\" 0) :clj (int (.charAt \"\\udfff\" 0)))",
+      "expected": "57343"
     },
     {
       "id": "unit-5",
-      "source": "(.charCodeAt \"\\u0000\" 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "source": "#?(:suss (.charCodeAt \"\\u0000\" 0) :clj (int (.charAt \"\\u0000\" 0)))",
+      "expected": "0"
     },
     {
       "id": "unit-6",
-      "source": "(.charCodeAt \"\\uffff\" 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "40efffe000000000"
-      }
+      "source": "#?(:suss (.charCodeAt \"\\uffff\" 0) :clj (int (.charAt \"\\uffff\" 0)))",
+      "expected": "65535"
     },
     {
       "id": "method-identity",
       "source": "(identical? (.-charCodeAt \"A\") (.-charCodeAt \"B\"))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "true"
     },
     {
       "id": "lookup-before-args",
       "source": "(do (def char_trace 0) (let [owner nil] (try (.charCodeAt owner (do (set! char_trace 1) 0)) (catch :default e nil))) char_trace)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface). A nil receiver fails here before the arguments are evaluated; JVM interop such as .charAt evaluates them first.",
+      "expected": "0"
     },
     {
       "id": "callee-before-args",
       "source": "(do (def char_trace 0) (.charCodeAt (do (set! char_trace 1) \"AB\") (do (set! char_trace (+ (* char_trace 10) 2)) 0)) char_trace)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4028000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "12"
     },
     {
       "id": "detached-error",
       "source": "(try (let [f (.-charCodeAt \"A\")] (f 0)) (catch :default e true))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "true"
     },
     {
       "id": "custom-method",
       "source": "(do (deftype CharOwner [x] Object (charCodeAt [this i] (+ x i))) (.charCodeAt (CharOwner. 10) 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4028000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "12"
     },
     {
       "id": "throwing-index",
       "source": "(do (def char_trace 0) (try (.charCodeAt \"A\" (do (set! char_trace 1) (throw 9))) (catch :default e nil)) char_trace)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "1"
     },
     {
       "id": "string-hash-0",
-      "source": "(hash-string* \"\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "source": "#?(:suss (hash-string* \"\") :clj (.hashCode \"\"))",
+      "expected": "0"
     },
     {
       "id": "murmur-chars-0",
-      "source": "(m3-hash-unencoded-chars \"\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"\"))",
+      "expected": "0"
     },
     {
       "id": "string-hash-1",
-      "source": "(hash-string* \"A\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "source": "#?(:suss (hash-string* \"A\") :clj (.hashCode \"A\"))",
+      "expected": "65"
     },
     {
       "id": "murmur-chars-1",
-      "source": "(m3-hash-unencoded-chars \"A\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41c8466dc8000000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"A\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"A\"))",
+      "expected": "814537616"
     },
     {
       "id": "string-hash-2",
-      "source": "(hash-string* \"AB\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "40a0420000000000"
-      }
+      "source": "#?(:suss (hash-string* \"AB\") :clj (.hashCode \"AB\"))",
+      "expected": "2081"
     },
     {
       "id": "murmur-chars-2",
-      "source": "(m3-hash-unencoded-chars \"AB\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41da2d7f20800000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"AB\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"AB\"))",
+      "expected": "1756757122"
     },
     {
       "id": "string-hash-3",
-      "source": "(hash-string* \"ABC\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "40ef884000000000"
-      }
+      "source": "#?(:suss (hash-string* \"ABC\") :clj (.hashCode \"ABC\"))",
+      "expected": "64578"
     },
     {
       "id": "murmur-chars-3",
-      "source": "(m3-hash-unencoded-chars \"ABC\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41be7ff6af000000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"ABC\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"ABC\"))",
+      "expected": "511702703"
     },
     {
       "id": "string-hash-4",
-      "source": "(hash-string* \"hello\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4197a46348000000"
-      }
+      "source": "#?(:suss (hash-string* \"hello\") :clj (.hashCode \"hello\"))",
+      "expected": "99162322"
     },
     {
       "id": "murmur-chars-4",
-      "source": "(m3-hash-unencoded-chars \"hello\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "c1c41e733b800000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"hello\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"hello\"))",
+      "expected": "-675079799"
     },
     {
       "id": "string-hash-5",
-      "source": "(hash-string* \"abcdefghijklmno\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41bd019c68000000"
-      }
+      "source": "#?(:suss (hash-string* \"abcdefghijklmno\") :clj (.hashCode \"abcdefghijklmno\"))",
+      "expected": "486644840"
     },
     {
       "id": "murmur-chars-5",
-      "source": "(m3-hash-unencoded-chars \"abcdefghijklmno\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41c2f4e464000000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"abcdefghijklmno\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"abcdefghijklmno\"))",
+      "expected": "636078280"
     },
     {
       "id": "string-hash-6",
-      "source": "(hash-string* \"\\u0000\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "source": "#?(:suss (hash-string* \"\\u0000\") :clj (.hashCode \"\\u0000\"))",
+      "expected": "0"
     },
     {
       "id": "murmur-chars-6",
-      "source": "(m3-hash-unencoded-chars \"\\u0000\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41c87a6183000000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"\\u0000\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"\\u0000\"))",
+      "expected": "821347078"
     },
     {
       "id": "string-hash-7",
-      "source": "(hash-string* \"\\uffff\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "40efffe000000000"
-      }
+      "source": "#?(:suss (hash-string* \"\\uffff\") :clj (.hashCode \"\\uffff\"))",
+      "expected": "65535"
     },
     {
       "id": "murmur-chars-7",
-      "source": "(m3-hash-unencoded-chars \"\\uffff\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "c1de79a778400000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"\\uffff\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"\\uffff\"))",
+      "expected": "-2045156833"
     },
     {
       "id": "string-hash-8",
-      "source": "(hash-string* \"\\ud800\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "40eb000000000000"
-      }
+      "source": "#?(:suss (hash-string* \"\\ud800\") :clj (.hashCode \"\\ud800\"))",
+      "expected": "55296"
     },
     {
       "id": "murmur-chars-8",
-      "source": "(m3-hash-unencoded-chars \"\\ud800\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4176555610000000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"\\ud800\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"\\ud800\"))",
+      "expected": "23418209"
     },
     {
       "id": "string-hash-9",
-      "source": "(hash-string* \"\\udfff\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "40ebffe000000000"
-      }
+      "source": "#?(:suss (hash-string* \"\\udfff\") :clj (.hashCode \"\\udfff\"))",
+      "expected": "57343"
     },
     {
       "id": "murmur-chars-9",
-      "source": "(m3-hash-unencoded-chars \"\\udfff\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "418caecb18000000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"\\udfff\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"\\udfff\"))",
+      "expected": "60152163"
     },
     {
       "id": "string-hash-10",
-      "source": "(hash-string* \"\\ud83d\\ude00\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "413b0d6300000000"
-      }
+      "source": "#?(:suss (hash-string* \"\\ud83d\\ude00\") :clj (.hashCode \"\\ud83d\\ude00\"))",
+      "expected": "1772899"
     },
     {
       "id": "murmur-chars-10",
-      "source": "(m3-hash-unencoded-chars \"\\ud83d\\ude00\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41d581978e400000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"\\ud83d\\ude00\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"\\ud83d\\ude00\"))",
+      "expected": "1443257913"
     },
     {
       "id": "string-hash-11",
-      "source": "(hash-string* \"x\\ud83d\\ude00y\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "418be95ff0000000"
-      }
+      "source": "#?(:suss (hash-string* \"x\\ud83d\\ude00y\") :clj (.hashCode \"x\\ud83d\\ude00y\"))",
+      "expected": "58534910"
     },
     {
       "id": "murmur-chars-11",
-      "source": "(m3-hash-unencoded-chars \"x\\ud83d\\ude00y\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41cdac142a000000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"x\\ud83d\\ude00y\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"x\\ud83d\\ude00y\"))",
+      "expected": "995633236"
     },
     {
       "id": "string-hash-12",
-      "source": "(hash-string* \"e\\u0301\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "40ae780000000000"
-      }
+      "source": "#?(:suss (hash-string* \"e\\u0301\") :clj (.hashCode \"e\\u0301\"))",
+      "expected": "3900"
     },
     {
       "id": "murmur-chars-12",
-      "source": "(m3-hash-unencoded-chars \"e\\u0301\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41d3a6c106800000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"e\\u0301\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"e\\u0301\"))",
+      "expected": "1318781978"
     },
     {
       "id": "string-hash-13",
-      "source": "(hash-string* \"\\u00e9\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "406d200000000000"
-      }
+      "source": "#?(:suss (hash-string* \"\\u00e9\") :clj (.hashCode \"\\u00e9\"))",
+      "expected": "233"
     },
     {
       "id": "murmur-chars-13",
-      "source": "(m3-hash-unencoded-chars \"\\u00e9\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41d07a457fc00000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"\\u00e9\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"\\u00e9\"))",
+      "expected": "1105794559"
     },
     {
       "id": "string-hash-14",
-      "source": "(hash-string* \"\\u0000\\uffff\\ud800\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "413fd7e100000000"
-      }
+      "source": "#?(:suss (hash-string* \"\\u0000\\uffff\\ud800\") :clj (.hashCode \"\\u0000\\uffff\\ud800\"))",
+      "expected": "2086881"
     },
     {
       "id": "murmur-chars-14",
-      "source": "(m3-hash-unencoded-chars \"\\u0000\\uffff\\ud800\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "c1d7caec4bc00000"
-      }
+      "source": "#?(:suss (m3-hash-unencoded-chars \"\\u0000\\uffff\\ud800\") :clj (clojure.lang.Murmur3/hashUnencodedChars \"\\u0000\\uffff\\ud800\"))",
+      "expected": "-1596698927"
     },
     {
       "id": "hash-string-nil",
       "source": "(hash-string* nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "hash-string* is a Suss core internal; JVM Clojure has no string hash that takes nil.",
+      "expected": "0"
     },
     {
       "id": "positive-0",
       "source": "(pos? -1)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "positive-1",
       "source": "(pos? 0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "positive-2",
       "source": "(pos? -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "positive-3",
       "source": "(pos? 1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "positive-4",
       "source": "(pos? ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "positive-5",
       "source": "(pos? ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "positive-6",
       "source": "(pos? ##-Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "undefined-index",
       "source": "(.charCodeAt \"AB\" (.-missing \"x\"))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "hex-index",
       "source": "(.charCodeAt \"AB\" \"0x1\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "66"
     },
     {
       "id": "spaced-index",
       "source": "(.charCodeAt \"AB\" \" 1 \")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "66"
     },
     {
       "id": "captured-string-hash",
-      "source": "(let [saved hash-string*] (with-redefs [imul (fn [a b] 0)] (saved \"AB\")))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "source": "(let [saved hash-string*] (with-redefs [hash-string* (fn [s] 9)] (saved \"AB\")))",
+      "oracle": "suss",
+      "why": "hash-string*, m3-hash-unencoded-chars and the m3 helpers are Suss core internals; this probes capture or redefinition of them, which has no JVM counterpart.",
+      "expected": "2081"
     },
     {
       "id": "restored-string-hash",
-      "source": "(hash-string* \"AB\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "40a0420000000000"
-      }
+      "source": "#?(:suss (hash-string* \"AB\") :clj (.hashCode \"AB\"))",
+      "expected": "2081"
     },
     {
       "id": "positive-once",
-      "source": "(do (def positive_trace 0) (pos? (do (set! positive_trace (+ positive_trace 1)) 1)) positive_trace)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "source": "(let [trace (atom 0)] (pos? (do (swap! trace inc) 1)) @trace)",
+      "expected": "1"
     },
     {
       "id": "captured-positive",
       "source": "(let [saved pos?] (with-redefs [pos? (fn [x] false)] (saved 1)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "positive-current",
       "source": "(let [saved pos?] (with-redefs [pos? (fn [x] false)] (let [current pos?] (current 1))))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "missing-index",
       "source": "(.charCodeAt \"AB\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "extra-index",
       "source": "(.charCodeAt \"AB\" 1 99)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "66"
     },
     {
       "id": "extra-index-effects",
       "source": "(do (def char_extra 0) (.charCodeAt \"AB\" 0 (do (set! char_extra 1) 9)) char_extra)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "1"
     },
     {
       "id": "review-negative-subnormal",
       "source": "(.charCodeAt \"AB\" -5e-324)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "review-binary-index",
       "source": "(.charCodeAt \"AB\" \"0b1\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "66"
     },
     {
       "id": "review-octal-index",
       "source": "(.charCodeAt \"AB\" \"0o1\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "66"
     },
     {
       "id": "review-fraction-string",
       "source": "(.charCodeAt \"AB\" \"1.999\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050800000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "66"
     },
     {
       "id": "review-negative-fraction-string",
       "source": "(.charCodeAt \"AB\" \"-0.999\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "65"
     },
     {
       "id": "review-large-index-below-wrap",
       "source": "(.charCodeAt \"AB\" 4294967295)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "##NaN"
     },
     {
       "id": "review-receiver-before-extra",
       "source": "(do (def review_char_trace 0) (let [owner nil] (try (.charCodeAt owner 0 (set! review_char_trace 1)) (catch :default e nil))) review_char_trace)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface). A nil receiver fails here before the arguments are evaluated; JVM interop such as .charAt evaluates them first.",
+      "expected": "0"
     },
     {
       "id": "review-detached-args-before-error",
       "source": "(do (def review_char_trace 0) (try (let [f (.-charCodeAt \"A\")] (f (do (set! review_char_trace 1) 0))) (catch :default e nil)) review_char_trace)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "1"
     },
     {
       "id": "review-custom-callee-held",
       "source": "(do (deftype ReviewCharOwner [x] Object (charCodeAt [this i] (+ x i))) (let [owner (ReviewCharOwner. 10)] (.charCodeAt owner 3)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "402a000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "13"
     },
     {
-      "id": "review-old-hash-source-live-call",
-      "source": "(let [saved hash-string*] (with-redefs [hash-string* (fn [s] 9) imul (fn [a b] 0)] (saved \"ABC\")))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050c00000000000"
-      }
+      "id": "hash-string-ignores-pos-redefinition",
+      "source": "(with-redefs [pos? (fn [x] false)] (hash-string* \"ABC\"))",
+      "oracle": "suss",
+      "why": "hash-string* is a Suss core internal. It calls pos?, and shipped core is direct-linked, so with-redefs of pos? reaches only user call sites (design doc, direct linking); JVM Clojure's String.hashCode calls no var.",
+      "expected": "64578"
     },
     {
       "id": "review-live-mix-K1",
       "source": "(with-redefs [m3-mix-K1 (fn [k] 0)] (== (m3-hash-unencoded-chars \"ABC\") (m3-fmix (m3-mix-H1 m3-seed 0) 6)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "m3-mix-K1 and m3-hash-unencoded-chars are Suss core internals. In the shipped core, with-redefs of m3-mix-K1 does not reach m3-hash-unencoded-chars, as with-redefs of an internal does not reach JVM Clojure's direct-linked core. The ClojureScript oracle, and the old test, which re-evaluated core.sus, saw the redefinition.",
+      "expected": "false"
     },
     {
       "id": "review-positive-lexical-capture",
       "source": "(let [saved pos? pos? (fn [x] false)] (saved 1))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "review-surplus-throw",
       "source": "(try (.charCodeAt \"AB\" 0 (throw 17)) (catch :default e e))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "oracle": "suss",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "expected": "17"
     },
     {
       "id": "review-long-utf16-string",
-      "source": "(hash-string* \"abcdefghijklmnopqrstuvwxyzzzzzzzzzzzzzzzzzzz\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "41bb6a7dad000000"
-      }
+      "source": "#?(:suss (hash-string* \"abcdefghijklmnopqrstuvwxyzzzzzzzzzzzzzzzzzzz\") :clj (.hashCode \"abcdefghijklmnopqrstuvwxyzzzzzzzzzzzzzzzzzzz\"))",
+      "expected": "459963821"
+    },
+    {
+      "id": "public-string-hash-0",
+      "source": "(hash \"\")",
+      "expected": "0"
+    },
+    {
+      "id": "public-symbol-hash-0",
+      "source": "(hash (symbol \"\"))",
+      "expected": "-1640531527"
+    },
+    {
+      "id": "public-string-hash-1",
+      "source": "(hash \"A\")",
+      "expected": "-743412968"
+    },
+    {
+      "id": "public-symbol-hash-1",
+      "source": "(hash (symbol \"A\"))",
+      "expected": "-48410867"
+    },
+    {
+      "id": "public-string-hash-2",
+      "source": "(hash \"AB\")",
+      "expected": "1211684955"
+    },
+    {
+      "id": "public-symbol-hash-2",
+      "source": "(hash (symbol \"AB\"))",
+      "expected": "-1924012581"
+    },
+    {
+      "id": "public-string-hash-3",
+      "source": "(hash \"ABC\")",
+      "expected": "1205750465"
+    },
+    {
+      "id": "public-symbol-hash-3",
+      "source": "(hash (symbol \"ABC\"))",
+      "expected": "1537922443"
+    },
+    {
+      "id": "public-string-hash-4",
+      "source": "(hash \"hello\")",
+      "expected": "1715862179"
+    },
+    {
+      "id": "public-symbol-hash-4",
+      "source": "(hash (symbol \"hello\"))",
+      "expected": "1395506130"
+    },
+    {
+      "id": "public-string-hash-5",
+      "source": "(hash \"abcdefghijklmno\")",
+      "expected": "266943293"
+    },
+    {
+      "id": "public-symbol-hash-5",
+      "source": "(hash (symbol \"abcdefghijklmno\"))",
+      "expected": "130929955"
+    },
+    {
+      "id": "public-string-hash-6",
+      "source": "(hash \"\\u0000\")",
+      "expected": "0"
+    },
+    {
+      "id": "public-symbol-hash-6",
+      "source": "(hash (symbol \"\\u0000\"))",
+      "expected": "-682514180"
+    },
+    {
+      "id": "public-string-hash-7",
+      "source": "(hash \"\\uffff\")",
+      "expected": "-1986290322"
+    },
+    {
+      "id": "public-symbol-hash-7",
+      "source": "(hash (symbol \"\\uffff\"))",
+      "expected": "-2146486241"
+    },
+    {
+      "id": "public-string-hash-8",
+      "source": "(hash \"\\ud800\")",
+      "expected": "545030712"
+    },
+    {
+      "id": "public-symbol-hash-8",
+      "source": "(hash (symbol \"\\ud800\"))",
+      "expected": "-159157712"
+    },
+    {
+      "id": "public-string-hash-9",
+      "source": "(hash \"\\udfff\")",
+      "expected": "685790423"
+    },
+    {
+      "id": "public-symbol-hash-9",
+      "source": "(hash (symbol \"\\udfff\"))",
+      "expected": "-2029612622"
+    },
+    {
+      "id": "public-string-hash-10",
+      "source": "(hash \"\\ud83d\\ude00\")",
+      "expected": "-1934073014"
+    },
+    {
+      "id": "public-symbol-hash-10",
+      "source": "(hash (symbol \"\\ud83d\\ude00\"))",
+      "expected": "1666630078"
+    },
+    {
+      "id": "public-string-hash-11",
+      "source": "(hash \"x\\ud83d\\ude00y\")",
+      "expected": "2041606240"
+    },
+    {
+      "id": "public-symbol-hash-11",
+      "source": "(hash (symbol \"x\\ud83d\\ude00y\"))",
+      "expected": "-1202736998"
+    },
+    {
+      "id": "public-string-hash-12",
+      "source": "(hash \"e\\u0301\")",
+      "expected": "-34826962"
+    },
+    {
+      "id": "public-symbol-hash-12",
+      "source": "(hash (symbol \"e\\u0301\"))",
+      "expected": "369378597"
+    },
+    {
+      "id": "public-string-hash-13",
+      "source": "(hash \"\\u00e9\")",
+      "expected": "-1107437598"
+    },
+    {
+      "id": "public-symbol-hash-13",
+      "source": "(hash (symbol \"\\u00e9\"))",
+      "expected": "1763584775"
+    },
+    {
+      "id": "public-string-hash-14",
+      "source": "(hash \"\\u0000\\uffff\\ud800\")",
+      "expected": "-720497563"
+    },
+    {
+      "id": "public-symbol-hash-14",
+      "source": "(hash (symbol \"\\u0000\\uffff\\ud800\"))",
+      "expected": "458493820"
     }
   ]
 }

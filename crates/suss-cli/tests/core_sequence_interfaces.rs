@@ -1,4 +1,6 @@
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,33 +31,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
             }
         },
     )
-}
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
 }
 
 fn number(session: &mut Session, value: &SessionValue) -> Number {
@@ -168,31 +143,17 @@ fn imported_sequence_interfaces_execute_direct_methods_after_gc() {
     }
 }
 
+/// The core-interface corpus probes Suss's ClojureScript-derived protocol
+/// internals, so its cases are Suss-only (#597); each runs in both phases
+/// after GC.
 #[test]
-fn imported_interfaces_match_independently_encoded_primary_adapter_observations() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/core-interface-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 65);
-    let mut session = Session::new().unwrap();
-    session.eval(CORE).unwrap();
-    session.enter_namespace("user").unwrap();
-    let mut ids = std::collections::BTreeSet::new();
-    for case in cases {
-        let id = case["id"].as_str().unwrap();
-        assert!(ids.insert(id));
-        let source = case["source"].as_str().unwrap();
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "bool" => serde_json::json!({"tag":"bool", "value":eval_bool(&mut session, source)}),
-            "f64" => {
-                number_observation(eval_number(&mut session, source), &case["expected"], source)
-            }
-            tag => panic!("unexpected interface tag {tag}"),
-        };
-        assert_eq!(actual, case["expected"], "{id}: {source}");
-        session.collect().unwrap();
+fn imported_interfaces_keep_their_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/core-interface-cases.json"),
+            None,
+            &mut session,
+        );
     }
 }
 
