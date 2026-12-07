@@ -2,9 +2,6 @@ use suss_cli::portable_session::Session;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 
-#[path = "support/clojure_corrections.rs"]
-mod clojure_corrections;
-
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Number {

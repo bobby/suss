@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "2088bc83ed017d3ddae5bbc23bd990d041cce21af871f49676e9da6f8de1399c",
+  "cases-sha256": "fd54895c2278d956036b4ee91c5bf702bcb0536ada7de07695c9a1209047dc32",
   "known-failures": {
     "skipped-defonce-declaration-is-undefined": "#661"
   },
@@ -108,7 +108,7 @@
     },
     {
       "id": "review-failed-initializer-does-not-bind-declaration",
-      "source": "(do (declare reviewed-failed) (try (def reviewed-failed (throw 31)) (catch :default e nil)) (unbound? reviewed-failed))",
+      "source": "(do (declare reviewed-failed) (try (def reviewed-failed (throw (ex-info (str 31) {}))) (catch :default e nil)) (unbound? reviewed-failed))",
       "expected": "true"
     },
     {

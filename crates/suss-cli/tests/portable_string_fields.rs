@@ -41,7 +41,7 @@ fn str_and_fields_match_jvm_clojure_and_keep_their_pinned_suss_values_in_both_ph
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         jvm_oracle::assert_matches_jvm(
             include_str!("../../../tests/oracle/string-field-cases.json"),
-            None,
+            Some(include_str!("../../../tests/oracle/preludes/string-field.cljc")),
             &mut session,
         );
     }

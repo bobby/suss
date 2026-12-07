@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "49ac9719b4f3a4afb678233c5cdd3f23afd32d3d8affada06da93300b987fb78",
+  "cases-sha256": "496ce269d43769f3069a82ab88849e0a7ef406bf5646141fbb17aff946dbc36e",
   "cases": [
     {
       "id": "str-empty",
@@ -27,6 +27,41 @@
       "id": "str-conversion-throw",
       "source": "(let [t (atom []) a (reify Object (toString [_] (swap! t conj 1) (throw (ex-info \"73\" {})))) b (reify Object (toString [_] (swap! t conj 2) \"b\"))] [(try (str a b) (catch :default e (ex-message e))) @t])",
       "expected": "[\"73\" [1]]"
+    },
+    {
+      "id": "buffer-zero-nil-first",
+      "source": "[(.toString (make-buffer)) (.toString (make-buffer nil \"ignored\"))]",
+      "oracle": "suss",
+      "why": "Drives bootstrap-string-buffer, the string builder behind str and printing, adapted from ClojureScript's StringBuffer; JVM Clojure uses java.lang.StringBuilder.",
+      "expected": "[\"\" \"\"]"
+    },
+    {
+      "id": "buffer-second-nil-suppresses-rest",
+      "source": "(let [b (make-buffer \"a\" nil \"ignored\")] [(.toString b) (.getLength b)])",
+      "oracle": "suss",
+      "why": "Drives bootstrap-string-buffer, the string builder behind str and printing, adapted from ClojureScript's StringBuffer; JVM Clojure uses java.lang.StringBuilder.",
+      "expected": "[\"a\" 1]"
+    },
+    {
+      "id": "buffer-append-self",
+      "source": "(let [b (make-buffer)] [(identical? b (.append b \"a\" \"b\" \"c\")) (.toString b)])",
+      "oracle": "suss",
+      "why": "Drives bootstrap-string-buffer, the string builder behind str and printing, adapted from ClojureScript's StringBuffer; JVM Clojure uses java.lang.StringBuilder.",
+      "expected": "[true \"abc\"]"
+    },
+    {
+      "id": "buffer-clear-set",
+      "source": "(let [b (make-buffer \"ab\")] [(.getLength b) (nil? (.clear b)) (.toString b) (nil? (.set b 17)) (.toString b)])",
+      "oracle": "suss",
+      "why": "Drives bootstrap-string-buffer, the string builder behind str and printing, adapted from ClojureScript's StringBuffer; JVM Clojure uses java.lang.StringBuilder.",
+      "expected": "[2 true \"\" true \"17\"]"
+    },
+    {
+      "id": "buffer-conversion-mutation-captured-left",
+      "source": "(let [b (make-buffer \"old\") o (reify Object (toString [_] (.set b \"mutated\") \"x\"))] (.append b o) (.toString b))",
+      "oracle": "suss",
+      "why": "Drives bootstrap-string-buffer, the string builder behind str and printing, adapted from ClojureScript's StringBuffer; JVM Clojure uses java.lang.StringBuilder.",
+      "expected": "\"oldx\""
     },
     {
       "id": "field-collision-constructor-read-write",
@@ -67,6 +102,13 @@
       "oracle": "suss",
       "why": "A deftype's Object methods outside any interface are ClojureScript's, as Suss keeps them; JVM Clojure's deftype implements only interface methods.",
       "expected": "[10 20]"
+    },
+    {
+      "id": "buffer-utf16-length-and-ignored-effects",
+      "source": "(let [t (atom []) b (make-buffer \"\u03bb\ud83d\ude42\") len (.getLength b (do (swap! t conj 1) nil)) text (.toString b (do (swap! t conj 2) false))] [len text @t])",
+      "oracle": "suss",
+      "why": "Drives bootstrap-string-buffer, the string builder behind str and printing, adapted from ClojureScript's StringBuffer; JVM Clojure uses java.lang.StringBuilder.",
+      "expected": "[3 \"\u03bb\ud83d\ude42\" [1 2]]"
     }
   ]
 }

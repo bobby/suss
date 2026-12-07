@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "e33821851e858a2b0e2cb3937561aa5a774f13677a7faf9b032f512d1377555f",
+  "cases-sha256": "ae300e89a2414d0a90df448d37dca6781167685df072f469edefa95305848c8c",
   "known-failures": {
     "helper-nil": "#657"
   },
@@ -172,6 +172,26 @@
       "expected": "156247261"
     },
     {
+      "id": "helper-indexed",
+      "source": "(hash-ordered-coll (seq (object-array [1 2])))",
+      "expected": "156247261"
+    },
+    {
+      "id": "hash-indexed",
+      "source": "(hash (seq (object-array [1 2])))",
+      "expected": "156247261"
+    },
+    {
+      "id": "helper-reverse-seq",
+      "source": "(hash-ordered-coll (rseq [2 1]))",
+      "expected": "156247261"
+    },
+    {
+      "id": "hash-reverse-seq",
+      "source": "(hash (rseq [2 1]))",
+      "expected": "156247261"
+    },
+    {
       "id": "helper-string-seq",
       "source": "(hash-ordered-coll (seq \"ab\"))",
       "oracle": "suss",
@@ -184,6 +204,11 @@
       "oracle": "suss",
       "why": "Suss characters are one-unit strings (design doc \u00a74), so a string's seq hashes its characters as strings; JVM Clojure hashes java.lang.Character values.",
       "expected": "-757264838"
+    },
+    {
+      "id": "same-sequential",
+      "source": "(= (hash (list 1 2)) (hash (cons 1 (list 2))) (hash (seq (object-array [1 2]))))",
+      "expected": "true"
     },
     {
       "id": "unordered-order",

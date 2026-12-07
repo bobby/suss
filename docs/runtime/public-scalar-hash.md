@@ -51,9 +51,9 @@ ended0 through final reader doc tests, /private/tmp/suss-public-hash-full.log; i
 
 Since #597 `tests/oracle/public-hash-cases.json` is recorded on JVM Clojure by
 `scripts/oracle.py`, with dates built as `java.util.Date`. A date's hash differs
-from `Date.hashCode` outside small values (#658); the cases that depend on
-JavaScript's TimeClip, the IHash protocol or core internals keep Suss's pinned
-values.
+from `Date.hashCode` for negative milliseconds and for values of 2^32 or more
+(#658); the cases that depend on JavaScript's TimeClip, the IHash protocol or
+core internals keep Suss's pinned values.
 
 Commands (shared target/build2; no RUSTFLAGS):
 

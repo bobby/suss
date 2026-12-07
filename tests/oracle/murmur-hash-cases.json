@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "2fb757478d52c153d94191b66f3e5b5d560bb6c13ba4498f7fc5670a0a9dbb05",
+  "cases-sha256": "625ddb8e2ee48523abbc3d882f81800ba546e156984323c62c0b82ae98ce571f",
   "known-failures": {
     "collection-mix-4": "#657"
   },
@@ -254,8 +254,6 @@
     {
       "id": "thread-pairs",
       "source": "(-> 3 (* 5) (bit-or 2))",
-      "oracle": "suss",
-      "why": "The m3 helpers and hash-long are Suss core internals behind its Murmur3 hashing; JVM Clojure's Murmur3 is the Java class clojure.lang.Murmur3.",
       "expected": "15"
     },
     {
@@ -276,8 +274,6 @@
     {
       "id": "as-chain",
       "source": "(as-> 3 x (* x 5) (bit-or x 2))",
-      "oracle": "suss",
-      "why": "The m3 helpers and hash-long are Suss core internals behind its Murmur3 hashing; JVM Clojure's Murmur3 is the Java class clojure.lang.Murmur3.",
       "expected": "15"
     },
     {
@@ -317,8 +313,8 @@
     },
     {
       "id": "zero-nan",
-      "source": "(zero? (/ 0 0))",
-      "threw": "java.lang.ArithmeticException: Divide by zero"
+      "source": "(zero? ##NaN)",
+      "expected": "false"
     },
     {
       "id": "first-class-zero",
@@ -398,19 +394,17 @@
     },
     {
       "id": "review-thread-throw-order",
-      "source": "(do (def rt (atom 0)) (try (-> (do (reset! rt 1) 7) ((do (throw 42) (fn [x] x)))) (catch :default e nil)) @rt)",
+      "source": "(do (def rt (atom 0)) (try (-> (do (reset! rt 1) 7) ((do (throw (ex-info (str 42) {})) (fn [x] x)))) (catch :default e nil)) @rt)",
       "expected": "0"
     },
     {
       "id": "review-as-throw-stops-later",
-      "source": "(do (def rt (atom 0)) (try (as-> 7 v (throw v) (reset! rt 99)) (catch :default e e)) @rt)",
+      "source": "(do (def rt (atom 0)) (try (as-> 7 v (throw (ex-info (str v) {})) (reset! rt 99)) (catch :default e e)) @rt)",
       "expected": "0"
     },
     {
       "id": "review-as-qualified-ref-macro",
-      "source": "(as-> 3 v (suss.core/-> v (* 5)) (suss.core/as-> v w (+ w 2)))",
-      "oracle": "suss",
-      "why": "The m3 helpers and hash-long are Suss core internals behind its Murmur3 hashing; JVM Clojure's Murmur3 is the Java class clojure.lang.Murmur3.",
+      "source": "(as-> 3 v (clojure.core/-> v (* 5)) (clojure.core/as-> v w (+ w 2)))",
       "expected": "17"
     },
     {

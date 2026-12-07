@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0e308bd31f88efa88d64dd7f2651821438ed2edbbb2d23ce56f2955a0140e4c0",
+  "cases-sha256": "0943806cc30e7671db633d406ca33c688c22dcaaa64b5fafacb68248d65f4a86",
   "known-failures": {
     "combine-3": "#657",
     "combine-7": "#657",
@@ -310,13 +310,6 @@
       "expected": "63551"
     },
     {
-      "id": "undefined-scalar",
-      "source": "(hash-double (.-missing \"x\"))",
-      "oracle": "suss",
-      "why": "hash-double and hash-long are Suss core internals that hash a double's IEEE words; JVM Clojure hashes a double with Double.hashCode.",
-      "expected": "63615"
-    },
-    {
       "id": "captured-double-cell",
       "source": "(let [saved hash-double] (with-redefs [hash-double (fn [x] 9)] (saved 1.5)))",
       "oracle": "suss",
@@ -438,12 +431,12 @@
     },
     {
       "id": "combine-throw-first-argument",
-      "source": "(do (def numeric_review_trace (atom 0)) (try (hash-combine (do (reset! numeric_review_trace 1) (throw 9)) (do (reset! numeric_review_trace 2) 3)) (catch :default e nil)) @numeric_review_trace)",
+      "source": "(do (def numeric_review_trace (atom 0)) (try (hash-combine (do (reset! numeric_review_trace 1) (throw (ex-info (str 9) {}))) (do (reset! numeric_review_trace 2) 3)) (catch :default e nil)) @numeric_review_trace)",
       "expected": "1"
     },
     {
       "id": "combine-throw-second-argument",
-      "source": "(do (def numeric_review_trace (atom 0)) (try (hash-combine (do (reset! numeric_review_trace 1) 7) (do (reset! numeric_review_trace (+ (* @numeric_review_trace 10) 2)) (throw 9))) (catch :default e nil)) @numeric_review_trace)",
+      "source": "(do (def numeric_review_trace (atom 0)) (try (hash-combine (do (reset! numeric_review_trace 1) 7) (do (reset! numeric_review_trace (+ (* @numeric_review_trace 10) 2)) (throw (ex-info (str 9) {})))) (catch :default e nil)) @numeric_review_trace)",
       "expected": "12"
     },
     {

@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d6297efcc9e3488e952717d2928231a7c1e212c6906e4132a91714ab02afd67c",
+  "cases-sha256": "8383236823b26c45e22478ebea54bb89ebb15f54ed16d8d762b9097371e42169",
   "known-failures": {
+    "date-negative-fraction": "#658",
     "date-wrap": "#658",
     "date-max": "#658",
     "date-min": "#658"
@@ -111,23 +112,17 @@
     {
       "id": "date-negative-zero",
       "source": "(hash (date-ms -0.0))",
-      "oracle": "suss",
-      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): a fraction truncates toward zero, and NaN, an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
       "expected": "0"
     },
     {
       "id": "date-fraction",
       "source": "(hash (date-ms 17.9))",
-      "oracle": "suss",
-      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): a fraction truncates toward zero, and NaN, an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
       "expected": "17"
     },
     {
       "id": "date-negative-fraction",
       "source": "(hash (date-ms -17.9))",
-      "oracle": "suss",
-      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): a fraction truncates toward zero, and NaN, an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
-      "expected": "-17"
+      "expected": "16"
     },
     {
       "id": "date-to-int32",
@@ -153,28 +148,26 @@
       "id": "date-over-max",
       "source": "(hash (date-ms 8640000000000001))",
       "oracle": "suss",
-      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): a fraction truncates toward zero, and NaN, an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
+      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
       "expected": "0"
     },
     {
       "id": "date-under-min",
       "source": "(hash (date-ms -8640000000000001))",
       "oracle": "suss",
-      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): a fraction truncates toward zero, and NaN, an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
+      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
       "expected": "0"
     },
     {
       "id": "date-infinity",
       "source": "(hash (date-ms ##Inf))",
       "oracle": "suss",
-      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): a fraction truncates toward zero, and NaN, an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
+      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
       "expected": "0"
     },
     {
       "id": "date-nan",
       "source": "(hash (date-ms ##NaN))",
-      "oracle": "suss",
-      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): a fraction truncates toward zero, and NaN, an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
       "expected": "0"
     },
     {
@@ -269,8 +262,6 @@
     {
       "id": "review-negative-date-submillisecond",
       "source": "(hash (date-ms -0.9))",
-      "oracle": "suss",
-      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): a fraction truncates toward zero, and NaN, an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
       "expected": "0"
     }
   ]

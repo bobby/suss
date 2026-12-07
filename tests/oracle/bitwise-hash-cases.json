@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0466528292228e2742520d2347a37f67c245819900eb0f7463504841751bf5d5",
+  "cases-sha256": "2c0a55c4ada08470c3698adee15760a5fcfcf1fffc4a7092e03cc378a13427c5",
   "cases": [
     {
       "id": "int-wrap",
@@ -25,13 +25,13 @@
     },
     {
       "id": "int-nan",
-      "source": "(int (/ 0 0))",
-      "threw": "java.lang.ArithmeticException: Divide by zero"
+      "source": "(int ##NaN)",
+      "expected": "0"
     },
     {
       "id": "int-infinity",
-      "source": "(int (/ 1 0))",
-      "threw": "java.lang.ArithmeticException: Divide by zero"
+      "source": "(int ##Inf)",
+      "threw": "java.lang.IllegalArgumentException: Value out of range for int: Infinity"
     },
     {
       "id": "int-nil",
@@ -127,8 +127,8 @@
     },
     {
       "id": "shift-nan",
-      "source": "(bit-shift-left 3 (/ 0 0))",
-      "threw": "java.lang.ArithmeticException: Divide by zero"
+      "source": "(bit-shift-left 3 ##NaN)",
+      "threw": "java.lang.IllegalArgumentException: bit operation not supported for: class java.lang.Double"
     },
     {
       "id": "count-negative",
@@ -311,8 +311,8 @@
     },
     {
       "id": "review-shift-infinity",
-      "source": "(let [f unsigned-bit-shift-right] (f -1 (/ 1 0)))",
-      "threw": "java.lang.ArithmeticException: Divide by zero"
+      "source": "(let [f unsigned-bit-shift-right] (f -1 ##Inf))",
+      "threw": "java.lang.IllegalArgumentException: bit operation not supported for: class java.lang.Double"
     },
     {
       "id": "review-first-class-and-not-fold",

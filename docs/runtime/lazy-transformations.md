@@ -94,8 +94,9 @@ Clojure by `scripts/oracle.py`; its counters and trace are atoms in
 `tests/oracle/preludes/lazy-transformation.cljc`, lazy inputs are `lazy-seq`s,
 thrown values are `ex-info`s, and redefinitions use `with-redefs`. Two cases
 that called the ClojureScript `-first` protocol method were deleted. Known
-failures: a vector of 32 or fewer elements isn't chunked (#659), and a chunk
-whose function threw is realized again (#660).
+failures: a vector of 32 or fewer elements isn't chunked (#659), and a seq
+whose function threw throws again where JVM Clojure, having cleared the
+lazy-seq's locals, gives an empty seq (#660).
 
 ```sh
 python3 scripts/oracle.py --check

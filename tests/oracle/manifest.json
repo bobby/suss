@@ -358,6 +358,7 @@
     {
       "name": "string-field",
       "corpus": "tests/oracle/string-field-cases.json",
+      "prelude": "tests/oracle/preludes/string-field.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_string_fields.rs"
       ]

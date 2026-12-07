@@ -76,10 +76,11 @@ A separate two-case corpus of direct `str` calls on `js-obj` receivers was
 ClojureScript-only and was deleted in #597.
 
 Since #597 `tests/oracle/string-field-cases.json` keeps the `str` and field
-cases, recorded on JVM Clojure by `scripts/oracle.py`. Its buffer cases drove
-the ClojureScript StringBuffer adapter and were deleted with the reserved-field
-and `cljs$core$IFn` cases; the Object-method and munged-field-collision cases
-keep Suss's pinned values.
+cases, recorded on JVM Clojure by `scripts/oracle.py`. Its buffer cases drive
+`bootstrap-string-buffer` and keep Suss's pinned values, as do the Object-method
+and munged-field-collision cases. The buffer cases that appended JavaScript's
+`"null"` or `js/undefined` or redefined `to-array`, and the reserved-field and
+`cljs$core$IFn` cases, were deleted.
 
 Compiled JavaScript witnesses are stored as deterministic gzip files, preserving
 every original byte (including compiler trailing whitespace). Uncompressed

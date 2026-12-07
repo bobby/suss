@@ -3,9 +3,6 @@ use suss_cli::portable_session::Session;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 
-#[path = "support/clojure_corrections.rs"]
-mod clojure_corrections;
-
 #[test]
 fn murmur_hash_matches_jvm_clojure_and_keeps_its_pinned_suss_values_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
