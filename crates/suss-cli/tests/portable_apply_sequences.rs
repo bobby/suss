@@ -1,4 +1,6 @@
 use suss_cli::portable_session::{Session, SessionValue};
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,25 +31,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
             }
         },
     )
-}
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
 }
 
 fn number(session: &mut Session, value: &SessionValue) -> Number {
@@ -106,18 +89,12 @@ fn private_definitions_retain_callable_qualified_access() {
 }
 
 #[test]
-fn retained_apply_sequence_corpus_executes_all_primary_numeric_observations() {
-    let mut session = session();
-    session.enter_namespace("apply.private").unwrap();
-    session.eval("(def ^:private hidden (fn [x] (+ x 1)))").unwrap();
-    session.enter_namespace("user").unwrap();
-    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../tests/oracle/apply-sequences-cases.json")).unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 14);
-    for case in cases {
-        session.collect().unwrap();
-        let source = case["source"].as_str().unwrap().replace("private-defs/hidden", "apply.private/hidden");
-        let actual = eval_number(&mut session, &source);
-        assert!(matches_pinned(actual, &case["expected"], &source), "{}: {actual:?}", case["id"]);
+fn list_star_and_bounded_count_match_jvm_clojure_and_spread_keeps_its_pinned_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/apply-sequences-cases.json"),
+            None,
+            &mut session,
+        );
     }
 }

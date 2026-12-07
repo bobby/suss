@@ -1,75 +1,19 @@
 //! Iterator prerequisites only; these tests do not establish nominal records.
 use suss_cli::portable_session::Session;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+
+/// The oracle prelude; the other tests use its Suss stand-in extension types.
+const PRELUDE: &str = include_str!("../../../tests/oracle/preludes/record-iteration.cljc");
 
 #[test]
-fn record_iterator_matches_pinned_order_and_effects_in_both_phases() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/record-iteration-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    assert_eq!(corpus["cases"].as_array().unwrap().len(), 14);
-    let ids: Vec<_> = corpus["cases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c["id"].as_str().unwrap())
-        .collect();
-    assert_eq!(
-        ids,
-        [
-            "not-empty-nil",
-            "not-empty-empty-vector",
-            "not-empty-identity",
-            "declared-field-order",
-            "short-circuit-extension",
-            "extension-availability-delegation",
-            "extension-next-delegation",
-            "lookup-throw-advances-index",
-            "missing-field-lookup-nil",
-            "returned-remove-error",
-            "not-empty-argument-once",
-            "not-empty-live-seq-once",
-            "record-iterator-live-nth",
-            "record-iterator-live-lookup"
-        ]
-    );
+fn not_empty_matches_jvm_clojure_and_record_iterator_keeps_its_pinned_suss_values_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        session.set_operation_fuel(100_000_000);
-        session
-            .eval(include_str!(
-                "../../../tests/oracle/fixtures/record-iteration-probe.sus"
-            ))
-            .unwrap();
-        for case in corpus["cases"].as_array().unwrap() {
-            // Adapt the reference host Error predicate to the canonical portable
-            // descriptor predicate. Every iterator operation and assertion remains.
-            let source = case["source"].as_str().unwrap().replace(
-                "(instance? js/Error result)",
-                "(suss.bootstrap/error? result)",
-            );
-            let value = session.eval(&source).unwrap();
-            session.collect().unwrap();
-            let actual = session
-                .inspect(&value, |mut store, value| {
-                    let raw = suss_cli::portable_session::sentinel_tag(&mut store, &value)?.expect("Boolean ABI");
-                    Ok(match raw {
-                        2 => false,
-                        4 => true,
-                        _ => panic!("Unexpected Boolean sentinel {raw}"),
-                    })
-                })
-                .unwrap();
-            assert_eq!(
-                serde_json::json!({"tag":"bool","value":actual}),
-                case["expected"],
-                "{}",
-                case["id"]
-            );
-        }
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/record-iteration-cases.json"),
+            Some(PRELUDE),
+            &mut session,
+        );
     }
 }
 
@@ -80,9 +24,7 @@ fn record_iterator_survives_with_only_host_handle_and_mutates_across_fragments()
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         session
-            .eval(include_str!(
-                "../../../tests/oracle/fixtures/record-iteration-probe.sus"
-            ))
+            .eval(PRELUDE)
             .unwrap();
         // No guest global owns this iterator or its record/fields/extension object.
         let iterator = session
@@ -121,9 +63,7 @@ fn record_iterator_remove_returns_independently_decoded_error() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         session
-            .eval(include_str!(
-                "../../../tests/oracle/fixtures/record-iteration-probe.sus"
-            ))
+            .eval(PRELUDE)
             .unwrap();
         // Successful evaluation is essential: remove returns this object.
         let payload = session

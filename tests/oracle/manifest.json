@@ -2,6 +2,14 @@
   "clojure": "1.12.6",
   "corpora": [
     {
+      "name": "apply-sequences",
+      "corpus": "tests/oracle/apply-sequences-cases.json",
+      "prelude": "tests/oracle/preludes/apply-sequences.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_apply_sequences.rs"
+      ]
+    },
+    {
       "name": "array-initializer",
       "corpus": "tests/oracle/array-initializer-cases.json",
       "readers": [
@@ -28,6 +36,14 @@
       "prelude": "tests/oracle/preludes/chunk-effect.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_chunk_effects.rs"
+      ]
+    },
+    {
+      "name": "collection-literal",
+      "corpus": "tests/oracle/collection-literal-cases.json",
+      "prelude": "tests/oracle/preludes/collection-literal.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_collection_literals.rs"
       ]
     },
     {
@@ -121,6 +137,14 @@
       ]
     },
     {
+      "name": "identity-hash",
+      "corpus": "tests/oracle/identity-hash-cases.json",
+      "prelude": "tests/oracle/preludes/identity-hash.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_identity_hash.rs"
+      ]
+    },
+    {
       "name": "jvm-array",
       "corpus": "tests/oracle/jvm-array-cases.json",
       "prelude": "tests/oracle/preludes/jvm-array.clj",
@@ -202,6 +226,22 @@
       ]
     },
     {
+      "name": "record-iteration",
+      "corpus": "tests/oracle/record-iteration-cases.json",
+      "prelude": "tests/oracle/preludes/record-iteration.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_record_iteration.rs"
+      ]
+    },
+    {
+      "name": "record-nominal",
+      "corpus": "tests/oracle/record-nominal-cases.json",
+      "prelude": "tests/oracle/preludes/record-nominal.cljc",
+      "readers": [
+        "crates/suss-cli/tests/compiled_public_records.rs"
+      ]
+    },
+    {
       "name": "reduce-kv-fallback",
       "corpus": "tests/oracle/reduce-kv-fallback-cases.json",
       "prelude": "tests/oracle/preludes/reduce-kv-fallback.cljc",
@@ -215,6 +255,14 @@
       "prelude": "tests/oracle/preludes/reduction-boundary.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_reduction.rs"
+      ]
+    },
+    {
+      "name": "reduction-dispatch",
+      "corpus": "tests/oracle/reduction-dispatch-cases.json",
+      "prelude": "tests/oracle/preludes/reduction-dispatch.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_reduction_dispatch.rs"
       ]
     },
     {
@@ -241,6 +289,14 @@
       ]
     },
     {
+      "name": "string-get",
+      "corpus": "tests/oracle/string-get-cases.json",
+      "prelude": "tests/oracle/preludes/string-get.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_string_get.rs"
+      ]
+    },
+    {
       "name": "string-hash",
       "corpus": "tests/oracle/string-hash-cases.json",
       "readers": [
@@ -256,10 +312,25 @@
       ]
     },
     {
+      "name": "symbol-conversion",
+      "corpus": "tests/oracle/symbol-conversion-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/portable_symbol_conversion.rs"
+      ]
+    },
+    {
       "name": "transducer",
       "corpus": "tests/oracle/transducer-cases.json",
       "readers": [
         "crates/suss-cli/tests/portable_transducers.rs"
+      ]
+    },
+    {
+      "name": "vector-trie",
+      "corpus": "tests/oracle/vector-trie-cases.json",
+      "prelude": "tests/oracle/preludes/vector-trie.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_vector_trie.rs"
       ]
     }
   ]

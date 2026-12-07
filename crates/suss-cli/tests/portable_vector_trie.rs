@@ -1,4 +1,9 @@
 use suss_cli::portable_session::Session;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+
+const CORPUS: &str = include_str!("../../../tests/oracle/vector-trie-cases.json");
+
 fn boolean(session: &mut Session, source: &str) -> bool {
     let value = session.eval(source).unwrap();
     session
@@ -11,27 +16,6 @@ fn boolean(session: &mut Session, source: &str) -> bool {
             }
         })
         .unwrap()
-}
-/// The observation of a runtime number, distinguishing a long from a double.
-fn number_json(number: suss_cli::portable_session::RuntimeNumber) -> serde_json::Value {
-    match number {
-        suss_cli::portable_session::RuntimeNumber::Long(value) => serde_json::json!({"tag":"long", "value":value}),
-        suss_cli::portable_session::RuntimeNumber::Double(value) => {
-            serde_json::json!({"tag":"f64", "bits":format!("{:016x}", value.to_bits())})
-        }
-    }
-}
-/// The ClojureScript oracle encodes every number as a double; JVM Clojure,
-/// Suss's oracle, gives a long for these integral results.
-fn clojure_number(expected: &serde_json::Value) -> serde_json::Value {
-    if expected["tag"] == "f64" {
-        let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-        let value = f64::from_bits(bits);
-        if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-            return serde_json::json!({"tag":"long", "value":value as i64});
-        }
-    }
-    expected.clone()
 }
 
 #[test]
@@ -50,44 +34,47 @@ fn vector_node_clone_owns_outer_array_and_preserves_edit_and_child() {
 }
 
 #[test]
-fn vector_trie_matches_independently_decoded_primary_values() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/vector-trie-cases.json")).unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 29);
+fn vector_trie_keeps_its_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            CORPUS,
+            Some(include_str!("../../../tests/oracle/preludes/vector-trie.cljc")),
+            &mut session,
+        );
+    }
+}
+
+/// Shipped core is direct-linked, so the corpus cases that redefine a trie
+/// helper see no redefinition there. On core evaluated from source the
+/// helpers' callers go through the vars, and every check in them is true.
+#[test]
+fn source_core_trie_helpers_see_redefined_helpers() {
+    let corpus: serde_json::Value = serde_json::from_str(CORPUS).unwrap();
     let mut session = Session::new().unwrap();
     session
         .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(deftype VectorFixture [cnt])").unwrap();
-    for case in cases {
-        let value = session
-            .eval(case["source"].as_str().unwrap())
-            .unwrap_or_else(|error| panic!("{}: {error:?}", case["id"]));
-        let observed = session
-            .inspect(&value, |mut store, value| {
-                Ok(match case["expected"]["tag"].as_str().unwrap() {
-                    "f64" => {
-                        number_json(
-                            suss_cli::portable_session::runtime_number(&mut store, &value)?
-                                .expect("Number layout"),
-                        )
-                    }
-                    "bool" => {
-                        let boolean = match suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap()
-                        {
-                            2 => false,
-                            4 => true,
-                            other => panic!("Boolean {other}"),
-                        };
-                        serde_json::json!({"tag":"bool","value":boolean})
-                    }
-                    tag => panic!("Unexpected corpus tag {tag}"),
-                })
-            })
-            .unwrap();
-        assert_eq!(observed, clojure_number(&case["expected"]), "{}", case["id"]);
+    let mut macros = suss_cli::portable_macros::CompiledMacros::new().unwrap();
+    let expected = [
+        ("path-live-helper-order", "[true true]"),
+        ("pop-recursive-clone-order", "[true true]"),
+        ("assoc-recursive-clone-order", "[true true]"),
+        ("pop-collapse-does-not-clone", "true"),
+    ];
+    let redefining: Vec<_> = corpus["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|case| case["source"].as_str().unwrap().contains("with-redefs"))
+        .collect();
+    let ids: Vec<_> = redefining.iter().map(|case| case["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, expected.map(|(id, _)| id));
+    for (case, (id, value)) in redefining.into_iter().zip(expected) {
+        let units = jvm_oracle::outcome(&mut session, &mut macros, case["source"].as_str().unwrap(), false)
+            .unwrap_or_else(|error| panic!("{id}: {error}"));
+        assert_eq!(String::from_utf16(&units).unwrap(), value, "{id}");
         session.collect().unwrap();
     }
 }

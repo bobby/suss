@@ -58,10 +58,17 @@ Evidence so far:
 - ABI1 gate77421 ended0, including actual engine linking and zero initializer
   effects. Subsequent fresh26/native3 results are recorded below.
 
+Since #597, `tests/oracle/identity-hash-cases.json` is checked by
+`scripts/oracle.py`. `nil-metadata` runs against JVM Clojure, and
+`nil-with-meta` is a known failure (#651): JVM Clojure rejects `false` as
+metadata. The other 32 cases observe the identity counter and the MetaFn
+internals, which JVM Clojure has no counterpart for, so they pin Suss's own
+values on shipped core in both phases.
+
 Commands use shared target/build2/--locked/--test-threads=2, no RUSTFLAGS:
 
 ```
-sh scripts/test-identity-hash-oracle.sh
+python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_identity_hash --locked -- --test-threads=2
 cargo test -p suss-compile --test runtime_abi --locked -- --test-threads=2
 python3 scripts/core_import.py --check

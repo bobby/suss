@@ -2081,11 +2081,11 @@ sequence/collection/core integration remain unfinished. This does not change the
 The current prerequisite runtime implements ordinary number/string-hint method
 ordering with physical receivers, two distinct Array length conversions, and
 Array join with holes, live own-index reads, nested cycles and exception cleanup.
-Separate retained evidence covers [ordinary object conversion](object-coercion/evidence/README.md)
-(8 pinned cases), [Array length conversion](object-length-conversion/evidence/README.md)
-(4 pinned cases), and [Array join](array-join/README.md) (18 pinned cases).
-Each corpus has fresh pinned ClojureScript observations and executing native
-checks in both phases. The join suite additionally tests actual OutOfFuel and
+Separate retained evidence covers [Array join](array-join/README.md) (18
+pinned cases); the ordinary object conversion and Array length conversion
+corpora were ClojureScript-only and were deleted in #597. The join corpus has
+fresh pinned ClojureScript observations and executing native checks in both
+phases. The join suite additionally tests actual OutOfFuel and
 subsequent recovery; host-forged corrupt cycle stacks raise language errors and
 recover after GC. Join caps output at 1,000,000 UTF-16 cells, independently of
 logical array length, and sparse-chain traversal can have quadratic cost.
@@ -2338,9 +2338,9 @@ helpers do not establish PersistentVector, map/set or M4/M7 acceptance.
 ## Collection literal compiler foundation
 
 Vector/map/set expressions now lower through explicit HIR temporaries and existing
-constructor/member/array interfaces. Fresh19 pinned observations and independently
-decoded native results record15 shared values plus4 exact observations of the
-accepted textual-order variance, with0 skips. Six native tests cover threshold
+constructor/member/array interfaces. Since #597 its corpus checks five public
+literal cases against JVM Clojure and pins Suss's own values for 19 stand-in
+probes, four of them recording the accepted textual-order variance. Six native tests cover threshold
 interfaces, lookup capture, entry exceptions, GC and compile-atomic diagnostics.
 These use development-only constructor fixtures; persistent collection types,
 keyword/symbol literals, quoted collections, runtime metadata and complete M2/M4
@@ -3019,17 +3019,15 @@ The [`seqable?` adaptation](seqability/README.md) retains the pinned portable ni
 
 ## Public collection reduction dispatch
 
-The [bounded dispatch corpus](reduction-dispatch/README.md) executes public
-`reduce-kv` on PersistentArrayMap and PersistentHashMap, and ordinary `reduce`
-with and without an initial value on records, queues and sets. Ten cases,
-including three source-argument-order supplements, produce 20 independently
-ABI-decoded Runtime/Macro results after GC that match pinned ClojureScript.
-Host checks preserve map multiplicity, accept undefined map/set iteration order,
-and require queue FIFO and `Reduced` stopping/unwrapping effects. Native
-rooted descriptor and owner-type comparisons verify the concrete input classes.
-The [focused receipt](reduction-dispatch/evidence/focused-native-receipt.json)
-is an uncommitted-source execution snapshot; it does not establish a new full
-workspace baseline, committed-head review, CI, or whole-suite conformance.
+`tests/oracle/reduction-dispatch-cases.json` executes public `reduce-kv` on
+PersistentArrayMap and PersistentHashMap, and ordinary `reduce` with and
+without an initial value on records, queues and sets, over the collections in
+`tests/oracle/preludes/reduction-dispatch.cljc`. Since #597 its twelve cases,
+including three on argument evaluation order, are checked against JVM Clojure
+in both phases, six of them with the concrete class of their input. The set
+cases check sums, counts and membership, which don't depend on iteration
+order; one case, `public-small-set-iteration-order`, is a known failure (#648):
+Suss iterates a small hash set in insertion order, JVM Clojure in hash order.
 
 ## Numeric local hints and box reuse evidence
 

@@ -1,4 +1,6 @@
 use suss_cli::portable_session::{Session, SessionValue};
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 fn number(session: &mut Session, value: &SessionValue) -> i64 {
     session
@@ -13,6 +15,17 @@ fn number(session: &mut Session, value: &SessionValue) -> i64 {
 fn eval_number(session: &mut Session, source: &str) -> i64 {
     let value = session.eval(source).unwrap();
     number(session, &value)
+}
+
+#[test]
+fn identity_hash_keeps_its_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/identity-hash-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/identity-hash.cljc")),
+            &mut session,
+        );
+    }
 }
 
 #[test]
@@ -40,58 +53,6 @@ fn identity_uids_remain_owned_stable_and_distinct_across_gc_fragments() {
         eval_number(&mut session, "(.-x identity-o)"),
         19
     );
-}
-
-fn eval_bool(session: &mut Session, source: &str) -> bool {
-    let value = session.eval(source).unwrap();
-    session
-        .inspect(&value, |mut store, value| {
-            match suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap()
-            {
-                2 => Ok(false),
-                4 => Ok(true),
-                other => panic!("Boolean {other}"),
-            }
-        })
-        .unwrap()
-}
-
-#[test]
-fn identity_hash_contract_matches_pinned_owned_value_relations() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/identity-hash-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 34);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    session.eval("(def uid (fn [x] (suss.bootstrap/identity-uid x))) (def error (fn [message] (suss.bootstrap/error message)))").unwrap();
-    let mut matching = 0;
-    let mut boundaries = 0;
-    for case in cases {
-        if case["id"] == "metafn-explicit-invoke" {
-            // Preserve the certified pin observation, but enforce the accepted
-            // strict fixed-function arity contract on this exact source.
-            assert_eq!(case["source"], "(let [w (with-meta (fn [] 17) false)] (uid w) (= (-invoke w) 17))");
-            assert_eq!(case["expected"], serde_json::json!({"tag":"bool", "value":true}));
-            assert_wrong_arity(&mut session, case["source"].as_str().unwrap());
-            boundaries += 1;
-            continue;
-        }
-        matching += 1;
-        assert_eq!(
-            serde_json::json!({"tag":"bool", "value":eval_bool(&mut session, case["source"].as_str().unwrap())}),
-            case["expected"],
-            "{}",
-            case["id"]
-        );
-        session.collect().unwrap();
-    }
-    assert_eq!((matching, boundaries), (33, 1));
 }
 
 fn assert_wrong_arity(session: &mut Session, source: &str) {

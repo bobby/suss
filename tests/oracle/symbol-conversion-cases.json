@@ -1,563 +1,298 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "025f6a01947075a78fc5e4bdf2b000f78b3b69224d4979a3f2c988f55483029c",
+  "known-failures": {
+    "symbol-leading-slash": "#652"
+  },
   "cases": [
     {
       "id": "symbol-empty",
       "source": "(let [s (symbol \"\")] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "nil"
-          },
-          {
-            "tag": "string",
-            "units": []
-          }
-        ]
-      }
+      "expected": "[nil \"\"]"
     },
     {
       "id": "symbol-plain",
       "source": "(let [s (symbol \"plain\")] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "nil"
-          },
-          {
-            "tag": "string",
-            "units": [
-              112,
-              108,
-              97,
-              105,
-              110
-            ]
-          }
-        ]
-      }
+      "expected": "[nil \"plain\"]"
     },
     {
       "id": "symbol-slash",
       "source": "(let [s (symbol \"/\")] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "nil"
-          },
-          {
-            "tag": "string",
-            "units": [
-              47
-            ]
-          }
-        ]
-      }
+      "expected": "[nil \"/\"]"
     },
     {
       "id": "symbol-leading-slash",
       "source": "(let [s (symbol \"/name\")] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "nil"
-          },
-          {
-            "tag": "string",
-            "units": [
-              47,
-              110,
-              97,
-              109,
-              101
-            ]
-          }
-        ]
-      }
+      "expected": "[\"\" \"name\"]"
     },
     {
       "id": "symbol-trailing-slash",
       "source": "(let [s (symbol \"c/\")] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "string",
-            "units": [
-              99
-            ]
-          },
-          {
-            "tag": "string",
-            "units": []
-          }
-        ]
-      }
+      "expected": "[\"c\" \"\"]"
     },
     {
       "id": "symbol-multiple-slash",
       "source": "(let [s (symbol \"c/d/e\")] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "string",
-            "units": [
-              99
-            ]
-          },
-          {
-            "tag": "string",
-            "units": [
-              100,
-              47,
-              101
-            ]
-          }
-        ]
-      }
+      "expected": "[\"c\" \"d/e\"]"
     },
     {
       "id": "symbol-surrogates",
       "source": "(let [s (symbol \"\ud83d\ude00/\\uD800x\\uDC00\")] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "string",
-            "units": [
-              55357,
-              56832
-            ]
-          },
-          {
-            "tag": "string",
-            "units": [
-              55296,
-              120,
-              56320
-            ]
-          }
-        ]
-      }
+      "expected-utf16": [
+        91,
+        34,
+        55357,
+        56832,
+        34,
+        32,
+        34,
+        55296,
+        120,
+        56320,
+        34,
+        93
+      ]
     },
     {
       "id": "symbol-keyword",
       "source": "(let [s (symbol :a/b)] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "string",
-            "units": [
-              97
-            ]
-          },
-          {
-            "tag": "string",
-            "units": [
-              98
-            ]
-          }
-        ]
-      }
+      "expected": "[\"a\" \"b\"]"
     },
     {
       "id": "symbol-keyword-plain",
       "source": "(let [s (symbol :plain)] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "nil"
-          },
-          {
-            "tag": "string",
-            "units": [
-              112,
-              108,
-              97,
-              105,
-              110
-            ]
-          }
-        ]
-      }
+      "expected": "[nil \"plain\"]"
     },
     {
       "id": "symbol-identity",
       "source": "(let [s 'a/b] (identical? s (symbol s)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "symbol-two-arity",
       "source": "(let [s (symbol \"a\" \"b\")] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "string",
-            "units": [
-              97
-            ]
-          },
-          {
-            "tag": "string",
-            "units": [
-              98
-            ]
-          }
-        ]
-      }
+      "expected": "[\"a\" \"b\"]"
     },
     {
       "id": "symbol-nil-namespace",
       "source": "(let [s (symbol nil \"b\")] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "nil"
-          },
-          {
-            "tag": "string",
-            "units": [
-              98
-            ]
-          }
-        ]
-      }
+      "expected": "[nil \"b\"]"
     },
     {
       "id": "symbol-var-conversion",
-      "source": "(let [s (symbol (new cljs.core/Var (fn [] 42) 'a/b nil))] [(namespace s) (name s)])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "string",
-            "units": [
-              97
-            ]
-          },
-          {
-            "tag": "string",
-            "units": [
-              98
-            ]
-          }
-        ]
-      }
+      "source": "(let [s (symbol (new suss.core/Var (fn [] 42) 'a/b nil))] [(namespace s) (name s)])",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "[\"a\" \"b\"]"
     },
     {
       "id": "symbol-var-predicate",
-      "source": "[(var? 'a/b) (var? nil) (var? (new cljs.core/Var (fn [] 42) 'a/b nil))]",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "bool",
-            "value": false
-          },
-          {
-            "tag": "bool",
-            "value": false
-          },
-          {
-            "tag": "bool",
-            "value": true
-          }
-        ]
-      }
+      "source": "[(var? 'a/b) (var? nil) (var? (new suss.core/Var (fn [] 42) 'a/b nil))]",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "[false false true]"
     },
     {
       "id": "symbol-number-error",
-      "source": "(try (symbol 42) (catch :default e (.-message e)))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          110,
-          111,
-          32,
-          99,
-          111,
-          110,
-          118,
-          101,
-          114,
-          115,
-          105,
-          111,
-          110,
-          32,
-          116,
-          111,
-          32,
-          115,
-          121,
-          109,
-          98,
-          111,
-          108
-        ]
-      }
+      "source": "(try (symbol 42) :returned (catch :default e :threw))",
+      "expected": ":threw"
     },
     {
       "id": "symbol-nil-error",
-      "source": "(try (symbol nil) (catch :default e (.-message e)))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          110,
-          111,
-          32,
-          99,
-          111,
-          110,
-          118,
-          101,
-          114,
-          115,
-          105,
-          111,
-          110,
-          32,
-          116,
-          111,
-          32,
-          115,
-          121,
-          109,
-          98,
-          111,
-          108
-        ]
-      }
+      "source": "(try (symbol nil) :returned (catch :default e :threw))",
+      "expected": ":threw"
     },
     {
       "id": "symbol-var-thunk-meta",
-      "source": "(let [a (atom 1) v (new cljs.core/Var (fn [] @a) 'a/b {:m 17}) w (with-meta v {:m 19})] (reset! a 42) [@v @w (get (meta v) :m) (get (meta w) :m) (= v w) (= (hash v) (hash w))])",
-      "expected": {
-        "tag": "vector",
-        "items": [
-          {
-            "tag": "f64",
-            "bits": "4045000000000000"
-          },
-          {
-            "tag": "f64",
-            "bits": "4045000000000000"
-          },
-          {
-            "tag": "f64",
-            "bits": "4031000000000000"
-          },
-          {
-            "tag": "f64",
-            "bits": "4033000000000000"
-          },
-          {
-            "tag": "bool",
-            "value": true
-          },
-          {
-            "tag": "bool",
-            "value": true
-          }
-        ]
-      }
+      "source": "(do (def ^{:m 17} review-var-api 1) (let [v (var review-var-api) h (hash v)] (eval '(def review-var-api 42)) [@v (:m (meta v)) (identical? v (eval '(var review-var-api))) (= h (hash v)) (fn? v) (ifn? v) (try (with-meta v {:m 19}) false (catch :default _ true))]))",
+      "expected": "[42 nil true true false true true]"
     },
     {
       "id": "symbol-var-macro",
-      "source": "(let [target (fn [] 42)] (set! (.-cljs$lang$macro target) true) (.isMacro (new cljs.core/Var (fn [] target) 'a/b nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [target (fn [] 42)] (set! (.-cljs$lang$macro target) true) [(.isMacro (new suss.core/Var (fn [] target) 'a/b nil)) (.isMacro (new suss.core/Var (fn [] target) 'a/b {:macro true}))])",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "[false true]"
     },
     {
       "id": "symbol-var-rest",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [& args] (count args))) 'a/b nil)] (apply v [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22]))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4037000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [& args] (count args))) 'a/b nil)] (apply v [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22]))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "23"
     },
     {
       "id": "symbol-var-arity-0",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [] 0)) 'a/b nil)] (v ))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [] 0)) 'a/b nil)] (v ))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "0"
     },
     {
       "id": "symbol-var-arity-1",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0] 1)) 'a/b nil)] (v 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0] 1)) 'a/b nil)] (v 0))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "1"
     },
     {
       "id": "symbol-var-arity-2",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1] 2)) 'a/b nil)] (v 0 1))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1] 2)) 'a/b nil)] (v 0 1))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "2"
     },
     {
       "id": "symbol-var-arity-3",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2] 3)) 'a/b nil)] (v 0 1 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2] 3)) 'a/b nil)] (v 0 1 2))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "3"
     },
     {
       "id": "symbol-var-arity-4",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3] 4)) 'a/b nil)] (v 0 1 2 3))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4010000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3] 4)) 'a/b nil)] (v 0 1 2 3))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "4"
     },
     {
       "id": "symbol-var-arity-5",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4] 5)) 'a/b nil)] (v 0 1 2 3 4))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4014000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4] 5)) 'a/b nil)] (v 0 1 2 3 4))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "5"
     },
     {
       "id": "symbol-var-arity-6",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5] 6)) 'a/b nil)] (v 0 1 2 3 4 5))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4018000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5] 6)) 'a/b nil)] (v 0 1 2 3 4 5))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "6"
     },
     {
       "id": "symbol-var-arity-7",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6] 7)) 'a/b nil)] (v 0 1 2 3 4 5 6))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6] 7)) 'a/b nil)] (v 0 1 2 3 4 5 6))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "7"
     },
     {
       "id": "symbol-var-arity-8",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7] 8)) 'a/b nil)] (v 0 1 2 3 4 5 6 7))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4020000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7] 8)) 'a/b nil)] (v 0 1 2 3 4 5 6 7))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "8"
     },
     {
       "id": "symbol-var-arity-9",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8] 9)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8] 9)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "9"
     },
     {
       "id": "symbol-var-arity-10",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9] 10)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4024000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9] 10)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "10"
     },
     {
       "id": "symbol-var-arity-11",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10] 11)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4026000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10] 11)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "11"
     },
     {
       "id": "symbol-var-arity-12",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11] 12)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4028000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11] 12)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "12"
     },
     {
       "id": "symbol-var-arity-13",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12] 13)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12))",
-      "expected": {
-        "tag": "f64",
-        "bits": "402a000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12] 13)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "13"
     },
     {
       "id": "symbol-var-arity-14",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13] 14)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13))",
-      "expected": {
-        "tag": "f64",
-        "bits": "402c000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13] 14)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "14"
     },
     {
       "id": "symbol-var-arity-15",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14] 15)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14))",
-      "expected": {
-        "tag": "f64",
-        "bits": "402e000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14] 15)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "15"
     },
     {
       "id": "symbol-var-arity-16",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15] 16)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4030000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15] 16)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "16"
     },
     {
       "id": "symbol-var-arity-17",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16] 17)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16] 17)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "17"
     },
     {
       "id": "symbol-var-arity-18",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17] 18)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4032000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17] 18)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "18"
     },
     {
       "id": "symbol-var-arity-19",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18] 19)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4033000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18] 19)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "19"
     },
     {
       "id": "symbol-var-arity-20",
-      "source": "(let [v (new cljs.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19] 20)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4034000000000000"
-      }
+      "source": "(let [v (new suss.core/Var (fn [] (fn [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19] 20)) 'a/b nil)] (v 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19))",
+      "oracle": "suss",
+      "why": "Constructs suss.core/Var from a thunk, as ClojureScript's Var does; JVM Clojure creates a Var only by interning it.",
+      "privileged": true,
+      "expected": "20"
     }
   ]
 }

@@ -72,11 +72,8 @@ portable_record_iteration and the entire 84-row portable_record_graph_runtime,
 then relevant compiler/ABI/lifecycle gates, reproducibility and the unchanged
 locked workspace baseline. Final-head CI remains required.
 
-`tests/oracle/string-direct-macro-cases.json` separately preserves the two direct
-syntax obligations with their actual pinned string expectations ("23"/"null").
-They are pending genuine macro implementation and are not folded into the
-29-case runtime-function acceptance claim. The initial corpus remains unchanged;
-its incorrect expectations are diagnostics, never passes.
+A separate two-case corpus of direct `str` calls on `js-obj` receivers was
+ClojureScript-only and was deleted in #597.
 
 Compiled JavaScript witnesses are stored as deterministic gzip files, preserving
 every original byte (including compiler trailing whitespace). Uncompressed
