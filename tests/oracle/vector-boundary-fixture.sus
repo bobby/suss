@@ -1,4 +1,4 @@
-;; Original shared development fixture; execute with either pinned cljs.core or Suss.
+;; Shared fixture: the JVM Clojure prelude of macro-vector-cases.json (#597) and a Suss test fixture.
 ;; All collection operations are public; field reads belong to native sharing probes.
 (def boundary-original
   (with-meta

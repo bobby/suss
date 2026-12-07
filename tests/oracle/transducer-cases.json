@@ -1,109 +1,152 @@
 {
-  "status": "source-only pending pinned/native execution",
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "a438550b0ac3ece6a9c0eff3ab2ed1bc51dc9485ec5b8447c0e69073c5fa4cff",
+  "known-failures": {
+    "sequence-transducer-demand": "#640",
+    "eduction-reduce-both-arities": "#641",
+    "eduction-empty-both-arities": "#641"
+  },
   "cases": [
     {
       "id": "sequence-nil",
-      "source": "(sequence nil)"
+      "source": "(sequence nil)",
+      "expected": "()"
     },
     {
       "id": "sequence-vector-nil-false",
-      "source": "(vec (sequence [nil false 3]))"
+      "source": "(vec (sequence [nil false 3]))",
+      "expected": "[nil false 3]"
     },
     {
       "id": "sequence-keeps-lazy-input-unforced",
-      "source": "(let [calls (atom []) s (lazy-seq (swap! calls conj :forced) (list 1 2)) result (sequence s)] [@calls (vec result) @calls])"
+      "source": "(let [calls (atom []) s (lazy-seq (swap! calls conj :forced) (list 1 2)) result (sequence s)] [@calls (vec result) @calls])",
+      "expected": "[[] [1 2] [:forced]]"
     },
     {
       "id": "sequence-transducer-nil-false",
-      "source": "(vec (sequence (map identity) [nil false 3]))"
+      "source": "(vec (sequence (map identity) [nil false 3]))",
+      "expected": "[nil false 3]"
     },
     {
       "id": "sequence-transducer-demand",
-      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [1 2 3])] [@calls (vec s) @calls])"
+      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [1 2 3])] [@calls (vec s) @calls])",
+      "expected": "[[1] [1 2 3] [1 2 3]]"
     },
     {
       "id": "sequence-multiple-shortest",
-      "source": "(vec (sequence (map +) [1 2 3] [10 20]))"
+      "source": "(vec (sequence (map +) [1 2 3] [10 20]))",
+      "expected": "[11 22]"
     },
     {
       "id": "sequence-three-inputs",
-      "source": "(vec (sequence (map +) [1 2] [10 20] [100 200 300]))"
+      "source": "(vec (sequence (map +) [1 2] [10 20] [100 200 300]))",
+      "expected": "[111 222]"
     },
     {
       "id": "sequence-empty-input",
-      "source": "(vec (sequence (map +) [1 2] []))"
+      "source": "(vec (sequence (map +) [1 2] []))",
+      "expected": "[]"
     },
     {
       "id": "sequence-many-buffer",
-      "source": "(vec (sequence (mapcat (fn [x] [x nil false (+ x 10)])) [1 2]))"
+      "source": "(vec (sequence (mapcat (fn [x] [x nil false (+ x 10)])) [1 2]))",
+      "expected": "[1 nil false 11 2 nil false 12]"
     },
     {
       "id": "sequence-filter-skips",
-      "source": "(vec (sequence (filter (fn [x] (> x 2))) [1 2 3 4]))"
+      "source": "(vec (sequence (filter (fn [x] (> x 2))) [1 2 3 4]))",
+      "expected": "[3 4]"
     },
     {
       "id": "sequence-completion-emits",
-      "source": "(vec (sequence (fn [rf] (fn ([] (rf)) ([r] (rf (rf r 99))) ([r x] (rf r x)))) [1 2]))"
+      "source": "(vec (sequence (fn [rf] (fn ([] (rf)) ([r] (rf (rf r 99))) ([r x] (rf r x)))) [1 2]))",
+      "expected": "[1 2 99]"
     },
     {
       "id": "sequence-empty-completion-emits",
-      "source": "(vec (sequence (fn [rf] (fn ([] (rf)) ([r] (rf (rf r 99))) ([r x] (rf r x)))) []))"
+      "source": "(vec (sequence (fn [rf] (fn ([] (rf)) ([r] (rf (rf r 99))) ([r x] (rf r x)))) []))",
+      "expected": "[99]"
     },
     {
       "id": "sequence-reduced-stops-before-later-effects",
-      "source": "(vec (sequence (comp (map (fn [x] (swap! trace conj x) x)) (take 1)) [1 2 3]))"
+      "source": "(let [trace (atom []) result (try (vec (sequence (comp (map (fn [x] (swap! trace conj x) x)) (take 1)) [1 2 3])) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
+      "expected": "[[1] [1]]"
     },
     {
       "id": "sequence-callback-throw",
-      "source": "(vec (sequence (map (fn [x] (swap! trace conj x) (if (= x 2) (throw 42) x))) [1 2 3]))"
+      "source": "(let [trace (atom []) result (try (vec (sequence (map (fn [x] (swap! trace conj x) (if (= x 2) (throw (ex-info \"t\" {:v 42})) x))) [1 2 3])) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
+      "expected": "[[:threw 42] [1 2]]"
     },
     {
       "id": "jank-drop-while-reuses-xform",
-      "source": "(let [xf (drop-while neg?)] [(vec (sequence xf [-2 -1 0 1 2])) (vec (sequence xf [-1 0 1 2]))])"
+      "source": "(let [xf (drop-while neg?)] [(vec (sequence xf [-2 -1 0 1 2])) (vec (sequence xf [-1 0 1 2]))])",
+      "expected": "[[0 1 2] [0 1 2]]"
     },
     {
       "id": "completing-default-all-arities",
-      "source": "(let [rf (completing (fn ([] (swap! trace conj :init) 7) ([a b] (swap! trace conj [:step a b]) (+ a b))))] [(rf) (rf 17) (rf 17 23)])"
+      "source": "(let [trace (atom []) result (try (let [rf (completing (fn ([] (swap! trace conj :init) 7) ([a b] (swap! trace conj [:step a b]) (+ a b))))] [(rf) (rf 17) (rf 17 23)]) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
+      "expected": "[[7 17 40] [:init [:step 17 23]]]"
     },
     {
       "id": "completing-custom-all-arities",
-      "source": "(let [rf (completing (fn ([] (swap! trace conj :init) 7) ([a b] (swap! trace conj [:step a b]) (+ a b))) (fn [x] (swap! trace conj [:complete x]) (+ x 100)))] [(rf) (rf 17) (rf 17 23)])"
+      "source": "(let [trace (atom []) result (try (let [rf (completing (fn ([] (swap! trace conj :init) 7) ([a b] (swap! trace conj [:step a b]) (+ a b))) (fn [x] (swap! trace conj [:complete x]) (+ x 100)))] [(rf) (rf 17) (rf 17 23)]) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
+      "expected": "[[7 117 40] [:init [:complete 17] [:step 17 23]]]"
     },
     {
       "id": "eduction-no-xforms",
-      "source": "(vec (eduction [nil false 3]))"
+      "source": "(vec (eduction [nil false 3]))",
+      "expected": "[nil false 3]"
     },
     {
       "id": "eduction-reduce-both-arities",
-      "source": "(let [ed (eduction (map inc) [1 2 3])] [(reduce + ed) (reduce + 10 ed)])"
+      "source": "(let [ed (eduction (map inc) [1 2 3])] [(reduce + ed) (reduce + 10 ed)])",
+      "threw": "java.lang.ClassCastException: class clojure.core.Eduction cannot be cast to class clojure.lang.IReduce (clojure.core.Eduction and clojure.lang.IReduce are in unnamed module of loader 'app')"
     },
     {
       "id": "eduction-empty-both-arities",
-      "source": "(let [ed (eduction (map identity) []) f (fn ([] (swap! trace conj :init) 7) ([a b] (+ a b)))] [(reduce f ed) (reduce f 17 ed)])"
+      "source": "(let [trace (atom []) result (try (let [ed (eduction (map identity) []) f (fn ([] (swap! trace conj :init) 7) ([a b] (+ a b)))] [(reduce f ed) (reduce f 17 ed)]) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
+      "expected": "[[:threw nil] []]"
     },
     {
       "id": "eduction-repeats-effects",
-      "source": "(let [ed (eduction (map (fn [x] (swap! trace conj x) (+ x 10))) [1 2])] [(reduce + 0 ed) @trace (reduce + 0 ed) @trace])"
+      "source": "(let [trace (atom []) result (try (let [ed (eduction (map (fn [x] (swap! trace conj x) (+ x 10))) [1 2])] [(reduce + 0 ed) @trace (reduce + 0 ed) @trace]) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
+      "expected": "[[23 [1 2] 23 [1 2 1 2]] [1 2 1 2]]"
     },
     {
       "id": "eduction-seq-repeats-state",
-      "source": "(let [ed (eduction (drop-while neg?) [-2 -1 0 1 2])] [(vec (seq ed)) (vec (seq ed))])"
+      "source": "(let [ed (eduction (drop-while neg?) [-2 -1 0 1 2])] [(vec (seq ed)) (vec (seq ed))])",
+      "expected": "[[0 1 2] [0 1 2]]"
     },
     {
       "id": "eduction-reduced-stops-before-later-effects",
-      "source": "(reduce (fn [r x] (swap! trace conj x) (reduced (+ r x))) 10 (eduction (map identity) [1 2 3]))"
+      "source": "(let [trace (atom []) result (try (reduce (fn [r x] (swap! trace conj x) (reduced (+ r x))) 10 (eduction (map identity) [1 2 3])) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
+      "expected": "[11 [1]]"
     },
     {
       "id": "sequence-chunk-boundary-31",
-      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30])] [(count @calls) (first s) (count @calls) (vec s) (count @calls)])"
+      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30])] [(first s) (count @calls) (vec s) (count @calls)])",
+      "expected": "[0 31 [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30] 31]"
     },
     {
       "id": "sequence-chunk-boundary-32",
-      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31])] [(count @calls) (first s) (count @calls) (vec s) (count @calls)])"
+      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31])] [(first s) (count @calls) (vec s) (count @calls)])",
+      "expected": "[0 32 [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31] 32]"
     },
     {
       "id": "sequence-chunk-boundary-33",
-      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32])] [(count @calls) (first s) (count @calls) (vec s) (count @calls)])"
+      "source": "(let [calls (atom []) s (sequence (map (fn [x] (swap! calls conj x) x)) [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32])] [(first s) (count @calls) (vec s) (count @calls)])",
+      "expected": "[0 33 [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32] 33]"
+    },
+    {
+      "id": "eduction-reduce-init",
+      "source": "(reduce + 10 (eduction (map inc) [1 2 3]))",
+      "expected": "19"
+    },
+    {
+      "id": "eduction-empty-init",
+      "source": "(let [trace (atom []) result (try (reduce (fn ([] (swap! trace conj :init) 7) ([a b] (+ a b))) 17 (eduction (map identity) [])) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
+      "expected": "[17 []]"
     }
   ]
 }

@@ -1,31 +1,7 @@
 use suss_compile::portable_session::sentinel_tag;
 use suss_cli::portable_session::Session;
-
-/// The pinned ClojureScript observation with each integral `f64` as a Clojure
-/// long, a distinction that corpus cannot record.
-fn clojure_longs(expected: &serde_json::Value) -> serde_json::Value {
-    use serde_json::Value;
-    match expected {
-        Value::Object(fields) if fields.get("tag") == Some(&Value::from("f64")) => {
-            let bits = u64::from_str_radix(fields["bits"].as_str().unwrap(), 16).unwrap();
-            let value = f64::from_bits(bits);
-            if value.is_finite()
-                && value.fract() == 0.0
-                && !(value == 0.0 && value.is_sign_negative())
-                && value.abs() < 9_223_372_036_854_775_808.0
-            {
-                serde_json::json!({"tag":"long", "value":value as i64})
-            } else {
-                expected.clone()
-            }
-        }
-        Value::Object(fields) => Value::Object(
-            fields.iter().map(|(key, value)| (key.clone(), clojure_longs(value))).collect(),
-        ),
-        Value::Array(items) => Value::Array(items.iter().map(clojure_longs).collect()),
-        other => other.clone(),
-    }
-}
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 #[test]
 fn compiled_macro_vectors_use_retained_nominal_type_and_persistent_tail() {
@@ -217,54 +193,31 @@ fn compiled_macro_vectors_large_literals_use_retained_transient_factory() {
     }
 }
 
+const VECTOR_CASES: &str = include_str!("../../../tests/oracle/macro-vector-cases.json");
+const BOUNDARY_FIXTURE: &str = include_str!("../../../tests/oracle/vector-boundary-fixture.sus");
+// Equality/hash observations traverse complete 1,057-element vectors.
+// Measured whole-eval cost is 248,329,586 fuel in both phases, including the
+// inspection checkpoint. Use a finite allowance with roughly twofold
+// headroom; production/default budgets stay unchanged.
+const STRESS_CORPUS_FUEL: u64 = 500_000_000;
+
+/// Vector literals, updates, transients and the 1,057-element boundary
+/// fixture match JVM Clojure in both phases after GC (#597).
 #[test]
-fn compiled_macro_vectors_match_fresh_pinned_scalar_observations_in_both_phases() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/macro-vector-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 82);
+fn compiled_macro_vectors_match_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        // Equality/hash observations traverse complete 1,057-element vectors.
-        // Measured whole-eval cost is 248,329,586 fuel in both phases,
-        // including the inspection checkpoint. Use a finite allowance with
-        // roughly twofold headroom; production/default budgets stay unchanged.
-        const STRESS_CORPUS_FUEL: u64 = 500_000_000;
         session.set_operation_fuel(STRESS_CORPUS_FUEL);
-        session
-            .eval(include_str!("../../../tests/oracle/vector-boundary-fixture.sus"))
-            .unwrap();
-        for case in cases {
-            let value = session
-                .eval(case["source"].as_str().unwrap())
-                .unwrap_or_else(|error| panic!("{}: {error:?}", case["id"]));
-            session.collect().unwrap();
-            let actual = session
-                .inspect(&value, |mut store, value| {
-                    Ok(if case["expected"]["tag"] == "bool" {
-                        let n = sentinel_tag(&mut store, &value)?.unwrap();
-                        let v = match n {
-                            2 => false,
-                            4 => true,
-                            _ => panic!("Boolean layout"),
-                        };
-                        serde_json::json!({"tag":"bool","value":v})
-                    } else {
-                        use suss_compile::portable_session::{RuntimeNumber, runtime_number};
-                        match runtime_number(&mut store, &value)?.expect("Number layout") {
-                            RuntimeNumber::Long(value) => {
-                                serde_json::json!({"tag":"long","value":value})
-                            }
-                            RuntimeNumber::Double(value) => serde_json::json!(
-                                {"tag":"f64","bits":format!("{:016x}", value.to_bits())}
-                            ),
-                        }
-                    })
-                })
-                .unwrap();
-            assert_eq!(actual, clojure_longs(&case["expected"]), "{}", case["id"]);
-        }
+        jvm_oracle::assert_matches_jvm(VECTOR_CASES, Some(BOUNDARY_FIXTURE), &mut session);
+    }
+}
+
+/// The same cases through plain `Session::eval`'s bootstrap lowering.
+#[test]
+fn bootstrap_macro_vectors_match_jvm_clojure_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(STRESS_CORPUS_FUEL);
+        session.eval(BOUNDARY_FIXTURE).unwrap();
+        jvm_oracle::assert_bootstrap_matches_jvm(VECTOR_CASES, &mut session, &[]);
     }
 }
 

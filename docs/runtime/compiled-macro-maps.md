@@ -21,13 +21,15 @@ still omitted by the bounded bootstrap and remains unfinished.
 
 ## Executing evidence
 
-`scripts/test-macro-map-oracle.sh` generates fresh observations with pinned
-ClojureScript 1.12.134, executes Node, compares exact tagged scalar observations,
-and runs the native map tests. Its 24 cases cover empty/1/7/8-entry maps, keyword,
-symbol, string and nil keys, duplicate dynamic/equivalent keys, signed zero,
-persistent assoc/dissoc, lookup defaults, unordered equality/hash, entries and
-key/value reduction. Native observations are decoded independently in each phase,
-with forced GC between observations. No constructor fixture supplies these maps.
+`tests/oracle/macro-map-cases.json` is recorded on JVM Clojure by
+`scripts/oracle.py` (#597); `python3 scripts/oracle.py --check` confirms it is
+current. Its 24 cases cover empty/1/7/8-entry maps, keyword, symbol, string and
+nil keys, duplicate dynamic/equivalent keys, signed zero, persistent
+assoc/dissoc, lookup defaults, unordered equality/hash, entries and key/value
+reduction, through the public functions. `compiled_macro_maps_match_jvm_clojure_in_both_phases`
+checks each printed value in both phases, with forced GC between cases. The
+three duplicate-key cases are known failures: JVM Clojure rejects a duplicate
+run-time key in a map literal (#642). No constructor fixture supplies these maps.
 
 Focused regressions additionally exercise nested quoted forms, actual entries and
 sequences, malformed/foreign storage, old values after class redefinition, factory

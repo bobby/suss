@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
-  "reviews-sha256": "c3eb684f190dbd10151b3b84be7f12adc66ff7f70a2539551dbadb152d363e3c",
+  "reviews-sha256": "6fae778fa5d76ce83b1c50aa7ae8034c2aa67abe84cb47fe7eefc432b0552916",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -14205,7 +14205,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14238,7 +14237,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14271,7 +14269,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14304,7 +14301,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14337,7 +14333,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14370,7 +14365,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14403,7 +14397,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14436,7 +14429,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14469,7 +14461,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14502,7 +14493,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14535,7 +14525,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14568,7 +14557,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14601,7 +14589,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14634,7 +14621,6 @@
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json",
-        "tests/oracle/transducer-observations.json",
         "docs/compatibility/transducers/README.md"
       ]
     },
@@ -14666,7 +14652,6 @@
       "semantic-tests": [
         "crates/suss-cli/tests/portable_transducers.rs",
         "tests/oracle/array-initializer-cases.json",
-        "tests/oracle/array-initializer-observations.json",
         "scripts/check_transducer_provenance.py"
       ]
     },
@@ -14699,7 +14684,6 @@
       "semantic-tests": [
         "crates/suss-cli/tests/portable_transducers.rs",
         "tests/oracle/array-initializer-cases.json",
-        "tests/oracle/array-initializer-observations.json",
         "scripts/check_transducer_provenance.py"
       ]
     },
@@ -14732,7 +14716,6 @@
       "semantic-tests": [
         "crates/suss-cli/tests/portable_transducers.rs",
         "tests/oracle/array-initializer-cases.json",
-        "tests/oracle/array-initializer-observations.json",
         "scripts/check_transducer_provenance.py"
       ]
     },

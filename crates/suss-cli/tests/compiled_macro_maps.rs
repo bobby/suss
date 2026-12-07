@@ -1,5 +1,7 @@
 use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
-use suss_compile::portable_session::{RuntimeNumber, runtime_number, sentinel_tag};
+use suss_compile::portable_session::sentinel_tag;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 use suss_reader::forms::{Kind, read_forms};
 
 #[test]
@@ -138,46 +140,24 @@ fn compiled_macro_maps_reject_foreign_and_malformed_storage_and_recover() {
     ));
 }
 
+const MAP_CASES: &str = include_str!("../../../tests/oracle/macro-map-cases.json");
+
+/// Map literals, lookups, assoc, dissoc and reduce-kv match JVM Clojure in
+/// both phases after GC (#597).
 #[test]
-fn compiled_macro_maps_match_fresh_pinned_scalar_observations_in_both_phases() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/macro-map-cases.json")).unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 24);
+fn compiled_macro_maps_match_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
-        for case in cases {
-            let value = session
-                .eval(case["source"].as_str().unwrap())
-                .unwrap_or_else(|error| panic!("{}: {error:?}", case["id"]));
-            session.collect().unwrap();
-            let actual = session
-                .inspect(&value, |mut store, value| {
-                    Ok(if case["expected"]["tag"] == "bool" {
-                        let n = sentinel_tag(&mut store, &value)?.unwrap();
-                        let v = match n {
-                            2 => false,
-                            4 => true,
-                            _ => panic!("Boolean layout"),
-                        };
-                        serde_json::json!({"tag":"bool","value":v})
-                    } else {
-                        // The pinned corpus tags every number "f64"; an integral
-                        // one is a Clojure long, so an integral double is tagged apart.
-                        match runtime_number(&mut store, &value)?.expect("Number layout") {
-                            RuntimeNumber::Long(n) => serde_json::json!({"tag":"f64","bits":format!("{:016x}", (n as f64).to_bits())}),
-                            RuntimeNumber::Double(d) => serde_json::json!({"tag":if d.is_finite() && d.fract() == 0.0 && d.to_bits() != (-0.0f64).to_bits() { "double" } else { "f64" },"bits":format!("{:016x}", d.to_bits())}),
-                        }
-                    })
-                })
-                .unwrap();
-            let expected = match case["id"].as_str() {
-                // JVM Clojure 1.12: -0.0 and 0 are distinct keys (#336).
-                Some("signed-zero-key") => serde_json::json!({"tag":"f64","bits":"4000000000000000"}),
-                _ => case["expected"].clone(),
-            };
-            assert_eq!(actual, expected, "{}", case["id"]);
-        }
+        jvm_oracle::assert_matches_jvm(MAP_CASES, None, &mut session);
+    }
+}
+
+/// The same cases through plain `Session::eval`'s bootstrap lowering.
+#[test]
+fn bootstrap_macro_maps_match_jvm_clojure_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(100_000_000);
+        jvm_oracle::assert_bootstrap_matches_jvm(MAP_CASES, &mut session, &[]);
     }
 }
 

@@ -2,6 +2,13 @@
   "clojure": "1.12.6",
   "corpora": [
     {
+      "name": "array-initializer",
+      "corpus": "tests/oracle/array-initializer-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_transducers.rs"
+      ]
+    },
+    {
       "name": "atom",
       "corpus": "tests/oracle/atom-cases.json",
       "readers": [
@@ -109,6 +116,21 @@
       ]
     },
     {
+      "name": "macro-map",
+      "corpus": "tests/oracle/macro-map-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_maps.rs"
+      ]
+    },
+    {
+      "name": "macro-vector",
+      "corpus": "tests/oracle/macro-vector-cases.json",
+      "prelude": "tests/oracle/vector-boundary-fixture.sus",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_vectors.rs"
+      ]
+    },
+    {
       "name": "map-printing",
       "corpus": "tests/oracle/map-printing-cases.json",
       "readers": [
@@ -210,6 +232,13 @@
       "prelude": "tests/oracle/preludes/subvector.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_subvector.rs"
+      ]
+    },
+    {
+      "name": "transducer",
+      "corpus": "tests/oracle/transducer-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_transducers.rs"
       ]
     }
   ]
