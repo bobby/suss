@@ -3692,7 +3692,7 @@
    :classification :adapted
    :rationale "Retain complete pinned declarations needed by actual map/metadata macro data. Source methods and error branches remain present. Focused executing proof is required; this in-progress review does not establish complete public core/collection acceptance."
    :status :in-progress :adaptation-path "docs/compatibility/patches/array-map-get.json" :alternative nil
-   :tests ["crates/suss-cli/tests/compiled_macro_maps.rs" "crates/suss-cli/tests/portable_string_char_at.rs (2 tests pass after GC; 74 pinned raw UTF16/effect observations match; 0 failed/ignored/filtered)" "tests/oracle/string-char-at-cases.json"]}
+   :tests ["crates/suss-cli/tests/compiled_macro_maps.rs" "crates/suss-cli/tests/portable_string_char_at.rs" "tests/oracle/string-get-cases.json"]}
 
   "runtime:contains?:2451"
   {:source-sha256 "e768814bfd741d4012923480329f1d4c53bee058827f49d7ecae8f10f2b0f858" :visibility :public
