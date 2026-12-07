@@ -1,11 +1,9 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "a438550b0ac3ece6a9c0eff3ab2ed1bc51dc9485ec5b8447c0e69073c5fa4cff",
+  "cases-sha256": "a7c909338a148f8189a1869e20d2ce8898d3e0c444d4a48180e5488c325512aa",
   "known-failures": {
-    "sequence-transducer-demand": "#640",
-    "eduction-reduce-both-arities": "#641",
-    "eduction-empty-both-arities": "#641"
+    "sequence-transducer-demand": "#640"
   },
   "cases": [
     {
@@ -147,6 +145,16 @@
       "id": "eduction-empty-init",
       "source": "(let [trace (atom []) result (try (reduce (fn ([] (swap! trace conj :init) 7) ([a b] (+ a b))) 17 (eduction (map identity) [])) (catch :default e [:threw (:v (ex-data e))]))] [result @trace])",
       "expected": "[17 []]"
+    },
+    {
+      "id": "eduction-transduce-no-init",
+      "source": "(transduce (map inc) + (eduction (map inc) [1 2 3]))",
+      "expected": "12"
+    },
+    {
+      "id": "eduction-into-transducer",
+      "source": "(into [] (map inc) (eduction (filter odd?) [1 2 3]))",
+      "expected": "[2 4]"
     }
   ]
 }

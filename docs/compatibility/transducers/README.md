@@ -6,18 +6,20 @@ parent and es6-iterable/lazy-seq macros are retained. This target uses the origi
 `@@iterator` fallback; native Symbol and instance property lookup are not covered
 by the retained execution evidence.
 
-The 28 cases in `tests/oracle/transducer-cases.json`, recorded on JVM Clojure by
+The 30 cases in `tests/oracle/transducer-cases.json`, recorded on JVM Clojure by
 `scripts/oracle.py` since #597, cover sequence's one/two/variadic clauses,
 completing, eduction reductions and repeated traversal, multi-output and
 completion buffering, nil/false, shortest input, throws, Reduced stopping and
 31/32/33 effect boundaries. A case that records effects binds its own `trace`
 atom and returns the trace with its value. `portable_transducers` checks them
-through compiled macros in both Session phases after GC. Three are known
-failures: JVM Clojure's `sequence` steps its first input when created (#640),
-and its eduction rejects `reduce` without an init (#641). The chunk-boundary
-cases leave out the count at creation, and the init arity of `reduce` over an
-eduction has cases of its own, so both still match. This is bounded
-evidence; it does not establish every portable collection or reduction contract.
+through compiled macros in both Session phases after GC. One is a known
+failure: JVM Clojure's `sequence` steps its first input when created (#640).
+The chunk-boundary cases leave out the count at creation, so they still match.
+JVM Clojure's eduction is `IReduceInit` only, so `reduce` without an init
+throws; the Eduction patch makes Suss throw too (#641). The init arity,
+`transduce` without an init and `into` with a transducer over an eduction have
+cases of their own. This is bounded evidence; it does not establish every
+portable collection or reduction contract.
 
 The complete pinned constantly, int-array and object-array dependencies are
 retained as `dependency-<line>-<name>.cljs` with explicit patches. The 14 cases
