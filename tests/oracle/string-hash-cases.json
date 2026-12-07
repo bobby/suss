@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "a2b7d92f05107c9eb422a381c988df16c1a98ed0cc0566dc6e029ab27743b83f",
+  "cases-sha256": "ff53daf5fcc22be89cf13869431b00c9d4f75aeb992ed2a0ea6cbaa1370a8d5b",
   "cases": [
     {
       "id": "index-0",
@@ -187,7 +187,7 @@
       "id": "lookup-before-args",
       "source": "(do (def char_trace 0) (let [owner nil] (try (.charCodeAt owner (do (set! char_trace 1) 0)) (catch :default e nil))) char_trace)",
       "oracle": "suss",
-      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface). A nil receiver fails here before the arguments are evaluated; JVM interop such as .charAt evaluates them first.",
       "expected": "0"
     },
     {
@@ -372,7 +372,7 @@
       "id": "hash-string-nil",
       "source": "(hash-string* nil)",
       "oracle": "suss",
-      "why": "hash-string*, m3-hash-unencoded-chars and the m3 helpers are Suss core internals; this probes capture or redefinition of them, which has no JVM counterpart.",
+      "why": "hash-string* is a Suss core internal; JVM Clojure has no string hash that takes nil.",
       "expected": "0"
     },
     {
@@ -525,7 +525,7 @@
       "id": "review-receiver-before-extra",
       "source": "(do (def review_char_trace 0) (let [owner nil] (try (.charCodeAt owner 0 (set! review_char_trace 1)) (catch :default e nil))) review_char_trace)",
       "oracle": "suss",
-      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
+      "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface). A nil receiver fails here before the arguments are evaluated; JVM interop such as .charAt evaluates them first.",
       "expected": "0"
     },
     {
@@ -543,10 +543,10 @@
       "expected": "13"
     },
     {
-      "id": "review-old-hash-source-live-call",
-      "source": "(let [saved hash-string*] (with-redefs [hash-string* (fn [s] 9) m3-mix-K1 (fn [k] 0)] (saved \"ABC\")))",
+      "id": "hash-string-ignores-pos-redefinition",
+      "source": "(with-redefs [pos? (fn [x] false)] (hash-string* \"ABC\"))",
       "oracle": "suss",
-      "why": "hash-string*, m3-hash-unencoded-chars and the m3 helpers are Suss core internals; this probes capture or redefinition of them, which has no JVM counterpart.",
+      "why": "hash-string* is a Suss core internal. It calls pos?, and shipped core is direct-linked, so with-redefs of pos? reaches only user call sites (design doc, direct linking); JVM Clojure's String.hashCode calls no var.",
       "expected": "64578"
     },
     {

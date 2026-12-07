@@ -2,7 +2,6 @@ use suss_cli::portable_session::Session;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 
-
 /// String and symbol hashes, hash-string* against String.hashCode,
 /// m3-hash-unencoded-chars against Murmur3.hashUnencodedChars and pos? match
 /// JVM Clojure in both phases after GC (#597). The .charCodeAt cases are
@@ -28,6 +27,29 @@ fn string_number(session: &mut Session, source: &str) -> i64 {
             }
         })
         .unwrap()
+}
+
+/// Shipped core is direct-linked, so the corpus never reaches the source
+/// fallback of m3-hash-unencoded-chars. In a session that evaluates core.sus,
+/// a redefined m3-mix-K1 does reach it.
+#[test]
+fn source_core_m3_hash_falls_back_to_redefined_helpers() {
+    let mut session = Session::new().unwrap();
+    session
+        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .unwrap();
+    session.enter_namespace("user").unwrap();
+    assert_eq!(string_number(&mut session, "(m3-hash-unencoded-chars \"ABC\")"), 511702703);
+    assert_eq!(
+        string_number(
+            &mut session,
+            "(with-redefs [m3-mix-K1 (fn [k] 0)] \
+             (- (m3-hash-unencoded-chars \"ABC\") (m3-fmix (m3-mix-H1 m3-seed 0) 6)))"
+        ),
+        0
+    );
+    session.collect().unwrap();
+    assert_eq!(string_number(&mut session, "(m3-hash-unencoded-chars \"ABC\")"), 511702703);
 }
 
 #[test]

@@ -29,7 +29,9 @@ GC. Since #597, `hash-string*` is checked against JVM `String.hashCode`,
 and in-range `charCodeAt` against `(int (.charAt s i))`; 30 new cases check
 `hash` of strings and symbols, and the `pos?` cases are public, all against JVM
 Clojure. The other `charCodeAt` cases and the probes that capture or redefine
-the hash internals are Suss-only. Three native guards cover
+the hash internals are Suss-only. Shipped core is direct-linked, so only a
+session that evaluates `core.sus` reaches the source fallback of
+`m3-hash-unencoded-chars`; a separate test covers it there. Three native guards cover
 located compile-atomic predicate diagnostics, both phases/aliases/exclusions,
 member domain failures, detached calls and recovery after GC. Missing/extra index
 observations are separate from core function arity behavior. Source-level warnings

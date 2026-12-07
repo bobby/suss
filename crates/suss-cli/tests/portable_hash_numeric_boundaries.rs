@@ -45,10 +45,11 @@ fn eval_number(session: &mut Session, source: &str) -> Number {
     number(session, &value)
 }
 
-/// The suss.bootstrap numeric-hash helpers have no JVM Clojure counterpart, so
-/// the corpus's cases are Suss-only (#597); each runs in both phases after GC.
+/// Long remainders match JVM Clojure's rem, and double floor/finite match
+/// Math/floor and Double/isFinite; the helpers' JavaScript-style coercions are
+/// Suss-only (#597). Each case runs in both phases after GC.
 #[test]
-fn hash_numeric_boundaries_keep_their_pinned_suss_values_in_both_phases() {
+fn hash_numeric_boundaries_match_jvm_clojure_or_pinned_suss_values_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         jvm_oracle::assert_matches_jvm(
             include_str!("../../../tests/oracle/hash-numeric-boundaries-cases.json"),

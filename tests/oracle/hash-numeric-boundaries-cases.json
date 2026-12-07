@@ -1,531 +1,467 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0fcfbeb11bbe0567f07105692d5391b85d21f5d290c8b4f8b5a1a5879f473f75",
+  "cases-sha256": "6c3101647bd119ca95d60db38185bfe46385dd650edb4c6cfe62eccdf30d0a9c",
   "cases": [
     {
       "id": "floor-zero",
       "source": "(suss.bootstrap/f64-floor 0)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "0"
     },
     {
       "id": "finite-zero",
       "source": "(suss.bootstrap/f64-finite 0)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "safe-zero",
       "source": "(suss.bootstrap/f64-safe-integer 0)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "floor-negative-zero",
-      "source": "(suss.bootstrap/f64-floor -0.0)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-floor -0.0) :clj (Math/floor -0.0))",
       "expected": "-0.0"
     },
     {
       "id": "finite-negative-zero",
-      "source": "(suss.bootstrap/f64-finite -0.0)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-finite -0.0) :clj (Double/isFinite -0.0))",
       "expected": "true"
     },
     {
       "id": "safe-negative-zero",
       "source": "(suss.bootstrap/f64-safe-integer -0.0)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "floor-fraction",
-      "source": "(suss.bootstrap/f64-floor 1.75)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-floor 1.75) :clj (Math/floor 1.75))",
       "expected": "1.0"
     },
     {
       "id": "finite-fraction",
-      "source": "(suss.bootstrap/f64-finite 1.75)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-finite 1.75) :clj (Double/isFinite 1.75))",
       "expected": "true"
     },
     {
       "id": "safe-fraction",
       "source": "(suss.bootstrap/f64-safe-integer 1.75)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-negative-fraction",
-      "source": "(suss.bootstrap/f64-floor -1.75)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-floor -1.75) :clj (Math/floor -1.75))",
       "expected": "-2.0"
     },
     {
       "id": "finite-negative-fraction",
-      "source": "(suss.bootstrap/f64-finite -1.75)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-finite -1.75) :clj (Double/isFinite -1.75))",
       "expected": "true"
     },
     {
       "id": "safe-negative-fraction",
       "source": "(suss.bootstrap/f64-safe-integer -1.75)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-tiny",
-      "source": "(suss.bootstrap/f64-floor 5e-324)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-floor 5e-324) :clj (Math/floor 5e-324))",
       "expected": "0.0"
     },
     {
       "id": "finite-tiny",
-      "source": "(suss.bootstrap/f64-finite 5e-324)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-finite 5e-324) :clj (Double/isFinite 5e-324))",
       "expected": "true"
     },
     {
       "id": "safe-tiny",
       "source": "(suss.bootstrap/f64-safe-integer 5e-324)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-negative-tiny",
-      "source": "(suss.bootstrap/f64-floor -5e-324)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-floor -5e-324) :clj (Math/floor -5e-324))",
       "expected": "-1.0"
     },
     {
       "id": "finite-negative-tiny",
-      "source": "(suss.bootstrap/f64-finite -5e-324)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-finite -5e-324) :clj (Double/isFinite -5e-324))",
       "expected": "true"
     },
     {
       "id": "safe-negative-tiny",
       "source": "(suss.bootstrap/f64-safe-integer -5e-324)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-max-safe",
       "source": "(suss.bootstrap/f64-floor 9007199254740991)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "9007199254740991"
     },
     {
       "id": "finite-max-safe",
       "source": "(suss.bootstrap/f64-finite 9007199254740991)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "safe-max-safe",
       "source": "(suss.bootstrap/f64-safe-integer 9007199254740991)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "floor-unsafe",
       "source": "(suss.bootstrap/f64-floor 9007199254740992)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "9007199254740992"
     },
     {
       "id": "finite-unsafe",
       "source": "(suss.bootstrap/f64-finite 9007199254740992)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "safe-unsafe",
       "source": "(suss.bootstrap/f64-safe-integer 9007199254740992)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-huge",
-      "source": "(suss.bootstrap/f64-floor 1e308)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-floor 1e308) :clj (Math/floor 1e308))",
       "expected": "1.0E308"
     },
     {
       "id": "finite-huge",
-      "source": "(suss.bootstrap/f64-finite 1e308)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-finite 1e308) :clj (Double/isFinite 1e308))",
       "expected": "true"
     },
     {
       "id": "safe-huge",
       "source": "(suss.bootstrap/f64-safe-integer 1e308)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-inf",
-      "source": "(suss.bootstrap/f64-floor ##Inf)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-floor ##Inf) :clj (Math/floor ##Inf))",
       "expected": "##Inf"
     },
     {
       "id": "finite-inf",
-      "source": "(suss.bootstrap/f64-finite ##Inf)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-finite ##Inf) :clj (Double/isFinite ##Inf))",
       "expected": "false"
     },
     {
       "id": "safe-inf",
       "source": "(suss.bootstrap/f64-safe-integer ##Inf)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-negative-inf",
-      "source": "(suss.bootstrap/f64-floor ##-Inf)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-floor ##-Inf) :clj (Math/floor ##-Inf))",
       "expected": "##-Inf"
     },
     {
       "id": "finite-negative-inf",
-      "source": "(suss.bootstrap/f64-finite ##-Inf)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-finite ##-Inf) :clj (Double/isFinite ##-Inf))",
       "expected": "false"
     },
     {
       "id": "safe-negative-inf",
       "source": "(suss.bootstrap/f64-safe-integer ##-Inf)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-nan",
-      "source": "(suss.bootstrap/f64-floor ##NaN)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-floor ##NaN) :clj (Math/floor ##NaN))",
       "expected": "##NaN"
     },
     {
       "id": "finite-nan",
-      "source": "(suss.bootstrap/f64-finite ##NaN)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/f64-finite ##NaN) :clj (Double/isFinite ##NaN))",
       "expected": "false"
     },
     {
       "id": "safe-nan",
       "source": "(suss.bootstrap/f64-safe-integer ##NaN)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-nil",
       "source": "(suss.bootstrap/f64-floor nil)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "0.0"
     },
     {
       "id": "finite-nil",
       "source": "(suss.bootstrap/f64-finite nil)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "safe-nil",
       "source": "(suss.bootstrap/f64-safe-integer nil)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-true",
       "source": "(suss.bootstrap/f64-floor true)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "1.0"
     },
     {
       "id": "finite-true",
       "source": "(suss.bootstrap/f64-finite true)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "safe-true",
       "source": "(suss.bootstrap/f64-safe-integer true)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-false",
       "source": "(suss.bootstrap/f64-floor false)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "0.0"
     },
     {
       "id": "finite-false",
       "source": "(suss.bootstrap/f64-finite false)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "safe-false",
       "source": "(suss.bootstrap/f64-safe-integer false)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-string",
       "source": "(suss.bootstrap/f64-floor \"1.75\")",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "1.0"
     },
     {
       "id": "finite-string",
       "source": "(suss.bootstrap/f64-finite \"1.75\")",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "safe-string",
       "source": "(suss.bootstrap/f64-safe-integer \"1.75\")",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-negative-string",
       "source": "(suss.bootstrap/f64-floor \"-1.75\")",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "-2.0"
     },
     {
       "id": "finite-negative-string",
       "source": "(suss.bootstrap/f64-finite \"-1.75\")",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "safe-negative-string",
       "source": "(suss.bootstrap/f64-safe-integer \"-1.75\")",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "floor-empty-string",
       "source": "(suss.bootstrap/f64-floor \"\")",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "0.0"
     },
     {
       "id": "finite-empty-string",
       "source": "(suss.bootstrap/f64-finite \"\")",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "safe-empty-string",
       "source": "(suss.bootstrap/f64-safe-integer \"\")",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "safe-array",
       "source": "(suss.bootstrap/f64-safe-integer (array 1))",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "safe-function",
       "source": "(suss.bootstrap/f64-safe-integer (fn [] 1))",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "rem-56",
-      "source": "(suss.bootstrap/safe-integer-remainder 0 2147483647)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder 0 2147483647) :clj (rem 0 2147483647))",
       "expected": "0"
     },
     {
       "id": "rem-57",
       "source": "(suss.bootstrap/safe-integer-remainder -0.0 2147483647)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "0"
     },
     {
       "id": "rem-58",
-      "source": "(suss.bootstrap/safe-integer-remainder 2147483647 2147483647)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder 2147483647 2147483647) :clj (rem 2147483647 2147483647))",
       "expected": "0"
     },
     {
       "id": "rem-59",
-      "source": "(suss.bootstrap/safe-integer-remainder -2147483647 2147483647)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder -2147483647 2147483647) :clj (rem -2147483647 2147483647))",
       "expected": "0"
     },
     {
       "id": "rem-60",
-      "source": "(suss.bootstrap/safe-integer-remainder 2147483648 2147483647)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder 2147483648 2147483647) :clj (rem 2147483648 2147483647))",
       "expected": "1"
     },
     {
       "id": "rem-61",
-      "source": "(suss.bootstrap/safe-integer-remainder -2147483648 2147483647)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder -2147483648 2147483647) :clj (rem -2147483648 2147483647))",
       "expected": "-1"
     },
     {
       "id": "rem-62",
-      "source": "(suss.bootstrap/safe-integer-remainder 9007199254740991 2147483647)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder 9007199254740991 2147483647) :clj (rem 9007199254740991 2147483647))",
       "expected": "4194303"
     },
     {
       "id": "rem-63",
-      "source": "(suss.bootstrap/safe-integer-remainder -9007199254740991 2147483647)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder -9007199254740991 2147483647) :clj (rem -9007199254740991 2147483647))",
       "expected": "-4194303"
     },
     {
       "id": "rem-64",
-      "source": "(suss.bootstrap/safe-integer-remainder 9007199254740991 -2147483647)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder 9007199254740991 -2147483647) :clj (rem 9007199254740991 -2147483647))",
       "expected": "4194303"
     },
     {
       "id": "rem-65",
-      "source": "(suss.bootstrap/safe-integer-remainder 9007199254740991 9007199254740990)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder 9007199254740991 9007199254740990) :clj (rem 9007199254740991 9007199254740990))",
       "expected": "1"
     },
     {
       "id": "rem-66",
-      "source": "(suss.bootstrap/safe-integer-remainder -9007199254740991 -9007199254740990)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder -9007199254740991 -9007199254740990) :clj (rem -9007199254740991 -9007199254740990))",
       "expected": "-1"
     },
     {
       "id": "rem-67",
-      "source": "(suss.bootstrap/safe-integer-remainder 17 -3)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder 17 -3) :clj (rem 17 -3))",
       "expected": "2"
     },
     {
       "id": "review-rem-negative-divisor-zero",
-      "source": "(suss.bootstrap/safe-integer-remainder -17 -17)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder -17 -17) :clj (rem -17 -17))",
       "expected": "0"
     },
     {
       "id": "review-rem-small-safe-max",
-      "source": "(suss.bootstrap/safe-integer-remainder 17 9007199254740991)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder 17 9007199254740991) :clj (rem 17 9007199254740991))",
       "expected": "17"
     },
     {
       "id": "review-rem-negative-unit",
-      "source": "(suss.bootstrap/safe-integer-remainder -9007199254740991 -1)",
-      "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "source": "#?(:suss (suss.bootstrap/safe-integer-remainder -9007199254740991 -1) :clj (rem -9007199254740991 -1))",
       "expected": "0"
     },
     {
       "id": "review-rem-scalar-coercion",
       "source": "(suss.bootstrap/safe-integer-remainder \"17\" true)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "0"
     },
     {
       "id": "review-safe-negative-endpoint",
       "source": "(suss.bootstrap/f64-safe-integer -9007199254740991)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "true"
     },
     {
       "id": "review-safe-negative-unsafe",
       "source": "(suss.bootstrap/f64-safe-integer -9007199254740992)",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "false"
     },
     {
       "id": "review-floor-effect-once",
       "source": "(let [a (array 0)] (suss.bootstrap/f64-floor (do (aset a 0 (inc (aget a 0))) -1.25)) (aget a 0))",
       "oracle": "suss",
-      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals with no JVM Clojure counterpart.",
+      "why": "suss.bootstrap/f64-floor, f64-finite, f64-safe-integer and safe-integer-remainder are Suss numeric-hash internals that coerce their operands as JavaScript does and pass longs through; only their long remainders and double floor/finite have exact JVM counterparts, checked by the other cases.",
       "expected": "1"
     }
   ]
