@@ -2081,11 +2081,11 @@ sequence/collection/core integration remain unfinished. This does not change the
 The current prerequisite runtime implements ordinary number/string-hint method
 ordering with physical receivers, two distinct Array length conversions, and
 Array join with holes, live own-index reads, nested cycles and exception cleanup.
-Separate retained evidence covers [ordinary object conversion](object-coercion/evidence/README.md)
-(8 pinned cases), [Array length conversion](object-length-conversion/evidence/README.md)
-(4 pinned cases), and [Array join](array-join/README.md) (18 pinned cases).
-Each corpus has fresh pinned ClojureScript observations and executing native
-checks in both phases. The join suite additionally tests actual OutOfFuel and
+Separate retained evidence covers [Array join](array-join/README.md) (18
+pinned cases); the ordinary object conversion and Array length conversion
+corpora were ClojureScript-only and were deleted in #597. The join corpus has
+fresh pinned ClojureScript observations and executing native checks in both
+phases. The join suite additionally tests actual OutOfFuel and
 subsequent recovery; host-forged corrupt cycle stacks raise language errors and
 recover after GC. Join caps output at 1,000,000 UTF-16 cells, independently of
 logical array length, and sparse-chain traversal can have quadratic cost.
