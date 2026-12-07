@@ -58,8 +58,13 @@ checks exposed the unadapted Error construction, munged property name, missing
 ILookup, absent Array.slice member and bounded stress fuel exhaustion; all are
 recorded in [archived execution notes][execution-archive]. No failures were hidden by skips. Fresh pinned compiler/Node execution produced 40 exact scalar observations,
 and independently decoded execution matches all 40 in each of both native phases.
-Run `sh scripts/test-macro-vector-oracle.sh` to reproduce the reference and native
-checks; JVM/Node remain development-only oracles. Full baseline, independent PR
+Since #597 the corpus is recorded on JVM Clojure by `scripts/oracle.py`, with the
+boundary fixture below as its prelude; run `python3 scripts/oracle.py --check`
+and `cargo test -p suss-cli --test compiled_macro_vectors`. Protocol-method
+calls such as `-conj` became the public functions. Three transient `pop!` cases
+are known failures until `pop!` is in core (#643), and the two
+`PersistentVector.fromArray` cases are Suss-only. JVM Clojure remains a
+development-only oracle. Full baseline, independent PR
 review and final-head CI remain required before readiness. The first full baseline
 stopped on a stale test assuming the vector class was absent. That test now uses a
 fresh session with no imported core, preserving the original compile-atomic
