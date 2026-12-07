@@ -3,9 +3,7 @@
   "clojure": "1.12.6",
   "cases-sha256": "a438550b0ac3ece6a9c0eff3ab2ed1bc51dc9485ec5b8447c0e69073c5fa4cff",
   "known-failures": {
-    "sequence-transducer-demand": "#640",
-    "eduction-reduce-both-arities": "#641",
-    "eduction-empty-both-arities": "#641"
+    "sequence-transducer-demand": "#640"
   },
   "cases": [
     {

@@ -8986,7 +8986,10 @@ reduces them without incurring seq initialization"
   (-seq [_] (seq (sequence xform coll)))
 
   IReduce
-  (-reduce [_ f] (transduce xform (completing f) coll))
+  ;; JVM Clojure's Eduction is IReduceInit only, so reduce without an
+  ;; init throws there; Suss matches it (#641).
+  (-reduce [_ f]
+    (throw (suss.bootstrap/error "Eduction cannot be reduced without an initial value")))
   (-reduce [_ f init] (transduce xform (completing f) init coll))
 
   IPrintWithWriter

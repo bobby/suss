@@ -12,11 +12,12 @@ completing, eduction reductions and repeated traversal, multi-output and
 completion buffering, nil/false, shortest input, throws, Reduced stopping and
 31/32/33 effect boundaries. A case that records effects binds its own `trace`
 atom and returns the trace with its value. `portable_transducers` checks them
-through compiled macros in both Session phases after GC. Three are known
-failures: JVM Clojure's `sequence` steps its first input when created (#640),
-and its eduction rejects `reduce` without an init (#641). The chunk-boundary
-cases leave out the count at creation, and the init arity of `reduce` over an
-eduction has cases of its own, so both still match. This is bounded
+through compiled macros in both Session phases after GC. One is a known
+failure: JVM Clojure's `sequence` steps its first input when created (#640).
+The chunk-boundary cases leave out the count at creation, so they still match.
+JVM Clojure's eduction is `IReduceInit` only, so `reduce` without an init
+throws; the Eduction patch makes Suss throw too (#641), and the init arity has
+cases of its own. This is bounded
 evidence; it does not establish every portable collection or reduction contract.
 
 The complete pinned constantly, int-array and object-array dependencies are
