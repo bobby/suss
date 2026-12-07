@@ -5,8 +5,9 @@
 ;; vendor/clojure-test-suite/upstream/LICENSE). That source separates Reduced
 ;; behavior from ordinary reduce arity guidance.
 ;; This file copies no upstream implementation or test body.
-;; PersistentHashSet does not declare IReduce in Suss core, so the set and
-;; queue cases reach the sequence fallback, not a type-specific path.
+;; Neither PersistentHashSet nor PersistentQueue declares IReduce in Suss
+;; core, so the set and queue cases reach the sequence fallback, not a
+;; type-specific path.
 
 #?(:clj (import '[clojure.lang PersistentArrayMap PersistentHashMap PersistentHashSet PersistentQueue]))
 

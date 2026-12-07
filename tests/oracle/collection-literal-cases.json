@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "518e297817e15a8b7e941b60b32c2c59805fcda6ccb8f18ff8a421dbbc4c1d22",
+  "cases-sha256": "cc8e275ef0935f40b7f8c8f3d7d03d1b298e1c52ebdee4603b58e4ffe64a89de",
   "cases": [
     {
       "id": "empty-vector",
@@ -98,7 +98,7 @@
       "id": "set-entry-order",
       "source": "(with-redefs [suss.core/PersistentVector LiteralVector suss.core/PersistentArrayMap LiteralMap suss.core/PersistentHashMap LiteralHashMap suss.core/PersistentHashSet LiteralSet] (let [e (array 0) s #{(do (aset e 0 (+ (* (aget e 0) 10) 1)) 17) (do (aset e 0 (+ (* (aget e 0) 10) 2)) 19)}] (= (aget e 0) 12)))",
       "oracle": "suss",
-      "why": "Checks how the compiler lowers a literal onto the constructor interface of the core collection classes (EMPTY, fromArray, createAsIfByAssoc, fromArrays), through stand-in classes; JVM Clojure's reader builds literal collections itself.",
+      "why": "Checks how the compiler lowers a literal onto the constructor interface of the core collection classes (EMPTY, fromArray, createAsIfByAssoc, fromArrays), through stand-in classes; JVM Clojure's reader builds literal collections itself. Suss evaluates set literal entries in textual order (the design decision of 2026-10-01); ClojureScript and JVM Clojure evaluate them in the order of the set the reader built.",
       "expected": "true"
     },
     {
@@ -148,8 +148,18 @@
     },
     {
       "id": "public-literal-values",
-      "source": "[[] {} #{} [1 2 3] {:a 1 :b 2} #{:only} (count (vec (range 33))) (count (zipmap (range 9) (range 9)))]",
-      "expected": "[[] {} #{} [1 2 3] {:a 1, :b 2} #{:only} 33 9]"
+      "source": "[[] {} #{} [1 2 3] {:a 1 :b 2} #{:only} (count [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32]) (= {0 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8} (zipmap (range 9) (range 9)))]",
+      "expected": "[[] {} #{} [1 2 3] {:a 1, :b 2} #{:only} 33 true]"
+    },
+    {
+      "id": "public-map-literal-classes",
+      "source": "(let [x 0] [(instance? PersistentArrayMap {x 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7}) (instance? PersistentHashMap {x 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8})])",
+      "expected": "[true true]"
+    },
+    {
+      "id": "public-large-map-key-before-value",
+      "source": "(let [e (atom [])] {(do (swap! e conj [:k 0]) 0) (do (swap! e conj [:v 0]) 0) (do (swap! e conj [:k 1]) 1) (do (swap! e conj [:v 1]) 1) (do (swap! e conj [:k 2]) 2) (do (swap! e conj [:v 2]) 2) (do (swap! e conj [:k 3]) 3) (do (swap! e conj [:v 3]) 3) (do (swap! e conj [:k 4]) 4) (do (swap! e conj [:v 4]) 4) (do (swap! e conj [:k 5]) 5) (do (swap! e conj [:v 5]) 5) (do (swap! e conj [:k 6]) 6) (do (swap! e conj [:v 6]) 6) (do (swap! e conj [:k 7]) 7) (do (swap! e conj [:v 7]) 7) (do (swap! e conj [:k 8]) 8) (do (swap! e conj [:v 8]) 8) (do (swap! e conj [:k 9]) 9) (do (swap! e conj [:v 9]) 9) (do (swap! e conj [:k 10]) 10) (do (swap! e conj [:v 10]) 10) (do (swap! e conj [:k 11]) 11) (do (swap! e conj [:v 11]) 11)} [(count @e) (every? (fn [[[k i] [v j]]] (and (= k :k) (= v :v) (= i j))) (partition 2 @e))])",
+      "expected": "[24 true]"
     }
   ]
 }

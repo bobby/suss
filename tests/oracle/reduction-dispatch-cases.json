@@ -1,10 +1,9 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "e8b8c0d53f11efd07886f913b5ddc6d5cb9028e7288258af28a734fc2679af66",
+  "cases-sha256": "1f6f99dbff3d35b328c9c22fb6f7e00dff077f5c9bfa01cfda0b6ea30afbdb3f",
   "known-failures": {
-    "public-set-reduce-two-and-three-arguments": "#648",
-    "public-record-queue-set-reduce-reduced-stops-both-arities": "#648"
+    "public-small-set-iteration-order": "#648"
   },
   "cases": [
     {
@@ -34,13 +33,23 @@
     },
     {
       "id": "public-set-reduce-two-and-three-arguments",
-      "source": "(let [seen2 (atom []) seen3 (atom []) r2 (reduce (fn [acc x] (swap! seen2 conj x) (+ acc x)) set-source) r3 (reduce (fn [acc x] (swap! seen3 conj x) (+ acc x)) 0 set-source)] [r2 (count @seen2) @seen2 r3 (count @seen3) @seen3 (instance? PersistentHashSet set-source)])",
-      "expected": "[10 3 [4 3 2] 10 4 [1 4 3 2] true]"
+      "source": "(let [seen2 (atom []) seen3 (atom []) r2 (reduce (fn [acc x] (swap! seen2 conj x) (+ acc x)) set-source) r3 (reduce (fn [acc x] (swap! seen3 conj x) (+ acc x)) 0 set-source)] [r2 (count @seen2) (count (set @seen2)) (every? set-source @seen2) r3 (sort @seen3) (instance? PersistentHashSet set-source)])",
+      "expected": "[10 3 3 true 10 (1 2 3 4) true]"
     },
     {
-      "id": "public-record-queue-set-reduce-reduced-stops-both-arities",
-      "source": "(let [record2 (let [seen (atom []) result (reduce (fn [acc entry] (swap! seen conj [acc entry]) (reduced :stopped)) record-source)] [result @seen]) record3 (let [seen (atom []) result (reduce (fn [acc entry] (swap! seen conj [acc entry]) (reduced :stopped)) :seed record-source)] [result @seen]) queue2 (let [seen (atom []) result (reduce (fn [acc x] (swap! seen conj x) (reduced :stopped)) queue-source)] [result @seen]) queue3 (let [seen (atom []) result (reduce (fn [acc x] (swap! seen conj x) (reduced :stopped)) :seed queue-source)] [result @seen]) set2 (let [seen (atom []) result (reduce (fn [acc x] (swap! seen conj [acc x]) (reduced :stopped)) set-source)] [result @seen]) set3 (let [seen (atom []) result (reduce (fn [acc x] (swap! seen conj [acc x]) (reduced :stopped)) :seed set-source)] [result @seen])] [record2 record3 queue2 queue3 set2 set3])",
-      "expected": "[[:stopped [[[:a 11] [:b 13]]]] [:stopped [[:seed [:a 11]]]] [:stopped [2]] [:stopped [1]] [:stopped [[1 4]]] [:stopped [[:seed 1]]]]"
+      "id": "public-record-queue-reduce-reduced-stops-both-arities",
+      "source": "(let [record2 (let [seen (atom []) result (reduce (fn [acc entry] (swap! seen conj [acc entry]) (reduced :stopped)) record-source)] [result @seen]) record3 (let [seen (atom []) result (reduce (fn [acc entry] (swap! seen conj [acc entry]) (reduced :stopped)) :seed record-source)] [result @seen]) queue2 (let [seen (atom []) result (reduce (fn [acc x] (swap! seen conj x) (reduced :stopped)) queue-source)] [result @seen]) queue3 (let [seen (atom []) result (reduce (fn [acc x] (swap! seen conj x) (reduced :stopped)) :seed queue-source)] [result @seen])] [record2 record3 queue2 queue3])",
+      "expected": "[[:stopped [[[:a 11] [:b 13]]]] [:stopped [[:seed [:a 11]]]] [:stopped [2]] [:stopped [1]]]"
+    },
+    {
+      "id": "public-set-reduce-reduced-stops-both-arities",
+      "source": "(let [seen2 (atom []) r2 (reduce (fn [acc x] (swap! seen2 conj [acc x]) (reduced :stopped)) set-source) seen3 (atom []) r3 (reduce (fn [acc x] (swap! seen3 conj [acc x]) (reduced :stopped)) :seed set-source)] [r2 (count @seen2) (every? (fn [[a x]] (and (set-source a) (set-source x) (not= a x))) @seen2) r3 (count @seen3) (every? (fn [[a x]] (and (= a :seed) (set-source x))) @seen3)])",
+      "expected": "[:stopped 1 true :stopped 1 true]"
+    },
+    {
+      "id": "public-small-set-iteration-order",
+      "source": "[(seq set-source) (reduce conj [] set-source)]",
+      "expected": "[(1 4 3 2) [1 4 3 2]]"
     },
     {
       "id": "public-reduce-two-arg-fn-before-coll",

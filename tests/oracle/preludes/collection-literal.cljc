@@ -2,6 +2,7 @@
 ;; stand-ins for the constructor interface the compiler lowers literals onto;
 ;; no collection algorithms. JVM Clojure's reader builds literals itself, so
 ;; only Suss loads them.
+#?(:clj (import '[clojure.lang PersistentArrayMap PersistentHashMap]))
 #?(:suss
    (do
      (deftype LiteralVector [meta cnt shift root tail __hash])

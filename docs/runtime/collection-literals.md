@@ -34,16 +34,19 @@ before fragment initialization, preserving existing bindings and effects.
 
 ## Executed evidence
 
-`tests/oracle/collection-literal-cases.json` has 22 cases. Since #597, three
-public cases (vector and small-map entry order, and literal values) are checked
-against JVM Clojure. The other 19 are Suss-only: they lower literals onto the
-development-only stand-in classes in `tests/oracle/preludes/collection-literal.cljc`
-through `with-redefs` of the core classes, and JVM Clojure's reader builds
-literal collections itself. Their expected values are Suss's own and equal the
-earlier ClojureScript observations. Three of them record the accepted variance
-in their `why`: Suss evaluates set entries, and large-map entries key before
-value, in textual order, where JVM Clojure evaluates them in the order of the
-collection its reader built. The stand-in types are not shipped persistent
+`tests/oracle/collection-literal-cases.json` has 24 cases. Since #597, five
+public cases are checked against JVM Clojure: vector and small-map entry order,
+literal values (including a 33-entry vector and a 9-entry map), the array-map
+class of an 8-entry map literal and the hash-map class of a 9-entry one, and
+each key of a large map literal evaluating just before its value. The other 19
+are Suss-only: they lower literals onto the development-only stand-in classes in
+`tests/oracle/preludes/collection-literal.cljc` through `with-redefs` of the
+core classes, and JVM Clojure's reader builds literal collections itself. Their
+expected values are Suss's own, as the old corpus pinned them. Four of them
+differed from the old ClojureScript reference and record the accepted variance
+in their `why`: Suss evaluates set entries, and large-map entries, in textual
+order, where ClojureScript and JVM Clojure evaluate them in the order of the
+collection the reader built. The stand-in types are not shipped persistent
 collections or protocol/equality acceptance.
 
 ```sh

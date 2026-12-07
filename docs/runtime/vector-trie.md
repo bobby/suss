@@ -16,16 +16,20 @@ It is a test fixture and is not shipped as a replacement collection.
 
 The 29 cases in `tests/oracle/vector-trie-cases.json` are Suss-only since #597:
 they call private core helpers, so they are "privileged" and evaluate as core,
-and JVM Clojure has these helpers as private methods of
-`clojure.lang.PersistentVector`. Their expected values are Suss's own, pinned
+and JVM Clojure has no public counterpart: `clojure.lang.PersistentVector` keeps
+`tailoff`, `newPath`, `pushTail`, `doAssoc` and `popTail` as private or package
+methods, and uses `Node` and array operations directly for the rest. Their expected values are Suss's own, pinned
 when the corpus moved, and equal the earlier ClojureScript observations except
 for three cases that redefine a helper with `with-redefs`: shipped core is
 direct-linked, so the redefinition does not reach the helper's callers there.
-`portable_vector_trie` checks the corpus in both phases, and runs those cases
-on core evaluated from source, where the redefinition is seen. Nodes are
+These now return their trace check and their result check separately, so the
+shipped value `[false true]` still checks the trie result.
+`portable_vector_trie` checks the corpus in both phases, and runs the four
+cases that use `with-redefs` on core evaluated from source, where the
+redefinition is seen and every check is true. Nodes are
 observed through identity, width, field reads and mutation effects. Tail counts 0/31/32/33/1024/1025, new paths through level 15,
 existing/new insertion paths, recursive association and both removal branches
-execute. Five focused native tests pass, including fragments separated by GC,
+execute. Six native tests pass, including fragments separated by GC,
 shallow clone ownership, unchanged branches, live helper exceptions19/23 and recovery. Independent review adds live helper
 ordering, recursive pop preservation, collapse avoiding cloning and nil edit
 probes. A throwing parent clone after successful child cloning leaves the old

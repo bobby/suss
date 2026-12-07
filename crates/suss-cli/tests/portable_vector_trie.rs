@@ -46,7 +46,7 @@ fn vector_trie_keeps_its_pinned_suss_values_in_both_phases() {
 
 /// Shipped core is direct-linked, so the corpus cases that redefine a trie
 /// helper see no redefinition there. On core evaluated from source the
-/// helpers' callers go through the vars, and each of these cases is true.
+/// helpers' callers go through the vars, and every check in them is true.
 #[test]
 fn source_core_trie_helpers_see_redefined_helpers() {
     let corpus: serde_json::Value = serde_json::from_str(CORPUS).unwrap();
@@ -56,20 +56,25 @@ fn source_core_trie_helpers_see_redefined_helpers() {
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(deftype VectorFixture [cnt])").unwrap();
-    let redefining = [
-        "path-live-helper-order",
-        "pop-recursive-clone-order",
-        "assoc-recursive-clone-order",
-        "pop-collapse-does-not-clone",
+    let mut macros = suss_cli::portable_macros::CompiledMacros::new().unwrap();
+    let expected = [
+        ("path-live-helper-order", "[true true]"),
+        ("pop-recursive-clone-order", "[true true]"),
+        ("assoc-recursive-clone-order", "[true true]"),
+        ("pop-collapse-does-not-clone", "true"),
     ];
-    for id in redefining {
-        let case = corpus["cases"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|case| case["id"] == id)
-            .unwrap_or_else(|| panic!("{id} is in the corpus"));
-        assert!(boolean(&mut session, case["source"].as_str().unwrap()), "{id}");
+    let redefining: Vec<_> = corpus["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|case| case["source"].as_str().unwrap().contains("with-redefs"))
+        .collect();
+    let ids: Vec<_> = redefining.iter().map(|case| case["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, expected.map(|(id, _)| id));
+    for (case, (id, value)) in redefining.into_iter().zip(expected) {
+        let units = jvm_oracle::outcome(&mut session, &mut macros, case["source"].as_str().unwrap(), false)
+            .unwrap_or_else(|error| panic!("{id}: {error}"));
+        assert_eq!(String::from_utf16(&units).unwrap(), value, "{id}");
         session.collect().unwrap();
     }
 }

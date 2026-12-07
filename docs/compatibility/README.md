@@ -2338,9 +2338,9 @@ helpers do not establish PersistentVector, map/set or M4/M7 acceptance.
 ## Collection literal compiler foundation
 
 Vector/map/set expressions now lower through explicit HIR temporaries and existing
-constructor/member/array interfaces. Fresh19 pinned observations and independently
-decoded native results record15 shared values plus4 exact observations of the
-accepted textual-order variance, with0 skips. Six native tests cover threshold
+constructor/member/array interfaces. Since #597 its corpus checks five public
+literal cases against JVM Clojure and pins Suss's own values for 19 stand-in
+probes, four of them recording the accepted textual-order variance. Six native tests cover threshold
 interfaces, lookup capture, entry exceptions, GC and compile-atomic diagnostics.
 These use development-only constructor fixtures; persistent collection types,
 keyword/symbol literals, quoted collections, runtime metadata and complete M2/M4
@@ -3022,11 +3022,12 @@ The [`seqable?` adaptation](seqability/README.md) retains the pinned portable ni
 `tests/oracle/reduction-dispatch-cases.json` executes public `reduce-kv` on
 PersistentArrayMap and PersistentHashMap, and ordinary `reduce` with and
 without an initial value on records, queues and sets, over the collections in
-`tests/oracle/preludes/reduction-dispatch.cljc`. Since #597 its ten cases,
+`tests/oracle/preludes/reduction-dispatch.cljc`. Since #597 its twelve cases,
 including three on argument evaluation order, are checked against JVM Clojure
-in both phases. Each case also checks the concrete class of its input. Two
-cases over a four-element set are known failures (#648): Suss iterates a small
-hash set in insertion order, JVM Clojure in hash order.
+in both phases, six of them with the concrete class of their input. The set
+cases check sums, counts and membership, which don't depend on iteration
+order; one case, `public-small-set-iteration-order`, is a known failure (#648):
+Suss iterates a small hash set in insertion order, JVM Clojure in hash order.
 
 ## Numeric local hints and box reuse evidence
 
