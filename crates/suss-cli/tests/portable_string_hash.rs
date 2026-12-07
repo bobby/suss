@@ -1,127 +1,21 @@
 use suss_cli::portable_session::Session;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
-#[path = "support/clojure_corrections.rs"]
-mod clojure_corrections;
 
-/// The observation of a runtime number, distinguishing a long from a double.
-fn number_json(number: suss_cli::portable_session::RuntimeNumber) -> serde_json::Value {
-    match number {
-        suss_cli::portable_session::RuntimeNumber::Long(value) => serde_json::json!({"tag":"long", "value":value}),
-        suss_cli::portable_session::RuntimeNumber::Double(value) => {
-            serde_json::json!({"tag":"f64", "bits":format!("{:016x}", value.to_bits())})
-        }
-    }
-}
-/// The ClojureScript oracle encodes every number as a double; JVM Clojure,
-/// Suss's oracle, gives a long for these integral results.
-fn clojure_number(expected: &serde_json::Value) -> serde_json::Value {
-    if expected["tag"] == "f64" {
-        let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-        let value = f64::from_bits(bits);
-        if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-            return serde_json::json!({"tag":"long", "value":value as i64});
-        }
-    }
-    expected.clone()
-}
-
+/// String and symbol hashes, hash-string* against String.hashCode,
+/// m3-hash-unencoded-chars against Murmur3.hashUnencodedChars and pos? match
+/// JVM Clojure in both phases after GC (#597). The .charCodeAt cases are
+/// Suss-only: JVM Clojure has no such method.
 #[test]
-fn string_hash_match_independently_decoded_primary_observations_after_gc() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/string-hash-cases.json")).unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 96);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session
-        .enter_namespace("suss-oracle.string-hash-cases")
-        .unwrap();
-    let mut ids = std::collections::BTreeSet::new();
-    let mut failures = Vec::new();
-    for case in cases {
-        let id = case["id"].as_str().unwrap();
-        assert!(ids.insert(id));
-        let source = case["source"].as_str().unwrap();
-        if clojure_corrections::calls_imul(source) {
-            match session.eval(source) {
-                Err(suss_cli::portable_session::SessionError::Compile(error))
-                    if error.message.contains("Unresolved Runtime name")
-                        && error.message.contains("imul") => {}
-                _ => failures.push(format!("{id}: {source}: expected imul to be unresolved")),
-            }
-            continue;
-        }
-        let value = match session.eval(source) {
-            Ok(value) => value,
-            Err(error) => {
-                failures.push(format!("{id}: {source}: {error:?}"));
-                continue;
-            }
-        };
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "f64" => {
-                let number = session
-                    .inspect(&value, |store, value| {
-                        Ok(suss_cli::portable_session::runtime_number(store, &value)?.expect("Number layout"))
-                    })
-                    .unwrap();
-                number_json(number)
-            }
-            "nil" => {
-                session
-                    .inspect(&value, |mut store, value| {
-                        assert_eq!(
-                            suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap(),
-                            0
-                        );
-                        Ok(())
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"nil"})
-            }
-            "bool" => {
-                let boolean = session
-                    .inspect(&value, |mut store, value| {
-                        let sentinel = suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap();
-                        match sentinel {
-                            2 => Ok(false),
-                            4 => Ok(true),
-                            n => panic!("Boolean {n}"),
-                        }
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"bool", "value":boolean})
-            }
-            "string" => {
-                let units = session
-                    .inspect(&value, |mut store, value| {
-                        let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-                        Ok(array
-                            .elems(&mut store)?
-                            .map(|v| v.unwrap_i32() as u16)
-                            .collect::<Vec<_>>())
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"string", "units":units})
-            }
-            tag => panic!("unsupported String hash observation {tag}"),
-        };
-        if actual != clojure_number(&case["expected"]) {
-            failures.push(format!(
-                "{id}: {source}: actual {actual}, expected {}",
-                case["expected"]
-            ));
-        }
-        session.collect().unwrap();
+fn string_hash_matches_jvm_clojure_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/string-hash-cases.json"),
+            None,
+            &mut session,
+        );
     }
-    assert!(
-        failures.is_empty(),
-        "{} failing observations:\n{}",
-        failures.len(),
-        failures.join("\n")
-    );
 }
 
 fn string_number(session: &mut Session, source: &str) -> i64 {

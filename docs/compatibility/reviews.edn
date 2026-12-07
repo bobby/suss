@@ -2389,7 +2389,7 @@
    :arities nil
    :dependencies ["macro:defprotocol:2041" "shared ABI nominal protocol dispatch"]
    :classification :portable
-   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 exact shared scalar observations, ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
+   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 cases in core-interface-cases.json (Suss-only since #597: they probe protocol internals), ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
    :status :in-progress
    :adaptation-path nil
    :alternative nil
@@ -2399,7 +2399,7 @@
    :arities nil
    :dependencies ["macro:defprotocol:2041" "shared ABI nominal protocol dispatch"]
    :classification :portable
-   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 exact shared scalar observations, ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
+   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 cases in core-interface-cases.json (Suss-only since #597: they probe protocol internals), ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
    :status :in-progress
    :adaptation-path nil
    :alternative nil
@@ -2409,7 +2409,7 @@
    :arities nil
    :dependencies ["macro:defprotocol:2041" "shared ABI nominal protocol dispatch"]
    :classification :portable
-   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 exact shared scalar observations, ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
+   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 cases in core-interface-cases.json (Suss-only since #597: they probe protocol internals), ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
    :status :in-progress
    :adaptation-path nil
    :alternative nil
@@ -2419,7 +2419,7 @@
    :arities nil
    :dependencies ["macro:defprotocol:2041" "shared ABI nominal protocol dispatch"]
    :classification :portable
-   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 exact shared scalar observations, ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
+   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 cases in core-interface-cases.json (Suss-only since #597: they probe protocol internals), ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
    :status :in-progress
    :adaptation-path nil
    :alternative nil
@@ -2429,7 +2429,7 @@
    :arities nil
    :dependencies ["macro:defprotocol:2041" "shared ABI nominal protocol dispatch"]
    :classification :portable
-   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 exact shared scalar observations, ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
+   :rationale "Retained unmodified pinned protocol declaration, including source docstrings and method annotations. Both IReduce signatures and stack/reversal/iterator/drop dispatch execute through an original nominal adapter, with 65 cases in core-interface-cases.json (Suss-only since #597: they probe protocol internals), ordered effects, live extension during argument evaluation, callee capture, source reload, GC and malformed-declaration recovery. Complete compiled defprotocol, runtime reflection/metadata, builtin extensions and actual persistent collection/reduction/iterator algorithms remain unfinished. Importing the declaration does not claim those implementations."
    :status :in-progress
    :adaptation-path nil
    :alternative nil
@@ -2993,7 +2993,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["macro:>:1174"]
    :classification :adapted
-   :rationale "Retained pinned UTF-16 string hashing source uses explicit fixed defn bootstrap patches with original algorithms and EPL provenance. Original checked String member lookup supplies charCodeAt without reordering receiver lookup and index effects. Bounded positive predicate expansion and scalar String receiver/index domain are explicit partial work, not full host interoperability or hashing acceptance."
+   :rationale "Retained pinned UTF-16 string hashing source uses explicit fixed defn bootstrap patches with original algorithms and EPL provenance. Original checked String member lookup supplies charCodeAt without reordering receiver lookup and index effects. Bounded positive predicate expansion and scalar String receiver/index domain are explicit partial work, not full host interoperability or hashing acceptance. Since #597 string-hash-cases.json checks hash-string* against String.hashCode, m3-hash-unencoded-chars against Murmur3.hashUnencodedChars, and string and symbol hashes and pos? against JVM Clojure; its charCodeAt cases are Suss-only."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/pos-predicate.json"
    :alternative nil
@@ -3005,7 +3005,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:m3-seed:967" "runtime:m3-mix-K1:971" "runtime:m3-mix-H1:974" "runtime:m3-fmix:977" "runtime:dec:2803" "checked UTF-16 charCodeAt member adapter"]
    :classification :adapted
-   :rationale "Retained pinned UTF-16 string hashing source uses explicit fixed defn bootstrap patches with original algorithms and EPL provenance. Original checked String member lookup supplies charCodeAt without reordering receiver lookup and index effects. Bounded positive predicate expansion and scalar String receiver/index domain are explicit partial work, not full host interoperability or hashing acceptance."
+   :rationale "Retained pinned UTF-16 string hashing source uses explicit fixed defn bootstrap patches with original algorithms and EPL provenance. Original checked String member lookup supplies charCodeAt without reordering receiver lookup and index effects. Bounded positive predicate expansion and scalar String receiver/index domain are explicit partial work, not full host interoperability or hashing acceptance. Since #597 string-hash-cases.json checks hash-string* against String.hashCode, m3-hash-unencoded-chars against Murmur3.hashUnencodedChars, and string and symbol hashes and pos? against JVM Clojure; its charCodeAt cases are Suss-only."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/m3-hash-unencoded-chars.json"
    :alternative nil
@@ -3017,7 +3017,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:pos?:3077" "runtime:inc:1505" "checked UTF-16 charCodeAt member adapter" "imul checked wrapping primitive"]
    :classification :adapted
-   :rationale "Retained pinned UTF-16 string hashing source uses explicit fixed defn bootstrap patches with original algorithms and EPL provenance. Original checked String member lookup supplies charCodeAt without reordering receiver lookup and index effects. Bounded positive predicate expansion and scalar String receiver/index domain are explicit partial work, not full host interoperability or hashing acceptance."
+   :rationale "Retained pinned UTF-16 string hashing source uses explicit fixed defn bootstrap patches with original algorithms and EPL provenance. Original checked String member lookup supplies charCodeAt without reordering receiver lookup and index effects. Bounded positive predicate expansion and scalar String receiver/index domain are explicit partial work, not full host interoperability or hashing acceptance. Since #597 string-hash-cases.json checks hash-string* against String.hashCode, m3-hash-unencoded-chars against Murmur3.hashUnencodedChars, and string and symbol hashes and pos? against JVM Clojure; its charCodeAt cases are Suss-only."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/hash-string-uncached.json"
    :alternative nil
@@ -3029,7 +3029,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["macro:>:1174"]
    :classification :adapted
-   :rationale "Retained pinned UTF-16 string hashing source uses explicit fixed defn bootstrap patches with original algorithms and EPL provenance. Original checked String member lookup supplies charCodeAt without reordering receiver lookup and index effects. Bounded positive predicate expansion and scalar String receiver/index domain are explicit partial work, not full host interoperability or hashing acceptance."
+   :rationale "Retained pinned UTF-16 string hashing source uses explicit fixed defn bootstrap patches with original algorithms and EPL provenance. Original checked String member lookup supplies charCodeAt without reordering receiver lookup and index effects. Bounded positive predicate expansion and scalar String receiver/index domain are explicit partial work, not full host interoperability or hashing acceptance. Since #597 string-hash-cases.json checks hash-string* against String.hashCode, m3-hash-unencoded-chars against Murmur3.hashUnencodedChars, and string and symbol hashes and pos? against JVM Clojure; its charCodeAt cases are Suss-only."
    :status :in-progress
    :adaptation-path "docs/runtime/string-hashing.md"
    :alternative nil

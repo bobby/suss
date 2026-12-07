@@ -71,6 +71,13 @@
       ]
     },
     {
+      "name": "core-interface",
+      "corpus": "tests/oracle/core-interface-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/core_sequence_interfaces.rs"
+      ]
+    },
+    {
       "name": "function-name",
       "corpus": "tests/oracle/function-name-cases.json",
       "readers": [
@@ -104,6 +111,13 @@
       "prelude": "tests/oracle/preludes/hash-map.cljc",
       "readers": [
         "crates/suss-cli/tests/compiled_macro_hash_maps.rs"
+      ]
+    },
+    {
+      "name": "hash-numeric-boundaries",
+      "corpus": "tests/oracle/hash-numeric-boundaries-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_hash_numeric_boundaries.rs"
       ]
     },
     {
@@ -224,6 +238,13 @@
       "prelude": "tests/oracle/preludes/source-apply.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_source_apply.rs"
+      ]
+    },
+    {
+      "name": "string-hash",
+      "corpus": "tests/oracle/string-hash-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_string_hash.rs"
       ]
     },
     {
