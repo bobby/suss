@@ -1,4 +1,6 @@
 use suss_cli::portable_session::Session;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,34 +31,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
             }
         },
     )
-}
-
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
 }
 
 fn boolean(session: &mut Session, source: &str) -> bool {
@@ -106,87 +80,14 @@ fn unordered_helper_hash_is_independent_of_input_order() {
 }
 
 #[test]
-fn collection_hash_matches_independently_decoded_primary_values() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/collection-hash-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 55);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    // Numbers hash as Clojure's hasheq (#336), so collections of numbers hash
-    // as JVM Clojure 1.12's do where the ClojureScript observation differs.
-    let hasheq: &[(&[&str], i64)] = &[
-        (&["ordered-one", "public-one"], -1381383523),
-        (&["unordered-one"], 1038464948),
-        (
-            &[
-                "ordered-two",
-                "public-two",
-                "helper-cons",
-                "hash-cons",
-                "helper-indexed",
-                "hash-indexed",
-                "helper-reverse-seq",
-                "hash-reverse-seq",
-            ],
-            156247261,
-        ),
-        (&["unordered-two", "unordered-reverse"], 460223544),
-        (&["ordered-reverse", "public-reverse"], -1994590503),
-        (&["ordered-mixed", "public-mixed"], 409217517),
-        (&["unordered-mixed"], -1941226628),
-        (&["ordered-nested", "public-nested"], 512463664),
-        (&["unordered-nested"], -949793658),
-        (&["ordered-duplicates"], 670845861),
-        (&["unordered-duplicates"], -1628626703),
-    ];
-    let mut overridden = 0;
-    for case in cases {
-        let value = session
-            .eval(case["source"].as_str().unwrap())
-            .unwrap_or_else(|error| panic!("{}: {error:?}", case["id"]));
-        let id = case["id"].as_str().unwrap();
-        if let Some((_, hash)) = hasheq.iter().find(|(ids, _)| ids.contains(&id)) {
-            let actual = session
-                .inspect(&value, |mut store, value| exact_number(&mut store, &value))
-                .unwrap();
-            assert_eq!(actual, Number::Long(*hash), "{id}");
-            overridden += 1;
-            session.collect().unwrap();
-            continue;
-        }
-        let observed = session
-            .inspect(&value, |mut store, value| {
-                Ok(match case["expected"]["tag"].as_str().unwrap() {
-                    "f64" => {
-                        number_observation(
-                        exact_number(&mut store, &value)?,
-                        &case["expected"],
-                        case["source"].as_str().unwrap(),
-                    )
-                    }
-                    "bool" => {
-                        let boolean = match suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap()
-                        {
-                            2 => false,
-                            4 => true,
-                            other => panic!("Boolean {other}"),
-                        };
-                        serde_json::json!({"tag":"bool","value":boolean})
-                    }
-                    tag => panic!("Unexpected corpus tag {tag}"),
-                })
-            })
-            .unwrap();
-        assert_eq!(observed, case["expected"], "{}", case["id"]);
-        session.collect().unwrap();
+fn collection_hash_matches_jvm_clojure_and_keeps_its_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/collection-hash-cases.json"),
+            None,
+            &mut session,
+        );
     }
-    assert_eq!(overridden, 23);
 }
 
 #[test]

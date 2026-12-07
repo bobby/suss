@@ -24,6 +24,20 @@
       ]
     },
     {
+      "name": "bitwise-hash",
+      "corpus": "tests/oracle/bitwise-hash-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_bitwise_hash.rs"
+      ]
+    },
+    {
+      "name": "caching-hash",
+      "corpus": "tests/oracle/caching-hash-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_caching_hash.rs"
+      ]
+    },
+    {
       "name": "case",
       "corpus": "tests/oracle/case-cases.json",
       "readers": [
@@ -36,6 +50,13 @@
       "prelude": "tests/oracle/preludes/chunk-effect.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_chunk_effects.rs"
+      ]
+    },
+    {
+      "name": "collection-hash",
+      "corpus": "tests/oracle/collection-hash-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_collection_hash.rs"
       ]
     },
     {
@@ -91,6 +112,14 @@
       "corpus": "tests/oracle/core-interface-cases.json",
       "readers": [
         "crates/suss-cli/tests/core_sequence_interfaces.rs"
+      ]
+    },
+    {
+      "name": "default-hash",
+      "corpus": "tests/oracle/default-hash-cases.json",
+      "prelude": "tests/oracle/preludes/default-hash.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_default_hash.rs"
       ]
     },
     {
@@ -176,10 +205,32 @@
       ]
     },
     {
+      "name": "murmur-hash",
+      "corpus": "tests/oracle/murmur-hash-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_murmur_hash.rs"
+      ]
+    },
+    {
+      "name": "numeric-hash",
+      "corpus": "tests/oracle/numeric-hash-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_numeric_hash.rs"
+      ]
+    },
+    {
       "name": "printing",
       "corpus": "tests/oracle/printing-cases.json",
       "readers": [
         "crates/suss-compile/tests/compiled_printing.rs"
+      ]
+    },
+    {
+      "name": "public-hash",
+      "corpus": "tests/oracle/public-hash-cases.json",
+      "prelude": "tests/oracle/preludes/public-hash.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_public_hash.rs"
       ]
     },
     {

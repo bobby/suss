@@ -1,30 +1,9 @@
 use suss_cli::portable_session::Session;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 #[path = "support/clojure_corrections.rs"]
 mod clojure_corrections;
-
-/// Clojure governs bit operations and casts (#336): bit operations take longs,
-/// and `int` checks the range. These recorded observations throw in JVM
-/// Clojure 1.12, with these messages.
-const CORRECTIONS: &[clojure_corrections::Correction] = &[
-    ("int-wrap", "", "integer overflow"),
-    ("int-large", "", "integer overflow"),
-    ("int-huge", "", "Value out of range for int: 1.0E100"),
-    ("int-nil", "", "int requires a number operand"),
-    ("int-true", "", "int requires a number operand"),
-    ("int-string", "", "int requires a number operand"),
-    ("int-utf16-invalid", "", "int requires a number operand"),
-    ("shift-fraction", "", "bit operation not supported for: double"),
-    ("first-class-int", "", "integer overflow"),
-    ("undefined-int", "", "int requires a number operand"),
-    ("capture-old-value", "", "integer overflow"),
-    ("review-int-negative-max", "", "Value out of range for int: -1.7976931348623157E308"),
-    ("review-int-positive-max", "", "Value out of range for int: 1.7976931348623157E308"),
-    ("review-int-large-low-bits", "", "integer overflow"),
-    ("review-int-negative-large-low-bits", "", "integer overflow"),
-    ("review-int-prefix-string", "", "int requires a number operand"),
-    ("review-shift-negative-fraction", "", "bit operation not supported for: double"),
-];
 
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,163 +61,16 @@ fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) ->
         }
     }
 }
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
-}
 
 #[test]
-fn bitwise_hash_match_independently_decoded_primary_observations_after_gc() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/bitwise-hash-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 70);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session
-        .enter_namespace("suss-oracle.bitwise-hash-cases")
-        .unwrap();
-    let mut ids = std::collections::BTreeSet::new();
-    let mut failures = Vec::new();
-    let mut corrected = 0;
-    for case in cases {
-        let case = &clojure_corrections::corrected(case, CORRECTIONS, &mut corrected);
-        let id = case["id"].as_str().unwrap();
-        assert!(ids.insert(id.to_owned()));
-        let source = case["source"].as_str().unwrap();
-        // Clojure governs: dividing longs by zero throws rather than producing
-        // the pinned ClojureScript NaN or infinity operand.
-        let divides_by_zero = [
-            "int-nan",
-            "int-infinity",
-            "shift-nan",
-            "review-shift-infinity",
-            "review-count-nan",
-        ];
-        if divides_by_zero.contains(&id) {
-            if !matches!(
-                session.eval(source),
-                Err(suss_cli::portable_session::SessionError::Language(_))
-            ) {
-                failures.push(format!("{id}: {source}: expected a division by zero"));
-            }
-            session.collect().unwrap();
-            continue;
-        }
-        // Bit operations operate on 64 bits (#336); these are JVM Clojure
-        // 1.12's results where the pinned ClojureScript observation differs.
-        // ClojureScript's `imul` is not public.
-        let clojure_long = [
-            ("and", 4294967297),
-            ("or", 2147483651),
-            ("not", -4294967297),
-            ("clear-mask", -8589934593),
-            ("flip-mask", i64::MIN),
-            ("set-mask", 4294967296),
-            ("left-mask", 8589934592),
-            ("right-sign", 1073741824),
-            ("unsigned", -1),
-            ("unsigned-alias", -1),
-            ("first-class-set", 2147483648),
-        ];
-        if clojure_corrections::calls_imul(source) {
-            match session.eval(source) {
-                Err(suss_cli::portable_session::SessionError::Compile(error))
-                    if error.message.contains("Unresolved Runtime name")
-                        && error.message.contains("imul") => {}
-                _ => failures.push(format!("{id}: {source}: expected imul to be unresolved")),
-            }
-            continue;
-        }
-        let value = match session.eval(source) {
-            Ok(value) => value,
-            Err(error) => {
-                failures.push(format!("{id}: {source}: {error:?}"));
-                continue;
-            }
-        };
-        if let Some((_, expected)) = clojure_long.iter().find(|(name, _)| *name == id) {
-            let actual = session
-                .inspect(&value, |mut store, value| exact_number(&mut store, &value))
-                .unwrap();
-            if actual != Number::Long(*expected) {
-                failures.push(format!("{id}: {source}: actual {actual:?}, expected {expected}"));
-            }
-            session.collect().unwrap();
-            continue;
-        }
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "f64" => {
-                number_observation(
-                    session
-                        .inspect(&value, |mut store, value| exact_number(&mut store, &value))
-                        .unwrap(),
-                    &case["expected"],
-                    &source,
-                )
-            }
-            "nil" => {
-                session
-                    .inspect(&value, |mut store, value| {
-                        assert_eq!(
-                            suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap(),
-                            0
-                        );
-                        Ok(())
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"nil"})
-            }
-            "bool" => {
-                let boolean = session
-                    .inspect(&value, |mut store, value| {
-                        let sentinel = suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap();
-                        match sentinel {
-                            2 => Ok(false),
-                            4 => Ok(true),
-                            n => panic!("Boolean {n}"),
-                        }
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"bool", "value":boolean})
-            }
-            "string" => {
-                let units = session
-                    .inspect(&value, |mut store, value| {
-                        let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-                        Ok(array
-                            .elems(&mut store)?
-                            .map(|v| v.unwrap_i32() as u16)
-                            .collect::<Vec<_>>())
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"string", "units":units})
-            }
-            tag => panic!("unsupported Bitwise hash observation {tag}"),
-        };
-        if actual != case["expected"] {
-            failures.push(format!(
-                "{id}: {source}: actual {actual}, expected {}",
-                case["expected"]
-            ));
-        }
-        session.collect().unwrap();
+fn bitwise_hash_matches_jvm_clojure_and_keeps_its_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/bitwise-hash-cases.json"),
+            None,
+            &mut session,
+        );
     }
-    assert_eq!(corrected, CORRECTIONS.len());
-    assert!(
-        failures.is_empty(),
-        "{} failing observations:\n{}",
-        failures.len(),
-        failures.join("\n")
-    );
 }
 
 fn bitwise_number(session: &mut Session, source: &str) -> Number {

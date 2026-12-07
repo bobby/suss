@@ -14,8 +14,11 @@ A thrown operand/function must leave the cache unchanged. Receiver fields remain
 anchored through nested closures and Object methods. Immutable locals/fields and
 non-symbol keys must fail with located compile diagnostics and atomic publication.
 
-The strict development harness is scripts/test-caching-hash-oracle.sh and the
-shared corpus is tests/oracle/caching-hash-cases.json. Provenance is
+The shared corpus is tests/oracle/caching-hash-cases.json. Since #597 its cases
+are Suss-only: caching-hash has no JVM Clojure counterpart, so
+`scripts/oracle.py` keeps their pinned values and `portable_caching_hash.rs`
+checks them in both phases. The two cases about a JavaScript `undefined` cache
+were deleted. Provenance is
 clojurescript/src/main/clojure/cljs/core.cljc at
 c4295f303100bbf5afac449242d30bca1126f1a1. The macro source is not copied; upstream
 inventory retains its source hash/license. Do not strip caching-hash from retained
@@ -30,8 +33,8 @@ and method-field shadows. Alias/exclusion and both-phase checks are separate;
 malformed diagnostics have nonempty source spans and atomic recovery.
 
 Fresh review graph 86874 ended with status 0: all 38 exact primary/native observations pass.
-Log /private/tmp/suss-pr94-review-primary-field-fixed.log. Command:
-`CARGO_TARGET_DIR=/Users/bobby/code/github/bobby/suss/target CARGO_BUILD_JOBS=2 sh scripts/test-caching-hash-oracle.sh`.
+Log /private/tmp/suss-pr94-review-primary-field-fixed.log, from the
+ClojureScript harness #597 deleted.
 The provisional reviewer hyphenated-field probe passed the pin but native rejected
 its documented unmunged-schema boundary (graph 85454 ended with status 101); that new probe now uses
 an unmunged underscore field. Original 24 source/expectations remain unchanged.
@@ -61,17 +64,10 @@ provenance checks pass (graph 93228). Exact final-head CI remains the readiness 
 
 Callable hash functions use the same callee preparation as ordinary source calls.
 On a miss, a provided IFn object's callable method is prepared before the collection
-operand executes. A hit still evaluates neither operand. The supplemental shared
-fixture [caching-hash-callable-case.json](../../tests/oracle/caching-hash-callable-case.json)
+operand executes. A hit still evaluates neither operand. The corpus case
+`callable-hash-function-miss-and-hit`, which was a separate fixture before #597,
 checks an ordinary callable-object control, a cache miss, a hit with throwing
-operands, and the invocation count. Its independently tagged result is
-`[71 71 71 1]`; the retained
-[pinned observation](../../tests/oracle/caching-hash-callable-reference.json)
-records the exact binary64 values. Native coverage decodes the returned vector
-after GC in Runtime and Macro sessions. Run
-`scripts/test-caching-hash-callable-oracle.sh` for a fresh pinned compiler/Node
-comparison and the focused native regression. The original 38-case corpus is
-unchanged.
+operands, and the invocation count: `[71 71 71 1]`, in both phases.
 
 This is an original compiler adaptation of the ordinary call in pinned
 `core.cljc` lines1284–1292, under that source's EPL1.0 provenance. No upstream macro

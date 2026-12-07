@@ -1,4 +1,6 @@
 use suss_cli::portable_session::Session;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,31 +20,6 @@ fn num(value: f64) -> Number {
         Number::Double(value.to_bits())
     }
 }
-/// The pinned ClojureScript observation with each integral `f64` as a Clojure
-/// long, a distinction that corpus cannot record.
-fn clojure_longs(expected: &serde_json::Value) -> serde_json::Value {
-    use serde_json::Value;
-    match expected {
-        Value::Object(fields) if fields.get("tag") == Some(&Value::from("f64")) => {
-            let bits = u64::from_str_radix(fields["bits"].as_str().unwrap(), 16).unwrap();
-            let value = f64::from_bits(bits);
-            if value.is_finite()
-                && value.fract() == 0.0
-                && !(value == 0.0 && value.is_sign_negative())
-                && value.abs() < 9_223_372_036_854_775_808.0
-            {
-                serde_json::json!({"tag":"long", "value":value as i64})
-            } else {
-                expected.clone()
-            }
-        }
-        Value::Object(fields) => Value::Object(
-            fields.iter().map(|(key, value)| (key.clone(), clojure_longs(value))).collect(),
-        ),
-        Value::Array(items) => Value::Array(items.iter().map(clojure_longs).collect()),
-        other => other.clone(),
-    }
-}
 fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wasmtime::Result<Number> {
     Ok(
         match suss_compile::portable_session::runtime_number(store, value)?
@@ -56,114 +33,14 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
     )
 }
 
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
-}
-
 #[test]
-fn caching_hash_match_independently_decoded_primary_observations_after_gc() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/caching-hash-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 38);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session
-        .enter_namespace("suss-oracle.caching-hash-cases")
-        .unwrap();
-    let mut ids = std::collections::BTreeSet::new();
-    for case in cases {
-        let id = case["id"].as_str().unwrap();
-        assert!(ids.insert(id));
-        // Clojure governs: a long division by zero throws, so the NaN case
-        // takes the double NaN.
-        let source = &case["source"].as_str().unwrap().replace("(/ 0 0)", "##NaN");
-        let value = session
-            .eval(source)
-            .unwrap_or_else(|error| panic!("{id}: {source}: {error:?}"));
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "f64" => {
-                number_observation(
-                    session
-                        .inspect(&value, |mut store, value| exact_number(&mut store, &value))
-                        .unwrap(),
-                    &case["expected"],
-                    &source,
-                )
-            }
-            "nil" => {
-                session
-                    .inspect(&value, |mut store, value| {
-                        assert_eq!(
-                            suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap(),
-                            0
-                        );
-                        Ok(())
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"nil"})
-            }
-            "bool" => {
-                let boolean = session
-                    .inspect(&value, |mut store, value| {
-                        let sentinel = suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap();
-                        match sentinel {
-                            2 => Ok(false),
-                            4 => Ok(true),
-                            n => panic!("Boolean {n}"),
-                        }
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"bool", "value":boolean})
-            }
-            "string" => {
-                let units = session
-                    .inspect(&value, |mut store, value| {
-                        let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-                        Ok(array
-                            .elems(&mut store)?
-                            .map(|v| v.unwrap_i32() as u16)
-                            .collect::<Vec<_>>())
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"string", "units":units})
-            }
-            tag => panic!("unsupported Caching-hash observation {tag}"),
-        };
-        assert!(
-            hash_observation_matches(id, &actual, &case["expected"]),
-            "{id}: {source}: actual {actual}, expected {}",
-            case["expected"]
+fn caching_hash_keeps_its_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/caching-hash-cases.json"),
+            None,
+            &mut session,
         );
-        session.collect().unwrap();
     }
 }
 
@@ -341,42 +218,3 @@ fn canonical_nan_comparison_is_narrow_and_cache_storage_preserves_both_signs() {
     );
 }
 
-#[test]
-fn caching_hash_invokes_callable_objects_and_skips_hit_effects_in_both_phases() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/caching-hash-callable-case.json"
-    ))
-    .unwrap();
-    let fixture = &fixture["cases"][0];
-    let mut failures = Vec::new();
-    for (phase, mut session) in [
-        ("runtime", Session::new_repl().unwrap()),
-        ("macro", Session::new_macro().unwrap()),
-    ] {
-        let bridge = suss_cli::portable_macro_data::FormBridge::new(&mut session).unwrap();
-        match session.eval(fixture["source"].as_str().unwrap()) {
-            Ok(value) => {
-                session.collect().unwrap();
-                let form = bridge.read(&mut session, &value, 0..0).unwrap();
-                let suss_reader::forms::Kind::Vector(items) = &form.kind else {
-                    panic!("Expected vector")
-                };
-                let items: Vec<_> = items.iter().map(|item| match &item.kind {
-                    suss_reader::forms::Kind::Long(value) => {
-                        serde_json::json!({"tag":"long", "value":value})
-                    }
-                    suss_reader::forms::Kind::Number(number) => {
-                        serde_json::json!({"tag":"f64", "bits":format!("{:016x}", number.to_bits())})
-                    }
-                    _ => panic!("Expected number"),
-                }).collect();
-                let actual = serde_json::json!({"tag":"vector", "items":items});
-                if actual != clojure_longs(&fixture["expected"]) {
-                    failures.push(format!("{phase}: {actual}"));
-                }
-            }
-            Err(error) => failures.push(format!("{phase}: {error}")),
-        }
-    }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-}

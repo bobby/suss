@@ -1,5 +1,7 @@
 use suss_cli::portable_session::{RuntimeNumber, Session, SessionValue};
 use suss_cli::portable_session::RuntimeNumber::{Double, Long};
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 fn number(session: &mut Session, value: &SessionValue) -> RuntimeNumber {
     session
@@ -7,29 +9,6 @@ fn number(session: &mut Session, value: &SessionValue) -> RuntimeNumber {
             Ok(suss_cli::portable_session::runtime_number(store, &value)?.expect("Number layout"))
         })
         .unwrap()
-}
-
-/// The observation of a runtime number, distinguishing a long from a double.
-fn number_json(number: RuntimeNumber) -> serde_json::Value {
-    match number {
-        RuntimeNumber::Long(value) => serde_json::json!({"tag":"long", "value":value}),
-        RuntimeNumber::Double(value) => {
-            serde_json::json!({"tag":"f64", "bits":format!("{:016x}", value.to_bits())})
-        }
-    }
-}
-/// The ClojureScript oracle encodes every number as a double; JVM Clojure,
-/// Suss's oracle, gives a long for these integral results, including the
-/// ClojureScript `-0` hash of `-0.0`, which is `0` in Clojure.
-fn clojure_number(expected: &serde_json::Value) -> serde_json::Value {
-    if expected["tag"] == "f64" {
-        let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-        let value = f64::from_bits(bits);
-        if value.is_finite() && value.fract() == 0.0 {
-            return serde_json::json!({"tag":"long", "value":value as i64});
-        }
-    }
-    expected.clone()
 }
 
 #[test]
@@ -137,69 +116,13 @@ fn date_hash_normalizes_numeric_milliseconds_and_keeps_protocol_priority() {
 }
 
 #[test]
-fn public_hash_matches_independently_decoded_primary_observations() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/public-hash-cases.json")).unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 47);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    session
-        .eval("(def date-ms suss.core/date-from-ms) (def rootobj (fn [] (suss.core/root-obj)))")
-        .unwrap();
-    for case in cases {
-        let value = session
-            .eval(case["source"].as_str().unwrap())
-            .unwrap_or_else(|error| panic!("{}: {error:?}", case["id"]));
-        let observed = match case["expected"]["tag"].as_str().unwrap() {
-            "f64" => {
-                number_json(number(&mut session, &value))
-            }
-            "bool" => {
-                let boolean = session
-                    .inspect(&value, |mut store, value| {
-                        match suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap()
-                        {
-                            2 => Ok(false),
-                            4 => Ok(true),
-                            other => panic!("Boolean {other}"),
-                        }
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"bool","value":boolean})
-            }
-            tag => panic!("Unexpected corpus tag {tag}"),
-        };
-        // A number hashes as Clojure's hasheq (#336); these are JVM Clojure
-        // 1.12's hashes where the ClojureScript observation differs.
-        let hasheq = [
-            ("one", 1392991556),
-            ("minus-one", 1651860712),
-            ("modulus", 1819228606),
-            ("modulus-plus-one", 386683422),
-            ("negative-modulus", 622954245),
-            ("negative-modulus-minus-one", -2073034792),
-            ("fraction", 1073217536),
-            ("negative-fraction", -1074266112),
-            ("subnormal", 1),
-            ("large-nonsafe", -2093373915),
-            ("review-safe-max", -1247966309),
-            ("review-negative-safe-max", -19448363),
-            // `hash` computes a string's hash in the runtime (#409), as JVM
-            // Clojure's String.hashCode, instead of through the live
-            // hash-string and m3-hash-int vars, so redefining them doesn't
-            // change it: this is (hash "review") itself.
-            ("review-captured-live-string-helpers", 2019226501),
-        ];
-        let expected = match hasheq.iter().find(|(id, _)| *id == case["id"]) {
-            Some((_, hash)) => serde_json::json!({"tag":"long", "value":hash}),
-            None => clojure_number(&case["expected"]),
-        };
-        assert_eq!(observed, expected, "{}", case["id"]);
-        session.collect().unwrap();
+fn public_hash_matches_jvm_clojure_and_keeps_its_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/public-hash-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/public-hash.cljc")),
+            &mut session,
+        );
     }
 }
 
