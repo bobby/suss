@@ -3019,17 +3019,14 @@ The [`seqable?` adaptation](seqability/README.md) retains the pinned portable ni
 
 ## Public collection reduction dispatch
 
-The [bounded dispatch corpus](reduction-dispatch/README.md) executes public
-`reduce-kv` on PersistentArrayMap and PersistentHashMap, and ordinary `reduce`
-with and without an initial value on records, queues and sets. Ten cases,
-including three source-argument-order supplements, produce 20 independently
-ABI-decoded Runtime/Macro results after GC that match pinned ClojureScript.
-Host checks preserve map multiplicity, accept undefined map/set iteration order,
-and require queue FIFO and `Reduced` stopping/unwrapping effects. Native
-rooted descriptor and owner-type comparisons verify the concrete input classes.
-The [focused receipt](reduction-dispatch/evidence/focused-native-receipt.json)
-is an uncommitted-source execution snapshot; it does not establish a new full
-workspace baseline, committed-head review, CI, or whole-suite conformance.
+`tests/oracle/reduction-dispatch-cases.json` executes public `reduce-kv` on
+PersistentArrayMap and PersistentHashMap, and ordinary `reduce` with and
+without an initial value on records, queues and sets, over the collections in
+`tests/oracle/preludes/reduction-dispatch.cljc`. Since #597 its ten cases,
+including three on argument evaluation order, are checked against JVM Clojure
+in both phases. Each case also checks the concrete class of its input. Two
+cases over a four-element set are known failures (#648): Suss iterates a small
+hash set in insertion order, JVM Clojure in hash order.
 
 ## Numeric local hints and box reuse evidence
 

@@ -1,4 +1,6 @@
 use suss_cli::portable_session::Session;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,34 +31,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
             }
         },
     )
-}
-
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
 }
 
 fn boolean(session: &mut Session, source: &str) -> bool {
@@ -91,55 +65,13 @@ fn vector_literal_normalizes_entries_once_before_constructor_invocation() {
 }
 
 #[test]
-fn collection_literals_match_independently_decoded_primary_values() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/collection-literal-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 19);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    session.enter_namespace("suss.core").unwrap();
-    session.eval("(deftype PersistentVector []) (deftype PersistentArrayMap []) (deftype PersistentHashMap []) (deftype PersistentHashSet [])").unwrap();
-    session.enter_namespace("user").unwrap();
-    session
-        .eval(include_str!(
-            "../../../tests/oracle/collection-literal-fixture.cljc"
-        ))
-        .unwrap();
-    for case in cases {
-        let value = session
-            .eval(case["source"].as_str().unwrap())
-            .unwrap_or_else(|error| panic!("{}: {error:?}", case["id"]));
-        let observed = session
-            .inspect(&value, |mut store, value| {
-                Ok(match case["expected"]["tag"].as_str().unwrap() {
-                    "f64" => {
-                        number_observation(
-                        exact_number(&mut store, &value)?,
-                        &case["expected"],
-                        case["source"].as_str().unwrap(),
-                    )
-                    }
-                    "bool" => {
-                        let boolean = match suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap()
-                        {
-                            2 => false,
-                            4 => true,
-                            other => panic!("Boolean {other}"),
-                        };
-                        serde_json::json!({"tag":"bool","value":boolean})
-                    }
-                    tag => panic!("Unexpected corpus tag {tag}"),
-                })
-            })
-            .unwrap();
-        assert_eq!(observed, case["expected"], "{}", case["id"]);
-        session.collect().unwrap();
+fn collection_literals_match_jvm_clojure_or_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/collection-literal-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/collection-literal.cljc")),
+            &mut session,
+        );
     }
 }
 

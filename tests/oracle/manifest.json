@@ -31,6 +31,14 @@
       ]
     },
     {
+      "name": "collection-literal",
+      "corpus": "tests/oracle/collection-literal-cases.json",
+      "prelude": "tests/oracle/preludes/collection-literal.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_collection_literals.rs"
+      ]
+    },
+    {
       "name": "comparator",
       "corpus": "tests/oracle/comparator-cases.json",
       "prelude": "tests/oracle/preludes/comparator.cljc",
@@ -218,6 +226,14 @@
       ]
     },
     {
+      "name": "reduction-dispatch",
+      "corpus": "tests/oracle/reduction-dispatch-cases.json",
+      "prelude": "tests/oracle/preludes/reduction-dispatch.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_reduction_dispatch.rs"
+      ]
+    },
+    {
       "name": "reify",
       "corpus": "tests/oracle/reify-prerequisite-cases.json",
       "prelude": "tests/oracle/preludes/reify.cljc",
@@ -260,6 +276,14 @@
       "corpus": "tests/oracle/transducer-cases.json",
       "readers": [
         "crates/suss-cli/tests/portable_transducers.rs"
+      ]
+    },
+    {
+      "name": "vector-trie",
+      "corpus": "tests/oracle/vector-trie-cases.json",
+      "prelude": "tests/oracle/preludes/vector-trie.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_vector_trie.rs"
       ]
     }
   ]

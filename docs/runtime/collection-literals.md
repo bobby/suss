@@ -34,31 +34,27 @@ before fragment initialization, preserving existing bindings and effects.
 
 ## Executed evidence
 
-`tests/oracle/collection-literal-cases.json` retains the original17 probe sources
-and adds2 raw binary64 order probes. Corpus schema2 records both exact Suss
-`expected` and pinned `reference` observations, with a reason for every difference.
-Fresh pinned JVM compiler/Node execution asserts all19 reference observations;
-native execution independently decodes all19 Suss results through raw i31
-booleans and one-field boxed f64 bits. **15 shared values, 4 exact deliberate
-variance observations, 0 skips.** Four observations cover two variance behaviors:
-set order12 versus21, and interleaved large-map entries versus keys-first emission.
-The order probes use development-only constructor-interface types and static
-properties, not shipped persistent collections or protocol/equality acceptance.
-
-Commands:
+`tests/oracle/collection-literal-cases.json` has 22 cases. Since #597, three
+public cases (vector and small-map entry order, and literal values) are checked
+against JVM Clojure. The other 19 are Suss-only: they lower literals onto the
+development-only stand-in classes in `tests/oracle/preludes/collection-literal.cljc`
+through `with-redefs` of the core classes, and JVM Clojure's reader builds
+literal collections itself. Their expected values are Suss's own and equal the
+earlier ClojureScript observations. Three of them record the accepted variance
+in their `why`: Suss evaluates set entries, and large-map entries key before
+value, in textual order, where JVM Clojure evaluates them in the order of the
+collection its reader built. The stand-in types are not shipped persistent
+collections or protocol/equality acceptance.
 
 ```sh
-CARGO_TARGET_DIR=/Users/bobby/code/github/bobby/suss/target CARGO_BUILD_JOBS=2 sh scripts/test-collection-literal-oracle.sh
-CARGO_TARGET_DIR=/Users/bobby/code/github/bobby/suss/target CARGO_BUILD_JOBS=2 cargo test -p suss-cli --test portable_collection_literals --locked -- --test-threads=2
-python3 -m unittest discover -s scripts -p 'test_collection_literal_oracle.py'
+cargo test -p suss-cli --test portable_collection_literals --locked -- --test-threads=2
+python3 scripts/oracle.py --check
 ```
 
 Native guards also exercise owner/method capture before entry mutation, direct
 vector constructor and EMPTY_NODE capture before entry redefinition, thrown
 map/set entries stopping later effects and construction, retained objects after
 GC, source-located missing-class errors and compile-atomic binding preservation.
-Harness negatives reject missing/duplicate/changed reference observations,
-replacing a variance with the Suss result, unexplained differences and skip fields.
 
 The pre-change vector literal regression failed at HIR lowering. After the order
 decision, the large-map regression failed with true where the textual-order
