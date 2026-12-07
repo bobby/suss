@@ -1,50 +1,11 @@
-//! Full pinned lazy map/filter corpus; actual native execution remains required.
+//! Lazy map and filter: the corpus against JVM Clojure, and retention across GC.
 use serde_json::{json, Value};
 use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
 use suss_reader::forms::{Form, Kind};
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 const FIXTURE: &str = include_str!("../../../tests/oracle/fixtures/lazy-transformations-probe.sus");
-const CASES: &str = include_str!("../../../tests/oracle/lazy-transformation-cases.json");
-const IDS: [&str; 38] = [
-    "map-demand-0",
-    "map-demand-1",
-    "map-demand-31",
-    "map-demand-32",
-    "map-demand-33",
-    "map-demand-64",
-    "map-demand-65",
-    "map-nonchunk-demand",
-    "map-nil-false",
-    "map-two-input-shortest",
-    "map-three-input-shortest",
-    "map-four-input-variadic",
-    "map-five-input-variadic",
-    "map-transducer-all-reducer-arities",
-    "filter-transducer-all-reducer-arities",
-    "filter-nonchunk-nil-false-zero",
-    "filter-chunk-empty-prefix",
-    "filter-chunk-all-rejected",
-    "filter-zero-is-truthy",
-    "map-throw-false-chunk-throw-retry",
-    "filter-throw-nil-chunk-throw-retry",
-    "map-reduced-first",
-    "filter-reduced-first",
-    "chunk-buffer-handoff",
-    "map-ordered-2-inputs",
-    "map-ordered-3-inputs",
-    "map-ordered-4-inputs",
-    "map-transducer-reduced-identity",
-    "filter-transducer-reduced-identity",
-    "map-transducer-callback-throw-order",
-    "filter-transducer-reducer-throw-order",
-    "map-live-first-helper",
-    "filter-live-first-helper",
-    "map-live-recursive-helper",
-    "map-live-chunk-helper",
-    "filter-live-recursive-helper",
-    "filter-live-chunk-helper",
-    "map-transducer-live-variadic-apply",
-];
 
 // Decode actual canonical storage through the existing bounded FormBridge,
 // without guest equality or printing. Unknown result kinds fail, never wildcard.
@@ -68,52 +29,14 @@ fn observe(session: &mut Session, bridge: &FormBridge, source: &str) -> Value {
     session.collect().unwrap();
     tagged(&bridge.read(session, &value, 0..source.len()).unwrap())
 }
-/// `expected` with each integral ClojureScript double observation as the long
-/// JVM Clojure gives for it.
-fn clojure_numbers(expected: &Value) -> Value {
-    match expected {
-        Value::Object(fields) if fields.get("tag").is_some_and(|tag| tag == "f64") => {
-            let bits = u64::from_str_radix(fields["bits"].as_str().unwrap(), 16).unwrap();
-            let value = f64::from_bits(bits);
-            if value.fract() == 0.0 && value.abs() < 2f64.powi(53) && bits != (-0.0f64).to_bits() {
-                json!({"tag":"long", "value":value as i64})
-            } else {
-                expected.clone()
-            }
-        }
-        Value::Object(fields) => Value::Object(
-            fields.iter().map(|(key, value)| (key.clone(), clojure_numbers(value))).collect(),
-        ),
-        Value::Array(items) => items.iter().map(clojure_numbers).collect(),
-        other => other.clone(),
-    }
-}
 #[test]
-fn lazy_transformations_match_complete_pinned_observations_in_both_phases_after_gc() {
-    let corpus: Value = serde_json::from_str(CASES).unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), IDS.len());
+fn lazy_transformations_match_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        // Finite existing sequence stress policy; max input is 65 elements.
-        // This allowance is authored, not measured/proven sufficient yet.
-        session.set_operation_fuel(100_000_000);
-        session.eval(FIXTURE).unwrap();
-        let bridge = FormBridge::new(&mut session).unwrap();
-        for (case, id) in cases.iter().zip(IDS) {
-            assert_eq!(case["id"], id);
-            let actual = observe(&mut session, &bridge, case["source"].as_str().unwrap());
-            assert_eq!(
-                actual,
-                clojure_numbers(&case["expected"]),
-                "phase={:?}, case={id}",
-                session.phase()
-            );
-        }
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/lazy-transformation-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/lazy-transformation.cljc")),
+            &mut session,
+        );
     }
 }
 

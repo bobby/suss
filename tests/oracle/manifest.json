@@ -123,6 +123,14 @@
       ]
     },
     {
+      "name": "forward-declaration",
+      "corpus": "tests/oracle/forward-declaration-cases.json",
+      "prelude": "tests/oracle/preludes/forward-declaration.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_forward_declarations.rs"
+      ]
+    },
+    {
       "name": "function-name",
       "corpus": "tests/oracle/function-name-cases.json",
       "readers": [
@@ -180,6 +188,14 @@
       "issue": 425,
       "readers": [
         "crates/suss-cli/tests/portable_arrays.rs"
+      ]
+    },
+    {
+      "name": "lazy-transformation",
+      "corpus": "tests/oracle/lazy-transformation-cases.json",
+      "prelude": "tests/oracle/preludes/lazy-transformation.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_lazy_transformations.rs"
       ]
     },
     {
@@ -340,6 +356,13 @@
       ]
     },
     {
+      "name": "string-field",
+      "corpus": "tests/oracle/string-field-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_string_fields.rs"
+      ]
+    },
+    {
       "name": "string-get",
       "corpus": "tests/oracle/string-get-cases.json",
       "prelude": "tests/oracle/preludes/string-get.cljc",
@@ -374,6 +397,13 @@
       "corpus": "tests/oracle/transducer-cases.json",
       "readers": [
         "crates/suss-cli/tests/portable_transducers.rs"
+      ]
+    },
+    {
+      "name": "type-method-scope",
+      "corpus": "tests/oracle/type-method-scope-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_type_method_scopes.rs"
       ]
     },
     {

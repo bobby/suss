@@ -270,7 +270,7 @@
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/lazy-ChunkBuffer.json"
    :alternative nil
-   :tests ["tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)" "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)" "scripts/test-lazy-transformation-oracle.sh" "crates/suss-cli/tests/clojure_chunk_effects.rs (JVM Clojure 1.12.6 return/effect-order and filter capture regressions)"]}
+   :tests ["tests/oracle/lazy-transformation-cases.json" "crates/suss-cli/tests/portable_lazy_transformations.rs" "crates/suss-cli/tests/clojure_chunk_effects.rs (JVM Clojure 1.12.6 return/effect-order and filter capture regressions)"]}
   "runtime:chunk-buffer:3687"
   {:source-sha256 "2a70931729b2d2d1f92bd6c7998df902beae7a1aaca8f3d49072382ebe7775ef"
    :visibility :public
@@ -281,7 +281,7 @@
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/lazy-chunk-buffer.json"
    :alternative nil
-   :tests ["tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)" "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)" "scripts/test-lazy-transformation-oracle.sh"]}
+   :tests ["tests/oracle/lazy-transformation-cases.json" "crates/suss-cli/tests/portable_lazy_transformations.rs"]}
   "runtime:chunk-append:3800"
   {:source-sha256 "8eddb32814093aea3927919fd224f0876b84898e789e97b52db9a1eae4cd4a9e"
    :visibility :public
@@ -292,7 +292,7 @@
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/lazy-chunk-append.json"
    :alternative nil
-   :tests ["tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)" "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)" "scripts/test-lazy-transformation-oracle.sh"]}
+   :tests ["tests/oracle/lazy-transformation-cases.json" "crates/suss-cli/tests/portable_lazy_transformations.rs"]}
   "runtime:chunk:3803"
   {:source-sha256 "15d1bef59d2cee977c7c18b05065afbba3beace6173cc31af2ecb47773e350b2"
    :visibility :public
@@ -303,7 +303,7 @@
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/lazy-chunk.json"
    :alternative nil
-   :tests ["tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)" "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)" "scripts/test-lazy-transformation-oracle.sh"]}
+   :tests ["tests/oracle/lazy-transformation-cases.json" "crates/suss-cli/tests/portable_lazy_transformations.rs"]}
   "runtime:map:4902"
   {:source-sha256 "bca949770a7855d7b73a3558d845f393f8dda41e3b8fa5a79e89e8f62b7f5e32"
    :visibility :public
@@ -314,7 +314,7 @@
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/lazy-map.json"
    :alternative nil
-   :tests ["tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)" "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)" "scripts/test-lazy-transformation-oracle.sh"]}
+   :tests ["tests/oracle/lazy-transformation-cases.json" "crates/suss-cli/tests/portable_lazy_transformations.rs"]}
   "runtime:filter:5370"
   {:source-sha256 "149b4f72e71e76f158efb21f6f4dbcdad44f341429b91b3109305c7f2faa2911"
    :visibility :public
@@ -325,7 +325,7 @@
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/lazy-filter.json"
    :alternative nil
-   :tests ["tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)" "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)" "scripts/test-lazy-transformation-oracle.sh" "crates/suss-cli/tests/clojure_chunk_effects.rs (JVM Clojure 1.12.6 return/effect-order and filter capture regressions)"]}
+   :tests ["tests/oracle/lazy-transformation-cases.json" "crates/suss-cli/tests/portable_lazy_transformations.rs" "crates/suss-cli/tests/clojure_chunk_effects.rs (JVM Clojure 1.12.6 return/effect-order and filter capture regressions)"]}
 
   "runtime:ISorted:782"
   {:source-sha256 "b1e207d553f428b54033a078b2093aa2b18babcd27020f13607938b070b0c7d1"
@@ -4577,7 +4577,7 @@
    :status :in-progress :adaptation-path "docs/compatibility/patches/record-iteration-RecordIter.json" :alternative nil
    :tests ["crates/suss-cli/tests/portable_record_iteration.rs" "tests/oracle/record-iteration-cases.json"]}
 
-  "runtime:str:3129" {:source-sha256 "1772f1a9586effdbe7928132f99ef62ff2b687287718bc9f25c3096a3fffa208" :visibility :public :arities {:fixed [0 1] :variadic-min 1} :alternative nil :classification :adapted :status :in-progress :adaptation-path "docs/compatibility/patches/record-public-str.json" :dependencies ["runtime:to-array:3819" "runtime:IndexedSeq:1653"] :tests ["crates/suss-cli/tests/object_printing.rs" "crates/suss-cli/tests/portable_string_fields.rs (2 tests pass in both phases after GC; 0 failed/ignored/filtered)" "tests/oracle/string-field-cases.json (29 pinned raw cases consumed by the passing native regression)"] :rationale "Complete source arities and live loop retained with licensed full StringBuffer adapter; the authored native regression executes and passes at the integrated head; complete host-object coercion and the separate compiler str_ macro adaptation remain unfinished. A type value's str is Clojure's Class toString, \"class \" and its name, and types without their own toString inherit Clojure's Name@hex (#304)."}
+  "runtime:str:3129" {:source-sha256 "1772f1a9586effdbe7928132f99ef62ff2b687287718bc9f25c3096a3fffa208" :visibility :public :arities {:fixed [0 1] :variadic-min 1} :alternative nil :classification :adapted :status :in-progress :adaptation-path "docs/compatibility/patches/record-public-str.json" :dependencies ["runtime:to-array:3819" "runtime:IndexedSeq:1653"] :tests ["crates/suss-cli/tests/object_printing.rs" "crates/suss-cli/tests/portable_string_fields.rs (2 tests pass in both phases after GC; 0 failed/ignored/filtered)" "tests/oracle/string-field-cases.json"] :rationale "Complete source arities and live loop retained with licensed full StringBuffer adapter; the authored native regression executes and passes at the integrated head; complete host-object coercion and the separate compiler str_ macro adaptation remain unfinished. A type value's str is Clojure's Class toString, \"class \" and its name, and types without their own toString inherit Clojure's Name@hex (#304)."}
 
   "macro:str_:852" {:source-sha256 "9712f7cd8d63a1b94c84e344b4f067ba7a3948807da99c14e1ae1f0c7b3c1ff9" :visibility :public :arities {:fixed [0 1] :variadic-min 1} :dependencies ["macro:typed-expr?:844" "macro:string-expr:849" "macro:compile-time-constant?:869" "runtime:str:3129" "runtime:str_:3106" "compiler js* string expressions" "analysis environment type facts"] :classification :adapted :status :unimplemented :adaptation-path "docs/compatibility/string-buffer/str-macros.cljc" :alternative nil :tests ["docs/compatibility/string-buffer/evidence/initial-cases.json" "tests/oracle/string-field-cases.json"] :rationale "Whole pinned source retained as a provenance witness only, not an executable adaptation. Direct-call string-context optimization differs from lexical alias raw runtime return; initial observations retain this difference. Genuine compiled macro/helper graph and emitted expression semantics remain required; no source subset or runtime-only completion claim."}
 

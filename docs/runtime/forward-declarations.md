@@ -42,8 +42,14 @@ Located malformed declarations, unknown names, aliases/exclusions and compile
 atomicity have separate native checks. The original regression failed on
 unresolved declare; a second probe exposed the prior source unbound-read error.
 
+Since #597 `tests/oracle/forward-declaration-cases.json` is recorded on JVM
+Clojure by `scripts/oracle.py`. The cases that asked `undefined?` ask the
+prelude's `unbound?`: a declared var holds Clojure's unbound value, not
+JavaScript's undefined. A `def` inside a skipped `defonce` initializer binds
+its var to nil in Suss, where JVM Clojure leaves it unbound (#661).
+
 ```sh
-CARGO_BUILD_JOBS=2 sh scripts/test-forward-declaration-oracle.sh
+python3 scripts/oracle.py --check
 ```
 
 Declaration expression results remain explicitly unsupported, following the

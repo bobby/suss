@@ -1,31 +1,7 @@
-//! Full source adapters; authored, native UNCOMPILED/UNEXECUTED.
+//! `str`, deftype fields and the bootstrap string buffer.
 use suss_cli::portable_session::Session;
-const IDS: &[&str] = &[
-    "str-empty",
-    "str-scalars",
-    "str-many",
-    "str-conversion-order",
-    "str-conversion-throw",
-    "buffer-zero-nil-first",
-    "buffer-second-nil-suppresses-rest",
-    "buffer-append-empty",
-    "buffer-append-self",
-    "buffer-clear-set",
-    "buffer-conversion-mutation-captured-left",
-    "field-collision-constructor-read-write",
-    "field-hyphen-callback",
-    "object-variadic-receiver-rest",
-    "str-live-recursive-var",
-    "str-immutable-nil-macro",
-    "buffer-captured-to-array",
-    "field-collision-protocol-read-write",
-    "object-fixed-rest-overlap",
-    "reserved-field-storage",
-    "buffer-append-nil",
-    "buffer-undefined-second-suppresses-rest",
-    "buffer-set-missing",
-    "buffer-utf16-length-and-ignored-effects",
-];
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 // Host comparisons use decoded values and binary64 bits, never guest equality.
 fn raw_helper_tag(form: &suss_reader::forms::Form) -> serde_json::Value {
     use serde_json::json;
@@ -60,62 +36,14 @@ fn raw_helper_tag(form: &suss_reader::forms::Form) -> serde_json::Value {
     }
 }
 
-/// The ClojureScript oracle encodes every number as a double; JVM Clojure,
-/// Suss's oracle, gives a long for these integral results.
-fn clojure_value(expected: &serde_json::Value) -> serde_json::Value {
-    match expected {
-        serde_json::Value::Object(fields) if fields.get("tag").and_then(serde_json::Value::as_str) == Some("f64") => {
-            let bits = u64::from_str_radix(fields["bits"].as_str().unwrap(), 16).unwrap();
-            let value = f64::from_bits(bits);
-            if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-                serde_json::json!({"tag":"long", "value":value as i64})
-            } else {
-                expected.clone()
-            }
-        }
-        serde_json::Value::Object(fields) => serde_json::Value::Object(
-            fields
-                .iter()
-                .map(|(key, value)| (key.clone(), clojure_value(value)))
-                .collect(),
-        ),
-        serde_json::Value::Array(items) => serde_json::Value::Array(items.iter().map(clojure_value).collect()),
-        other => other.clone(),
-    }
-}
 #[test]
-fn string_buffer_fields_and_str_match_raw_pin_in_both_phases_after_gc() {
-    use suss_cli::portable_macro_data::FormBridge;
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/string-field-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(
-        cases
-            .iter()
-            .map(|case| case["id"].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        IDS
-    );
+fn str_and_fields_match_jvm_clojure_and_keep_their_pinned_suss_values_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        session.set_operation_fuel(100_000_000);
-        session
-            .eval("(def make-buffer bootstrap-string-buffer)")
-            .unwrap();
-        let bridge = FormBridge::new(&mut session).unwrap();
-        for case in cases {
-            let source = case["source"].as_str().unwrap();
-            let result = session.eval(source).unwrap();
-            session.collect().unwrap();
-            let decoded = bridge.read(&mut session, &result, 0..source.len()).unwrap();
-            assert_eq!(raw_helper_tag(&decoded), clojure_value(&case["expected"]), "{}", case["id"]);
-        }
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/string-field-cases.json"),
+            None,
+            &mut session,
+        );
     }
 }
 

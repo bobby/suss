@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
-  "reviews-sha256": "fcf862bdd58b30163a555146e384e271811b2c7d1e4f9fb46126ea8008b7be2a",
+  "reviews-sha256": "9eb05016ea62fd0a8571fb43e51b7d01e6e26bcd8b3f5fd95c5b156745f92ea6",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -10666,9 +10666,8 @@
         "owned mutable nominal fields/Object method dispatch"
       ],
       "semantic-tests": [
-        "tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)",
-        "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)",
-        "scripts/test-lazy-transformation-oracle.sh",
+        "tests/oracle/lazy-transformation-cases.json",
+        "crates/suss-cli/tests/portable_lazy_transformations.rs",
         "crates/suss-cli/tests/clojure_chunk_effects.rs (JVM Clojure 1.12.6 return/effect-order and filter capture regressions)"
       ]
     },
@@ -10700,9 +10699,8 @@
         "existing owned-array macro adapter"
       ],
       "semantic-tests": [
-        "tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)",
-        "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)",
-        "scripts/test-lazy-transformation-oracle.sh"
+        "tests/oracle/lazy-transformation-cases.json",
+        "crates/suss-cli/tests/portable_lazy_transformations.rs"
       ]
     },
     {
@@ -10731,9 +10729,8 @@
         "live nominal Object method dispatch on ChunkBuffer"
       ],
       "semantic-tests": [
-        "tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)",
-        "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)",
-        "scripts/test-lazy-transformation-oracle.sh"
+        "tests/oracle/lazy-transformation-cases.json",
+        "crates/suss-cli/tests/portable_lazy_transformations.rs"
       ]
     },
     {
@@ -10762,9 +10759,8 @@
         "live nominal Object method dispatch on ChunkBuffer"
       ],
       "semantic-tests": [
-        "tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)",
-        "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)",
-        "scripts/test-lazy-transformation-oracle.sh"
+        "tests/oracle/lazy-transformation-cases.json",
+        "crates/suss-cli/tests/portable_lazy_transformations.rs"
       ]
     },
     {
@@ -10800,9 +10796,8 @@
         "live callback/protocol dependencies"
       ],
       "semantic-tests": [
-        "tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)",
-        "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)",
-        "scripts/test-lazy-transformation-oracle.sh"
+        "tests/oracle/lazy-transformation-cases.json",
+        "crates/suss-cli/tests/portable_lazy_transformations.rs"
       ]
     },
     {
@@ -10838,9 +10833,8 @@
         "live callback/protocol dependencies"
       ],
       "semantic-tests": [
-        "tests/oracle/lazy-transformation-cases.json (41 fresh pinned primary and independent native observations pass)",
-        "crates/suss-cli/tests/portable_lazy_transformations.rs (4 tests pass in Runtime/Macro after GC; 0 failed/ignored/filtered)",
-        "scripts/test-lazy-transformation-oracle.sh",
+        "tests/oracle/lazy-transformation-cases.json",
+        "crates/suss-cli/tests/portable_lazy_transformations.rs",
         "crates/suss-cli/tests/clojure_chunk_effects.rs (JVM Clojure 1.12.6 return/effect-order and filter capture regressions)"
       ]
     },
@@ -11728,7 +11722,7 @@
       "semantic-tests": [
         "crates/suss-cli/tests/object_printing.rs",
         "crates/suss-cli/tests/portable_string_fields.rs (2 tests pass in both phases after GC; 0 failed/ignored/filtered)",
-        "tests/oracle/string-field-cases.json (29 pinned raw cases consumed by the passing native regression)"
+        "tests/oracle/string-field-cases.json"
       ]
     },
     {
