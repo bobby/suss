@@ -5389,7 +5389,7 @@
    :arities {:fixed [] :variadic-min 0}
    :dependencies ["compiled syntax quote" "LazySeq constructor" "compiled zero-argument thunk"]
    :classification :adapted :status :in-progress
-   :rationale "Retain complete pinned documentation, variadic signature and constructor/thunk/body expansion. Normalize only the declaration head from core/defmacro to canonical defmacro and install it in the compiled macro bootstrap. Production build/public-path tests and milestone acceptance remain pending."
+   :rationale "Retain complete pinned documentation, variadic signature and constructor/thunk/body expansion. Normalize the declaration head from core/defmacro to canonical defmacro, and write the thunk as ^{:once true} fn*, as Clojure's lazy-seq does, so it clears its captured locals (#660); install it in the compiled macro bootstrap. Production build/public-path tests and milestone acceptance remain pending."
    :adaptation-path "docs/compatibility/transducers/lazy-seq.sus" :alternative nil
    :tests ["crates/suss-cli/tests/portable_transducers.rs" "docs/compatibility/transducers/lazy-seq-provenance.json"]}
 

@@ -170,7 +170,9 @@ fn walk(
             charge(meter, 1 + block.instructions.len(), &function.span)?;
             for (i, inst) in block.instructions.iter().enumerate() {
                 if let Operation::MakeClosure { body, .. } = &inst.operation {
-                    if body.variadic || !synchronous(&body.function) {
+                    // A once closure clears its captures when called, so its calls
+                    // must stay calls of the one closure (#660).
+                    if body.variadic || body.once || !synchronous(&body.function) {
                         continue;
                     }
                     by_value.insert(inst.result, candidates.len());
@@ -299,7 +301,8 @@ pub(super) fn map_operation(operation: &mut Operation, ids: &[ValueId]) {
         | Operation::GlobalRead(_)
         | Operation::GlobalCell(_)
         | Operation::GlobalBound(_)
-        | Operation::RegionValue => return,
+        | Operation::RegionValue
+        | Operation::ClearCapture { .. } => return,
     };
     for value in inputs {
         *value = ids[value.0];

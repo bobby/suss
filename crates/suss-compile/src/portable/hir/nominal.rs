@@ -855,6 +855,7 @@ impl Analyzer<'_> {
                 parameters,
                 captures: vec![],
                 body: Box::new(construction),
+                once: None,
             }),
         };
         let arrow = self.nominal_definition(form, &arrow_name, arrow)?;
@@ -1380,6 +1381,7 @@ impl Analyzer<'_> {
                     captures,
                     self_binding: None,
                 rest_class: None,
+                    once: None,
                 }),
             };
             methods.push(ProtocolMethod {
@@ -1757,11 +1759,13 @@ impl Analyzer<'_> {
                             parameters: method.parameters,
                             body: method.body,
                             captures: captures.into_iter().collect(),
+                            once: None,
                         }
                     } else {
                         Expression::GeneralFunction {
                             methods,
                             captures: captures.into_iter().collect(),
+                            once: None,
                             self_binding: None,
                 rest_class,
                         }

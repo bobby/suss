@@ -79,8 +79,10 @@ def verify():
     adapted = repository_file(ROOT, DIRECTORY + '/' + lazy['adapted']).read_bytes()
     if retained != (macro + '\n').encode() or lazy['original-sha256'] != digest(retained):
         raise ValueError('whole lazy-seq retention mismatch')
-    if adapted != retained.replace(b'(core/defmacro lazy-seq', b'(defmacro lazy-seq', 1):
-        raise ValueError('lazy-seq adaptation changes more than declaration head')
+    # The head, and the thunk Clojure's lazy-seq writes as ^{:once true} fn* (#660).
+    if adapted != retained.replace(b'(core/defmacro lazy-seq', b'(defmacro lazy-seq', 1).replace(
+            b'(fn [] ~@body)', b'(^{:once true} fn* [] ~@body)', 1):
+        raise ValueError('lazy-seq adaptation changes more than declaration head and once thunk')
     if lazy['adapted-sha256'] != digest(adapted):
         raise ValueError('stale lazy-seq adaptation hash')
     return 14

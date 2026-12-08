@@ -1,12 +1,10 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "119b9121aa0d0586d9c2f575b763e062c200d44fa4e135220d6af60beeda4724",
+  "cases-sha256": "f43aa62fa7654d053f412c8b55f369272626c65bc7776ff6406523df957c61f1",
   "known-failures": {
     "map-demand-31": "#659",
-    "map-demand-32": "#659",
-    "map-throw-false-chunk-throw-retry": "#660",
-    "filter-throw-nil-chunk-throw-retry": "#660"
+    "map-demand-32": "#659"
   },
   "cases": [
     {
@@ -188,6 +186,51 @@
       "id": "map-transducer-live-variadic-apply",
       "source": "(let [original clojure.core/apply transformed ((map (fn [x & xs] 999)) (fn [acc input] input))] (with-redefs [clojure.core/apply (fn ([f args] 88) ([f input inputs] 77))] [(transformed 0 1 2 3)]))",
       "expected": "[999]"
+    },
+    {
+      "id": "once-fn-clears-object-captures",
+      "source": "(let [x [5] f (^:once fn* [] x)] [(f) (f)])",
+      "expected": "[[5] nil]"
+    },
+    {
+      "id": "once-fn-keeps-primitive-captures",
+      "source": "(let [x 5 f (^:once fn* [] x)] [(f) (f)])",
+      "expected": "[5 5]"
+    },
+    {
+      "id": "lazy-seq-retry-sees-cleared-local",
+      "source": "(do (reset! lazy-map-count 0) (let [mk (fn [c] (lazy-seq (swap! lazy-map-count inc) (when c (throw (ex-info \"boom\" {}))))) s (mk true)] [(try (first s) (catch :default e (ex-message e))) @lazy-map-count (try (first s) (catch :default e (ex-message e))) @lazy-map-count]))",
+      "expected": "[\"boom\" 1 nil 2]"
+    },
+    {
+      "id": "lazy-seq-unused-branch-keeps-local",
+      "source": "(do (reset! lazy-map-count 0) (let [x [1] s (lazy-seq (if (= 1 (swap! lazy-map-count inc)) (throw (ex-info \"boom\" {})) (list x)))] [(try (doall s) (catch :default e (ex-message e))) (try (doall s) (catch :default e (ex-message e)))]))",
+      "expected": "[\"boom\" ([1])]"
+    },
+    {
+      "id": "concat-retry-keeps-unread-tail",
+      "source": "(let [s (concat (lazy-seq (throw (ex-info \"boom\" {}))) [1 2])] [(try (doall s) (catch :default e (ex-message e))) (try (doall s) (catch :default e (ex-message e)))])",
+      "expected": "[\"boom\" (1 2)]"
+    },
+    {
+      "id": "once-fn-loop-keeps-captures",
+      "source": "(let [x [1] f (^:once fn* [] (loop [i 0 acc []] (if (< i 2) (recur (inc i) (conj acc x)) acc)))] [(f) (f)])",
+      "expected": "[[[1] [1]] [[1] [1]]]"
+    },
+    {
+      "id": "once-fn-keeps-method-receiver",
+      "source": "(do (defprotocol OnceProbe (once-probe [_])) (deftype OnceHolder [x] OnceProbe (once-probe [_] (let [f (^:once fn* [] x)] [(f) (f)]))) (once-probe (OnceHolder. [1])))",
+      "expected": "[[1] [1]]"
+    },
+    {
+      "id": "once-fn-cleared-number-throws",
+      "source": "(let [g (fn [a] (let [n (+ a 1) f (^:once fn* [] (+ n 1))] [(f) (try (f) (catch :default e :err))]))] (g 1))",
+      "expected": "[3 :err]"
+    },
+    {
+      "id": "lazy-seq-without-locals-throws-again",
+      "source": "(do (reset! lazy-map-count 0) (let [s (lazy-seq (swap! lazy-map-count inc) (throw (ex-info \"boom\" {})))] [(try (first s) (catch :default e (ex-message e))) @lazy-map-count (try (first s) (catch :default e (ex-message e))) @lazy-map-count]))",
+      "expected": "[\"boom\" 1 \"boom\" 2]"
     }
   ]
 }

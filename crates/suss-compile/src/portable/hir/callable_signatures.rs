@@ -78,6 +78,7 @@ impl Analyzer<'_> {
                     parameters: method.parameters,
                     body: method.body,
                     captures: captures.into_iter().collect(),
+                    once: None,
                 }),
             };
             let delegate = self.fresh_binding(form, delegate);
@@ -171,6 +172,7 @@ impl Analyzer<'_> {
                     parameters: vec![parameter],
                     body,
                     captures: captures.into_iter().collect(),
+                    once: None,
                 }),
             };
             let key = self.literal_form(

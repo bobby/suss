@@ -37,6 +37,16 @@ use std::{
 };
 use suss_reader::forms::{Form, Kind};
 
+/// A `(^:once fn* ...)`, as lazy-seq's thunk. JVM Clojure clears a once
+/// fn's captured object locals at their last use on each path, outside any
+/// loop, so a call after one that threw sees them as nil (#660). `kept` are
+/// the captures it never clears: primitive locals, letfn functions, the
+/// fn's own name, and type fields.
+#[derive(Debug, Clone, Default)]
+pub struct Once {
+    pub kept: BTreeSet<BindingId>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
     Nil,
@@ -1278,12 +1288,14 @@ pub enum Expression {
         parameters: Vec<Parameter>,
         captures: Vec<BindingId>,
         body: Box<Hir>,
+        once: Option<Once>,
     },
     GeneralFunction {
         methods: Vec<Method>,
         captures: Vec<BindingId>,
         self_binding: Option<Parameter>,
         rest_class: Option<Global>,
+        once: Option<Once>,
     },
     Call {
         callee: Box<Hir>,
@@ -2740,6 +2752,39 @@ impl Analyzer<'_> {
             }),
         })
     }
+    /// The captures of a once fn that JVM Clojure never clears (#660): a
+    /// primitive local (by its source primitive class, as Clojure's
+    /// LocalBinding), a letfn function, the fn's own name, a method's
+    /// receiver (`this`, through which it reads fields), or anything else
+    /// that is not a local.
+    fn once_kept(&mut self, captures: &[BindingId], span: &Range<usize>) -> Result<Once, Diagnostic> {
+        // Every binding in scope, shadowed ones included, by id. Ids follow
+        // analysis order, so an initializer reads only smaller ids.
+        let mut bindings = BTreeMap::new();
+        for local in self.locals.values() {
+            let mut next = Some(local.clone());
+            while let Some(binding) = next {
+                next = binding.shadow.as_ref().map(|shadow| (**shadow).clone());
+                bindings.entry(binding.id).or_insert(binding);
+            }
+        }
+        let expander = &mut self.expander;
+        let mut meter = |work| expander.charge_expansion_work(work, span.clone());
+        let mut facts = primitive_returns::SourceFacts::default();
+        let mut primitive = BTreeSet::new();
+        for (id, binding) in &bindings {
+            let kind = primitive_returns::local_primitive(binding, &mut facts, &mut meter)?;
+            if kind != primitive_returns::Primitive::Boxed { primitive.insert(*id); }
+            facts.insert(*id, kind);
+        }
+        let kept = captures.iter().copied().filter(|id| match bindings.get(id) {
+            None => true,
+            Some(binding) => primitive.contains(id)
+                || matches!(binding.kind, LocalKind::LetFn | LocalKind::FunctionName)
+                || matches!(binding.source_role, SourceRole::MethodThis { .. }),
+        }).collect();
+        Ok(Once { kept })
+    }
     fn function(
         &mut self,
         form: &Form,
@@ -2806,7 +2851,13 @@ impl Analyzer<'_> {
                 if !names.iter().any(|name| matches!(&name.kind, Kind::Symbol(symbol) if symbol.namespace.is_none() && symbol.name == "&"))))
         {
             self.enter_function_scope(form, name_hint, None);
-            let (function, source_method) = self.fixed_function(form, args, bootstrap_macro)?;
+            let (mut function, source_method) = self.fixed_function(form, args, bootstrap_macro)?;
+            if !bootstrap_macro && once_operator(form) {
+                let span = form.span.clone();
+                if let Expression::Function { once, captures, .. } = std::sync::Arc::make_mut(&mut function.kind) {
+                    *once = Some(self.once_kept(captures, &span)?);
+                }
+            }
             *self.source_callables.last_mut().expect("source function fact slot") = Some(std::sync::Arc::new(SourceCallable {
                 name: None,
                 methods: vec![source_method],
@@ -2968,6 +3019,10 @@ impl Analyzer<'_> {
         if let Some(parameter) = &self_binding {
             captures.remove(&parameter.id);
         }
+        let captures: Vec<_> = captures.into_iter().collect();
+        let once = if !bootstrap_macro && once_operator(form) {
+            Some(self.once_kept(&captures, &form.span)?)
+        } else { None };
         let function = Hir {
             source: None,
             span: form.span.clone(),
@@ -2975,9 +3030,10 @@ impl Analyzer<'_> {
             ty: Type::Value,
             kind: std::sync::Arc::new(Expression::GeneralFunction {
                 methods,
-                captures: captures.into_iter().collect(),
+                captures,
                 self_binding,
                 rest_class,
+                once,
             }),
         };
         let function = self.attach_callable_signatures(form, function)?;
@@ -3024,6 +3080,7 @@ impl Analyzer<'_> {
             parameters,
             body,
             captures,
+            ..
         } = method.take_kind()
         else {
             unreachable!()
@@ -3376,6 +3433,7 @@ impl Analyzer<'_> {
                     parameters,
                     captures: captures.into_iter().collect(),
                     body,
+                    once: None,
                 }),
             },
             source_method,
@@ -5146,4 +5204,20 @@ fn primitive_tag_key(carrier: &Form, metadata_key: &str) -> Result<Option<Nomina
         }
     }
     Ok(None)
+}
+
+/// Whether a `(fn* ...)` form's operator carries a true `:once`, as
+/// `^:once fn*` or `^{:once true} fn*`. Clojure reads the flag there, and
+/// its `fn` macro drops it.
+fn once_operator(form: &Form) -> bool {
+    let Kind::List(parts) = &form.kind else { return false };
+    let Some(operator) = parts.first() else { return false };
+    operator.metadata.iter().any(|metadata| match &metadata.kind {
+        Kind::Keyword(key) => key.namespace.is_none() && key.name == "once",
+        Kind::Map(entries) => entries.chunks(2).any(|entry| matches!(entry,
+            [Form { kind: Kind::Keyword(key), .. }, value]
+                if key.namespace.is_none() && key.name == "once"
+                    && !matches!(value.kind, Kind::Nil | Kind::Bool(false)))),
+        _ => false,
+    })
 }
