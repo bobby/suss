@@ -1,6 +1,7 @@
 //! Explicit values, blocks and edge parameters. Verification precedes emission.
 pub mod liveness;
 mod escape;
+mod once;
 mod aggregates;
 pub mod r#async;
 use super::{
@@ -24,6 +25,9 @@ pub struct Value {
 }
 #[derive(Debug, Clone)]
 pub enum Operation {
+    /// Set capture `index` of the running once closure to nil, after its last
+    /// use on this path (#660). Its value stays in the function's local.
+    ClearCapture { index: usize },
     /// An evaluated future operand. Its result exists only on successful resume;
     /// continuation normalization removes this instruction at a state boundary.
     Await { future: ValueId },
@@ -184,6 +188,8 @@ pub struct ClosureBody {
     /// The raw entry, when source parameters or the return have primitive tags.
     pub primitive: Option<super::primitive::Signature>,
     pub function: Function,
+    /// A `^:once` fn: its body clears captures with `ClearCapture` (#660).
+    pub once: bool,
 }
 #[derive(Debug, Clone)]
 pub struct GeneralClosureBody {
@@ -195,6 +201,14 @@ pub struct GeneralClosureBody {
     pub rest_class: Option<Global>,
 }
 type SymbolicNumberSites = HashMap<u64, std::sync::Arc<()>>;
+
+/// A once fn body's clear sites over its clearable captures, by capture index.
+fn once_sites(body: &Hir, captures: &[BindingId], once: &super::hir::Once) -> HashMap<usize, Vec<usize>> {
+    let clearable = captures.iter().enumerate()
+        .filter(|(_, id)| !once.kept.contains(id))
+        .map(|(index, id)| (*id, index)).collect();
+    once::clear_sites(body, &clearable)
+}
 
 #[derive(Clone, Copy)]
 enum LiteralPool {
@@ -213,6 +227,8 @@ struct Lowerer<'a> {
     /// Symbolic reader doubles share objects only within this original function.
     symbolic_number_sites: SymbolicNumberSites,
     targets: HashMap<LoopId, (usize, usize)>,
+    /// In a once fn's body, the captures to clear after each HIR node (#660).
+    clear_sites: HashMap<usize, Vec<usize>>,
     meter: &'a mut dyn FnMut(u64) -> Result<(), Diagnostic>,
 }
 impl<'a> Lowerer<'a> {
@@ -235,6 +251,7 @@ impl<'a> Lowerer<'a> {
             closures: HashSet::new(),
             symbolic_number_sites: HashMap::new(),
             targets: HashMap::new(),
+            clear_sites: HashMap::new(),
             meter,
         };
         lowerer.function.blocks.push(Block {
@@ -363,7 +380,7 @@ impl<'a> Lowerer<'a> {
     }
     fn closure(
         &mut self, hir: &Hir, parameters: &[super::hir::Parameter],
-        captures: &[BindingId], body: &Hir, pool: LiteralPool,
+        captures: &[BindingId], body: &Hir, once: Option<&super::hir::Once>, pool: LiteralPool,
     ) -> Result<ValueId, Diagnostic> {
         self.charge(captures.len().saturating_mul(2), &hir.span)?;
         let mut captured = Vec::new();
@@ -374,7 +391,9 @@ impl<'a> Lowerer<'a> {
                 span: hir.span.clone(),
                 message: "Undefined HIR capture".into(),
             })?;
-            let ty = self.function.values[value.0].ty;
+            // A capture a once fn clears may later be nil (#660).
+            let ty = if once.is_some_and(|once| !once.kept.contains(id)) { Type::Value }
+                else { self.function.values[value.0].ty };
             captured.push(value);
             capture_types.push(ty);
             inner_parameters.push((*id, ty, hir.span.clone()));
@@ -386,6 +405,7 @@ impl<'a> Lowerer<'a> {
             .then(|| std::mem::take(&mut self.symbolic_number_sites));
         let mut inner = Lowerer::new(body.span.clone(), &mut *self.meter)?;
         if let Some(sites) = inherited { inner.symbolic_number_sites = sites; }
+        if let Some(once) = once { inner.clear_sites = once_sites(body, captures, once); }
         for (id, ty, span) in inner_parameters {
             inner.parameter(id, ty, span)?;
             if let Some((_, slot)) = self.recursive.get(&id) {
@@ -408,6 +428,7 @@ impl<'a> Lowerer<'a> {
                     arity: parameters.len(),
                     primitive,
                     function,
+                    once: once.is_some(),
                 }),
                 captures: captured,
             },
@@ -420,7 +441,13 @@ impl<'a> Lowerer<'a> {
     }
     fn expression_in(&mut self, hir: &Hir, pool: LiteralPool) -> Result<Option<ValueId>, Diagnostic> {
         self.charge(expression_preallocation_work(hir), &hir.span)?;
-        stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || self.expression_inner(hir, pool))
+        let value = stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || self.expression_inner(hir, pool))?;
+        if value.is_some() && let Some(indices) = self.clear_sites.get(&(hir as *const Hir as usize)).cloned() {
+            for index in indices {
+                self.emit(Operation::ClearCapture { index }, Type::Nil, hir.span.clone())?;
+            }
+        }
+        Ok(value)
     }
     fn expression_inner(&mut self, hir: &Hir, pool: LiteralPool) -> Result<Option<ValueId>, Diagnostic> {
         // Divergent operands stop lowering following effects, including publication.
@@ -726,14 +753,15 @@ impl<'a> Lowerer<'a> {
                 }
                 self.emit(Operation::Call { operands, primitive }, Type::Value, hir.span.clone())?
             }
-            Expression::Function { parameters, captures, body } => {
-                self.closure(hir, parameters, captures, body, pool)?
+            Expression::Function { parameters, captures, body, once } => {
+                self.closure(hir, parameters, captures, body, once.as_ref(), pool)?
             }
             Expression::GeneralFunction {
                 methods,
                 captures,
                 self_binding,
                 rest_class,
+                once,
             } => {
                 self.charge(captures.len().saturating_mul(2), &hir.span)?;
                 let mut captured = Vec::new();
@@ -744,7 +772,9 @@ impl<'a> Lowerer<'a> {
                         message: "Undefined HIR capture".into(),
                     })?;
                     captured.push(value);
-                    capture_types.push(self.function.values[value.0].ty);
+                    // A capture a once fn clears may later be nil (#660).
+                    capture_types.push(if once.as_ref().is_some_and(|once| !once.kept.contains(id)) { Type::Value }
+                        else { self.function.values[value.0].ty });
                 }
                 self.charge(methods.len(), &hir.span)?;
                 let mut lowered = Vec::new();
@@ -764,6 +794,7 @@ impl<'a> Lowerer<'a> {
                     let mut inner =
                         Lowerer::new(method.body.span.clone(), &mut *self.meter)?;
                     inner.symbolic_number_sites = symbolic_number_sites;
+                    if let Some(once) = once { inner.clear_sites = once_sites(&method.body, captures, once); }
                     for (id, ty) in captures.iter().zip(&capture_types) {
                         inner.parameter(*id, *ty, hir.span.clone())?;
                         if let Some((_, slot)) = self.recursive.get(id) {
@@ -789,6 +820,7 @@ impl<'a> Lowerer<'a> {
                         arity: method.parameters.len(),
                         primitive,
                         function,
+                        once: once.is_some(),
                     });
                 }
                 let display_name = self.display_name(hir)?;
@@ -1582,7 +1614,7 @@ pub(super) fn operands(operation: &Operation) -> &[ValueId] {
         Operation::Literal(_)
         | Operation::GlobalRead(_)
         | Operation::GlobalCell(_)
-        | Operation::GlobalBound(_) | Operation::RegionValue => &[],
+        | Operation::GlobalBound(_) | Operation::RegionValue | Operation::ClearCapture { .. } => &[],
         Operation::GlobalWrite { value, .. } | Operation::NilTest(value)
         | Operation::Await { future: value } | Operation::RegionExit { value, .. } => {
             std::slice::from_ref(value)
@@ -1916,8 +1948,9 @@ fn verify_function_inner(
                     {
                         return Err(fail("IR closure shape mismatch"));
                     }
+                    // A capture a once fn clears is held as a Value (#660).
                     for (value, expected) in captures.iter().zip(&body.capture_types) {
-                        if ty(*value)? != *expected {
+                        if !expected.accepts(ty(*value)?) {
                             return Err(fail("IR capture type mismatch"));
                         }
                     }
@@ -1960,8 +1993,9 @@ fn verify_function_inner(
                     {
                         return Err(fail("IR general closure shape mismatch"));
                     }
+                    // A capture a once fn clears is held as a Value (#660).
                     for (value, expected) in captures.iter().zip(&body.capture_types) {
-                        if ty(*value)? != *expected {
+                        if !expected.accepts(ty(*value)?) {
                             return Err(fail("IR capture type mismatch"));
                         }
                     }
@@ -2029,6 +2063,11 @@ fn verify_function_inner(
                 Operation::NilTest(_) => {
                     if result_ty != Type::Bool {
                         return Err(fail("IR nil-test result must be Boolean"));
+                    }
+                }
+                Operation::ClearCapture { .. } => {
+                    if result_ty != Type::Nil {
+                        return Err(fail("IR capture clear result must be nil"));
                     }
                 }
                 Operation::Bitwise {

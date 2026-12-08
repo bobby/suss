@@ -1,382 +1,268 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "8383236823b26c45e22478ebea54bb89ebb15f54ed16d8d762b9097371e42169",
+  "known-failures": {
+    "date-negative-fraction": "#658",
+    "date-wrap": "#658",
+    "date-max": "#658",
+    "date-min": "#658"
+  },
   "cases": [
     {
       "id": "nil",
       "source": "(hash nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "true",
       "source": "(hash true)",
-      "expected": {
-        "tag": "f64",
-        "bits": "40933c0000000000"
-      }
+      "expected": "1231"
     },
     {
       "id": "false",
       "source": "(hash false)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4093540000000000"
-      }
+      "expected": "1237"
     },
     {
       "id": "zero",
       "source": "(hash 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "negative-zero",
       "source": "(hash -0.0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "one",
       "source": "(hash 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1392991556"
     },
     {
       "id": "minus-one",
       "source": "(hash -1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "bff0000000000000"
-      }
+      "expected": "1651860712"
     },
     {
       "id": "modulus",
       "source": "(hash 2147483647)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "1819228606"
     },
     {
       "id": "modulus-plus-one",
       "source": "(hash 2147483648)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "386683422"
     },
     {
       "id": "negative-modulus",
       "source": "(hash -2147483647)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "expected": "622954245"
     },
     {
       "id": "negative-modulus-minus-one",
       "source": "(hash -2147483648)",
-      "expected": {
-        "tag": "f64",
-        "bits": "bff0000000000000"
-      }
+      "expected": "-2073034792"
     },
     {
       "id": "infinity",
       "source": "(hash ##Inf)",
-      "expected": {
-        "tag": "f64",
-        "bits": "41dffc0000000000"
-      }
+      "expected": "2146435072"
     },
     {
       "id": "negative-infinity",
       "source": "(hash ##-Inf)",
-      "expected": {
-        "tag": "f64",
-        "bits": "c130000000000000"
-      }
+      "expected": "-1048576"
     },
     {
       "id": "nan",
       "source": "(hash ##NaN)",
-      "expected": {
-        "tag": "f64",
-        "bits": "41dffe0000000000"
-      }
+      "expected": "2146959360"
     },
     {
       "id": "empty-string",
       "source": "(hash \"\")",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "fraction",
       "source": "(hash 1.5)",
-      "expected": {
-        "tag": "f64",
-        "bits": "40ef07e000000000"
-      }
+      "expected": "1073217536"
     },
     {
       "id": "negative-fraction",
       "source": "(hash -1.5)",
-      "expected": {
-        "tag": "f64",
-        "bits": "40ef17e000000000"
-      }
+      "expected": "-1074266112"
     },
     {
       "id": "subnormal",
       "source": "(hash 5e-324)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4170000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "large-nonsafe",
       "source": "(hash 9007199254740992)",
-      "expected": {
-        "tag": "f64",
-        "bits": "40d010c000000000"
-      }
+      "expected": "-2093373915"
     },
     {
       "id": "date-zero",
       "source": "(hash (date-ms 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "date-negative-zero",
       "source": "(hash (date-ms -0.0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "date-fraction",
       "source": "(hash (date-ms 17.9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "expected": "17"
     },
     {
       "id": "date-negative-fraction",
       "source": "(hash (date-ms -17.9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "c031000000000000"
-      }
+      "expected": "16"
     },
     {
       "id": "date-to-int32",
       "source": "(hash (date-ms 2147483648.9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "c1e0000000000000"
-      }
+      "expected": "-2147483648"
     },
     {
       "id": "date-wrap",
       "source": "(hash (date-ms 4294967297))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "date-max",
       "source": "(hash (date-ms 8640000000000000))",
-      "expected": {
-        "tag": "f64",
-        "bits": "c1ce920000000000"
-      }
+      "expected": "-1027427832"
     },
     {
       "id": "date-min",
       "source": "(hash (date-ms -8640000000000000))",
-      "expected": {
-        "tag": "f64",
-        "bits": "41ce920000000000"
-      }
+      "expected": "-1027256841"
     },
     {
       "id": "date-over-max",
       "source": "(hash (date-ms 8640000000000001))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
+      "expected": "0"
     },
     {
       "id": "date-under-min",
       "source": "(hash (date-ms -8640000000000001))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
+      "expected": "0"
     },
     {
       "id": "date-infinity",
       "source": "(hash (date-ms ##Inf))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "date-from-ms clips its milliseconds as JavaScript's Date does (TimeClip): an infinity or a magnitude over 8.64e15 makes an invalid date, which hashes to 0. java.util.Date takes any long.",
+      "expected": "0"
     },
     {
       "id": "date-nan",
       "source": "(hash (date-ms ##NaN))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "captured",
       "source": "(let [f hash] (f ##Inf))",
-      "expected": {
-        "tag": "f64",
-        "bits": "41dffc0000000000"
-      }
+      "expected": "2146435072"
     },
     {
       "id": "qualified",
-      "source": "(cljs.core/hash false)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4093540000000000"
-      }
+      "source": "(clojure.core/hash false)",
+      "expected": "1237"
     },
     {
       "id": "direct-method",
       "source": "(do (deftype PublicHashDirect [v] IHash (-hash [_] v)) (hash (PublicHashDirect. 4294967297)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "oracle": "suss",
+      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types, and root-obj a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
+      "expected": "1"
     },
     {
       "id": "direct-nil",
       "source": "(do (deftype PublicHashNil [] IHash (-hash [_] nil)) (hash (PublicHashNil.)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types, and root-obj a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
+      "expected": "0"
     },
     {
       "id": "function-stable",
       "source": "(let [f (fn [] 17)] (= (hash f) (hash f)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "object-stable",
       "source": "(let [o (reify)] (= (hash o) (hash o)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "object-distinct",
       "source": "(not (= (hash (reify)) (hash (reify))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "root-zero",
       "source": "(hash (rootobj))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types, and root-obj a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
+      "expected": "0"
     },
     {
       "id": "selector-once",
-      "source": "(do (def hash-effect 0) (hash (do (set! hash-effect (+ hash-effect 1)) ##Inf)) hash-effect)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "source": "(do (def hash-effect (atom 0)) (hash (do (reset! hash-effect (+ @hash-effect 1)) ##Inf)) @hash-effect)",
+      "expected": "1"
     },
     {
       "id": "string-composition",
-      "source": "(= (hash \"a😀\") (m3-hash-int (hash-string* \"a😀\")))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(= (hash \"a\ud83d\ude00\") (m3-hash-int (hash-string* \"a\ud83d\ude00\")))",
+      "oracle": "suss",
+      "why": "hash-string* and m3-hash-int are Suss core internals; JVM Clojure hashes a string with String.hashCode and Murmur3.",
+      "expected": "true"
     },
     {
       "id": "lone-surrogate-composition",
       "source": "(= (hash \"\\uD800\") (m3-hash-int (hash-string* \"\\uD800\")))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "hash-string* and m3-hash-int are Suss core internals; JVM Clojure hashes a string with String.hashCode and Murmur3.",
+      "expected": "true"
     },
     {
       "id": "review-safe-max",
       "source": "(hash 9007199254740991)",
-      "expected": {
-        "tag": "f64",
-        "bits": "414fffff80000000"
-      }
+      "expected": "-1247966309"
     },
     {
       "id": "review-negative-safe-max",
       "source": "(hash -9007199254740991)",
-      "expected": {
-        "tag": "f64",
-        "bits": "c14fffff80000000"
-      }
+      "expected": "-19448363"
     },
     {
       "id": "review-captured-live-string-helpers",
       "source": "(let [f hash] (with-redefs [hash-string* (fn [_] 17) m3-hash-int (fn [x] (+ x 2))] (f \"review\")))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4033000000000000"
-      }
+      "oracle": "suss",
+      "why": "hash-string* and m3-hash-int are Suss core internals; JVM Clojure hashes a string with String.hashCode and Murmur3. Shipped core is direct-linked, so redefining hash-string* and m3-hash-int reaches only user call sites, not core's own callers (design doc, direct linking).",
+      "expected": "2019226501"
     },
     {
       "id": "review-direct-throw-effects",
       "source": "(do (def review-hash-effects 0) (deftype ReviewThrowHash [] IHash (-hash [_] (do (set! review-hash-effects (+ review-hash-effects 1)) (throw 17)))) (try (hash (ReviewThrowHash.)) (catch :default e (+ e review-hash-effects))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4032000000000000"
-      }
+      "oracle": "suss",
+      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types, and root-obj a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
+      "expected": "18"
     },
     {
       "id": "review-negative-date-submillisecond",
       "source": "(hash (date-ms -0.9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     }
   ]
 }

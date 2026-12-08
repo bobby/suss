@@ -50,10 +50,17 @@ patch/provenance5 and diff checks pass. Required root full6189 ended0 through fi
 exact reviewed-head CI remain required before any PR readiness. No issue closes
 from this prerequisite slice.
 
+Since #597 `tests/oracle/collection-hash-cases.json` is recorded on JVM Clojure
+by `scripts/oracle.py`. The `array-seq` cases hash the seq of an
+`object-array` or the `rseq` of a vector instead; `hash-ordered-coll`
+of nil is a known failure (#657); the IHash cases and the hash of a string's
+seq, whose characters are one-unit strings (design doc §4), keep Suss's pinned
+values.
+
 Commands use shared target/build2, --locked/--test-threads=2, no RUSTFLAGS:
 
 ```
-sh scripts/test-collection-hash-oracle.sh
+python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_collection_hash --locked -- --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check

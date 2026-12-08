@@ -49,10 +49,16 @@ Core selection98/artifacts102;193 partial reviews/872 unassessed. Source extract
 patch provenance, sequence setup5 and diff checks pass. Parent47829 terminal0: case5/default3/identity4; Python82 pass. Full61362
 ended0 through final reader doc tests, /private/tmp/suss-public-hash-full.log; independent review and exact reviewed-head CI gate any PR readiness.
 
+Since #597 `tests/oracle/public-hash-cases.json` is recorded on JVM Clojure by
+`scripts/oracle.py`, with dates built as `java.util.Date`. A date's hash differs
+from `Date.hashCode` for negative milliseconds and for values of 2^32 or more
+(#658); the cases that depend on JavaScript's TimeClip, the IHash protocol or
+core internals keep Suss's pinned values.
+
 Commands (shared target/build2; no RUSTFLAGS):
 
 ```
-sh scripts/test-public-hash-oracle.sh
+python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_public_hash --locked -- --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check

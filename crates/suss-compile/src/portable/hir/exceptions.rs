@@ -20,6 +20,7 @@ impl Analyzer<'_> {
                 parameters,
                 captures: free.into_iter().collect(),
                 body: Box::new(body),
+                once: None,
             }),
         }
     }

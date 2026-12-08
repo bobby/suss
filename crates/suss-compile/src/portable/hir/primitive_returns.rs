@@ -56,6 +56,26 @@ pub(super) fn numeric_hint(
     Ok(None)
 }
 
+/// JVM Clojure's primitive class of a local in scope: an argument's
+/// primitive hint, or a let or loop initializer's primitive class (#660).
+pub(super) fn local_primitive(
+    local: &LocalBinding, facts: &mut SourceFacts,
+    meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,
+) -> Result<Primitive, Diagnostic> {
+    Ok(match local.kind {
+        LocalKind::Argument { rest: false, .. } =>
+            numeric_hint(&local.declaration.metadata, &local.declaration.span, meter)?.unwrap_or(Primitive::Boxed),
+        LocalKind::Let | LocalKind::Loop => match &local.initializer {
+            Some(initializer) => match infer(initializer, facts, meter, &mut Vec::new())? {
+                Primitive::Never => Primitive::Boxed,
+                kind => kind,
+            },
+            None => Primitive::Boxed,
+        },
+        _ => Primitive::Boxed,
+    })
+}
+
 pub(super) fn binding_type(
     binding: &Binding, facts: &mut SourceFacts,
     meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,

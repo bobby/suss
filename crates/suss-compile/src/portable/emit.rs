@@ -1100,9 +1100,9 @@ pub(super) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
     captures::plan(ir, &mut layout);
     for definition in &layout.definitions {
         let mut fields = runtime_abi::closure_fields();
-        fields.extend(definition.capture_reprs.iter().map(|repr| FieldType {
+        fields.extend(definition.capture_reprs.iter().enumerate().map(|(index, repr)| FieldType {
             element_type: StorageType::Val(repr.val_type().unwrap_or(VALUE)),
-            mutable: false,
+            mutable: definition.clears.contains(&index),
         }));
         types.ty().subtype(&SubType {
             is_final: true,
@@ -1644,6 +1644,9 @@ struct Definition {
     captures: usize,
     capture_reprs: Vec<unboxed::Repr>,
     self_capture: bool,
+    /// The captures a once closure clears (`ClearCapture`), as Clojure's
+    /// `^:once fn*` clears its closed-over locals (#660): mutable, boxed fields.
+    clears: std::collections::BTreeSet<usize>,
     spread: u32,
     entries: [u32; runtime_abi::MAX_FIXED as usize + 1],
     name: Option<Vec<u16>>,
@@ -1665,6 +1668,13 @@ struct Layout {
     body_definitions: Vec<usize>,
     primitive_entries: Vec<Option<u32>>,
     extras: Vec<Extra>,
+}
+/// The capture indices a closure body clears (#660).
+fn cleared_captures(function: &IrFunction) -> std::collections::BTreeSet<usize> {
+    function.blocks.iter().flat_map(|block| &block.instructions).filter_map(|inst| match inst.operation {
+        Operation::ClearCapture { index } => Some(index),
+        _ => None,
+    }).collect()
 }
 impl Layout {
     fn new(
@@ -1694,15 +1704,16 @@ impl Layout {
             let methods = general.methods.iter()
                 .map(|method| (body_index(method), method.arity, method.variadic)).collect::<Vec<_>>();
             let spread = function(bodies.len() + index)?;
-            sources.push((methods, general.rest_class.clone(), general.capture_types.len(), general.self_capture, spread, general.arity_name.clone()));
+            sources.push((methods, general.rest_class.clone(), general.capture_types.len(), general.self_capture, spread, general.arity_name.clone(),
+                general.methods.iter().flat_map(|method| cleared_captures(&method.function)).collect()));
         }
         for single in singles {
             let spread = function(extras_base + layout.extras.len())?;
             layout.extras.push(Extra::Spread(dispatchers.len() + layout.singles.len()));
             layout.singles.push((*single as *const ClosureBody, dispatchers.len() + layout.singles.len()));
-            sources.push((vec![(body_index(single), single.arity, false)], None, single.capture_types.len(), false, spread, single.arity_name.clone()));
+            sources.push((vec![(body_index(single), single.arity, false)], None, single.capture_types.len(), false, spread, single.arity_name.clone(), cleared_captures(&single.function)));
         }
-        for (definition, (methods, rest_class, captures, self_capture, spread, name)) in sources.into_iter().enumerate() {
+        for (definition, (methods, rest_class, captures, self_capture, spread, name, clears)) in sources.into_iter().enumerate() {
             let mut entries = [0; runtime_abi::MAX_FIXED as usize + 1];
             for (k, entry) in entries.iter_mut().enumerate() {
                 *entry = import(runtime_abi::ARITY_ERROR_EXPORTS[k]).ok_or("Missing arity error import")?;
@@ -1728,7 +1739,7 @@ impl Layout {
                 methods, rest_class, structure: first_type + definition as u32,
                 global: first_global + definition as u32, captures,
                 capture_reprs: vec![unboxed::Repr::Boxed; captures], self_capture,
-                spread, entries, name,
+                spread, entries, name, clears,
             });
         }
         let mut big = first_type + layout.definitions.len() as u32;
@@ -2970,6 +2981,22 @@ fn emit_function(
                             .instruction(&LocalGet(scratch))
                             .instruction(&Call(index("closure-source-name-initialize")));
                     }
+                }
+                Operation::ClearCapture { index } => {
+                    let (Entry::Method(body) | Entry::Primitive(body)) = entry else {
+                        return Err(fail("A capture clear outside a closure body"));
+                    };
+                    let definition = &layout.definitions[layout.body_definitions[body]];
+                    function
+                        .instruction(&LocalGet(0))
+                        .instruction(&RefCastNonNull(HeapType::Concrete(definition.structure)))
+                        .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels))
+                        .instruction(&StructSet {
+                            struct_type_index: definition.structure,
+                            field_index: runtime_abi::CLOSURE_FIELDS + *index as u32,
+                        })
+                        .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels))
+                        .instruction(&LocalSet(inst.result.0 as u32 + offset));
                 }
                 Operation::NilTest(value) => {
                     function

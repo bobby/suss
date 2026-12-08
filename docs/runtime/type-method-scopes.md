@@ -21,8 +21,13 @@ sibling method parameter isolation. A second native test checks located unresolv
 session recovery. Unknown source names still have explicit compile errors rather
 than inheriting undeclared JS variable behavior.
 
+Since #597 `tests/oracle/type-method-scope-cases.json` is recorded on JVM
+Clojure by `scripts/oracle.py`. Four cases that evaluate a deftype inside a
+method body or a let keep Suss's pinned values: JVM Clojure resolves the class
+name when it compiles the enclosing top-level form, before the type exists.
+
 ```sh
-CARGO_BUILD_JOBS=2 sh scripts/test-type-method-scope-oracle.sh
+python3 scripts/oracle.py --check
 ```
 
 Initial47266 ended101: eight exact primary matches, then native35 versus55.

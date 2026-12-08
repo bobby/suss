@@ -31,8 +31,10 @@ fn visit(function: &IrFunction, entries: &[(ir::ValueId, unboxed::Repr)], resuma
                 }
                 _ => continue,
             };
-            let mut storage = captures.iter().map(|value| match reprs[value.0] {
-                repr @ (unboxed::Repr::Long | unboxed::Repr::Double) => repr,
+            // A capture a once closure clears is a nil-able object field (#660).
+            let cleared = &layout.definitions[definition].clears;
+            let mut storage = captures.iter().enumerate().map(|(index, value)| match reprs[value.0] {
+                repr @ (unboxed::Repr::Long | unboxed::Repr::Double) if !cleared.contains(&index) => repr,
                 _ => unboxed::Repr::Boxed,
             }).collect::<Vec<_>>();
             // Removing a candidate can change other expressions' inference.

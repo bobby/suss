@@ -4,4 +4,4 @@
   is called, and will cache the result and return it on all subsequent
   seq calls."
   [& body]
-  `(new cljs.core/LazySeq nil (fn [] ~@body) nil nil))
+  `(new cljs.core/LazySeq nil (^{:once true} fn* [] ~@body) nil nil))

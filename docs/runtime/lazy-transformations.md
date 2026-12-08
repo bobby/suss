@@ -22,7 +22,7 @@ upstream license files are included with the extracted library.
 
 `ChunkBuffer` is extracted unchanged. Five hash-bound patches expand `defn` to
 `def`/`fn`, preserving documentation and every signature/body. `lazy-seq` becomes
-the owned pinned `LazySeq` constructor with a deferred `fn*`. `when-let` uses a
+the owned pinned `LazySeq` constructor with a deferred `^{:once true} fn*`. `when-let` uses a
 once-only temporary and conditional inner binding. `dotimes` retains its pinned
 once-only bound, loop, ordered body and qualified comparison/increment expansion.
 Map's single shorthand `#(apply f %)` becomes an explicit one-parameter `fn*`
@@ -89,9 +89,18 @@ canonical descriptor identities; exit zero with printed errors was recorded as
 failure. Sorted collections, records and the remaining original M4 contract are
 still separate work.
 
+Since #597 `tests/oracle/lazy-transformation-cases.json` is recorded on JVM
+Clojure by `scripts/oracle.py`; its counters and trace are atoms in
+`tests/oracle/preludes/lazy-transformation.cljc`, lazy inputs are `lazy-seq`s,
+thrown values are `ex-info`s, and redefinitions use `with-redefs`. Two cases
+that called the ClojureScript `-first` protocol method were deleted. Known
+failure: a vector of 32 or fewer elements isn't chunked (#659). Realizing a seq
+again after it threw sees the thunk's captured locals cleared, as in JVM Clojure,
+so a lazy map or filter is then empty: lazy-seq's thunk is a `^:once` fn, which
+clears each captured object local at its last use outside a loop (#660).
+
 ```sh
-sh scripts/test-lazy-transformation-oracle.sh
-python3 -m unittest discover -s scripts -p 'test_lazy_transformation_oracle.py'
+python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_lazy_transformations --locked -- --test-threads=2
 scripts/verify-core-import.sh
 scripts/verify-bootstrap.sh

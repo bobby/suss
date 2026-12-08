@@ -1,4 +1,6 @@
 use suss_cli::portable_session::Session;
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 fn eval_bool(session: &mut Session, source: &str) -> bool {
     let value = session.eval(source).unwrap();
@@ -15,27 +17,13 @@ fn eval_bool(session: &mut Session, source: &str) -> bool {
 }
 
 #[test]
-fn default_hash_matches_pinned_identity_and_root_relations() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/default-hash-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 27);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    session.eval("(def rootobj (fn [] (suss.core/root-obj))) (def uid (fn [x] (suss.bootstrap/identity-uid x))) (def error (fn [message] (suss.bootstrap/error message)))").unwrap();
-    for case in cases {
-        assert_eq!(
-            serde_json::json!({"tag":"bool", "value":eval_bool(&mut session, case["source"].as_str().unwrap())}),
-            case["expected"],
-            "{}",
-            case["id"]
+fn default_hash_keeps_its_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/default-hash-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/default-hash.cljc")),
+            &mut session,
         );
-        session.collect().unwrap();
     }
 }
 

@@ -29,10 +29,16 @@ Required full82236 ended0 through final doc tests, including all45 ABI tests,
 remain explicit. Independent PR review/fixes and exact reviewed-head CI remain
 pending. No milestone is complete from these tests.
 
+Since #597 `tests/oracle/default-hash-cases.json` holds Suss-only cases checked
+by `scripts/oracle.py` and `portable_default_hash.rs` in both phases. Shipped core
+is direct-linked, so the cases that redefine `root-obj` pin that core's own
+callers don't see it; `captured_default_dispatch_observes_root_redefinition_across_gc_fragments`
+still checks redefinition on core evaluated from source.
+
 Required validation:
 
 ```
-sh scripts/test-default-hash-oracle.sh
+python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_default_hash --locked -- --test-threads=2
 python3 scripts/core_import.py --check
 python3 scripts/sequence_provenance.py

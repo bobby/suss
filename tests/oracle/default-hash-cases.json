@@ -1,222 +1,196 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "09a317efcbe635bf49e2678bec1a8ca3994808a54a0003169138a399031dd914",
   "cases": [
     {
       "id": "root-object-zero",
       "source": "(= (-hash (rootobj)) 0)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "function-stable",
       "source": "(let [f (fn [] 17)] (= (-hash f) (-hash f)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "function-uid",
       "source": "(let [f (fn [] 17)] (= (-hash f) (uid f)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "function-distinct",
       "source": "(not (= (-hash (fn [] 17)) (-hash (fn [] 17))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "array-stable",
       "source": "(let [a (array 1)] (= (-hash a) (-hash a)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "array-distinct",
       "source": "(not (= (-hash (array 1)) (-hash (array 1))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "array-mutation",
       "source": "(let [a (array 1) h (-hash a)] (aset a 0 19) (= h (-hash a)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "protocol-stable",
       "source": "(= (-hash IHash) (-hash IHash))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "class-stable",
       "source": "(= (-hash List) (-hash List))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "native-object-distinct",
       "source": "(not (= (-hash (reify)) (-hash (reify))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "error-stable",
       "source": "(let [e (error \"x\")] (= (-hash e) (-hash e)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "exception-info-stable",
       "source": "(let [e (new ExceptionInfo \"x\" nil)] (= (-hash e) (-hash e)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "default-satisfies",
       "source": "(satisfies? IHash (fn [] 1))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "default-not-direct",
       "source": "(not (implements? IHash (fn [] 1)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "metafn-uid",
       "source": "(let [f (with-meta (fn [] 17) false)] (= (-hash f) (uid f)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "metadata-kept",
       "source": "(let [f (with-meta (fn [] 17) false)] (-hash f) (= (meta f) false))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "source-default-live-root",
-      "source": "(let [o (reify)] (with-redefs [cljs.core/root-obj (fn [] o)] (= (-hash o) 0)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [o (reify)] (with-redefs [suss.core/root-obj (fn [] o)] (= (-hash o) 0)))",
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode. Shipped core is direct-linked, so redefining root-obj reaches only user call sites, not core's own callers (design doc, direct linking).",
+      "expected": "false"
     },
     {
       "id": "direct-hash-precedes-default",
       "source": "(do (deftype DefaultHashProbe [] IHash (-hash [o] 23)) (= (-hash (DefaultHashProbe.)) 23))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "captured-dispatch-live-root",
-      "source": "(let [h -hash o (reify)] (with-redefs [cljs.core/root-obj (fn [] o)] (= (h o) 0)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [h -hash o (reify)] (with-redefs [suss.core/root-obj (fn [] o)] (= (h o) 0)))",
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode. Shipped core is direct-linked, so redefining root-obj reaches only user call sites, not core's own callers (design doc, direct linking).",
+      "expected": "false"
     },
     {
       "id": "root-uid-independent",
       "source": "(let [r (rootobj)] (uid r) (= (-hash r) 0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "direct-hash-avoids-root-lookup",
-      "source": "(do (deftype ReviewHashDirect [] IHash (-hash [o] 37)) (with-redefs [cljs.core/root-obj (fn [] (throw (error \"unexpected root\")))] (= (-hash (ReviewHashDirect.)) 37)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(do (deftype ReviewHashDirect [] IHash (-hash [o] 37)) (with-redefs [suss.core/root-obj (fn [] (throw (error \"unexpected root\")))] (= (-hash (ReviewHashDirect.)) 37)))",
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode. Shipped core is direct-linked, so redefining root-obj reaches only user call sites, not core's own callers (design doc, direct linking).",
+      "expected": "true"
     },
     {
       "id": "root-restored-after-redefinition",
-      "source": "(let [r (rootobj) o (reify)] (with-redefs [cljs.core/root-obj (fn [] o)] (-hash o)) (= (-hash r) 0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [r (rootobj) o (reify)] (with-redefs [suss.core/root-obj (fn [] o)] (-hash o)) (= (-hash r) 0))",
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode. Shipped core is direct-linked, so redefining root-obj reaches only user call sites, not core's own callers (design doc, direct linking).",
+      "expected": "true"
     },
     {
       "id": "default-root-called-once",
-      "source": "(let [o (reify) calls (array 0)] (with-redefs [cljs.core/root-obj (fn [] (aset calls 0 (inc (aget calls 0))) o)] (and (= (-hash o) 0) (= (aget calls 0) 1))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [o (reify) calls (array 0)] (with-redefs [suss.core/root-obj (fn [] (aset calls 0 (inc (aget calls 0))) o)] (and (= (-hash o) 0) (= (aget calls 0) 1))))",
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode. Shipped core is direct-linked, so redefining root-obj reaches only user call sites, not core's own callers (design doc, direct linking).",
+      "expected": "false"
     },
     {
       "id": "argument-before-root-effects",
-      "source": "(let [o (reify) effects (array 0)] (with-redefs [cljs.core/root-obj (fn [] (aset effects 0 (+ (* (aget effects 0) 10) 2)) o)] (-hash (do (aset effects 0 1) o)) (= (aget effects 0) 12)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [o (reify) effects (array 0)] (with-redefs [suss.core/root-obj (fn [] (aset effects 0 (+ (* (aget effects 0) 10) 2)) o)] (-hash (do (aset effects 0 1) o)) (= (aget effects 0) 12)))",
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode. Shipped core is direct-linked, so redefining root-obj reaches only user call sites, not core's own callers (design doc, direct linking).",
+      "expected": "false"
     },
     {
       "id": "root-throws-and-recovers",
-      "source": "(let [o (reify)] (try (with-redefs [cljs.core/root-obj (fn [] (throw (error \"root\")))] (-hash o)) (catch :default e nil)) (= (-hash o) (uid o)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [o (reify)] (try (with-redefs [suss.core/root-obj (fn [] (throw (error \"root\")))] (-hash o)) (catch :default e nil)) (= (-hash o) (uid o)))",
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode. Shipped core is direct-linked, so redefining root-obj reaches only user call sites, not core's own callers (design doc, direct linking).",
+      "expected": "true"
     },
     {
       "id": "root-zero-does-not-consume-uid",
       "source": "(let [a (fn [] 1) b (fn [] 2) first-id (uid a)] (-hash (rootobj)) (= (uid b) (inc first-id)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     },
     {
       "id": "direct-hash-preserves-target-effects",
       "source": "(do (deftype ReviewHashEffects [n] IHash (-hash [o] n)) (let [a (array 0)] (and (= (-hash (do (aset a 0 (inc (aget a 0))) (ReviewHashEffects. 41))) 41) (= (aget a 0) 1))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
+      "expected": "true"
     }
   ]
 }
