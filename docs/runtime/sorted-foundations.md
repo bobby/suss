@@ -60,40 +60,23 @@ hashes, review dependencies and test references. Existing EPL-1.0 notices,
 upstream LICENSE and epl-v10.html remain in the shipped artifact directory.
 There is no source patch, omitted branch or replacement host implementation.
 
-## Original probe and evidence
+## Probe and corpus
 
-`tests/oracle/fixtures/sorted-interface-probe.sus` is an original shared nominal
-fixture. Its scalar method results expose receiver values, key arguments,
-direction and comparator invocation. It is not a sorted collection: the scalar
-`-sorted-seq` results test dispatch only, not the sorted-sequence contract.
-An unrelated type with identical fields supplies negative nominal checks.
+`tests/oracle/preludes/sorted-interface.cljc` defines a probe type. Its scalar
+method results expose receiver values, key arguments, direction and comparator
+calls, and append a digit to a trace for each operand. It is not a sorted
+collection: the scalar `-sorted-seq` results test dispatch only. An unrelated
+type with identical fields supplies negative nominal checks.
 
-`tests/oracle/sorted-interface-cases.json` contains 27 reviewed scalar
-observations. The same fixture and case expressions feed both the pinned runner
-and `crates/suss-cli/tests/core_sorted_interfaces.rs`. Checks cover all five
+`tests/oracle/sorted-interface-cases.json` holds 27 cases, which
+`core_sorted_interfaces` checks in both phases (#597). They cover all five
 signatures, both directions, all comparison signs, returned comparator identity
-and invocation, captured functions, nominal markers and once-only callee/operand/
-method effect order. Independent native inspection reads Boolean sentinels and
-f64 bits; it does not use guest equality or printing to judge results.
-
-Two new native tests are authored but not executed. Both construct a real nominal
-instance in Runtime and Macro Sessions, force GC before inspection, and retain
-instances and functions across fragments. Additional native assertions cover
-complete-source reload, stable protocol bindings, `cljs.core`/`suss.core` aliases,
-public method arity errors, nonimplementor errors, recovery, public redefinition
-and old captured function behavior. Error assertions inspect the actual rooted
-payload after GC: wrong arity requires descriptor ID 1 and exact UTF-16
-`Wrong arity`; the unrelated receiver requires descriptor ID 7 and exact UTF-16
-`Invalid nominal operation`. ID 7 is verified from numeric.rs `ERROR_GLOBALS = 6`
-and runtime_abi.rs's nominal error descriptor initialization (`+ 1`). These
-strengthened assertions remain uncompiled and unexecuted. This uses the existing bounded compiler
-adapter, not evidence that the upstream defprotocol macro has been compiled.
-
-Executed commands/results are recorded in [archived execution notes][execution-archive]. The development-only
-runner `sh scripts/test-sorted-interface-oracle.sh` checks the pinned inventory,
-compiles the original fixture with Java/ClojureScript, executes Node, and compares
-strict tagged observations. It deliberately has no Cargo invocation. Generated
-oracle outputs remain ignored; JVM/Node are not shipped dependencies.
+and invocation, captured functions, nominal markers and callee, operand and
+method effect order. All are Suss-only, because ISorted and IComparable are
+ClojureScript protocols; JVM Clojure's are `clojure.lang.Sorted` and
+`java.lang.Comparable`. A second test covers complete-source reload, protocol
+bindings, the `cljs.core`/`suss.core` aliases, arity and nonimplementor errors,
+recovery and public redefinition.
 
 ## Deferred execution and next prerequisite
 

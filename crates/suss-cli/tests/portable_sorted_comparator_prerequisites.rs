@@ -1,49 +1,9 @@
-//! Whole sorted prerequisites; authored only, bootstrap/native execution pending.
+//! Sorted comparator prerequisites: identifier comparison and ci-reduce.
 use suss_cli::portable_session::{RuntimeNumber, Session, SessionError, SessionOptions, SessionValue};
 use suss_compile::portable::resolve::Phase;
-const IDS: &[&str] = &[
-    "symbol-identity",
-    "symbol-no-namespace",
-    "symbol-left-namespace-absent",
-    "symbol-right-namespace-absent",
-    "symbol-namespace-before-name",
-    "symbol-namespace-greater",
-    "symbol-namespace-tie-name",
-    "symbol-empty-name",
-    "symbol-utf16",
-    "symbol-no-public-comparator",
-    "keyword-identity",
-    "keyword-no-namespace",
-    "keyword-left-namespace-absent",
-    "keyword-right-namespace-absent",
-    "keyword-namespace-before-name",
-    "keyword-namespace-greater",
-    "keyword-namespace-tie-name",
-    "keyword-empty-name",
-    "keyword-utf16",
-    "keyword-no-public-comparator",
-    "ci-empty-no-init",
-    "ci-single-seed-no-call",
-    "ci-no-init-ordered",
-    "ci-empty-init-identity",
-    "ci-init-ordered",
-    "ci-reduced-no-init",
-    "ci-reduced-init-false",
-    "ci-reduced-init-nil",
-    "ci-original-reducer-throw",
-    "ci-live-reduced-predicate",
-    "ci-count-before-nth-throw",
-    "ci-live-deref",
-    "ci-seed-false",
-    "ci-seed-nil",
-    "ci-typed-count-ignores-public-rebind",
-    "ci-typed-nth-ignores-public-rebind",
-    "ci-immutable-macro-paths",
-];
-/// Pinned ClojureScript observations that rebinding a core var changes core's
-/// own behaviour. Shipped core is direct-linked, as Clojure core is since 1.8,
-/// so Suss does not execute these; the reference corpus keeps them (#278).
-const LIVE_CORE_REBINDING: &[&str] = &["ci-live-reduced-predicate", "ci-live-deref"];
+const PRELUDE: &str = include_str!("../../../tests/oracle/preludes/sorted-prerequisite.cljc");
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 fn setup(phase: Phase) -> Session {
     let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
     session.set_operation_fuel(100_000_000);
@@ -52,11 +12,6 @@ fn setup(phase: Phase) -> Session {
         .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
-    session
-        .eval(include_str!(
-            "../../../tests/oracle/fixtures/sorted-prerequisite-probe.sus"
-        ))
-        .unwrap();
     session.collect().unwrap();
     session
 }
@@ -75,44 +30,9 @@ fn exact(number: RuntimeNumber) -> (bool, u64) {
     }
 }
 #[test]
-fn complete_sorted_prerequisites_match_ordered_pinned_value_and_effect_cases_after_gc() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/sorted-prerequisite-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), IDS.len());
-    for (case, id) in cases.iter().zip(IDS) {
-        assert_eq!(case["id"], *id);
-        assert_eq!(
-            case["expected"],
-            serde_json::json!({"tag":"bool","value":true})
-        );
-    }
-    assert!(LIVE_CORE_REBINDING.iter().all(|id| IDS.contains(id)));
-    for phase in [Phase::Runtime, Phase::Macro] {
-        let mut session = setup(phase);
-        for case in cases {
-            if LIVE_CORE_REBINDING.contains(&case["id"].as_str().unwrap()) {
-                continue;
-            }
-            let source = case["source"].as_str().unwrap();
-            let value = session
-                .eval(source)
-                .unwrap_or_else(|e| panic!("{}: {source}: {e}", case["id"]));
-            session.collect().unwrap();
-            session
-                .inspect(&value, |mut store, value| {
-                    let raw = suss_cli::portable_session::sentinel_tag(&mut store, &value)?.expect("Boolean ABI");
-                    assert_eq!(raw, 4, "{}", case["id"]);
-                    Ok(())
-                })
-                .unwrap();
-        }
+fn sorted_prerequisites_match_jvm_clojure_and_keep_their_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/sorted-prerequisite-cases.json"), Some(PRELUDE), &mut session);
     }
 }
 #[test]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Whole tree source/parent/macro/evidence receipts; no native execution claim."""
+"""Whole tree source/parent/macro receipts; no native execution claim."""
 import json
 import re
 import subprocess
@@ -99,29 +99,6 @@ def verify():
     for i in range(363):
         path = f'runtime/core-import/extracted/{i:04d}.cljs'
         if (ROOT / path).read_bytes() != subprocess.check_output(['git', 'show', BASE + ':' + path]): raise ValueError('old extract changed')
-    # Retained evidence bytes are bound to the exact current authoring inputs.
-    for filename, path in [('cases.json', 'tests/oracle/tree-node-cases.json'),
-                           ('probe.sus', 'tests/oracle/fixtures/tree-node-probe.sus'),
-                           ('tree_nodes.cljs', 'tests/oracle/src/suss_oracle/tree_nodes.cljs')]:
-        if (FOLDER / 'evidence' / filename).read_bytes() != (ROOT / path).read_bytes(): raise ValueError('stale reference inputs')
-    hashes = json.loads((FOLDER / 'evidence/hashes.json').read_text())
-    files = {p.name for p in (FOLDER / 'evidence').iterdir()} - {'hashes.json', 'raw-observations'}
-    if files != set(hashes): raise ValueError('evidence receipt file set')
-    for name, entry in hashes.items():
-        payload = (FOLDER / 'evidence' / name).read_bytes()
-        if entry != {'sha256': digest(payload), 'bytes': len(payload)}: raise ValueError('evidence hash/bytes')
-    raw_folder = FOLDER / 'evidence/raw-observations'
-    if raw_folder.exists():
-        raw_receipt = json.loads((raw_folder / 'receipt.json').read_text())
-        if raw_receipt['upstream'] != PIN: raise ValueError('raw reference pin')
-        for path, expected in raw_receipt['sha256'].items():
-            # Generated development JS is not packaged; all retained inputs are mandatory.
-            if path.startswith('tests/oracle/out/'): continue
-            if digest((ROOT / path).read_bytes()) != expected: raise ValueError('raw reference hash')
-        from tree_node_raw_oracle import check as raw_check, compare as raw_compare
-        raw_check(); raw_compare(raw_folder / 'observations.json')
-    from tree_node_oracle import compare
-    compare(FOLDER / 'evidence/observations.json')
-    print('Verified 7 whole declarations, every node method/arity, 4 full anonymous parents, complete seven-target registration, 8 macro originals, EPL, 363 unchanged selections/extracts and reference receipts; native pending')
+    print('Verified 7 whole declarations, every node method/arity, 4 full anonymous parents, complete seven-target registration, 8 macro originals, EPL and 363 unchanged selections/extracts; native pending')
 
 if __name__ == '__main__': verify()

@@ -3,8 +3,9 @@ use suss_cli::portable_session::{Session, SessionError, SessionOptions, SessionV
 use suss_compile::portable::resolve::Phase;
 
 const CORE: &str = include_str!("../../../runtime/core-import/suss/core.sus");
-const FIXTURE: &str = include_str!("../../../tests/oracle/fixtures/sorted-interface-probe.sus");
-const PIN: &str = "c4295f303100bbf5afac449242d30bca1126f1a1";
+const PRELUDE: &str = include_str!("../../../tests/oracle/preludes/sorted-interface.cljc");
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 fn observation(session: &mut Session, value: &SessionValue) -> serde_json::Value {
     session
@@ -102,7 +103,7 @@ fn setup(phase: Phase) -> Session {
     let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
     session.eval(CORE).unwrap();
     session.enter_namespace("user").unwrap();
-    session.eval(FIXTURE).unwrap();
+    jvm_oracle::load_prelude(&mut session, &mut suss_compile::portable_macros::CompiledMacros::new().unwrap(), PRELUDE);
     session.collect().unwrap();
     session
 }
@@ -126,32 +127,9 @@ fn expect_number(session: &mut Session, source: &str, expected: f64) {
 }
 
 #[test]
-fn sorted_protocol_shared_nominal_observations_match_both_phases_after_gc() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/sorted-interface-cases.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(corpus["upstream"], PIN);
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 27);
-    for phase in [Phase::Runtime, Phase::Macro] {
-        let mut session = setup(phase);
-        let mut ids = std::collections::BTreeSet::new();
-        for case in cases {
-            let id = case["id"].as_str().unwrap();
-            assert!(ids.insert(id));
-            let source = case["source"].as_str().unwrap();
-            let value = session
-                .eval(source)
-                .unwrap_or_else(|error| panic!("{phase:?}, {id}: {error}"));
-            session.collect().unwrap();
-            assert_eq!(
-                observation(&mut session, &value),
-                clojure_longs(&case["expected"]),
-                "{phase:?}, {id}"
-            );
-        }
+fn sorted_protocol_cases_keep_their_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/sorted-interface-cases.json"), Some(PRELUDE), &mut session);
     }
 }
 

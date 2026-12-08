@@ -337,7 +337,7 @@
    :status :in-progress
    :adaptation-path nil
    :alternative nil
-   :tests ["crates/suss-cli/tests/core_sorted_interfaces.rs" "tests/oracle/sorted-interface-cases.json" "tests/oracle/fixtures/sorted-interface-probe.sus"]}
+   :tests ["crates/suss-cli/tests/core_sorted_interfaces.rs" "tests/oracle/sorted-interface-cases.json" "tests/oracle/preludes/sorted-interface.cljc"]}
   "runtime:IComparable:865"
   {:source-sha256 "88f0015b03c6b1abe54df3846a812e146076e59cb95105c6fe39bd1d2678ed6f"
    :visibility :public
@@ -348,7 +348,7 @@
    :status :in-progress
    :adaptation-path nil
    :alternative nil
-   :tests ["crates/suss-cli/tests/core_sorted_interfaces.rs" "tests/oracle/sorted-interface-cases.json" "tests/oracle/fixtures/sorted-interface-probe.sus"]}
+   :tests ["crates/suss-cli/tests/core_sorted_interfaces.rs" "tests/oracle/sorted-interface-cases.json" "tests/oracle/preludes/sorted-interface.cljc"]}
   "runtime:type:347"
   {:source-sha256 "e489b1c6c1c98957c2f71d370ed7fb9bd825c8bf6e94d676b0e7ba2e53304aa7"
    :visibility :public

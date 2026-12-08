@@ -7,23 +7,10 @@ use serde_json::{Value, json};
 use suss_cli::portable_session::{Session, SessionError, SessionOptions, SessionValue};
 use suss_compile::portable::resolve::Phase;
 use wasmtime::{AnyRef, OwnedRooted, Val};
+const PRELUDE: &str = include_str!("../../../tests/oracle/preludes/sorted-tree.cljc");
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
-/// Pinned ClojureScript observations that rebinding a core var changes core's
-/// own behaviour. Shipped core is direct-linked, as Clojure core is since 1.8,
-/// so Suss does not execute these; the reference corpus keeps them (#278).
-const LIVE_CORE_REBINDING: &[&str] = &[
-    "map-live-hash-once-cache",
-    "map-hash-throw-no-cache",
-    "set-live-hash-once-cache",
-    "set-hash-throw-no-cache",
-    "cursor-live-hash-once-cache",
-    "cursor-hash-throw-no-cache",
-    "set-equivalence-error-caught",
-    "set-equivalence-scalar-rethrown",
-    "set-equivalence-ExceptionInfo-caught",
-    "range-no-prefix-rebound-test",
-    "range-mk-bound-live-comparator",
-];
 fn setup(phase: Phase) -> Session {
     let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
     session.set_operation_fuel(100_000_000);
@@ -48,154 +35,10 @@ fn value_json(value: Observation) -> Value {
         other => panic!("Unexpected closed observation: {other:?}"),
     }
 }
-/// The ClojureScript oracle encodes every number as a double; JVM Clojure,
-/// Suss's oracle, gives a long for these integral results.
-fn clojure_value(expected: &Value) -> Value {
-    match expected {
-        Value::Object(fields) if fields.get("tag").and_then(Value::as_str) == Some("number") => {
-            let bits = u64::from_str_radix(fields["bits"].as_str().unwrap(), 16).unwrap();
-            let value = f64::from_bits(bits);
-            if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-                json!({"tag":"long", "value":(value as i64).to_string()})
-            } else {
-                expected.clone()
-            }
-        }
-        Value::Object(fields) => Value::Object(
-            fields
-                .iter()
-                .map(|(key, value)| (key.clone(), clojure_value(value)))
-                .collect(),
-        ),
-        Value::Array(items) => Value::Array(items.iter().map(clojure_value).collect()),
-        other => other.clone(),
-    }
-}
-fn error_json(
-    session: &mut Session,
-    value: &SessionValue,
-    descriptor: &OwnedRooted<AnyRef>,
-    owner_type: &wasmtime::StructType,
-) -> Value {
-    session
-        .inspect(value, |mut store, value| {
-            let owner = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            assert_eq!(owner.fields(&mut store)?.count(), 5);
-            assert!(wasmtime::StructType::eq(&owner.ty(&store)?, owner_type));
-            let actual_descriptor = owner.field(&mut store, 0)?;
-            let actual_descriptor = actual_descriptor.unwrap_anyref().unwrap();
-            assert!(wasmtime::Rooted::ref_eq(
-                &store,
-                descriptor,
-                actual_descriptor
-            )?);
-            let schema = actual_descriptor.as_struct(&store)?.unwrap();
-            assert_eq!(schema.fields(&mut store)?.count(), 6);
-            assert_eq!(schema.field(&mut store, 0)?.unwrap_i64(), 7);
-            let message = owner.field(&mut store, 1)?;
-            let message = message.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-            assert!(matches!(
-                message.ty(&store)?.element_type(),
-                wasmtime::StorageType::I16
-            ));
-            assert!(message.len(&store)? <= 4096);
-            let units = message
-                .elems(&mut store)?
-                .map(|v| v.unwrap_i32() as u16)
-                .collect::<Vec<_>>();
-            for index in [2, 3] {
-                let field = owner.field(&mut store, index)?;
-                assert_eq!(
-                    sentinel_tag(&mut store, &field)?.unwrap(),
-                    0
-                );
-            }
-            Ok(json!({"tag":"error","class":"Error","message":units}))
-        })
-        .unwrap()
-}
 #[test]
-fn complete_sorted_values_iterator_returns_and_range_arities_match_pinned_raw_values() {
-    let corpus: Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/sorted-tree-cases.json")).unwrap();
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 132);
-    assert!(LIVE_CORE_REBINDING.iter().all(|id| cases.iter().any(|case| case["id"] == *id)));
-    for phase in [Phase::Runtime, Phase::Macro] {
-        let mut session = setup(phase);
-        let error_anchor = session.eval("(suss.bootstrap/error \"anchor\")").unwrap();
-        let (descriptor, owner_type) = session
-            .inspect(&error_anchor, |mut store, value| {
-                let owner = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let descriptor = owner
-                    .field(&mut store, 0)?
-                    .unwrap_anyref()
-                    .unwrap()
-                    .to_owned_rooted(&mut store)?;
-                Ok((descriptor, owner.ty(&store)?))
-            })
-            .unwrap();
-        for case in cases {
-            if LIVE_CORE_REBINDING.contains(&case["id"].as_str().unwrap()) {
-                continue;
-            }
-            session.eval("(set! sorted-effects 0)").unwrap();
-            let actual = match (
-                case["mode"].as_str().unwrap(),
-                session.eval(
-                    &case["source"]
-                        .as_str()
-                        .unwrap()
-                        .replace("(js/Error.", "(suss.bootstrap/error"),
-                ),
-            ) {
-                ("return", Ok(v)) | ("throw", Err(SessionError::Language(v))) => v,
-                (_, result) => panic!("{} unexpected return/throw: {result:?}", case["id"]),
-            };
-            session.collect().unwrap();
-            let observed = if case["expected"]["value"]["tag"] == "error" {
-                error_json(
-                    &mut session,
-                    &actual,
-                    &descriptor,
-                    &owner_type,
-                )
-            } else {
-                // A fresh bounded decoder per observation: no lifetime budget
-                // replenishment within a decode and no guest printer/equality.
-                let mut decoder = Decoder::capture(&mut session, 20_000).unwrap();
-                value_json(decoder.decode_session(&mut session, &actual).unwrap())
-            };
-            // This Suss/CLJS extension destructures scalar set entries with nth.
-            // Its numeric error follows JVM Clojure, not JS Number.toString.
-            // Keep the pinned corpus unchanged; assert the complete error here.
-            let expected = if case["id"] == "set-forEach-scalar-error" {
-                json!({"tag":"error", "class":"Error", "message":
-                    "nth not supported on this type: Long".encode_utf16().collect::<Vec<_>>()})
-            } else {
-                clojure_value(&case["expected"]["value"])
-            };
-            assert_eq!(observed, expected, "{}", case["id"]);
-            let trace = session.eval("sorted-effects").unwrap();
-            session.collect().unwrap();
-            let mut decoder = Decoder::capture(&mut session, 128).unwrap();
-            assert_eq!(
-                value_json(decoder.decode_session(&mut session, &trace).unwrap()),
-                clojure_value(&case["expected"]["trace"]),
-                "{} trace",
-                case["id"]
-            );
-            let recovery = session.eval("(+ 17 43)").unwrap();
-            let mut decoder = Decoder::capture(&mut session, 128).unwrap();
-            assert_eq!(
-                value_json(decoder.decode_session(&mut session, &recovery).unwrap()),
-                json!({"tag":"long","value":"60"})
-            );
-        }
+fn sorted_collections_match_jvm_clojure_and_keep_their_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/sorted-tree-cases.json"), Some(PRELUDE), &mut session);
     }
 }
 
@@ -320,7 +163,7 @@ fn tree_map_update_sharing_comparator_identity_and_old_tree_survive_gc() {
             ],
         );
         assert!(same(&mut s, &updated, &nested_left, &left_root));
-        let reference: Value=serde_json::from_str(include_str!("../../../docs/compatibility/sorted-tree-collections/evidence/sharing-repair/observations.json")).unwrap();
+        let reference: Value=serde_json::from_str(include_str!("../../../tests/oracle/fixtures/sorted-tree-sharing.json")).unwrap();
         let mut classes = Vec::new();
         for (name, source) in [
             ("BlackNode", "(BlackNode. 0 0 nil nil nil)"),
