@@ -1,13 +1,52 @@
 """Pinned Error constructor observations; native compilation/execution pending."""
 import json
+import re
 import sys
 from pathlib import Path
-from tree_node_oracle import unique
-from sorted_tree_oracle import observation as scalar_observation
 from cljs_inventory import Scanner
 ROOT=Path(__file__).resolve().parents[1]
 PIN='c4295f303100bbf5afac449242d30bca1126f1a1'
 COUNT=112
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate JSON key: ' + key)
+        result[key] = value
+    return result
+
+
+def scalar_observation(v, depth=0):
+    if depth > 64 or not isinstance(v, dict):
+        raise ValueError('observation depth/type')
+    tag = v.get('tag')
+    keys = {'nil': {'tag'}, 'bool': {'tag', 'value'}, 'number': {'tag', 'bits'},
+            'node': {'tag', 'class', 'key', 'val', 'left', 'right', 'hash'},
+            'reduced': {'tag', 'value'}, 'vector': {'tag', 'items'}, 'string': {'tag', 'units'}, 'error': {'tag', 'class', 'message'}}
+    if tag not in keys or set(v) != keys[tag]:
+        raise ValueError('closed observation schema')
+    if tag == 'bool' and type(v['value']) is not bool:
+        raise ValueError('Boolean type')
+    if tag == 'number' and (type(v['bits']) is not str or not re.fullmatch('[0-9a-f]{16}', v['bits'])):
+        raise ValueError('lossless number bits')
+    if tag == 'node':
+        if v['class'] not in ('BlackNode', 'RedNode'):
+            raise ValueError('node class')
+        for key in ('key', 'val', 'left', 'right', 'hash'):
+            scalar_observation(v[key], depth + 1)
+        if any(v[key]['tag'] not in ('nil', 'node') for key in ('left', 'right')):
+            raise ValueError('tree child type')
+    if tag == 'vector':
+        if not isinstance(v['items'], list) or len(v['items']) > 4096: raise ValueError('vector bound')
+        for item in v['items']: scalar_observation(item, depth+1)
+    if tag == 'string':
+        if not isinstance(v['units'], list) or len(v['units']) > 4096 or any(type(u) is not int or not 0 <= u <= 65535 for u in v['units']): raise ValueError('UTF16 string')
+    if tag == 'reduced':
+        scalar_observation(v['value'], depth + 1)
+    if tag == 'error' and (v['class'] != 'Error' or not isinstance(v['message'], list)
+            or len(v['message']) > 4096 or any(type(u) is not int or not 0 <= u <= 65535 for u in v['message'])):
+        raise ValueError('Error class/UTF16')
 
 def read(path):return json.loads(path.read_text(),object_pairs_hook=unique)
 def observation(v,depth=0):

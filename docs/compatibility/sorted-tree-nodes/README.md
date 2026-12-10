@@ -49,34 +49,23 @@ keys/prototypes/physical this, remaining printer targets, general macro completi
 and future PersistentTreeSet typed Error catch remain explicit prerequisites.
 No ES6 setup or new node printer registration is installed by this checkpoint.
 
-Fresh pinned compilation and Node execution returned all 86 ordered prewritten
-Boolean observations true. Cases cover insertion/deletion branches and invariant
-errors, all node entry/vector/protocol paths, recoloring/sharing/cache behavior,
-ordered reduction, original throws and preserved reduced wrappers, dispatcher
-rebinding, all seven comparable targets, live delegation and rejection formatting.
-Evidence packages exact inputs, observations, logs, commands and SHA256/byte
-receipts, including compiled entry/core JS hashes. Initial successful 69/73 runs
-and the actual failed first 86 run are retained. The failure was a fixed-arity
-rebound fixture missing the pinned multi-arity entrypoint; supplying both arities
-preserves the exact 17 result and once-only callback assertion. No failed run is
-reported as success. Five oracle harness tests fail closed on malformed inputs,
-missing/reordered/duplicate identities, numeric/false Boolean observations,
-extra fields, duplicate JSON keys and stale drivers.
+## Oracle
 
-Five native tests are authored for both caller phases after GC: the whole shared
-corpus; independently decoded canonical descriptors/field schemas, recoloring,
-rotation child sharing and cache preservation; exact reduced-wrapper identity,
-false payload, traversal effects, thrown 73 and recovery; hyphenated method
-receiver/argument order; and direct method capture across live extensions with
-negative static name/arity cases. These tests are **UNCOMPILED/UNEXECUTED**.
-Rust2024 parsing/formatting and source checks are not Wasm validation. Existing
-negative tests and allowances are unchanged. All four bootstrap artifacts remain
-byte-identical to the base and stale. No Cargo, bootstrap regeneration or push
-was performed while the coordinator's compiler lane owns Cargo.
+`tests/oracle/tree-node-cases.json` holds 87 cases that `scripts/oracle.py`
+records (#597); `portable_sorted_tree_nodes` checks them in both phases. Ten run
+on JVM Clojure 1.12.6: five public `compare` cases, and five that check the
+public map-entry behaviour of a sorted map's entries. The rest are Suss-only and
+evaluate as core, because they probe BlackNode, RedNode and their balancing and
+reduction helpers, which are private to `suss.core`, as JVM Clojure's are
+private Java classes. They cover:
+- insertion and deletion branches and invariant errors
+- node entry, vector and protocol paths
+- recoloring and child sharing
+- ordered reduction and preserved reduced wrappers
+- operand order
+- hash caching: a cached zero or false, and a key whose hash throws
+- rejecting comparison with a non-node
 
-Next: independent review, scheduled compiler/focused native checks and bootstrap
-regeneration/reproduction after the active lane releases; then complete the tree
-constructors/algorithms, iteration, factories and ranges, including retained
-anonymous setups. Full equality/hash/transient requirements, unchanged workspace
-baseline and exact final-head CI remain required. This does not close #18/#19
-or establish full sorted/M4 compatibility.
+The separate 52-case raw corpus is folded in. The cases that rebound a core var
+(`hash-ordered-coll`, `compare-indexed`, `str_`) and expected core to see it are
+gone, since Suss core is direct-linked, as JVM Clojure's is (#278).

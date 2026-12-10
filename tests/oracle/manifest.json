@@ -348,6 +348,30 @@
       ]
     },
     {
+      "name": "sorted-interface",
+      "corpus": "tests/oracle/sorted-interface-cases.json",
+      "prelude": "tests/oracle/preludes/sorted-interface.cljc",
+      "readers": [
+        "crates/suss-cli/tests/core_sorted_interfaces.rs"
+      ]
+    },
+    {
+      "name": "sorted-prerequisite",
+      "corpus": "tests/oracle/sorted-prerequisite-cases.json",
+      "prelude": "tests/oracle/preludes/sorted-prerequisite.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs"
+      ]
+    },
+    {
+      "name": "sorted-tree",
+      "corpus": "tests/oracle/sorted-tree-cases.json",
+      "prelude": "tests/oracle/preludes/sorted-tree.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
+      ]
+    },
+    {
       "name": "source-apply",
       "corpus": "tests/oracle/source-apply-cases.json",
       "prelude": "tests/oracle/preludes/source-apply.cljc",
@@ -398,6 +422,13 @@
       "corpus": "tests/oracle/transducer-cases.json",
       "readers": [
         "crates/suss-cli/tests/portable_transducers.rs"
+      ]
+    },
+    {
+      "name": "tree-node",
+      "corpus": "tests/oracle/tree-node-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
     },
     {

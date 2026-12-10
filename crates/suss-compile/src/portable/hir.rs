@@ -41,7 +41,7 @@ use suss_reader::forms::{Form, Kind};
 /// fn's captured object locals at their last use on each path, outside any
 /// loop, so a call after one that threw sees them as nil (#660). `kept` are
 /// the captures it never clears: primitive locals, letfn functions, the
-/// fn's own name, and type fields.
+/// fn's own name, and a method's receiver (`this`).
 #[derive(Debug, Clone, Default)]
 pub struct Once {
     pub kept: BTreeSet<BindingId>,

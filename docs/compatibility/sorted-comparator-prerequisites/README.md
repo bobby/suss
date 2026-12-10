@@ -25,30 +25,15 @@ binary > first, then <, with repeated left/right conversion. No public compare
 recursion or mutable >/< capture is used. The Closure algorithm is re-expressed;
 no Closure code was copied or relabeled as EPL source.
 
-The closed 47-case pinned corpus covers identifier branches/UTF16/empty names,
-identity bypass, namespace-before-name effects, repeated conversion and original
-throws; both reduction arities, count/nth/reducer order, reduced nil/false,
-original throws, live reduced?/deref and immutable macro/protocol dispatcher
-behavior. Five fail-closed harness tests reject malformed/stale sources,
-missing/reordered/duplicate/unknown identities, false/numeric Boolean results,
-extra schema fields and duplicate JSON keys. Evidence retains actual successful
-reference output and the two earlier authoring failures, with SHA256/byte receipts.
+## Oracle
 
-`portable_sorted_comparator_prerequisites.rs` authors two tests in both caller
-phases after GC: the shared ordered corpus, plus independent raw Number decoding
-for signed zero/infinity/NaN, helper results, original thrown 73 payload, exact
-reducer count and session recovery. It is **UNCOMPILED/UNEXECUTED**. Existing
-bootstrap artifacts are unchanged and stale; source/provenance/reference checks
-are not Suss execution or acceptance evidence. No Cargo graph was started.
-
-The entire seven-class IComparable parent registration remains deferred until
-BlackNode and RedNode exist. No five-target substitute is installed. Public
-identifier/vector comparison, tree classes and algorithms, complete sorted
-map/set factories, iterators, printers and range operations remain required by
-the full sorted lane. This checkpoint closes neither #18 nor #19 nor original M4.
-
-Next: independent review, scheduled bootstrap regeneration and focused native
-prerequisite/comparator/core-import checks when the sole Cargo lane is available;
-continue the complete BlackNode/RedNode/tree dependency group and then register
-all seven original IComparable targets. Required full baseline and final-head CI
-remain before promotion.
+`tests/oracle/sorted-prerequisite-cases.json` holds 35 cases (#597), which
+`portable_sorted_comparator_prerequisites` checks in both phases. Its 18
+identifier cases compare symbols and keywords with public `compare`, recorded
+on JVM Clojure 1.12.6. Six are known failures (#625): JVM Clojure returns the
+`String.compareTo` difference of namespaces or names, while Suss returns -1 or 1.
+The 15 `ci-reduce` cases are Suss-only. They run on probe types in
+`tests/oracle/preludes/sorted-prerequisite.cljc`. Two more Suss-only cases check
+that `compare-symbols` and `compare-keywords` don't call a rebound public
+`compare`, `<` or `>`, which direct linking guarantees. The other cases that
+rebound a core var and expected core to see it are gone (#278).

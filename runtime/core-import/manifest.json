@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
-  "reviews-sha256": "f83d8840b977f4118a9a108f8ae9ec49d244795defb87b5b0b0dbf3b21ca6929",
+  "reviews-sha256": "f01e65d7c479ad4c868b7f55179d949a8d240ebe5c4f625ec2636b62dbb40a29",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -10901,7 +10901,7 @@
       "semantic-tests": [
         "crates/suss-cli/tests/core_sorted_interfaces.rs",
         "tests/oracle/sorted-interface-cases.json",
-        "tests/oracle/fixtures/sorted-interface-probe.sus"
+        "tests/oracle/preludes/sorted-interface.cljc"
       ]
     },
     {
@@ -10932,7 +10932,7 @@
       "semantic-tests": [
         "crates/suss-cli/tests/core_sorted_interfaces.rs",
         "tests/oracle/sorted-interface-cases.json",
-        "tests/oracle/fixtures/sorted-interface-probe.sus"
+        "tests/oracle/preludes/sorted-interface.cljc"
       ]
     },
     {
@@ -11756,7 +11756,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/comparator-cases.json",
-        "crates/suss-cli/tests/portable_comparators.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_comparators.rs"
       ]
     },
     {
@@ -11790,7 +11790,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/comparator-cases.json",
-        "crates/suss-cli/tests/portable_comparators.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_comparators.rs"
       ]
     },
     {
@@ -11824,7 +11824,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/comparator-cases.json",
-        "crates/suss-cli/tests/portable_comparators.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_comparators.rs"
       ]
     },
     {
@@ -11858,7 +11858,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-prerequisite-cases.json",
-        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs"
       ]
     },
     {
@@ -11891,7 +11891,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-prerequisite-cases.json",
-        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs"
       ]
     },
     {
@@ -11924,7 +11924,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-prerequisite-cases.json",
-        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs"
       ]
     },
     {
@@ -11958,7 +11958,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/tree-node-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
     },
     {
@@ -11992,7 +11992,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/tree-node-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
     },
     {
@@ -12026,7 +12026,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/tree-node-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
     },
     {
@@ -12060,7 +12060,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/tree-node-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
     },
     {
@@ -12094,7 +12094,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/tree-node-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
     },
     {
@@ -12128,7 +12128,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/tree-node-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
     },
     {
@@ -12162,7 +12162,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/tree-node-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
     },
     {
@@ -12193,7 +12193,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12224,7 +12224,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12255,7 +12255,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12286,7 +12286,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12317,7 +12317,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12348,7 +12348,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12379,7 +12379,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12410,7 +12410,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12441,7 +12441,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12472,7 +12472,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12503,7 +12503,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12534,7 +12534,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12565,7 +12565,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12596,7 +12596,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12627,7 +12627,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12658,7 +12658,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12689,7 +12689,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12720,7 +12720,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12751,7 +12751,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12782,7 +12782,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12813,7 +12813,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12844,7 +12844,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12875,7 +12875,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12906,7 +12906,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12937,7 +12937,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12968,7 +12968,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -12999,7 +12999,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -13030,7 +13030,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {
@@ -13061,7 +13061,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
-        "crates/suss-cli/tests/portable_sorted_tree_collections.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
     },
     {

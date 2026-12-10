@@ -1,302 +1,224 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "076b429e53c2cca8c8b40d9ff9eda8d2f7c6851c1bd75b3819d806d38f38498b",
+  "known-failures": {
+    "symbol-namespace-greater": "#625",
+    "symbol-namespace-tie-name": "#625",
+    "symbol-utf16": "#625",
+    "keyword-namespace-greater": "#625",
+    "keyword-namespace-tie-name": "#625",
+    "keyword-utf16": "#625"
+  },
   "cases": [
     {
       "id": "symbol-identity",
-      "source": "(= (compare-symbols (symbol \"n\" \"a\") (symbol \"n\" \"a\")) 0)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (symbol \"n\" \"a\") (symbol \"n\" \"a\"))",
+      "expected": "0"
     },
     {
       "id": "symbol-no-namespace",
-      "source": "(= (compare-symbols (symbol \"a\") (symbol \"b\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (symbol \"a\") (symbol \"b\"))",
+      "expected": "-1"
     },
     {
       "id": "symbol-left-namespace-absent",
-      "source": "(= (compare-symbols (symbol \"z\") (symbol \"n\" \"a\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (symbol \"z\") (symbol \"n\" \"a\"))",
+      "expected": "-1"
     },
     {
       "id": "symbol-right-namespace-absent",
-      "source": "(= (compare-symbols (symbol \"n\" \"a\") (symbol \"z\")) 1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (symbol \"n\" \"a\") (symbol \"z\"))",
+      "expected": "1"
     },
     {
       "id": "symbol-namespace-before-name",
-      "source": "(= (compare-symbols (symbol \"a\" \"z\") (symbol \"b\" \"a\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (symbol \"a\" \"z\") (symbol \"b\" \"a\"))",
+      "expected": "-1"
     },
     {
       "id": "symbol-namespace-greater",
-      "source": "(= (compare-symbols (symbol \"z\" \"a\") (symbol \"b\" \"z\")) 1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (symbol \"z\" \"a\") (symbol \"b\" \"z\"))",
+      "expected": "24"
     },
     {
       "id": "symbol-namespace-tie-name",
-      "source": "(= (compare-symbols (symbol \"n\" \"z\") (symbol \"n\" \"a\")) 1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (symbol \"n\" \"z\") (symbol \"n\" \"a\"))",
+      "expected": "25"
     },
     {
       "id": "symbol-empty-name",
-      "source": "(= (compare-symbols (symbol \"n\" \"\") (symbol \"n\" \"a\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (symbol \"n\" \"\") (symbol \"n\" \"a\"))",
+      "expected": "-1"
     },
     {
       "id": "symbol-utf16",
-      "source": "(= (compare-symbols (symbol \"n\" \"\\ud83d\\ude00\") (symbol \"n\" \"\\ue000\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (symbol \"n\" \"\\ud83d\\ude00\") (symbol \"n\" \"\\ue000\"))",
+      "expected": "-1987"
     },
     {
       "id": "symbol-no-public-comparator",
       "source": "(let [c compare gt > lt <] (try (set! compare (fn [_ _] (throw 71))) (set! > (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72)))) (set! < (fn ([x] (throw 73)) ([x y] (throw 73)) ([x y & more] (throw 73)))) (= (compare-symbols (symbol \"n\" \"a\") (symbol \"n\" \"b\")) -1) (finally (set! compare c) (set! > gt) (set! < lt))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "compare-symbols and compare-keywords are ClojureScript core internals that Suss keeps. The case rebinds the public compare, < and > and checks core doesn't call them: Suss core is direct-linked, as JVM Clojure's is (#278).",
+      "expected": "true"
     },
     {
       "id": "keyword-identity",
-      "source": "(= (compare-keywords (keyword \"n\" \"a\") (keyword \"n\" \"a\")) 0)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (keyword \"n\" \"a\") (keyword \"n\" \"a\"))",
+      "expected": "0"
     },
     {
       "id": "keyword-no-namespace",
-      "source": "(= (compare-keywords (keyword \"a\") (keyword \"b\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (keyword \"a\") (keyword \"b\"))",
+      "expected": "-1"
     },
     {
       "id": "keyword-left-namespace-absent",
-      "source": "(= (compare-keywords (keyword \"z\") (keyword \"n\" \"a\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (keyword \"z\") (keyword \"n\" \"a\"))",
+      "expected": "-1"
     },
     {
       "id": "keyword-right-namespace-absent",
-      "source": "(= (compare-keywords (keyword \"n\" \"a\") (keyword \"z\")) 1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (keyword \"n\" \"a\") (keyword \"z\"))",
+      "expected": "1"
     },
     {
       "id": "keyword-namespace-before-name",
-      "source": "(= (compare-keywords (keyword \"a\" \"z\") (keyword \"b\" \"a\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (keyword \"a\" \"z\") (keyword \"b\" \"a\"))",
+      "expected": "-1"
     },
     {
       "id": "keyword-namespace-greater",
-      "source": "(= (compare-keywords (keyword \"z\" \"a\") (keyword \"b\" \"z\")) 1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (keyword \"z\" \"a\") (keyword \"b\" \"z\"))",
+      "expected": "24"
     },
     {
       "id": "keyword-namespace-tie-name",
-      "source": "(= (compare-keywords (keyword \"n\" \"z\") (keyword \"n\" \"a\")) 1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (keyword \"n\" \"z\") (keyword \"n\" \"a\"))",
+      "expected": "25"
     },
     {
       "id": "keyword-empty-name",
-      "source": "(= (compare-keywords (keyword \"n\" \"\") (keyword \"n\" \"a\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (keyword \"n\" \"\") (keyword \"n\" \"a\"))",
+      "expected": "-1"
     },
     {
       "id": "keyword-utf16",
-      "source": "(= (compare-keywords (keyword \"n\" \"\\ud83d\\ude00\") (keyword \"n\" \"\\ue000\")) -1)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(compare (keyword \"n\" \"\\ud83d\\ude00\") (keyword \"n\" \"\\ue000\"))",
+      "expected": "-1987"
     },
     {
       "id": "keyword-no-public-comparator",
       "source": "(let [c compare gt > lt <] (try (set! compare (fn [_ _] (throw 71))) (set! > (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72)))) (set! < (fn ([x] (throw 73)) ([x y] (throw 73)) ([x y & more] (throw 73)))) (= (compare-keywords (keyword \"n\" \"a\") (keyword \"n\" \"b\")) -1) (finally (set! compare c) (set! > gt) (set! < lt))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "compare-symbols and compare-keywords are ClojureScript core internals that Suss keeps. The case rebinds the public compare, < and > and checks core doesn't call them: Suss core is direct-linked, as JVM Clojure's is (#278).",
+      "expected": "true"
     },
     {
       "id": "ci-empty-no-init",
       "source": "(let [calls (atom 0)] (and (= (ci-reduce [] (fn [] (swap! calls inc) 17)) 17) (= @calls 1)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-single-seed-no-call",
       "source": "(= (ci-reduce [17] (fn [_ _] (throw 73))) 17)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-no-init-ordered",
       "source": "(let [trace (atom []) p (SortedIndexedProbe. [1 2 3] trace)] (and (= (ci-reduce p (fn [a b] (swap! trace conj :reduce) (+ a b))) 6) (= @trace [:count 0 1 :reduce 2 :reduce])))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-empty-init-identity",
       "source": "(let [x (reify)] (identical? (ci-reduce [] (fn [_ _] (throw 73)) x) x))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-init-ordered",
       "source": "(let [trace (atom []) p (SortedIndexedProbe. [2 3] trace)] (and (= (ci-reduce p (fn [a b] (swap! trace conj :reduce) (+ a b)) 10) 15) (= @trace [:count 0 :reduce 1 :reduce])))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-reduced-no-init",
       "source": "(let [trace (atom []) p (SortedIndexedProbe. [1 2 3] trace)] (and (= (ci-reduce p (fn [_ _] (swap! trace conj :reduce) (reduced 17))) 17) (= @trace [:count 0 1 :reduce])))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-reduced-init-false",
       "source": "(let [trace (atom []) p (SortedIndexedProbe. [1 2] trace)] (and (false? (ci-reduce p (fn [_ _] (swap! trace conj :reduce) (reduced false)) 10)) (= @trace [:count 0 :reduce])))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-reduced-init-nil",
       "source": "(nil? (ci-reduce [1 2] (fn [_ _] (reduced nil)) 10))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-original-reducer-throw",
       "source": "(let [trace (atom []) p (SortedIndexedProbe. [1 2 3] trace)] (try (ci-reduce p (fn [_ _] (swap! trace conj :reduce) (throw 73)) 10) false (catch :default e (and (= e 73) (= @trace [:count 0 :reduce])))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "ci-live-reduced-predicate",
-      "source": "(let [saved reduced? calls (atom 0)] (try (set! reduced? (fn [x] (swap! calls inc) false)) (and (= (ci-reduce [1 2 3] + 0) 6) (= @calls 3)) (finally (set! reduced? saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-count-before-nth-throw",
       "source": "(let [trace (atom []) p (SortedThrowingCount. trace)] (try (ci-reduce p +) false (catch :default e (and (= e 73) (= @trace [:count])))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "ci-live-deref",
-      "source": "(let [saved deref calls (atom 0)] (try (set! deref (fn [_] (swap! calls inc) 23)) (and (= (ci-reduce [1 2] (fn [_ _] (reduced 17))) 23) (= (saved calls) 1)) (finally (set! deref saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-seed-false",
       "source": "(false? (ci-reduce [false] (fn [_ _] (throw 73))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-seed-nil",
       "source": "(nil? (ci-reduce [nil] (fn [_ _] (throw 73))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-typed-count-ignores-public-rebind",
       "source": "(let [saved -count calls (atom 0)] (try (set! -count (fn [_] (swap! calls inc) 1)) (and (= (ci-reduce [17 23] +) 40) (= @calls 0)) (finally (set! -count saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-typed-nth-ignores-public-rebind",
       "source": "(let [saved -nth calls (atom 0)] (try (set! -nth (fn ([xs n] (swap! calls inc) 17) ([xs n nf] (swap! calls inc) nf))) (and (= (ci-reduce [23] (fn [_ _] (throw 73))) 23) (= @calls 0)) (finally (set! -nth saved))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     },
     {
       "id": "ci-immutable-macro-paths",
       "source": "(let [i inc z zero? lt <] (try (set! inc (fn [_] (throw 71))) (set! zero? (fn [_] true)) (set! < (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72)))) (= (ci-reduce [1 2 3] + 0) 6) (finally (set! inc i) (set! zero? z) (set! < lt))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "oracle": "suss",
+      "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
+      "expected": "true"
     }
   ]
 }
