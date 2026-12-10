@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "3289f4d7d0a104d7e255de7ced59045baf1b5f3a3789dcf1bd774e9e71df5d8e",
+  "cases-sha256": "c68a30aa785032d82d498e3420d805128a0e1d5c52a53f6c9c05d5c4a427b589",
   "known-failures": {
     "map-odd-last-value": "#665",
     "set-invoke-not-found": "#666",
@@ -569,70 +569,70 @@
       "id": "iter-string-values",
       "source": "(let [i (iter \"ab\")] [(.hasNext i) (.hasNext i) (.next i) (.hasNext i) (.next i) (.hasNext i)])",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "[true true \"a\" true \"b\" false]"
     },
     {
       "id": "iter-array-values",
       "source": "(let [i (iter (array nil false 7))] [(.hasNext i) (.hasNext i) (.next i) (.hasNext i) (.next i) (.hasNext i) (.next i) (.hasNext i)])",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "[true true nil true false true 7 false]"
     },
     {
       "id": "iter-sequence-values",
       "source": "(let [i (iter (list nil false 7))] [(.hasNext i) (.hasNext i) (.next i) (.hasNext i) (.next i) (.hasNext i) (.next i) (.hasNext i)])",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "[true true nil true false true 7 false]"
     },
     {
       "id": "seq-iter-exhausted",
       "source": "(try (.next (seq-iter (list))) :returned (catch :default e (ex-message e)))",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "\"No such element\""
     },
     {
       "id": "nil-iter-hasNext",
       "source": "(.hasNext (nil-iter))",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "false"
     },
     {
       "id": "nil-iter-next-returns-error",
       "source": "(ex-message (.next (nil-iter)))",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "\"No such element\""
     },
     {
       "id": "nil-iter-remove-returns-error",
       "source": "(ex-message (.remove (nil-iter)))",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "\"Unsupported operation\""
     },
     {
       "id": "iter-string-remove-returns-error",
       "source": "(ex-message (.remove (iter \"x\")))",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "\"Unsupported operation\""
     },
     {
       "id": "iter-array-remove-returns-error",
       "source": "(ex-message (.remove (iter (array 7))))",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "\"Unsupported operation\""
     },
     {
       "id": "iter-sequence-remove-returns-error",
       "source": "(ex-message (.remove (iter (list 7))))",
       "oracle": "suss",
-      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
+      "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps; JVM Clojure has none of them. Their iterators' next and remove return or throw an error as ClojureScript's do.",
       "expected": "\"Unsupported operation\""
     },
     {
