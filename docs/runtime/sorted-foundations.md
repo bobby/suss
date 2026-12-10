@@ -78,28 +78,6 @@ ClojureScript protocols; JVM Clojure's are `clojure.lang.Sorted` and
 bindings, the `cljs.core`/`suss.core` aliases, arity and nonimplementor errors,
 recovery and public redefinition.
 
-## Deferred execution and next prerequisite
-
-No Cargo command was run while baseline session 50155 was reserved. Import source,
-recipe and review changes affect the compiler fingerprint. Shipped Runtime/Macro
-bootstrap artifacts are intentionally unchanged; fresh bootstrap regeneration,
-Java/Node-free identity verification and native execution remain pending.
-
-When the coordinator releases the Cargo slot, regenerate bootstrap first, execute
-`cargo test -p suss-cli --test core_sorted_interfaces --locked -- --test-threads=2`,
-then the existing interface/import tests and required provenance/bootstrap gates.
-The required full baseline remains
-`cargo test --workspace --locked -- --test-threads=2`; independent PR review and
-final-head CI remain required for readiness. Do not reinterpret a stale-bootstrap
-rejection as a semantic result.
-
-The next implementation prerequisite is a complete reviewed comparator slice:
-`runtime:compare:2499` and `runtime:fn->comparator:2541`, including an explicit
-portable adaptation for `garray/defaultCompare`, `IComparable` dispatch, nil/type
-checks and typed errors. Preserve the array branch and unsupported coercion
-limitations. PersistentTreeMap/TreeSet algorithms and nominal defrecord behavior
-remain separate original #18 obligations.
-
 ## Independent P2 static review — 2026-10-08
 
 The coordinator reported Meitner's final independent static review with no

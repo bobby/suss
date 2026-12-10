@@ -8,17 +8,17 @@ Whole forms include tree-map-add/append/remove/replace, TreeMapSeq/cursor constr
 
 The adaptation checker enumerates each whole-form expansion. It preserves recursive rotations/deletion priority, original found-array writes and stored-key replacement, no-op owner identity, original throw behavior, lazy range traversal and actual predicate-function identity membership. Typed calls proven by pinned compiler output use the bounded canonical method adapter; untyped ret/e/tree-map calls, sequence/chunk/destructuring helpers, predicates and bound comparators remain live. The adapter adds IEquiv/-equiv, ILookup/-lookup, IAssociative/-assoc, ISeq/-first, INext/-next and IMapEntry/-val to the previous two pairs, retaining canonical protocol/arity checks and receiver/method capture before argument effects.
 
-Caching-hash reads once, tests nil rather than truthiness, calls the live hash function once and writes only after success. The complete doseq expansion keeps both chunked and nonchunked branches and the original TreeSet pair-destructuring callback behavior. No public comparison recursion or five-target IComparable substitute is introduced.
+Caching-hash reads once, tests nil rather than truthiness, calls the live hash function once and writes only after success. The complete doseq expansion keeps both chunked and nonchunked branches and the original TreeSet pair-destructuring callback behavior; its `.forEach` callers are JavaScript surface that no case tests, and they go with #437. No public comparison recursion or five-target IComparable substitute is introduced.
 
 ## Oracle
 
-`tests/oracle/sorted-tree-cases.json` holds 121 cases that `scripts/oracle.py`
+`tests/oracle/sorted-tree-cases.json` holds 125 cases that `scripts/oracle.py`
 records on JVM Clojure 1.12.6 (#597); `portable_sorted_tree_collections` checks
 them in both phases. They cover constructors and insertion orders, odd and
 duplicate arguments, equivalent stored keys, nil and false values, deletion,
 lookup and invocation, both comparator conventions, cursor and value sequences,
-both range arities, lazy and transducer `take-while`, metadata and operand
-order. An atom in `tests/oracle/preludes/sorted-tree.cljc` records effects.
+both range arities, lazy and transducer `take-while`, metadata, operand
+order, and hashing and equality against the unsorted collections. An atom in `tests/oracle/preludes/sorted-tree.cljc` records effects.
 
 The `-sorted-seq-from` and `iter`, `seq-iter` and `nil-iter` cases are
 Suss-only: these are ClojureScript functions that Suss keeps and JVM Clojure

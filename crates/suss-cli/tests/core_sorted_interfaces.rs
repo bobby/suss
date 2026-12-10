@@ -28,8 +28,8 @@ fn observation(session: &mut Session, value: &SessionValue) -> serde_json::Value
         .unwrap()
 }
 
-/// The pinned ClojureScript observation with each integral `f64` as a Clojure
-/// long, a distinction that corpus cannot record.
+/// `expected` with each integral `f64` as a Clojure long, as `expect_number`
+/// observes it.
 fn clojure_longs(expected: &serde_json::Value) -> serde_json::Value {
     use serde_json::Value;
     match expected {

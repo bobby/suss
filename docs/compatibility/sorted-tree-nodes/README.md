@@ -51,16 +51,19 @@ No ES6 setup or new node printer registration is installed by this checkpoint.
 
 ## Oracle
 
-`tests/oracle/tree-node-cases.json` holds 77 cases that `scripts/oracle.py`
-records (#597); `portable_sorted_tree_nodes` checks them in both phases. Five
-public `compare` cases run on JVM Clojure 1.12.6. The rest are Suss-only and
+`tests/oracle/tree-node-cases.json` holds 86 cases that `scripts/oracle.py`
+records (#597); `portable_sorted_tree_nodes` checks them in both phases. Ten run
+on JVM Clojure 1.12.6: five public `compare` cases, and five that check the
+public map-entry behaviour of a sorted map's entries. The rest are Suss-only and
 evaluate as core, because they probe BlackNode, RedNode and their balancing and
-reduction helpers, which JVM Clojure keeps as private Java classes. They cover:
+reduction helpers, which are private to `suss.core`, as JVM Clojure's are
+private Java classes. They cover:
 - insertion and deletion branches and invariant errors
 - node entry, vector and protocol paths
 - recoloring and child sharing
 - ordered reduction and preserved reduced wrappers
 - operand order
+- hash caching, including a key whose hash throws
 
 The separate 52-case raw corpus is folded in. The cases that rebound a core var
 (`hash-ordered-coll`, `compare-indexed`, `str_`) and expected core to see it are

@@ -1,7 +1,6 @@
 //! Execute retained sorted collections and independently decode their contracts.
 #[path = "../../suss-compile/tests/support/portable_decode.rs"]
 mod portable_decode;
-use suss_compile::portable_session::sentinel_tag;
 use portable_decode::{Decoder, Observation};
 use serde_json::{Value, json};
 use suss_cli::portable_session::{Session, SessionError, SessionOptions, SessionValue};

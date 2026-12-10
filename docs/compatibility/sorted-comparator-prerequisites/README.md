@@ -27,11 +27,13 @@ no Closure code was copied or relabeled as EPL source.
 
 ## Oracle
 
-`tests/oracle/sorted-prerequisite-cases.json` holds 33 cases (#597), which
+`tests/oracle/sorted-prerequisite-cases.json` holds 35 cases (#597), which
 `portable_sorted_comparator_prerequisites` checks in both phases. Its 18
 identifier cases compare symbols and keywords with public `compare`, recorded
 on JVM Clojure 1.12.6. Six are known failures (#625): JVM Clojure returns the
 `String.compareTo` difference of namespaces or names, while Suss returns -1 or 1.
 The 15 `ci-reduce` cases are Suss-only. They run on probe types in
-`tests/oracle/preludes/sorted-prerequisite.cljc`. The cases that rebound a core
-var and expected core to see it are gone (#278).
+`tests/oracle/preludes/sorted-prerequisite.cljc`. Two more Suss-only cases check
+that `compare-symbols` and `compare-keywords` don't call a rebound public
+`compare`, `<` or `>`, which direct linking guarantees. The other cases that
+rebound a core var and expected core to see it are gone (#278).

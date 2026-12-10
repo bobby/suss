@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c813d216e46140119e76ca971fcbd9e95407f59a77cacbbffcd84e76c0d63e3a",
+  "cases-sha256": "3289f4d7d0a104d7e255de7ced59045baf1b5f3a3789dcf1bd774e9e71df5d8e",
   "known-failures": {
     "map-odd-last-value": "#665",
     "set-invoke-not-found": "#666",
@@ -520,8 +520,8 @@
     },
     {
       "id": "range-laziness-before-realization",
-      "source": "(do (reset! sorted-effects 0) [(let [s (subseq (sorted-set-by (fn [a b] (reset! sorted-effects (+ @sorted-effects 1)) (- a b)) 1 2 3) < 3)] (reset! sorted-effects 0) @sorted-effects) @sorted-effects])",
-      "expected": "[0 0]"
+      "source": "(let [s (sorted-set-by (fn [a b] (swap! sorted-effects inc) (- a b)) 1 2 3) _ (reset! sorted-effects 0) r (subseq s < 3) before @sorted-effects] [before (vec r) (pos? @sorted-effects)])",
+      "expected": "[0 [1 2] true]"
     },
     {
       "id": "vals-ordered",
@@ -588,7 +588,7 @@
     },
     {
       "id": "seq-iter-exhausted",
-      "source": "(try (ex-message (.next (seq-iter (list)))) (catch :default e (ex-message e)))",
+      "source": "(try (.next (seq-iter (list))) :returned (catch :default e (ex-message e)))",
       "oracle": "suss",
       "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
       "expected": "\"No such element\""
@@ -602,35 +602,35 @@
     },
     {
       "id": "nil-iter-next-returns-error",
-      "source": "(try (ex-message (.next (nil-iter))) (catch :default e (ex-message e)))",
+      "source": "(ex-message (.next (nil-iter)))",
       "oracle": "suss",
       "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
       "expected": "\"No such element\""
     },
     {
       "id": "nil-iter-remove-returns-error",
-      "source": "(try (ex-message (.remove (nil-iter))) (catch :default e (ex-message e)))",
+      "source": "(ex-message (.remove (nil-iter)))",
       "oracle": "suss",
       "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
       "expected": "\"Unsupported operation\""
     },
     {
       "id": "iter-string-remove-returns-error",
-      "source": "(try (ex-message (.remove (iter \"x\"))) (catch :default e (ex-message e)))",
+      "source": "(ex-message (.remove (iter \"x\")))",
       "oracle": "suss",
       "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
       "expected": "\"Unsupported operation\""
     },
     {
       "id": "iter-array-remove-returns-error",
-      "source": "(try (ex-message (.remove (iter (array 7)))) (catch :default e (ex-message e)))",
+      "source": "(ex-message (.remove (iter (array 7))))",
       "oracle": "suss",
       "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
       "expected": "\"Unsupported operation\""
     },
     {
       "id": "iter-sequence-remove-returns-error",
-      "source": "(try (ex-message (.remove (iter (list 7)))) (catch :default e (ex-message e)))",
+      "source": "(ex-message (.remove (iter (list 7))))",
       "oracle": "suss",
       "why": "iter, seq-iter and nil-iter are ClojureScript core functions that Suss keeps, and their iterators' remove returns an error rather than throwing; JVM Clojure has none of them.",
       "expected": "\"Unsupported operation\""
@@ -659,6 +659,26 @@
       "id": "map-operand-expression-order",
       "source": "(do (reset! sorted-effects 0) [(do (sorted-map (do (reset! sorted-effects 1) 2) (do (reset! sorted-effects (+ (* @sorted-effects 10) 2)) 20) (do (reset! sorted-effects (+ (* @sorted-effects 10) 3)) 1) (do (reset! sorted-effects (+ (* @sorted-effects 10) 4)) 10)) @sorted-effects) @sorted-effects])",
       "expected": "[1234 1234]"
+    },
+    {
+      "id": "map-set-cursor-hash",
+      "source": "[(hash (sorted-map 1 10)) (hash (sorted-set 1 2)) (hash (seq (sorted-map 1 10 2 20)))]",
+      "expected": "[-1278055625 460223544 388240014]"
+    },
+    {
+      "id": "hash-matches-unsorted",
+      "source": "[(= (hash (sorted-map 1 10 2 20)) (hash {1 10 2 20})) (= (hash (sorted-set 1 2)) (hash #{1 2})) (= (hash (seq (sorted-map 1 10))) (hash (seq {1 10})))]",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "set-equiv-hash-set",
+      "source": "[(= (sorted-set 1 2) (hash-set 1 2)) (= (hash-set 1 2) (sorted-set 1 2)) (= (sorted-set 1 2) (hash-set 1 3)) (= (sorted-set 1 2) [1 2])]",
+      "expected": "[true true false false]"
+    },
+    {
+      "id": "map-equiv-hash-map",
+      "source": "[(= (sorted-map 1 10) {1 10}) (= {1 10} (sorted-map 1 10)) (= (sorted-map 1 10) {1 11}) (= (sorted-map 1 10) (sorted-map-by > 1 10))]",
+      "expected": "[true true false true]"
     },
     {
       "id": "set-invoke-not-found",

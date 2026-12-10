@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "38b39550ae1d3af75f2d72656384771b7fdb9cdccc8e90320dc740441b365ccb",
+  "cases-sha256": "076b429e53c2cca8c8b40d9ff9eda8d2f7c6851c1bd75b3819d806d38f38498b",
   "known-failures": {
     "symbol-namespace-greater": "#625",
     "symbol-namespace-tie-name": "#625",
@@ -57,6 +57,13 @@
       "expected": "-1987"
     },
     {
+      "id": "symbol-no-public-comparator",
+      "source": "(let [c compare gt > lt <] (try (set! compare (fn [_ _] (throw 71))) (set! > (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72)))) (set! < (fn ([x] (throw 73)) ([x y] (throw 73)) ([x y & more] (throw 73)))) (= (compare-symbols (symbol \"n\" \"a\") (symbol \"n\" \"b\")) -1) (finally (set! compare c) (set! > gt) (set! < lt))))",
+      "oracle": "suss",
+      "why": "compare-symbols and compare-keywords are ClojureScript core internals that Suss keeps. The case rebinds the public compare, < and > and checks core doesn't call them: Suss core is direct-linked, as JVM Clojure's is (#278).",
+      "expected": "true"
+    },
+    {
       "id": "keyword-identity",
       "source": "(compare (keyword \"n\" \"a\") (keyword \"n\" \"a\"))",
       "expected": "0"
@@ -100,6 +107,13 @@
       "id": "keyword-utf16",
       "source": "(compare (keyword \"n\" \"\\ud83d\\ude00\") (keyword \"n\" \"\\ue000\"))",
       "expected": "-1987"
+    },
+    {
+      "id": "keyword-no-public-comparator",
+      "source": "(let [c compare gt > lt <] (try (set! compare (fn [_ _] (throw 71))) (set! > (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72)))) (set! < (fn ([x] (throw 73)) ([x y] (throw 73)) ([x y & more] (throw 73)))) (= (compare-keywords (keyword \"n\" \"a\") (keyword \"n\" \"b\")) -1) (finally (set! compare c) (set! > gt) (set! < lt))))",
+      "oracle": "suss",
+      "why": "compare-symbols and compare-keywords are ClojureScript core internals that Suss keeps. The case rebinds the public compare, < and > and checks core doesn't call them: Suss core is direct-linked, as JVM Clojure's is (#278).",
+      "expected": "true"
     },
     {
       "id": "ci-empty-no-init",

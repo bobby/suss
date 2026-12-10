@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
-  "reviews-sha256": "6ebdb70238650366afe3567e247612556a92a7ecabd77ca307883f7ad09ee300",
+  "reviews-sha256": "56831a6bbdbf76d49cb0c91c630fb6a5d4330cc3a33304fe7feebe37630f10ea",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -11858,7 +11858,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-prerequisite-cases.json",
-        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs"
       ]
     },
     {
@@ -11891,7 +11891,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-prerequisite-cases.json",
-        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs"
       ]
     },
     {
@@ -11924,7 +11924,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/sorted-prerequisite-cases.json",
-        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs (authored, uncompiled/unexecuted)"
+        "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs"
       ]
     },
     {
