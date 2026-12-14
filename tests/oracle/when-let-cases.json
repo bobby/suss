@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "0b59e302d3ede7aa7c3bd33802bf3462e83c196d2be2f13ab7e00df4338c98c7",
+  "cases": [
+    {
+      "id": "truthiness-scope-and-body-order",
+      "source": "(do (def when-let-events (atom []))\n          [(when-let [x nil] x)\n           (when-let [x false] x)\n           (when-let [x 0] x)\n           (when-let [x \"\"] x)\n           (when-let [x []] x)\n           (when-let [x {}] x)\n           (when-let [x true])\n           (when-let [x nil])\n           (when-let [x (do (swap! when-let-events conj 1) 17)]\n             (swap! when-let-events conj 10)\n             (swap! when-let-events conj 20)\n             x)\n           (when-let [x (do (swap! when-let-events conj 2) false)]\n             (swap! when-let-events conj 999))\n           (let [x 31] (when-let [x (+ x 1)] x))\n           (let [temp 77] (when-let [x 17] [temp x]))\n           (when-let [[a b] [17 23]] [a b])\n           (when-let [{:keys [a b] :or {b 23}} {:a 17}] [a b])\n           (loop [n 3] (if (= n 0) 7 (when-let [x n] (recur (- x 1)))))\n           @when-let-events])",
+      "expected": "[nil nil 0 \"\" [] {} nil nil 17 nil 32 [77 17] [17 23] [17 23] 7 [1 10 20 2]]"
+    }
+  ]
+}

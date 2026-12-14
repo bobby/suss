@@ -377,8 +377,8 @@ class WhenLetProvenance(unittest.TestCase):
         real = Path.read_text
         def changed(path, *args, **kwargs):
             source = real(path, *args, **kwargs)
-            if path.name == 'compiled_when_let.rs':
-                return source.replace('r#"', 'r#"nil ')
+            if path.name == 'when-let-cases.json':
+                return source.replace('(do ', '(do nil ')
             return source
         with patch.object(Path, 'read_text', changed):
             with self.assertRaisesRegex(ValueError, 'changed when-let guest source'):

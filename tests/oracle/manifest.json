@@ -593,6 +593,13 @@
       "readers": [
         "crates/suss-cli/tests/portable_vector_trie.rs"
       ]
+    },
+    {
+      "name": "when-let",
+      "corpus": "tests/oracle/when-let-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/compiled_when_let.rs"
+      ]
     }
   ]
 }

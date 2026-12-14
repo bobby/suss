@@ -53,10 +53,7 @@
   ],
   "adapted_sha256": "df7af19920046f45b38f257cfb35d8b9e61988fd42520b183296330cbb7d8875",
   "patch_sha256": "b0648abff634d85b8f2883c64faf1dd16ae2cffababd2a5c9d767e2f822a8bc5",
-  "files": {
-    "tests/oracle/when-let-observations.json": "7cb0874f0d1c8506c57232a61c183e60eadd1d692793cacc553f04815cb97529",
-    "tests/oracle/when-let-validation-observations.json": "ca3e470f944c341ce6e966af2daf157e75e88683209648b79a03e23196e54804"
-  },
+  "files": {},
   "adaptations": [
     "Register defmacro locally; core/let spelling uses established bootstrap binding resolution.",
     "Lower ordered assert-args checks to ordinary compiled if/throw/ex-info with identical messages and phase data.",

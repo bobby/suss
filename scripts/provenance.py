@@ -438,12 +438,8 @@ def verify_when_let():
             assert receipt['source_unchanged']
             assert len(receipt['steps']) == 2
             assert all(step['exit'] == 0 for step in receipt['steps'])
-    assert (ROOT / 'tests/oracle/when-let-observations.json').read_bytes() == (oracle / 'run1-observations.json').read_bytes()
-    assert (ROOT / 'tests/oracle/when-let-validation-observations.json').read_bytes() == (oracle / 'validation1-observations.json').read_bytes()
-    positive_fixture = 'crates/suss-cli/tests/compiled_when_let.rs'
-    positive_guest = re.findall(r'observe\(&mut session, &mut macros, r#"(.*?)"#\)',
-                                (ROOT / positive_fixture).read_text(), re.S)[0]
-    if (oracle / 'guest.cljs').read_text() != positive_guest:
+    positive = read('tests/oracle/when-let-cases.json')['cases'][0]
+    if positive['source'] != '(do ' + (oracle / 'guest.cljs').read_text().strip() + ')':
         raise ValueError('changed when-let guest source')
     direct = directory / 'direct-let-oracle'
     direct_inputs = json.loads((direct / 'inputs.json').read_text())
