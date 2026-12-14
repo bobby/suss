@@ -74,9 +74,9 @@ fn runtime_abi_owned_prototype_call_refs_use_typed_globals() {
 #[test]
 fn runtime_abi_error_constructor_can_initialize_its_protocol_cache() {
     let engine = support::engine();
-    let module = Module::new(&engine, runtime_abi::module()).unwrap();
+    let module = support::runtime_module();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &module, &[]).unwrap();
+    let runtime = Instance::new(&mut store, module, &[]).unwrap();
     let constructor = runtime.get_func(&mut store, "error-constructor").unwrap();
     let mut output = [Val::null_any_ref()];
     constructor
@@ -90,9 +90,9 @@ fn runtime_abi_error_constructor_can_initialize_its_protocol_cache() {
 #[test]
 fn runtime_abi_object_constructor_accepts_reserved_closure_property_slots() {
     let engine = support::engine();
-    let module = Module::new(&engine, runtime_abi::module()).unwrap();
+    let module = support::runtime_module();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &module, &[]).unwrap();
+    let runtime = Instance::new(&mut store, module, &[]).unwrap();
     let constructor = runtime.get_func(&mut store, "object-constructor").unwrap();
     let mut output = [Val::null_any_ref()];
     constructor
@@ -184,11 +184,7 @@ fn runtime_abi_numeric_samples_match_pinned_formatting_and_parsing() {
     );
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let boxed = runtime.get_func(&mut store, "number-box").unwrap();
     let formatted = runtime.get_func(&mut store, "coerce-string").unwrap();
@@ -264,7 +260,7 @@ fn runtime_abi_numeric_samples_match_pinned_formatting_and_parsing() {
 #[test]
 fn runtime_abi_numeric_allocation_failure_is_typed_and_not_nan_or_a_trap() {
     let engine = support::engine();
-    let module = Module::new(&engine, runtime_abi::module()).unwrap();
+    let module = support::runtime_module();
     let minimum = module
         .exports()
         .find_map(|export| match export.ty() {
@@ -277,7 +273,7 @@ fn runtime_abi_numeric_allocation_failure_is_typed_and_not_nan_or_a_trap() {
         .build();
     let mut store = Store::new(&engine, limits);
     store.limiter(|limits| limits);
-    let runtime = Instance::new(&mut store, &module, &[]).unwrap();
+    let runtime = Instance::new(&mut store, module, &[]).unwrap();
     let memory = runtime
         .get_memory(&mut store, "numeric-scratch-memory")
         .unwrap();
@@ -356,9 +352,9 @@ fn runtime_abi_numeric_allocation_failure_is_typed_and_not_nan_or_a_trap() {
 #[test]
 fn runtime_abi_numbers_keep_binary64_bits_and_rounding() {
     let engine = support::engine();
-    let module = Module::new(&engine, runtime_abi::module()).unwrap();
+    let module = support::runtime_module();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &module, &[]).unwrap();
+    let runtime = Instance::new(&mut store, module, &[]).unwrap();
     let boxed = runtime
         .get_func(&mut store, "number-box")
         .expect("numeric runtime export");
@@ -527,11 +523,7 @@ fn fragment(producer: bool) -> Vec<u8> {
 fn runtime_abi_generated_fragments_share_scalar_types_and_gc_roots() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut linker = wasmtime::Linker::new(&engine);
     linker.instance(&mut store, "rt", runtime).unwrap();
@@ -785,11 +777,7 @@ fn closure_fragment(catcher: bool) -> Vec<u8> {
 fn runtime_abi_closures_check_arity_and_keep_old_captures_after_rebinding() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut linker = wasmtime::Linker::new(&engine);
     linker.instance(&mut store, "rt", runtime).unwrap();
@@ -977,11 +965,7 @@ fn runtime_abi_closures_check_arity_and_keep_old_captures_after_rebinding() {
 fn runtime_abi_numeric_operations_and_sentinels_execute() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     for (name, expected) in [("nil", 0), ("false", 2), ("true", 4)] {
         let mut result = [Val::null_any_ref()];
@@ -1060,11 +1044,7 @@ fn runtime_abi_numeric_operations_and_sentinels_execute() {
 fn runtime_abi_arithmetic_function_values_check_arity_and_fold_in_order() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let invoke = runtime.get_func(&mut store, "invoke").unwrap();
     for (name, inputs, expected) in [
@@ -1281,11 +1261,7 @@ fn nominal_value(store: &mut Store<()>, instance: Instance, name: &str, args: &[
 fn runtime_abi_nominal_identity_fields_and_live_protocols_cross_fragments_after_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut linker = wasmtime::Linker::new(&engine);
     linker.instance(&mut store, "rt", runtime).unwrap();
@@ -1570,11 +1546,7 @@ fn runtime_abi_nominal_identity_fields_and_live_protocols_cross_fragments_after_
 fn runtime_abi_nominal_bad_inputs_throw_language_errors_before_storage_access() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let nil = nominal_value(&mut store, runtime, "nil", &[]);
     let schema = nominal_value(&mut store, runtime, "args-new", &[Val::I32(1)]);
@@ -1752,11 +1724,7 @@ fn runtime_abi_nominal_bad_inputs_throw_language_errors_before_storage_access() 
 fn runtime_abi_nominal_callables_reject_arity_missing_methods_and_non_objects() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let one = nominal_value(&mut store, runtime, "args-new", &[Val::I32(1)]);
     let none = nominal_value(&mut store, runtime, "args-new", &[Val::I32(0)]);
@@ -1884,11 +1852,7 @@ fn runtime_abi_nominal_callables_reject_arity_missing_methods_and_non_objects() 
 fn runtime_abi_exception_info_getters_reject_malformed_named_schema_without_trapping() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     // Storage is well typed, but nil is not a field name. This is forged host
     // input; source constructors supply UTF-16 names.
@@ -1942,11 +1906,7 @@ fn runtime_abi_exception_info_getters_reject_malformed_named_schema_without_trap
 fn runtime_abi_closure_properties_keep_assigned_values_through_gc_and_reject_bad_keys() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut function = [Val::null_any_ref()];
     runtime
@@ -2048,11 +2008,7 @@ fn runtime_abi_closure_properties_keep_assigned_values_through_gc_and_reject_bad
 fn runtime_abi_source_closure_names_survive_gc_and_reject_unset_or_invalid_owners() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let function = nominal_value(&mut store, runtime, "predicate-nil", &[]);
     let get = runtime.get_func(&mut store, "closure-source-name").unwrap();
@@ -2349,11 +2305,7 @@ fn runtime_abi_named_storage_preserves_native_keys_and_rejects_malformed_tables(
     }
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     // Host-created raw __proto__ schemas must not bypass prototype boundaries.
     let proto_name = key(&mut store, runtime, "__proto__");
@@ -2540,11 +2492,7 @@ fn runtime_abi_named_storage_preserves_native_keys_and_rejects_malformed_tables(
 fn runtime_abi_object_method_tables_and_wrappers_reject_corruption_without_trapping() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let name = nominal_value(&mut store, runtime, "string-new", &[Val::I32(1)]);
     name.unwrap_anyref()
@@ -2763,9 +2711,9 @@ fn runtime_abi_object_method_tables_and_wrappers_reject_corruption_without_trapp
 #[test]
 fn runtime_abi_int32_coercion_wraps_finite_values_and_zeroes_nonfinite() {
     let engine = support::engine();
-    let module = Module::new(&engine, runtime_abi::module()).unwrap();
+    let module = support::runtime_module();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &module, &[]).unwrap();
+    let runtime = Instance::new(&mut store, module, &[]).unwrap();
     let boxed = runtime.get_func(&mut store, "number-box").unwrap();
     let convert = runtime
         .get_func(&mut store, "coerce-int32")
@@ -2893,11 +2841,7 @@ fn runtime_abi_int32_coercion_wraps_finite_values_and_zeroes_nonfinite() {
 fn runtime_abi_variadic_bitwise_callback_rejects_bad_cells_without_trapping() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let nil = Val::AnyRef(None);
     let mut args = [Val::null_any_ref()];
@@ -2959,11 +2903,7 @@ fn runtime_abi_variadic_bitwise_callback_rejects_bad_cells_without_trapping() {
 fn runtime_abi_utf16_char_code_bounds_and_errors_never_trap() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let text = nominal_value(&mut store, runtime, "string-new", &[Val::I32(2)]);
     for (i, unit) in [0xd800, 0xffff].into_iter().enumerate() {
@@ -3031,11 +2971,7 @@ fn runtime_abi_string_method_copied_callbacks_and_corrupt_environments_do_not_tr
     use wasm_encoder::{HeapType, Instruction};
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let method = nominal_value(&mut store, runtime, "string-char-code-at-method", &[]);
     let env = nominal_value(
@@ -3193,11 +3129,7 @@ fn runtime_abi_string_method_copied_callbacks_and_corrupt_environments_do_not_tr
 fn runtime_abi_binary64_words_preserve_payloads_byte_order_and_typed_errors() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut samples = vec![
         0u64,
@@ -3273,11 +3205,7 @@ fn runtime_abi_binary64_words_preserve_payloads_byte_order_and_typed_errors() {
 fn runtime_abi_binary64_scalar_adapters_reject_foreign_values_and_recover_after_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let nil = nominal_value(&mut store, runtime, "nil", &[]);
     let opaque = nominal_value(&mut store, runtime, "args-new", &[Val::I32(2)]);
@@ -3311,11 +3239,7 @@ fn runtime_abi_binary64_scalar_adapters_reject_foreign_values_and_recover_after_
 fn runtime_abi_owned_dynamic_properties_preserve_keys_values_and_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let owner = nominal_value(&mut store, runtime, "native-object-new", &[]);
     let other = nominal_value(&mut store, runtime, "native-object-new", &[]);
@@ -3425,11 +3349,7 @@ fn runtime_abi_owned_dynamic_properties_preserve_keys_values_and_gc() {
 fn runtime_abi_owned_dynamic_properties_reject_corrupt_storage_and_null_values() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let owner = nominal_value(&mut store, runtime, "native-object-new", &[]);
     let key = nominal_value(&mut store, runtime, "string-new", &[Val::I32(1)]);
@@ -3536,11 +3456,7 @@ fn runtime_abi_owned_dynamic_properties_reject_corrupt_storage_and_null_values()
 fn runtime_abi_native_prototype_chain_preserves_shadowing_and_rejects_cycles_atomically() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let child = nominal_value(&mut store, runtime, "native-object-new", &[]);
     let parent = nominal_value(&mut store, runtime, "native-object-new", &[]);
@@ -3669,11 +3585,7 @@ fn runtime_abi_native_prototype_chain_preserves_shadowing_and_rejects_cycles_ato
 fn runtime_abi_native_prototype_chain_rejects_forged_cycles_and_recovers() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let owner = nominal_value(&mut store, runtime, "native-object-new", &[]);
     let other = nominal_value(&mut store, runtime, "native-object-new", &[]);
@@ -3739,11 +3651,7 @@ fn runtime_abi_native_prototype_chain_rejects_forged_cycles_and_recovers() {
 fn runtime_abi_native_prototype_long_chain_and_forged_tail_cycle_survive_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let tail = nominal_value(&mut store, runtime, "native-object-new", &[]);
     let key = nominal_value(&mut store, runtime, "string-new", &[Val::I32(0)]);
@@ -3844,11 +3752,7 @@ fn runtime_abi_native_prototype_long_chain_and_forged_tail_cycle_survive_gc() {
 fn runtime_abi_default_object_methods_are_callable_shared_and_survive_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let owner = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
     let other = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
@@ -4155,11 +4059,7 @@ fn native_property_key(store: &mut Store<()>, runtime: Instance, units: &[u16]) 
 fn runtime_abi_native_property_accessor_preserves_proto_writes_shadows_and_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let owner = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
     let parent = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
@@ -4352,11 +4252,7 @@ fn runtime_abi_native_property_accessor_preserves_proto_writes_shadows_and_gc() 
 fn runtime_abi_native_property_scalar_keys_and_malformed_values_recover() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let owner = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
     let mut cases = vec![];
@@ -4468,11 +4364,7 @@ fn runtime_abi_native_property_scalar_keys_and_malformed_values_recover() {
 fn runtime_abi_default_proto_accessor_is_an_own_property() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let root = nominal_value(&mut store, runtime, "native-object-default-prototype", &[]);
     let name = native_property_key(
@@ -4517,11 +4409,7 @@ fn runtime_abi_default_proto_accessor_is_an_own_property() {
 fn runtime_abi_owned_descriptors_preserve_attributes_and_invoke_accessors() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let parent = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
     let owner = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
@@ -4747,11 +4635,7 @@ fn runtime_abi_owned_descriptors_preserve_attributes_and_invoke_accessors() {
 fn runtime_abi_descriptor_methods_observe_enumerability_and_live_tostring() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let owner = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
     let root = nominal_value(&mut store, runtime, "native-object-default-prototype", &[]);
@@ -4887,11 +4771,7 @@ fn native_object_method(store: &mut Store<()>, runtime: Instance, owner: &Val, n
 fn runtime_abi_legacy_accessors_are_real_methods_and_preserve_counterparts() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let parent = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
     let child = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
@@ -5099,11 +4979,7 @@ fn runtime_abi_legacy_accessors_are_real_methods_and_preserve_counterparts() {
 fn runtime_abi_legacy_accessor_rejections_are_atomic_and_recover_after_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let owner = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
     let key = native_property_key(&mut store, runtime, &[120]);
@@ -5208,11 +5084,7 @@ fn runtime_abi_legacy_accessor_rejections_are_atomic_and_recover_after_gc() {
 fn runtime_abi_strict_owned_store_rejects_readonly_data_before_mutation() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let parent = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
     let owner = nominal_value(&mut store, runtime, "native-object-default-new", &[]);
@@ -5310,11 +5182,7 @@ fn runtime_abi_strict_owned_store_rejects_readonly_data_before_mutation() {
 fn runtime_abi_numeric_hash_boundaries_reject_bad_values_without_traps() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let three = nominal_value(
         &mut store,
@@ -5368,11 +5236,7 @@ fn runtime_abi_numeric_hash_boundaries_reject_bad_values_without_traps() {
 fn runtime_abi_identity_slots_keep_metadata_and_reject_corruption_without_traps() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let empty = nominal_value(&mut store, runtime, "args-new", &[Val::I32(0)]);
     let descriptor = nominal_value(&mut store, runtime, "descriptor-new", &[empty.clone()]);
@@ -5490,11 +5354,7 @@ fn runtime_abi2_rejects_real_abi1_layouts_and_manifests_before_initializers() {
     };
     let engine = support::engine();
     let mut store = Store::new(&engine, 0u32);
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut linker = wasmtime::Linker::new(&engine);
     linker.instance(&mut store, "runtime", runtime).unwrap();
@@ -5712,11 +5572,7 @@ fn runtime_abi_callable_adapter_roots_source_method_and_rejects_corrupt_environm
     }
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let nil = nominal_value(&mut store, runtime, "nil", &[]);
     let empty = nominal_value(&mut store, runtime, "args-new", &[Val::I32(0)]);
@@ -5849,7 +5705,7 @@ fn runtime_abi_callable_adapter_roots_source_method_and_rejects_corrupt_environm
 fn runtime_abi_nominal_type_identity_rejects_equal_id_descriptor_copy_after_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &Module::new(&engine, runtime_abi::module()).unwrap(), &[]).unwrap();
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[]).unwrap();
     let schema = nominal_value(&mut store, runtime, "args-new", &[Val::I32(0)]);
     let descriptor = nominal_value(&mut store, runtime, "descriptor-new", &[schema.clone()]);
     let descriptor_ref = descriptor.unwrap_anyref().unwrap().as_struct(&store).unwrap().unwrap();
@@ -5875,11 +5731,7 @@ fn runtime_abi_nominal_type_identity_rejects_equal_id_descriptor_copy_after_gc()
 fn runtime_abi_language_error_predicate_uses_rooted_descriptor_identity_after_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let message = nominal_value(&mut store, runtime, "string-new", &[Val::I32(0)]);
     let error = nominal_value(&mut store, runtime, "language-error-new", &[message]);
@@ -5941,11 +5793,7 @@ fn runtime_abi_error_message_read_rejects_copied_nominal_descriptor_after_gc() {
     }
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let expected = [0xd83d, 0x0000, 0xdc00];
     let message = text(&mut store, runtime, &expected);
@@ -6035,11 +5883,7 @@ fn runtime_abi_error_message_read_rejects_copied_nominal_descriptor_after_gc() {
 fn runtime_abi_schema_field_character_guard_checks_every_utf16_unit() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let name = nominal_value(&mut store, runtime, "string-new", &[Val::I32(1)]);
     let set = runtime.get_func(&mut store, "string-set-unit").unwrap();
@@ -6070,7 +5914,7 @@ fn runtime_abi_schema_field_character_guard_checks_every_utf16_unit() {
 fn runtime_abi_reserved_schema_names_keep_all_spellings_and_near_misses() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &Module::new(&engine, runtime_abi::module()).unwrap(), &[]).unwrap();
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[]).unwrap();
     let reserved = [
         "arguments",
         "abstract",
@@ -6159,11 +6003,7 @@ fn runtime_abi_munged_field_aliases_copy_last_constructor_value_and_use_last_nam
     // Authored regression; no execution claimed in the source author checkout.
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     fn key(store: &mut Store<()>, runtime: Instance) -> Val {
         let value = nominal_value(store, runtime, "string-new", &[Val::I32(3)]);
@@ -6320,7 +6160,7 @@ fn runtime_abi_native_name_normalization_keeps_exact_utf16_and_live_input_identi
     }
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &Module::new(&engine, runtime_abi::module()).unwrap(), &[]).unwrap();
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[]).unwrap();
     let normalize = runtime.get_func(&mut store, "property-native-name").unwrap();
     let setter = runtime.get_func(&mut store, "string-set-unit").unwrap();
     let mut output = [Val::null_any_ref()];
@@ -6388,7 +6228,7 @@ fn runtime_abi_property_key_comparison_preserves_utf16_live_mutation_and_error_o
     }
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &Module::new(&engine, runtime_abi::module()).unwrap(), &[]).unwrap();
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[]).unwrap();
     let equal = runtime.get_func(&mut store, "property-key-equal").unwrap();
     let mut result = [Val::I32(-1)];
     for units in [vec![], vec![0], vec![97, 98], vec![97, 98, 99], vec![97, 98, 99, 100], vec![0xd800, 0, 0xdfff, 0xffff, 97], vec![97; 9]] {
@@ -6423,7 +6263,7 @@ fn runtime_abi_property_key_comparison_preserves_utf16_live_mutation_and_error_o
 fn runtime_abi_method_lookup_preserves_live_values_equal_id_keys_and_first_match_after_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &Module::new(&engine, runtime_abi::module()).unwrap(), &[]).unwrap();
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[]).unwrap();
     let mut linker = wasmtime::Linker::new(&engine);
     linker.instance(&mut store, "rt", runtime).unwrap();
     let producer = linker.instantiate(&mut store, &Module::new(&engine, nominal_fragment()).unwrap()).unwrap();
@@ -6980,9 +6820,9 @@ fn runtime_abi_protocol_lookup_preserves_order_live_tables_and_group_boundaries(
 #[test]
 fn private_deferred_binding_reports_on_read_survives_gc_and_preserves_ordinary_cells() {
     let engine = support::engine();
-    let module = Module::new(&engine, runtime_abi::module()).unwrap();
+    let module = support::runtime_module();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &module, &[]).unwrap();
+    let runtime = Instance::new(&mut store, module, &[]).unwrap();
     let units = "Unsupported dynamic context transport".encode_utf16().collect::<Vec<_>>();
     let mut output = [Val::null_any_ref()];
     runtime.get_func(&mut store, "string-new").unwrap().call(&mut store, &[Val::I32(units.len() as i32)], &mut output).unwrap();
@@ -7046,9 +6886,9 @@ fn unbound_dynamic_snapshots_preserve_root_state_and_nested_selected_values() {
         assert_eq!(sentinel_of(store, &bound), runtime_abi::FALSE as u32);
     }
     let engine = support::engine();
-    let module = Module::new(&engine, runtime_abi::module()).unwrap();
+    let module = support::runtime_module();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &module, &[]).unwrap();
+    let runtime = Instance::new(&mut store, module, &[]).unwrap();
     let cell = nominal_value(&mut store, runtime, "binding-unbound", &[]);
     strict_unbound(&mut store, runtime, cell);
     for (outer, inner) in [(runtime_abi::NIL, runtime_abi::FALSE), (runtime_abi::FALSE, runtime_abi::NIL)] {
@@ -7083,9 +6923,9 @@ fn unbound_dynamic_snapshots_preserve_root_state_and_nested_selected_values() {
 #[test]
 fn root_definitions_preserve_selected_frames_and_survive_pop_after_gc() {
     let engine = support::engine();
-    let module = Module::new(&engine, runtime_abi::module()).unwrap();
+    let module = support::runtime_module();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, &module, &[]).unwrap();
+    let runtime = Instance::new(&mut store, module, &[]).unwrap();
     for initially_bound in [false, true] {
         let cell = nominal_value(&mut store, runtime, "binding-unbound", &[]);
         let old = sentinel_value(&mut store, runtime, runtime_abi::FALSE);
