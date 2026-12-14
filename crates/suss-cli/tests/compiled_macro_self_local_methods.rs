@@ -1,4 +1,4 @@
-//! Execute selected named-self and parameter binding observations from the pinned corpus.
+//! Exercise named-self and parameter bindings in compiled source macros.
 use suss_cli::{
     portable_macro_data::FormBridge,
     portable_macros::CompiledMacros,

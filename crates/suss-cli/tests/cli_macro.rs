@@ -47,3 +47,6 @@ mod compiled_source_macros;
 mod compiled_when_let;
 mod inline_module_macros;
 mod syntax_quote_live_binding;
+
+#[path = "support/macro_facts.rs"]
+pub(crate) mod macro_facts;

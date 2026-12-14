@@ -1,4 +1,4 @@
-//! Compare actual compiled macro declaration records with the pinned corpus.
+//! Exercise compiled macro declaration records.
 use suss_test_support::compilation_fuel;
 use suss_cli::{
     portable_macro_data::FormBridge,
@@ -9,7 +9,7 @@ use suss_compile::portable::resolve::Phase;
 use suss_reader::forms::{Form, Kind};
 
 #[test]
-fn declaration_metadata_merge_and_tag_precedence_match_pinned_analyzer() {
+fn declaration_metadata_merge_and_tag_precedence() {
     for phase in [Phase::Runtime, Phase::Macro] {
         let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
         session

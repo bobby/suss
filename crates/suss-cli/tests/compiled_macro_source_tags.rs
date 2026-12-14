@@ -1,4 +1,3 @@
-use suss_test_support::compilation_fuel;
 use serde_json::{json, Value};
 use suss_cli::{
     portable_macro_data::FormBridge, portable_macros::CompiledMacros, portable_session::Session,

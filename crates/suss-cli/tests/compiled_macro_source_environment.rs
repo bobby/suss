@@ -11,9 +11,6 @@ fn read(session: &mut Session, value: &suss_cli::portable_session::SessionValue)
     bridge.read(session, value, 0..1).unwrap()
 }
 
-// Match the primary helper's deliberately bounded projection. Symbol metadata
-// and spans are excluded by that projection; they are not certified by this corpus.
-
 #[test]
 fn compiled_source_macro_environment_retains_lexical_initializer_and_shadow_without_reexecution() {
     let definition = r#"(defmacro lexical-facts [name]
@@ -27,8 +24,8 @@ fn compiled_source_macro_environment_retains_lexical_initializer_and_shadow_with
                       (nth &form 1)])))"#;
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         let mut macros = CompiledMacros::new().unwrap();
-        session.enter_namespace("suss-oracle.source-environment-runner").unwrap();
-        macros.enter_namespace("suss-oracle.source-environment-runner").unwrap();
+        session.enter_namespace("example.lexical").unwrap();
+        macros.enter_namespace("example.lexical").unwrap();
         macros.define(definition).unwrap();
         let value = session.eval_with_macros(r#"
           (def effects 0)
@@ -64,8 +61,8 @@ fn compiled_source_macro_environment_tracks_function_scopes_and_implicit_argumen
                     (count &form)])))"#;
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         let mut macros = CompiledMacros::new().unwrap();
-        session.enter_namespace("suss-oracle.source-environment-runner").unwrap();
-        macros.enter_namespace("suss-oracle.source-environment-runner").unwrap();
+        session.enter_namespace("example.lexical").unwrap();
+        macros.enter_namespace("example.lexical").unwrap();
         macros.define(definition).unwrap();
         let value = session.eval_with_macros("(def function (fn [x] (scope-facts))) (function 17)", &mut macros).unwrap();
         let result = read(&mut session, &value);
@@ -78,7 +75,7 @@ fn compiled_source_macro_environment_tracks_function_scopes_and_implicit_argumen
         let result = read(&mut session, &value);
         let Kind::Vector(items) = result.into_parts().2 else { panic!("variadic facts") };
         assert_eq!(items.len(), 4);
-        assert!(matches!(&items[0].kind, Kind::Symbol(symbol) if symbol.name == "suss-oracle.source-environment-runner"));
+        assert!(matches!(&items[0].kind, Kind::Symbol(symbol) if symbol.name == "example.lexical"));
         assert!(matches!(&items[1].kind, Kind::Keyword(keyword) if keyword.name == "let"));
         assert!(matches!(&items[2].kind, Kind::Long(2)));
         assert!(matches!(&items[3].kind, Kind::Long(4)));
@@ -96,8 +93,8 @@ fn compiled_source_macro_environment_keeps_snapshot_documents_separate_from_stag
                       (get (get catalog 'tracked) :suss/analysis-completed)])))"#;
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         let mut macros = CompiledMacros::new().unwrap();
-        session.enter_namespace("suss-oracle.source-environment-runner").unwrap();
-        macros.enter_namespace("suss-oracle.source-environment-runner").unwrap();
+        session.enter_namespace("example.lexical").unwrap();
+        macros.enter_namespace("example.lexical").unwrap();
         macros.define(definition).unwrap();
         let first = session.eval_with_macros("(def tracked \"first\" (snapshot-facts)) tracked", &mut macros).unwrap();
         let second = session.eval_with_macros("(def tracked \"second\" (snapshot-facts)) tracked", &mut macros).unwrap();

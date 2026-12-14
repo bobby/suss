@@ -1,35 +1,9 @@
 //! Executed source-local AST projections; runtime results cannot classify ASTs.
-use serde_json::{Value, json};
+use serde_json::json;
 use suss_cli::{
     portable_macro_data::FormBridge, portable_macros::CompiledMacros, portable_session::Session,
 };
-use suss_reader::forms::{Form, Kind};
-
-fn data(form: &Form) -> Value {
-    match &form.kind {
-        Kind::Nil => Value::Null,
-        Kind::Bool(value) => json!(value),
-        // The pinned corpus writes every number as a JSON float; an integral
-        // one is a Clojure long, so an integral double is marked apart.
-        Kind::Long(value) => json!(*value as f64),
-        Kind::Number(value)
-            if value.is_finite() && value.fract() == 0.0 && value.to_bits() != (-0.0f64).to_bits() =>
-        {
-            json!(["double", value])
-        }
-        Kind::Number(value) => json!(value),
-        Kind::String(value) => json!(String::from_utf16(value).unwrap()),
-        Kind::Keyword(value) => json!([
-            "keyword",
-            value.namespace.as_ref().map_or_else(
-                || format!(":{}", value.name),
-                |ns| format!(":{ns}/{}", value.name)
-            )
-        ]),
-        Kind::Vector(values) => json!(values.iter().map(data).collect::<Vec<_>>()),
-        _ => panic!("unsupported reference projection: {form:?}"),
-    }
-}
+use super::macro_facts::data;
 
 #[test]
 fn reference_asts_keep_initializer_scope_metadata_and_variadic_self_identity() {

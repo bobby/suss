@@ -1,5 +1,4 @@
 //! Check the source module and its compiled function in both phases.
-use suss_test_support::compilation_fuel;
 use suss_cli::{
     portable_macro_data::FormBridge, portable_macros::CompiledMacros, portable_session::Session,
 };
@@ -13,33 +12,6 @@ const DEFINITION: &str = r#"(defmacro function-facts [name]
                       [(contains? info :method-params) (get info :method-params)]
                       [(contains? info :arglists) (get info :arglists)]
                       [(contains? info :arglists-meta) (get info :arglists-meta)]])))"#;
-
-fn normalize(form: &mut Form) {
-    form.span = 0..0;
-    form.metadata.clear();
-    if let Kind::Vector(items) | Kind::List(items) = &mut form.kind {
-        for item in items {
-            normalize(item);
-        }
-    }
-    if let Kind::Map(items) = &mut form.kind {
-        for item in items.iter_mut() {
-            normalize(item);
-        }
-        let mut pairs = items
-            .chunks_exact(2)
-            .map(|pair| (pair[0].clone(), pair[1].clone()))
-            .collect::<Vec<_>>();
-        pairs.sort_by_key(|(key, _)| match &key.kind {
-            Kind::Keyword(key) => key.name.clone(),
-            _ => panic!("Expected primary metadata keyword"),
-        });
-        *items = pairs
-            .into_iter()
-            .flat_map(|(key, value)| [key, value])
-            .collect();
-    }
-}
 
 #[test]
 fn compiled_argument_lists_preserve_quoted_data_and_actual_file_positions() {
@@ -80,33 +52,27 @@ fn compiled_argument_lists_preserve_quoted_data_and_actual_file_positions() {
             .unwrap();
         let bridge = FormBridge::new(&mut session).unwrap();
         session.collect().unwrap();
-        let mut actual = bridge.read(&mut session, &value, 0..1).unwrap();
-        fn normalize_file(form: &mut Form, path: &str) {
-            match &mut form.kind {
+        let actual = bridge.read(&mut session, &value, 0..1).unwrap();
+        fn check_file(form: &Form, path: &str) {
+            match &form.kind {
                 Kind::Map(items) => {
-                    for pair in items.chunks_exact_mut(2) {
+                    for pair in items.chunks_exact(2) {
                         if matches!(&pair[0].kind, Kind::Keyword(key) if key.name == "file") {
                             assert_eq!(pair[1].kind, Kind::String(path.encode_utf16().collect()));
-                            pair[1].kind = Kind::String(
-                                "tests/oracle/src/suss_oracle/declaration_runner.cljs"
-                                    .encode_utf16()
-                                    .collect(),
-                            );
                         } else {
-                            normalize_file(&mut pair[1], path);
+                            check_file(&pair[1], path);
                         }
                     }
                 }
                 Kind::List(items) | Kind::Vector(items) => {
                     for item in items {
-                        normalize_file(item, path);
+                        check_file(item, path);
                     }
                 }
                 _ => {}
             }
         }
-        normalize_file(&mut actual, &actual_path);
-        normalize(&mut actual);
+        check_file(&actual, &actual_path);
         let Kind::Vector(fields) = &actual.kind else { panic!("function facts") };
         let Kind::Vector(arglists) = &fields[4].kind else { panic!("arglists") };
         assert_eq!(arglists[0].kind, Kind::Bool(true));

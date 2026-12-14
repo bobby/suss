@@ -545,8 +545,20 @@ fn native_analysis_graph_namespace_maps_preserve_actual_imports_and_renames_in_b
                 value.namespace.as_ref().map_or_else(|| value.name.clone(), |ns| format!("{ns}/{}", value.name))
             }
             assert_eq!(symbol(&maps[0]), ["graph.app", "graph.blank", "graph.nomac"][index]);
-            for (map, present) in maps[1..7].iter().zip(presence) {
-                assert_eq!(present.kind, Kind::Bool(!matches!(map.kind, Kind::Nil)));
+            // Absent imports can have an explicit nil value. The keys are
+            // still present, and a rename table with no entries is a map.
+            assert!(presence.iter().all(|flag| flag.kind == Kind::Bool(true)));
+            let nil_slots: &[usize] = match index {
+                0 => &[],
+                1 => &[1, 2],
+                _ => &[2, 4],
+            };
+            for slot in 1..=6 {
+                if nil_slots.contains(&slot) {
+                    assert_eq!(maps[slot].kind, Kind::Nil);
+                } else {
+                    assert!(matches!(maps[slot].kind, Kind::Map(_)));
+                }
             }
             let has = |index: usize, key: &str, target: &str| {
                 let Kind::Map(entries) = &maps[index].kind else { panic!("missing map {index}") };

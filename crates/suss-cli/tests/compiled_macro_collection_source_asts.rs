@@ -1,57 +1,10 @@
 //! Genuine collection source nodes and child edges, independently decoded.
 use suss_test_support::compilation_fuel;
-use serde_json::{Value, json};
+use serde_json::json;
 use suss_cli::{
     portable_macro_data::FormBridge, portable_macros::CompiledMacros, portable_session::Session,
 };
-use suss_reader::forms::{Form, Kind};
-
-fn vector(form: &Form) -> &[Form] {
-    let Kind::Vector(items) = &form.kind else {
-        panic!("expected projection vector: {form:?}")
-    };
-    items
-}
-fn datum(form: &Form) -> Value {
-    match &form.kind {
-        Kind::Nil => Value::Null,
-        Kind::Bool(value) => json!(value),
-        // The pinned corpus writes every number as a JSON float; an integral
-        // one is a Clojure long, so an integral double is marked apart.
-        Kind::Long(value) => json!(*value as f64),
-        Kind::Number(value)
-            if value.is_finite() && value.fract() == 0.0 && value.to_bits() != (-0.0f64).to_bits() =>
-        {
-            json!(["double", value])
-        }
-        Kind::Number(value) => json!(value),
-        Kind::String(value) => json!(String::from_utf16(value).unwrap()),
-        Kind::Symbol(value) => json!(["symbol", value.to_string()]),
-        Kind::Keyword(value) => json!([
-            "keyword",
-            value.namespace.as_ref().map_or_else(
-                || format!(":{}", value.name),
-                |ns| format!(":{ns}/{}", value.name)
-            )
-        ]),
-        Kind::Vector(values) => json!(["vector", values.iter().map(datum).collect::<Vec<_>>()]),
-        Kind::List(values) => json!(["seq", values.iter().map(datum).collect::<Vec<_>>()]),
-        Kind::Set(values) => {
-            let mut values = values.iter().map(datum).collect::<Vec<_>>();
-            values.sort_by_key(Value::to_string);
-            json!(["set", values])
-        }
-        Kind::Map(values) => {
-            let mut values = values
-                .chunks_exact(2)
-                .map(|pair| json!([datum(&pair[0]), datum(&pair[1])]))
-                .collect::<Vec<_>>();
-            values.sort_by_key(|pair| pair[0].to_string());
-            json!(["map", values])
-        }
-        _ => panic!("unsupported quoted projection: {form:?}"),
-    }
-}
+use super::macro_facts::datum;
 
 #[test]
 fn unordered_literal_ast_edges_and_runtime_effects_preserve_textual_order() {
