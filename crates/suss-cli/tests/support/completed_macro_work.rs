@@ -9,7 +9,7 @@ fn cumulative_exhaustion_follows_multiple_completed_guest_helpers_and_recovers()
         // Each helper does a fixed amount of guest work, so the guest, not
         // the host's analysis charge between expansions, exhausts the budget
         // as guest code gets cheaper (#446).
-        macros.define("(defmacro tick [] (do (defonce completed-helper-count (atom 0)) (reset! completed-helper-count (+ @completed-helper-count 1)) (reduce + (range 8)) 1))").unwrap();
+        macros.define("(defmacro tick [] (do (defonce completed-helper-count (atom 0)) (reset! completed-helper-count (+ @completed-helper-count 1)) (reduce + (range 4)) 1))").unwrap();
         macros
             .define("(defmacro completed-count [] @completed-helper-count)")
             .unwrap();
