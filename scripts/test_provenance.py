@@ -16,6 +16,36 @@ from sorted_tree_adaptations import lower_definition
 
 ROOT = Path(__file__).resolve().parents[1]
 
+class BootstrapLedgerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = provenance.ROOT / 'docs/compatibility/bootstrap'
+        cls.source = (folder / 'exact-integers.sus').read_text()
+        cls.ledger = json.loads((folder / 'clojure-assert.json').read_text())
+        cls.hashes = provenance.bootstrap_hashes(cls.source)
+
+    def test_only_selected_declarations_are_pinned(self):
+        self.assertEqual(provenance.bootstrap_hashes('(def unrelated nil)\n' + self.source), self.hashes)
+        altered = self.source.replace('(def ^:dynamic *assert* true)', '(def ^:dynamic *assert* false)')
+        with self.assertRaisesRegex(ValueError, 'changed bootstrap form'):
+            provenance.verify_bootstrap_ledger('assert', self.ledger, provenance.bootstrap_hashes(altered))
+        for text in [self.source.replace('*assert*', '*other*'), self.source + '\n(def *assert* true)']:
+            with self.assertRaisesRegex(ValueError, 'bootstrap declaration'):
+                provenance.bootstrap_hashes(text)
+
+    def test_evidence_is_checked_and_development_files_are_rejected(self):
+        for file, reason in [
+            ('docs/compatibility/bootstrap/assert.sus', 'changed evidence'),
+            ('results/missing-bootstrap-input', 'missing or escaping'),
+            ('crates/suss-compile/src/portable_core_macros.rs', 'unexpected evidence path'),
+            ('scripts/provenance.py', 'unexpected evidence path'),
+        ]:
+            ledger = deepcopy(self.ledger)
+            ledger['files'][file] = '0' * 64
+            with self.subTest(file=file), self.assertRaisesRegex(ValueError, reason):
+                provenance.verify_bootstrap_ledger('assert', ledger, self.hashes)
+
+
 class WholeDefinitionTests(unittest.TestCase):
     def test_original_documentation_signatures_and_bodies_survive(self):
         receipt = json.loads((ROOT/'docs/compatibility/sorted-tree-collections/provenance.json').read_text())
