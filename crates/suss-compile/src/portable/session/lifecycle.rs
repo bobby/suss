@@ -238,6 +238,7 @@ impl SessionHost<'_> {
         Ok(())
     }
     pub(super) fn retire_host_futures(&mut self) -> Result<(), SessionError> {
+        if self.phase == Phase::Macro { return Ok(()); }
         self.budget()?;
         let status = self
             .scheduler

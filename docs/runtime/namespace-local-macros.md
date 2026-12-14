@@ -26,8 +26,8 @@ incomplete helper initialization disables emission reuse. Native preparation and
 source identity work use the configured compilation allowance.
 
 The executing regressions are in `inline_module_macros`, the source metadata and
-native frontend suites, and `portable_session::tests::namespace_local_macros_roll_back_on_real_link_failure`.
-`results/m12-reader-followup/inline-source-origin-and-cache-work` records the67
+native frontend suites, and `portable::session::tests::namespace_local_macros_roll_back_on_real_link_failure`.
+`results/m12-reader-followup/inline-source-origin-and-cache-work` records the 67
 focused passing tests and exact inputs. The [archived execution notes][execution-archive] and GitHub issues retain the
 full-suite, workspace, CI and review evidence and remaining limitations.
 

@@ -382,6 +382,9 @@
     (let* [active (.-active (.-schedule scheduler))]
       (if active (.-task-owner (.-token active)) nil))))
 
+(def ^{:private true :wasm-export "async-current-invocation" :wasm-result :i32} current-invocation
+  (fn [] (.-current (.-schedule scheduler))))
+
 (def ^{:private true :wasm-export "async-enter-invocation" :wasm-result :i32} enter-invocation
   (fn [^:wasm-i32 key]
     (let* [s (.-schedule scheduler)

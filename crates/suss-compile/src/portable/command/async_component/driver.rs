@@ -67,6 +67,7 @@ pub(super) fn driver_with_data_initialization(
         vec![ValType::I32],
         vec![ValType::I32],
     );
+    let current_scope = add("suss.bindings.runtime", "async-current-invocation", vec![], vec![ValType::I32]);
     let enter_scope = add(
         "suss.bindings.runtime",
         "async-enter-invocation",
@@ -602,11 +603,15 @@ pub(super) fn driver_with_data_initialization(
         GlobalGet(3),
         GlobalGet(2),
         Call(register_context),
-        GlobalGet(3),
-        Call(enter_scope),
+        // Register recovery before entering. Even the return path of the
+        // compiled setter can exhaust fuel after it publishes the new key.
+        Call(current_scope),
         GlobalSet(5),
         I32Const(1),
         GlobalSet(6),
+        GlobalGet(3),
+        Call(enter_scope),
+        Drop,
         Block(BlockType::Empty),
         Block(BlockType::Result(value)),
         TryTable(
