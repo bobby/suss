@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
-  "reviews-sha256": "ec8484394cb455d4f02bdef48b550ee83320cf8ffdd3877142e256276eec45f0",
+  "reviews-sha256": "e1412a623e9d87a74bf7fa69174979ee2e559d2394ea44fc36de592ab99a5c48",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -1987,8 +1987,8 @@
       "extracted": "extracted/0060.cljs",
       "extracted-sha256": "643066f972b6f94c60dea607b256a1a00f694c9b52e8a9a8f6e5b279c7eca6d7",
       "patch": "docs/compatibility/patches/sequence-count.json",
-      "patch-sha256": "9e5ada25f14712f28a283c561f1eff0b3be0d5c57ae76229a975db790219bbe3",
-      "adapted-form-sha256": "77e09480a94c0b405360326281a07bd7f8d1f549c9419036bc6434940d3a25d4",
+      "patch-sha256": "f0c36079c3e61d8ab6c15caf85b60f57646302a036f5c96be9c5602f9342e6a1",
+      "adapted-form-sha256": "766674a625d30befe0fa0f244dc65444f517b0776d082858f7ca244e8d705d2d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -2005,6 +2005,7 @@
       ],
       "semantic-tests": [
         "crates/suss-cli/tests/portable_sequences.rs",
+        "tests/oracle/transducer-cases.json",
         "crates/suss-cli/tests/core_sequence_interfaces.rs",
         "tests/oracle/sequence-cases.json"
       ]
@@ -16385,6 +16386,6 @@
     "extracted/0511.cljs": "890438ae6d9d99f307f1c3b602800aef8f87e80b82ae090388b918b999493db5",
     "extracted/0512.cljs": "d8be0e1e76a8e47c53790bb0a8da687723e8d6ca1070bbd067109324ad229811",
     "extracted/0513.cljs": "1a0b90acfd2d9510ccb3667dc69d2bdbcc0e34396628d4ab4282f9c0bef38d6f",
-    "suss/core.sus": "ecc224d25bafe809b16e229f56d7fd3aea3cf23bcd30d589174c735f4c0add5c"
+    "suss/core.sus": "6c145ed278c95029c9c7eab18b0cf78950e78bb19881d43e17fee6d94316202b"
   }
 }

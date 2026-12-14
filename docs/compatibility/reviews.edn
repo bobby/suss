@@ -3297,11 +3297,11 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:ISeq:650" "runtime:ISeqable:763" "runtime:INext:660" "runtime:ICounted:619" "runtime:ICollection:630" "runtime:IMeta:728" "runtime:IWithMeta:733" "Canonical source nominal storage and List.EMPTY lookup" "Explicit pending source dependencies in loader prelude; complete methods/core not certified"]
    :classification :adapted
-   :rationale "Explicit defn-to-def/fn bootstrap retains original metadata/docstring, fixed/multiple arities and algorithm; compiled upstream defn remains unfinished."
+   :rationale "Count uncounted collections through their seq. Reject bare seqables such as Eduction without realizing them."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/sequence-count.json"
    :alternative nil
-   :tests ["crates/suss-cli/tests/portable_sequences.rs" "crates/suss-cli/tests/core_sequence_interfaces.rs" "tests/oracle/sequence-cases.json"]}
+   :tests ["crates/suss-cli/tests/portable_sequences.rs" "tests/oracle/transducer-cases.json" "crates/suss-cli/tests/core_sequence_interfaces.rs" "tests/oracle/sequence-cases.json"]}
   "runtime:empty-ordered-hash:1417"
   {:source-sha256 "87d00de6df295586f185d473351e38db9dd4af1337ccdc3ddc7c376e9e172007" :visibility :private
    :arities nil

@@ -831,7 +831,7 @@
       (string? coll)
       ^number (.-length coll)
 
-      (implements? ISeqable coll)
+      (implements? ICollection coll)
       (accumulating-seq-count coll)
 
       :else (-count coll))

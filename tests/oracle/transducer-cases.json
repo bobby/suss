@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "a7c909338a148f8189a1869e20d2ce8898d3e0c444d4a48180e5488c325512aa",
+  "cases-sha256": "b8d47a2043c4cee5fa11273f07f22dd5255fee98725a8764f5f016b26c6767f5",
   "known-failures": {
     "sequence-transducer-demand": "#640"
   },
@@ -155,6 +155,16 @@
       "id": "eduction-into-transducer",
       "source": "(into [] (map inc) (eduction (filter odd?) [1 2 3]))",
       "expected": "[2 4]"
+    },
+    {
+      "id": "eduction-count",
+      "source": "(count (eduction (map inc) [1 2 3]))",
+      "threw": "java.lang.UnsupportedOperationException: count not supported on this type: Eduction"
+    },
+    {
+      "id": "eduction-count-demand",
+      "source": "(let [seen (atom []) ed (eduction (map (fn [x] (swap! seen conj x) x)) [1 2])] [(try (count ed) (catch :default e :threw)) @seen (count (seq ed)) @seen])",
+      "expected": "[:threw [] 2 [1 2]]"
     }
   ]
 }
