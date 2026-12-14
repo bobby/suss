@@ -125,36 +125,15 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                     Operation::Nominal { operation, arguments } => match operation {
                         Nominal::Leaf(leaf) => { names.insert(leaf.export()); }
                         Nominal::IsNumber | Nominal::IsRatio | Nominal::IsDecimal | Nominal::IsMathContext | Nominal::IsBigInt | Nominal::IsBigInteger | Nominal::IsString | Nominal::Array => {}
-                        Nominal::DecimalNew => { names.insert("decimal-from-integer"); }
-                        Nominal::DecimalCoerce => { names.insert("decimal-coerce"); }
-                        Nominal::IsKeyword => { names.insert("keyword-test"); }
                         Nominal::DirectLinkDefine(_) | Nominal::DirectLinkRead(_) | Nominal::DirectLinkSet(_)
                         | Nominal::KeywordCacheGet(_) | Nominal::KeywordCacheSet(_) | Nominal::KeywordCacheEmpty(_) => {}
                         Nominal::KeywordIntern => { names.insert("keyword-intern"); }
-                        Nominal::StringAppendLong => { names.insert("string-append-long"); }
-                        Nominal::StringHash => { names.insert("string-hash"); }
-                        Nominal::VectorNth => { names.insert("vector-nth"); }
                         Nominal::ScalarVectorGuard => { names.insert("scalar-vector-guard"); }
                         Nominal::ScalarMapEntryGuard => { names.insert("scalar-map-entry-guard"); }
-                        Nominal::MapEntryType => { names.insert("map-entry-type-register"); }
                         Nominal::ObjectArrayCopy(backward) => {
                             names.insert(if *backward { "object-array-copy-backward" } else { "object-array-copy-forward" });
                         }
                         Nominal::ArrayMapGet | Nominal::MapContains | Nominal::MapGetOr => { names.insert("map-lookup"); }
-                        Nominal::MapAssoc => { names.insert("map-assoc"); }
-                        Nominal::HashMapTypes => { names.insert("hash-map-type-register"); }
-                        Nominal::ChunkTypes => { names.insert("chunk-types-register"); }
-                        Nominal::ChunkLongSum => { names.insert("chunk-long-sum"); }
-                        Nominal::TransientVectorTypes => { names.insert("transient-vector-types-register"); }
-                        Nominal::TransientVectorAppend => { names.insert("transient-vector-append"); }
-                        Nominal::TransientMapTypes => { names.insert("transient-map-types-register"); }
-                        Nominal::TransientMapAssoc => { names.insert("transient-map-assoc"); }
-                        Nominal::TransientMapConj => { names.insert("transient-map-conj"); }
-                        Nominal::ChunkNth => { names.insert("chunk-nth"); }
-                        Nominal::ChunkAppend => { names.insert("chunk-buffer-append"); }
-                        Nominal::ChunkArray => { names.insert("chunk-array"); }
-                        Nominal::ChunkOffset => { names.insert("chunk-offset"); }
-                        Nominal::ChunkSeq => { names.insert("chunk-seq"); }
                         Nominal::LongCast => { names.insert("number-cast-long"); }
                         Nominal::ChunkIndexAdd => {},
                         Nominal::UncheckedLongCast => { names.insert("number-cast-unchecked-long"); }
@@ -267,9 +246,6 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                             names.insert("source-construct-from-plan");
                             names.insert("construct-site-admit");
                             names.insert("owned-descriptor-prototype");
-                        }
-                        Nominal::SameNominalType => {
-                            names.insert("object-same-descriptor");
                         }
                         Nominal::Instance => {
                             names.insert("instance-site-test");

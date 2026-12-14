@@ -2,10 +2,10 @@
 //! A boolean returns raw i32. All other results are boxed. Operations requiring
 //! extra operands, inline instructions or guards keep their custom lowering.
 use super::{VALUE, ValType};
-use crate::portable::hir::{Bitwise, Nominal, Type};
+use crate::portable::hir::{Nominal, Type};
 
 macro_rules! leaves {
-    ($($(#[$doc:meta])* $op:ident: $source:literal => $export:literal ($arity:literal) -> $ty:ident, $safe:literal;)*) => {
+    ($($(#[$doc:meta])* $op:ident: $($source:literal)? => $export:literal ($arity:literal) -> $ty:ident, $safe:literal $(boxed $boxed:literal)?;)*) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Leaf { $($(#[$doc])* $op,)* }
 
@@ -14,7 +14,7 @@ macro_rules! leaves {
             const ALL: &'static [Self] = &[$(Self::$op,)*];
             pub(crate) fn from_name(name: &str) -> Option<Self> {
                 match name {
-                    $($source => Some(Self::$op),)*
+                    $($($source => Some(Self::$op),)?)*
                     _ => None,
                 }
             }
@@ -29,6 +29,11 @@ macro_rules! leaves {
             }
             pub(crate) fn loop_safe(self) -> bool {
                 match self { $(Self::$op => $safe,)* }
+            }
+            pub(crate) fn box_arguments(self) -> bool {
+                match self { $($(Self::$op => $boxed,)?)*
+                    _ => false,
+                }
             }
             pub(super) fn from_export(name: &str) -> Option<Self> {
                 match name {
@@ -47,6 +52,43 @@ macro_rules! leaves {
 }
 
 leaves! {
+    /// `hash` of a string (#409): Murmur3's `hashInt` of its Java
+    /// `hashCode`, `h = 31h + unit` over its UTF-16 units in int32
+    /// arithmetic, as ClojureScript's `(m3-hash-int (hash-string* s))`.
+    StringHash: "string-hash" => "string-hash" (1) -> Value, true;
+    /// Element n of a PersistentVector, walked by the runtime, or undefined
+    /// for the general path (#378).
+    VectorNth: "vector-nth" => "vector-nth" (2) -> Value, true;
+    /// `hash-map-types!(m, bitmap-node, array-node, set)` (#442).
+    HashMapTypes: "hash-map-types!" => "hash-map-type-register" (4) -> Value, false;
+    SameNominalType: "same-nominal-type?" => "object-same-descriptor" (2) -> Bool, true;
+    MapEntryType: "map-entry-type!" => "map-entry-type-register" (1) -> Value, false;
+    DecimalNew: "decimal-from-integer" => "decimal-from-integer" (2) -> Value, true;
+    DecimalCoerce: "as-decimal" => "decimal-coerce" (1) -> Value, false;
+    /// `suss.bootstrap/keyword?` (#361): an object with the interned keywords'
+    /// descriptor. Needs no Keyword class, so core can test before defining it.
+    IsKeyword: "keyword?" => "keyword-test" (1) -> Bool, true;
+    /// A string, the first operand, followed by the digits of a long, the
+    /// second (#388).
+    StringAppendLong: => "string-append-long" (2) -> Value, true;
+    /// `map-assoc(m, k, v)` (#443): a hash map with k's value replaced, or
+    /// undefined.
+    MapAssoc: => "map-assoc" (3) -> Value, true;
+    /// Canonical core chunk witnesses and guarded indexed read/append (#482).
+    ChunkTypes: "chunk-types!" => "chunk-types-register" (3) -> Value, false boxed true;
+    /// Owned canonical + over a checked Object[] chunk, or undefined.
+    ChunkLongSum: "chunk-long-sum" => "chunk-long-sum" (6) -> Value, false boxed true;
+    /// Owned transient-vector/root/edit witnesses and a guarded tail append.
+    TransientVectorTypes: "transient-vector-types!" => "transient-vector-types-register" (3) -> Value, false boxed true;
+    TransientVectorAppend: "transient-vector-append" => "transient-vector-append" (2) -> Value, false boxed true;
+    TransientMapTypes: "transient-map-types!" => "transient-map-types-register" (5) -> Value, false boxed true;
+    TransientMapAssoc: "transient-map-assoc" => "transient-map-assoc" (3) -> Value, false boxed true;
+    TransientMapConj: "transient-map-conj" => "transient-map-conj" (2) -> Value, false boxed true;
+    ChunkNth: "chunk-nth" => "chunk-nth" (2) -> Value, false boxed true;
+    ChunkArray: "chunk-array" => "chunk-array" (1) -> Value, false boxed true;
+    ChunkOffset: "chunk-offset" => "chunk-offset" (1) -> Value, false boxed true;
+    ChunkSeq: "chunk-seq" => "chunk-seq" (1) -> Value, false boxed true;
+    ChunkAppend: "chunk-append" => "chunk-buffer-append" (2) -> Value, false boxed true;
     /// Private compiled-core access to the real Var root's macro flag.
     BindingGetterMacro: "binding-getter-macro?" => "binding-getter-macro?" (1) -> Bool, false;
     BindingGetterMacroSet: "binding-getter-macro-set!" => "binding-getter-macro-set!" (2) -> Value, false;
@@ -101,8 +143,12 @@ impl Leaf {
 // variadic folds. A source name is present only for a direct bootstrap call.
 // Public bit macros and restricted long operations have their own resolution.
 macro_rules! scalars {
-    ($($op:ident $($source:literal)? => $export:literal ($arity:literal) -> $ty:ident
+    ($($(#[$doc:meta])* $op:ident $($source:literal)? => $export:literal ($arity:literal) -> $ty:ident
         $(raw $raw:literal)? $(fold $fold:literal)? $(effects $effects:literal)?;)*) => {
+        /// Checked scalar primitives, including source-selected overloads.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Bitwise { $($(#[$doc])* $op,)* }
+
         impl Bitwise {
             pub(crate) fn bootstrap(name: &str) -> Option<Self> {
                 match name {
@@ -142,6 +188,7 @@ macro_rules! scalars {
 
 scalars! {
     Int => "primitive-int" (1) -> Number;
+    /// Source-selected primitive overloads; all three retain source int kind.
     IntPrimitive => "number-cast-int" (1) -> Number;
     IntFloat => "number-cast-int-float" (1) -> Number;
     And => "primitive-bit-and" (2) -> Number raw "primitive-bit-and-raw" fold true;
@@ -156,6 +203,8 @@ scalars! {
     Left => "primitive-bit-shift-left" (2) -> Number raw "primitive-bit-shift-left-raw";
     Right => "primitive-bit-shift-right" (2) -> Number raw "primitive-bit-shift-right-raw";
     Unsigned => "primitive-unsigned-bit-shift-right" (2) -> Number raw "primitive-unsigned-bit-shift-right-raw";
+    /// Shipped core's private 32-bit operations, as ClojureScript's, which
+    /// its hashing and collection tries depend on (#336).
     Int32 => "int32-int" (1) -> Number raw "int32-int-raw";
     Int32And => "int32-bit-and" (2) -> Number raw "int32-bit-and-raw" fold true;
     Int32Or => "int32-bit-or" (2) -> Number raw "int32-bit-or-raw" fold true;
@@ -164,8 +213,11 @@ scalars! {
     Int32Right => "int32-bit-shift-right" (2) -> Number raw "int32-bit-shift-right-raw";
     Int32Unsigned => "int32-unsigned-bit-shift-right" (2) -> Number raw "int32-unsigned-bit-shift-right-raw";
     Imul => "int32-imul" (2) -> Number raw "int32-imul-raw";
+    /// Private Clojure numeric casts: the operand and a `CASTS` index (#336).
     Cast "cast" => "number-cast" (2) -> Number;
+    /// Private Java Number.intValue conversion for Clojure comparators.
     IntValue "int-value" => "number-int-value" (1) -> Number;
+    /// Private scalar binary64 storage adapters; never public bitwise macros.
     F64Coerce "f64-coerce" => "primitive-f64-coerce" (1) -> Number;
     F64Word0 "f64-word0" => "primitive-f64-word0" (1) -> Number;
     F64Word4 "f64-word4" => "primitive-f64-word4" (1) -> Number;
@@ -174,6 +226,7 @@ scalars! {
     F64Finite "f64-finite" => "primitive-f64-finite" (1) -> Bool;
     F64SafeInteger "f64-safe-integer" => "primitive-f64-safe-integer" (1) -> Bool;
     F64TimeClip "f64-time-clip" => "primitive-f64-time-clip" (1) -> Number;
+    /// Execution-time entropy; never a compiler constant or a pure operation.
     RandomDouble "random-double" => "random-double" (0) -> Number effects true;
     EvaluateForm "evaluate-form" => "evaluate-form" (1) -> Value effects true;
     NamespaceInterns "namespace-interns" => "namespace-interns" (1) -> Value effects true;
@@ -185,6 +238,8 @@ scalars! {
     SafeIntegerRemainder "safe-integer-remainder" => "primitive-safe-integer-remainder" (2) -> Number;
     F64Remainder "f64-remainder" => "primitive-f64-remainder" (2) -> Number;
     IdentityUid "identity-uid" => "identity-uid" (1) -> Number;
+    /// Private exact numeric operations behind core's `quot`, `rem`, `abs`,
+    /// `unchecked-*`, `integer?` and `double?` (#335).
     Quot "quot" => "number-quot" (2) -> Number;
     Rem "rem" => "number-rem" (2) -> Number;
     Abs "abs" => "number-abs" (1) -> Number;
@@ -204,6 +259,8 @@ scalars! {
     RatioInteger "ratio-integer" => "ratio-integer" (1) -> Number;
     ToBigInt "as-bigint" => "integer-bigint" (1) -> Number;
     ToBigInteger "as-biginteger" => "integer-biginteger" (1) -> Number;
+    /// Source max/min distinguish primitive double/double Math operations,
+    /// primitive long/long results, and Object-returning overloads (#337).
     Max "max" => "number-max" (2) -> Number;
     LongMax => "number-max" (2) -> Number;
     Min "min" => "number-min" (2) -> Number;
@@ -212,21 +269,38 @@ scalars! {
     DoubleMin => "number-double-min" (2) -> Number;
     LongTest "long?" => "number-long?" (1) -> Bool;
     DoubleTest "double?" => "number-double?" (1) -> Bool;
+    /// Private Java `(long)` narrowing of a number, for counts computed with
+    /// doubles, as in `drop`'s `Math/ceil`.
     ToLong "to-long" => "number-to-long" (1) -> Number;
+    /// Private exact count of an integer range, without overflow.
     RangeCount "range-count" => "number-range-count" (3) -> Value;
+    /// Private exact integer parsing for core's reader.
     ParseLong "parse-long" => "number-parse-long" (4) -> Value;
+    /// Private exact Clojure decimal-string parsing for public core parse-long.
     ParseDecimalLong "parse-decimal-long" => "number-parse-decimal-long" (1) -> Value;
+    /// Private Clojure `hasheq` of a number, for core's `hash` (#336).
     HashNumber "hash-number" => "number-hash" (1) -> Number;
+    /// Private Java hashCode for case dispatch; deliberately distinct from hasheq.
     CaseNumberHash "case-number-hash" => "case-number-hash" (1) -> Number;
+    /// Private Clojure `=` of scalars: numbers equal only within a category
+    /// (#336).
     Equiv "equiv" => "number-equiv" (2) -> Bool;
+    /// Private packed primitive arrays for core's constructors: a new zeroed
+    /// array of an element kind and length, and an unchecked element store
+    /// (#336).
     PackedNew "packed-array" => "packed-array-new" (2) -> Value;
     PackedStore "packed-store" => "packed-array-store" (3) -> Value;
     PackedTest "packed-array?" => "packed-array-test" (1) -> Bool;
+    /// Whether a value is an object array (#378).
     ObjectsTest "object-array?" => "object-array-test" (1) -> Bool;
+    /// Register PersistentVector's type, by its empty vector (#378).
     VectorType "vector-type!" => "vector-type-register" (1) -> Value;
     ArrayMapType "array-map-type!" => "array-map-type-register" (1) -> Number;
+    /// A PersistentVector's count, or undefined for anything else (#378).
     VectorCount "vector-count" => "vector-count" (1) -> Value;
+    /// Copy a range between packed arrays of one element kind (#350).
     PackedCopy "packed-copy" => "packed-array-copy" (5) -> Value;
+    /// The set bits of a value's int32, as core's `bit-count` (#443).
     BitCount "bit-count" => "int32-bit-count" (1) -> Number raw "int32-bit-count-raw";
 }
 
@@ -237,6 +311,10 @@ pub(super) fn check(name: &str, params: &[ValType], results: &[ValType]) {
         assert_eq!(params.len(), op.arity(), "{name}");
         assert!(params.iter().all(|param| *param == VALUE), "{name}");
         assert_eq!(results, [VALUE], "{name}");
+    } else if let Some(op) = Bitwise::ALL.iter().find(|op| op.raw_export() == Some(name)) {
+        assert_eq!(params, vec![VALUE; op.arity()], "{name}");
+        let raw = if op.result() == Type::Bool { ValType::I32 } else { ValType::I64 };
+        assert_eq!(results, [raw], "{name}");
     }
 }
 

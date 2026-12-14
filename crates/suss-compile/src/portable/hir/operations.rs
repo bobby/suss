@@ -1,115 +1,7 @@
 use super::*;
 
-/// Checked scalar bitwise primitive; direct macro folds retain nested evaluation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Bitwise {
-    Int,
-    /// Source-selected primitive overloads; all three retain source int kind.
-    IntPrimitive,
-    IntFloat,
-    And,
-    Or,
-    Xor,
-    AndNot,
-    Not,
-    Clear,
-    Flip,
-    Set,
-    Test,
-    Left,
-    Right,
-    Unsigned,
-    /// Shipped core's private 32-bit operations, as ClojureScript's, which
-    /// its hashing and collection tries depend on (#336).
-    Int32,
-    Int32And,
-    Int32Or,
-    Int32Xor,
-    Int32Left,
-    Int32Right,
-    Int32Unsigned,
-    Imul,
-    /// Private Clojure numeric casts: the operand and a `CASTS` index (#336).
-    Cast,
-    /// Private Java Number.intValue conversion for Clojure comparators.
-    IntValue,
-    /// Private scalar binary64 storage adapters; never public bitwise macros.
-    F64Coerce,
-    F64Word0,
-    F64Word4,
-    F64Floor,
-    F64Ceil,
-    F64Finite,
-    F64SafeInteger,
-    F64TimeClip,
-    /// Execution-time entropy; never a compiler constant or a pure operation.
-    RandomDouble,
-    EvaluateForm,
-    NamespaceInterns,
-    DeclareBinding,
-    HashUnencodedChars,
-    BindingGetterUnboundInit,
-    BindingGetterRootSet,
-    BindingGetterRootGet,
-    SafeIntegerRemainder,
-    F64Remainder,
-    IdentityUid,
-    /// Private exact numeric operations behind core's `quot`, `rem`, `abs`,
-    /// `unchecked-*`, `integer?` and `double?` (#335).
-    Quot,
-    Rem,
-    Abs,
-    UncheckedAdd,
-    UncheckedSubtract,
-    UncheckedSubtractPrimitive,
-    UncheckedMultiply,
-    UncheckedNegate,
-    PromoteAdd, PromoteSubtract, PromoteSubtractPrimitive, PromoteMultiply, PromoteNegate,
-    ToBigInt, ToBigInteger, MakeRatio, RatioNumerator, RatioDenominator, RatioInteger,
-    /// Source max/min distinguish primitive double/double Math operations,
-    /// primitive long/long results, and Object-returning overloads (#337).
-    Max,
-    Min,
-    LongMax,
-    LongMin,
-    DoubleMax,
-    DoubleMin,
-    LongTest,
-    DoubleTest,
-    /// Private Java `(long)` narrowing of a number, for counts computed with
-    /// doubles, as in `drop`'s `Math/ceil`.
-    ToLong,
-    /// Private exact count of an integer range, without overflow.
-    RangeCount,
-    /// Private exact integer parsing for core's reader.
-    ParseLong,
-    /// Private exact Clojure decimal-string parsing for public core parse-long.
-    ParseDecimalLong,
-    /// Private Clojure `hasheq` of a number, for core's `hash` (#336).
-    HashNumber,
-    /// Private Java hashCode for case dispatch; deliberately distinct from hasheq.
-    CaseNumberHash,
-    /// Private Clojure `=` of scalars: numbers equal only within a category
-    /// (#336).
-    Equiv,
-    /// Private packed primitive arrays for core's constructors: a new zeroed
-    /// array of an element kind and length, and an unchecked element store
-    /// (#336).
-    PackedNew,
-    PackedStore,
-    PackedTest,
-    /// Whether a value is an object array (#378).
-    ObjectsTest,
-    /// Register PersistentVector's type, by its empty vector (#378).
-    VectorType,
-    ArrayMapType,
-    /// A PersistentVector's count, or undefined for anything else (#378).
-    VectorCount,
-    /// Copy a range between packed arrays of one element kind (#350).
-    PackedCopy,
-    /// The set bits of a value's int32, as core's `bit-count` (#443).
-    BitCount,
-}
+pub use crate::runtime_abi::leaves::Bitwise;
+
 impl Bitwise {
     pub(crate) fn from_name(name: &str) -> Option<Self> {
         Some(match name {
@@ -156,8 +48,6 @@ pub enum Nominal {
     IsRatio,
     IsDecimal,
     IsMathContext,
-    DecimalNew,
-    DecimalCoerce,
     IsBigInteger,
     /// Whether the operand is a long: an i31 or a boxed long (#388).
     IsLongValue,
@@ -170,18 +60,10 @@ pub enum Nominal {
     /// Copy a valid object-array range when bulk copying preserves core's
     /// loop direction, otherwise return undefined for the original loop.
     ObjectArrayCopy(bool),
-    /// `hash` of a string (#409): Murmur3's `hashInt` of its Java
-    /// `hashCode`, `h = 31h + unit` over its UTF-16 units in int32
-    /// arithmetic, as ClojureScript's `(m3-hash-int (hash-string* s))`.
-    StringHash,
-    /// Element n of a PersistentVector, walked by the runtime, or undefined
-    /// for the general path (#378).
-    VectorNth,
     /// Internal precondition for virtual literal-vector storage.
     ScalarVectorGuard,
     /// Canonical MapEntry admission/registration (#351).
     ScalarMapEntryGuard,
-    MapEntryType,
     /// `map-get(m, k)` (#442): a map's value for a key only its reference
     /// equals, nil when absent, or undefined.
     ArrayMapGet,
@@ -189,31 +71,11 @@ pub enum Nominal {
     MapContains,
     /// `map-get-or(m, k, not-found)` (#442): as map-get, not-found when absent.
     MapGetOr,
-    /// `map-assoc(m, k, v)` (#443): a hash map with k's value replaced, or
-    /// undefined.
-    MapAssoc,
-    /// `hash-map-types!(m, bitmap-node, array-node, set)` (#442).
-    HashMapTypes,
-    /// Canonical core chunk witnesses and guarded indexed read/append (#482).
-    ChunkTypes,
-    ChunkNth,
-    ChunkAppend,
-    ChunkArray,
-    ChunkOffset,
-    ChunkSeq,
-    /// Owned transient-vector/root/edit witnesses and a guarded tail append.
-    TransientVectorTypes,
-    TransientVectorAppend,
-    TransientMapTypes,
-    TransientMapAssoc,
-    TransientMapConj,
     /// A `^long` or `^double` parameter's value (#385): Clojure's checked
     /// longCast or doubleCast of the argument, kept as a raw i64 or f64.
     LongCast,
     /// Private addition after an owned loop proves its counters/offsets bounded.
     ChunkIndexAdd,
-    /// Owned canonical + over a checked Object[] chunk, or undefined.
-    ChunkLongSum,
     DoubleCast,
     /// Fresh Object boxing of a source primitive floating expression.
     BoxDoubleObject,
@@ -222,12 +84,6 @@ pub enum Nominal {
     /// Core's `unchecked-long` (#448): a raw i64 as LongCast, through its own
     /// cast for anything but a long.
     UncheckedLongCast,
-    /// A string, the first operand, followed by the digits of a long, the
-    /// second (#388).
-    StringAppendLong,
-    /// `suss.bootstrap/keyword?` (#361): an object with the interned keywords'
-    /// descriptor. Needs no Keyword class, so core can test before defining it.
-    IsKeyword,
     IsString,
     IsBoolean,
     /// The runtime's undefined, a fast path's "not here" answer (#442).
@@ -304,7 +160,6 @@ pub enum Nominal {
     Protocol,
     Construct,
     Instance,
-    SameNominalType,
     Field(usize),
     FieldSet(usize),
     /// Unprivileged named access: owner, name, then the class value of the
@@ -357,7 +212,6 @@ impl Nominal {
             | Self::IsBigInt
             | Self::IsBigInteger
             | Self::IsDecimal | Self::IsMathContext
-            | Self::IsKeyword
             | Self::IsString
             | Self::IsBoolean
             | Self::IsUndefined
@@ -368,7 +222,6 @@ impl Nominal {
             | Self::IsDescriptor
             | Self::IsClosure
             | Self::Instance
-            | Self::SameNominalType
             | Self::Satisfies
             | Self::NativeSatisfies
             | Self::IsLongValue
@@ -386,9 +239,7 @@ impl Nominal {
                 Self::Leaf(leaf) => count == leaf.arity(),
                 Self::Array => true,
                 Self::NumCheck => count == 2 && arguments[1] == Type::String,
-                Self::DecimalNew => count == 2,
                 Self::VarMetadataDefine { macro_flag, .. } => count == if macro_flag.is_some() { 2 } else { 3 },
-                Self::DecimalCoerce => count == 1,
                 Self::ApplySpread => count >= 2,
                 Self::CurrentThis => count == 0,
                 Self::NumericClass(kind) => count == 0 && usize::from(kind) < crate::runtime_abi::numeric_classes::NAMES.len(),
@@ -396,22 +247,13 @@ impl Nominal {
                 Self::AllSmallIntegers => count >= 1,
                 Self::NumberHash => count == 1,
                 Self::IsObject | Self::IsDescriptor | Self::ScalarVectorGuard
-            | Self::ScalarMapEntryGuard | Self::MapEntryType => count == 1,
-                Self::IsLongValue | Self::StringHash | Self::LongCast | Self::DoubleCast | Self::BoxDoubleObject | Self::UncheckedLongCast => count == 1,
-                Self::PackedGet(_) | Self::VectorNth | Self::ArrayMapGet | Self::MapContains => count == 2,
+            | Self::ScalarMapEntryGuard => count == 1,
+                Self::IsLongValue | Self::LongCast | Self::DoubleCast | Self::BoxDoubleObject | Self::UncheckedLongCast => count == 1,
+                Self::PackedGet(_) | Self::ArrayMapGet | Self::MapContains => count == 2,
                 Self::ObjectArrayCopy(_) => count == 5,
-                Self::HashMapTypes => count == 4,
-                Self::TransientMapTypes => count == 5,
-                Self::TransientMapAssoc => count == 3,
-                Self::TransientMapConj => count == 2,
-                Self::ChunkTypes | Self::TransientVectorTypes => count == 3,
-                Self::ChunkNth | Self::ChunkAppend | Self::TransientVectorAppend => count == 2,
-                Self::ChunkLongSum => count == 6,
-                Self::ChunkArray | Self::ChunkOffset | Self::ChunkSeq => count == 1,
-                Self::MapGetOr | Self::MapAssoc => count == 3,
+                Self::MapGetOr => count == 3,
                 Self::PackedSet(_) => count == 3,
-                Self::StringAppendLong => count == 2,
-                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsKeyword | Self::IsString | Self::IsBoolean | Self::IsUndefined | Self::IsClosure | Self::CheckNumericCallee => count == 1,
+                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsString | Self::IsBoolean | Self::IsUndefined | Self::IsClosure | Self::CheckNumericCallee => count == 1,
                 Self::BindingDefined | Self::BindingGetter | Self::BindingSnapshot | Self::ObjectDescriptor => count == 1,
                 Self::BindingRootSet | Self::BindingRootDefine => count == 2,
                 Self::BindCallable | Self::MethodGet | Self::NativeMethodGet | Self::CallableKeyRegister => count == 2,
@@ -430,7 +272,7 @@ impl Nominal {
                 Self::Descriptor(mutable) => mutable < count && arguments.iter().all(|ty| *ty == Type::String),
                 Self::CoreDescriptor | Self::CoreStaticsDescriptor | Self::CoreClosedDescriptor | Self::CoreConstructibleDescriptor => count >= 1 && arguments.iter().all(|ty| *ty == Type::String),
                 Self::Construct => count >= 1,
-                Self::Instance | Self::SameNominalType | Self::Satisfies | Self::NativeSatisfies | Self::Marker => {
+                Self::Instance | Self::Satisfies | Self::NativeSatisfies | Self::Marker => {
                     count == 2
                 }
                 Self::Set => count == 3,

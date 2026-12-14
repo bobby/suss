@@ -12,10 +12,6 @@ impl FunctionPlan<'_> {
         let sentinels = context.globals.len() as u32;
         let index = |name: &str| context.index(name);
         match operation {
-            Nominal::MapEntryType => {
-                function.instruction(&LocalGet(arguments[0].0 as u32 + offset))
-                    .instruction(&Call(index("map-entry-type-register")));
-            }
             Nominal::ScalarVectorGuard | Nominal::ScalarMapEntryGuard => {
                 // Reuse the construction-site cache allocation; a
                 // scalar guard needs only its first slot. Store only
@@ -125,14 +121,6 @@ impl FunctionPlan<'_> {
             Nominal::IsRatio => {
                 function.instruction(&LocalGet(arguments[0].0 as u32 + offset))
                     .instruction(&RefTestNonNull(HeapType::Concrete(runtime_abi::RATIO)));
-            }
-            Nominal::DecimalCoerce => {
-                function.instruction(&LocalGet(arguments[0].0 as u32 + offset));
-                function.instruction(&Call(index("decimal-coerce")));
-            }
-            Nominal::DecimalNew => {
-                for value in arguments { function.instruction(&LocalGet(value.0 as u32 + offset)); }
-                function.instruction(&Call(index("decimal-from-integer")));
             }
             Nominal::IsMathContext => {
                 function.instruction(&LocalGet(arguments[0].0 as u32 + offset));
@@ -370,11 +358,6 @@ impl FunctionPlan<'_> {
                     LocalGet(value), Br(1), End, GlobalGet(cache), LocalGet(object),
                     LocalGet(name), LocalGet(value), Call(index("named-site-set")), End]);
                 for instruction in code { function.instruction(&instruction); }
-            }
-            Nominal::IsKeyword => {
-                function
-                    .instruction(&LocalGet(arguments[0].0 as u32 + offset))
-                    .instruction(&Call(index("keyword-test")));
             }
             Nominal::AllSmallIntegers => {
                 for (k, argument) in arguments.iter().enumerate() {
@@ -738,12 +721,6 @@ impl FunctionPlan<'_> {
                     }
                 }
             }
-            Nominal::VectorNth => {
-                function
-                    .instruction(&LocalGet(arguments[0].0 as u32 + offset))
-                    .instruction(&LocalGet(arguments[1].0 as u32 + offset))
-                    .instruction(&Call(index("vector-nth")));
-            }
             // A lookup calls map-lookup itself, with its mode and
             // the value for an absent key (#442).
             Nominal::ArrayMapGet | Nominal::MapContains | Nominal::MapGetOr => {
@@ -757,43 +734,13 @@ impl FunctionPlan<'_> {
                 };
                 function.instruction(&Call(index("map-lookup")));
             }
-            Nominal::MapAssoc => {
-                for argument in arguments {
-                    function.instruction(&LocalGet(argument.0 as u32 + offset));
-                }
-                function.instruction(&Call(index("map-assoc")));
-            }
-            Nominal::HashMapTypes => {
-                for argument in arguments {
-                    function.instruction(&LocalGet(argument.0 as u32 + offset));
-                }
-                function.instruction(&Call(index("hash-map-type-register")));
-            }
-            Nominal::ChunkLongSum | Nominal::ChunkTypes | Nominal::ChunkNth | Nominal::ChunkAppend | Nominal::ChunkArray | Nominal::ChunkOffset | Nominal::ChunkSeq | Nominal::TransientVectorTypes | Nominal::TransientVectorAppend | Nominal::TransientMapTypes | Nominal::TransientMapAssoc | Nominal::TransientMapConj => {
+            Nominal::Leaf(leaf) if leaf.box_arguments() => {
                 let mut code = vec![];
                 for argument in arguments {
                     locals.push_boxed(&mut code, *argument);
                 }
-                code.push(Call(index(match operation {
-                    Nominal::ChunkTypes => "chunk-types-register",
-                    Nominal::ChunkLongSum => "chunk-long-sum",
-                    Nominal::TransientVectorTypes => "transient-vector-types-register",
-                    Nominal::TransientVectorAppend => "transient-vector-append",
-                    Nominal::TransientMapTypes => "transient-map-types-register",
-                    Nominal::TransientMapAssoc => "transient-map-assoc",
-                    Nominal::TransientMapConj => "transient-map-conj",
-                    Nominal::ChunkNth => "chunk-nth",
-                    Nominal::ChunkArray => "chunk-array",
-                    Nominal::ChunkOffset => "chunk-offset",
-                    Nominal::ChunkSeq => "chunk-seq",
-                    _ => "chunk-buffer-append",
-                })));
+                code.push(Call(index(leaf.export())));
                 for instruction in code { function.instruction(&instruction); }
-            }
-            Nominal::StringHash => {
-                function
-                    .instruction(&LocalGet(arguments[0].0 as u32 + offset))
-                    .instruction(&Call(index("string-hash")));
             }
             Nominal::ObjectArrayCopy(backward) => {
                 for argument in arguments {
@@ -802,12 +749,6 @@ impl FunctionPlan<'_> {
                     for instruction in code { function.instruction(&instruction); }
                 }
                 function.instruction(&Call(index(if *backward { "object-array-copy-backward" } else { "object-array-copy-forward" })));
-            }
-            Nominal::StringAppendLong => {
-                function
-                    .instruction(&LocalGet(arguments[0].0 as u32 + offset))
-                    .instruction(&LocalGet(arguments[1].0 as u32 + offset))
-                    .instruction(&Call(index("string-append-long")));
             }
             Nominal::IsDescriptor => {
                 function
@@ -1299,7 +1240,6 @@ impl FunctionPlan<'_> {
             | Nominal::BindingSnapshot
             | Nominal::BindingRootSet
             | Nominal::BindingRootDefine
-            | Nominal::SameNominalType
             | Nominal::CurrentThis
             | Nominal::ObjectSet
             | Nominal::NamedGet
@@ -1360,7 +1300,6 @@ impl FunctionPlan<'_> {
                     Nominal::BindingSnapshot => "binding-snapshot",
                     Nominal::BindingRootSet => "binding-root-set",
                     Nominal::BindingRootDefine => "binding-root-define",
-                    Nominal::SameNominalType => "object-same-descriptor",
                     Nominal::CurrentThis => "current-this",
                     Nominal::ObjectSet => "object-method-set",
                     Nominal::NamedGet | Nominal::CoreNamedGet => "named-property-get",
