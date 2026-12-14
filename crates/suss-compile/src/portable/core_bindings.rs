@@ -101,7 +101,7 @@ fn error(message: impl Into<String>) -> Diagnostic {
     }
 }
 
-const SOURCE: &str = include_str!("../../../../docs/compatibility/bootstrap/exceptions.sus");
+const SOURCE: &str = include_str!("stdlib/exceptions.sus");
 
 struct Export {
     name: String,

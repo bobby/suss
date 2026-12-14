@@ -202,37 +202,18 @@ fn exception_info_getters_ignore_user_types_when_the_class_var_is_redefined() {
 }
 
 #[test]
-fn ordinary_exception_info_calls_return_a_truthy_non_exception_realm_value() {
+fn ordinary_exception_info_calls_follow_deftype_semantics() {
     let mut s = Session::new().unwrap();
-    assert_eq!(
-        eval(&mut s, "(if (ExceptionInfo \"message\" 7 nil) 1 0)"),
-        num(1.0)
-    );
-    assert_eq!(
-        eval(
-            &mut s,
-            "(if (instance? ExceptionInfo (ExceptionInfo \"message\" 7 nil)) 1 0)"
-        ),
-        num(0.0)
-    );
-    assert_eq!(
-        eval(
-            &mut s,
-            "(if (ex-data (ExceptionInfo \"message\" 7 nil)) 1 0)"
-        ),
-        num(0.0)
-    );
-    let value = s.eval("(ExceptionInfo \"saved\" (fn [] 42) nil)").unwrap();
+    s.eval("(deftype Other [message data cause]) (def ordinary (ExceptionInfo 1 2 nil))").unwrap();
     s.collect().unwrap();
-    assert_eq!(
-        s.inspect(&value, |store, value| Ok(value
-            .unwrap_anyref()
-            .unwrap()
-            .as_struct(&store)?
-            .is_some()))
-            .unwrap(),
-        true
-    );
+    for source in [
+        "(if ordinary 1 0)",
+        "(if (instance? ExceptionInfo ordinary) 1 0)",
+        "(if (ex-data ordinary) 1 0)",
+        "(if (identical? ordinary (Other 1 2 nil)) 0 1)",
+    ] {
+        assert_eq!(eval(&mut s, source), num(0.0), "{source}");
+    }
 }
 
 #[test]

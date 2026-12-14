@@ -522,7 +522,9 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let mut functions = FunctionSection::new();
     functions.function(eval_type);
     let mut exports = ExportSection::new();
-    exports.export("eval", ExportKind::Func, names.len() as u32);
+    if core.is_none() {
+        exports.export("eval", ExportKind::Func, names.len() as u32);
+    }
     let mut code = CodeSection::new();
     let mut data = LiteralData::default();
     let context = Context { cell_base, sentinels, names: &names, globals: &globals, bodies: &bodies,
