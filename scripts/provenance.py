@@ -278,7 +278,7 @@ def verify_factory_adaptations(provenance=None, host_source=None):
         if len(candidates) != 1 or entry['adapted-declaration-sha256'] != digest(candidates[0]['form'].encode()):
             raise ValueError('stale adapted factory declaration hash')
     if host_source is None:
-        host_source = (ROOT / 'crates/suss-compile/src/portable_macros.rs').read_text()
+        host_source = (ROOT / 'crates/suss-compile/src/portable/macros/host.rs').read_text()
     host_source = re.sub(r'\s+', '', host_source)
     if not re.search(r'macros\.session\.eval_privileged\(crate::portable_record_factories::SOURCE\)\?', host_source):
         raise ValueError('compiled factory bootstrap installation missing')
@@ -327,7 +327,7 @@ def verify_label_adaptations(provenance=None, host_source=None, source_bytes=Non
         if entry.get('sha256') != digest(form.encode()):
             raise ValueError('stale record label declaration hash')
     if host_source is None:
-        host_source = (ROOT / 'crates/suss-compile/src/portable_macros.rs').read_text()
+        host_source = (ROOT / 'crates/suss-compile/src/portable/macros/host.rs').read_text()
     host_source = re.sub(r'\s+', '', host_source)
     if 'macros.session.eval_privileged(crate::portable_record_label::SOURCE)?;' not in host_source:
         raise ValueError('record label bootstrap installation missing')

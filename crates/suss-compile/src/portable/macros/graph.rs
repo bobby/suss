@@ -20,16 +20,13 @@ use suss_reader::forms::{Form, Kind};
 #[cfg(all(test, not(suss_generator)))]
 use crate::portable_session::Session;
 
-#[path = "portable_macro_graph/raw_keys.rs"]
 mod raw_keys;
 mod initializer_plan;
 #[cfg(all(test, not(suss_generator)))]
 mod plan_scratch_tests;
 #[cfg(all(test, not(suss_generator)))]
 mod binding_sort_tests;
-#[path = "portable_macro_graph/occurrence_work.rs"]
 mod occurrence_work;
-#[path = "portable_macro_graph/materialization_index.rs"]
 mod materialization_index;
 #[macro_use]
 mod field_entry_work;

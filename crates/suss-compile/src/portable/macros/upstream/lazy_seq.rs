@@ -4,4 +4,4 @@
 // Complete pinned cljs/core.cljc lazy-seq macro, line2285.
 // Only the declaration head is normalized; see its source/adaptation ledger.
 pub(crate) const SOURCE: &str =
-    include_str!("../../../docs/compatibility/transducers/lazy-seq.sus");
+    include_str!("../../../../../../docs/compatibility/transducers/lazy-seq.sus");

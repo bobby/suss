@@ -1,5 +1,7 @@
 //! Original target assembly for already prepared portable source fragments.
 //! This development boundary supports scalar function exports, including interfaces.
+#[cfg(suss_host)]
+pub mod driver;
 use super::{Diagnostic, PreparedFragment, artifact_identity, core_bindings, resolve::Phase};
 use crate::runtime_abi;
 use suss_reader::Symbol;

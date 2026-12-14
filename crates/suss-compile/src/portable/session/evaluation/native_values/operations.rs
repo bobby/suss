@@ -535,7 +535,7 @@ mod tests {
             // Clojure permits a Var to hold another Var's genuine Unbound
             // root. Its back-reference changes; the canonical target Var does
             // not. Metadata authority must survive this valid root operation.
-            assert_eq!(include_str!("../../../../../../results/native-host-foundation/unbound-replacement-primary/primary.stdout"), "[true false]\n");
+            assert_eq!(include_str!("../../../../../../../results/native-host-foundation/unbound-replacement-primary/primary.stdout"), "[true false]\n");
             session.eval("(def metadata-hook-other-unbound) (alter-var-root #'metadata-hook-target (fn [_] @#'metadata-hook-other-unbound))").unwrap();
             let identity = session.eval("(identical? @#'metadata-hook-target @#'metadata-hook-other-unbound)").unwrap();
             assert!(session.inspect(&identity, |mut store, value| Ok(sentinel_tag(&mut store, &value)? == Some(runtime_abi::TRUE as u32))).unwrap());
