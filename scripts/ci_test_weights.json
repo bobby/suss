@@ -316,7 +316,7 @@
    "returned_owned_receipt_cancelled_before_copy_drops_once_with_pending_sibling": 76.2
   }
  },
- "suss-compile:pipeline": 1745,
+ "suss-compile:pipeline": 853,
  "suss-compile:portable": 896,
  "suss-compile:portable_aot_wit_async_local_resources": {
   "seconds": 9134,

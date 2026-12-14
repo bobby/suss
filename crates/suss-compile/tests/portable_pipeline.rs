@@ -46,11 +46,7 @@ fn try_execute_fragment(
     runtime_abi::verify_artifact(&bytes, &runtime_abi::Manifest::default()).unwrap();
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut linker = Linker::new(&engine);
     linker
@@ -380,11 +376,7 @@ fn arithmetic_import_trace_observes_once_only_source_order_and_short_circuit() {
     use wasmtime::Func;
     let engine = support::engine();
     let mut store = Store::new(&engine, Vec::<String>::new());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut linker = Linker::new(&engine);
     linker
@@ -680,8 +672,7 @@ fn tagged(store: &mut Store<()>, value: &Val) -> serde_json::Value {
             // Capture the canonical shared numeric types in this same engine.
             // The observer then reads actual GC limbs without guest arithmetic,
             // printing or normalization; unknown layouts still fail.
-            static MODULE: std::sync::OnceLock<Module> = std::sync::OnceLock::new();
-            let module = MODULE.get_or_init(|| Module::new(&support::engine(), runtime_abi::module()).unwrap());
+            let module = support::runtime_module();
             let runtime = Instance::new(&mut *store, module, &[]).unwrap();
             let mut decoder = portable_decode::Decoder::capture_runtime_numeric(
                 &mut store.as_context_mut(), &runtime, 1_000_000,
@@ -887,11 +878,7 @@ fn clojure_correction(id: &str, source: &str) -> Option<Option<String>> {
 fn independently_compiled_fragment_values_remain_live_across_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(
-        &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
-        &[],
-    )
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut linker = Linker::new(&engine);
     linker

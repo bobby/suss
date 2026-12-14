@@ -61,3 +61,12 @@ pub fn resource_engine() -> &'static Engine {
         Engine::new(&config).unwrap()
     })
 }
+
+/// Immutable compiled code for the shared test engine. Instantiate separately
+/// in every store so bindings, heap roots and mutable globals remain isolated.
+pub fn runtime_module() -> &'static wasmtime::Module {
+    static MODULE: OnceLock<wasmtime::Module> = OnceLock::new();
+    MODULE.get_or_init(|| {
+        wasmtime::Module::new(&engine(), suss_compile::runtime_abi::module()).unwrap()
+    })
+}
