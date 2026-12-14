@@ -130,6 +130,13 @@
       ]
     },
     {
+      "name": "expression-effects",
+      "corpus": "tests/oracle/expression-effects-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/oracle.rs"
+      ]
+    },
+    {
       "name": "forward-declaration",
       "corpus": "tests/oracle/forward-declaration-cases.json",
       "prelude": "tests/oracle/preludes/forward-declaration.cljc",

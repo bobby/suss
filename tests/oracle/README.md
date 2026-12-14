@@ -1,106 +1,26 @@
-# Development ClojureScript oracle
+# Development oracles
 
-Run `scripts/test-oracle.sh` from any directory with Clojure CLI, Java and Node
-installed. The runner requires a clean ClojureScript submodule at
-`c4295f303100bbf5afac449242d30bca1126f1a1` (1.12.134); it compiles that source,
-not a newer Maven ClojureScript release. Clojure 1.12.1 is explicitly pinned.
-`-Srepro` excludes user dependency configuration. Maven/configuration caches use
-task-specific `/tmp` directories; output is ignored under `out/`.
+JVM Clojure 1.12.6 supplies observable language results. The
+[manifest](manifest.json) identifies source cases, optional preludes and
+the Rust tests that exercise the compiled implementation. Run these
+commands from the repository root.
 
-The original serializer uses DataView binary64 bits and JavaScript UTF-16 code
-units. JSON never carries numbers as decimal floats or strings as scalar Unicode
-text. Tagged maps preserve key/value pairs; sets, sequences and vectors retain
-their collection kinds. Unknown values fail rather than becoming opaque success.
-Transport schema 2 includes ordered effects and either a value or the exact
-thrown value plus exception data and message. ExceptionInfo is tagged with data,
-message and cause; unknown objects still fail. Schema 1 is rejected. Serialization happens in the observation try block, so a serializer
-failure can appear as an exception observation; the strict corpus validator
-rejects that substitution for the required value cases.
+```sh
+python3 scripts/oracle.py --check
+python3 scripts/oracle.py record expression-effects lazy-execution realization syntax-quote
+```
 
-`cases.json` is the common source corpus. `scripts/oracle_cases.py` generates
-development ClojureScript thunks under the ignored output directory; Rust reads
-the same expressions and executes compiled core modules. The only different
-code is each runner's observation wrapper. The Suss wrapper catches language throws with a separate Boolean discriminator
-(so thrown nil/false cannot become a normal return), then returns outcome and trace for independent host GC decoding; it does not call guest equality,
-sequence operations or printing to decide a result. Exact prototype integers
-are converted to binary64 only if that conversion loses no bits. Inexact
-integers and ratios are decoder failures, never silently rounded.
+The check validates the recorded corpus without a JVM. Recording uses the
+Clojure CLI. Each expected result is the printed JVM value, UTF-16 units
+for an unpaired surrogate, or an exception observation. A Suss-specific
+probe supplies its own expected value and reason. Known differences point
+to issues. The comparison rejects unexpected passes as well as failures.
 
-`reference.json` records an actual Node v24.5.0 execution with Java 21.0.2 and
-Clojure CLI 1.12.1.1550. It is a reference-side transport fixture, **not a Suss
-pass or differential baseline**. `scripts/oracle_transport.py` validates exact
-schema, case identities, tags, ordered effects and selected numeric/string
-boundaries. Run its malformed transport regressions with the ordinary Python
-test suite. Regenerating the snapshot requires reviewing the resulting diff;
-the runner writes only `out/observations.json`. The full command uses that fresh
-Node result for the Suss differential test; ordinary Cargo/CI tests use the
-checked-in reference fixture and need neither Java nor Node.
-
-`scripts/oracle_compare.py` compares tagged values and exact effect order.
-Collection kinds remain distinct; map/set iteration order is ignored, with
-one-to-one element matching. Numeric bits are exact, including signed zero and
-NaN payloads, except the two canonical arithmetic NaN signs are accepted as
-permitted by WebAssembly. Raw bits remain in the observations, and storage/
-boundary tests require exact NaN bits. This is observation comparison, not guest
-numeric equality.
-Malformed transport and absent cases fail. `known-failures.json` records reviewed exact failures; a changed failure, new
-failure or unexpected pass fails the suite. The reference was recorded from
-ClojureScript, whose integral binary64 results stand for Suss's longs. Since
-ABI v3 (#335) four cases follow JVM Clojure instead and are recorded as known
-failures: `binary64-rounding` and `negative-zero` give the exact longs
-9007199254740993 and 0, and `positive-infinity` and `nan` throw Clojure's
-"Divide by zero", which this observer doesn't decode. The migrated native
-expression artifact otherwise reported **16 passing, 0 failing, 0 skipped** against
-both the retained reference and a fresh pinned compiler/Node execution. The fresh reference exactly
-matches the retained JSON values, numeric bits, UTF-16 units and effects. All
-original corpus expressions remain unchanged. The host wrapper now uses portable
-`(catch :default error ...)` syntax; the prototype wrapper omitted `:default`.
-The direct observer reads canonical ABI2 storage, including nominal ExceptionInfo
-message/data/cause, without guest printing or equality.
-
-The seven former failures—binary64 rounding, signed zero, surrogate escape forms,
-quoted sequence and variadic rest collection kinds, and ExceptionInfo—are resolved
-in this bounded corpus. Their original failure records remain in Git at parent
-`88abea7` and [archived migration notes](https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md) retain the actual unexpected-pass failure
-before baseline reconciliation. An empty current failure file proves this corpus
-only; it does not establish full core compatibility or complete M3 acceptance.
-Manual observation capture still uses the explicitly ignored `record_observations`
-Cargo test with `SUSS_ORACLE_OUTPUT`; it never updates expected failures automatically.
-
-These source files and transport tests are original repository code. The
-development compiler uses the existing pinned upstream submodule, whose source
-and EPL notices remain intact; no upstream implementation has been copied into
-the serializer. Java and Node are development tools, never shipped dependencies.
-
-Caught strings, nil, false, zero and maps now have executing host-decoder
-regressions. Their exception data/message are nil according to the pinned
-ClojureScript non-Error contract, and their exact thrown values and partial
-traces remain intact. Finally cleanup is verified on normal return, body throw,
-catch-body throw and cleanup throw. WebAssembly traps remain failures distinct
-from caught language throws; fuel/time failures are never language exceptions.
-
-M1-02's bounded evidence-harness acceptance is complete after the merged
-implementation audit in [acceptance-m0-m1.md](../../docs/roadmap/acceptance-m0-m1.md).
-The historical 9-pass/7-failure result established that evidence harness; it did
-not certify compatibility. The native cached expression route now executes the
-shared ABI2 pipeline and independently observes all 16 cases successfully,
-including ExceptionInfo. Other prototype routes and comprehensive semantic/arity
-coverage remain unfinished. See [compiled expression artifacts](../../docs/runtime/compiled-expression-artifacts.md).
-On a Wasm trap or failed decoding, the runner cannot recover the partial trace;
-that limitation remains explicit. CI checks transport/comparator regressions and
-executes the shared Suss corpus against the reference snapshot; it does not build
-or run the JVM/Node oracle. The ordinary 201-case baseline retains its original
-inputs and expected values and now executes through the native cached bundle API.
-
-## Portable reader boundary
-
-The scalar corpus `reader-cases.json` is recorded on JVM Clojure by
-`scripts/oracle.py` (#597), and `reader_runtime.rs` checks it in both phases.
-Rust also transfers parsed scalars into generated ABI runtime objects,
-inspecting them after GC. These are reader-boundary observations, not
-additional compiler compatibility passes; the shared full-source corpus
-now has 16 passing/0 failures/0 skips through the native cached expression route. Remaining prototype compiler routes
-still use their EDN reader. See [portable forms](../../docs/runtime/reader-forms.md).
+The expression corpus includes exact integer arithmetic, evaluation order,
+Unicode and exceptions. The native artifact tests decode non-Throwable
+payloads, cleanup effects and fuel traps independently. The vendored
+Clojure test suite has a separate harness in
+[clojure_test_suite.py](../../scripts/clojure_test_suite.py).
 
 ## Portable compiler bootstrap
 

@@ -5,7 +5,7 @@ use suss_compile::{
 };
 use suss_reader::{Symbol, forms::read_forms};
 use wasmtime::{
-    Config, Engine, Store, Val,
+    Config, Engine, Store,
     component::{Component, Linker},
 };
 

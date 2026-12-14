@@ -37,9 +37,8 @@ Focused evidence:
   fresh Stores. Duplicate markers reject before replacing output; explicit mapping
   selects the requested implementation. Interface shorthand rejects and explicit
   interface mappings execute.
-- Both compiled caller phases reproduce raw snapshot facts. Seven fresh pinned
-  analyzer observations have exact assertions in `export-metadata-probe.clj`;
-  `sh scripts/test-export-metadata-oracle.sh` checks the pinned checkout before running.
+- Both compiled caller phases expose the export metadata. Native tests
+  exercise the resulting commands and interface mappings.
 - Both bootstrap images/manifests were regenerated; Java-free reproduction checks
   exact bytes and current compiler identity, with four executing bootstrap tests.
 
