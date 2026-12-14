@@ -23,7 +23,9 @@ struct Harness {
 }
 #[allow(dead_code)]
 impl Harness {
-    fn new() -> Self { Self::with_artifact(None) }
+    fn new() -> Self {
+        Self::with_artifact(None)
+    }
     fn with_artifact(artifact: Option<&str>) -> Self {
         static ENGINE: OnceLock<Engine> = OnceLock::new();
         let engine = ENGINE.get_or_init(|| {
@@ -43,28 +45,43 @@ impl Harness {
         let bytes = BYTES.get_or_init(runtime_abi::module);
         if let Some(name) = artifact {
             use sha2::{Digest, Sha256};
-            println!("artifact={name} bytes={} sha256={:x}", bytes.len(), Sha256::digest(&bytes));
+            println!(
+                "artifact={name} bytes={} sha256={:x}",
+                bytes.len(),
+                Sha256::digest(&bytes)
+            );
             if let Some(path) = std::env::var_os("SUSS_RUNTIME_OWNED_ARTIFACT_DIR") {
                 std::fs::create_dir_all(&path).unwrap();
-                std::fs::write(std::path::PathBuf::from(path).join(format!("{name}.wasm")), &bytes).unwrap();
+                std::fs::write(
+                    std::path::PathBuf::from(path).join(format!("{name}.wasm")),
+                    &bytes,
+                )
+                .unwrap();
             }
         }
-        runtime_abi::verify_artifact(&bytes, &runtime_abi::Manifest::default()).unwrap();
         static RUNTIME: OnceLock<Module> = OnceLock::new();
-        let module = RUNTIME.get_or_init(|| Module::new(engine, bytes).unwrap());
+        let module = RUNTIME.get_or_init(|| {
+            runtime_abi::verify_artifact(bytes, &runtime_abi::Manifest::default()).unwrap();
+            Module::new(engine, bytes).unwrap()
+        });
         let runtime = Instance::new(&mut store, module, &[]).unwrap();
         let mut linker = Linker::new(engine);
         linker
             .instance(&mut store, "suss.runtime", runtime)
             .unwrap();
         static BINDINGS: OnceLock<portable::core_bindings::CoreBindings> = OnceLock::new();
-        let bindings = BINDINGS.get_or_init(|| portable::core_bindings::compile(Phase::Runtime).unwrap());
-        runtime_abi::verify_artifact(&bindings.wasm, &runtime_abi::Manifest::default()).unwrap();
+        let bindings =
+            BINDINGS.get_or_init(|| portable::core_bindings::compile(Phase::Runtime).unwrap());
         static CORE: OnceLock<Module> = OnceLock::new();
-        let core = CORE.get_or_init(|| Module::new(engine, &bindings.wasm).unwrap());
-        let instance = linker.instantiate(&mut store, core)
+        let core = CORE.get_or_init(|| {
+            runtime_abi::verify_artifact(&bindings.wasm, &runtime_abi::Manifest::default())
+                .unwrap();
+            Module::new(engine, &bindings.wasm).unwrap()
+        });
+        let instance = linker.instantiate(&mut store, core).unwrap();
+        linker
+            .instance(&mut store, "suss.bindings.runtime", instance)
             .unwrap();
-        linker.instance(&mut store, "suss.bindings.runtime", instance).unwrap();
         let mut cells = BTreeSet::new();
         for identity in &bindings.cells {
             cells.insert((identity.import_module().to_owned(), identity.import_name()));
@@ -79,8 +96,15 @@ impl Harness {
         }
     }
     fn function(&mut self, name: &str) -> wasmtime::Func {
-        self.core.get_func(&mut self.store, name)
-            .or_else(|| self.linker.get(&mut self.store, "suss.runtime", name).ok()?.into_func()).unwrap()
+        self.core
+            .get_func(&mut self.store, name)
+            .or_else(|| {
+                self.linker
+                    .get(&mut self.store, "suss.runtime", name)
+                    .ok()?
+                    .into_func()
+            })
+            .unwrap()
     }
     fn value(&mut self, name: &str, args: &[Val]) -> Val {
         self.store.set_fuel(1_000_000).unwrap();
@@ -127,7 +151,8 @@ impl Harness {
     }
     fn checked_language_error(&mut self, name: &str, args: &[Val]) {
         self.store.set_fuel(1_000_000).unwrap();
-        let error = self.function(name)
+        let error = self
+            .function(name)
             .call(&mut self.store, args, &mut [Val::null_any_ref()])
             .expect_err("runtime operation must reject this state");
         assert!(
@@ -220,8 +245,11 @@ impl Harness {
     }
     fn scheduler_counts(&mut self) -> (i32, i32) {
         let mut result = [Val::I32(-1), Val::I32(-1)];
-        self.core.get_func(&mut self.store, "async-scheduler-counts").unwrap()
-            .call(&mut self.store, &[], &mut result).unwrap();
+        self.core
+            .get_func(&mut self.store, "async-scheduler-counts")
+            .unwrap()
+            .call(&mut self.store, &[], &mut result)
+            .unwrap();
         (result[0].unwrap_i32(), result[1].unwrap_i32())
     }
     fn ready_number(&mut self, future: &Val) -> i64 {
@@ -250,4 +278,3 @@ impl Harness {
         self.integer("future-status", &[value])
     }
 }
-

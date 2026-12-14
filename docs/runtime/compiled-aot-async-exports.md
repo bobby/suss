@@ -5,6 +5,13 @@ inside exported interfaces, when their parameters and results use the currently
 supported scalar types. Their ordinary source bodies run through the same compiled
 source, macro and shared GC pipeline as synchronous exports.
 
+The Runtime core instance (`suss.bindings.runtime`) supplies the scheduler,
+future and stream operations used by compiled continuations and component
+adapters. The private source namespace `suss.internal.scheduler` is absent
+from Macro. Each instance owns its queues. A turn resumes at most one task.
+Interrupting a turn can leave a published result awaiting notification.
+The next turn refreshes waiters without repeating the completed source body.
+
 For example, `app.sus`:
 
 ```clojure

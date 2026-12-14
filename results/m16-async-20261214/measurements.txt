@@ -1,0 +1,91 @@
+Local x86_64 Linux, stable Rust, RAYON_NUM_THREADS=2. Shared host under load.
+A = 19c250603, B = ced7b4b89 with test-only changes to cache validation and
+extend receipt coverage. No change to the shipped fuel budgets.
+
+turns.rs drives the same scoped await, cancellation cleanup, independent task
+and idle poll. COUNT_OPS instruments the runtime, core and source fragments
+with per-module dynamic counters excluding structured delimiters. The separate
+fuel run uses original bytes. Session setup, queries and producer service are
+reported separately from calls to run one turn. Some cost more after the move.
+Runtime core bindings grow from 19474 to 181611 bytes. The generated bootstrap
+is separate. In both builds the test profile out/runtime.wasm is 3364830 bytes
+and out/macro.wasm is 3360432 bytes (wc -c).
+
+The probe was linked as a standalone test against each checkout's test rlibs.
+To reproduce with Cargo, copy turns.rs into crates/suss-compile/tests in each
+checkout and run
+cargo test --locked -p suss-compile --test turns -- --nocapture
+COUNT_OPS=1 cargo test --locked -p suss-compile --test turns -- --nocapture
+
+turns-old
+runtime=304014 core=19474
+async-enter-invocation 4
+async-enter-invocation 4
+async-run-invocation 6808
+async-scheduler-pending-task-count 719
+async-invocation-retiring-count 173
+async-future-task-owned 507
+async-task-cancel-requested 538
+async-producer-service 36
+async-cancel-invocation 2400
+async-run-invocation 9303
+async-run-invocation 4055
+async-run-invocation 141
+turns-new
+runtime=282099 core=181611
+async-enter-invocation 141
+async-enter-invocation 140
+async-run-invocation 8956
+async-scheduler-pending-task-count 1755
+async-invocation-retiring-count 720
+async-future-task-owned 393
+async-task-cancel-requested 449
+async-producer-service 162
+async-cancel-invocation 3344
+async-run-invocation 10465
+async-run-invocation 4637
+async-run-invocation 188
+op-old
+runtime=304014 core=19474
+async-enter-invocation 3
+async-enter-invocation 3
+async-run-invocation 6668
+async-scheduler-pending-task-count 711
+async-invocation-retiring-count 162
+async-future-task-owned 506
+async-task-cancel-requested 536
+async-producer-service 38
+async-cancel-invocation 2369
+async-run-invocation 9172
+async-run-invocation 3985
+async-run-invocation 149
+op-new
+runtime=282099 core=181611
+async-enter-invocation 134
+async-enter-invocation 133
+async-run-invocation 9157
+async-scheduler-pending-task-count 1808
+async-invocation-retiring-count 741
+async-future-task-owned 413
+async-task-cancel-requested 473
+async-producer-service 169
+async-cancel-invocation 3467
+async-run-invocation 10676
+async-run-invocation 4755
+async-run-invocation 200
+
+Elapsed test execution, excluding cargo/rustc build time
+cargo test --locked -p suss-compile --config 'profile.test.package.suss-compile.opt-level=0' --test portable_async_execution --test portable_async_fairness -- --test-threads=2
+A used the original two test files linked with rustc --test to prebuilt
+rlibs, omitting the unused mod support declaration. B used Cargo. B shares
+compiled modules within each test binary and keeps fresh stores per test.
+A execution.log:test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 83.05s
+A fairness.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.89s
+B test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.69s
+B test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.04s
+
+Exploratory control on earlier artifacts using a combined harness with a
+shared engine and cached modules for both versions (four interleaved runs).
+Median CPU seconds 12.08 to 15.71 and wall seconds 8.02 to 11.36. This
+includes compiling the larger core once and predates caching verification.
+It measures a different setup from the two actual integration test binaries.
