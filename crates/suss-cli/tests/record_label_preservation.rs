@@ -12,13 +12,7 @@ fn private_label_preprocessing_preserves_utf16_results_after_gc() {
         "../../../tests/oracle/fixtures/record-label-before-delimiter.sus"
     ))
     .unwrap();
-    let current = include_str!("../../suss-compile/src/portable_record_label.rs")
-        .split_once("r###\"")
-        .unwrap()
-        .1
-        .rsplit_once("\"###;")
-        .unwrap()
-        .0;
+    let current = include_str!("../../../docs/compatibility/record-macro-foundations/label.sus");
     new.eval(current).unwrap();
     let mut od = Decoder::capture(&mut old, 4096).unwrap();
     let mut nd = Decoder::capture(&mut new, 4096).unwrap();
