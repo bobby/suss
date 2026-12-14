@@ -257,214 +257,22 @@ pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
     let mut imports = ImportSection::new();
     let type_count = runtime_abi::TYPE_COUNT;
     for (i, name) in names.iter().enumerate() {
-        let (params, results) = match *name {
-            name if name.starts_with("number-cast-") && name.ends_with("-raw") =>
-                (vec![VALUE], vec![if runtime_abi::CAST_RAW_EXPORTS.iter().position(|export| *export == name)
-                    .is_some_and(|index| (8..=11).contains(&index)) { ValType::F64 } else { ValType::I64 }]),
-            name if name.starts_with("primitive-bit-") && name.ends_with("-raw") =>
-                (vec![VALUE; if name == "primitive-bit-not-raw" { 1 } else { 2 }],
-                    vec![if name == "primitive-bit-test-raw" { ValType::I32 } else { ValType::I64 }]),
-            name if name == "primitive-unsigned-bit-shift-right-raw" => (vec![VALUE; 2], vec![ValType::I64]),
-            name if name.starts_with("int32-") && name.ends_with("-raw") =>
-                (vec![VALUE; if matches!(name, "int32-int-raw" | "int32-bit-count-raw") { 1 } else { 2 }], vec![ValType::I64]),
-            "future-pending-new" | "dynamic-fork" | "dynamic-save" | "random-double" => (vec![], vec![VALUE]),
-            "evaluate-form" | "namespace-interns" | "binding-declare" | "hash-unencoded-chars" => (vec![VALUE], vec![VALUE]),
-            "async-continuation-new" | "async-continuation-snapshot" | "dynamic-push" | "root-redefs-push" => (vec![VALUE], vec![VALUE]),
-            "async-continuation-commit" | "async-task-start" | "async-task-yield" => (vec![VALUE, VALUE], vec![VALUE]),
-            "dynamic-pop" => (vec![VALUE], vec![]),
-            "async-registration-new" => (vec![VALUE, VALUE, VALUE], vec![VALUE]),
-            "async-task-complete" => (vec![VALUE, ValType::I32, VALUE], vec![ValType::I32]),
-            "protocol-live-dispatcher-new" => (vec![VALUE, VALUE], vec![VALUE]),
-            "descriptor-new"
-            | "descriptor-new-core"
-            | "descriptor-new-core-statics"
-            | "descriptor-new-core-closed"
-            | "descriptor-new-core-constructible" => (vec![VALUE, VALUE, VALUE], vec![VALUE]),
-            "ifn-live-dispatcher-new" => (vec![VALUE, VALUE, VALUE], vec![VALUE]),
-            "protocol-native-marker-set" => (vec![VALUE, ValType::I32], vec![ValType::I32]),
-            "protocol-native-method-set" => (vec![VALUE, ValType::I32, VALUE], vec![VALUE]),
-            "try-invoke" => (vec![VALUE, VALUE, VALUE], vec![VALUE]),
-            "binding-defined" | "binding-getter-macro?" | "native-value-kind" | "language-error-is" | "native-object?" | "fn-fixed-arity?" | "class-value-is" => (vec![VALUE], vec![ValType::I32]),
-            "apply-sequence-ops" => (vec![VALUE; 10], vec![VALUE]),
-            "list-function" => (vec![VALUE; 5], vec![VALUE]),
-            "apply-callee" | "apply-first" | "apply-next" | "apply-fixed-arguments" => (vec![VALUE], vec![VALUE]),
-            "apply-to-seq" | "apply-fixed" => (vec![VALUE; 2], vec![VALUE]),
-            "apply-join" => (vec![ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::ARGS) }), VALUE], vec![VALUE]),
-            "apply" => (vec![VALUE, ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::ARGS) }), VALUE], vec![VALUE]),
-            "apply-bounded-length" => (vec![VALUE, ValType::I32], vec![ValType::I32]),
-            "identical-value" => (vec![VALUE, VALUE], vec![VALUE]),
-            "object-instance" | "object-same-descriptor" | "protocol-marker-satisfies" | "protocol-native-satisfies" | "native-identical-test" => {
-                (vec![VALUE, VALUE], vec![ValType::I32])
-            }
-            "primitive-int" | "primitive-bit-not" | "int32-int" | "int32-bit-count" => (vec![VALUE], vec![VALUE]),
-            "primitive-bit-and"
-            | "primitive-bit-or"
-            | "primitive-bit-xor"
-            | "primitive-bit-and-not"
-            | "primitive-bit-clear"
-            | "primitive-bit-flip"
-            | "primitive-bit-set"
-            | "primitive-bit-test"
-            | "primitive-bit-shift-left"
-            | "primitive-bit-shift-right"
-            | "primitive-unsigned-bit-shift-right"
-            | "int32-bit-and"
-            | "int32-bit-or"
-            | "int32-bit-xor"
-            | "int32-bit-shift-left"
-            | "int32-bit-shift-right"
-            | "int32-unsigned-bit-shift-right"
-            | "int32-imul" => (vec![VALUE, VALUE], vec![VALUE]),
-            "comparison-less"
-            | "comparison-less-equal"
-            | "comparison-greater"
-            | "comparison-greater-equal"
-            | "comparison-strict-equal"
-            | "comparison-case-equal"
-            | "comparison-number-less"
-            | "comparison-number-less-equal"
-            | "comparison-number-greater"
-            | "comparison-number-greater-equal"
-            | "comparison-number-equal"
-            | "comparison-number-zero"
-            | "comparison-number-positive"
-            | "comparison-number-negative" => (vec![VALUE, VALUE], vec![VALUE]),
-            "object-field-set" => (vec![VALUE, ValType::I32, VALUE], vec![]),
-            "var-metadata-define" => (vec![VALUE, VALUE, VALUE, ValType::I32], vec![VALUE]),
-            "object-field-get" | "protocol-key" => (vec![VALUE, ValType::I32], vec![VALUE]),
-            "protocol-marker-set" | "protocol-method-get" | "protocol-class-method-get" => (vec![VALUE, VALUE], vec![VALUE]),
-            "protocol-method-set" => (vec![VALUE, VALUE, VALUE], vec![]),
-            "builtin-extension-guard"
-            | "builtin-construct-guard"
-            | "class-value-new"
-            | "protocol-value-new"
-            | "constructor-new"
-            | "source-constructor-new"
-            | "source-constructor-plan"
-            | "value-constructor"
-            | "class-value-name"
-            | "value-display-text"
-            | "constructor-descriptor"
-            | "object-descriptor"
-            | "protocol-dispatcher-new" => (vec![VALUE], vec![VALUE]),
-            "construct-site-admit" | "protocol-native-method" => (vec![VALUE, ValType::I32], vec![VALUE]),
-            "protocol-native-kind" => (vec![VALUE], vec![ValType::I32]),
-            "source-construct-from-plan" => (
-                vec![VALUE, ValType::Ref(RefType {
-                    nullable: false,
-                    heap_type: HeapType::Concrete(runtime_abi::ARGS),
-                })],
-                vec![VALUE],
-            ),
-            "number-hash"
-            | "owned-descriptor-prototype"
-            | "array-clone"
-            | "object-array-new"
-            | "object-array-make-args"
-            | "array-length-args"
-            | "array-get-indices"
-            | "array-set-indices" => (vec![VALUE], vec![VALUE]),
-            "predicate-number" | "predicate-string" | "arity-error" | "native-object-factory-function" | "native-object-default-prototype" | "current-this" => (vec![], vec![VALUE]),
-            "scalar-vector-guard" | "scalar-map-entry-guard" => (vec![VALUE, VALUE], vec![ValType::I32]),
-            "map-entry-type-register" => (vec![VALUE], vec![VALUE]),
-            "number-box" => (vec![ValType::F64], vec![VALUE]),
-            "ratio-new" | "ratio-literal" | "decimal-from-integer" => (vec![VALUE, VALUE], vec![VALUE]),
-            "decimal-literal" => (vec![VALUE, ValType::I32], vec![VALUE]),
-            "decimal-coerce" => (vec![VALUE], vec![VALUE]),
-            "decimal-context-new" => (vec![VALUE,VALUE],vec![VALUE]),
-            "decimal-context-getter-install" => (vec![VALUE],vec![VALUE]),
-            "bigint-new" => (vec![ValType::I32, ValType::Ref(RefType {
-                nullable: true, heap_type: HeapType::Concrete(runtime_abi::PACKED_STORAGE + 2),
-            }), ValType::I32], vec![VALUE]),
-            "closure-source-name-initialize" => (vec![VALUE, VALUE], vec![]),
-            "closure-source-name" => (vec![VALUE], vec![VALUE]),
-            "closure-new" => (
-                vec![
-                    VALUE,
-                    ValType::Ref(RefType {
-                        nullable: false,
-                        heap_type: HeapType::Concrete(runtime_abi::INVOKE),
-                    }),
-                    ValType::I32,
-                    ValType::I32,
-                ],
-                vec![VALUE],
-            ),
-            "ratio-numerator" | "ratio-denominator" | "ratio-integer" | "integer-bigint" | "integer-biginteger" | "number-promote-negate" | "binding-get" | "binding-get-unforced" | "binding-snapshot" | "binding-read" | "binding-getter" | "binding-getter-root-get" | "binding-bound" | "number-negate" | "value-negate"
-            | "checked-negate" | "checked-identity-add" | "checked-identity-multiply"
-            | "primitive-f64-coerce" | "primitive-f64-word0" | "primitive-f64-word4"
-            | "primitive-f64-floor" | "primitive-f64-ceil" | "primitive-f64-finite" | "primitive-f64-safe-integer" | "primitive-f64-time-clip" | "identity-uid" | "coerce-string" | "object-coerce-string" | "language-error-new" | "string-from-unit" | "string-join"
-            | "number-abs" | "number-unchecked-negate" | "number-long?" | "number-double?" | "number-to-long" | "number-int-value" | "case-number-hash" | "number-hash" | "string-hash" | "number-cast-int" | "number-cast-int-float" | "number-cast-long" | "number-cast-double" | "number-cast-unchecked-long" | "packed-array-test" | "object-array-test" | "vector-type-register" | "array-map-type-register" | "vector-count" => {
-                (vec![VALUE], vec![VALUE])
-            }
-            "binding-set" => (vec![VALUE, VALUE], vec![]),
-            "number-parse-decimal-long" => (vec![VALUE], vec![VALUE]),
-            "number-parse-long" | "hash-map-type-register" => (vec![VALUE; 4], vec![VALUE]),
-            "chunk-types-register" | "transient-vector-types-register" => (vec![VALUE; 3], vec![VALUE]),
-            "binding-getter-root-set!" => (vec![VALUE; 3], vec![VALUE]),
-            "binding-root-set" | "binding-root-define" | "binding-getter-unbound-init!" | "binding-getter-macro-set!" | "chunk-nth" | "chunk-buffer-append" | "transient-vector-append" | "transient-map-conj" => (vec![VALUE; 2], vec![VALUE]),
-            "chunk-long-sum" => (vec![VALUE; 6], vec![VALUE]),
-            "chunk-array" | "chunk-offset" | "chunk-seq" => (vec![VALUE], vec![VALUE]),
-            "transient-map-types-register" | "packed-array-copy" | "object-array-copy-forward" | "object-array-copy-backward" => (vec![VALUE; 5], vec![VALUE]),
-            "number-range-count" | "packed-array-store" | "array-set" | "packed-array-set-3" | "map-assoc" | "transient-map-assoc" => (vec![VALUE; 3], vec![VALUE]),
-            "map-lookup" => (vec![VALUE, VALUE, ValType::I32, VALUE], vec![VALUE]),
-            "string-slice" | "callable-property-get" | "named-property-set" | "user-field-get-guard" | "user-field-set-guard" | "object-method-set" | "object-method-invoke" | "native-object-property-set" | "native-object-property-set-strict" => {
-                (vec![VALUE, VALUE, VALUE], vec![VALUE])
-            }
-            "string-new" => (vec![ValType::I32], vec![VALUE]),
-            "numeric-class-value" => (vec![ValType::I32], vec![VALUE]),
-            "instance-site-test" => (
-                vec![ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::NAMED_SITE) }), VALUE, VALUE],
-                vec![ValType::I32],
-            ),
-            name if name.starts_with("call-entry-") => {
-                let k: u32 = name["call-entry-".len()..].parse().expect("call-entry-k");
-                (vec![VALUE], vec![ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::CALL + k) })])
-            }
-            "named-site-get" => (
-                vec![ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::NAMED_SITE) }), VALUE, VALUE],
-                vec![VALUE],
-            ),
-            "named-site-set" | "user-named-site-get" => (
-                vec![ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::NAMED_SITE) }), VALUE, VALUE, VALUE],
-                vec![VALUE],
-            ),
-            name if name.starts_with("object-method-site-") => {
-                let n: usize = name["object-method-site-".len()..].parse().expect("object-method-site-N");
-                (vec![VALUE; n + 2], vec![VALUE])
-            }
-            name if name.starts_with("object-method-call-") => {
-                let n: u32 = name["object-method-call-".len()..].parse().expect("object-method-call-N");
-                let mut params = vec![VALUE, ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::CALL + n + 1) })];
-                params.extend(vec![VALUE; n as usize + 1]);
-                (params, vec![VALUE])
-            }
-            name if name.starts_with("object-method-invoke-") => {
-                let n: usize = name["object-method-invoke-".len()..].parse().expect("object-method-invoke-N");
-                (vec![VALUE; n + 2], vec![VALUE])
-            }
-            "arity-throw" => (vec![VALUE, ValType::I32], vec![VALUE]),
-            "keyword-intern" => (vec![VALUE], vec![VALUE]),
-            "keyword-test" | "number-test" => (vec![VALUE], vec![ValType::I32]),
-            "named-field-slot" => (vec![VALUE, VALUE], vec![ValType::I32]),
-            "string-set-unit" => (vec![VALUE, ValType::I32, ValType::I32], vec![ValType::I32]),
-            _ => (vec![VALUE, VALUE], vec![VALUE]),
-        };
-        let (params, results) = if let Some(k) = runtime_abi::CALL_EXPORTS.iter().position(|call| call == name) {
-            (vec![VALUE; k + 1], vec![VALUE])
-        } else {
-            (params, results)
-        };
-        let (params, results) = if let Some(signature) = typed_links.get(name) {
-            let mut parameters = vec![VALUE];
-            parameters.extend(signature.parameters.iter().copied().map(primitive::value_type));
-            (parameters, vec![primitive::value_type(signature.result)])
-        } else { (params, results) };
-        types.ty().function(params, results);
         // An arity error or a call fallback is an entry, of the shared
         // group's `$callk` type.
         let entry = runtime_abi::ARITY_ERROR_EXPORTS.iter().position(|error| error == name)
             .or_else(|| runtime_abi::CALL_FALLBACK_EXPORTS.iter().position(|fallback| fallback == name));
+        if let Some(signature) = typed_links.get(name) {
+            let mut parameters = vec![VALUE];
+            parameters.extend(signature.parameters.iter().copied().map(primitive::value_type));
+            types.ty().function(parameters, [primitive::value_type(signature.result)]);
+        } else if entry.is_some() || link_entry(name).is_some() {
+            // Preserve the type slot for these imports. The actual type is
+            // CALL + k, shared with the callee and selected below.
+            types.ty().function([VALUE, VALUE], [VALUE]);
+        } else {
+            let (params, results) = runtime_abi::signature(name);
+            types.ty().function(params.iter().copied(), results.iter().copied());
+        }
         let ty = match entry {
             Some(k) => runtime_abi::CALL + k as u32,
             None => type_count + i as u32,

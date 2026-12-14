@@ -1292,45 +1292,15 @@ impl FunctionPlan<'_> {
                     })
                     .instruction(&Call(index("object-method-invoke")));
             }
-            Nominal::Class
+            Nominal::Leaf(_)
+            | Nominal::Class
             | Nominal::BindingDefined
             | Nominal::BindingGetter
-            | Nominal::BindingGetterMacro
-            | Nominal::BindingGetterMacroSet
             | Nominal::BindingSnapshot
             | Nominal::BindingRootSet
             | Nominal::BindingRootDefine
-            | Nominal::DecimalContextNew
-            | Nominal::DecimalContextGetter
-            | Nominal::CoerceString
-            | Nominal::ConcatString
-            | Nominal::JoinStrings
-            | Nominal::ValueAdd
-            | Nominal::StringIndexOf
-            | Nominal::StringSlice
-            | Nominal::StringFromUnit
-            | Nominal::LanguageError
-            | Nominal::IsLanguageError
-            | Nominal::IsNativeObject
-            | Nominal::FixedArityFn
-            | Nominal::ApplySequenceOps
-            | Nominal::ListFunction
-            | Nominal::ApplyCallee
-            | Nominal::ApplyToSeq
-            | Nominal::ApplyFixed
-            | Nominal::IsTypeConstructor
-            | Nominal::ValueConstructor
-            | Nominal::TypeName
-            | Nominal::DisplayLeaf
-            | Nominal::SourceFunctionName
             | Nominal::SameNominalType
-            | Nominal::NativeObjectFactory
-            | Nominal::NativeObjectDefaultPrototype
             | Nominal::CurrentThis
-            | Nominal::ObjectCoerceString
-            | Nominal::NativeObjectGet
-            | Nominal::NativeObjectSet
-            | Nominal::NativeObjectStrictSet
             | Nominal::ObjectSet
             | Nominal::NamedGet
             | Nominal::CallableGet
@@ -1383,45 +1353,15 @@ impl FunctionPlan<'_> {
                     }
                 }
                 function.instruction(&Call(index(match operation {
+                    Nominal::Leaf(leaf) => leaf.export(),
                     Nominal::Class => "class-value-new",
                     Nominal::BindingDefined => "binding-defined",
                     Nominal::BindingGetter => "binding-getter",
-                    Nominal::BindingGetterMacro => "binding-getter-macro?",
-                    Nominal::BindingGetterMacroSet => "binding-getter-macro-set!",
                     Nominal::BindingSnapshot => "binding-snapshot",
                     Nominal::BindingRootSet => "binding-root-set",
                     Nominal::BindingRootDefine => "binding-root-define",
-                    Nominal::DecimalContextNew => "decimal-context-new",
-                    Nominal::DecimalContextGetter => "decimal-context-getter-install",
-                    Nominal::CoerceString => "coerce-string",
-                    Nominal::ObjectCoerceString => "object-coerce-string",
-                    Nominal::ConcatString => "string-concat",
-                    Nominal::JoinStrings => "string-join",
-                    Nominal::ValueAdd => "value-add",
-                    Nominal::StringIndexOf => "string-index-of",
-                    Nominal::StringSlice => "string-slice",
-                    Nominal::StringFromUnit => "string-from-unit",
-                    Nominal::LanguageError => "language-error-new",
-                    Nominal::IsLanguageError => "language-error-is",
-                    Nominal::NativeObjectFactory => "native-object-factory-function",
-                    Nominal::IsNativeObject => "native-object?",
-                    Nominal::FixedArityFn => "fn-fixed-arity?",
-                    Nominal::ApplySequenceOps => "apply-sequence-ops",
-                    Nominal::ListFunction => "list-function",
-                    Nominal::ApplyCallee => "apply-callee",
-                    Nominal::ApplyToSeq => "apply-to-seq",
-                    Nominal::ApplyFixed => "apply-fixed",
-                    Nominal::IsTypeConstructor => "class-value-is",
-                    Nominal::ValueConstructor => "value-constructor",
-                    Nominal::TypeName => "class-value-name",
-                    Nominal::DisplayLeaf => "value-display-text",
-                    Nominal::SourceFunctionName => "closure-source-name",
                     Nominal::SameNominalType => "object-same-descriptor",
-                    Nominal::NativeObjectDefaultPrototype => "native-object-default-prototype",
                     Nominal::CurrentThis => "current-this",
-                    Nominal::NativeObjectGet => "native-object-property-get",
-                    Nominal::NativeObjectSet => "native-object-property-set",
-                    Nominal::NativeObjectStrictSet => "native-object-property-set-strict",
                     Nominal::ObjectSet => "object-method-set",
                     Nominal::NamedGet | Nominal::CoreNamedGet => "named-property-get",
                     Nominal::BuiltinClassGuard => "builtin-extension-guard",

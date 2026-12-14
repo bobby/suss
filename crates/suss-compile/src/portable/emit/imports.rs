@@ -123,6 +123,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         names.insert(operation.export());
                     }
                     Operation::Nominal { operation, arguments } => match operation {
+                        Nominal::Leaf(leaf) => { names.insert(leaf.export()); }
                         Nominal::IsNumber | Nominal::IsRatio | Nominal::IsDecimal | Nominal::IsMathContext | Nominal::IsBigInt | Nominal::IsBigInteger | Nominal::IsString | Nominal::Array => {}
                         Nominal::DecimalNew => { names.insert("decimal-from-integer"); }
                         Nominal::DecimalCoerce => { names.insert("decimal-coerce"); }
@@ -130,12 +131,6 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         Nominal::DirectLinkDefine(_) | Nominal::DirectLinkRead(_) | Nominal::DirectLinkSet(_)
                         | Nominal::KeywordCacheGet(_) | Nominal::KeywordCacheSet(_) | Nominal::KeywordCacheEmpty(_) => {}
                         Nominal::KeywordIntern => { names.insert("keyword-intern"); }
-                        Nominal::CoerceString => { names.insert("coerce-string"); }
-                        Nominal::DecimalContextNew => { names.insert("decimal-context-new"); }
-                        Nominal::DecimalContextGetter => { names.insert("decimal-context-getter-install"); }
-                        Nominal::ObjectCoerceString => { names.insert("object-coerce-string"); }
-                        Nominal::ConcatString => { names.insert("string-concat"); }
-                        Nominal::JoinStrings => { names.insert("string-join"); }
                         Nominal::StringAppendLong => { names.insert("string-append-long"); }
                         Nominal::StringHash => { names.insert("string-hash"); }
                         Nominal::VectorNth => { names.insert("vector-nth"); }
@@ -176,45 +171,20 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                             names.insert("packed-array-set-3");
                             names.insert("language-error-new");
                         }
-                        Nominal::ValueAdd => { names.insert("value-add"); }
                         Nominal::IsBoolean | Nominal::IsUndefined => {}
                         Nominal::Identical => { names.insert("identical-value"); names.insert("native-identical-test"); }
                         Nominal::AllSmallIntegers | Nominal::IsLongValue | Nominal::IsObject | Nominal::IsDescriptor | Nominal::SameReference => {}
                         Nominal::NumberHash => { names.insert("number-hash"); }
-                        Nominal::StringIndexOf => { names.insert("string-index-of"); }
-                        Nominal::StringSlice => { names.insert("string-slice"); }
-                        Nominal::StringFromUnit => { names.insert("string-from-unit"); }
                         Nominal::BindingDefined => { names.insert("binding-defined"); }
                         Nominal::BindingGetter => { names.insert("binding-getter"); }
-                        Nominal::BindingGetterMacro => { names.insert("binding-getter-macro?"); }
-                        Nominal::BindingGetterMacroSet => { names.insert("binding-getter-macro-set!"); }
                         Nominal::VarMetadataDefine { .. } => { names.insert("var-metadata-define"); }
                         Nominal::BindingSnapshot => { names.insert("binding-snapshot"); }
                         Nominal::BindingRootSet => { names.insert("binding-root-set"); }
                         Nominal::BindingRootDefine => { names.insert("binding-root-define"); }
-                        Nominal::LanguageError => { names.insert("language-error-new"); }
-                        Nominal::IsLanguageError => { names.insert("language-error-is"); }
-                        Nominal::NativeObjectFactory => { names.insert("native-object-factory-function"); }
-                        Nominal::IsNativeObject => { names.insert("native-object?"); }
-                        Nominal::FixedArityFn => { names.insert("fn-fixed-arity?"); }
-                        Nominal::ApplySequenceOps => { names.insert("apply-sequence-ops"); }
-                        Nominal::ListFunction => { names.insert("list-function"); }
-                        Nominal::ApplyCallee => { names.insert("apply-callee"); }
                         Nominal::ApplySpread => { names.insert("apply"); }
-                        Nominal::ApplyToSeq => { names.insert("apply-to-seq"); }
-                        Nominal::ApplyFixed => { names.insert("apply-fixed"); }
-                        Nominal::IsTypeConstructor => { names.insert("class-value-is"); }
-                        Nominal::ValueConstructor => { names.insert("value-constructor"); }
                         Nominal::NumericClass(_) => { names.insert("numeric-class-value"); }
                         Nominal::CheckNumericCallee => { descriptor_call_guard = true; }
-                        Nominal::TypeName => { names.insert("class-value-name"); }
-                        Nominal::DisplayLeaf => { names.insert("value-display-text"); }
-                        Nominal::SourceFunctionName => { names.insert("closure-source-name"); }
-                        Nominal::NativeObjectDefaultPrototype => { names.insert("native-object-default-prototype"); }
                         Nominal::CurrentThis => { names.insert("current-this"); }
-                        Nominal::NativeObjectGet => { names.insert("native-object-property-get"); }
-                        Nominal::NativeObjectSet => { names.insert("native-object-property-set"); }
-                        Nominal::NativeObjectStrictSet => { names.insert("native-object-property-set-strict"); }
                         Nominal::ObjectSet => {
                             names.insert("object-method-set");
                         }

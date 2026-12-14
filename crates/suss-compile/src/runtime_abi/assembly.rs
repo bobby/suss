@@ -1,10 +1,11 @@
 use super::*;
 
-pub(super) fn build_module() -> Vec<u8> {
+pub(super) fn build_module() -> Runtime {
     use Instruction::*;
     let helper = numeric::helper();
     let numeric_info = helper.info();
     let mut b = Builder {
+        signatures: Signatures::new(),
         types: helper.types,
         functions: helper.functions,
         exports: ExportSection::new(),
@@ -1370,5 +1371,5 @@ pub(super) fn build_module() -> Vec<u8> {
         section.functions(&map);
         runtime.section(&section);
     }
-    runtime.finish()
+    Runtime { bytes: runtime.finish(), signatures: b.signatures }
 }

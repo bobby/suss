@@ -1547,6 +1547,9 @@ fn loop_safe(operation: &Operation) -> bool {
         Operation::Arithmetic { coercing, .. } => !coercing,
         Operation::Nominal { operation, .. } => {
             use super::hir::Nominal as N;
+            if let N::Leaf(leaf) = operation {
+                return leaf.loop_safe();
+            }
             matches!(
                 operation,
                 N::IsMathContext | N::DecimalNew | N::CheckNumericCallee | N::ScalarVectorGuard | N::ScalarMapEntryGuard | N::IsNumber | N::IsLongValue | N::PackedGet(_) | N::PackedSet(_) | N::StringHash
@@ -1554,8 +1557,6 @@ fn loop_safe(operation: &Operation) -> bool {
                     | N::NumCheck | N::BoxDoubleObject | N::IsString | N::IsBoolean | N::IsUndefined | N::Identical | N::AllSmallIntegers | N::NumberHash
                     | N::IsObject | N::SameReference | N::IsDescriptor | N::IsClosure | N::Array
                     | N::Instance | N::SameNominalType | N::Field(_) | N::FieldSet(_)
-                    | N::IsNativeObject | N::IsTypeConstructor | N::IsLanguageError | N::LanguageError
-                    | N::StringIndexOf | N::StringSlice | N::StringFromUnit | N::ConcatString | N::JoinStrings
             )
         }
         _ => false,

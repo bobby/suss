@@ -7,6 +7,7 @@ pub(crate) use bitwise::CAST_RAW_EXPORTS;
 
 use std::borrow::Cow;
 use wasm_encoder::*;
+pub mod leaves;
 mod arithmetic;
 mod apply;
 mod arrays;
@@ -1455,7 +1456,16 @@ fn expected_prelude() -> &'static Vec<wasmparser::SubType> {
     })
 }
 
+type Signature = (Vec<ValType>, Vec<ValType>);
+type Signatures = std::collections::BTreeMap<String, Signature>;
+
+struct Runtime {
+    bytes: Vec<u8>,
+    signatures: Signatures,
+}
+
 struct Builder {
+    signatures: Signatures,
     types: TypeSection,
     functions: FunctionSection,
     exports: ExportSection,
@@ -1497,6 +1507,11 @@ impl Builder {
         instructions: &[Instruction<'_>],
     ) -> u32 {
         let index = self.count;
+        if let Some(leaf) = leaves::Leaf::from_export(name) {
+            leaf.check(params, results);
+        }
+        let previous = self.signatures.insert(name.to_owned(), (params.to_vec(), results.to_vec()));
+        assert!(previous.is_none(), "duplicate runtime export {name}");
         self.names.insert(name.to_owned(), index);
         self.types
             .ty()
@@ -1521,8 +1536,18 @@ impl Builder {
 /// Generic invocation checks arity centrally and throws a language error.
 /// Target adapters and compiler lowering remain separate.
 pub fn module() -> Vec<u8> {
-    static BYTES: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
-    BYTES.get_or_init(assembly::build_module).clone()
+    runtime().bytes.clone()
+}
+
+fn runtime() -> &'static Runtime {
+    static RUNTIME: std::sync::OnceLock<Runtime> = std::sync::OnceLock::new();
+    RUNTIME.get_or_init(assembly::build_module)
+}
+
+/// A fragment imports the same parameter and result types used to build the
+/// runtime. Shared call entries already have a type in the recursive prelude.
+pub(crate) fn signature(name: &str) -> &'static Signature {
+    runtime().signatures.get(name).unwrap_or_else(|| panic!("missing runtime export {name}"))
 }
 
 mod assembly;

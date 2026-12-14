@@ -335,6 +335,7 @@ impl Bitwise {
 /// construction storage, never source-language persistent collections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Nominal {
+    Leaf(crate::runtime_abi::leaves::Leaf),
     /// Immutable private tests; public predicate cells remain live.
     IsNumber,
     IsBigInt,
@@ -343,8 +344,6 @@ pub enum Nominal {
     IsMathContext,
     DecimalNew,
     DecimalCoerce,
-    DecimalContextNew,
-    DecimalContextGetter,
     IsBigInteger,
     /// Whether the operand is a long: an i31 or a boxed long (#388).
     IsLongValue,
@@ -465,9 +464,6 @@ pub enum Nominal {
     BindingDefined,
     /// Compiler-only construction of the shared Wasm getter for a native Var.
     BindingGetter,
-    /// Private compiled-core access to the real Var root's macro flag.
-    BindingGetterMacro,
-    BindingGetterMacroSet,
     /// Compiler-authored Var publication. The staged flag is set only on the
     /// converted source declaration, never inferred from a language call/name.
     VarMetadataDefine { staged: bool, macro_flag: Option<bool> },
@@ -521,46 +517,12 @@ pub enum Nominal {
     /// Instance -> instance after unprivileged construction: rejects core types
     /// with private internals and forged hash caches of public-field core types.
     BuiltinConstructGuard,
-    NativeObjectFactory,
-    IsNativeObject,
-    /// `suss.bootstrap/fixed-arity-fn?` (#466): a fn whose arities are all
-    /// fixed, as its code struct's maximum arity says.
-    FixedArityFn,
-    /// Private core sequence callbacks and the native apply boundary (#466).
-    ApplySequenceOps,
-    ListFunction,
-    ApplyCallee,
     ApplySpread,
-    ApplyToSeq,
-    ApplyFixed,
-    IsTypeConstructor,
-    ValueConstructor,
     NumericClass(u8),
     /// Reject a numeric Class callee before evaluating its call arguments.
     CheckNumericCallee,
-    /// Type value -> its name string, or nil (#304).
-    TypeName,
-    /// Future or stream -> its display text, or nil (#288).
-    DisplayLeaf,
-    SourceFunctionName,
-    NativeObjectDefaultPrototype,
     /// Dynamically scoped JavaScript receiver for the original `this-as` form.
     CurrentThis,
-    NativeObjectGet,
-    NativeObjectSet,
-    NativeObjectStrictSet,
-    CoerceString,
-    ObjectCoerceString,
-    ConcatString,
-    /// The concatenation of an object array's strings, in one allocation
-    /// (#446): `str`'s variadic arity.
-    JoinStrings,
-    ValueAdd,
-    StringIndexOf,
-    StringSlice,
-    StringFromUnit,
-    LanguageError,
-    IsLanguageError,
     ObjectSet,
     ObjectInvoke,
     Key(usize),
@@ -573,13 +535,12 @@ pub enum Nominal {
 impl Nominal {
     pub fn result(self) -> Type {
         match self {
-            Self::CoerceString | Self::ObjectCoerceString | Self::ConcatString | Self::JoinStrings | Self::StringSlice | Self::StringFromUnit => Type::String,
-            Self::StringIndexOf | Self::ChunkIndexAdd | Self::BoxDoubleObject => Type::Number,
-            Self::BindingDefined | Self::BindingGetterMacro
+            Self::Leaf(leaf) => leaf.result(),
+            Self::ChunkIndexAdd | Self::BoxDoubleObject => Type::Number,
+            Self::BindingDefined
             | Self::IsNumber
             | Self::IsRatio
             | Self::IsBigInt
-            | Self::IsRatio
             | Self::IsBigInteger
             | Self::IsDecimal | Self::IsMathContext
             | Self::IsKeyword
@@ -592,10 +553,6 @@ impl Nominal {
             | Self::IsObject
             | Self::IsDescriptor
             | Self::IsClosure
-            | Self::IsNativeObject
-            | Self::FixedArityFn
-            | Self::IsTypeConstructor
-            | Self::IsLanguageError
             | Self::Instance
             | Self::SameNominalType
             | Self::Satisfies
@@ -612,24 +569,18 @@ impl Nominal {
         let count = arguments.len();
         count <= i32::MAX as usize
             && match self {
+                Self::Leaf(leaf) => count == leaf.arity(),
                 Self::Array => true,
-                Self::ApplySequenceOps => count == 10,
-                Self::ListFunction => count == 5,
-                Self::ApplyCallee => count == 1,
                 Self::NumCheck => count == 2 && arguments[1] == Type::String,
                 Self::DecimalNew => count == 2,
                 Self::VarMetadataDefine { macro_flag, .. } => count == if macro_flag.is_some() { 2 } else { 3 },
                 Self::DecimalCoerce => count == 1,
                 Self::ApplySpread => count >= 2,
-                Self::ApplyToSeq | Self::ApplyFixed => count == 2,
-                Self::NativeObjectFactory | Self::NativeObjectDefaultPrototype => count == 0,
                 Self::CurrentThis => count == 0,
                 Self::NumericClass(kind) => count == 0 && usize::from(kind) < crate::runtime_abi::numeric_classes::NAMES.len(),
                 Self::Identical | Self::SameReference | Self::ChunkIndexAdd => count == 2,
                 Self::AllSmallIntegers => count >= 1,
                 Self::NumberHash => count == 1,
-                Self::DecimalContextNew => count == 2,
-                Self::DecimalContextGetter => count == 1,
                 Self::IsObject | Self::IsDescriptor | Self::ScalarVectorGuard
             | Self::ScalarMapEntryGuard | Self::MapEntryType => count == 1,
                 Self::IsLongValue | Self::StringHash | Self::LongCast | Self::DoubleCast | Self::BoxDoubleObject | Self::UncheckedLongCast => count == 1,
@@ -646,15 +597,12 @@ impl Nominal {
                 Self::MapGetOr | Self::MapAssoc => count == 3,
                 Self::PackedSet(_) => count == 3,
                 Self::StringAppendLong => count == 2,
-                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsKeyword | Self::IsString | Self::IsBoolean | Self::IsUndefined | Self::LanguageError | Self::IsLanguageError | Self::IsClosure | Self::IsNativeObject | Self::FixedArityFn | Self::IsTypeConstructor | Self::ValueConstructor | Self::CheckNumericCallee | Self::TypeName | Self::DisplayLeaf | Self::SourceFunctionName => count == 1,
-                Self::BindingDefined | Self::BindingGetter | Self::BindingGetterMacro | Self::BindingSnapshot | Self::CoerceString | Self::ObjectCoerceString | Self::ObjectDescriptor | Self::StringFromUnit | Self::JoinStrings => count == 1,
-                Self::BindingRootSet | Self::BindingRootDefine | Self::BindingGetterMacroSet | Self::ConcatString | Self::ValueAdd | Self::StringIndexOf => count == 2,
-                Self::StringSlice => count == 3,
+                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsKeyword | Self::IsString | Self::IsBoolean | Self::IsUndefined | Self::IsClosure | Self::CheckNumericCallee => count == 1,
+                Self::BindingDefined | Self::BindingGetter | Self::BindingSnapshot | Self::ObjectDescriptor => count == 1,
+                Self::BindingRootSet | Self::BindingRootDefine => count == 2,
                 Self::BindCallable | Self::MethodGet | Self::NativeMethodGet | Self::CallableKeyRegister => count == 2,
                 Self::DirectLinkDefine(_) | Self::DirectLinkSet(_) | Self::KeywordIntern | Self::KeywordCacheSet(_) => count == 1,
                 Self::DirectLinkRead(_) | Self::KeywordCacheGet(_) | Self::KeywordCacheEmpty(_) => count == 0,
-                Self::NativeObjectGet => count == 2,
-                Self::NativeObjectSet | Self::NativeObjectStrictSet => count == 3,
                 Self::NamedGet => count == 3 && arguments[1] == Type::String,
                 Self::CoreNamedGet => count == 2 && arguments[1] == Type::String,
                 // Unprivileged callable reads also carry the caller (#278).
