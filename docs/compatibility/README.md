@@ -2448,9 +2448,9 @@ PersistentHashSet/TransientHashSet, HashSetIter and KeySeq/keys selections with
 explicit source adaptations and retained EPL notices. Import verification covers
 261 files; each new review remains in-progress. Native construction and decoding
 retain canonical Store descriptor identity, metadata and bounded HAMT traversal.
-Namespace `:excludes` now carries a real persistent set. Literal sets above eight
-entries use the retained HAMT factory, while source effects preserve textual
-order (the accepted variance from pinned reader hash iteration).
+Namespace `:excludes` now carries a real persistent set. Every nonempty set
+literal uses the hash set factory. Element expressions are evaluated in
+source order before the set is constructed.
 
 Expanded focused execution passes 18 tests: seven graph, four existing HAMT
 sequence, six set and one Error predicate regression. A separate ABI test rejects

@@ -710,10 +710,7 @@ impl FormBridge {
             .collect::<Vec<_>>();
         // Set iteration follows hash order even below the array map threshold.
         let map = self.map_values_inner(session, &entries, false)?;
-        self.construct(session,
-            Class::PersistentHashSet,
-            &[metadata, &map, &nil],
-        )
+        self.construct(session, Class::PersistentHashSet, &[metadata, &map, &nil])
     }
     /// The queue `#queue [items...]` reads as, with `metadata` unless nil.
     pub fn queue_values(
