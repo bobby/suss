@@ -36,14 +36,25 @@ class BootstrapLedgerTests(unittest.TestCase):
     def test_evidence_is_checked_and_development_files_are_rejected(self):
         for file, reason in [
             ('docs/compatibility/bootstrap/assert.sus', 'changed evidence'),
-            ('results/missing-bootstrap-input', 'missing or escaping'),
-            ('crates/suss-compile/src/portable_core_macros.rs', 'unexpected evidence path'),
-            ('scripts/provenance.py', 'unexpected evidence path'),
+            ('results/missing-bootstrap-input', 'unexpected evidence paths'),
+            ('crates/suss-compile/src/portable_core_macros.rs', 'unexpected development file'),
+            ('scripts/provenance.py', 'unexpected development file'),
         ]:
             ledger = deepcopy(self.ledger)
             ledger['files'][file] = '0' * 64
             with self.subTest(file=file), self.assertRaisesRegex(ValueError, reason):
                 provenance.verify_bootstrap_ledger('assert', ledger, self.hashes)
+
+
+    def test_cannot_drop_evidence_or_restore_old_implementation_hashes(self):
+        ledger = deepcopy(self.ledger)
+        del ledger['files']['docs/compatibility/bootstrap/assert.sus']
+        with self.assertRaisesRegex(ValueError, 'unexpected evidence paths'):
+            provenance.verify_bootstrap_ledger('assert', ledger, self.hashes)
+        ledger = provenance.read('docs/compatibility/bootstrap/clojure-num.json')
+        ledger['inline_implementation'] = {'crates/suss-compile/src/portable/hir.rs': '0' * 64}
+        with self.assertRaisesRegex(ValueError, 'unexpected development file'):
+            provenance.verify_bootstrap_ledger('num', ledger, self.hashes)
 
 
 class WholeDefinitionTests(unittest.TestCase):

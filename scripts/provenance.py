@@ -918,13 +918,43 @@ def bootstrap_hashes(text):
     return hashes
 
 
+# Required inputs are independent of the digest map. Dropping an entry
+# from that map must fail in the same way as removing its file.
+_CORE_CONTROLS = 'NOTICE cases.json probe-cases.json probe-equivalence-command.json'
+BOOTSTRAP_EVIDENCE = {
+    'assert': {
+        'docs/compatibility/bootstrap/assert.sus',
+        *(f'results/m12-assert/{name}' for name in
+          'upstream-assert.clj assert-adapted.sus assert.patch cases.json command.json oracle.clj'.split()),
+    },
+    'case-hash': set(),
+    'char': {
+        'docs/compatibility/character/NOTICE',
+        'results/m12-character-coercion/upstream-char.clj',
+        *(f'results/m12-character-coercion/{probe}/cases.json' for probe in
+          'primary float-primary object-float-probe exact-number-primary effects'.split()),
+    },
+    'num': {f'docs/compatibility/num/{name}' for name in ('upstream-num.clj', 'num.patch', 'NOTICE')},
+    'random': {f'results/m12-random/{probe}/{name}'
+               for probe in ('public-effects', 'object-transformations-boxed')
+               for name in ('cases.json', 'command.json', 'oracle.clj')},
+    **{group: {f'results/m12-core-dependencies/{name}' for name in (files + _CORE_CONTROLS).split()}
+       for group, files in {
+           'min-key': 'upstream-min-key.clj min-key-shipped.sus min-key-shipped.patch min-key-shipped-adaptation.json ',
+           'some-fn': 'upstream-some-fn.clj some-fn-adapted.sus some-fn.patch adaptation.json ',
+       }.items()},
+}
+
+
 def verify_bootstrap_ledger(group, ledger, hashes):
     expected = {name: hashes[name] for name in BOOTSTRAP_FORMS[group]}
     if ledger['bootstrap_forms'] != expected:
         raise ValueError(f'{group}: changed bootstrap form')
+    if re.search(r'"(?:crates|scripts)/', json.dumps(ledger)):
+        raise ValueError(f'{group}: unexpected development file')
+    if ledger['files'].keys() != BOOTSTRAP_EVIDENCE[group]:
+        raise ValueError(f'{group}: unexpected evidence paths')
     for path, checksum in ledger['files'].items():
-        if not path.startswith(('results/', 'docs/compatibility/')) or '..' in Path(path).parts:
-            raise ValueError(f'{group}: unexpected evidence path {path}')
         if digest(repository_file(ROOT, path).read_bytes()) != checksum:
             raise ValueError(f'{group}: changed evidence {path}')
 
