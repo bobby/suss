@@ -116,7 +116,7 @@ impl Analyzer<'_> {
             _ => None,
         };
         let resolved = symbol.and_then(|symbol| {
-            if symbol.namespace.is_none() || symbol.namespace.as_deref() == Some("js") {
+            if symbol.namespace.is_none() {
                 if let Some(binding) = self.locals.get(&symbol.name) {
                     return Some(SourceBinding::Local(std::sync::Arc::new(binding.clone())));
                 }
@@ -129,10 +129,6 @@ impl Analyzer<'_> {
                 .ok()
                 .map(|binding| {
                     let global = binding.global().clone();
-                    if global.namespace() == "js" && matches!(binding, ResolvedBinding::Core { .. })
-                    {
-                        return SourceBinding::JavaScript { global };
-                    }
                     let declaration = self.constant_definitions.get(&global)
                         .filter(|info| info.constant.is_some()).cloned()
                         .or_else(|| self.environment.shared_definition_info(&global).cloned());
@@ -346,7 +342,7 @@ impl Analyzer<'_> {
             }
             Kind::Symbol(symbol) => {
                 let (kind, ty) =
-                    if symbol.namespace.is_none() || symbol.namespace.as_deref() == Some("js") {
+                    if symbol.namespace.is_none() {
                         if let Some(binding) = self.locals.get(&symbol.name) {
                             (Expression::Local(binding.id), binding.ty)
                         } else if let Some(field) = self.fields.get(&symbol.name) {

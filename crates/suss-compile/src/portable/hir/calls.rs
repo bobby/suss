@@ -484,7 +484,7 @@ impl Analyzer<'_> {
         let fast = self.nominal(form, operation, operands);
         let answer = self.fresh_binding(form, fast);
         let read = self.local(form, answer.id);
-        let missing = self.nominal(form, Nominal::IsUndefined, vec![read.clone()]);
+        let missing = self.nominal(form, Nominal::IsFastPathMiss, vec![read.clone()]);
         let choose = node(
             Expression::If { condition: Box::new(missing), consequent: Box::new(call), alternative: Box::new(read) },
             Type::Value,

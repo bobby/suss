@@ -409,24 +409,6 @@ impl<'a, 'store> AnalysisGraph<'a, 'store> {
             field_push!(self, fields; ("info", self.field(binding, depth + 1)?));
             field_push!(self, fields; ("name", self.form(&binding.declaration, depth + 1)?));
         }
-        // Owned JS references retain their genuine source operation. They do
-        // not manufacture a source namespace/declaration revision or extern map.
-        if matches!(&source.form.kind, Kind::Symbol(_))
-            && let Some(hir::SourceBinding::JavaScript { global }) = &source.resolved
-        {
-            let op = self.keyword("js-var")?;
-            let name = self.symbol(&format!("js/{}", global.name()))?;
-            let ns = self.symbol("js")?;
-            let tag = self.symbol("js")?;
-            let info = field_map!(self; [("op", op), ("name", name), ("ns", ns), ("tag", tag)])?;
-            field_extend!(self, fields; [
-                ("op", op),
-                ("name", name),
-                ("ns", ns),
-                ("tag", tag),
-                ("info", info),
-            ]);
-        }
         let resolved_var = if matches!(&source.form.kind, Kind::Symbol(_))
             && let Some(hir::SourceBinding::Global {
                 global,

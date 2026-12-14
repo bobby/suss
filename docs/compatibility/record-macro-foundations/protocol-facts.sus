@@ -111,20 +111,6 @@
         live
         (get namespaces key)))))
 
-(def ^:private native-object-global
-  (fn [compiler phase]
-    ;; This is an explicit required compiler projection, not a synthetic js
-    ;; namespace or var record. See the notes for the typed producer contract.
-    (let [fact (get (get compiler :native-interfaces) (symbol "js" "Object"))]
-      (if (and fact
-               (= (get fact :global) (symbol "js" "Object"))
-               (= (get fact :phase) phase)
-               (= (get fact :binding-kind) :environment-core)
-               (= (get fact :export) "object-constructor")
-               (= (get fact :extension-kind) :native-object))
-        (symbol "js" "Object")
-        nil))))
-
 (def ^:private index-position
   (fn [index target]
     (let [text (nth index 0) offsets (nth index 1)]
@@ -204,15 +190,9 @@
       (fn [protocol-symbol]
         (let [symbol-namespace (namespace protocol-symbol)
           symbol-name (name protocol-symbol)]
-      ;; Compiler HIR recognizes this exact source spelling before ordinary
-      ;; named protocol resolution. Require its genuine typed projection.
+      ;; Object methods form a special group in the type declaration.
       (if (and (nil? symbol-namespace) (= symbol-name "Object"))
-        (let [global (native-object-global compiler phase)]
-          (if global
-            global
-            (record-facts-error
-              "Native Object extension requires its genuine typed compiler fact"
-              {:symbol protocol-symbol :phase phase :current current})))
+        protocol-symbol
         (if symbol-namespace
         (let [target-namespace
               ;; Source-qualified clojure.core is reserved before aliases;
@@ -220,21 +200,14 @@
               (cond
                 (= symbol-namespace "clojure.core") "suss.core"
                 (or (= symbol-namespace "suss.core")
-                    (= symbol-namespace "cljs.core")
-                    (= symbol-namespace "js"))
+                    (= symbol-namespace "cljs.core"))
                 (canonical-namespace symbol-namespace)
                 :else
                 (let [alias-target (get aliases (symbol symbol-namespace))]
                   (canonical-namespace
                     (if alias-target (name alias-target) symbol-namespace))))
               target (symbol target-namespace symbol-name)]
-          (if (= target (symbol "js" "Object"))
-            (let [global (native-object-global compiler phase)]
-              (if global global
-                (record-facts-error
-                  "js/Object resolution requires its genuine typed compiler fact"
-                  {:symbol protocol-symbol :phase phase})))
-            (require-binding live current namespaces signatures target protocol-symbol)))
+          (require-binding live current namespaces signatures target protocol-symbol))
         (let [captured (if (vector? resolved-bindings)
                          (let [position (index-position (nth resolved-bindings 0) symbol-name)]
                            (if (some? position) (nth (nth resolved-bindings 1) position) nil))
