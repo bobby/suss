@@ -4,7 +4,7 @@ use crate::portable::hir::Literal;
 use crate::runtime_abi::native_values as op;
 
 impl SessionHost<'_> {
-    pub(in crate::portable_session) fn install_native_operations(
+    pub(in crate::portable::session) fn install_native_operations(
         &mut self,
         state: &Arc<Evaluation>,
     ) -> Result<(), SessionError> {
