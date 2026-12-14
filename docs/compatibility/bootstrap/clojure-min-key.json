@@ -24,12 +24,6 @@
     "qualification": "Only pure map-indexed candidate-map constructors are materialized; fresh JVM execution checks all396 combined probe values against untouched primary controls. No min-key/key-function body changes."
   },
   "files": {
-    "docs/compatibility/bootstrap/exact-integers.sus": "a4cfd726d19c4c6da4eae2bd118ec009f96394b1a2c172ffbd2bfa77c4e75977",
-    "docs/compatibility/core-import.json": "3bbbd0b69d93c961224988947b5177bd296ef7cc0a9985a07cd23d7fc380e915",
-    "runtime/core-import/manifest.json": "0dffdaf19a29149f4be9647dfce0f9282101e7d4ed23fe5d3cfed1ce9e1dbb35",
-    "runtime/core-import/suss/core.sus": "9644cba6aeecc3bdcbc65228e81e0f3c504592d34ff9b9014f4372eadb1ab420",
-    "crates/suss-cli/tests/clojure_min_key.rs": "94d5062874a9d8a05ca9abd561ee1292eb4083c2bde779f0923f0bb078718029",
-    "crates/suss-compile/tests/support/pinned_min_key_body.rs": "45d603fcb9c750f4480ce9a7d0a5a5a9934d0dc0f73e98d1722e8bdde5df5b49",
     "results/m12-core-dependencies/upstream-min-key.clj": "c97ba6158455d924a1be046542a0b19464ac5f84285fe4c382023aa30c10d0e8",
     "results/m12-core-dependencies/min-key-shipped.sus": "096cd7f311566bc922e2a2da42ff60ee62f157312cfc797189c166bc30b5d7b9",
     "results/m12-core-dependencies/min-key-shipped.patch": "7f05fadf098f0079d2e29bca5e3173c74e77d0206a5f51910928e2120c4ef3d0",
@@ -39,5 +33,8 @@
     "results/m12-core-dependencies/probe-cases.json": "4cb2f71bf0b09848499c54f17d06488897414d8e4fb9a5e491572826d7f23d28",
     "results/m12-core-dependencies/probe-equivalence-command.json": "a37b1933345c77483ddace358e87b9cd8bee4bf140b77881124cfcf07727b471"
   },
-  "limits": "min-key only. some-fn, map-indexed and real compiled eval keep their separate gaps. Fixtures/provenance do not establish passing native or complete numeric acceptance."
+  "limits": "min-key only. some-fn, map-indexed and real compiled eval keep their separate gaps. Fixtures/provenance do not establish passing native or complete numeric acceptance.",
+  "bootstrap_forms": {
+    "min-key": "0c91a9a44fbd161127927667b20d4748a92e00a5c21ae618aa6331f38e35a473"
+  }
 }

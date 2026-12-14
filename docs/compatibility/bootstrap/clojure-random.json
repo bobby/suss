@@ -56,21 +56,15 @@
   "controlled_primary_transformations": 126,
   "qualification": "The original direct-literal transformations are retained as a distinct overload study. Public-API goldens use fresh explicitly boxed/Object multiplication and int casts matching retained rand/rand-int bytecode; one upper-fraction int result differs. They are controlled transformations, not JVM random-stream goldens. Provider feasibility is separate from production/public API acceptance; fresh native receipts are required.",
   "files": {
-    "docs/compatibility/bootstrap/exact-integers.sus": "a4cfd726d19c4c6da4eae2bd118ec009f96394b1a2c172ffbd2bfa77c4e75977",
-    "docs/compatibility/core-import.json": "3bbbd0b69d93c961224988947b5177bd296ef7cc0a9985a07cd23d7fc380e915",
-    "runtime/core-import/suss/core.sus": "9644cba6aeecc3bdcbc65228e81e0f3c504592d34ff9b9014f4372eadb1ab420",
-    "runtime/core-import/manifest.json": "0dffdaf19a29149f4be9647dfce0f9282101e7d4ed23fe5d3cfed1ce9e1dbb35",
-    "crates/suss-compile/src/runtime_abi/random.rs": "477224805d5dec5de5bbb3a270840e1e1aed10f7b324aedb887c55bd0d25b20f",
-    "crates/suss-compile/src/portable/aot/random.rs": "a6908de9fc818415860130f933fc34f270481ed66ce012aa28a400be602155f5",
-    "crates/suss-compile/src/portable_session/random_tests.rs": "145549ae0ee8244d516806697594360df570e5e9529a0aebf957cd816917b751",
-    "crates/suss-compile/tests/runtime_random.rs": "1e305df622198fc5930b6a5459e24fde3aa71000c76aa952f8d7630ac0230c51",
-    "crates/suss-compile/tests/portable_random.rs": "0a876a8455c97e88b506819bf5356f7e5629c3d0607c611854a2a4f93fb6d103",
-    "crates/suss-cli/tests/clojure_random.rs": "0dbb1146c790bf92087ca13eba5e9cef8a0884e14414ba2f1e6fcbcb77818c0a",
     "results/m12-random/public-effects/cases.json": "c88881ba0f727eb0dc7f1e5db207ce1cbcbeb2a316ebf7731041899f11c6a933",
     "results/m12-random/public-effects/command.json": "2bb6ead58d9955f184a05f2415deb5c9a3a60dfcfb75bbe1031547dc16d9b13e",
     "results/m12-random/public-effects/oracle.clj": "4f67c1bb2f0ca5d932285a96d66983a1b6278ce6f5d077439c65e9f56ccf7ee6",
     "results/m12-random/object-transformations-boxed/cases.json": "ae0d6ebcfa588ef52b486cc541e060bbfca62262e5c41d67dc0a407522bc022f",
     "results/m12-random/object-transformations-boxed/command.json": "4571297668226108402bbb6d6faa88125e224e91f97264063565398ceb5302e6",
     "results/m12-random/object-transformations-boxed/oracle.clj": "c37713019d9f8915f382b08e9cbf037c6bf368a856d91a91f9fd9c02be03273d"
+  },
+  "bootstrap_forms": {
+    "rand": "cef0e7cb66fa779e354a58c454503ab1ca183658b4d34c822350e6eec9a0a3cb",
+    "rand-int": "b169e57609e02b8928ffd416f7e6d129142a5be45534c5d37d3ad88418793d13"
   }
 }

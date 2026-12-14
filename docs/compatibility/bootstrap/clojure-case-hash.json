@@ -32,10 +32,12 @@
   "upstream_license": "EPL-1.0",
   "license_path": "runtime/core-import/LICENSE",
   "implementation": "Original Suss hashCode adapters, written from fresh primary controls and pinned method bytecode; existing signed-magnitude and Ratio helpers are reused without changes. No upstream Java implementation is shipped.",
-  "files": {
-    "crates/suss-compile/src/runtime_abi/case_hash.rs": "cc9c3fa58cc973a1d113b6171c66ce7b7b7f0948376ad70fbadb5d04f394ca4a",
-    "docs/compatibility/bootstrap/exact-integers.sus": "b3b8db54ef28a2dfdb90f08727931382936c135f25f7fd47d888e37393fd561e"
-  },
+  "files": {},
   "primary_evidence": "results/m12-case-dispatch",
-  "limits": "Private hashing and core-equivalence adapters only. Compiler case dispatch/quotation/duplicate/default behavior remains unchanged; the original93-control before run still establishes its failures. Identity fallback is not certification of arbitrary Java-object hashCode interop."
+  "limits": "Private hashing and core-equivalence adapters only. Compiler case dispatch/quotation/duplicate/default behavior remains unchanged; the original93-control before run still establishes its failures. Identity fallback is not certification of arbitrary Java-object hashCode interop.",
+  "bootstrap_forms": {
+    "case-string-hash-code": "38aadb8dd1ae43e27ffb1bc67ff85cf714cde5b6a6704bf58c2ffbcbd028831d",
+    "case-symbol-hash-code": "5877f3d428c1d3b3376ec9641938358b9e53a2791f8dbfa8e27ad37903eaa781",
+    "case-hash-code": "2639f4aba669c0ab45a997b1c450f913d03512c79f661e099e38baa021b1106b"
+  }
 }
