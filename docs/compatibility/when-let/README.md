@@ -1,5 +1,19 @@
 # Portable when-let source and observations
 
+The active truthiness, scope and evaluation-order regression runs the
+[recorded JVM Clojure case](../../../tests/oracle/when-let-cases.json)
+in both phases. Both diagnostic tests use the
+[JVM macro-body messages](../../../results/m12-case-budget/when-let-primary.json).
+The older compiler and Node receipts below document the source adaptation.
+
+```sh
+python3 scripts/oracle.py record when-let
+python3 scripts/oracle.py --check
+cargo test --locked -p suss-compile --lib when_let_validation_tests -- --test-threads=2
+cargo test --locked -p suss-cli --test cli_macro compiled_when_let:: -- --test-threads=2
+```
+
+
 The implementation retains the complete pinned ClojureScript macro at
 `c4295f303100bbf5afac449242d30bca1126f1a1`, including the docstring,
 vector invocation, syntax quote, initializer temporary and inner binding form.

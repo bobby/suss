@@ -22,24 +22,6 @@ payloads, cleanup effects and fuel traps independently. The vendored
 Clojure test suite has a separate harness in
 [clojure_test_suite.py](../../scripts/clojure_test_suite.py).
 
-## Portable compiler bootstrap
-
-Run `python3 scripts/oracle.py record portable` for JVM Clojure observations
-and `cargo test --locked -p suss-compile --test pipeline -- portable_pipeline:: --test-threads=2`
-to execute the compiled fragments. Each case gets an independent runtime
-instance. Bootstrap-only cases include an explicit Suss expectation and reason.
-See the [compiler contract](../../docs/runtime/portable-pipeline.md).
-
-## Primitive numeric helper matrix
-
-`python3 scripts/oracle.py record numeric` records 1,034 binary64 patterns
-on JVM Clojure with JDK 21. The input IDs encode all 64 bits, including
-signed zero and NaN payloads. The runtime ABI test checks the corresponding
-signed long in each JVM expression, compares the Wasm formatter against
-`Double.toString`, parses the result and checks the numeric round trip.
-All NaNs print as `NaN`. Ordinary tests need no JVM.
-See [numeric build provenance](../../runtime/numeric/README.md).
-
 ## Public `reduce-kv` fallback
 
 `scripts/oracle.py` records the five-case corpus on JVM Clojure with the
