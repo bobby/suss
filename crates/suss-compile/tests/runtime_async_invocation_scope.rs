@@ -232,7 +232,7 @@ fn owned_pending_factory() -> Vec<u8> {
         heap_type: e::HeapType::Concrete(3 /* Runtime INVOKE in the shared prelude */) }), e::ValType::I32, e::ValType::I32], [value]);
     types.ty().function([], [value]);
     let mut imports = e::ImportSection::new();
-    imports.import("suss.runtime", "future-owned-pending-new", e::EntityType::Function(runtime_abi::TYPE_COUNT));
+    imports.import("suss.bindings.runtime", "future-owned-pending-new", e::EntityType::Function(runtime_abi::TYPE_COUNT));
     imports.import("suss.runtime", "closure-new", e::EntityType::Function(runtime_abi::TYPE_COUNT + 1));
     let mut functions = e::FunctionSection::new();
     functions.function(3 /* Runtime INVOKE in the shared prelude */).function(runtime_abi::TYPE_COUNT + 2);

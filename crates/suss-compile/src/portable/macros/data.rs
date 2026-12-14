@@ -170,6 +170,7 @@ pub(crate) fn display_leaf(
     session: &mut SessionHost<'_>,
     value: &SessionValue,
 ) -> Result<Option<DisplayLeaf>, SessionError> {
+    if session.phase() == crate::portable::resolve::Phase::Macro { return Ok(None); }
     let calls = display_calls(session)?;
     session.inspect(value, |mut store, value| calls.read(&mut store, value))
 }

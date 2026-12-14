@@ -126,7 +126,6 @@ leaves! {
     /// Type value -> its name string, or nil (#304).
     TypeName: "type-name" => "class-value-name" (1) -> Value, false;
     /// Future or stream -> its display text, or nil (#288).
-    DisplayLeaf: "display-leaf" => "value-display-text" (1) -> Value, false;
     SourceFunctionName: "function-name" => "closure-source-name" (1) -> Value, false;
     NativeObjectDefaultPrototype: "object-default-prototype" => "native-object-default-prototype" (0) -> Value, false;
     NativeObjectGet: "object-get" => "native-object-property-get" (2) -> Value, false;

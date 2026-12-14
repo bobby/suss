@@ -351,6 +351,7 @@ impl Analyzer<'_> {
                 "string?" => Some(Nominal::IsString),
                 "boolean?" => Some(Nominal::IsBoolean),
                 "undefined?" => Some(Nominal::IsUndefined),
+                "display-leaf" => Some(Nominal::DisplayLeaf(self.phase)),
                 "object-array-copy-forward" => Some(Nominal::ObjectArrayCopy(false)),
                 "object-array-copy-backward" => Some(Nominal::ObjectArrayCopy(true)),
                 "map-get" => Some(Nominal::ArrayMapGet),

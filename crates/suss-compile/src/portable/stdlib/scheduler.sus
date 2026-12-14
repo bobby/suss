@@ -599,27 +599,32 @@
             (if (identical? size (alength out)) out
               (let* [items (make-array size)] (copy-range out 0 items 0 size) items))))))))
 
+(def ^:private request-cancel
+  (fn [prev]
+    (let* [owner (.-task-owner prev)]
+      (if (if (.-outcome owner) true (cancel-requested? owner))
+        false
+        (let* [s (.-schedule scheduler) cont (.-cont prev)
+               generation (aget (.-snapshot cont) 5)
+               token (Registration. cont owner (.-resume prev) (+ generation 1) 2 (.-invocation prev) owner)
+               deferred (cleanup-active? cont)
+               rows (.-registrations s) ready (.-ready s)
+               request (Row. token false)
+               next (Schedule. (if deferred (append-item rows request)
+                                 (without-owner rows true owner request))
+                               (if deferred (append-item ready token)
+                                 (without-owner ready false owner token))
+                               (.-active s) (.-current s))]
+          (set! (.-schedule scheduler) next)
+          (suss.bootstrap/scheduler-wake)
+          true)))))
+
 (def ^{:private true :wasm-export "async-task-cancel" :wasm-result :boolean} cancel-task
   (fn [owner]
-    (if (if (identical? (future-status owner) 0) (cancel-requested? owner) true)
-      false
+    (if (identical? (future-status owner) 0)
       (let* [row (owner-registration owner false)]
-        (if row
-          (let* [s (.-schedule scheduler) prev (.-token row) cont (.-cont prev)
-                 generation (aget (.-snapshot cont) 5)
-                 token (Registration. cont owner (.-resume prev) (+ generation 1) 2 (.-invocation prev) owner)
-                 deferred (cleanup-active? cont)
-                 rows (.-registrations s) ready (.-ready s)
-                 request (Row. token false)
-                 next (Schedule. (if deferred (append-item rows request)
-                                   (without-owner rows true owner request))
-                                 (if deferred (append-item ready token)
-                                   (without-owner ready false owner token))
-                                 (.-active s) (.-current s))]
-            (set! (.-schedule scheduler) next)
-            (suss.bootstrap/scheduler-wake)
-            true)
-          (invalid-task))))))
+        (if row (request-cancel (.-token row)) (invalid-task)))
+      false)))
 
 (def ^{:private true :wasm-export "async-future-cancel" :wasm-result :boolean} cancel-owned
   (fn [owner] (if (task-owned? owner) (cancel-task owner) (cancel-future owner))))
@@ -753,17 +758,23 @@
   (fn [] (pending-owners nil false)))
 
 (def ^:private cancel-owners
-  (fn [owners]
-    (loop* [i 0 accepted 0]
-      (if (< i (alength owners))
-        (recur (+ i 1) (if (cancel-task (aget owners i)) (+ accepted 1) accepted))
-        accepted))))
+  (fn [key]
+    ;; Capture the immutable registry once. A repeated owner sees the latch
+    ;; published by its first request, and new cleanup work cannot enter it.
+    (let* [rows (.-registrations (.-schedule scheduler))]
+      (loop* [i 0 accepted 0]
+        (if (< i (alength rows))
+          (let* [token (.-token (aget rows i))
+                 selected (if (nil? key) true (== key (.-invocation token)))]
+            (recur (+ i 1)
+                   (if (if selected (request-cancel token) false) (+ accepted 1) accepted)))
+          accepted)))))
 
 (def ^{:private true :wasm-export "async-scheduler-pending-task-count" :wasm-result :i31} task-count
   (fn [] (alength (pending-owners nil false))))
 
 (def ^{:private true :wasm-export "async-scheduler-cancel-all" :wasm-result :i31} cancel-all
-  (fn [] (cancel-owners (pending-owners nil false))))
+  (fn [] (cancel-owners nil)))
 
 (def ^{:private true :wasm-export "async-invocation-retiring-count" :wasm-result :i31} retiring-count
   (fn [^:wasm-i32 key] (alength (pending-owners key true))))
@@ -877,9 +888,9 @@
 
 (def ^{:private true :wasm-export "async-cancel-invocation" :wasm-result :i31} cancel-invocation
   (fn [^:wasm-i32 key]
-    (let* [accepted (cancel-owners (pending-owners key false))]
+    (let* [accepted (cancel-owners key)]
       (service-producers)
-      (cancel-results key)
+      (if (< 0 (alength (.-rows leases))) (cancel-results key) nil)
       accepted)))
 
 (def ^{:private true :wasm-export "async-invocation-counts" :wasm-result :invocation-counts} invocation-counts
@@ -992,3 +1003,15 @@
 (def ^:private source-stream-fail! fail-stream)
 (def ^{:private true :wasm-export "stream-service" :wasm-result :void} service-public
   (fn [] (stream-service)))
+
+(def ^{:private true :wasm-export "value-display-text"} display-leaf
+  (fn [v]
+    (if (scheduler-future? v)
+      (let* [status (future-status v)]
+        (if (identical? status 0) "#<future pending>"
+          (if (identical? status 1) "#<future ready>"
+            (if (identical? status 2) "#<future failed>" "#<future cancelled>"))))
+      (let* [kind (stream-value-kind v)]
+        (if (identical? kind 1) "#<stream reader>"
+          (if (identical? kind 2) "#<stream writer>"
+            (if (identical? kind 3) "#<stream eof>" nil)))))))

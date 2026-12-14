@@ -151,6 +151,9 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                             names.insert("language-error-new");
                         }
                         Nominal::IsBoolean | Nominal::IsUndefined => {}
+                        Nominal::DisplayLeaf(phase) => {
+                            if *phase == crate::portable::resolve::Phase::Runtime { names.insert("value-display-text"); }
+                        }
                         Nominal::Identical => { names.insert("identical-value"); names.insert("native-identical-test"); }
                         Nominal::AllSmallIntegers | Nominal::IsLongValue | Nominal::IsObject | Nominal::IsDescriptor | Nominal::SameReference => {}
                         Nominal::NumberHash => { names.insert("number-hash"); }

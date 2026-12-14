@@ -26,6 +26,14 @@ impl FunctionPlan<'_> {
                     .instruction(&I32Const(1)).instruction(&Else)
                     .instruction(&I32Const(0)).instruction(&End);
             }
+            Nominal::DisplayLeaf(phase) => {
+                if *phase == crate::portable::resolve::Phase::Runtime {
+                    function.instruction(&LocalGet(arguments[0].0 as u32 + offset))
+                        .instruction(&Call(index("value-display-text")));
+                } else {
+                    function.instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels));
+                }
+            }
             Nominal::IsUndefined => {
                 function.instruction(&LocalGet(arguments[0].0 as u32 + offset))
                     .instruction(&runtime_abi::sentinel_in(runtime_abi::UNDEFINED, sentinels))
