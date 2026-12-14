@@ -228,6 +228,13 @@
       ]
     },
     {
+      "name": "numeric",
+      "corpus": "tests/oracle/numeric-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/runtime_abi.rs"
+      ]
+    },
+    {
       "name": "numeric-hash",
       "corpus": "tests/oracle/numeric-hash-cases.json",
       "readers": [

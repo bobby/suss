@@ -116,15 +116,12 @@ pinned agreement, as recorded above. See the
 
 ## Primitive numeric helper matrix
 
-`sh scripts/test-numeric-oracle.sh` executes 1,024 unique binary64 bit patterns
-through fresh pinned ClojureScript NumberToString/StringToNumber arithmetic, then
-executes the embedded Wasm helper through the generated GC runtime and independently
-inspects UTF-16 and f64 results. `numeric-cases.json` retains boundary cases and
-deterministic sampled inputs with exact tagged expectations. Strict transport
-rejects changed pins, duplicate/missing samples, boolean/schema/unit confusion and
-wrong value tags. This bounded matrix does not certify every number or core API.
-The source corpus additionally checks parsing grammar, whitespace, radix rounding,
-UTF-16 concatenation and dynamic arithmetic. No JVM/Node enters the shipped path.
+`python3 scripts/oracle.py record numeric` records 1,034 binary64 patterns
+on JVM Clojure with JDK 21. The input IDs encode all 64 bits, including
+signed zero and NaN payloads. The runtime ABI test checks the corresponding
+signed long in each JVM expression, compares the Wasm formatter against
+`Double.toString`, parses the result and checks the numeric round trip.
+All NaNs print as `NaN`. Ordinary tests need no JVM.
 See [numeric build provenance](../../runtime/numeric/README.md).
 
 ## Analyzer tag observations
