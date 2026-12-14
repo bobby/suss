@@ -1,0 +1,390 @@
+use super::*;
+
+impl Analyzer<'_> {
+    pub(super) fn expand_or_analyze(
+        &mut self,
+        form: &Form,
+        context: super::super::AnalysisContext,
+        tail: bool,
+        name_hint: Option<&Form>,
+    ) -> Result<Hir, Diagnostic> {
+        if let Kind::List(items) = &form.kind {
+            if let Some(Form {
+                kind: Kind::Symbol(symbol),
+                ..
+            }) = items.first()
+            {
+                let shadowed = symbol.namespace.is_none()
+                    && (self.locals.contains_key(&symbol.name)
+                        || self.fields.contains_key(&symbol.name));
+                if !shadowed {
+                    let expansion_context = super::super::ExpansionContext {
+                        environment: &self.environment,
+                        namespace_snapshot: self
+                            .namespace_snapshot
+                            .as_ref()
+                            .expect("top-level source snapshot"),
+                        origin: self.origin.as_ref(),
+                        phase: self.phase,
+                        context,
+                        locals: &self.locals,
+                        fields: &self.fields,
+                        function_scopes: &self.function_scopes,
+                    };
+                    let expanded = self.expander.expand(form, expansion_context)?;
+                    self.expander.refresh_native_environment(&mut self.environment, form.span.clone())?;
+                    if let Some(expanded) = expanded {
+                        let mut declaration_placeholder = false;
+                        if self.environment.resolves_bootstrap_name(self.phase, symbol, "defmacro") {
+                            let namespace = self.environment.current_namespace(self.phase).to_owned();
+                            if let Some(names) = self.expander.declared_macro_exports(&namespace) {
+                                declaration_placeholder = matches!(expanded.kind, Kind::Nil);
+                                self.environment.declare_macro_exports(self.phase, &namespace, &names)?;
+                                if let Some(Form { kind: Kind::Symbol(name), .. }) = items.get(1) {
+                                    self.environment.record_macro_declaration(self.phase, &namespace, &name.name);
+                                    self.environment.record_macro_owner(self.phase, &namespace, &name.name,
+                                        self.expander.macro_binding_owner(&namespace, &name.name));
+                                }
+                            }
+                        }
+                        return self.form_in_named(&expanded, context, tail, name_hint).map(|mut value| {
+                            if declaration_placeholder {
+                                if let Some(source) = &mut value.source {
+                                    std::sync::Arc::make_mut(source).declaration_placeholder = true;
+                                }
+                            }
+                            value
+                        });
+                    }
+                    // Bootstrap binding forms lower before source facts are
+                    // recorded. let shares the pinned function-pattern binder;
+                    // loop keeps its existing primitive lowering.
+                    // Pinned EPL-1.0 core.cljc772–813 expands let/loop to their
+                    // primitive forms. Analyze that actual expansion before
+                    // recording source facts; lexical callees stay untouched.
+                    let primitive =
+                        match self.environment.resolve_bootstrap_macro(self.phase, symbol) {
+                            Some(ResolvedBinding::BootstrapLet(global)) => Some(if global.name() == "letfn" { "letfn*" } else { "let*" }),
+                            Some(ResolvedBinding::BootstrapLoop(_)) => Some("loop*"),
+                            _ => None,
+                        };
+                    if let Some(primitive) = primitive {
+                        let mut expanded = if primitive == "let*" {
+                            self.destructured_let(form)?
+                        } else if primitive == "letfn*" {
+                            self.letfn_expansion(form)?
+                        } else {
+                            form.clone()
+                        };
+                        let Kind::List(items) = &mut expanded.kind else {
+                            unreachable!()
+                        };
+                        items[0].kind = Kind::Symbol(suss_reader::Symbol {
+                            namespace: None,
+                            name: primitive.into(),
+                        });
+                        // The fixed primitive rewrite is analyzed in this
+                        // frame; it cannot form a recursive bootstrap chain.
+                        return stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
+                            self.expand_or_analyze(&expanded, context, tail, name_hint)
+                        });
+                    }
+                }
+            }
+        }
+        let coerced = {
+            let expander = &mut *self.expander;
+            super::super::syntax_quote::reader_sequence_initializer(
+                form, &self.environment, self.phase, self.origin.as_ref(),
+                &mut |work| expander.charge_expansion_work(work, form.span.clone()),
+            )?
+        };
+        let namespace = self.environment.current_namespace(self.phase).to_owned();
+        let scope = self.capture_source_namespace();
+        let locals = self.locals.clone();
+        let fields = self.fields.clone();
+        let function_scopes = self.function_scopes.clone();
+        let symbol = match &form.kind {
+            Kind::Symbol(symbol) => Some(symbol),
+            Kind::List(items) => items.first().and_then(|head| {
+                if let Kind::Symbol(symbol) = &head.kind {
+                    Some(symbol)
+                } else {
+                    None
+                }
+            }),
+            _ => None,
+        };
+        let resolved = symbol.and_then(|symbol| {
+            if symbol.namespace.is_none() || symbol.namespace.as_deref() == Some("js") {
+                if let Some(binding) = self.locals.get(&symbol.name) {
+                    return Some(SourceBinding::Local(std::sync::Arc::new(binding.clone())));
+                }
+                if let Some(field) = self.fields.get(&symbol.name) {
+                    return Some(SourceBinding::Field(std::sync::Arc::new(field.clone())));
+                }
+            }
+            self.environment
+                .resolve(self.phase, symbol, form.span.clone())
+                .ok()
+                .map(|binding| {
+                    let global = binding.global().clone();
+                    if global.namespace() == "js" && matches!(binding, ResolvedBinding::Core { .. })
+                    {
+                        return SourceBinding::JavaScript { global };
+                    }
+                    let declaration = self.constant_definitions.get(&global)
+                        .filter(|info| info.constant.is_some()).cloned()
+                        .or_else(|| self.environment.shared_definition_info(&global).cloned());
+                    SourceBinding::Global {
+                        global,
+                        declaration,
+                    }
+                })
+        });
+        // A nested source function gets its own fact slot. Compiler-only
+        // wrappers never become the evidence for a source function's methods.
+        self.source_callables.push(None);
+        self.source_nodes.push(None);
+        let result = match coerced {
+            Some(coerced) => self.reader_sequence_call(form, coerced),
+            None => self.form_inner(form, context, tail, name_hint),
+        };
+        let callable = self
+            .source_callables
+            .pop()
+            .expect("source callable fact slot");
+        let node = self.source_nodes.pop().expect("source node fact slot");
+        result.and_then(|mut expression| {
+            // A bootstrap/source expansion may already have returned its actual
+            // analyzed node. Preserve that record instead of attributing the
+            // original macro call to the expanded expression.
+            if expression.source.is_none() {
+                let tags = source_tags::source_tags_metered(
+                    form,
+                    resolved.as_ref(),
+                    callable.as_deref(),
+                    &expression,
+                    &mut |work| self.expander.charge_expansion_work(work, form.span.clone()),
+                )?;
+                let mut source = SourceAnalysis {
+                    declaration_placeholder: false,
+                    is_body: false,
+                    tags,
+                    form: form.clone(),
+                    resolved,
+                    name_hint: name_hint.cloned(),
+                    scope,
+                    namespace_snapshot: self
+                        .namespace_snapshot
+                        .as_ref()
+                        .expect("top-level source snapshot")
+                        .clone(),
+                    callable,
+                    node,
+                    locals,
+                    fields,
+                    function_scopes,
+                    context,
+                    phase: self.phase,
+                    namespace,
+                    origin: self.origin.clone(),
+                };
+                if let Some(node) = &source.node
+                    && let SourceNode::WithMeta {
+                        expression: value,
+                        metadata,
+                        inner,
+                    } = node.as_ref()
+                {
+                    // The child uses the original entry snapshot and form,
+                    // but the expression context of analyze-wrap-meta.
+                    let mut value = value.as_ref().clone();
+                    let mut child = source.clone();
+                    child.context = super::super::AnalysisContext::Expression;
+                    child.node = inner.clone();
+                    value.source = Some(std::sync::Arc::new(child));
+                    source.tags = source_tags::metadata_wrapper_tags_metered(
+                        form,
+                        &mut |work| self.expander.charge_expansion_work(work, form.span.clone()),
+                    )?;
+                    source.node = Some(std::sync::Arc::new(SourceNode::WithMeta {
+                        expression: std::sync::Arc::new(value),
+                        metadata: metadata.clone(),
+                        inner: inner.clone(),
+                    }));
+                }
+                expression.source = Some(std::sync::Arc::new(source));
+            }
+            Ok(expression)
+        })
+    }
+    /// A syntax quote's `(sequence ...)` call, which reads core's sequence
+    /// through a private fallback cell.
+    pub(super) fn reader_sequence_call(&mut self, form: &Form, coerced: Form) -> Result<Hir, Diagnostic> {
+        let (global, fallback, fresh) = self.environment.reader_sequence_cells(self.phase);
+        if fresh {
+            let initializer = self.form(&coerced)?;
+            self.callable_keys.insert(
+                fallback.clone(),
+                Hir {
+                    source: None,
+                    span: form.span.clone(),
+                    metadata: Vec::new(),
+                    ty: Type::Value,
+                    kind: std::sync::Arc::new(Expression::Definition {
+                compiler_root: false,
+                result: None,
+                constant: None,
+                        global: fallback.clone(),
+                        name_metadata: Vec::new(),
+                        name_span: form.span.clone(),
+                        docstring: None,
+                        initializer: Some(Box::new(initializer)),
+                        once: true,
+                        linked: None,
+                    }),
+                },
+            );
+        }
+        let Kind::List(items) = &form.kind else {
+            unreachable!()
+        };
+        // Shipped core's own syntax quotes read its direct-linked sequence.
+        let global = self.core_reference_link(&global).unwrap_or(global);
+        let argument = self.form(&items[1])?;
+        // The call has the source facts of an ordinary call of sequence,
+        // so tooling and macro environments see an invocation (#299). In
+        // core, sequence may not be declared yet: the call then has none.
+        let declared = matches!(&items[0].kind, Kind::Symbol(symbol)
+            if self.environment.resolve(self.phase, symbol, items[0].span.clone()).is_ok());
+        if declared {
+            let callee = self.form(&items[0])?;
+            *self.source_nodes.last_mut().expect("source node fact slot") =
+                Some(std::sync::Arc::new(SourceNode::Invoke {
+                    callee: std::sync::Arc::new(callee),
+                    arguments: vec![argument.clone()].into(),
+                }));
+        }
+        Ok(Hir {
+            source: None,
+            span: form.span.clone(),
+            metadata: form.metadata.clone(),
+            ty: Type::Value,
+            kind: std::sync::Arc::new(Expression::Call {
+                callee: Box::new(Hir {
+                    source: None,
+                    span: items[0].span.clone(),
+                    metadata: Vec::new(),
+                    ty: Type::Value,
+                    kind: std::sync::Arc::new(Expression::GlobalOrFallback { global, fallback }),
+                }),
+                arguments: vec![argument],
+            }),
+        })
+    }
+    pub(super) fn form_inner(
+        &mut self,
+        form: &Form,
+        context: super::super::AnalysisContext,
+        tail: bool,
+        name_hint: Option<&Form>,
+    ) -> Result<Hir, Diagnostic> {
+        let kind = match &form.kind {
+            Kind::NativeConstant { owner, index } => return self.native_constant(form, *owner, *index),
+            Kind::Nil => Expression::Literal(Literal::Nil),
+            Kind::Bool(value) => Expression::Literal(Literal::Bool(*value)),
+            Kind::Number(value) => Expression::Literal(Literal::Number(*value)),
+            Kind::Long(value) => Expression::Literal(Literal::Long(*value)),
+            Kind::Uuid(value) => return self.uuid_literal(form, *value),
+            Kind::Pattern(value) => return self.pattern_literal(form, value),
+            Kind::Exact(number) => return self.exact_literal(form, number),
+            Kind::String(value) => Expression::Literal(Literal::String(value.clone())),
+            Kind::Keyword(value) => {
+                return self.identifier_literal(
+                    form,
+                    value.namespace.as_deref(),
+                    &value.name,
+                    true,
+                );
+            }
+            Kind::Vector(items) => {
+                let value = self.vector_literal(form, items)?;
+                return self.attach_literal_metadata(form, value);
+            }
+            Kind::Map(items) => {
+                let value = self.map_literal(form, items)?;
+                return self.attach_literal_metadata(form, value);
+            }
+            Kind::Set(items) => {
+                let value = self.set_literal(form, items)?;
+                return self.attach_literal_metadata(form, value);
+            }
+            // A tagged literal is the constant it reads as, as in Clojure:
+            // `#queue [(f)]` holds the list `(f)`, and its metadata is data.
+            Kind::Tagged { .. } => return self.quote_data(form, 0),
+            Kind::List(items) if items.is_empty() => {
+                // The pinned emitter reads List.EMPTY for each empty-list literal.
+                // Resolve the canonical core binding, never a lexical/user List.
+                let symbol = suss_reader::Symbol {
+                    namespace: Some("suss.core".into()),
+                    name: "List".into(),
+                };
+                let (kind, ty) = self.global_value(&symbol, form.span.clone())?;
+                let owner = Hir {
+                    source: None,
+                    span: form.span.clone(),
+                    metadata: Vec::new(),
+                    ty,
+                    kind: std::sync::Arc::new(kind),
+                };
+                let key =
+                    self.literal_form(form, Literal::String("EMPTY".encode_utf16().collect()));
+                // Compiler lowering, not user field access: core's own List.EMPTY.
+                let value = self.nominal(form, Nominal::CoreNamedGet, vec![owner, key]);
+                return self.attach_constant_metadata(form, value);
+            }
+            Kind::Symbol(symbol) => {
+                let (kind, ty) =
+                    if symbol.namespace.is_none() || symbol.namespace.as_deref() == Some("js") {
+                        if let Some(binding) = self.locals.get(&symbol.name) {
+                            (Expression::Local(binding.id), binding.ty)
+                        } else if let Some(field) = self.fields.get(&symbol.name) {
+                            (Expression::clone(&field.access.kind), field.access.ty)
+                        } else {
+                            self.global_value(symbol, form.span.clone())?
+                        }
+                    } else {
+                        self.global_value(symbol, form.span.clone())?
+                    };
+                return Ok(Hir {
+                    source: None,
+                    span: form.span.clone(),
+                    metadata: form.metadata.clone(),
+                    ty,
+                    kind: kind.into(),
+                });
+            }
+            Kind::List(items) if !items.is_empty() => {
+                return self.list(form, items, context, tail, name_hint);
+            }
+            _ => {
+                return Err(fail(
+                    form.span.clone(),
+                    "Form requires namespace, macro, collection or closure lowering not yet implemented",
+                ));
+            }
+        };
+        let ty = match &kind {
+            Expression::Literal(value) => value.ty(),
+            _ => unreachable!(),
+        };
+        Ok(Hir {
+            source: None,
+            span: form.span.clone(),
+            metadata: form.metadata.clone(),
+            ty,
+            kind: std::sync::Arc::new(kind),
+        })
+    }
+}
