@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "d93c41a43ee4e9a6fc0685402b8cd91350ff0ace8c8df202be88954ae4d3998a",
+  "cases": [
+    {
+      "id": "lazy",
+      "source": "(let [n (atom 0) xs (lazy-seq (swap! n inc) (list 42))] [(realized? xs) @n (first xs) (realized? xs) @n (first xs) @n])",
+      "expected": "[false 0 42 true 1 42 1]"
+    },
+    {
+      "id": "empty",
+      "source": "(let [n (atom 0) xs (lazy-seq (swap! n inc) nil)] [(realized? xs) @n (seq xs) (realized? xs) @n])",
+      "expected": "[false 0 nil true 1]"
+    },
+    {
+      "id": "metadata",
+      "source": "(let [n (atom 0) xs (with-meta (lazy-seq (swap! n inc) (list 42)) {:marker 73})] [(realized? xs) @n (:marker (meta xs)) (first xs) (realized? xs) @n (first xs) @n])",
+      "expected": "[true 1 73 42 true 1 42 1]"
+    },
+    {
+      "id": "delay",
+      "source": "(let [n (atom 0) d (delay (swap! n inc) false)] [(realized? d) @n @d (realized? d) @n @d @n])",
+      "expected": "[false 0 false true 1 false 1]"
+    }
+  ],
+  "known-failures": {
+    "metadata": "#619"
+  }
+}

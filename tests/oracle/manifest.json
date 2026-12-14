@@ -198,6 +198,13 @@
       ]
     },
     {
+      "name": "lazy-execution",
+      "corpus": "tests/oracle/lazy-execution-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_lazy_sequences.rs"
+      ]
+    },
+    {
       "name": "lazy-transformation",
       "corpus": "tests/oracle/lazy-transformation-cases.json",
       "prelude": "tests/oracle/preludes/lazy-transformation.cljc",
@@ -321,6 +328,13 @@
       "corpus": "tests/oracle/reader-cases.json",
       "readers": [
         "crates/suss-compile/tests/reader_runtime.rs"
+      ]
+    },
+    {
+      "name": "realization",
+      "corpus": "tests/oracle/realization-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_realized.rs"
       ]
     },
     {
@@ -466,6 +480,14 @@
       "corpus": "tests/oracle/symbol-conversion-cases.json",
       "readers": [
         "crates/suss-compile/tests/portable_symbol_conversion.rs"
+      ]
+    },
+    {
+      "name": "syntax-quote",
+      "corpus": "tests/oracle/syntax-quote-cases.json",
+      "prelude": "tests/oracle/preludes/syntax-quote.cljc",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_syntax_quote.rs"
       ]
     },
     {

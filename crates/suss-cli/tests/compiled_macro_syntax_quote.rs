@@ -79,60 +79,16 @@ fn compiled_macro_syntax_quote_executes_unquote_and_sequence_splicing() {
 }
 
 #[test]
-fn compiled_macro_syntax_quote_matches_actual_pinned_execution_and_reader_form() {
-    use suss_cli::portable_macro_data::FormBridge;
-    use suss_reader::forms::Kind;
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/syntax-quote-observations.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 1);
-    assert_eq!(cases[0][0], "execution");
-    let expected = cases[0][1].as_array().unwrap();
-    assert_eq!(expected.len(), 18);
-    for mut runtime in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        let mut macros = CompiledMacros::new().unwrap();
-        for source in [
-            include_str!("../../../tests/oracle/syntax-quote-add-one.sus"),
-            include_str!("../../../tests/oracle/syntax-quote-sum-inputs.sus"),
-            include_str!("../../../tests/oracle/syntax-quote-twice.sus"),
-            include_str!("../../../tests/oracle/syntax-quote-data.sus"),
-            include_str!("../../../tests/oracle/syntax-quote-vector-splice.sus"),
-            include_str!("../../../tests/oracle/syntax-quote-inspect-reader.sus"),
-        ] {
-            macros.define(source).unwrap();
-        }
-        runtime.set_operation_fuel(50_000_000);
-        runtime
-            .eval_with_macros(
-                include_str!("../../../tests/oracle/syntax-quote-fixture.sus"),
-                &mut macros,
-            )
-            .unwrap();
-        let value = runtime
-            .eval_with_macros("(syntax-quote-observations)", &mut macros)
-            .unwrap();
-        runtime.collect().unwrap();
-        let bridge = FormBridge::new(&mut runtime).unwrap();
-        let actual = bridge.read(&mut runtime, &value, 0..28).unwrap();
-        let Kind::List(actual) = actual.into_parts().2 else {
-            panic!("Expected independently decoded observations")
-        };
-        assert_eq!(actual.len(), expected.len());
-        for (index, (actual, expected)) in actual.iter().zip(expected).enumerate() {
-            // Observation 5 is `(twice (twice 10.5))`: a double, as in Clojure.
-            let expected = match index {
-                5 => Kind::Number(expected.as_f64().unwrap()),
-                _ => Kind::Long(expected.as_i64().unwrap()),
-            };
-            assert_eq!(actual.kind, expected, "Observation {index}");
-        }
+fn syntax_quote_matches_jvm_clojure_in_both_phases() {
+    #[path = "support/jvm_oracle.rs"]
+    mod jvm_oracle;
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session.set_operation_fuel(50_000_000);
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/syntax-quote-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/syntax-quote.cljc")),
+            &mut session,
+        );
     }
 }
 

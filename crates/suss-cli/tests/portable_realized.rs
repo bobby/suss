@@ -105,46 +105,16 @@ fn public_realized_inspects_lazy_values_without_forcing_in_both_phases_after_gc(
 }
 
 #[test]
-fn public_realization_matches_actual_pinned_value_and_effect_observations() {
-    use suss_compile::portable_macro_data::FormBridge;
-    use suss_reader::forms::Kind;
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/realized-observations.json"
-    ))
-    .unwrap();
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    assert_eq!(corpus["schema"], 1);
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 4);
+fn realization_matches_jvm_clojure_in_both_phases() {
+    #[path = "support/jvm_oracle.rs"]
+    mod jvm_oracle;
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        session
-            .eval(include_str!("../../../tests/oracle/realized-fixture.sus"))
-            .unwrap();
-        let bridge = FormBridge::new(&mut session).unwrap();
-        for (case, (label, width, source)) in cases.iter().zip([
-            ("lazy", 8, "(realized-lazy-observations)"),
-            ("empty", 5, "(realized-empty-observations)"),
-            ("sequence", 9, "(realized-sequence-observations)"),
-            ("protocol", 3, "(realized-protocol-observations)"),
-        ]) {
-            assert_eq!(case[0], label);
-            let expected = case[1].as_array().unwrap();
-            assert_eq!(expected.len(), width);
-            let value = session.eval(source).unwrap();
-            session.collect().unwrap();
-            let form = bridge.read(&mut session, &value, 0..source.len()).unwrap();
-            let Kind::List(items) = form.into_parts().2 else {
-                panic!("Expected actual sequence observations")
-            };
-            assert_eq!(items.len(), width);
-            for (item, expected) in items.iter().zip(expected) {
-                // Every observation is integral: a long in Clojure.
-                assert_eq!(item.kind, Kind::Long(expected.as_i64().unwrap()));
-            }
-        }
+        session.set_operation_fuel(50_000_000);
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/realization-cases.json"),
+            None,
+            &mut session,
+        );
     }
 }
 

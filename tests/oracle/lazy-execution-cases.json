@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "e27b868b665e8ad195674e0f03227ce75a038b28ee635a93602f9b079dcf2b2d",
+  "cases": [
+    {
+      "id": "realize-once",
+      "source": "(let [n (atom 0) xs (lazy-seq (swap! n inc) (list 20 22))] [@n (reduce + xs) @n (reduce + xs) @n])",
+      "expected": "[0 42 1 42 1]"
+    },
+    {
+      "id": "metadata-demand",
+      "source": "(let [n (atom 0) xs (with-meta (lazy-seq (swap! n inc) (list 42)) {:marker 7})] [(:marker (meta xs)) @n (first xs) @n (first xs) @n])",
+      "expected": "[7 1 42 1 42 1]"
+    },
+    {
+      "id": "concat-demand",
+      "source": "(let [n (atom 0) xs (concat (list 20) (lazy-seq (swap! n inc) (list 22)))] [@n (first xs) @n (second xs) @n (second xs) @n])",
+      "expected": "[0 20 0 22 1 22 1]"
+    },
+    {
+      "id": "concat-arities",
+      "source": "[(count (concat)) (count (concat nil)) (first (concat (list 42))) (reduce + (concat nil (list 1) [] (list 20 21)))]",
+      "expected": "[0 0 42 42]"
+    },
+    {
+      "id": "chunk-tail",
+      "source": "(let [xs (vec (concat (vec (range 33)) (list 10)))] [(count xs) (nth xs 31) (nth xs 32) (nth xs 33)])",
+      "expected": "[34 31 32 10]"
+    },
+    {
+      "id": "vector-constructors",
+      "source": "[(count (vec nil)) (reduce + (vec (list 20 22))) (meta (vec (with-meta [42] {:marker 7}))) (nth (vec (first {:k 42})) 1)]",
+      "expected": "[0 42 nil 42]"
+    },
+    {
+      "id": "array-source",
+      "source": "(let [a (object-array [20 21]) xs (vec a)] (aset a 1 22) [(reduce + xs) (alength (into-array [20 22])) (aget (into-array [42]) 0)])",
+      "expected": "[42 2 42]"
+    },
+    {
+      "id": "array-map",
+      "source": "(let [m (array-map :a 20 :a 22 :b 20 nil 42)] [(count (array-map)) (count m) (+ (get m :a) (get m :b)) (get m nil) (get (apply array-map (list :answer 42)) :answer) (count (apply array-map (range 36)))])",
+      "expected": "[0 3 42 42 42 18]"
+    },
+    {
+      "id": "hash-map",
+      "source": "(let [m (hash-map :a 20 :a 22 :b 20 nil 42)] [(count (hash-map)) (count m) (+ (get m :a) (get m :b)) (get m nil) (get (apply hash-map (list :answer 42)) :answer) (count (apply hash-map (range 36)))])",
+      "expected": "[0 3 42 42 42 18]"
+    }
+  ],
+  "known-failures": {
+    "metadata-demand": "#619"
+  }
+}

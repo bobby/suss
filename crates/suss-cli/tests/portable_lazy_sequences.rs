@@ -71,53 +71,16 @@ fn retained_lazy_sequence_metadata_delays_realization_and_failed_thunks_retry() 
 }
 
 #[test]
-fn retained_lazy_sequences_match_actual_pinned_shared_execution() {
-    use suss_cli::portable_macro_data::FormBridge;
-    use suss_reader::forms::Kind;
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/lazy-sequence-observations.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 4);
-    assert_eq!(cases[0][0], "realize");
-    assert_eq!(cases[1][0], "metadata-retry");
-    assert_eq!(cases[2][0], "concat");
-    assert_eq!(cases[3][0], "constructors");
+fn lazy_execution_matches_jvm_clojure_in_both_phases() {
+    #[path = "support/jvm_oracle.rs"]
+    mod jvm_oracle;
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        // The combined shared constructor artifact performs both 18-key map
-        // builds in one operation; keep one explicit bounded budget throughout.
         session.set_operation_fuel(50_000_000);
-        session
-            .eval(include_str!(
-                "../../../tests/oracle/lazy-sequence-fixture.sus"
-            ))
-            .unwrap();
-        let bridge = FormBridge::new(&mut session).unwrap();
-        for (case, source) in cases.iter().zip([
-            "(lazy-realize-observations)",
-            "(lazy-meta-retry-observations)",
-            "(concat-observations)",
-            "(reader-constructor-observations)",
-        ]) {
-            let value = session.eval(source).unwrap();
-            session.collect().unwrap();
-            let form = bridge.read(&mut session, &value, 0..source.len()).unwrap();
-            let Kind::List(items) = form.into_parts().2 else {
-                panic!("Expected actual sequence data")
-            };
-            let expected = case[1].as_array().unwrap();
-            assert_eq!(items.len(), expected.len());
-            for (item, expected) in items.iter().zip(expected) {
-                // Every observation is integral: a long in Clojure.
-                assert_eq!(item.kind, Kind::Long(expected.as_i64().unwrap()));
-            }
-        }
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/lazy-execution-cases.json"),
+            None,
+            &mut session,
+        );
     }
 }
 

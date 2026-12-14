@@ -1,6 +1,6 @@
 use super::*;
 use serde_json::{Value, json};
-use suss_reader::forms::{read_forms, read_forms_with_source_metadata, resolve_conditionals};
+use suss_reader::forms::{read_forms, resolve_conditionals};
 
 fn read(source: &str) -> Form {
     resolve_conditionals(read_forms(source).unwrap())
@@ -22,104 +22,20 @@ fn project(form: &Form) -> Value {
         _ => panic!("Unresolved reader data"),
     }
 }
-// Normalize only numeric generated IDs, consistently by their first occurrence.
-// Keep spelling, qualification, distinctness and repeated use fully observable.
-fn normalize(value: &mut Value, ids: &mut BTreeMap<String, usize>) {
-    if let Value::Number(number) = value {
-        // The development reader prints JVM integral literals as JSON integers;
-        // portable source numbers use binary64. Compare at that contract.
-        *value = json!(number.as_f64().unwrap());
-        return;
-    }
-    if let Value::Array(items) = value {
-        if items.first() == Some(&json!("symbol")) {
-            let spelling = items[1].as_str().unwrap();
-            if let Some(stem) = spelling.strip_suffix("__auto__") {
-                if let Some((prefix, id)) = stem.rsplit_once("__") {
-                    assert!(id.parse::<u64>().is_ok(), "Malformed generated ID");
-                    let next = ids.len();
-                    let number = *ids.entry(id.to_owned()).or_insert(next);
-                    items[1] = json!(format!("{prefix}__{number}__auto__"));
-                }
-            }
-        } else {
-            for item in items {
-                normalize(item, ids);
-            }
-        }
-    }
-}
-fn equivalent(actual: &Form, mut expected: Value) {
-    let mut actual = project(actual);
-    normalize(&mut actual, &mut BTreeMap::new());
-    normalize(&mut expected, &mut BTreeMap::new());
-    pretty_assertions::assert_eq!(actual, expected);
-}
-
 #[test]
-fn pinned_reader_trees_match_with_generated_identity_preserved() {
-    let corpus: Value = serde_json::from_str(include_str!(
-        "../../../../../tests/oracle/syntax-quote-reader-observations.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let sources = [
-        (
-            "add-one",
-            include_str!("../../../../../tests/oracle/syntax-quote-add-one.sus"),
-        ),
-        (
-            "sum-inputs",
-            include_str!("../../../../../tests/oracle/syntax-quote-sum-inputs.sus"),
-        ),
-        (
-            "twice",
-            include_str!("../../../../../tests/oracle/syntax-quote-twice.sus"),
-        ),
-        (
-            "quoted-data",
-            include_str!("../../../../../tests/oracle/syntax-quote-data.sus"),
-        ),
-        (
-            "quoted-vector",
-            include_str!("../../../../../tests/oracle/syntax-quote-vector-splice.sus"),
-        ),
-        ("scalars", "`[nil false true 42 \"text\" :key]"),
-        ("empty-list", "`()"),
-        ("vector-splice", "`[1 ~x ~@xs]"),
-        ("map", "`{:a ~x :b 2}"),
-        ("set", "`#{~x :a}"),
-        ("metadata", "`^{:marker true} [~x]"),
-        ("nested", "`(outer `(inner value#) value#)"),
-    ];
-    assert_eq!(corpus["cases"].as_array().unwrap().len(), sources.len());
-    for ((label, source), row) in sources.into_iter().zip(corpus["cases"].as_array().unwrap()) {
-        assert_eq!(row[0], label);
-        let form = read_forms_with_source_metadata(source, None)
-            .unwrap()
-            .remove(0);
-        let result = ReaderState::default()
-            .expand(&form, &Environment::default(), Phase::Macro)
-            .unwrap();
-        let mut expected = row[1].clone();
-        if label == "metadata" {
-            // Explicit accepted textual metadata order: marker appears before
-            // indexing entries. The pinned reader happens to put it last.
-            let chunks = expected
-                .pointer_mut("/1/2/1/2/1/1/1/1/1")
-                .unwrap()
-                .as_array_mut()
-                .unwrap();
-            assert_eq!(chunks.len(), 11);
-            assert_eq!(chunks[9][1][1], json!(["keyword", ":marker"]));
-            let marker = chunks.split_off(9);
-            chunks.splice(1..1, marker);
+fn repeated_gensyms_share_identity_only_inside_their_template() {
+    for phase in [Phase::Macro, Phase::Runtime] {
+        let mut state = ReaderState::default();
+        let template = read("`[x# y# x#]");
+        for next in [2, 4] {
+            let expanded = state.expand(&template, &Environment::default(), phase).unwrap();
+            let text = project(&expanded).to_string();
+            assert_eq!(state.next_gensym, next);
+            let names: Vec<_> = text.split('"').filter(|s| s.ends_with("__auto__")).collect();
+            assert_eq!(names.len(), 3);
+            assert_eq!(names[0], names[2]);
+            assert_ne!(names[0], names[1]);
         }
-        equivalent(&result, expected);
     }
 }
 

@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "db68fc02a81cb506eb98b69fc913a6529b8490a5b54b3efb9d615d6218147baf",
+  "cases": [
+    {
+      "id": "nested",
+      "source": "[(add-one (add-one 40)) (sum-inputs 20 22) (sum-inputs) (twice (twice 10.5))]",
+      "expected": "[42 42 0 42.0]"
+    },
+    {
+      "id": "evaluate-once",
+      "source": "(let [n (atom 0)] [(twice (do (swap! n inc) 21)) @n (count (first (:a (quoted-data (swap! n inc))))) @n])",
+      "expected": "[42 1 3 1]"
+    },
+    {
+      "id": "data",
+      "source": "(count (:b (quoted-data 42)))",
+      "expected": "1"
+    },
+    {
+      "id": "splice",
+      "source": "[(reduce + (quoted-vector 0 [20 22])) (count (quoted-vector 42 []))]",
+      "expected": "[42 1]"
+    },
+    {
+      "id": "metadata",
+      "source": "(:marker (meta `^{:marker 7} [42]))",
+      "expected": "7"
+    },
+    {
+      "id": "empty-and-scalars",
+      "source": "[(count `()) (if `nil 0 1) (if `false 0 1)]",
+      "expected": "[0 1 1]"
+    }
+  ]
+}

@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "2888709a7d799b08f5bbc0148cd5803071ae6f313bc7bbaeec2c40833a1e5758",
-  "reviews-sha256": "6735eece883461a5b3e734920377ed49667894492adaff688edaa30419dd58e5",
+  "reviews-sha256": "9043ee060e79497c4b56829c228d5475cf52d0a0a6581feab2822183fa71f2d4",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -14738,9 +14738,8 @@
       ],
       "semantic-tests": [
         "crates/suss-cli/tests/portable_realized.rs",
-        "tests/oracle/realized-fixture.sus",
-        "tests/oracle/realized-observations.json",
-        "scripts/test-realized-oracle.sh"
+        "tests/oracle/realization-cases.json",
+        "scripts/oracle.py"
       ]
     },
     {

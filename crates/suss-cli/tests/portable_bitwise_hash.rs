@@ -39,26 +39,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
     )
 }
 
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-
 #[test]
 fn bitwise_hash_matches_jvm_clojure_and_keeps_its_pinned_suss_values_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
@@ -157,28 +137,20 @@ fn bitwise_alias_exclusion_and_both_compilation_phases_are_explicit() {
 
 #[test]
 fn captured_variadic_bitwise_body_keeps_core_reducer_under_user_redefinition() {
-    // Shipped core is direct-linked (design decision 2026-10-25): the variadic
-    // body reduces with core's own operator, unlike ClojureScript's live var read,
-    // which the pinned expected-primary observations still record.
-    let mut session = Session::new().unwrap();
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/bitwise-capture-observations.json"
-    ))
-    .unwrap();
-    for case in corpus["cases"].as_array().unwrap() {
-        // Four pinned public wrapper errors remain separate observations, never
-        // counted as equal public-source matches. The five body diagnostics use
-        // development-only JS to inspect the retained implementation directly.
-        let source = case["native-source"].as_str().unwrap();
-        let actual = bitwise_number(&mut session, source);
-        assert!(
-            matches_pinned(actual, &case["expected-native"], source),
-            "{}: {actual:?}",
-            case["id"]
-        );
-        session.collect().unwrap();
+    // These are Suss direct-link probes. The public Var may be replaced,
+    // but a previously captured core function retains its own reducer.
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        for (operator, expected) in [("bit-or", 7.0), ("bit-and", 0.0), ("bit-xor", 7.0), ("bit-and-not", 1.0)] {
+            let source = format!(
+                "(let [f {operator}] (with-redefs [suss.core/{operator} (fn [x y] (+ x y 100))] (f 1 2 4)))"
+            );
+            assert_eq!(bitwise_number(&mut session, &source), expected, "{source}");
+            session.collect().unwrap();
+        }
+        let source = "(let [f bit-or] (with-redefs [suss.core/bit-or (fn [x y] (set! suss.core/bit-or (fn [x y] 999)) (+ x y 100))] (f 1 2 4 8)))";
+        assert_eq!(bitwise_number(&mut session, source), 15.0);
+        assert_eq!(bitwise_number(&mut session, "(bit-or 1 2 4)"), 7.0);
     }
-    assert_eq!(bitwise_number(&mut session, "(bit-or 1 2 4)"), 7.0);
 }
 
 #[test]
