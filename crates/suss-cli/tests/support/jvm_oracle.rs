@@ -1,7 +1,8 @@
 //! Check Suss against a corpus that scripts/oracle.py recorded on JVM
 //! Clojure (#597). A value case must print as JVM Clojure printed it,
 //! after a GC with the value rooted; a case JVM Clojure threw on (`threw`)
-//! must throw at run time, not fail to compile. A Suss-only case
+//! must throw at run time. A JVM private Var access error instead requires
+//! the same compiler diagnostic. A Suss-only case
 //! ("oracle": "suss") pins Suss's own value for a platform choice or an
 //! internal, evaluated as core when it is "privileged". A corpus's
 //! `known-failures` maps case ids to the issue tracking each difference;
@@ -17,6 +18,7 @@ use suss_compile::portable_session::{Session, SessionError};
 #[derive(Debug)]
 pub struct Failure {
     pub thrown: bool,
+    diagnostic: Option<String>,
     pub message: String,
 }
 
@@ -28,7 +30,11 @@ impl std::fmt::Display for Failure {
 
 impl From<SessionError> for Failure {
     fn from(error: SessionError) -> Self {
-        Failure { thrown: matches!(error, SessionError::Language(_)), message: error.to_string() }
+        let diagnostic = match &error {
+            SessionError::Compile(error) => Some(error.message.clone()),
+            _ => None,
+        };
+        Failure { diagnostic, thrown: matches!(error, SessionError::Language(_)), message: error.to_string() }
     }
 }
 
@@ -121,7 +127,12 @@ fn compare(corpus: &str, session: &mut Session, mut macros: Option<&mut Compiled
         let threw = case["threw"].as_str();
         let expected = if threw.is_some() { vec![] } else { expected_units(case) };
         let actual = evaluate(session, macros.as_deref_mut(), source, case["privileged"] == true);
+        // The harness unwraps CompilerException to its cause. Only this
+        // specific diagnostic denotes a compile error, never a runtime throw.
+        let private_var = threw.and_then(|text| text.strip_prefix("java.lang.IllegalStateException: "))
+            .filter(|message| message.starts_with("var: #'") && message.ends_with(" is not public"));
         let matches = match &actual {
+            Err(failure) if private_var.is_some() => failure.diagnostic.as_deref() == private_var,
             Ok(actual) => threw.is_none() && *actual == expected,
             Err(failure) => threw.is_some() && failure.thrown,
         };
