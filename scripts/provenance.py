@@ -278,7 +278,7 @@ def verify_factory_adaptations(provenance=None, host_source=None):
         if len(candidates) != 1 or entry['adapted-declaration-sha256'] != digest(candidates[0]['form'].encode()):
             raise ValueError('stale adapted factory declaration hash')
     if host_source is None:
-        host_source = (ROOT / 'crates/suss-compile/src/portable_macros.rs').read_text()
+        host_source = (ROOT / 'crates/suss-compile/src/portable/macros/host.rs').read_text()
     host_source = re.sub(r'\s+', '', host_source)
     if not re.search(r'macros\.session\.eval_privileged\(crate::portable_record_factories::SOURCE\)\?', host_source):
         raise ValueError('compiled factory bootstrap installation missing')
@@ -327,7 +327,7 @@ def verify_label_adaptations(provenance=None, host_source=None, source_bytes=Non
         if entry.get('sha256') != digest(form.encode()):
             raise ValueError('stale record label declaration hash')
     if host_source is None:
-        host_source = (ROOT / 'crates/suss-compile/src/portable_macros.rs').read_text()
+        host_source = (ROOT / 'crates/suss-compile/src/portable/macros/host.rs').read_text()
     host_source = re.sub(r'\s+', '', host_source)
     if 'macros.session.eval_privileged(crate::portable_record_label::SOURCE)?;' not in host_source:
         raise ValueError('record label bootstrap installation missing')
@@ -868,12 +868,12 @@ def verify_runtime(ids, recipe, patches=None):
 
 
 GUEST_SOURCES = {
-    'core_macros': {'ASSERT': 'bootstrap/assert'},
-    'defn': {'SOURCE': 'bootstrap/defn'},
-    'when_let': {'SOURCE': 'when-let/adapted'},
-    'record_public': {'SOURCE': 'record-macro-foundations/public',
+    'upstream/core_macros': {'ASSERT': 'bootstrap/assert'},
+    'upstream/defn': {'SOURCE': 'bootstrap/defn'},
+    'upstream/when_let': {'SOURCE': 'when-let/adapted'},
+    'record/public': {'SOURCE': 'record-macro-foundations/public',
                       'MACRO_SOURCE': 'record-macro-foundations/public-macro'},
-    **{f'record_{name}': {'SOURCE': 'record-macro-foundations/' + name.replace('_', '-')}
+    **{f'record/{name}': {'SOURCE': 'record-macro-foundations/' + name.replace('_', '-')}
        for name in ('label', 'emitter', 'factories', 'protocol_facts')},
 }
 
@@ -889,7 +889,7 @@ def check_guest_source(module, rust):
         raise ValueError(f'{module}: missing or duplicate guest source')
     for name, path in includes:
         target = repository_file(ROOT, f'docs/compatibility/{expected[name]}.sus')
-        if (ROOT / 'crates/suss-compile/src' / path).resolve() != target.resolve():
+        if (ROOT / 'crates/suss-compile/src/portable/macros' / Path(module).parent / path).resolve() != target.resolve():
             raise ValueError(f'{module}: wrong guest source for {name}')
 
 
@@ -939,7 +939,7 @@ def verify_bootstrap():
 def verify():
     verify_bootstrap()
     for module in GUEST_SOURCES:
-        check_guest_source(module, repository_file(ROOT, f'crates/suss-compile/src/portable_{module}.rs').read_text())
+        check_guest_source(module, repository_file(ROOT, f'crates/suss-compile/src/portable/macros/{module}.rs').read_text())
     verify_sequence()
     check_bitwise()
     verify_transducers()

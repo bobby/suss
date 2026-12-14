@@ -24,6 +24,7 @@ fn compiler_identity(root: &std::path::Path) -> String {
         crate_root.join("build.rs"),
         crate_root.join("build_identity.rs"),
         // Guest sources included from outside the compiler source tree.
+        root.join("docs/compatibility/bootstrap/assert.sus"),
         root.join("docs/compatibility/bootstrap/case.sus"),
         root.join("docs/compatibility/bootstrap/defn.sus"),
         root.join("docs/compatibility/bootstrap/with-precision.sus"),
