@@ -3,6 +3,7 @@
 use super::*;
 
 pub(super) struct CompilerState {
+    pub core: Instance,
     pub environment: Environment,
     pub cells: Arc<BTreeMap<CellIdentity, Global>>,
     pub linker: Linker<()>,

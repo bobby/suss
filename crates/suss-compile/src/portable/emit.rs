@@ -205,7 +205,7 @@ pub fn emit(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
     ir::verify(ir)?;
     emit_verified(ir)
 }
-pub(super) use module::emit_verified;
+pub(super) use module::{emit_verified, emit_module};
 
 fn collect_bodies<'a>(
     function: &'a IrFunction,
@@ -252,6 +252,8 @@ enum Entry {
 struct Context<'a> {
     names: &'a [&'a str],
     globals: &'a [super::resolve::Global],
+    cell_base: u32,
+    sentinels: u32,
     bodies: &'a [&'a ClosureBody],
     dispatchers: &'a [&'a GeneralClosureBody],
     futures: &'a [&'a FutureBody],
@@ -568,7 +570,7 @@ fn closure_type(nullable: bool) -> ValType {
 /// language rest sequence.
 fn emit_rest(function: &mut Function, definition: &Definition, surplus: u32, context: &Context) {
     use Instruction::*;
-    let factory = context.globals
+    let factory = context.cell_base + context.globals
         .binary_search(definition.rest_class.as_ref().expect("verified rest class"))
         .expect("collected rest class") as u32;
     let import = |name: &str| context.names.iter().position(|candidate| *candidate == name).expect("collected import") as u32;
@@ -576,7 +578,7 @@ fn emit_rest(function: &mut Function, definition: &Definition, surplus: u32, con
     // construction site builds it (#443): inline while the site holds the
     // constructor, else admitted or built by the constructor's plan (#466).
     let site = context.rest_site.expect("rest site");
-    let nil = runtime_abi::sentinel_in(runtime_abi::NIL, context.globals.len() as u32);
+    let nil = runtime_abi::sentinel_in(runtime_abi::NIL, context.sentinels);
     let constructor = [GlobalGet(factory), Call(import("binding-get"))];
     let fields = [LocalGet(surplus), Call(import("object-array-new")), I32Const(0), RefI31, nil,
         ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: 3 }];
@@ -781,7 +783,7 @@ fn emit_function(
         message: message.into(),
     };
     let count = u32::try_from(ir.values.len()).map_err(|_| fail("Too many IR values"))?;
-    let sentinels = globals.len() as u32;
+    let sentinels = context.sentinels;
     // Parameters before the SSA locals: none for `eval`; a future's
     // environment and arguments; a method's closure and arguments.
     let offset = match entry {
@@ -1301,7 +1303,7 @@ fn emit_function(
                 Operation::AsyncDynamicEnter { roots, globals: targets, operands } => {
                     if continuation.is_none() { return Err(fail("Async dynamic entry outside continuation")); }
                     for (i, target) in targets.iter().enumerate() {
-                        function.instruction(&GlobalGet(globals.binary_search(target).expect("collected dynamic cell") as u32))
+                        function.instruction(&GlobalGet(context.cell_base + globals.binary_search(target).expect("collected dynamic cell") as u32))
                             .instruction(&LocalGet(operands[i].0 as u32 + offset))
                             .instruction(&LocalGet(operands[targets.len() + i].0 as u32 + offset));
                     }
@@ -1325,7 +1327,7 @@ fn emit_function(
                             .position(|global| global == target)
                             .expect("collected dynamic cell");
                         function
-                            .instruction(&GlobalGet(global as u32))
+                            .instruction(&GlobalGet(context.cell_base + global as u32))
                             .instruction(&LocalGet(operands[i].0 as u32 + offset))
                             .instruction(&LocalGet(operands[targets.len() + i].0 as u32 + offset));
                     }
@@ -1432,7 +1434,7 @@ fn emit_function(
                     emit_utf16_literal(&mut function, data, literals, units, inst.result.0 as u32 + offset, &ir.span)?;
                 }
                 Operation::GlobalCell(global) => {
-                    let index_global = globals
+                    let index_global = context.cell_base + globals
                         .binary_search(global)
                         .expect("collected cell identity")
                         as u32;
@@ -1445,7 +1447,7 @@ fn emit_function(
                 // of it, so it is bound: read its root directly.
                 Operation::GlobalRead(global) if global.namespace() == "suss.internal.keywords" => {
                     let index_global =
-                        globals.binary_search(global).expect("collected global") as u32;
+                        context.cell_base + globals.binary_search(global).expect("collected global") as u32;
                     function
                         .instruction(&GlobalGet(index_global))
                         .instruction(&StructGet { struct_type_index: runtime_abi::BINDING, field_index: 0 })
@@ -1453,7 +1455,7 @@ fn emit_function(
                 }
                 Operation::GlobalRead(global) => {
                     let index_global =
-                        globals.binary_search(global).expect("collected global") as u32;
+                        context.cell_base + globals.binary_search(global).expect("collected global") as u32;
                     let flags = [
                         GlobalGet(index_global),
                         StructGet {
@@ -1493,7 +1495,7 @@ fn emit_function(
                 }
                 Operation::GlobalBound(global) => {
                     let index_global =
-                        globals.binary_search(global).expect("collected global") as u32;
+                        context.cell_base + globals.binary_search(global).expect("collected global") as u32;
                     // The cell's bound flag, inline (#361).
                     function
                         .instruction(&GlobalGet(index_global))
@@ -1509,7 +1511,7 @@ fn emit_function(
                 }
                 Operation::GlobalWrite { global, value } => {
                     let index_global =
-                        globals.binary_search(global).expect("collected global") as u32;
+                        context.cell_base + globals.binary_search(global).expect("collected global") as u32;
                     function
                         .instruction(&GlobalGet(index_global))
                         .instruction(&LocalGet(value.0 as u32 + offset))

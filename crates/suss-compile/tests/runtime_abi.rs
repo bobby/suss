@@ -1774,7 +1774,7 @@ fn runtime_abi_nominal_callables_reject_arity_missing_methods_and_non_objects() 
 }
 
 #[test]
-fn runtime_abi_exception_info_getters_reject_malformed_named_schema_without_trapping() {
+fn runtime_abi_named_getters_reject_malformed_exception_schema_without_trapping() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
     let runtime = Instance::new(&mut store, support::runtime_module(), &[])
@@ -1783,34 +1783,14 @@ fn runtime_abi_exception_info_getters_reject_malformed_named_schema_without_trap
     // input; source constructors supply UTF-16 names.
     let schema = nominal_value(&mut store, runtime, "args-new", &[Val::I32(1)]);
     let descriptor = nominal_value(&mut store, runtime, "descriptor-new", &[schema.clone()]);
-    let class = nominal_value(
-        &mut store,
-        runtime,
-        "class-value-new",
-        &[descriptor.clone()],
-    );
-    let class_cell = nominal_value(&mut store, runtime, "binding-new", &[class]);
     let object = nominal_value(&mut store, runtime, "object-new", &[descriptor, schema]);
-    let arguments = nominal_value(&mut store, runtime, "args-new", &[Val::I32(1)]);
-    arguments
-        .unwrap_anyref()
-        .unwrap()
-        .as_array(&store)
-        .unwrap()
-        .unwrap()
-        .set(&mut store, 0, object)
-        .unwrap();
-    for export in ["core-ex-data", "core-ex-cause"] {
-        let getter = nominal_value(&mut store, runtime, export, &[class_cell.clone()]);
+    for export in ["data", "cause"] {
+        let key = native_property_key(&mut store, runtime, &export.encode_utf16().collect::<Vec<_>>());
         store.gc(None).unwrap();
         let error = runtime
-            .get_func(&mut store, "invoke")
+            .get_func(&mut store, "named-property-get")
             .unwrap()
-            .call(
-                &mut store,
-                &[getter, arguments.clone()],
-                &mut [Val::null_any_ref()],
-            )
+            .call(&mut store, &[object.clone(), key], &mut [Val::null_any_ref()])
             .unwrap_err();
         assert!(
             error.is::<wasmtime::ThrownException>(),

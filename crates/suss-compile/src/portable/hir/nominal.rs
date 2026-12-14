@@ -6,7 +6,7 @@ use crate::portable::resolve::{NominalForm, ProtocolMethod};
 /// the actual Var reference, not storage arrays, capabilities or hash caches.
 /// Their descriptors remain closed to extension, and ordinary final-field
 /// guards reject writes (#278).
-const PUBLIC_FIELD_TYPES: &[&str] = &["VarUnbound"];
+const PUBLIC_FIELD_TYPES: &[&str] = &["VarUnbound", "ExceptionInfo"];
 /// Core types whose constructors user code may call, while their fields stay
 /// private (#279): those core macro expansions construct in user code
 /// (defrecord's seq and iterator, lazy-seq, delay, defmulti), as Clojure's

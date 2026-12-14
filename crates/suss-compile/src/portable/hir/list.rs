@@ -1181,7 +1181,7 @@ impl Analyzer<'_> {
                     let arguments = vec![self.form(&reduced)?, self.form(&args[0])?];
                     return Ok(self.nominal(form, Nominal::Instance, arguments));
                 }
-                if let Some(ResolvedBinding::Core { export, .. }) = &resolved {
+                if let Some(ResolvedBinding::Core { export: Some(export), .. }) = &resolved {
                     // `nil?` and `identical?` compile inline (#356), as their
                     // Clojure :inline definitions do, so a call compiled before
                     // a redefinition of the var keeps the core test. Clojure

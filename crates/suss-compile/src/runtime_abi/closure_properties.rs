@@ -1,7 +1,7 @@
 //! Original closure-owned native dispatch storage, using the existing shared ABI.
 //! No global registry retains replaced closures or their implementations.
 use super::*;
-pub(super) const TAG_GLOBAL: u32 = exception_info::ORDINARY_ROOT + 1;
+pub(super) const TAG_GLOBAL: u32 = dynamic::CURRENT + 1;
 /// Keyed properties: native kinds 0..7, then keys 8 and 9.
 const KEYS: i32 = 10;
 

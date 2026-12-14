@@ -166,7 +166,7 @@ pub enum Binding {
     },
     Core {
         global: Global,
-        export: &'static str,
+        export: Option<&'static str>,
     },
     Cell(Global),
     InternalCell(Global),
@@ -625,18 +625,17 @@ impl Environment {
                 ("string?", "predicate-string"),
                 ("js-fn?", "predicate-function"),
                 ("identical?", "predicate-identical"),
-                ("ExceptionInfo", "core-exception-info-class"),
-                ("ex-info", "core-ex-info"),
-                ("ex-data", "core-ex-data"),
-                ("ex-message", "core-ex-message"),
-                ("ex-cause", "core-ex-cause"),
             ] {
                 let global = Global {
                     phase,
                     namespace: "suss.core".into(),
                     name: name.into(),
                 };
-                env.bind(global.clone(), Binding::Core { global, export });
+                env.bind(global.clone(), Binding::Core { global, export: Some(export) });
+            }
+            for name in ["ExceptionInfo", "ex-info", "ex-data", "ex-message", "ex-cause"] {
+                let global = Global { phase, namespace: "suss.core".into(), name: name.into() };
+                env.bind(global.clone(), Binding::Core { global, export: None });
             }
             // Explicit owned host bindings, not declarations of a loaded JS namespace.
             for (name, export) in [
@@ -652,7 +651,7 @@ impl Environment {
                     namespace: "js".into(),
                     name: name.into(),
                 };
-                env.bind(global.clone(), Binding::Core { global, export });
+                env.bind(global.clone(), Binding::Core { global, export: Some(export) });
             }
             // Private callable adapters used by the bundled compiled async library.
             for (name, export) in [
@@ -711,7 +710,7 @@ impl Environment {
                     namespace: "suss.internal.async".into(),
                     name: name.into(),
                 };
-                env.bind(global.clone(), Binding::Core { global, export });
+                env.bind(global.clone(), Binding::Core { global, export: Some(export) });
             }
             for (name, form) in [
                 ("deftype", NominalForm::Deftype),
@@ -991,7 +990,7 @@ impl Environment {
         self.bindings
             .values()
             .filter_map(|binding| match binding {
-                Binding::Core { global, export } if global.phase == phase => {
+                Binding::Core { global, export: Some(export) } if global.phase == phase => {
                     Some((global.clone(), *export))
                 }
                 _ => None,

@@ -159,6 +159,15 @@ fn emitted_core_cells_execute_in_both_phases_and_survive_gc() {
         let initialized = linker
             .instantiate(&mut store, &Module::new(&engine, &emitted.wasm).unwrap())
             .unwrap();
+        for (name, arity) in [("core-exception-info-class", 0), ("core-exception-info", 2)] {
+            assert!(runtime.get_func(&mut store, name).is_none());
+            let entry = initialized.get_func(&mut store, name).unwrap();
+            let params = vec![Val::null_any_ref(); arity];
+            let mut result = [Val::null_any_ref()];
+            entry.call(&mut store, &params, &mut result).unwrap();
+            store.gc(None).unwrap();
+            assert!(result[0].unwrap_anyref().is_some(), "{name}");
+        }
         for identity in &emitted.cells {
             let global = initialized
                 .get_global(&mut store, &identity.import_name())

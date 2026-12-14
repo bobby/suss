@@ -2,6 +2,10 @@ use super::*;
 
 /// The caller must verify this exact immutable graph before entry.
 pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
+    emit_module(ir, None)
+}
+
+pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::core_bindings::Plan>) -> Result<Vec<u8>, Diagnostic> {
     let fail = |message: &str| Diagnostic {
         span: ir.span.clone(),
         message: message.into(),
@@ -13,7 +17,7 @@ pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
     let singles = bodies.iter().copied().filter(|body| !dispatchers.iter()
         .any(|general| general.methods.iter().any(|method| std::ptr::eq(method, *body))))
         .collect::<Vec<_>>();
-    let imports::Imports { mut names, globals, rest_site_used, throws, descriptor_call_guard } =
+    let imports::Imports { mut names, mut globals, rest_site_used, throws, descriptor_call_guard } =
         imports::collect(ir, &bodies, &futures);
     // Direct links (#360): links this fragment defines, and links it calls
     // that an earlier fragment defined, whose closure global and entries it
@@ -251,6 +255,10 @@ pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
             }
         }
     }
+    if let Some(plan) = core.as_ref() {
+        names.extend(plan.imports());
+        globals.extend(plan.cells.iter().cloned());
+    }
     let names = names.into_iter().collect::<Vec<_>>();
     let globals = globals.into_iter().collect::<Vec<_>>();
     let mut types = runtime_abi::prelude();
@@ -285,7 +293,10 @@ pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
             imports.import("suss.runtime", name, EntityType::Function(ty));
         }
     }
-    for global in &globals {
+    // User fragments import their cells. Core owns them, immediately after
+    // the runtime globals, and initializes them in its start function.
+    let sentinels = if core.is_some() { 0 } else { globals.len() as u32 };
+    for global in globals.iter().take(sentinels as usize) {
         imports.import(
             global.import_module(),
             &global.import_name(),
@@ -335,9 +346,9 @@ pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
         );
     }
     let imported_link_globals = (imported_slots.len() + imported_definitions.len()) as u32;
-    let epoch_global = globals.len() as u32 + 3 + imported_link_globals;
+    let epoch_global = sentinels + 3 + imported_link_globals;
     let imported_link_globals = imported_link_globals + u32::from(epoch_used);
-    let not_callable_global = descriptor_call_guard.then_some(globals.len() as u32 + 3 + imported_link_globals);
+    let not_callable_global = descriptor_call_guard.then_some(sentinels + 3 + imported_link_globals);
     if descriptor_call_guard {
         imports.import("suss.runtime", runtime_abi::NOT_CALLABLE_DESCRIPTOR_EXPORT,
             EntityType::Global(GlobalType {
@@ -346,6 +357,7 @@ pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
             }));
     }
     let imported_link_globals = imported_link_globals + u32::from(descriptor_call_guard);
+    let cell_base = if core.is_some() { 3 + imported_link_globals } else { 0 };
     let eval_type = type_count + names.len() as u32;
     types.ty().function([], [VALUE]);
     if throws {
@@ -513,7 +525,7 @@ pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
     exports.export("eval", ExportKind::Func, names.len() as u32);
     let mut code = CodeSection::new();
     let mut data = LiteralData::default();
-    let context = Context { names: &names, globals: &globals, bodies: &bodies,
+    let context = Context { cell_base, sentinels, names: &names, globals: &globals, bodies: &bodies,
         dispatchers: &dispatchers, futures: &futures, layout: &layout, links: &links, field_sites: &field_sites, length_sites: &length_sites,
         method_sites: &method_sites, instance_sites: &instance_sites, call_sites: &call_sites, keyword_caches: &keyword_caches,
         literals: &literals, exact_literals: &exact_literals, construct_sites: &construct_sites, native_sites: &native_sites, object_call_sites: &object_call_sites, rest_site, primitive: &primitive, primitive_sites: &primitive_sites, epoch_global, not_callable_global };
@@ -552,6 +564,9 @@ pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
     // Each definition's code struct: an immutable global with a constant
     // initializer, after the imported cells and sentinels (ADR-0004).
     let mut code_globals = GlobalSection::new();
+    if core.is_some() {
+        crate::portable::core_bindings::define_cells(&globals, cell_base, &mut code_globals, &mut exports);
+    }
     for (definition_index, definition) in layout.definitions.iter().enumerate() {
         let mut init = match &definition.name {
             Some(name) => {
@@ -738,16 +753,22 @@ pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
             .collect::<Result<Vec<_>, _>>()?;
         elements.declared(Elements::Functions(Cow::Owned(indices)));
     }
+    let start = if let Some(plan) = core {
+        let start = plan.initialize(&names, &globals, cell_base, &mut types, &mut functions, &mut exports, &mut code)?;
+        plan.cells = globals;
+        Some(start)
+    } else { None };
     let mut module = Module::new();
     module
         .section(&runtime_abi::Manifest::default().section())
         .section(&types)
         .section(&imports)
         .section(&functions);
-    if !layout.definitions.is_empty() || !field_site_list.is_empty() || !method_site_list.is_empty() || !instance_site_list.is_empty() || !call_site_list.is_empty() || !keyword_cache_list.is_empty() || !literal_list.is_empty() || !exact_literal_sites.is_empty() || !construct_site_list.is_empty() || !native_site_list.is_empty() || !object_call_site_list.is_empty() || rest_site_used {
+    if !code_globals.is_empty() {
         module.section(&code_globals);
     }
     module.section(&exports);
+    if let Some(start) = start { module.section(&start); }
     if defined > 0 {
         module.section(&elements);
     }

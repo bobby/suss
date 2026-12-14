@@ -874,7 +874,6 @@ pub(super) fn build_module() -> Runtime {
     arithmetic_functions.extend(error_properties::functions(&mut b));
     let (object_descriptor_functions, object_initialize) = object_descriptors::functions(&mut b);
     arithmetic_functions.extend(object_descriptor_functions);
-    arithmetic_functions.extend(exception_info::functions(&mut b));
     type_values::functions(&mut b);
     let prototype_functions = owned_prototypes::functions(&mut b);
     instance_site_test(&mut b);
@@ -987,79 +986,6 @@ pub(super) fn build_module() -> Runtime {
             shared: false,
         },
         &ConstExpr::extended([sentinel_value(NIL)]),
-    );
-    let mut info_descriptor = vec![I64Const(i64::from(numeric::ERROR_GLOBALS) + 2)];
-    for field in ["message", "data", "cause"] {
-        let units: Vec<_> = field.encode_utf16().collect();
-        info_descriptor.extend(units.iter().map(|x| I32Const(*x as i32)));
-        info_descriptor.push(ArrayNewFixed {
-            array_type_index: STRING,
-            array_size: units.len() as u32,
-        });
-    }
-    info_descriptor.extend([
-        ArrayNewFixed {
-            array_type_index: ARGS,
-            array_size: 3,
-        },
-        I32Const(0),
-        ArrayNewDefault(ARGS),
-    ]);
-    // The type's name, as compiled descriptors carry theirs (#304).
-    let name: Vec<_> = "suss.core.ExceptionInfo".encode_utf16().collect();
-    info_descriptor.extend(name.iter().map(|x| I32Const(*x as i32)));
-    info_descriptor.extend([
-        ArrayNewFixed {
-            array_type_index: STRING,
-            array_size: name.len() as u32,
-        },
-        I32Const(0), // Identity UID, unassigned.
-        RefI31,
-        sentinel_value(NIL), StructNew(DESCRIPTOR),
-    ]);
-    globals.global(
-        GlobalType {
-            val_type: reference(DESCRIPTOR),
-            mutable: false,
-            shared: false,
-        },
-        &ConstExpr::extended(info_descriptor),
-    );
-    let mut ordinary_root = vec![I64Const(i64::from(numeric::ERROR_GLOBALS) + 3)];
-    for field in ["message", "data", "cause"] {
-        let units: Vec<_> = field.encode_utf16().collect();
-        ordinary_root.extend(units.iter().map(|x| I32Const(*x as i32)));
-        ordinary_root.push(ArrayNewFixed {
-            array_type_index: STRING,
-            array_size: units.len() as u32,
-        });
-    }
-    ordinary_root.extend([
-        ArrayNewFixed {
-            array_type_index: ARGS,
-            array_size: 3,
-        },
-        I32Const(0),
-        ArrayNewDefault(ARGS),
-        sentinel_value(NIL),
-        I32Const(0), // Identity UID, unassigned.
-        RefI31,
-        sentinel_value(NIL), StructNew(DESCRIPTOR),
-        sentinel_value(UNDEFINED),
-        I32Const(3),
-        ArrayNew(ARGS),
-        sentinel_value(NIL),
-        I32Const(0), // Identity UID, unassigned.
-        RefI31,
-        StructNew(7),
-    ]);
-    globals.global(
-        GlobalType {
-            val_type: reference(7),
-            mutable: false,
-            shared: false,
-        },
-        &ConstExpr::extended(ordinary_root),
     );
     // Owner tag for closure environments/properties; identity is reference based.
     globals.global(

@@ -33,7 +33,7 @@ pub(crate) use origin::clone_form_metered;
 use std::ops::Range;
 use suss_reader::forms::{read_forms, resolve_conditionals};
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Clone, Debug, thiserror::Error)]
 #[error("{message} at bytes {span:?}")]
 pub struct Diagnostic {
     pub span: Range<usize>,

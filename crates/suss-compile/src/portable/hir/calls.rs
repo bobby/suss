@@ -29,6 +29,10 @@ impl Analyzer<'_> {
                 let global = self.core_reference_link(&global).unwrap_or(global);
                 Ok((Expression::Global(global), Type::Value))
             }
+            ResolvedBinding::Core { global, export: None } if self.privileged => {
+                let link = self.environment.core_link_cell(&global);
+                Ok((Expression::Global(link), Type::Value))
+            }
             ResolvedBinding::Arithmetic { global, .. } | ResolvedBinding::Core { global, .. } => {
                 if self.privileged {
                     // Shipped core reads its own copy, never a user redefinition.

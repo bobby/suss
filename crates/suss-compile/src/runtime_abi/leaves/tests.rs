@@ -76,8 +76,8 @@ comparison-less-equal-function comparison-less-function comparison-number-equal
 comparison-number-greater comparison-number-greater-equal comparison-number-less
 comparison-number-less-equal comparison-number-negative comparison-number-positive
 comparison-number-zero comparison-strict-equal comparison-strict-equal-function construct-site-admit
-constructor-descriptor constructor-new core-ex-cause core-ex-data core-ex-info core-ex-message
-core-exception-info-class current-this decimal-abs decimal-add decimal-add-rounded
+constructor-descriptor constructor-new
+current-this decimal-abs decimal-add decimal-add-rounded
 decimal-case-equal decimal-compare decimal-compare-values decimal-context-digit decimal-context-impl
 decimal-context-parse decimal-context-string decimal-divide decimal-divide-core decimal-double
 decimal-double-impl decimal-exact-multiply decimal-exact-subtract decimal-float decimal-from-number
@@ -88,8 +88,8 @@ descriptor-js-boolean descriptor-method-get descriptor-new descriptor-new-core
 descriptor-new-core-closed descriptor-new-core-constructible descriptor-new-core-statics
 descriptor-same-value double-string double-test dynamic-cell-check dynamic-entries-roots
 dynamic-find dynamic-fork dynamic-frame-check dynamic-invoke dynamic-pop dynamic-push dynamic-save
-dynamic-switch error-constructor error-to-string-method exception-info-field-cause
-exception-info-field-data exception-info-field-message false fixed-named-property-set float-string
+dynamic-switch error-constructor error-to-string-method
+false fixed-named-property-set float-string
 fraction-add fraction-compare fraction-denominator fraction-divide fraction-multiply
 fraction-numerator fraction-quot fraction-rem fraction-subtract future-cancel future-is
 future-owned-pending-new future-owned-resolve future-pending-new future-resolve future-result

@@ -9,7 +9,7 @@ impl FunctionPlan<'_> {
             storage_locals, object_local, view_of, fields_of, descriptors_of, metadata_result_used, .. } = *self;
         let Context { links, field_sites, length_sites, method_sites, instance_sites, construct_sites,
             native_sites, object_call_sites, keyword_caches, literals, epoch_global, .. } = *context;
-        let sentinels = context.globals.len() as u32;
+        let sentinels = context.sentinels;
         let index = |name: &str| context.index(name);
         match operation {
             Nominal::ScalarVectorGuard | Nominal::ScalarMapEntryGuard => {

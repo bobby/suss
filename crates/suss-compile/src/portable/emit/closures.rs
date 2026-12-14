@@ -8,7 +8,7 @@ impl FunctionPlan<'_> {
         let Context { layout, links, call_sites, literals, .. } = *context;
         let fail = |message: &str| Diagnostic { span: ir.span.clone(), message: message.into() };
         let index = |name: &str| context.index(name);
-        let sentinels = context.globals.len() as u32;
+        let sentinels = context.sentinels;
         match &inst.operation {
             Operation::Call { operands, .. } => {
                 let tail = !resumable && !matches!(entry, Entry::Primitive(_)) && block.instructions.last().is_some_and(|last| std::ptr::eq(last, inst))

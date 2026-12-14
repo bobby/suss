@@ -378,9 +378,7 @@ impl SessionHost<'_> {
         self.budget()?;
         self.cancel_host_requests()
     }
-    /// Construct the genuine runtime ExceptionInfo without consulting mutable
-    /// source constructor/ex-info bindings. The core-ex-info export constructs
-    /// a source callable, so use the pinned descriptor and runtime constructor.
+    /// Use the compiled core entry point even if the public Vars were rebound.
     pub fn native_exception_info(
         &mut self,
         message: &SessionValue,
@@ -389,76 +387,13 @@ impl SessionHost<'_> {
         self.check(message)?;
         self.check(data)?;
         self.budget()?;
-        let runtime = self.runtime;
+        let core = registry_lock(&self.compiler).core;
         let mut scope = RootScope::new(&mut self.store);
-        let class = runtime
-            .get_func(&mut scope, "core-exception-info-class")
-            .unwrap();
-        let class = call(
-            &mut scope,
-            runtime,
-            class,
-            &[],
-            self.identity,
-            &self.handles,
-        )?;
-        let class_value = Val::AnyRef(class.value.as_ref().map(|value| value.to_rooted(&mut scope)));
-        let descriptor = runtime
-            .get_func(&mut scope, "constructor-descriptor")
-            .unwrap();
-        let descriptor = call(
-            &mut scope,
-            runtime,
-            descriptor,
-            &[class_value],
-            self.identity,
-            &self.handles,
-        )?;
-        let buffer = runtime.get_func(&mut scope, "args-new").unwrap();
-        let buffer = call(
-            &mut scope,
-            runtime,
-            buffer,
-            &[Val::I32(3)],
-            self.identity,
-            &self.handles,
-        )?;
-        let array = buffer
-            .object()?
-            .to_rooted(&mut scope)
-            .as_array(&scope)?
-            .unwrap();
-        let message = Val::AnyRef(message.value.as_ref().map(|value| value.to_rooted(&mut scope)));
-        let data = Val::AnyRef(data.value.as_ref().map(|value| value.to_rooted(&mut scope)));
-        array.set(&mut scope, 0, message)?;
-        array.set(&mut scope, 1, data)?;
-        let nil = runtime.get_func(&mut scope, "nil").unwrap();
-        let nil = call(&mut scope, runtime, nil, &[], self.identity, &self.handles)?;
-        let nil = Val::AnyRef(nil.value.as_ref().map(|value| value.to_rooted(&mut scope)));
-        array.set(&mut scope, 2, nil)?;
-        let descriptor = Val::AnyRef(descriptor.value.as_ref().map(|value| value.to_rooted(&mut scope)));
-        let buffer = Val::AnyRef(buffer.value.as_ref().map(|value| value.to_rooted(&mut scope)));
-        let constructor = runtime
-            .get_func(&mut scope, "source-constructor-new")
-            .unwrap();
-        let constructor = call(
-            &mut scope,
-            runtime,
-            constructor,
-            &[descriptor],
-            self.identity,
-            &self.handles,
-        )?;
-        let constructor = Val::AnyRef(constructor.value.as_ref().map(|value| value.to_rooted(&mut scope)));
-        let invoke = runtime.get_func(&mut scope, "invoke").unwrap();
-        call(
-            &mut scope,
-            runtime,
-            invoke,
-            &[constructor, buffer],
-            self.identity,
-            &self.handles,
-        )
+        let constructor = core.get_func(&mut scope, "core-exception-info")
+            .ok_or_else(|| wasmtime::Error::msg("Missing core ExceptionInfo export"))?;
+        let args = [message, data].map(|arg|
+            Val::AnyRef(arg.value.as_ref().map(|value| value.to_rooted(&mut scope))));
+        call(&mut scope, self.runtime, constructor, &args, self.identity, &self.handles)
     }
     pub(super) fn sweep_native_requests(&self) {
         for profile in registry_lock(&self.native_factories).clone() {

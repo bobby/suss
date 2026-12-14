@@ -49,162 +49,30 @@ fn try_execute_fragment(
     let runtime = Instance::new(&mut store, support::runtime_module(), &[])
     .unwrap();
     let mut linker = Linker::new(&engine);
-    linker
-        .instance(&mut store, "suss.runtime", runtime)
-        .unwrap();
-    let mut class = [Val::null_any_ref()];
-    runtime
-        .get_func(&mut store, "core-exception-info-class")
-        .unwrap()
-        .call(&mut store, &[], &mut class)
-        .unwrap();
-    let mut class_cell = [Val::null_any_ref()];
-    runtime
-        .get_func(&mut store, "binding-new")
-        .unwrap()
-        .call(&mut store, &class, &mut class_cell)
-        .unwrap();
-    for identity in cells {
+    linker.instance(&mut store, "suss.runtime", runtime)?;
+    let phase = portable::resolve::Phase::Runtime;
+    static CORE: std::sync::OnceLock<(Vec<portable::resolve::Global>, Module)> =
+        std::sync::OnceLock::new();
+    let (known, module) = CORE.get_or_init(|| {
+        let bindings = portable::core_bindings::compile(phase).unwrap();
+        (bindings.cells, Module::new(&engine, bindings.wasm).unwrap())
+    });
+    let core = linker.instantiate(&mut store, module)?;
+    linker.instance(&mut store, "suss.bindings.runtime", core)?;
+    // Source Vars start unbound. Allocate only their cells in the fresh
+    // store instead of compiling a new core for each set of definitions.
+    let unbound = runtime.get_func(&mut store, "binding-unbound").unwrap();
+    for cell in cells.iter().filter(|cell| !known.contains(cell)) {
+        use wasmtime::{Global, GlobalType, Mutability, RefType, ValType};
         let mut value = [Val::null_any_ref()];
-        let arithmetic = if identity.namespace() == "suss.core" {
-            match identity.name() {
-                "+" => Some("add"),
-                "-" => Some("subtract"),
-                "*" => Some("multiply"),
-                "/" => Some("divide"),
-                _ => None,
-            }
-        } else {
-            None
-        };
-        let core_export = if identity.namespace() == "suss.core" {
-            match identity.name() {
-                "<" => Some("comparison-less-function"),
-                "<=" => Some("comparison-less-equal-function"),
-                ">" => Some("comparison-greater-function"),
-                ">=" => Some("comparison-greater-equal-function"),
-                "==" => Some("comparison-strict-equal-function"),
-                "array" => Some("array-function"),
-                "array?" => Some("array-predicate-function"),
-                "make-array" => Some("array-make-function"),
-                "aclone" => Some("array-clone-function"),
-                "aget" => Some("array-get-function"),
-                "aset" => Some("array-set-function"),
-                "alength" => Some("array-length-function"),
-                "native-satisfies?" => Some("native-satisfies-function"),
-                "nil?" => Some("predicate-nil"),
-                "false?" => Some("predicate-false"),
-                "true?" => Some("predicate-true"),
-                "undefined?" => Some("predicate-undefined"),
-                "number?" => Some("predicate-number"),
-                "string?" => Some("predicate-string"),
-                "identical?" => Some("predicate-identical"),
-                "ExceptionInfo" => Some("core-exception-info-class"),
-                "ex-info" => Some("core-ex-info"),
-                "ex-data" => Some("core-ex-data"),
-                "ex-message" => Some("core-ex-message"),
-                "ex-cause" => Some("core-ex-cause"),
-                _ => None,
-            }
-        } else {
-            None
-        };
-        if identity.namespace() == "suss.core" && identity.name() == "ExceptionInfo" {
-            value = class_cell.clone();
-        } else if let Some(export) = core_export {
-            let mut function = [Val::null_any_ref()];
-            if export == "core-ex-info" {
-                let nil = runtime.get_func(&mut store, "nil").unwrap();
-                nil.call(&mut store, &[], &mut value).unwrap();
-                let mut cell = [Val::null_any_ref()];
-                runtime
-                    .get_func(&mut store, "binding-new")
-                    .unwrap()
-                    .call(&mut store, &value, &mut cell)
-                    .unwrap();
-                runtime
-                    .get_func(&mut store, export)
-                    .unwrap()
-                    .call(
-                        &mut store,
-                        &[class_cell[0].clone(), cell[0].clone()],
-                        &mut function,
-                    )
-                    .unwrap();
-                runtime
-                    .get_func(&mut store, "binding-set")
-                    .unwrap()
-                    .call(&mut store, &[cell[0].clone(), function[0].clone()], &mut [])
-                    .unwrap();
-                value = cell;
-            } else {
-                runtime
-                    .get_func(&mut store, export)
-                    .unwrap()
-                    .call(
-                        &mut store,
-                        if export.starts_with("predicate-")
-                            || export.starts_with("array-")
-                            || export.starts_with("comparison-")
-                            || export == "native-satisfies-function"
-                        {
-                            &[]
-                        } else {
-                            &class_cell
-                        },
-                        &mut function,
-                    )
-                    .unwrap();
-                runtime
-                    .get_func(&mut store, "binding-new")
-                    .unwrap()
-                    .call(&mut store, &function, &mut value)
-                    .unwrap();
-            }
-        } else if let Some(name) = arithmetic {
-            let mut function = [Val::null_any_ref()];
-            runtime
-                .get_func(&mut store, &format!("arithmetic-{name}"))
-                .unwrap()
-                .call(&mut store, &[], &mut function)
-                .unwrap();
-            runtime
-                .get_func(&mut store, "binding-new")
-                .unwrap()
-                .call(&mut store, &function, &mut value)
-                .unwrap();
-        } else {
-            runtime
-                .get_func(&mut store, "binding-unbound")
-                .unwrap()
-                .call(&mut store, &[], &mut value)
-                .unwrap();
-        }
-        let ty = value[0]
-            .unwrap_anyref()
-            .unwrap()
-            .as_struct(&store)
-            .unwrap()
-            .unwrap()
-            .ty(&store)
-            .unwrap();
-        let global = wasmtime::Global::new(
+        unbound.call(&mut store, &[], &mut value)?;
+        let ty = value[0].unwrap_anyref().unwrap().as_struct(&store)?.unwrap().ty(&store)?;
+        let global = Global::new(
             &mut store,
-            wasmtime::GlobalType::new(
-                wasmtime::ValType::Ref(wasmtime::RefType::new(false, ty.into())),
-                wasmtime::Mutability::Const,
-            ),
+            GlobalType::new(ValType::Ref(RefType::new(false, ty.into())), Mutability::Const),
             value[0].clone(),
-        )
-        .unwrap();
-        linker
-            .define(
-                &store,
-                identity.import_module(),
-                &identity.import_name(),
-                global,
-            )
-            .unwrap();
+        )?;
+        linker.define(&store, cell.import_module(), &cell.import_name(), global)?;
     }
     let fragment = linker
         .instantiate(&mut store, &Module::new(&engine, bytes).unwrap())

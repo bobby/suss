@@ -7,7 +7,7 @@ impl FunctionPlan<'_> {
         let Self { context, locals, offset, field_index_local, long_locals, storage_locals, .. } = *self;
         let mut code = Vec::new();
         let index = |name: &str| context.index(name);
-        let sentinels = context.globals.len() as u32;
+        let sentinels = context.sentinels;
         match &inst.operation {
             Operation::NilTest(value) => {
                 function

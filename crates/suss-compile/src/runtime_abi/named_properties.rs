@@ -606,7 +606,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
             Else, I32Const(0), End]);
     };
     let private = |body: &mut Vec<Instruction<'static>>, descriptor: u32| flag(body, descriptor, nominal::CORE_PRIVATE_BIT);
-    // Instances of runtime-built descriptors (ExceptionInfo) have identities
+    // Instances of runtime-built descriptors have identities
     // below the first counted one; their fields are public reads but never
     // writable, like Clojure's public final exception fields. Their classes
     // keep the host's read-only property semantics.

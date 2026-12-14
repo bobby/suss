@@ -19,7 +19,7 @@ pub(super) const CORE_CLOSED_BIT: i64 = 1 << 60;
 /// With CORE_PRIVATE_BIT: core types whose constructor user code may call, as
 /// Clojure's MapEntry and LazySeq constructors are public (#279).
 pub(super) const CORE_CONSTRUCTIBLE_BIT: i64 = 1 << 59;
-/// Runtime-built descriptors (errors, ExceptionInfo, ...) have fixed identities
+/// Runtime-built descriptors (errors, ...) have fixed identities
 /// below the first counter-assigned one; they are closed to extension too.
 pub(super) const FIRST_COUNTED_IDENTITY: i64 = numeric::ERROR_GLOBALS as i64 + 5;
 
@@ -85,7 +85,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     body.extend([RefCastNonNull(HeapType::Concrete(DESCRIPTOR)),
         StructGet { struct_type_index: DESCRIPTOR, field_index: 0 },
         I64Const(CORE_PRIVATE_BIT), I64And, I64Eqz, I32Eqz]);
-    // Runtime-owned descriptors, including ExceptionInfo, predate the first
+    // Runtime-owned descriptors, including errors, predate the first
     // counter-assigned identity and do not carry the source-core privacy flag.
     get(&mut body, 0, OBJECT, 0);
     body.extend([RefCastNonNull(HeapType::Concrete(DESCRIPTOR)),

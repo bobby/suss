@@ -27,7 +27,6 @@ mod extrema;
 mod dynamic;
 mod error_constructors;
 mod error_properties;
-mod exception_info;
 mod exceptions;
 mod identity_hash;
 mod longs;

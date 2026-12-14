@@ -859,6 +859,7 @@ impl SessionHost<'_> {
             runtime,
             numeric_memory,
             compiler: Arc::new(Mutex::new(CompilerState {
+                core: initialized,
                 linker,
                 environment,
                 cells: Arc::new(cells),
