@@ -59,6 +59,19 @@ class ShardTests(unittest.TestCase):
         whole = [unit for shard in shards for unit in shard if unit[2] is None]
         self.assertNotIn(("first", "0"), [t for unit in whole for t in unit[1]])
 
+    def test_pieces_share_one_harness_per_target_and_shard(self):
+        weights = {f"first:{i}": 1 for i in range(1, 17)}
+        weights["first:0"] = {"seconds": 500, "tests": {str(i): 10 for i in range(50)}}
+        shards = partitions(self.metadata(), 3, weights)
+        seen = []
+        for shard in shards:
+            selected = [part for part in shard if part[1] == (("first", "0"),)]
+            self.assertEqual(len(selected), 1)
+            _, _, _, names, skipped = selected[0]
+            seen.extend(names or (name for name in [*weights["first:0"]["tests"], "new"]
+                                  if name not in skipped))
+        self.assertCountEqual(seen, [*weights["first:0"]["tests"], "new"])
+
     def test_no_split_part_runs_without_names(self):
         weights = {f"first:{i}": 10 for i in range(1, 17)}
         for tests in ({"m::a": 100}, {"m::a": 0.0, "m::b": 0.0, "m::c": 0.0}):

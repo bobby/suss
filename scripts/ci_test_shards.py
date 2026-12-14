@@ -16,7 +16,6 @@ CI runs, one directory per run; times are averaged over the runs:
 """
 import argparse
 import json
-import math
 import re
 import subprocess
 import sys
@@ -64,22 +63,14 @@ def units(targets, weights, count):
         if not tests or len(tests) < 2 or weight <= limit:
             result.append((weight, tuple(group), None, (), ()))
             continue
-        # An earlier part with no names would run the whole target again.
-        parts = min(math.ceil(weight / limit), len(tests))
-        bins = [[0, []] for _ in range(parts)]
-        for test, cost in sorted(tests.items(), key=lambda item: (-item[1], item[0])):
-            lightest = min(bins, key=lambda b: b[0])
-            lightest[0] += cost
-            lightest[1].append(test)
-        # The last part runs everything the others don't name, including tests
-        # added since the weights were recorded.
-        bins = [b for b in bins[:-1] if b[1]] + bins[-1:]
-        bins[-1][0] = max(weight - sum(b[0] for b in bins[:-1]), 1)
-        named = sorted(test for b in bins[:-1] for test in b[1])
-        package = group[0][0]
-        for cost, names in bins[:-1]:
-            result.append((cost, tuple(group), package, tuple(sorted(names)), ()))
-        result.append((bins[-1][0], tuple(group), package, (), tuple(named)))
+        # Schedule individual slow tests directly. One piece includes the
+        # remainder, so new names run even before the weights are refreshed.
+        names = sorted(tests, key=lambda name: (tests[name], name))
+        named = tuple(names[1:])
+        for test in named:
+            result.append((tests[test], tuple(group), group[0][0], (test,), ()))
+        remainder = max(1, weight - sum(tests[name] for name in named))
+        result.append((remainder, tuple(group), group[0][0], (), named))
     return result
 
 
@@ -93,7 +84,25 @@ def partitions(metadata, count, weights=None):
         lightest = min(shards, key=lambda s: s[0])
         lightest[0] += piece[0]
         lightest[1].append(piece)
-    return [sorted(units, key=lambda p: (p[1], p[3], p[4])) for _, units in shards]
+    return [combine(parts) for _, parts in shards]
+
+
+def combine(parts):
+    """Run all pieces of a target on this shard in one two-worker harness."""
+    by_target = {}
+    for part in parts:
+        by_target.setdefault(part[1], []).append(part)
+    result = []
+    for group, selected in sorted(by_target.items()):
+        weight = sum(part[0] for part in selected)
+        names = {name for part in selected for name in part[3]}
+        skip = {name for part in selected for name in part[4]}
+        if skip:
+            skip.difference_update(names)
+            names.clear()
+        package = group[0][0] if names or skip else None
+        result.append((weight, group, package, tuple(sorted(names)), tuple(sorted(skip))))
+    return result
 
 
 def commands(units):
