@@ -119,17 +119,10 @@ fallback still uses the current method cell. No operand is evaluated again and
 no generic fixed-function arity rule changed. The extra runtime constructor
 checks its next key before use and rejects malformed storage with language errors.
 
-This correction exposed a false positive in original metafn-explicit-invoke.
-Its unchanged source is `(let [w (with-meta (fn [] 17) false)] (uid w)
-(= (-invoke w) 17))`; its unchanged exact pin observation is true. Correct pin
-receiver dispatch calls the underlying zero-arity fixed function with the target.
-Emitted JS ignores the excess argument; Suss's accepted strict invocation contract
-requires a typed Error whose independently decoded message is exactly Wrong arity.
-That case is now asserted as a separate exact contract divergence. It is never
-skipped, rewritten or counted as a matching value. Original26 now comprise25
-matching relations and1 typed contract boundary. Their JSON source/expectation
-objects and all parent corpus bytes remain unchanged. General callable-object
-syntax, highest apply arity and full function metadata remain unfinished.
+The historical ClojureScript `metafn-explicit-invoke` fixture used false as
+metadata. That now fails before invocation. The current Suss fixture uses
+`{:m 1}` and verifies that explicit `-invoke` passes the target to the
+zero-arity function and the call throws `Wrong arity`.
 
 Eight appended review probes cover mixed owner allocation, array mutation,
 caught Error identity, static IFn target operands/metadata, wrapper copies and
