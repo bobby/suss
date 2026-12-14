@@ -140,9 +140,9 @@ struct Export {
 // All field accesses in the closed scheduler source are on its own
 // private types. Reject ambiguous layouts instead of guessing an offset.
 // User code, including other privileged sources, keeps named access.
-fn private_slots(forms: &[suss_reader::forms::Form]) -> Result<std::collections::BTreeMap<String, usize>, Diagnostic> {
+fn private_slots(forms: &[suss_reader::forms::Form]) -> Result<super::hir::PrivateLayout, Diagnostic> {
     use suss_reader::forms::Kind;
-    let mut slots = std::collections::BTreeMap::new();
+    let mut slots = super::hir::PrivateLayout::default();
     for form in forms {
         let Kind::List(items) = &form.kind else { continue };
         if !matches!(items.first().map(|f| &f.kind), Some(Kind::Symbol(s)) if s.name == "deftype") {
@@ -151,9 +151,12 @@ fn private_slots(forms: &[suss_reader::forms::Form]) -> Result<std::collections:
         let Some(Kind::Vector(fields)) = items.get(2).map(|f| &f.kind) else {
             return Err(error("Expected scheduler fields"));
         };
+        let Kind::Symbol(ty) = &items[1].kind else { return Err(error("Expected private type")) };
+        slots.constructors.insert(ty.name.clone(), fields.len());
         for (slot, field) in fields.iter().enumerate() {
             let Kind::Symbol(name) = &field.kind else { return Err(error("Expected field name")) };
-            if slots.insert(name.name.clone(), slot).is_some_and(|old| old != slot) {
+            let layout = (slot, super::hir::Analyzer::field_mutable(field)?);
+            if slots.fields.insert(name.name.clone(), layout).is_some_and(|old| old != layout) {
                 return Err(error(format!("Ambiguous scheduler field {}", name.name)));
             }
         }

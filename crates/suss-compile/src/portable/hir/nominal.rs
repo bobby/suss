@@ -555,7 +555,7 @@ impl Analyzer<'_> {
     }
     // Pinned analyzer retains these three field flags; type hints do not impose
     // a runtime guard. Other field attributes remain outside this bounded port.
-    pub(super) fn field_mutable(field: &Form) -> Result<bool, Diagnostic> {
+    pub(in crate::portable) fn field_mutable(field: &Form) -> Result<bool, Diagnostic> {
         let mut flags = [false; 3];
         for metadata in field.metadata.iter().rev() {
             let mut apply = |key: &Form, value: bool| -> Result<(), Diagnostic> {

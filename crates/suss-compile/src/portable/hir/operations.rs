@@ -159,6 +159,7 @@ pub enum Nominal {
     Class,
     Protocol,
     Construct,
+    PrivateConstruct,
     Instance,
     Field(usize),
     FieldSet(usize),
@@ -271,7 +272,7 @@ impl Nominal {
                 Self::NativeMarker(_) => count == 1,
                 Self::Descriptor(mutable) => mutable < count && arguments.iter().all(|ty| *ty == Type::String),
                 Self::CoreDescriptor | Self::CoreStaticsDescriptor | Self::CoreClosedDescriptor | Self::CoreConstructibleDescriptor => count >= 1 && arguments.iter().all(|ty| *ty == Type::String),
-                Self::Construct => count >= 1,
+                Self::Construct | Self::PrivateConstruct => count >= 1,
                 Self::Instance | Self::Satisfies | Self::NativeSatisfies | Self::Marker => {
                     count == 2
                 }

@@ -681,7 +681,13 @@ impl Environment {
     }
 }
 
-struct Analyzer<'a> {
+#[derive(Default)]
+pub(super) struct PrivateLayout {
+    pub fields: BTreeMap<String, (usize, bool)>,
+    pub constructors: BTreeMap<String, usize>,
+}
+
+pub(super) struct Analyzer<'a> {
     suspendable: bool,
     /// The next fixed fn's WIT export parameter hints (#385), taken by it.
     pending_param_hints: Option<Vec<Option<bool>>>,
@@ -691,7 +697,7 @@ struct Analyzer<'a> {
     /// Analyzing compiler-authored source, which may access built-in type
     /// internals (design decision 2026-10-25).
     privileged: bool,
-    private_slots: BTreeMap<String, usize>,
+    private_slots: PrivateLayout,
     expander: &'a mut dyn super::ExpansionHost,
     origin: Option<super::SourceOrigin>,
     environment: Environment,
@@ -1171,7 +1177,7 @@ pub(crate) fn prepare_fragment(
     expander: &mut dyn super::ExpansionHost,
     origin: Option<&super::SourceOrigin>,
     ids: &mut (usize, usize),
-    private_slots: BTreeMap<String, usize>,
+    private_slots: PrivateLayout,
 ) -> Result<(Hir, Environment), Diagnostic> {
     let mut analyzer = Analyzer {
         suspendable: false,

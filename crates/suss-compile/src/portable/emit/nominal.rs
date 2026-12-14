@@ -886,6 +886,28 @@ impl FunctionPlan<'_> {
                     function.instruction(&Call(index("descriptor-new-core-constructible")));
                 }
             }
+            // These types are private to the compiled library. Their layout
+            // and exact arity were checked when analyzing that source.
+            Nominal::PrivateConstruct => {
+                let constructor = arguments[0].0 as u32 + offset;
+                function.instruction(&LocalGet(constructor))
+                    .instruction(&Call(index("constructor-descriptor")))
+                    .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::DESCRIPTOR)));
+                for argument in &arguments[1..] {
+                    function.instruction(&LocalGet(argument.0 as u32 + offset));
+                }
+                function.instruction(&ArrayNewFixed {
+                    array_type_index: runtime_abi::ARGS,
+                    array_size: arguments.len() as u32 - 1,
+                })
+                    .instruction(&LocalGet(constructor))
+                    .instruction(&Call(index("constructor-descriptor")))
+                    .instruction(&Call(index("owned-descriptor-prototype")))
+                    .instruction(&ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: 1 })
+                    .instruction(&I32Const(0))
+                    .instruction(&RefI31)
+                    .instruction(&StructNew(runtime_abi::OBJECT));
+            }
             Nominal::Construct => {
                 // Operands are already evaluated SSA locals. A site
                 // holding this constructor builds its object inline

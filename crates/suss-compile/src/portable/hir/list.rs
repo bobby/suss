@@ -484,8 +484,8 @@ impl Analyzer<'_> {
             }
             let key = Self::property_name(form, &symbol.name)?;
             let owner = self.form(&args[0])?;
-            if !self.private_slots.is_empty() {
-                let slot = self.private_slots.get(&symbol.name[2..])
+            if !self.private_slots.fields.is_empty() {
+                let (slot, _) = self.private_slots.fields.get(&symbol.name[2..])
                     .ok_or_else(|| fail(form.span.clone(), "Unknown private field"))?;
                 return Ok(self.nominal(form, Nominal::Field(*slot), vec![owner]));
             }
@@ -565,6 +565,14 @@ impl Analyzer<'_> {
             // Core reads the type through its direct-link cell.
             let keyword = matches!(&*arguments[0].kind, Expression::Global(global)
                 if matches!(global.namespace(), "suss.core" | "suss.internal.core-link") && global.name() == "Keyword");
+            if let Kind::Symbol(name) = &args[0].kind
+                && let Some(&count) = self.private_slots.constructors.get(&name.name)
+            {
+                if arguments.len() != count + 1 {
+                    return Err(fail(form.span.clone(), "Wrong private constructor arity"));
+                }
+                return Ok(self.nominal(form, Nominal::PrivateConstruct, arguments));
+            }
             let mut construction = self.nominal(form, Nominal::Construct, arguments);
             if keyword {
                 construction = self.nominal(form, Nominal::KeywordIntern, vec![construction]);
@@ -783,6 +791,13 @@ impl Analyzer<'_> {
                         }
                         let key = Self::property_name(&args[0], &name.name)?;
                         let owner = self.form(&target[1])?;
+                        if !self.private_slots.fields.is_empty() {
+                            let Some(&(slot, true)) = self.private_slots.fields.get(&name.name[2..]) else {
+                                return Err(fail(form.span.clone(), "Unknown or immutable private field"));
+                            };
+                            let value = self.form(&args[1])?;
+                            return Ok(self.nominal(form, Nominal::FieldSet(slot), vec![owner, value]));
+                        }
                         let key = self
                             .literal_form(&args[0], Literal::String(key.encode_utf16().collect()));
                         let value = self.form(&args[1])?;

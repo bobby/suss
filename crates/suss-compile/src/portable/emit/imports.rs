@@ -240,6 +240,9 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         Nominal::Class => {
                             names.insert("class-value-new");
                         }
+                        Nominal::PrivateConstruct => {
+                            names.extend(["constructor-descriptor", "owned-descriptor-prototype"]);
+                        }
                         Nominal::Construct => {
                             names.insert("constructor-descriptor");
                             names.insert("source-constructor-plan");
