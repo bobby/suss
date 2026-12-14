@@ -58,15 +58,19 @@ pub fn compile_with_cells(
         )
         .chain(source_cells.iter().cloned())
         .collect();
-    let forms = super::read_forms(SOURCE).map_err(|e| error(e.message))?;
+    let source = match phase {
+        Phase::Macro => include_str!("stdlib/exceptions.sus"),
+        Phase::Runtime => concat!(include_str!("stdlib/exceptions.sus"), "\n", include_str!("stdlib/scheduler.sus")),
+    };
+    let forms = super::read_forms(source).map_err(|e| error(e.message))?;
     let exports = declared_exports(&forms, &mut environment, phase)?;
     let analyzed = super::analyze_selected_fragment(
         forms,
-        0..SOURCE.len(),
+        0..source.len(),
         &environment,
         phase,
         &mut super::NoExpansion,
-        Some(&super::SourceOrigin::privileged(SOURCE)),
+        Some(&super::SourceOrigin::privileged(source)),
     )?;
     let ir = super::ir::lower(&analyzed.hir)?;
     super::ir::verify(&ir)?;
@@ -100,8 +104,6 @@ fn error(message: impl Into<String>) -> Diagnostic {
         message: message.into(),
     }
 }
-
-const SOURCE: &str = include_str!("stdlib/exceptions.sus");
 
 struct Export {
     name: String,
@@ -209,11 +211,7 @@ impl Plan {
             .iter()
             .map(|(_, name)| *name)
             .chain(["binding-set", "binding-get"])
-            .chain(
-                self.exports
-                    .iter()
-                    .map(|e| runtime_abi::CALL_EXPORTS[e.arity]),
-            )
+
     }
 
     pub fn initialize(
@@ -221,6 +219,7 @@ impl Plan {
         names: &[&str],
         cells: &[Global],
         base: u32,
+        globals: &mut GlobalSection,
         types: &mut TypeSection,
         functions: &mut FunctionSection,
         exports: &mut ExportSection,
@@ -255,12 +254,31 @@ impl Plan {
                 .instruction(&LocalGet(0))
                 .instruction(&Call(import("binding-set")));
         }
-        start
-            .instruction(&Call(eval))
-            .instruction(&Drop)
-            .instruction(&End);
+        start.instruction(&Call(eval)).instruction(&Drop);
+        // Only private, compiler-owned functions can be exported. Capture
+        // their fixed entry points once at startup to avoid Var lookup on
+        // every call across the host boundary.
+        let first_export = base + globals.len();
+        for (index, export) in self.exports.iter().enumerate() {
+            globals.global(
+                GlobalType {
+                    val_type: ValType::Ref(RefType {
+                        nullable: true,
+                        heap_type: HeapType::Concrete(runtime_abi::CLOSURE),
+                    }),
+                    mutable: true,
+                    shared: false,
+                },
+                &ConstExpr::ref_null(HeapType::Concrete(runtime_abi::CLOSURE)),
+            );
+            start.instruction(&GlobalGet(cell(&export.cell)))
+                .instruction(&Call(import("binding-get")))
+                .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::CLOSURE)))
+                .instruction(&GlobalSet(first_export + index as u32));
+        }
+        start.instruction(&End);
         code.function(&start);
-        for export in &self.exports {
+        for (index, export) in self.exports.iter().enumerate() {
             next_type += 1;
             types
                 .ty()
@@ -268,12 +286,15 @@ impl Plan {
             exports.export(&export.name, ExportKind::Func, eval + functions.len());
             functions.function(next_type);
             let mut body = Function::new([]);
-            body.instruction(&GlobalGet(cell(&export.cell)))
-                .instruction(&Call(import("binding-get")));
+            let closure = first_export + index as u32;
+            body.instruction(&GlobalGet(closure)).instruction(&RefAsNonNull);
             for i in 0..export.arity {
                 body.instruction(&LocalGet(i as u32));
             }
-            body.instruction(&Call(import(runtime_abi::CALL_EXPORTS[export.arity])))
+            body.instruction(&GlobalGet(closure))
+                .instruction(&StructGet { struct_type_index: runtime_abi::CLOSURE, field_index: runtime_abi::CLOSURE_CODE })
+                .instruction(&StructGet { struct_type_index: runtime_abi::CODE, field_index: runtime_abi::CODE_ENTRY + export.arity as u32 })
+                .instruction(&ReturnCallRef(runtime_abi::CALL + export.arity as u32))
                 .instruction(&End);
             code.function(&body);
         }

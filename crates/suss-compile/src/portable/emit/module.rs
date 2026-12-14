@@ -756,7 +756,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         elements.declared(Elements::Functions(Cow::Owned(indices)));
     }
     let start = if let Some(plan) = core {
-        let start = plan.initialize(&names, &globals, cell_base, &mut types, &mut functions, &mut exports, &mut code)?;
+        let start = plan.initialize(&names, &globals, cell_base, &mut code_globals, &mut types, &mut functions, &mut exports, &mut code)?;
         plan.cells = globals;
         Some(start)
     } else { None };

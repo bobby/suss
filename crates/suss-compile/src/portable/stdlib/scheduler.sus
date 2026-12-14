@@ -1,0 +1,43 @@
+;; Original Suss cooperative future storage. A nil outcome is pending.
+;; Every terminal transition publishes one immutable state and payload pair.
+(deftype ^:private FutureOutcome [status payload])
+(deftype ^:private SchedulerFuture [^:mutable outcome])
+
+(def ^{:private true :wasm-export "future-pending-new"} pending-future
+  (fn [] (SchedulerFuture. nil)))
+
+(def ^{:private true :wasm-export "future-is"} scheduler-future?
+  (fn [v] (instance? SchedulerFuture v)))
+
+(def ^{:private true :wasm-export "future-status"} future-status
+  (fn [f]
+    (if (instance? SchedulerFuture f)
+      (let* [outcome (.-outcome f)]
+        (if outcome (.-status outcome) 0))
+      (throw (suss.bootstrap/error "Invalid future")))))
+
+(def ^{:private true :wasm-export "future-result"} future-result
+  (fn [f]
+    (let* [status (future-status f)]
+      (if (identical? status 1)
+        (.-payload (.-outcome f))
+        (if (identical? status 2)
+          (.-payload (.-outcome f))
+          (throw (suss.bootstrap/error "Future has no result")))))))
+
+(def ^:private settle-future
+  (fn [f status value]
+    (if (instance? SchedulerFuture f)
+      (if (.-outcome f)
+        false
+        (do (set! (.-outcome f) (FutureOutcome. status value)) true))
+      (throw (suss.bootstrap/error "Invalid future")))))
+
+(def ^{:private true :wasm-export "future-resolve"} resolve-future
+  (fn [f value] (settle-future f 1 value)))
+
+(def ^{:private true :wasm-export "future-reject"} reject-future
+  (fn [f value] (settle-future f 2 value)))
+
+(def ^{:private true :wasm-export "future-cancel"} cancel-future
+  (fn [f] (settle-future f 3 nil)))

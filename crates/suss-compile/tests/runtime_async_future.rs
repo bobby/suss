@@ -667,3 +667,64 @@ fn fuel_exhaustion_cannot_publish_a_partial_terminal_outcome() {
     }
     assert!(traps > 0 && successes > 0 && pending_after_trap > 0);
 }
+
+#[test]
+fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result<()> {
+    use suss_compile::portable::{core_bindings, resolve::Phase};
+    use suss_compile::portable_session::{runtime_number, RuntimeNumber};
+    let mut config = wasmtime::Config::new();
+    config.wasm_gc(true).wasm_function_references(true).wasm_tail_call(true)
+        .wasm_exceptions(true).consume_fuel(true).cranelift_opt_level(wasmtime::OptLevel::None);
+    let engine = wasmtime::Engine::new(&config)?;
+    let mut h = Harness::with_engine(&engine, Some(1_000_000));
+    let mut linker = wasmtime::Linker::new(&engine);
+    linker.instance(&mut h.store, "suss.runtime", h.runtime)?;
+    let module = |phase| Module::new(&engine, core_bindings::compile(phase).unwrap().wasm);
+    assert!(module(Phase::Macro)?.get_export("future-pending-new").is_none());
+    let core = linker.instantiate(&mut h.store, &module(Phase::Runtime)?)?;
+    let new = core.get_func(&mut h.store, "future-pending-new").unwrap();
+    let status = core.get_func(&mut h.store, "future-status").unwrap();
+    let result = core.get_func(&mut h.store, "future-result").unwrap();
+    for (event, terminal) in [("future-resolve", 1), ("future-reject", 2), ("future-cancel", 3)] {
+        let settle = core.get_func(&mut h.store, event).unwrap();
+        let mut completed = false;
+        for fuel in 0..=4096 {
+            h.store.set_fuel(100_000)?;
+            let mut scope = RootScope::new(&mut h.store);
+            let mut future = [Val::null_any_ref()];
+            new.call(&mut scope, &[], &mut future)?;
+            // A distinct reference detects substitution as well as lost roots.
+            let mut payload = [Val::null_any_ref()];
+            new.call(&mut scope, &[], &mut payload)?;
+            let args = [future[0].clone(), payload[0].clone()];
+            let args = &args[..if terminal == 3 { 1 } else { 2 }];
+            let mut out = [Val::null_any_ref()];
+            scope.as_context_mut().set_fuel(fuel)?;
+            let attempted = settle.call(&mut scope, args, &mut out);
+            if let Err(error) = &attempted {
+                assert_eq!(error.downcast_ref::<wasmtime::Trap>(), Some(&wasmtime::Trap::OutOfFuel), "{error:#}");
+            }
+            scope.as_context_mut().set_fuel(100_000)?;
+            scope.as_context_mut().gc(None)?;
+            status.call(&mut scope, &future, &mut out)?;
+            let Some(RuntimeNumber::Long(observed)) = runtime_number(&mut scope, &out[0])? else {
+                panic!("non-numeric future state");
+            };
+            assert!(observed == 0 || observed == terminal);
+            settle.call(&mut scope, args, &mut out)?;
+            let expected = if observed == 0 { runtime_abi::TRUE } else { runtime_abi::FALSE };
+            assert_eq!(sentinel_tag(&mut scope, &out[0])?, Some(expected as u32));
+            if terminal != 3 {
+                result.call(&mut scope, &future, &mut out)?;
+                assert!(Rooted::ref_eq(&scope, out[0].unwrap_anyref().unwrap(), payload[0].unwrap_anyref().unwrap())?);
+            }
+            if attempted.is_ok() {
+                assert_eq!(observed, terminal);
+                completed = true;
+                break;
+            }
+        }
+        assert!(completed, "{event} never completed");
+    }
+    Ok(())
+}
