@@ -125,8 +125,8 @@ actual import linking rejects older runtimes before eval. A matching version alo
 does not certify available functions. Artifact integrity checks and byte-identical
 local rebuilds pin source, compiler, dependency, notices and Wasm bytes. Distributions
 containing this runtime must include the helper's retained notices/licenses.
-Ten executing ABI tests include exact allocation-failure exceptions and a
-1,024-sample independently decoded formatting/parsing matrix. Session tests cover
+ABI tests cover allocation-failure exceptions and an independently decoded
+1,034-sample formatting/parsing matrix against JVM results. Session tests cover
 scratch high water capacity, reset and actual interrupted-stack recovery. None of
 these checks completes canonical memory management, object conversion or core import.
 

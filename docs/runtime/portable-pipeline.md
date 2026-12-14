@@ -34,19 +34,15 @@ unique lexical binding identities, including binding-name metadata. Supported
 forms are nil/booleans, ordinary binary64 numbers, lossless UTF-16 strings,
 lexical `let`, `do`, `if`, fixed anonymous `fn`/`fn*`, universal calls and
 primitive arithmetic `+`, `-`, `*`, `/` calls. One-argument `+` and `*`
-are identity for every supported value, including dynamic globals/parameters and
-closures; they retain the operand's inferred type and perform no numeric cast.
+preserve numbers and nil. Other operands throw. Only statically proven
+numbers select unchecked numeric intrinsics. Shipped core also uses private
+coercing operators for primitive conversions. Their unary identity behavior
+does not define public arithmetic. See [arithmetic values](arithmetic-values.md)
+for live cells and first-class calls.
+
 Numeric zero and empty strings are truthy. Missing `if` alternatives and empty
 bodies yield nil. Known wrong arities, unsupported forms and unresolved names
-return located diagnostics. Dynamic call failures raise language exceptions;
-source call-site annotation remains open. Dynamic numbers, nil, booleans and
-UTF-16 strings now use checked primitive coercions. Addition concatenates when
-one operand is a string; other arithmetic uses primitive Number conversion.
-Invalid numeric strings become NaN, nil becomes zero, and booleans become zero/one.
-Only statically proven Number operands select unchecked number intrinsics.
-Known closures requiring object conversion produce located unsupported diagnostics;
-dynamic objects raise an explicit language exception. Full object conversion and
-complete source macro/core import remains unfinished. Arithmetic function values now read live cells; see [arithmetic values](arithmetic-values.md). No complete upstream arithmetic inventory item is claimed.
+return located diagnostics. Dynamic call failures raise language exceptions.
 
 IR contains typed value IDs, ordered instructions, explicit blocks, branch/jump
 terminators and edge parameters. Every operand is evaluated to a value before
