@@ -9,4 +9,4 @@
 // docs/compatibility/when-let/provenance.json and runtime/core-import/epl-v10.html.
 // The ordered assert-args checks are expanded into ordinary compiled source;
 // vector invocation remains live. No native macro evaluator is involved.
-pub(crate) const SOURCE: &str = include_str!("../../../docs/compatibility/when-let/adapted.sus");
+pub(crate) const SOURCE: &str = include_str!("../../../../../../docs/compatibility/when-let/adapted.sus");

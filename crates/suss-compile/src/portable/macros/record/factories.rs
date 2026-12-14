@@ -9,4 +9,4 @@
 // docs/compatibility/record-macro-foundations/provenance.json.
 // These functions execute as compiled Suss in the Macro Store. They generate
 // ordinary source definitions; no Rust form evaluator constructs the factories.
-pub(crate) const SOURCE: &str = include_str!("../../../docs/compatibility/record-macro-foundations/factories.sus");
+pub(crate) const SOURCE: &str = include_str!("../../../../../../docs/compatibility/record-macro-foundations/factories.sus");

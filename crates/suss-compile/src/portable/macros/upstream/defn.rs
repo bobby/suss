@@ -10,4 +10,4 @@
 // executes in the compiled Macro Store; this is not a Rust macro evaluator.
 // Return tags follow Clojure 1.12.6 core.clj's defn: :rettag belongs on the
 // fn form, not on arbitrary initializers of a var tagged by def.
-pub(crate) const SOURCE: &str = include_str!("../../../docs/compatibility/bootstrap/defn.sus");
+pub(crate) const SOURCE: &str = include_str!("../../../../../../docs/compatibility/bootstrap/defn.sus");

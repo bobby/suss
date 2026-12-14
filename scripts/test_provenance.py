@@ -182,7 +182,7 @@ class RecordFactoryProvenance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.provenance = json.loads((ROOT / 'docs/compatibility/record-macro-foundations/factory-adaptations.json').read_text())
-        cls.host = re.sub(r',(?=\))', '', re.sub(r'\s+', '', (ROOT / 'crates/suss-compile/src/portable_macros.rs').read_text()))
+        cls.host = re.sub(r',(?=\))', '', re.sub(r'\s+', '', (ROOT / 'crates/suss-compile/src/portable/macros/host.rs').read_text()))
 
     def test_complete_source_adaptations(self):
         self.assertEqual(verify_factory_adaptations(self.provenance), 2)
@@ -240,7 +240,7 @@ class RecordLabelProvenance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.provenance = json.loads((ROOT / 'docs/compatibility/record-macro-foundations/label-adaptations.json').read_text())
-        cls.host = re.sub(r',(?=\))', '', re.sub(r'\s+', '', (ROOT / 'crates/suss-compile/src/portable_macros.rs').read_text()))
+        cls.host = re.sub(r',(?=\))', '', re.sub(r'\s+', '', (ROOT / 'crates/suss-compile/src/portable/macros/host.rs').read_text()))
 
     def test_complete_retained_inputs_and_source_identities(self):
         self.assertEqual(verify_label_adaptations(self.provenance), 4)

@@ -1670,7 +1670,7 @@ mod when_let_validation_tests {
     #[test]
     fn compiled_when_let_validation_matches_pinned_messages_and_phase_after_gc() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../tests/oracle/when-let-validation-observations.json"
+            "../../../../../tests/oracle/when-let-validation-observations.json"
         )).unwrap();
         assert_eq!(reference["upstream"], "c4295f303100bbf5afac449242d30bca1126f1a1");
         let mut macros = MacroHost::new().unwrap();

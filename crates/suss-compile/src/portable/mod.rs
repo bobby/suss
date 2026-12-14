@@ -2,6 +2,9 @@
 //! shared-ABI fragments, plus the shipped core bootstrap (`bootstrap`) and
 //! component assembly (`aot`, `command`). Native sessions, expression bundles
 //! and AOT components all compile through it.
+pub mod macros;
+#[cfg(suss_host)]
+pub mod session;
 mod emit;
 mod function_names;
 pub mod analysis_record;
