@@ -10105,8 +10105,8 @@
       "extracted": "extracted/0328.cljs",
       "extracted-sha256": "fd76e6a34098ba019bb4cff86de873f8d5d553c0b931eda47614f2c079989d00",
       "patch": "docs/compatibility/patches/printing-keyword.json",
-      "patch-sha256": "241ccd4a9db6e75b74ab57e9318cfede23c7d1df060139a93c0d4562ae813f76",
-      "adapted-form-sha256": "925e07e74dc58046f798a628b1c838fa23fc56788969acf52c4456cb86b1871d",
+      "patch-sha256": "29bbf3b082b09245b1f530b6c7c9efb3453b02449a9428e3ee083d1ad9b47ed6",
+      "adapted-form-sha256": "17464c7cd00380d89da743fd1ca1fd3c9149fa72f099957a7c3b33a4ed51679f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -16385,6 +16385,6 @@
     "extracted/0511.cljs": "890438ae6d9d99f307f1c3b602800aef8f87e80b82ae090388b918b999493db5",
     "extracted/0512.cljs": "d8be0e1e76a8e47c53790bb0a8da687723e8d6ca1070bbd067109324ad229811",
     "extracted/0513.cljs": "1a0b90acfd2d9510ccb3667dc69d2bdbcc0e34396628d4ab4282f9c0bef38d6f",
-    "suss/core.sus": "9af79674f738a0f45cf23c6cb840d0cdb3692ad945d17fc2ed05e5b4fa4e8255"
+    "suss/core.sus": "513f34e31bb645f01c854e98f60a5975d6a60e552edfe5f32dc86cab20048a6f"
   }
 }

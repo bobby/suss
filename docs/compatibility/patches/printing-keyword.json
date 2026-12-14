@@ -1,6 +1,6 @@
 {
   "schema": 1,
   "source-sha256": "7d4c72514489330c05547cd64cf5836ad8e37805476cfb4bf8139bde7e2143bf",
-  "replacement": "(def keyword\n  \"Returns a Keyword with the given namespace and name.  Do not use :\n  in the keyword strings, it will be added automatically.\"\n  (fn\n    ([name]\n     (cond\n       (keyword? name) name\n       (symbol? name) (Keyword. (.-ns name) (.-name name) (.-str name) nil)\n       (string? name) (recur (symbol name))))\n    ([ns name] (keyword (symbol ns name)))))",
+  "replacement": "(def keyword\n  \"Returns a Keyword with the given namespace and name.  Do not use :\n  in the keyword strings, it will be added automatically.\"\n  (fn\n    ([name]\n     (cond\n       (keyword? name) name\n       (symbol? name) (if (nil? (.-name name))\n                        (throw (suss.bootstrap/error \"keyword name must be a string\"))\n                        (Keyword. (.-ns name) (.-name name) (.-str name) nil))\n       (string? name) (recur (symbol name))))\n    ([ns name] (keyword (symbol ns name)))))",
   "rationale": "Share symbol construction with JVM-style first-slash splitting and checked namespace and name arguments. Preserve existing keywords and keep symbol fields intact."
 }

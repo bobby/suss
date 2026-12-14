@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0bcc168226fe4cb4920ae819591909db41396250c1bedfef2af08c8a0b512116",
+  "cases-sha256": "f702e9dbb58d2887798bbffb11b003f0982e946cf425355c9bb35aa47de1d748",
   "cases": [
     {
       "id": "map-writer-namespace-and-limit-order",
@@ -152,6 +152,21 @@
       "id": "keyword-two-names",
       "source": "(keyword :x/n 'y/k)",
       "threw": "java.lang.ClassCastException: class clojure.lang.Keyword cannot be cast to class java.lang.String (clojure.lang.Keyword is in unnamed module of loader 'app'; java.lang.String is in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "keyword-nil-name-qualified",
+      "source": "(keyword \"n\" nil)",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"String.hashCode()\" because \"this.name\" is null"
+    },
+    {
+      "id": "keyword-nil-name-plain",
+      "source": "(keyword nil nil)",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"String.hashCode()\" because \"this.name\" is null"
+    },
+    {
+      "id": "keyword-nil-name-symbol",
+      "source": "(keyword (symbol nil nil))",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"String.hashCode()\" because \"this.name\" is null"
     }
   ]
 }

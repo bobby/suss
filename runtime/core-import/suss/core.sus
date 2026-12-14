@@ -5916,7 +5916,9 @@
     ([name]
      (cond
        (keyword? name) name
-       (symbol? name) (Keyword. (.-ns name) (.-name name) (.-str name) nil)
+       (symbol? name) (if (nil? (.-name name))
+                        (throw (suss.bootstrap/error "keyword name must be a string"))
+                        (Keyword. (.-ns name) (.-name name) (.-str name) nil))
        (string? name) (recur (symbol name))))
     ([ns name] (keyword (symbol ns name)))))
 
