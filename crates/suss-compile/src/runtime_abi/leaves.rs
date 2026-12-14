@@ -52,6 +52,10 @@ macro_rules! leaves {
 }
 
 leaves! {
+    SchedulerWake: => "async-source-wake" (0) -> Value, false;
+    SchedulerSave: => "dynamic-save" (0) -> Value, false;
+    SchedulerSwitch: => "dynamic-switch" (1) -> Value, false;
+    SchedulerArray: => "object-array-new" (1) -> Value, false;
     /// `hash` of a string (#409): Murmur3's `hashInt` of its Java
     /// `hashCode`, `h = 31h + unit` over its UTF-16 units in int32
     /// arithmetic, as ClojureScript's `(m3-hash-int (hash-string* s))`.

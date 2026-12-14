@@ -33,10 +33,11 @@ pub(super) fn declare_wake(b: &mut Builder) -> u32 {
     b.function("async-wake-install", &[ValType::FUNCREF], &[], &[
         LocalGet(0), RefCastNullable(HeapType::Concrete(ty)), GlobalSet(WAKE_GLOBAL),
     ]);
-    b.function("async-wake-notify", &[], &[], &[
+    let notify = b.function("async-wake-notify", &[], &[], &[
         GlobalGet(WAKE_GLOBAL), RefIsNull, If(BlockType::Empty), Return, End,
         GlobalGet(WAKE_GLOBAL), RefAsNonNull, CallRef(ty),
     ]);
+    b.function("async-source-wake", &[], &[VALUE], &[Call(notify), sentinel_value(NIL)]);
     ty
 }
 pub(super) fn append_wake(globals: &mut GlobalSection, ty: u32) {
@@ -505,10 +506,6 @@ fn continuation_storage(b: &mut Builder, future_predicate: u32) {
     }
     item(&mut body, 0, 3);
     body.push(Call(b.names["dynamic-frame-check"]));
-    item(&mut body, 0, 4);
-    body.extend([Call(future_predicate), I32Eqz, If(BlockType::Empty)]);
-    error(&mut body);
-    body.push(End);
     item(&mut body, 0, 6);
     body.extend([
         RefCastNonNull(HeapType::I31),
@@ -517,6 +514,14 @@ fn continuation_storage(b: &mut Builder, future_predicate: u32) {
         I32GtU,
         If(BlockType::Empty),
     ]);
+    error(&mut body);
+    body.push(End);
+    // Compiler-owned raw GC layout. The source scheduler validates its own
+    // future descriptor after this structural check.
+    let shape = b.function("async-snapshot-check", &[VALUE], &[], &body);
+    let mut body = vec![LocalGet(0), Call(shape)];
+    item(&mut body, 0, 4);
+    body.extend([Call(future_predicate), I32Eqz, If(BlockType::Empty)]);
     error(&mut body);
     body.push(End);
     let check = b.function("async-continuation-state-check", &[VALUE], &[], &body);

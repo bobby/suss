@@ -25,12 +25,24 @@
           (.-payload (.-outcome f))
           (throw (suss.bootstrap/error "Future has no result")))))))
 
+(deftype ^:private Continuation [^:mutable snapshot])
+(deftype ^:private Registration [cont dependency resume generation kind invocation])
+(deftype ^:private Row [token consumed])
+(deftype ^:private Active [token frame invocation])
+(deftype ^:private Schedule [registrations ready active invocation])
+(deftype ^:private Scheduler [^:mutable schedule])
+(def ^:private scheduler (Scheduler. (Schedule. (array) (array) nil 0)))
+
+(def ^:private refresh)
 (def ^:private settle-future
   (fn [f status value]
     (if (instance? SchedulerFuture f)
       (if (.-outcome f)
         false
-        (do (set! (.-outcome f) (FutureOutcome. status value)) true))
+        (do (set! (.-outcome f) (FutureOutcome. status value))
+            (if (< 0 (alength (.-registrations (.-schedule scheduler)))) (refresh) nil)
+            (suss.bootstrap/scheduler-wake)
+            true))
       (throw (suss.bootstrap/error "Invalid future")))))
 
 (def ^{:private true :wasm-export "future-resolve" :wasm-result :boolean} resolve-future
@@ -191,13 +203,21 @@
           (set! (.-rows streams) rows))
         (invalid-stream)))))
 
+(def ^:private cancel-requested?)
+(def ^:private withdraw?
+  (fn [request]
+    (let* [owner (.-owner request)]
+      (if (< 0 (future-status owner)) true
+        (if (< 0 (future-status (.-future (.-op request)))) true
+          (if (.-cleanup request) false (cancel-requested? owner)))))))
+
 (def ^:private service-request
   (fn [request retiring]
     (let* [state (.-state request) s (.-snapshot state)
            writing (.-chunk request) slot (if writing (.-write s) (.-read s))
            op (.-op request) future (.-future op)]
       (if (identical? slot request)
-        (let* [next (prepare-transfer s request (identical? op retiring))]
+        (let* [next (prepare-transfer s request (if (identical? op retiring) true (withdraw? request)))]
           (if next
             (do (set! (.-snapshot state) next)
                 (finish-transfer state next (if writing (.-write next) (.-read next)))
@@ -312,3 +332,484 @@
     (if (instance? StreamWriter writer)
       (terminate-stream writer 2 reason)
       (invalid-stream))))
+
+;; Snapshot slots are PC, live values, unwind stack, dynamic frame, owner,
+;; generation, resume status and payload. Only the compiler mutates nested
+;; live and unwind arrays. Public snapshots copy the eight outer slots.
+(def ^:private invalid-task
+  (fn [] (throw (suss.bootstrap/error "Invalid future operation"))))
+
+(def ^:private checked-snapshot
+  (fn [snapshot]
+    (if (scheduler-future? (aget snapshot 4)) (aclone snapshot) (invalid-task))))
+
+(def ^{:private true :wasm-export "async-continuation-new"} new-continuation
+  (fn [^:wasm-snapshot snapshot] (Continuation. (checked-snapshot snapshot))))
+
+(def ^:private continuation-state
+  (fn [cont] (if (instance? Continuation cont) (.-snapshot cont) (invalid-task))))
+
+(def ^{:private true :wasm-export "async-continuation-snapshot" :wasm-result :args} continuation-snapshot
+  (fn [cont] (aclone (continuation-state cont))))
+
+(def ^{:private true :wasm-export "async-continuation-commit"} commit-continuation
+  (fn [cont ^:wasm-snapshot snapshot]
+    (let* [old (continuation-state cont)
+           next (checked-snapshot snapshot)]
+      (if (identical? (aget old 4) (aget next 4))
+        (if (<= (aget old 5) (aget next 5))
+          (do (set! (.-snapshot cont) next) cont)
+          (invalid-task))
+        (invalid-task)))))
+
+(def ^:private registration-owner
+  (fn [token] (aget (.-snapshot (.-cont token)) 4)))
+
+(def ^{:private true :wasm-export "async-registration-generation" :wasm-result :i31} registration-generation
+  (fn [token]
+    (if (instance? Registration token) (.-generation token) (invalid-task))))
+
+(def ^{:private true :wasm-export "async-current-owner"} current-owner
+  (fn []
+    (let* [active (.-active (.-schedule scheduler))]
+      (if active (registration-owner (.-token active)) nil))))
+
+(def ^{:private true :wasm-export "async-enter-invocation" :wasm-result :i32} enter-invocation
+  (fn [^:wasm-i32 key]
+    (let* [s (.-schedule scheduler)
+           old (.-invocation s)
+           next (Schedule. (.-registrations s) (.-ready s) (.-active s) key)]
+      (set! (.-schedule scheduler) next)
+      old)))
+
+(def ^:private append-item
+  (fn [a x]
+    (let* [n (alength a) out (make-array (+ n 1))]
+      (copy-range a 0 out 0 n)
+      (aset out n x)
+      out)))
+
+(def ^:private find-token
+  (fn [rows token]
+    (loop* [i 0]
+      (if (< i (alength rows))
+        (if (identical? (aget rows i) token) i (recur (+ i 1)))
+        -1))))
+
+(def ^:private invocation-of
+  (fn [cont s]
+    (let* [rows (.-registrations s)]
+      (loop* [i 0]
+        (if (< i (alength rows))
+          (let* [token (.-token (aget rows i))]
+            (if (identical? cont (.-cont token))
+              (.-invocation token)
+              (recur (+ i 1))))
+          (.-invocation s))))))
+
+(def ^:private filter-items
+  (fn [items keep]
+    (let* [n (alength items)]
+      (loop* [i 0 kept 0 out nil]
+        (if (< i n)
+          (let* [item (aget items i)]
+            (if (keep item)
+              (do (if out (aset out kept item) nil)
+                  (recur (+ i 1) (+ kept 1) out))
+              (recur (+ i 1) kept (if out out
+                                    (let* [a (make-array n)] (copy-range items 0 a 0 i) a)))))
+          (if out
+            (let* [result (make-array kept)]
+              (copy-range out 0 result 0 kept)
+              result)
+            items))))))
+
+(def ^:private cleanup-active?
+  (fn [cont]
+    (loop* [node (aget (.-snapshot cont) 2)]
+      (let* [fields (suss.bootstrap/scheduler-array node)]
+        (if (identical? (alength fields) 0) false
+          (if (identical? (aget fields 1) 2) true (recur (aget fields 0))))))))
+
+(def ^:private compact-registrations
+  (fn [rows cont generation]
+    (filter-items rows
+      (fn [row]
+        (let* [token (.-token row)]
+          (if (identical? cont (.-cont token))
+            (if (identical? (.-kind token) 2) true
+              (if (== generation (.-generation token))
+                (invalid-task)
+                (if (.-consumed row) false true)))
+            true))))))
+
+(def ^:private ready-token?
+  (fn [token]
+    (if (identical? (.-kind token) 0)
+      (< 0 (future-status (.-dependency token)))
+      (if (identical? (.-kind token) 2)
+        (if (cleanup-active? (.-cont token)) false true)
+        true))))
+
+(def ^:private register-task
+  (fn [cont dependency resume kind]
+    (if (suss.bootstrap/scheduler-closure? resume) nil (invalid-task))
+    (let* [state (continuation-state cont) owner (aget state 4)
+           generation (aget state 5) s (.-schedule scheduler)
+           rows (compact-registrations (.-registrations s) cont generation) queue (.-ready s)]
+      (if (if (identical? (future-status owner) 0) (scheduler-future? dependency) false)
+        (let* [token (Registration. cont dependency resume generation kind (invocation-of cont s))
+               ready (if (ready-token? token) (append-item queue token) queue)
+               next (Schedule. (append-item rows (Row. token false)) ready (.-active s) (.-invocation s))]
+          (set! (.-schedule scheduler) next)
+          (if (identical? ready queue) nil (suss.bootstrap/scheduler-wake))
+          token)
+        (invalid-task)))))
+
+(def ^{:private true :wasm-export "async-registration-new"} register-await
+  (fn [cont dependency resume] (register-task cont dependency resume 0)))
+
+(def ^{:private true :wasm-export "async-task-start"} start-task
+  (fn [cont resume] (register-task cont (aget (continuation-state cont) 4) resume 1)))
+
+(def ^{:private true :wasm-export "async-task-yield"} yield-task
+  (fn [cont resume] (register-task cont (aget (continuation-state cont) 4) resume 3)))
+
+;; The queue contains token identities. The registry also retains consumed
+;; rows until the continuation advances, and cancellation latches to terminal.
+(def ^:private token-index
+  (fn [rows token]
+    (loop* [i 0]
+      (if (< i (alength rows))
+        (if (identical? token (.-token (aget rows i))) i (recur (+ i 1)))
+        -1))))
+
+(def ^:private live-token?
+  (fn [token] (identical? (future-status (registration-owner token)) 0)))
+
+(def ^{:private true :wasm-export "async-scheduler-prune" :wasm-result :i31} prune-scheduler
+  (fn []
+    (let* [s (.-schedule scheduler) old (.-registrations s)
+           rows (filter-items old (fn [row] (live-token? (.-token row))))
+           removed (- (alength old) (alength rows))]
+      (if (< 0 removed)
+        (let* [queue (filter-items (.-ready s) live-token?)]
+          (set! (.-schedule scheduler) (Schedule. rows queue (.-active s) (.-invocation s))))
+        nil)
+      removed)))
+
+(def ^:private queueable?
+  (fn [row queue]
+    (if (.-consumed row) false
+      (let* [token (.-token row)]
+        (if (ready-token? token)
+          (< (find-token queue token) 0)
+          false)))))
+
+(def ^{:private true :wasm-export "async-registration-enqueue" :wasm-result :boolean} enqueue
+  (fn [token ^:wasm-i32 generation]
+    (let* [s (.-schedule scheduler) rows (.-registrations s)
+           i (token-index rows token) queue (.-ready s)]
+      (if (< i 0) false
+        (if (== generation (.-generation token))
+          (if (queueable? (aget rows i) queue)
+            (do (set! (.-schedule scheduler)
+                      (Schedule. rows (append-item queue token) (.-active s) (.-invocation s)))
+                true)
+            false)
+          false)))))
+
+(def ^{:private true :wasm-export "async-scheduler-refresh" :wasm-result :i31} refresh
+  (fn []
+    (prune-scheduler)
+    (let* [s (.-schedule scheduler) rows (.-registrations s) old (.-ready s)]
+      (loop* [i 0 queue old]
+        (if (< i (alength rows))
+          (let* [row (aget rows i)]
+            (recur (+ i 1) (if (queueable? row queue) (append-item queue (.-token row)) queue)))
+          (if (identical? old queue) 0
+            (let* [n (- (alength queue) (alength old))]
+              (set! (.-schedule scheduler) (Schedule. rows queue (.-active s) (.-invocation s)))
+              n)))))))
+
+(def ^:private owner-registration
+  (fn [owner cancellation-only]
+    (let* [s (.-schedule scheduler) rows (.-registrations s)]
+      (loop* [i 0]
+        (if (< i (alength rows))
+          (let* [row (aget rows i) token (.-token row)]
+            (if (if cancellation-only (identical? (.-kind token) 2) true)
+              (if (identical? owner (registration-owner token)) row (recur (+ i 1)))
+              (recur (+ i 1))))
+          nil)))))
+
+(def ^{:private true :wasm-export "async-future-task-owned" :wasm-result :boolean} task-owned?
+  (fn [owner] (if (owner-registration owner false) true false)))
+
+(def ^{:private true :wasm-export "async-task-cancel-requested" :wasm-result :boolean} cancel-requested?
+  (fn [owner] (if (owner-registration owner true) true false)))
+
+(def ^:private cancellation-pending?
+  (fn [owner]
+    (let* [row (owner-registration owner true)]
+      (if row (if (.-consumed row) false true) false))))
+
+(def ^{:private true :wasm-export "async-task-complete" :wasm-result :boolean} complete-task
+  (fn [cont ^:wasm-i32 status payload]
+    (let* [snapshot (continuation-state cont)
+           owner (aget snapshot 4)
+           unwind (suss.bootstrap/scheduler-array (aget snapshot 2))
+           _ (if (< 0 (alength unwind)) (invalid-task) nil)
+           changed (if (== status 1)
+                     (if (cancellation-pending? owner)
+                       (cancel-future owner)
+                       (resolve-future owner payload))
+                     (if (== status 2)
+                       (reject-future owner payload)
+                       (if (if (== status 3) (nil? payload) false)
+                         (cancel-future owner)
+                         (invalid-task))))]
+      (prune-scheduler)
+      changed)))
+
+(deftype ^:private CancelledDependency [])
+(deftype ^:private RuntimeTrap [])
+(def ^:private dependency-cancelled (CancelledDependency.))
+(def ^:private runtime-trap (RuntimeTrap.))
+
+(def ^{:private true :wasm-export "async-cancelled-dependency-is" :wasm-result :boolean} dependency-cancelled?
+  (fn [value] (identical? value dependency-cancelled)))
+
+(def ^{:private true :wasm-export "async-runtime-trap-is" :wasm-result :boolean} runtime-trap?
+  (fn [value] (identical? value runtime-trap)))
+
+(def ^:private drop-owner
+  (fn [rows queue owner]
+    (let* [other (fn [token] (if (identical? owner (registration-owner token)) false true))]
+      (array (filter-items rows (fn [row] (other (.-token row))))
+             (filter-items queue other)))))
+
+(def ^{:private true :wasm-export "async-task-cancel" :wasm-result :boolean} cancel-task
+  (fn [owner]
+    (if (if (identical? (future-status owner) 0) (cancel-requested? owner) true)
+      false
+      (let* [row (owner-registration owner false)]
+        (if row
+          (let* [s (.-schedule scheduler) prev (.-token row) cont (.-cont prev)
+                 generation (aget (.-snapshot cont) 5)
+                 token (Registration. cont owner (.-resume prev) (+ generation 1) 2 (.-invocation prev))
+                 deferred (cleanup-active? cont)
+                 rows (.-registrations s) ready (.-ready s)
+                 ;; A lone waiter owns the whole queue.
+                 single (if deferred false (identical? (alength rows) 1))
+                 kept (if deferred nil (if single nil (drop-owner rows ready owner)))
+                 request (Row. token false)
+                 next (Schedule. (if single (array request)
+                                   (append-item (if deferred rows (aget kept 0)) request))
+                                 (if single (array token)
+                                   (append-item (if deferred ready (aget kept 1)) token))
+                                 (.-active s) (.-invocation s))]
+            (set! (.-schedule scheduler) next)
+            (suss.bootstrap/scheduler-wake)
+            true)
+          (invalid-task))))))
+
+(def ^{:private true :wasm-export "async-future-cancel" :wasm-result :boolean} cancel-owned
+  (fn [owner] (if (task-owned? owner) (cancel-task owner) (cancel-future owner))))
+
+(def ^:private resume-state
+  (fn [token]
+    (let* [cont (.-cont token) next (continuation-snapshot cont)
+           kind (.-kind token) dependency (.-dependency token)
+           status (if (identical? kind 0) (future-status dependency) 0)
+           cancel (identical? kind 2)]
+      (if cancel
+        (if (< (aget next 5) (.-generation token)) (aset next 5 (.-generation token)) nil)
+        nil)
+      (aset next 6 (if cancel 3 (if (identical? status 3) 2 status)))
+      (aset next 7 (if (identical? status 0) nil
+                     (if (identical? status 3) dependency-cancelled (future-result dependency))))
+      next)))
+
+(def ^:private choose-token
+  (fn [queue key]
+    (loop* [i 0]
+      (if (< i (alength queue))
+        (let* [token (aget queue i)]
+          (if (if (nil? key) true (== key (.-invocation token)))
+            token
+            (recur (+ i 1))))
+        nil))))
+
+(def ^:private claim-turn
+  (fn [s token]
+    (let* [rows (.-registrations s)
+           queue (filter-items (.-ready s) (fn [item] (if (identical? item token) false true)))
+           cancel (identical? (.-kind token) 2)
+           kept (if cancel (drop-owner rows queue (registration-owner token)) nil)
+           claimed (Row. token true)
+           next (if cancel
+                  (append-item (aget kept 0) claimed)
+                  (let* [copy (aclone rows)] (aset copy (token-index rows token) claimed) copy))
+           active (Active. token (suss.bootstrap/scheduler-save) (.-invocation s))]
+      (Schedule. next (if cancel (aget kept 1) queue) active (.-invocation token)))))
+
+(def ^:private restore-turn
+  (fn [trapped]
+    (let* [s (.-schedule scheduler) active (.-active s)]
+      (if active
+        (let* [owner (registration-owner (.-token active))]
+          (suss.bootstrap/scheduler-switch (.-frame active))
+          (if trapped (reject-future owner runtime-trap) nil)
+          (let* [latest (.-schedule scheduler)]
+            (set! (.-schedule scheduler)
+                  (Schedule. (.-registrations latest) (.-ready latest) nil (.-invocation active)))))
+        nil)
+      (prune-scheduler)
+      (stream-service))))
+
+(def ^{:private true :wasm-export "async-scheduler-recover" :wasm-result :void} recover-turn
+  (fn [] (restore-turn true)))
+
+(def ^:private run-selected
+  (fn [key]
+    (if (.-active (.-schedule scheduler)) (invalid-task) nil)
+    (stream-service)
+    (refresh)
+    (let* [s (.-schedule scheduler) token (choose-token (.-ready s) key)]
+      (if token
+        (let* [cont (.-cont token) cancel (identical? (.-kind token) 2)
+               current (aget (.-snapshot cont) 5)]
+          (if (if cancel (cleanup-active? cont) false)
+            (let* [rest (filter-items (.-ready s) (fn [item] (if (identical? item token) false true)))]
+              (set! (.-schedule scheduler) (Schedule. (.-registrations s) rest nil (.-invocation s))))
+            (let* [claim (claim-turn s token)
+                   valid (if cancel true (== current (.-generation token)))
+                   state (if valid (resume-state token) nil)]
+              (if valid (set! (.-snapshot cont) state) nil)
+              (set! (.-schedule scheduler) claim)
+              (if valid
+                (try
+                  (suss.bootstrap/scheduler-switch (aget state 3))
+                  ((.-resume token) cont)
+                  (catch :default e
+                    (suss.bootstrap/scheduler-switch (.-frame (.-active claim)))
+                    (reject-future (registration-owner token) e)))
+                nil)
+              (restore-turn false)))
+          true)
+        false))))
+
+(def ^{:private true :wasm-export "async-scheduler-run-one" :wasm-result :boolean} run-one
+  (fn [] (run-selected nil)))
+
+(def ^{:private true :wasm-export "async-run-invocation" :wasm-result :boolean} run-invocation
+  (fn [^:wasm-i32 key] (run-selected key)))
+
+(def ^{:private true :wasm-export "async-scheduler-counts" :wasm-result :counts} scheduler-counts
+  (fn []
+    (let* [s (.-schedule scheduler)]
+      (array (alength (.-registrations s)) (alength (.-ready s))))))
+
+
+;; The active continuation retains its consumed registration until it either
+;; advances or completes. Cancellation uses the captured owners throughout
+;; the wave, so callbacks created by cleanup do not join it.
+(def ^:private pending-owners
+  (fn [key retiring]
+    (let* [rows (.-registrations (.-schedule scheduler))]
+      (loop* [i 0 owners (array)]
+        (if (< i (alength rows))
+          (let* [token (.-token (aget rows i)) owner (registration-owner token)
+                 selected (if (nil? key) true (== key (.-invocation token)))
+                 eligible (if retiring (identical? (.-kind token) 2) true)]
+            (recur (+ i 1)
+              (if (if selected (if eligible (live-token? token) false) false)
+                (if (< (find-token owners owner) 0) (append-item owners owner) owners)
+                owners)))
+          owners)))))
+
+(def ^:private cancel-owners
+  (fn [owners]
+    (loop* [i 0 accepted 0]
+      (if (< i (alength owners))
+        (recur (+ i 1) (if (cancel-task (aget owners i)) (+ accepted 1) accepted))
+        accepted))))
+
+(def ^{:private true :wasm-export "async-scheduler-pending-task-count" :wasm-result :i31} task-count
+  (fn [] (alength (pending-owners nil false))))
+
+(def ^{:private true :wasm-export "async-scheduler-cancel-all" :wasm-result :i31} cancel-all
+  (fn [] (cancel-owners (pending-owners nil false))))
+
+(def ^{:private true :wasm-export "async-cancel-invocation" :wasm-result :i31} cancel-invocation
+  (fn [^:wasm-i32 key] (cancel-owners (pending-owners key false))))
+
+(def ^{:private true :wasm-export "async-invocation-retiring-count" :wasm-result :i31} retiring-count
+  (fn [^:wasm-i32 key] (alength (pending-owners key true))))
+
+(def ^{:private true :wasm-export "async-registration-retire" :wasm-result :boolean} retire-registration
+  (fn [token]
+    (if (live-token? token) (invalid-task) (< 0 (prune-scheduler)))))
+
+(def ^{:private true :wasm-export "async-task-cancel-aborts-owned-result" :wasm-result :boolean} abort-result?
+  (fn [owner]
+    (let* [row (owner-registration owner true)]
+      (if row (if (cleanup-active? (.-cont (.-token row))) false true) false))))
+
+
+(def ^{:private true :wasm-export "async-invocation-counts" :wasm-result :invocation-counts} invocation-counts
+  (fn [^:wasm-i32 key]
+    (let* [s (.-schedule scheduler) active (.-active s) ready (.-ready s)
+           queued (loop* [i 0 n 0]
+                    (if (< i (alength ready))
+                      (recur (+ i 1) (if (== key (.-invocation (aget ready i))) (+ n 1) n))
+                      n))]
+      (array (alength (pending-owners key false)) queued
+             (if active (if (== key (.-invocation (.-token active))) 1 0) 0)))))
+
+(def ^:private cleanup-owner?
+  (fn [owner]
+    (if (cancel-requested? owner) (if (cancellation-pending? owner) false true) false)))
+
+(def ^{:private true :wasm-export "stream-raw-begin-read"} start-read
+  (fn [reader ^:wasm-i32 demand]
+    (let* [owner (current-owner)]
+      (begin-read reader demand owner (cleanup-owner? owner)))))
+
+(def ^{:private true :wasm-export "stream-begin-write"} start-write
+  (fn [writer chunk]
+    (let* [owner (current-owner)]
+      (begin-write writer chunk owner (cleanup-owner? owner)))))
+
+(def ^{:private true :wasm-export "stream-service-needed" :wasm-result :boolean} service-needed?
+  (fn []
+    (let* [rows (.-rows streams)]
+      (loop* [i 0]
+        (if (< i (alength rows))
+          (let* [request (aget rows i) s (.-snapshot (.-state request))
+                 writing (.-chunk request) slot (if writing (.-write s) (.-read s))]
+            (if (identical? request slot)
+              (if (withdraw? request) true
+                (if (.-closed s) true
+                  (if (< 0 (.-terminal s)) true
+                    (if (if writing
+                          (<= (+ (.-size s) (.-demand request)) (alength (.-buffer s)))
+                          (< 0 (.-size s)))
+                      true (recur (+ i 1))))))
+              true))
+          false)))))
+
+(def ^{:private true :wasm-export "async-scheduler-dispatch-needed" :wasm-result :boolean} dispatch-needed?
+  (fn []
+    (let* [s (.-schedule scheduler) rows (.-registrations s)]
+      (if (.-active s) true
+        (if (< 0 (alength (.-ready s))) true
+          (if (service-needed?) true
+            (loop* [i 0]
+              (if (< i (alength rows))
+                (let* [token (.-token (aget rows i))]
+                  (if (live-token? token)
+                    (if (ready-token? token) true (recur (+ i 1)))
+                    true))
+                false))))))))

@@ -39,7 +39,7 @@ async-owner-cancellation-pending async-owner-filter async-producer-service async
 async-registration-compact async-registration-create async-registration-find
 async-registration-generation async-registration-invocation async-registration-new
 async-registration-retire async-run-invocation async-scheduler-finish-turn async-scheduler-prune
-async-scheduler-recover async-scheduler-refresh async-scheduler-run-selected async-snapshot-copy
+async-scheduler-recover async-scheduler-refresh async-scheduler-run-selected async-snapshot-check async-snapshot-copy
 async-source-cancel!-function async-source-pending-function async-source-reject!-function
 async-source-resolve!-function async-source-result-function async-source-status-function
 async-source-stream-begin-read-function async-source-stream-begin-write-function
@@ -87,8 +87,8 @@ decimal-round decimal-rounded-quotient decimal-string decimal-subtract decimal-t
 descriptor-js-boolean descriptor-method-get descriptor-new descriptor-new-core
 descriptor-new-core-closed descriptor-new-core-constructible descriptor-new-core-statics
 descriptor-same-value double-string double-test dynamic-cell-check dynamic-entries-roots
-dynamic-find dynamic-fork dynamic-frame-check dynamic-invoke dynamic-pop dynamic-push dynamic-save
-dynamic-switch error-constructor error-to-string-method
+dynamic-find dynamic-fork dynamic-frame-check dynamic-invoke dynamic-pop dynamic-push
+error-constructor error-to-string-method
 false fixed-named-property-set float-string
 fraction-add fraction-compare fraction-denominator fraction-divide fraction-multiply
 fraction-numerator fraction-quot fraction-rem fraction-subtract future-cancel future-is
@@ -124,7 +124,7 @@ number-constructor number-divide number-multiply number-negate number-subtract
 number-subtract-primitive number-test number-unbox numeric-class-index numeric-class-instance
 numeric-class-value numeric-reserve numeric-value-class object-array-copy object-array-copy-backward
 object-array-copy-forward object-array-dimension object-array-make object-array-make-args
-object-array-new object-coerce-number object-constructor object-descriptor object-field-get
+object-coerce-number object-constructor object-descriptor object-field-get
 object-field-set object-instance object-method-call-0 object-method-call-1 object-method-call-2
 object-method-call-3 object-method-call-4 object-method-call-5 object-method-call-6
 object-method-call-7 object-method-invoke object-method-invoke-0 object-method-invoke-1

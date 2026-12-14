@@ -121,13 +121,15 @@ fn error(message: impl Into<String>) -> Diagnostic {
     }
 }
 
-enum ExportResult { Value, Boolean, I31, Void }
+enum ExportResult { Value, Boolean, I31, I32, Void, Args, Counts(u32) }
+
+enum ExportParam { Value, I32, Snapshot }
 
 struct Export {
     result: ExportResult,
     name: String,
     cell: Global,
-    params: Vec<ValType>,
+    params: Vec<ExportParam>,
 }
 
 // Only compiler-owned, private, fixed-arity functions may introduce Wasm
@@ -187,6 +189,10 @@ fn declared_exports(
             let global = env.declare_cell(phase, namespace, &var.name)?;
             let result = match attr("wasm-result") {
                 None => ExportResult::Value,
+                Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "counts" => ExportResult::Counts(2),
+                Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "invocation-counts" => ExportResult::Counts(3),
+                Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "i32" => ExportResult::I32,
+                Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "args" => ExportResult::Args,
                 Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "boolean" => ExportResult::Boolean,
                 Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "i31" => ExportResult::I31,
                 Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "void" => ExportResult::Void,
@@ -197,12 +203,11 @@ fn declared_exports(
                 name: String::from_utf16(name).map_err(|_| error("Invalid export name"))?,
                 cell: if namespace == "suss.core" { env.core_link_cell(&global) } else { global },
                 params: args.iter().map(|arg| {
-                    if arg.metadata.iter().any(|meta| matches!(&meta.kind, Kind::Keyword(k)
-                        if k.namespace.is_none() && k.name == "wasm-i32")) {
-                        ValType::I32
-                    } else {
-                        VALUE
-                    }
+                    let has = |name: &str| arg.metadata.iter().any(|meta| matches!(&meta.kind,
+                        Kind::Keyword(k) if k.namespace.is_none() && k.name == name));
+                    if has("wasm-i32") { ExportParam::I32 }
+                    else if has("wasm-snapshot") { ExportParam::Snapshot }
+                    else { ExportParam::Value }
                 }).collect(),
             });
         }
@@ -246,7 +251,10 @@ impl Plan {
             .iter()
             .map(|(_, name)| *name)
             .chain(["binding-set", "binding-get"])
-
+            .chain(self.exports.iter().any(|e| e.params.iter().any(|p| matches!(p, ExportParam::Snapshot)))
+                .then_some("async-snapshot-check"))
+            .chain(self.exports.iter().any(|e| matches!(e.result, ExportResult::I32))
+                .then_some("number-unbox"))
     }
 
     pub fn initialize(
@@ -316,22 +324,37 @@ impl Plan {
         code.function(&start);
         for (index, export) in self.exports.iter().enumerate() {
             next_type += 1;
-            let result = match export.result {
-                ExportResult::Value => Some(VALUE),
-                ExportResult::Void => None,
-                ExportResult::Boolean | ExportResult::I31 => Some(ValType::I32),
+            let result: &[ValType] = match export.result {
+                ExportResult::Value | ExportResult::Args => &[VALUE],
+                ExportResult::Void => &[],
+                ExportResult::Counts(n) => &[ValType::I32; 3][..n as usize],
+                ExportResult::Boolean | ExportResult::I31 | ExportResult::I32 => &[ValType::I32],
             };
-            types.ty().function(export.params.iter().copied(), result);
+            types.ty().function(export.params.iter().map(|p| match p {
+                ExportParam::I32 => ValType::I32,
+                ExportParam::Snapshot | ExportParam::Value => VALUE,
+            }), result.iter().copied());
             exports.export(&export.name, ExportKind::Func, eval + functions.len());
             functions.function(next_type);
-            let mut body = Function::new([]);
+            let mut body = Function::new_with_locals_types(
+                matches!(export.result, ExportResult::Counts(_)).then_some(VALUE));
             let closure = first_export + index as u32;
             body.instruction(&GlobalGet(closure)).instruction(&RefAsNonNull);
             for (i, param) in export.params.iter().enumerate() {
                 body.instruction(&LocalGet(i as u32));
-                if *param == ValType::I32 {
-                    // Preserve out-of-range values until the source bounds check.
-                    body.instruction(&I64ExtendI32S).instruction(&StructNew(runtime_abi::LONG));
+                match param {
+                    ExportParam::Value => {}
+                    ExportParam::Snapshot => {
+                        body.instruction(&Call(import("async-snapshot-check")))
+                            .instruction(&LocalGet(i as u32))
+                            .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)))
+                            .instruction(&I32Const(0)).instruction(&RefI31)
+                            .instruction(&StructNew(runtime_abi::PACKED));
+                    }
+                    ExportParam::I32 => {
+                        // Preserve all 32 bits until the source bounds check.
+                        body.instruction(&I64ExtendI32S).instruction(&StructNew(runtime_abi::LONG));
+                    }
                 }
             }
             body.instruction(&GlobalGet(closure))
@@ -340,10 +363,30 @@ impl Plan {
             let signature = runtime_abi::CALL + export.params.len() as u32;
             match export.result {
                 ExportResult::Value => body.instruction(&ReturnCallRef(signature)),
+                ExportResult::Counts(n) => {
+                    let temp = export.params.len() as u32;
+                    body.instruction(&CallRef(signature))
+                        .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::PACKED)))
+                        .instruction(&StructGet { struct_type_index: runtime_abi::PACKED, field_index: 0 })
+                        .instruction(&LocalSet(temp));
+                    for i in 0..n {
+                        body.instruction(&LocalGet(temp))
+                            .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)))
+                            .instruction(&I32Const(i as i32)).instruction(&ArrayGet(runtime_abi::ARGS))
+                            .instruction(&RefCastNonNull(HeapType::I31)).instruction(&I31GetU);
+                    }
+                    &mut body
+                }
+                ExportResult::Args => body.instruction(&CallRef(signature))
+                    .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::PACKED)))
+                    .instruction(&StructGet { struct_type_index: runtime_abi::PACKED, field_index: 0 }),
                 ExportResult::Void => body.instruction(&CallRef(signature)).instruction(&Drop),
                 ExportResult::Boolean => body.instruction(&CallRef(signature))
                     .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels))
                     .instruction(&RefEq),
+                ExportResult::I32 => body.instruction(&CallRef(signature))
+                    .instruction(&Call(import("number-unbox")))
+                    .instruction(&I32TruncF64S),
                 ExportResult::I31 => body.instruction(&CallRef(signature))
                     .instruction(&RefCastNonNull(HeapType::I31))
                     .instruction(&I31GetS),

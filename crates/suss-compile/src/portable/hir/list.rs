@@ -358,6 +358,15 @@ impl Analyzer<'_> {
                 "map-get-or" => Some(Nominal::MapGetOr),
                 // Core's early definitions precede its public long var.
                 "long-cast" => Some(Nominal::LongCast),
+                name if self.privileged && self.phase == Phase::Runtime
+                    && self.environment.current_namespace(self.phase) == "suss.internal.scheduler" => match name {
+                        "scheduler-closure?" => Some(Nominal::IsClosure),
+                        "scheduler-wake" => Some(Nominal::SchedulerWake),
+                        "scheduler-save" => Some(Nominal::SchedulerSave),
+                        "scheduler-switch" => Some(Nominal::SchedulerSwitch),
+                        "scheduler-array" => Some(Nominal::SchedulerArray),
+                        _ => crate::runtime_abi::leaves::Leaf::from_name(name).map(Nominal::Leaf),
+                    },
                 name => crate::runtime_abi::leaves::Leaf::from_name(name).map(Nominal::Leaf),
             };
             if let Some(operation) = operation {
