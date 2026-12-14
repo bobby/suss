@@ -61,11 +61,8 @@ fn cached_methods_match_the_full_lookup() {
     }
 }
 
-/// `(.m o …)` calls an Object method's function directly when it takes the
-/// call's operands and this (#378), and otherwise as JavaScript would:
-/// missing operands are nil and surplus ones dropped. this is the
-/// receiver inside the method and is restored after it, including after a
-/// throw. The expected values are `ebda997f`'s, before the direct call.
+/// Missing arguments are nil and surplus ones are dropped. Nested calls and
+/// throws restore the previous receiver, including nil outside any method.
 #[test]
 fn method_calls_preserve_receivers_and_unwind_on_throw() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
@@ -78,6 +75,7 @@ fn method_calls_preserve_receivers_and_unwind_on_throw() {
             session.eval(definition).unwrap_or_else(|error| panic!("{definition}: {error}"));
         }
         for (source, expected) in [
+            ("(this-as t (nil? t))", "true"),
             ("(.two o 1)", "[7 1 true]"),
             ("(.two o 1 2 3)", "[7 1 false]"),
             ("(.none o)", "7"),

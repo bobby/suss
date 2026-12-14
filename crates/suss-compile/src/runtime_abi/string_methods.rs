@@ -1,7 +1,7 @@
 //! Original bounded UTF-16 member adapter for retained string algorithms.
 //! This is scalar String storage, not general JavaScript ToString/prototypes.
 use super::*;
-pub(super) const METHOD_ROOT: u32 = object_methods::DEFAULT_THIS + 1;
+pub(super) const METHOD_ROOT: u32 = object_methods::TAG_GLOBAL + 2;
 
 pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
     storage_functions(b);

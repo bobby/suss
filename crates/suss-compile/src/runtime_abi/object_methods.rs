@@ -2,7 +2,6 @@
 //! class descriptor; no registry retains old classes or instance owners.
 use super::*;
 pub(super) const TAG_GLOBAL: u32 = arrays::TAG_GLOBAL + 1;
-pub(super) const DEFAULT_THIS: u32 = TAG_GLOBAL + 1;
 pub(super) const CURRENT_THIS: u32 = arrays::RETIRED_JOIN_ACTIVE + 2;
 fn guard(body: &mut Vec<Instruction<'static>>, local: u32, ty: u32) {
     use Instruction::*;
@@ -380,7 +379,7 @@ pub(super) fn functions(b: &mut Builder, equal: u32) -> Vec<u32> {
         let call_name: &'static str = Box::leak(format!("object-method-call-{n}").into_boxed_str());
         b.function_with_locals(call_name, &params, &[VALUE], &[(3, VALUE)], &call);
     }
-    // A plain detached call uses the non-strict portable realm's implicit this.
+    // A detached method has no receiver.
     // Rebuild the wrapper from its already unwrapped callback environment.
     let detached_index = b.count;
     // This callback belongs only to tagged Object wrappers. Foreign closures
@@ -398,7 +397,7 @@ pub(super) fn functions(b: &mut Builder, equal: u32) -> Vec<u32> {
         I32Const(0),
         I32Const(-1),
         Call(b.names["closure-new"]),
-        GlobalGet(DEFAULT_THIS),
+        sentinel_value(NIL),
         LocalGet(1),
         Call(invoke),
     ]);

@@ -2,7 +2,7 @@
 
 A type declaration can group instance methods under `Object`. A dot call
 evaluates the receiver, resolves its method and evaluates arguments once in
-source order. A nested call restores the outer receiver on return or throw.
+source order. Outside a method, `this-as` binds nil. A nested call restores the outer receiver on return or throw.
 
 ```clojure
 (deftype Offset [n] Object (plus [this x] (+ n x)))
