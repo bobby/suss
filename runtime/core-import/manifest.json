@@ -8,7 +8,7 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
+  "recipe-sha256": "c21bb3b78d1782ba1b07c8fd3f8dbd336f2ea6255daf1759459b3553c6ed0c7f",
   "reviews-sha256": "f01e65d7c479ad4c868b7f55179d949a8d240ebe5c4f625ec2636b62dbb40a29",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
@@ -15861,7 +15861,7 @@
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
-      "sha256": "103e0a72593a8ca21ccb771df1a947295054feb7e84ea9be70311c9d86f735b5"
+      "sha256": "4417e6f5c35e4ec2812434c3861ccbc42670670d8e82cc742f2d3d6fefa592a1"
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
@@ -16385,6 +16385,6 @@
     "extracted/0511.cljs": "890438ae6d9d99f307f1c3b602800aef8f87e80b82ae090388b918b999493db5",
     "extracted/0512.cljs": "d8be0e1e76a8e47c53790bb0a8da687723e8d6ca1070bbd067109324ad229811",
     "extracted/0513.cljs": "1a0b90acfd2d9510ccb3667dc69d2bdbcc0e34396628d4ab4282f9c0bef38d6f",
-    "suss/core.sus": "d54cacd78d545c3ad4d528bc6a2a5f0c17f11abefabea77a0def17eb91f056de"
+    "suss/core.sus": "1a7508ee6e503856ea8cbfcfa592774756a878fca4e4d39a6d15d8fae2d1984e"
   }
 }

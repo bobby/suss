@@ -69,10 +69,17 @@ fn compiled_set_transients_reject_all_operations_after_persistence() {
 }
 
 #[test]
-fn compiled_macro_sets_transport_canonical_small_and_hamt_values_after_gc() {
+fn compiled_macro_sets_transport_hash_order_after_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         let bridge = FormBridge::new(&mut session).unwrap();
+        let input = read_forms("#{1 2 3 4}").unwrap().remove(0);
+        let value = bridge.quote(&mut session, input).unwrap();
+        session.collect().unwrap();
+        let ordered = session.eval("(fn [s] (= (seq s) [1 4 3 2]))").unwrap();
+        let result = session.invoke(&ordered, &[&value]).unwrap();
+        assert_eq!(session.inspect(&result, |mut store, value|
+            suss_cli::portable_session::sentinel_tag(&mut store, &value)).unwrap(), Some(4));
         for size in [0, 1, 8, 9, 17, 33, 65] {
             let syntax = format!("#{{{}}}", (0..size).map(|i| i.to_string()).collect::<Vec<_>>().join(" "));
             let input = read_forms(&syntax).unwrap().remove(0);

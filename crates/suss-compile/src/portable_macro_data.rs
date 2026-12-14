@@ -435,14 +435,15 @@ impl FormBridge {
         entries: &[(SessionValue, SessionValue)],
     ) -> Result<SessionValue, SessionError> {
         self.check(session)?;
-        session.with_operation_budget(|session| self.map_values_inner(session, entries))
+        session.with_operation_budget(|session| self.map_values_inner(session, entries, entries.len() <= 8))
     }
     fn map_values_inner(
         &self,
         session: &mut SessionHost<'_>,
         entries: &[(SessionValue, SessionValue)],
+        array_map: bool,
     ) -> Result<SessionValue, SessionError> {
-        if entries.is_empty() {
+        if array_map && entries.is_empty() {
             return self.seed(session,"empty-map");
         }
         // Bulk construction is original host code. Retained factories resolve
@@ -466,7 +467,7 @@ impl FormBridge {
             }
             // Array maps compare keys directly and do not call their hash
             // protocols. Preserve that observable behavior at the threshold.
-            let hash = if entries.len() <= 8 {
+            let hash = if array_map {
                 0
             } else {
                 let hash = session.invoke_compiler_root(&self.hash, &[key])?;
@@ -513,7 +514,7 @@ impl FormBridge {
             session,
             &crate::portable::hir::Literal::Long(count as i64),
         )?;
-        if entries.len() <= 8 {
+        if array_map {
             let mut data = pairs
                 .iter()
                 .flat_map(|(_, key, value)| [key, value])
@@ -707,7 +708,8 @@ impl FormBridge {
             .iter()
             .map(|item| (item.clone(), nil.clone()))
             .collect::<Vec<_>>();
-        let map = self.map_values(session, &entries)?;
+        // Set iteration follows hash order even below the array map threshold.
+        let map = self.map_values_inner(session, &entries, false)?;
         self.construct(session,
             Class::PersistentHashSet,
             &[metadata, &map, &nil],

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "c445b37bd419c0784489bc941c0c24cf6b57934b0a469e3f1456c11808a8f009",
+  "replacement": "(set! (.-EMPTY PersistentHashSet)\n  (PersistentHashSet. nil (.-EMPTY PersistentHashMap) empty-unordered-hash))",
+  "rationale": "JVM Clojure backs sets of every size with a persistent hash map. Start with the empty hash map so conj and transient construction share its iteration order."
+}

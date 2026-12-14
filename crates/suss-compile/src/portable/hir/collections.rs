@@ -204,44 +204,17 @@ impl Analyzer<'_> {
         let entries = items.iter().map(|item| self.form(item)).collect::<Result<Vec<_>, _>>()?;
         *self.source_nodes.last_mut().expect("source node fact slot") =
             Some(std::sync::Arc::new(SourceNode::Set(entries.clone().into())));
-        self.set_values(form, items, entries)
+        self.set_values(form, entries)
     }
 
     /// Entries have already been analyzed as expressions or lowered as quoted
     /// data. Both paths use the same constructor/factory and runtime ordering.
-    pub(super) fn set_values(&mut self, form: &Form, items: &[Form], values: Vec<Hir>) -> Result<Hir, Diagnostic> {
-        if items.is_empty() {
+    pub(super) fn set_values(&mut self, form: &Form, values: Vec<Hir>) -> Result<Hir, Diagnostic> {
+        if values.is_empty() {
             return self.collection_property(form, "PersistentHashSet", "EMPTY");
         }
-        if items.len() > 8 || !distinct_constants(&items.iter().collect::<Vec<_>>()) {
-            let array = self.collection_array(form, values);
-            return self.collection_method(
-                form,
-                "PersistentHashSet",
-                "createAsIfByAssoc",
-                vec![array],
-            );
-        }
-        let set_class = self.collection_class(form, "PersistentHashSet")?;
-        let map_class = self.collection_class(form, "PersistentArrayMap")?;
-        let nil = self.literal_form(form, Literal::Nil);
-        let count = self.literal_form(form, Literal::Long(items.len() as i64));
-        let mut entries = Vec::new();
-        for value in values {
-            entries.push(value);
-            entries.push(nil.clone());
-        }
-        let array = self.collection_array(form, entries);
-        let map = self.nominal(
-            form,
-            Nominal::Construct,
-            vec![map_class, nil.clone(), count, array, nil.clone()],
-        );
-        Ok(self.nominal(
-            form,
-            Nominal::Construct,
-            vec![set_class, nil.clone(), map, nil],
-        ))
+        let array = self.collection_array(form, values);
+        self.collection_method(form, "PersistentHashSet", "createAsIfByAssoc", vec![array])
     }
 }
 

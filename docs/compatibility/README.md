@@ -3014,12 +3014,10 @@ The [`seqable?` adaptation](seqability/README.md) retains the pinned portable ni
 `tests/oracle/reduction-dispatch-cases.json` executes public `reduce-kv` on
 PersistentArrayMap and PersistentHashMap, and ordinary `reduce` with and
 without an initial value on records, queues and sets, over the collections in
-`tests/oracle/preludes/reduction-dispatch.cljc`. Since #597 its twelve cases,
-including three on argument evaluation order, are checked against JVM Clojure
-in both phases, six of them with the concrete class of their input. The set
-cases check sums, counts and membership, which don't depend on iteration
-order; one case, `public-small-set-iteration-order`, is a known failure (#648):
-Suss iterates a small hash set in insertion order, JVM Clojure in hash order.
+`tests/oracle/preludes/reduction-dispatch.cljc`. The JVM corpus checks argument evaluation
+order and the concrete input types in both phases. Set cases cover membership,
+counts, sums and hash iteration order through seq, reduce and printing, for
+literals, quoted forms, conj, set and hash-set.
 
 ## Numeric local hints and box reuse evidence
 

@@ -126,7 +126,9 @@
       "source": "clojurescript/src/main/cljs/cljs/core.cljs",
       "line": 9407,
       "end-line": 9408,
-      "sha256": "c445b37bd419c0784489bc941c0c24cf6b57934b0a469e3f1456c11808a8f009"
+      "sha256": "c445b37bd419c0784489bc941c0c24cf6b57934b0a469e3f1456c11808a8f009",
+      "patch": "docs/compatibility/patches/hash-set-setup-empty.json",
+      "patch-sha256": "7287df2fa3865692257162ce9d3319d231c8581ab2e7e35ba49ff59c7411fe57"
     },
     {
       "source": "clojurescript/src/main/cljs/cljs/core.cljs",
@@ -134,7 +136,7 @@
       "end-line": 9424,
       "sha256": "2cc8c47c3534765c679f8948fdd7fa6170da12d2fc22aaa59fe15a9955aa7e6d",
       "patch": "docs/compatibility/patches/hash-set-setup-fromArray.json",
-      "patch-sha256": "c864cfaf7aa2d0378147ab0142353f00e16377f53c6afe42b1981722b218fe45"
+      "patch-sha256": "2cad6349e3dba4db572831de3f8444886e929866291e70a1e5a5e06f3a6fda74"
     },
     {
       "source": "clojurescript/src/main/cljs/cljs/core.cljs",
