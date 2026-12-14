@@ -1,5 +1,4 @@
 //! Execute synchronous values and asynchronous futures in one selected WIT world.
-#![cfg(not(target_family = "wasm"))]
 use std::{
     future::Future,
     pin::pin,

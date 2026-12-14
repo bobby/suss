@@ -1,6 +1,5 @@
 //! Real subprocess/frontend lifecycle tests. Command stdin stays open while
 //! separate FIFO endpoints suspend source I/O. No language execution threads.
-#![cfg(unix)]
 use nix::libc;
 use std::{
     ffi::CString,

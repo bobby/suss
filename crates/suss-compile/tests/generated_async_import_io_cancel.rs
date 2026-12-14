@@ -1,4 +1,3 @@
-#![cfg(unix)]
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 // Generated canonical transport plus actual compiled source: no WAT guest.

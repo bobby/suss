@@ -11,4 +11,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/core-impor
 node out/core-import.js > out/core-import-observations.json
 python3 "$core_import_root/scripts/core_import_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$core_import_root/Cargo.toml" -p suss-cli --test core_import --locked -- --test-threads=2
+cargo test --manifest-path "$core_import_root/Cargo.toml" -p suss-cli --test cli_misc core_import:: --locked -- --test-threads=2

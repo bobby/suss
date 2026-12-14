@@ -1,9 +1,7 @@
 //! Strict compiled expression baseline. Known failures remain exact evidence.
-#[path = "support/portable_compare.rs"]
-mod portable_compare;
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
-mod support;
+use suss_test_support::portable_compare;
+use suss_test_support::portable_decode;
+use suss_test_support as support;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::OnceLock;

@@ -1,7 +1,6 @@
 //! Public eval must execute form data through the persistent compiled host.
 use suss_compile::{portable_macros::CompiledMacros, portable_session::Session};
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation};
 use suss_reader::forms::{ExactValue, Form, Kind};
 

@@ -3,8 +3,7 @@
 //! oracle: loading binds `*ns*` to the namespace being loaded, macros see the
 //! namespace being compiled, the REPL and scripts start in `user`, and code
 //! called from outside any load sees the root value, here `suss.core`.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 
 use std::io::Write;
 use std::path::Path;

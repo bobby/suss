@@ -1,5 +1,4 @@
 //! Repeated imports have independent resource types even with one WIT schema.
-#![cfg(not(target_family = "wasm"))]
 use std::{marker::PhantomData, sync::OnceLock};
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;

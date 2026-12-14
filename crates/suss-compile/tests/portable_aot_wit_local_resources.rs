@@ -1,5 +1,4 @@
 //! A resource owned by Suss must retain its source state until explicit destruction.
-#![cfg(not(target_family = "wasm"))]
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
 use wasmtime::{

@@ -1,7 +1,5 @@
 //! The uncached public expression entrypoint uses compiled macros and ABI2 roots.
-#![cfg(not(target_family = "wasm"))]
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 use compilation_fuel::COMPILATION_FUEL;
 
 use suss_compile::{

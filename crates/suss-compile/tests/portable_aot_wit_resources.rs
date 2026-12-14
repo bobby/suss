@@ -1,5 +1,4 @@
 //! Execute opaque resource ownership against an independent Rust resource table.
-#![cfg(not(target_family = "wasm"))]
 use std::sync::{
     Arc, OnceLock,
     atomic::{AtomicUsize, Ordering},

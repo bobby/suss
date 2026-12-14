@@ -1,5 +1,4 @@
 //! Canonical `char` is a Unicode scalar; language strings remain UTF-16.
-#![cfg(not(target_family = "wasm"))]
 
 use std::{
     collections::HashMap,

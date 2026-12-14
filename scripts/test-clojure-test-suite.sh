@@ -8,4 +8,4 @@ cd "$suite_root"
 python3 scripts/clojure_test_suite.py
 python3 scripts/clojure_test_suite.py overlap
 python3 -m unittest discover -s scripts -p 'test_clojure_test_suite.py'
-CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo test -p suss-compile --test clojure_test_suite --locked -- --test-threads=1
+CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo test -p suss-compile --test pipeline clojure_test_suite:: --locked -- --test-threads=1

@@ -1,6 +1,5 @@
 //! Field AST facts are observed from actual analyzed source in both phases.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 
 use serde_json::{Value, json};
 use suss_cli::{

@@ -1757,6 +1757,7 @@ dependencies = [
  "serde_json",
  "suss-compile",
  "suss-reader",
+ "suss-test-support",
  "suss-usermanager-host",
  "tempfile",
  "tokio",
@@ -1783,6 +1784,7 @@ dependencies = [
  "suss-compile-generator",
  "suss-core",
  "suss-reader",
+ "suss-test-support",
  "tempfile",
  "thiserror 2.0.17",
  "wasm-encoder 0.258.0",
@@ -1838,6 +1840,15 @@ dependencies = [
  "stacker",
  "suss-core",
  "wit-bindgen 0.61.1",
+]
+
+[[package]]
+name = "suss-test-support"
+version = "0.1.0"
+dependencies = [
+ "suss-compile",
+ "suss-core",
+ "wasmtime",
 ]
 
 [[package]]

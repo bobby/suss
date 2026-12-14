@@ -1,5 +1,5 @@
 //! Execute emitted initialization and source fragments without native Session setup.
-mod support;
+use suss_test_support as support;
 use suss_compile::{
     portable_session::{RuntimeNumber, runtime_number},
     portable::{

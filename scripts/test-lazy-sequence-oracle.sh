@@ -10,4 +10,4 @@ CLJ_CONFIG=/tmp/suss-oracle-clojure-config CLJ_CACHE=/tmp/suss-oracle-clojure-ca
 clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/lazy-sequences.js" :output-dir "out/lazy-sequences-cljs" :optimizations :none :source-map false :cache-analysis false :force true}' -c suss-oracle.lazy-sequences
 node out/lazy-sequences.js > out/lazy-sequence-observations.json
 python3 "$lazy_sequence_root/scripts/lazy_sequence_oracle.py" compare
-CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo test --manifest-path "$lazy_sequence_root/Cargo.toml" -p suss-cli --locked --test portable_lazy_sequences -- --test-threads=2
+CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo test --manifest-path "$lazy_sequence_root/Cargo.toml" -p suss-cli --locked --test cli_portable_data portable_lazy_sequences:: -- --test-threads=2

@@ -1,5 +1,4 @@
 //! Ordinary task futures need the continuation route even without async imports.
-#![cfg(not(target_family = "wasm"))]
 use std::{
     future::Future,
     pin::pin,

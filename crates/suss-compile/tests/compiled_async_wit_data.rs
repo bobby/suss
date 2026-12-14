@@ -1,5 +1,4 @@
 //! Actual pending canonical data calls through public source-file compilation.
-#![cfg(not(target_family = "wasm"))]
 use std::{
     future::Future,
     pin::pin,

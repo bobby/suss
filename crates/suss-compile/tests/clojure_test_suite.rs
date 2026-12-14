@@ -9,11 +9,8 @@
 //! with the pinned Clojure 1.12.6 oracle reference and the reviewed known-failure
 //! baseline. Guest equality or printing never decides a result. A namespace that
 //! cannot load is a recorded failure for all of its assertions, never a skip.
-#![cfg(not(target_family = "wasm"))]
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::portable_decode;
+use suss_test_support::compilation_fuel;
 #[path = "support/assertion_head_transport.rs"]
 mod assertion_head_transport;
 #[path = "support/pinned_min_key_body.rs"]

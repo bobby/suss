@@ -198,7 +198,28 @@ class ShardTests(unittest.TestCase):
     def test_checked_in_weights_are_well_formed(self):
         import json
         weights = json.loads(WEIGHTS.read_text())
-        self.assertGreater(len(weights), 100)
+        import re
+        import tomllib
+
+        # Cargo auto-discovery is off for these suites. Every integration
+        # source must be a target or included by exactly one suite.
+        targets = set()
+        for manifest in WEIGHTS.parents[1].glob("crates/*/Cargo.toml"):
+            package = tomllib.loads(manifest.read_text())
+            if package["package"].get("autotests", True):
+                continue
+            tests = manifest.parent / "tests"
+            included = []
+            for target in package["test"]:
+                targets.add(f'{package["package"]["name"]}:{target["name"]}')
+                source = manifest.parent / target["path"]
+                included.append(source)
+                for name in re.findall(r"^mod (\w+);$", source.read_text(), re.M):
+                    module = tests / (name + ".rs")
+                    if module.is_file():
+                        included.append(module)
+            self.assertCountEqual(included, tests.glob("*.rs"))
+        self.assertEqual(set(weights), targets)
         for name, weight in weights.items():
             self.assertRegex(name, r"^suss-[a-z-]+:\w+$")
             seconds = weight["seconds"] if isinstance(weight, dict) else weight

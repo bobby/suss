@@ -2,8 +2,7 @@
 //! are not data print as Clojure's `#object[...]` and `#error {...}` forms, in
 //! both compiled phases and in components. Expected text is Clojure's
 //! (`clojure/core_print.clj`), with Suss's type names.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 
 use std::process::Command;
 use suss_cli::{

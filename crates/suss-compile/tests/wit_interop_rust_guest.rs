@@ -1,5 +1,4 @@
 //! Execute a pinned generated Rust guest through the real Suss component boundary.
-#![cfg(not(target_family = "wasm"))]
 use wasm_encoder::{
     Alias, ComponentAliasSection, ComponentExportKind as Kind, ComponentExportSection,
     ComponentInstanceSection, ComponentSectionId, RawSection,

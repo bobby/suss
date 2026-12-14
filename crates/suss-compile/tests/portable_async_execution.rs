@@ -1,6 +1,6 @@
 //! Execute compiler-generated source continuations against the shared GC runtime.
 //! These focused gates do not constitute M3 acceptance.
-mod support;
+use suss_test_support as support;
 use std::collections::BTreeSet;
 use suss_compile::{
     portable::{

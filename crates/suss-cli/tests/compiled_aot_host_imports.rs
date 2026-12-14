@@ -1,5 +1,4 @@
 //! Compile configured host authority through the actual file/namespace/project CLI.
-#![cfg(not(target_family = "wasm"))]
 use std::{path::Path, process::Command, sync::OnceLock};
 use wasmtime::{
     Config, Engine, Store, StoreContextMut,

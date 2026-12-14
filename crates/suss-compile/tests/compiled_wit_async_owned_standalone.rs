@@ -1,5 +1,4 @@
 //! Standalone async exports must not require a dummy asynchronous host import.
-#![cfg(not(target_family = "wasm"))]
 use std::{
     future::Future,
     pin::pin,

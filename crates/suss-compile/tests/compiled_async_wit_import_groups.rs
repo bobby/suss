@@ -1,5 +1,4 @@
 //! Execute multiple distinct async import functions through public file AOT.
-#![cfg(not(target_family = "wasm"))]
 use std::{
     future::Future,
     pin::pin,

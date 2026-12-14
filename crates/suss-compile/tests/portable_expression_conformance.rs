@@ -1,10 +1,7 @@
 //! Execute every unchanged legacy corpus case through compiled ABI2 sessions.
 //! This is a replacement acceptance gate; failures are never baseline successes.
-#![cfg(not(target_family = "wasm"))]
-#[path = "support/portable_compare.rs"]
-mod portable_compare;
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_compare;
+use suss_test_support::portable_decode;
 use portable_decode::Decoder;
 use std::{
     collections::{BTreeMap, HashMap, HashSet},

@@ -9,4 +9,4 @@ python3 "$core_import_root/scripts/check_record_macro_provenance.py"
 python3 "$core_import_root/scripts/check_transducer_provenance.py"
 python3 "$core_import_root/scripts/core_import.py" --check
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$core_import_root/Cargo.toml" -p suss-cli --test core_import --locked -- --test-threads=2
+cargo test --manifest-path "$core_import_root/Cargo.toml" -p suss-cli --test cli_misc core_import:: --locked -- --test-threads=2

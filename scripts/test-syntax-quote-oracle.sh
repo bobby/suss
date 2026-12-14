@@ -11,4 +11,4 @@ CLJ_CONFIG=/tmp/suss-oracle-clojure-config CLJ_CACHE=/tmp/suss-oracle-clojure-ca
 clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/syntax-quote.js" :output-dir "out/syntax-quote-cljs" :optimizations :none :source-map false :cache-analysis false :force true}' -c suss-oracle.syntax-quote
 node out/syntax-quote.js > out/syntax-quote-observations.json
 python3 "$syntax_quote_root/scripts/syntax_quote_oracle.py" compare
-CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo test --manifest-path "$syntax_quote_root/Cargo.toml" -p suss-cli --locked --test compiled_macro_syntax_quote -- --test-threads=2
+CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo test --manifest-path "$syntax_quote_root/Cargo.toml" -p suss-cli --locked --test cli_macro compiled_macro_syntax_quote:: -- --test-threads=2

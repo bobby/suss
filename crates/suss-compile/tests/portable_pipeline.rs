@@ -1,6 +1,5 @@
-mod support;
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support as support;
+use suss_test_support::portable_decode;
 use suss_compile::{
     portable,
     portable_session::{RuntimeNumber, runtime_number, sentinel_tag},

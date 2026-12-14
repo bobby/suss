@@ -1,5 +1,8 @@
 //! Test infrastructure shared by semantic suites (not production runtime code).
-#![allow(dead_code)]
+pub mod portable_decode;
+pub mod portable_compare;
+pub mod compilation_fuel;
+
 use std::sync::OnceLock;
 use wasmtime::{Config, Engine};
 

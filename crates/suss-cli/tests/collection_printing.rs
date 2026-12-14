@@ -1,8 +1,7 @@
 //! Every shipped collection, seq and record type prints with `pr-str`,
 //! `prn-str`, `print-str` and `str` as Clojure does (#285), in both compiled
 //! phases. Expected text is Clojure's; host arrays seq as ClojureScript's do.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
 

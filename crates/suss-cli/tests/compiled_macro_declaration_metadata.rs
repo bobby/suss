@@ -1,6 +1,5 @@
 //! Compare actual compiled macro declaration records with the pinned corpus.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 use suss_cli::{
     portable_macro_data::FormBridge,
     portable_macros::CompiledMacros,

@@ -1,5 +1,4 @@
 //! Compiler-library clients use the same compiled phase/session host as the CLI.
-#![cfg(not(target_family = "wasm"))]
 
 use suss_compile::{
     portable::resolve::Phase, portable_macro_data::FormBridge, portable_macros::CompiledMacros,

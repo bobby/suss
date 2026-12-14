@@ -10,4 +10,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/named-prop
 node out/named-properties.js > out/named-property-observations.json
 python3 "$property_root/scripts/named_property_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$property_root/Cargo.toml" -p suss-cli --test portable_named_properties --locked -- --test-threads=2
+cargo test --manifest-path "$property_root/Cargo.toml" -p suss-cli --test cli_portable_lang portable_named_properties:: --locked -- --test-threads=2

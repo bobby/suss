@@ -1,5 +1,5 @@
 //! Private capability transport; public eval must still use the host compiler.
-mod support;
+use suss_test_support as support;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},

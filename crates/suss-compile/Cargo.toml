@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "suss-compile"
 version.workspace = true
 edition.workspace = true
@@ -30,6 +31,7 @@ getrandom = "=0.3.4"
 scoped-tls-hkt = "=0.1.5"
 
 [dev-dependencies]
+suss-test-support = { path = "../suss-test-support" }
 wasmtime = { workspace = true }
 pretty_assertions = { workspace = true }
 tempfile = { workspace = true }
@@ -40,3 +42,47 @@ criterion = { version = "0.5", features = ["html_reports"] }
 [[bench]]
 name = "performance"
 harness = false
+
+[[test]]
+name = "aot_wit"
+path = "tests/aot_wit.rs"
+
+[[test]]
+name = "async_runtime"
+path = "tests/async_runtime.rs"
+
+[[test]]
+name = "compiled_wit_async_owned_resources"
+path = "tests/compiled_wit_async_owned_resources.rs"
+
+[[test]]
+name = "pipeline"
+path = "tests/pipeline.rs"
+
+[[test]]
+name = "portable"
+path = "tests/portable.rs"
+
+[[test]]
+name = "portable_aot_wit_async_local_resources"
+path = "tests/portable_aot_wit_async_local_resources.rs"
+
+[[test]]
+name = "runtime_abi_tests"
+path = "tests/runtime_abi_tests.rs"
+
+[[test]]
+name = "session"
+path = "tests/session.rs"
+
+[[test]]
+name = "session_live_heap"
+path = "tests/session_live_heap.rs"
+
+[[test]]
+name = "session_live_heap_streams"
+path = "tests/session_live_heap_streams.rs"
+
+[[test]]
+name = "session_live_heap_suspended_tasks"
+path = "tests/session_live_heap_suspended_tasks.rs"

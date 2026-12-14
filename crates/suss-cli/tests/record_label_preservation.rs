@@ -1,7 +1,6 @@
 //! Compare private label construction with its pre-optimization implementation.
 //! Pinned ClojureScript contract checks remain in compiled_record_labels.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 use portable_decode::Decoder;
 use suss_cli::portable_session::Session;
 #[test]

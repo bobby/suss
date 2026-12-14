@@ -1,5 +1,4 @@
 //! Interactive tty acceptance: the actual child frontend, never a mock editor.
-#![cfg(unix)]
 use nix::libc;
 use std::{
     ffi::CString,

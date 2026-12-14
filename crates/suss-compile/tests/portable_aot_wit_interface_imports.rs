@@ -1,5 +1,4 @@
 //! Execute named and versioned interface providers with their actual type identities.
-#![cfg(not(target_family = "wasm"))]
 use std::sync::OnceLock;
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;

@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/suss-core",
     "crates/suss-reader",
+    "crates/suss-test-support",
     "crates/suss-cli",
     "crates/suss-compile",
     "crates/suss-compile-generator",

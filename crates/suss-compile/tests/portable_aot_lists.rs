@@ -1,5 +1,4 @@
 //! Execute resolved WIT lists through owned persistent vector values.
-#![cfg(not(target_family = "wasm"))]
 
 use std::sync::OnceLock;
 use suss_compile::Compiler;

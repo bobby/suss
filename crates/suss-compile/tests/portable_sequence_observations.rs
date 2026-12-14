@@ -1,6 +1,5 @@
 //! Observation must read sequence storage without invoking pending guest code.
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_compile::portable_session::Session;

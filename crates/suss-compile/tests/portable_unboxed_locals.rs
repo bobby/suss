@@ -1,6 +1,5 @@
 //! A loop over longs compiles to raw `i64` locals: nothing in it allocates or
 //! calls the runtime except the paths that throw "long overflow" (#337).
-#![cfg(not(target_family = "wasm"))]
 
 use suss_compile::Compiler;
 use wasmparser::{Operator, Parser, Payload};

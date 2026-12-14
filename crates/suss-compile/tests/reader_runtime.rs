@@ -1,6 +1,6 @@
 //! Reader scalars: their printed values against JVM Clojure, and their
 //! transfer into the runtime through production ABI intrinsics.
-mod support;
+use suss_test_support as support;
 #[path = "../../suss-cli/tests/support/jvm_oracle.rs"]
 mod jvm_oracle;
 use suss_compile::{portable_session::Session, runtime_abi};

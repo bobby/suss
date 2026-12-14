@@ -1,5 +1,5 @@
 //! Execute production GC/helper/dispatch multiplication and inspect owned storage.
-mod support;
+use suss_test_support as support;
 use suss_compile::runtime_abi;
 use wasmtime::{Instance, Module, Store, Val};
 

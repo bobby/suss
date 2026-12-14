@@ -1,5 +1,4 @@
 //! Real canonical external cancellation with dynamically owned string data.
-#![cfg(not(target_family = "wasm"))]
 use std::{
     future::Future,
     pin::pin,

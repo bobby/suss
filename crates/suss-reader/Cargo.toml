@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "suss-reader"
 version.workspace = true
 edition.workspace = true
@@ -30,3 +31,7 @@ serde = { version = "1", features = ["derive"] }
 [features]
 default = []
 component = ["dep:wit-bindgen", "suss-core/component"]
+
+[[test]]
+name = "reader"
+path = "tests/reader.rs"

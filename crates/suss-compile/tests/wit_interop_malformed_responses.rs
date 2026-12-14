@@ -1,7 +1,6 @@
 //! Original raw-core fault injection, alongside the safe generated Rust corpora.
 //! Canonical names/signatures and component metadata come from pinned upstream
 //! wit-parser/wit-component 0.258.0 (Apache-2.0 WITH LLVM-exception OR MIT).
-#![cfg(not(target_family = "wasm"))]
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex, OnceLock},

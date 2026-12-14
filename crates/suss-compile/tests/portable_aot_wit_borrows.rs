@@ -1,5 +1,4 @@
 //! Independent Rust owners outlive individual calls into the guest.
-#![cfg(not(target_family = "wasm"))]
 use std::sync::{
     Arc, OnceLock,
     atomic::{AtomicUsize, Ordering},

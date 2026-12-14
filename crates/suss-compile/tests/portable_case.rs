@@ -1,4 +1,4 @@
-mod support;
+use suss_test_support as support;
 use suss_compile::{
     portable::{
         prepare_fragment,

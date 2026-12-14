@@ -1,5 +1,4 @@
 //! Execute recursive WIT schemas as native persistent source values.
-#![cfg(not(target_family = "wasm"))]
 use std::sync::OnceLock;
 use suss_compile::Compiler;
 use wasmtime::{

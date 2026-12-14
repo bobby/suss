@@ -1,6 +1,5 @@
 //! Quote AST records preserve source data without resolving or executing it.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 
 use serde_json::{Value, json};
 use suss_cli::{

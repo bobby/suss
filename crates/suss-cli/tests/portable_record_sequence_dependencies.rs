@@ -1,7 +1,6 @@
 //! Record emitter dependencies, authored from the pinned complete core forms.
 //! Fresh pinned and native execution remain required before acceptance.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_cli::portable_session::{Session, SessionValue};

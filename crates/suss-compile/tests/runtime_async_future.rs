@@ -1,5 +1,5 @@
 //! Execute future GC storage only; no scheduler/source futures/WIT acceptance.
-mod support;
+use suss_test_support as support;
 use suss_compile::{portable_session::sentinel_tag, runtime_abi};
 use wasmtime::{
     AsContextMut, Instance, Module, RootScope, Rooted, Store, StructRef, StructRefPre, Val,

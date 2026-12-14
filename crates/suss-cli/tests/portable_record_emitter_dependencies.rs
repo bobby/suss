@@ -1,7 +1,6 @@
 //! Complete sequence/transducer dependencies needed by the record emitter.
 //! Authored regressions; native and fresh pinned execution remain pending.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation};
 use suss_cli::portable_session::Session;
 

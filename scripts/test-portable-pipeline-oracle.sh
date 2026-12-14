@@ -13,4 +13,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/portable.j
 node out/portable.js > out/portable-observations.json
 python3 "$pipeline_root/scripts/portable_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$pipeline_root/Cargo.toml" -p suss-compile --test portable_pipeline --locked -- --test-threads=2
+cargo test --manifest-path "$pipeline_root/Cargo.toml" -p suss-compile --test pipeline portable_pipeline:: --locked -- --test-threads=2

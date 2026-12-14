@@ -1,5 +1,4 @@
 //! A resource declaration and its users share one independent Rust identity.
-#![cfg(not(target_family = "wasm"))]
 use std::sync::OnceLock;
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;

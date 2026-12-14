@@ -1,5 +1,5 @@
 //! M0 feasibility probe: this is not the new compiler/runtime implementation.
-mod support;
+use suss_test_support as support;
 use wasmtime::{Global, Instance, Linker, Module, Store};
 
 const PRELUDE: &str = include_str!("fixtures/shared-prelude.wat");

@@ -14,4 +14,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/numeric.js
 node out/numeric.js > out/numeric-observations.json
 python3 "$numeric_root/scripts/numeric_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$numeric_root/Cargo.toml" -p suss-compile --test runtime_abi runtime_abi_numeric_samples --locked -- --test-threads=2
+cargo test --manifest-path "$numeric_root/Cargo.toml" -p suss-compile --test runtime_abi_tests runtime_abi:: runtime_abi_numeric_samples --locked -- --test-threads=2

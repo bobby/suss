@@ -1,6 +1,5 @@
 //! Independent ABI2 observations of the unchanged development oracle corpus.
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use serde::Deserialize;

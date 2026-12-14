@@ -1,9 +1,6 @@
 //! Prepared public expressions execute actual ABI2 bytes without source replay.
-#![cfg(not(target_family = "wasm"))]
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::portable_decode;
+use suss_test_support::compilation_fuel;
 use compilation_fuel::COMPILATION_FUEL;
 use suss_compile::{
     Compiler,

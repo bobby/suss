@@ -1,7 +1,6 @@
 //! Public transducers, array initializers and lazy-seq resolution through
 //! compiled source macros.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 use portable_decode::{Decoder, Observation};

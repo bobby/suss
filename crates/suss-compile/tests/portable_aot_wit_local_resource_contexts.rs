@@ -1,5 +1,4 @@
 //! Distinct local defining instances share a schema, not a resource identity.
-#![cfg(not(target_family = "wasm"))]
 use std::sync::{Arc, Mutex, OnceLock};
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;

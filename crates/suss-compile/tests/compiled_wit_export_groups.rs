@@ -1,5 +1,4 @@
 //! Multiple pending exports must share initialization and keep call state separate.
-#![cfg(not(target_family = "wasm"))]
 use std::{
     future::Future,
     pin::pin,

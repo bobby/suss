@@ -1,7 +1,6 @@
 //! Intrinsic record/type boundary regressions; not public defrecord acceptance.
 //! These tests are authored pending bootstrap regeneration and execution.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use std::collections::HashMap;

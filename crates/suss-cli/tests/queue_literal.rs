@@ -3,8 +3,7 @@
 //! with Clojure's tagged-literal model: the queue is a constant, its elements
 //! unevaluated. Checked in both compiled phases, through macros, in the REPL
 //! and in source files.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 
 use std::io::Write;
 use std::process::{Command, Stdio};

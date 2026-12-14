@@ -1,5 +1,4 @@
 //! Execute the actual application artifact through an independent typed Rust host.
-#![cfg(not(target_family = "wasm"))]
 use std::{path::PathBuf, sync::OnceLock};
 use suss_cli::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
