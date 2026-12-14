@@ -184,7 +184,7 @@ fn compiled_macro_forms_reject_unknown_malformed_metadata_and_bounded_data() {
         ("(atom 1)", "nominal"),
         ("(new suss.core/List nil 1 nil 99 nil)", "count"),
         ("(new suss.core/Symbol nil 1 \"x\" 0 nil)", "UTF16"),
-        ("(with-meta '(x) 1)", "metadata"),
+        ("(-with-meta '(x) 1)", "metadata"),
         (
             "(new suss.core/Symbol nil \"\\uD800\" \"x\" 0 nil)",
             "surrogate",
