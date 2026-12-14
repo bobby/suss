@@ -1319,6 +1319,38 @@ fn fail(span: Range<usize>, message: impl Into<String>) -> Diagnostic {
         message: message.into(),
     }
 }
+fn metadata_flag(name: &Form, flag: &str) -> Result<bool, Diagnostic> {
+    Ok(reader_metadata_pairs(name)?.chunks_exact(2).any(|pair| {
+        matches!(&pair[0].kind, Kind::Keyword(key)
+            if key.namespace.is_none() && key.name == flag)
+            && !matches!(pair[1].kind, Kind::Nil | Kind::Bool(false))
+    }))
+}
+
+impl Environment {
+    fn private_var(&self, global: &Global) -> Result<bool, Diagnostic> {
+        match self.definition_info(global) {
+            Some(info) => metadata_flag(&info.declaration, "private"),
+            None => Ok(false),
+        }
+    }
+    /// Macro expansion can consume a resolved call before HIR sees a Var read.
+    pub(crate) fn check_var_access(&self, global: &Global, caller: &str, span: Range<usize>) -> Result<(), Diagnostic> {
+        if global.namespace() == caller || !self.private_var(global)? {
+            return Ok(());
+        }
+        // Core expansions call upstream helpers from user code. Preserve
+        // CORE_PRIVATE for both bootstrap and direct source loads.
+        if global.namespace() == "suss.core"
+            && self.definition_info(global).and_then(|info| info.origin.as_ref())
+                .is_some_and(|origin| origin.is_privileged() || origin.text() == super::bootstrap::SOURCE)
+        {
+            return Ok(());
+        }
+        Err(fail(span, format!("var: #'{}/{} is not public", global.namespace(), global.name())))
+    }
+}
+
 struct Analyzer<'a> {
     suspendable: bool,
     /// The next fixed fn's WIT export parameter hints (#385), taken by it.
@@ -1983,12 +2015,6 @@ impl Analyzer<'_> {
             kind: std::sync::Arc::new(kind),
         })
     }
-    fn private_var(&self, global: &Global) -> Result<bool, Diagnostic> {
-        match self.environment.definition_info(global) {
-            Some(info) => Self::metadata_flag(&info.declaration, "private"),
-            None => Ok(false),
-        }
-    }
     fn global_value(
         &mut self,
         symbol: &suss_reader::Symbol,
@@ -1999,17 +2025,8 @@ impl Analyzer<'_> {
         if !self.privileged && super::bootstrap::is_core_private(global.name()) && self.privileged_definition(global) {
             return Err(fail(span, format!("{} is private to suss.core", global.name())));
         }
-        // Core expansions call upstream helpers from user code. Keep the
-        // CORE_PRIVATE policy above for both bootstrap and direct source loads.
-        if !self.privileged
-            && global.namespace() != self.environment.current_namespace(self.phase)
-            && self.private_var(global)?
-            && !(global.namespace() == "suss.core"
-                && self.environment.definition_info(global)
-                    .and_then(|info| info.origin.as_ref())
-                    .is_some_and(|origin| origin.is_privileged() || origin.text() == super::bootstrap::SOURCE))
-        {
-            return Err(fail(span, format!("var: #'{}/{} is not public", global.namespace(), global.name())));
+        if !self.privileged {
+            self.environment.check_var_access(global, self.environment.current_namespace(self.phase), span.clone())?;
         }
         if let Some(info) = self.constant_definitions.get(global)
             && let Some(constant) = &info.constant
@@ -2041,13 +2058,7 @@ impl Analyzer<'_> {
             )),
         }
     }
-    fn metadata_flag(name: &Form, flag: &str) -> Result<bool, Diagnostic> {
-        Ok(reader_metadata_pairs(name)?.chunks_exact(2).any(|pair| {
-            matches!(&pair[0].kind, Kind::Keyword(key)
-                if key.namespace.is_none() && key.name == flag)
-                && !matches!(pair[1].kind, Kind::Nil | Kind::Bool(false))
-        }))
-    }
+
     fn dynamic_metadata(name: &Form) -> bool {
         name.metadata.iter().any(|metadata| match &metadata.kind {
             Kind::Map(entries) => entries.chunks(2).any(|pair| {
@@ -2535,7 +2546,7 @@ impl Analyzer<'_> {
                 "Definition name must be a symbol",
             ));
         };
-        let macro_enabled = Self::metadata_flag(&args[0], "macro")?;
+        let macro_enabled = metadata_flag(&args[0], "macro")?;
         let native_macro = macro_enabled && self.origin.as_ref().is_some_and(|origin| origin.native_owner().is_some());
         if macro_enabled && !native_macro && !self.origin.as_ref().is_some_and(|origin| origin.is_macro_definition()) {
             return Err(fail(
@@ -2564,9 +2575,9 @@ impl Analyzer<'_> {
         self.environment.check_import_definition(&global).map_err(|mut error| {
             error.span = args[0].span.clone(); error
         })?;
-        let constant = Self::metadata_flag(&args[0], "const")?;
+        let constant = metadata_flag(&args[0], "const")?;
         let prior_constant = self.constant_definitions.get(&global)
-            .map(|info| Self::metadata_flag(&info.declaration, "const"))
+            .map(|info| metadata_flag(&info.declaration, "const"))
             .transpose()?.unwrap_or(false);
         // Runtime execution of a conditional/nested def is not established by
         // analyzing it. Until that boundary can publish initialized constant
@@ -2593,7 +2604,7 @@ impl Analyzer<'_> {
         // retains the existing immutable revision, including source functions.
         let preserve_declaration = init.is_none()
             && self.environment.definition_info(&global).is_some()
-            && Self::metadata_flag(&args[0], "declared")?;
+            && metadata_flag(&args[0], "declared")?;
         let mut definition = super::resolve::DefinitionInfo {
             definition_form: form.clone(),
             analysis_completed: false,
@@ -3712,7 +3723,7 @@ impl Analyzer<'_> {
                 let ResolvedBinding::Cell(global) = binding else {
                     return Err(fail(args[0].span.clone(), "Public core value adapter requires a defined public core cell"));
                 };
-                let private = self.private_var(&global)?;
+                let private = self.environment.private_var(&global)?;
                 if global.namespace() != "suss.core" || private || super::bootstrap::is_core_private(global.name()) {
                     return Err(fail(args[0].span.clone(), "Public core value adapter requires a public core cell"));
                 }

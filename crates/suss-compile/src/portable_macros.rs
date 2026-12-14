@@ -1442,10 +1442,12 @@ impl ExpansionHost for MacroHost<'_> {
         let foreign = context.environment.macro_binding_owner(context.phase, &target.0, &target.1)
             .is_some_and(|owner| owner != self.session.native_owner());
         let function = if foreign { None } else { catalog(&self.catalog).definitions.get(&target).cloned() };
+        let caller = context.environment.current_namespace(context.phase);
         let mut binding_override = false;
         let function = if native {
             if let Some(global) = context.environment.native_macro_global(context.phase, &target.0, &target.1, self.session.native_owner())
                 && (function.is_some() || live_status == Some(true)) {
+                self.session.check_macro_access(&global, caller, form.span.clone())?;
                 let selected = self.session.binding_value(&global).map_err(|error| binding_diagnostic(form, error))?;
                 binding_override = match function.as_ref() {
                     Some(function) => !self.session.identical_values(function, &selected).map_err(|error| binding_diagnostic(form, error))?,
@@ -1457,6 +1459,7 @@ impl ExpansionHost for MacroHost<'_> {
             let global = crate::portable::resolve::Environment::default()
                 .declare_cell(self.session.phase(), &target.0, &target.1)?;
             if self.session.native_macro_enabled(&global).map_err(|error| binding_diagnostic(form, error))? == Some(false) { return Ok(None); }
+            self.session.check_macro_access(&global, caller, form.span.clone())?;
             let selected = self.session.binding_value(&global).map_err(|error| binding_diagnostic(form, error))?;
             binding_override = !self.session.identical_values(&original, &selected).map_err(|error| binding_diagnostic(form, error))?;
             Some(selected)

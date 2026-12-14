@@ -54,6 +54,7 @@ fn compiled_macro_definitions_namespace_registration_keeps_owned_roots() {
     let mut macros = CompiledMacros::new().unwrap();
     macros.define("(defmacro answer [] 42)").unwrap();
     macros.enter_namespace("other").unwrap();
+    macros.define("(defmacro ^:private hidden [] 24)").unwrap();
     assert_eq!(macros.current_namespace(), "other");
     macros.define("(defmacro answer [] 40)").unwrap();
     let mut runtime = Session::new_repl().unwrap();
@@ -62,6 +63,13 @@ fn compiled_macro_definitions_namespace_registration_keeps_owned_roots() {
         number(&mut runtime, "(+ (other/answer) 2)", &mut macros),
         42
     );
+    let Err(SessionError::Compile(error)) = runtime.eval_with_macros("(other/hidden)", &mut macros) else {
+        panic!("a private macro must be rejected before expansion");
+    };
+    assert_eq!(error.message, "var: #'other/hidden is not public");
+    runtime.enter_namespace("other").unwrap();
+    assert_eq!(number(&mut runtime, "(other/hidden)", &mut macros), 24);
+    runtime.enter_namespace("user").unwrap();
     macros.enter_namespace("user").unwrap();
     assert_eq!(number(&mut runtime, "(answer)", &mut macros), 42);
     assert!(macros.enter_namespace("invalid/name").is_err());
