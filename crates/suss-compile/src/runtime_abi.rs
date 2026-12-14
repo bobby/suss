@@ -8,6 +8,9 @@ pub(crate) use bitwise::CAST_RAW_EXPORTS;
 use std::borrow::Cow;
 use wasm_encoder::*;
 pub mod leaves;
+#[macro_use]
+mod builder;
+use builder::{Code, Locals, throw_error};
 mod arithmetic;
 mod apply;
 mod arrays;
@@ -952,39 +955,41 @@ pub const ARITY_ERROR_EXPORTS: [&str; MAX_FIXED as usize + 1] = [
     "arity-error-0", "arity-error-1", "arity-error-2", "arity-error-3", "arity-error-4",
     "arity-error-5", "arity-error-6", "arity-error-7", "arity-error-8",
 ];
-/// The runtime's universal code struct, shared by every universal closure.
-pub(crate) const UNIVERSAL_CODE_GLOBAL: u32 = object_methods::CURRENT_THIS + 1;
-/// IFn's `-invoke` keys for the out-of-line call path: an `ARGS` indexed by
-/// signature arity (receiver included: 1 to 22, the last with `rest`), or
-/// null before IFn.
-pub(crate) const CALLABLE_KEYS_GLOBAL: u32 = UNIVERSAL_CODE_GLOBAL + 1;
 const CALLABLE_KEY_COUNT: i32 = 23;
-/// Protocol dispatchers' shared code struct (#355).
-pub(crate) const DISPATCH_CODE_GLOBAL: u32 = CALLABLE_KEYS_GLOBAL + 1;
-/// The interned keywords (#361): `KEYWORD_BUCKETS` chains of `[keyword,
-/// next]`, by a hash of the full name, or null before the first.
-pub(crate) const KEYWORDS_GLOBAL: u32 = DISPATCH_CODE_GLOBAL + 1;
-/// The interned keywords' descriptor, from the first keyword interned, or null.
-pub(crate) const KEYWORD_DESCRIPTOR_GLOBAL: u32 = KEYWORDS_GLOBAL + 1;
-/// Bumped by every protocol method table write; a call site's method cache
-/// holds only while it is unchanged (#355). Exported as `protocol-epoch`.
-pub(crate) const PROTOCOL_EPOCH_GLOBAL: u32 = KEYWORD_DESCRIPTOR_GLOBAL + 1;
-/// PersistentVector's descriptor, which core registers once it is defined, or
-/// nil before (#378): `vector-nth` and `vector-count` read only that type.
-pub(crate) const VECTOR_DESCRIPTOR_GLOBAL: u32 = PROTOCOL_EPOCH_GLOBAL + 1;
-/// PersistentArrayMap's descriptor, which core registers once it is
-/// defined, or nil before (#442): `array-map-get` reads only that type.
-pub(crate) const ARRAY_MAP_DESCRIPTOR_GLOBAL: u32 = VECTOR_DESCRIPTOR_GLOBAL + 1;
-/// The descriptors of PersistentHashMap, BitmapIndexedNode, ArrayNode and
-/// PersistentHashSet, which core registers, or nil before (#442).
-pub(crate) const HASH_MAP_DESCRIPTOR_GLOBAL: u32 = ARRAY_MAP_DESCRIPTOR_GLOBAL + 1;
-pub(crate) const BITMAP_NODE_DESCRIPTOR_GLOBAL: u32 = HASH_MAP_DESCRIPTOR_GLOBAL + 1;
-pub(crate) const ARRAY_NODE_DESCRIPTOR_GLOBAL: u32 = BITMAP_NODE_DESCRIPTOR_GLOBAL + 1;
-pub(crate) const HASH_SET_DESCRIPTOR_GLOBAL: u32 = ARRAY_NODE_DESCRIPTOR_GLOBAL + 1;
-/// The code structs of the `+`, `-`, `*` and `/` closures, in that order
-/// (#444): the universal entries, but direct ones for one and two arguments,
-/// and for none to `+` and `*`.
-pub(crate) const ARITHMETIC_CODE_GLOBAL: u32 = HASH_SET_DESCRIPTOR_GLOBAL + 1;
+globals! { object_methods::CURRENT_THIS + 1;
+    /// The runtime's universal code struct, shared by every universal closure.
+    pub(crate) UNIVERSAL_CODE_GLOBAL,
+    /// IFn's `-invoke` keys for the out-of-line call path: an `ARGS` indexed by
+    /// signature arity (receiver included: 1 to 22, the last with `rest`), or
+    /// null before IFn.
+    pub(crate) CALLABLE_KEYS_GLOBAL,
+    /// Protocol dispatchers' shared code struct (#355).
+    pub(crate) DISPATCH_CODE_GLOBAL,
+    /// The interned keywords (#361): `KEYWORD_BUCKETS` chains of `[keyword,
+    /// next]`, by a hash of the full name, or null before the first.
+    pub(crate) KEYWORDS_GLOBAL,
+    /// The interned keywords' descriptor, from the first keyword interned, or null.
+    pub(crate) KEYWORD_DESCRIPTOR_GLOBAL,
+    /// Bumped by every protocol method table write; a call site's method cache
+    /// holds only while it is unchanged (#355). Exported as `protocol-epoch`.
+    pub(crate) PROTOCOL_EPOCH_GLOBAL,
+    /// PersistentVector's descriptor, which core registers once it is defined, or
+    /// nil before (#378): `vector-nth` and `vector-count` read only that type.
+    pub(crate) VECTOR_DESCRIPTOR_GLOBAL,
+    /// PersistentArrayMap's descriptor, which core registers once it is
+    /// defined, or nil before (#442): `array-map-get` reads only that type.
+    pub(crate) ARRAY_MAP_DESCRIPTOR_GLOBAL,
+    /// The descriptors of PersistentHashMap, BitmapIndexedNode, ArrayNode and
+    /// PersistentHashSet, which core registers, or nil before (#442).
+    pub(crate) HASH_MAP_DESCRIPTOR_GLOBAL,
+    pub(crate) BITMAP_NODE_DESCRIPTOR_GLOBAL,
+    pub(crate) ARRAY_NODE_DESCRIPTOR_GLOBAL,
+    pub(crate) HASH_SET_DESCRIPTOR_GLOBAL,
+    /// The code structs of the `+`, `-`, `*` and `/` closures, in that order
+    /// (#444): the universal entries, but direct ones for one and two arguments,
+    /// and for none to `+` and `*`.
+    pub(crate) ARITHMETIC_CODE_GLOBAL,
+}
 /// `call-k`'s cache of object callees' `-invoke` methods (#445), for k below
 /// MAX_FIXED: per k, OBJECT_CALL_WAYS ways of [descriptor, protocol epoch,
 /// method, the method's entry for k + 1], then the next way to replace. An
@@ -1507,9 +1512,7 @@ impl Builder {
         instructions: &[Instruction<'_>],
     ) -> u32 {
         let index = self.count;
-        if let Some(leaf) = leaves::Leaf::from_export(name) {
-            leaf.check(params, results);
-        }
+        leaves::check(name, params, results);
         let previous = self.signatures.insert(name.to_owned(), (params.to_vec(), results.to_vec()));
         assert!(previous.is_none(), "duplicate runtime export {name}");
         self.names.insert(name.to_owned(), index);

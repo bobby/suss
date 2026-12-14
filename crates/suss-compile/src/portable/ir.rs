@@ -1542,7 +1542,7 @@ fn loop_safe(operation: &Operation) -> bool {
         | Operation::Array { .. }
         | Operation::MakeClosure { .. }
         | Operation::MakeGeneralClosure { .. } => true,
-        Operation::Bitwise { operation, .. } => !matches!(operation, super::hir::Bitwise::RandomDouble | super::hir::Bitwise::EvaluateForm | super::hir::Bitwise::NamespaceInterns | super::hir::Bitwise::DeclareBinding | super::hir::Bitwise::HashUnencodedChars | super::hir::Bitwise::BindingGetterUnboundInit | super::hir::Bitwise::BindingGetterRootSet | super::hir::Bitwise::BindingGetterRootGet),
+        Operation::Bitwise { operation, .. } => operation.loop_safe(),
         Operation::Comparison { operation, .. } => !matches!(operation, C::Less | C::LessEqual | C::Greater | C::GreaterEqual),
         Operation::Arithmetic { coercing, .. } => !coercing,
         Operation::Nominal { operation, .. } => {

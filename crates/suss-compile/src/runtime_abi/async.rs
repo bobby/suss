@@ -3,22 +3,24 @@
 //! Futures are ordinary ABI objects, identified by a private rooted descriptor.
 use super::*;
 
-pub(super) const DESCRIPTOR_GLOBAL: u32 = identity_hash::COUNTER + 1;
 const OBJECT: u32 = 7;
 const PENDING: i32 = 0;
 const READY: i32 = 1;
 const FAILED: i32 = 2;
 const CANCELLED: i32 = 3;
-const REGISTRATION_GLOBAL: u32 = DESCRIPTOR_GLOBAL + 1;
-const SCHEDULER_GLOBAL: u32 = REGISTRATION_GLOBAL + 1;
-const CONTINUATION_GLOBAL: u32 = SCHEDULER_GLOBAL + 1;
-const TRAP_DESCRIPTOR_GLOBAL: u32 = CONTINUATION_GLOBAL + 1;
-const TRAP_VALUE_GLOBAL: u32 = TRAP_DESCRIPTOR_GLOBAL + 1;
-const DEPENDENCY_CANCEL_GLOBAL: u32 = TRAP_VALUE_GLOBAL + 1;
-const INVOCATION_GLOBAL: u32 = DEPENDENCY_CANCEL_GLOBAL + 1;
-/// First global after all private async roots; streams append from this boundary.
-const OWNED_RESULTS_GLOBAL: u32 = INVOCATION_GLOBAL + 1;
-pub(super) const STREAM_GLOBAL_BASE: u32 = OWNED_RESULTS_GLOBAL + 1;
+globals! { identity_hash::COUNTER + 1;
+    pub(super) DESCRIPTOR_GLOBAL,
+    REGISTRATION_GLOBAL,
+    SCHEDULER_GLOBAL,
+    CONTINUATION_GLOBAL,
+    TRAP_DESCRIPTOR_GLOBAL,
+    TRAP_VALUE_GLOBAL,
+    DEPENDENCY_CANCEL_GLOBAL,
+    INVOCATION_GLOBAL,
+    /// First global after all private async roots; streams append from this boundary.
+    OWNED_RESULTS_GLOBAL,
+    pub(super) STREAM_GLOBAL_BASE,
+}
 
 // Appended after existing optional native hooks, without moving ABI globals.
 const WAKE_GLOBAL: u32 = MAP_ENTRY_DESCRIPTOR_GLOBAL + 9;
@@ -68,22 +70,7 @@ fn slot(body: &mut Vec<Instruction<'static>>, index: i32) {
     ]);
 }
 fn error(body: &mut Vec<Instruction<'static>>) {
-    use Instruction::*;
-    let text: Vec<_> = "Invalid future operation".encode_utf16().collect();
-    body.push(GlobalGet(nominal::ERROR_GLOBAL));
-    body.extend(text.iter().map(|unit| I32Const(*unit as i32)));
-    body.extend([
-        ArrayNewFixed {
-            array_type_index: STRING,
-            array_size: text.len() as u32,
-        },
-        sentinel_value(NIL),
-        sentinel_value(NIL),
-        I32Const(0), // Identity UID, unassigned.
-        RefI31,
-        StructNew(8),
-        Throw(0),
-    ]);
+    throw_error(body, "Invalid future operation");
 }
 fn guard(body: &mut Vec<Instruction<'static>>, predicate: u32) {
     use Instruction::*;

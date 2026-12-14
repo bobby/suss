@@ -629,7 +629,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         body.extend([If(BlockType::Empty)]);
         body.extend([LocalGet(2), RefCastNonNull(HeapType::Concrete(DESCRIPTOR)), StructGet { struct_type_index: DESCRIPTOR, field_index: 1 }]);
         body.extend([LocalGet(1), I32Const(1), Call(find), I32Const(0), I32GeS, If(BlockType::Empty)]);
-        nominal::message_error(&mut body, "Built-in type internals are private to suss.core");
+        throw_error(&mut body, "Built-in type internals are private to suss.core");
         body.extend([End, End, End]);
         body.extend([LocalGet(0), RefTestNonNull(HeapType::Concrete(CLOSURE)), If(BlockType::Empty),
             LocalGet(0), Call(b.names["closure-environment"]), LocalSet(2)]);
@@ -646,7 +646,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
             body.extend([I32And, I32Eqz, I32And]);
         }
         body.extend([If(BlockType::Empty)]);
-        nominal::message_error(&mut body, "Built-in type internals are private to suss.core");
+        throw_error(&mut body, "Built-in type internals are private to suss.core");
         body.extend([End, End, LocalGet(0)]);
         b.function_with_locals(
             if writing { "builtin-internal-set-guard" } else { "builtin-internal-get-guard" },
@@ -668,13 +668,13 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
             LocalGet(2), RefTestNonNull(HeapType::Concrete(CLOSURE)), If(BlockType::Result(ValType::I32)),
             LocalGet(2), Call(b.names["closure-environment"]), LocalGet(3), RefEq,
             Else, I32Const(0), End, I32Eqz, If(BlockType::Empty)]);
-        nominal::message_error(&mut body, "Mutable fields are private to their type");
+        throw_error(&mut body, "Mutable fields are private to their type");
         body.extend([End, LocalGet(0), Return, End, End]);
         if writing {
             body.extend([LocalGet(3), RefCastNonNull(HeapType::Concrete(DESCRIPTOR)),
                 StructGet { struct_type_index: DESCRIPTOR, field_index: 1 },
                 LocalGet(1), I32Const(1), Call(find), I32Const(0), I32GeS, If(BlockType::Empty)]);
-            nominal::message_error(&mut body, "Cannot assign an immutable field");
+            throw_error(&mut body, "Cannot assign an immutable field");
             body.push(End);
         }
         body.extend([End, LocalGet(0)]);
@@ -694,7 +694,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         I64Const(nominal::CORE_CLOSED_BIT - 1), I64And, I64Const(nominal::FIRST_COUNTED_IDENTITY), I64LtS,
         Else, I32Const(0), End, I32Or]);
     body.extend([If(BlockType::Empty)]);
-    nominal::message_error(&mut body, "Core protocols of built-in types cannot be extended outside suss.core");
+    throw_error(&mut body, "Core protocols of built-in types cannot be extended outside suss.core");
     body.extend([End, End, LocalGet(0)]);
     b.function_with_locals("builtin-extension-guard", &[VALUE], &[VALUE], &[(1, VALUE)], &body);
 

@@ -4,22 +4,7 @@ mod redefs;
 pub(super) const CURRENT: u32 = nominal::SENTINEL_GLOBAL + 1;
 const FRAME: u32 = 9;
 fn error(body: &mut Vec<Instruction<'static>>) {
-    use Instruction::*;
-    let text: Vec<_> = "Invalid dynamic binding frame".encode_utf16().collect();
-    body.push(GlobalGet(nominal::ERROR_GLOBAL));
-    body.extend(text.iter().map(|unit| I32Const(*unit as i32)));
-    body.extend([
-        ArrayNewFixed {
-            array_type_index: STRING,
-            array_size: text.len() as u32,
-        },
-        sentinel_value(NIL),
-        sentinel_value(NIL),
-        I32Const(0), // Identity UID, unassigned.
-        RefI31,
-        StructNew(8),
-        Throw(0),
-    ]);
+    throw_error(body, "Invalid dynamic binding frame");
 }
 fn guard(body: &mut Vec<Instruction<'static>>, local: u32, ty: u32) {
     use Instruction::*;

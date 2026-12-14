@@ -24,25 +24,7 @@ pub(super) const CORE_CONSTRUCTIBLE_BIT: i64 = 1 << 59;
 pub(super) const FIRST_COUNTED_IDENTITY: i64 = numeric::ERROR_GLOBALS as i64 + 5;
 
 pub(super) fn error(body: &mut Vec<Instruction<'static>>) {
-    message_error(body, "Invalid nominal operation");
-}
-pub(super) fn message_error(body: &mut Vec<Instruction<'static>>, text: &str) {
-    use Instruction::*;
-    let message: Vec<_> = text.encode_utf16().collect();
-    body.push(GlobalGet(ERROR_GLOBAL));
-    body.extend(message.iter().map(|unit| I32Const(*unit as i32)));
-    body.extend([
-        ArrayNewFixed {
-            array_type_index: STRING,
-            array_size: message.len() as u32,
-        },
-        sentinel_value(NIL),
-        sentinel_value(NIL),
-        I32Const(0), // Identity UID, unassigned.
-        RefI31,
-        StructNew(8),
-        Throw(0),
-    ]);
+    throw_error(body, "Invalid nominal operation");
 }
 fn guard(body: &mut Vec<Instruction<'static>>, local: u32, ty: u32) {
     use Instruction::*;
