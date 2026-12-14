@@ -65,6 +65,10 @@ fn retained_iterators_and_reverse_views_survive_gc_and_explicit_adapter_errors()
         .unwrap();
     session.collect().unwrap();
     assert_eq!(
+        eval_number(&mut session, "(let [a (array 1 2 3) t (rest (rseq (seq a)))] (aset a 1 9) (first t))"),
+        RuntimeNumber::Long(9)
+    );
+    assert_eq!(
         eval_number(&mut session, "(first retained-reverse)"),
         RuntimeNumber::Long(23)
     );

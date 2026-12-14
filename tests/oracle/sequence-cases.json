@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "812b1a67257b63093ca913f153b00e457858b84883d891b55bd85f0ce6f5188c",
+  "cases-sha256": "8221cf35b6bc61d06ce9c285565e40a0bd3c740ec67561650216c4290652d806",
   "cases": [
     {
       "id": "seq-nil",
@@ -172,8 +172,6 @@
     {
       "id": "array-seq-sees-mutation",
       "source": "(let [a (array 1 2) s (seq a)] (aset a 0 9) (first s))",
-      "oracle": "suss",
-      "why": "array, aset are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "9"
     },
     {

@@ -111,14 +111,15 @@ issue/milestone closure; M2–M9 acceptance remains incomplete.
 ## Oracle
 
 `tests/oracle/iteration-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
-(#597), and `portable_iteration` checks it in both phases. Of its 67 cases, 14 run on the JVM:
-`reversible?` and public `rseq` on vectors and sorted collections, covering order,
-equality, empty collections, tails, count, reduction with and without `reduced`,
-metadata, `conj`, `empty`, and the errors for strings and lists. Two are known
-failures with one cause (#670): a string's seq, and the seq of a vector of up to
-32 elements, are ClojureScript's reversible `IndexedSeq`; JVM Clojure's string
-and vector seqs aren't reversible.
+(#597), and `portable_iteration` checks it in both phases.
+The corpus includes 33 JVM observations and 34 Suss-specific cases.
+The JVM prelude `tests/oracle/preludes/object-arrays.cljc` builds object
+arrays for public array operations.
 
-The other 53 are Suss-only. They probe ClojureScript's `IndexedSeq`, `RSeq` and
-`IndexedSeqIterator` over JavaScript arrays and strings, which Suss keeps. Six of
-them construct those types directly and evaluate as core.
+The JVM cases exercise `reversible?` and `rseq`, including order, tails,
+reduction, metadata and errors. Eighteen array sequence cases disagree on
+reversibility or reverse traversal (#704). String and small vector sequences
+are also reversible in Suss (#670).
+
+The Suss cases exercise the platform types `IndexedSeq`, `RSeq` and
+`IndexedSeqIterator`, including six cases that construct types as core.

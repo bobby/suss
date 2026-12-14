@@ -75,20 +75,16 @@ readiness gate; no merges or acceptance claim for unfinished collection/macros.
 ## Oracle
 
 `tests/oracle/indexing-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
-(#597), and `portable_indexing` checks it in both phases. Of its 61 cases, 34 run on the JVM:
-`nth` on lists, `Cons`, strings and nil, with defaults and negative, fractional
-and out-of-range indexes, and its errors; one-argument `.indexOf` and
-`.lastIndexOf`; `indexed?`; `neg?`; lexical shadowing of the indexing macros; and
-operand effects, which use atoms. A string's elements are compared with
-characters, which are one-unit strings in Suss (design doc §4). The test also
-runs the corpus through the bootstrap path. One case is a known failure: `nth`
-on a list with a fractional index and a not-found value returns the not-found
-value, where JVM Clojure truncates the index (#669).
+(#597), and `portable_indexing` checks it in both phases.
+The corpus includes 45 JVM observations and 16 Suss-specific cases.
+The JVM prelude `tests/oracle/preludes/object-arrays.cljc` builds object
+arrays for public array operations.
 
-The other 27 are Suss-only:
-- JavaScript arrays and `IndexedSeq`;
-- `linear-traversal-nth`, `-indexOf` and the deftype probes over `IIndexed` and
-  `ICounted`;
-- the two-argument `.indexOf` and `.lastIndexOf`, which take a start index;
-- the rebinding probes, which check that core ignores a rebound `inc`, `dec` or
-  `neg?`, as direct linking guarantees (#278).
+The JVM cases cover `nth`, `indexed?`, `neg?`, search, operand order and
+macro shadowing. Bootstrap runs the same corpus. Three array sequence
+differences are tracked in #704. A fractional list index with a default
+also differs because JVM Clojure truncates the index (#669).
+
+The Suss cases cover direct calls to `linear-traversal-nth` and `-indexOf`,
+protocol implementations, search with a start index and direct linking
+when callers rebind `inc`, `dec` or `neg?` (#278).

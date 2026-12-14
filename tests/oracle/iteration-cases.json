@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "cd2a222b0f02a5926aa3d165663efce187af6a0080a5cb90abc17c5b24026584",
+  "cases-sha256": "1e6a431904f8abb4dfc8453258818f16c592914a1cf99ce2924c851b2a8db930",
   "known-failures": {
     "reversible-vector-seq": "#670",
     "rseq-utf16-order": "#670",
@@ -20,7 +20,9 @@
     "rseq-offset-first": "#704",
     "rseq-reduce": "#704",
     "rseq-reduce-start": "#704",
-    "rseq-reduce-early": "#704"
+    "rseq-reduce-early": "#704",
+    "rseq-live-underlying": "#704",
+    "rseq-rest-live-storage": "#704"
   },
   "cases": [
     {
@@ -62,14 +64,14 @@
     },
     {
       "id": "iterator-utf16-first",
-      "source": "(identical? \"\\ud83d\" (.next (-iterator (seq \"😀\"))))",
+      "source": "(identical? \"\\ud83d\" (.next (-iterator (seq \"\ud83d\ude00\"))))",
       "oracle": "suss",
       "why": "-iterator is a ClojureScript core name that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "true"
     },
     {
       "id": "iterator-utf16-second",
-      "source": "(let [it (-iterator (seq \"😀\"))] (.next it) (identical? \"\\ude00\" (.next it)))",
+      "source": "(let [it (-iterator (seq \"\ud83d\ude00\"))] (.next it) (identical? \"\\ude00\" (.next it)))",
       "oracle": "suss",
       "why": "-iterator is a ClojureScript core name that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "true"
@@ -204,7 +206,7 @@
     },
     {
       "id": "rseq-utf16-order",
-      "source": "(= (rseq (seq \"😀\")) (list (char 0xDE00) (char 0xD83D)))",
+      "source": "(= (rseq (seq \"\ud83d\ude00\")) (list (char 0xDE00) (char 0xD83D)))",
       "threw": "java.lang.ClassCastException: class clojure.lang.StringSeq cannot be cast to class clojure.lang.Reversible (clojure.lang.StringSeq and clojure.lang.Reversible are in unnamed module of loader 'app')"
     },
     {
@@ -244,7 +246,7 @@
       "id": "iterator-live-element",
       "source": "(let [a (array 1 2) it (-iterator (seq a))] (aset a 0 9) (.next it))",
       "oracle": "suss",
-      "why": "array, aset, -iterator are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "The probe calls the Suss -iterator protocol method directly.",
       "expected": "9"
     },
     {
@@ -318,9 +320,7 @@
     {
       "id": "rseq-live-underlying",
       "source": "(let [a (array 1 2) r (rseq (seq a))] (aset a 1 9) (first r))",
-      "oracle": "suss",
-      "why": "array, aset are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
-      "expected": "9"
+      "threw": "java.lang.ClassCastException: class clojure.lang.ArraySeq cannot be cast to class clojure.lang.Reversible (clojure.lang.ArraySeq and clojure.lang.Reversible are in unnamed module of loader 'app')"
     },
     {
       "id": "iterator-recur-state",
@@ -346,7 +346,7 @@
     },
     {
       "id": "iterator-string-offset",
-      "source": "(identical? \"\\ude00\" (.next (IndexedSeqIterator. \"😀\" 1)))",
+      "source": "(identical? \"\\ude00\" (.next (IndexedSeqIterator. \"\ud83d\ude00\" 1)))",
       "oracle": "suss",
       "why": "IndexedSeqIterator is a ClojureScript core name that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "privileged": true,
@@ -363,15 +363,13 @@
       "id": "rseq-clone-shares-live-storage-and-meta",
       "source": "(let [a (array 1 2) r (-with-meta (rseq (seq a)) 17) c (-clone r)] (aset a 1 9) (+ (* 10 (-meta c)) (first c)))",
       "oracle": "suss",
-      "why": "array, aset, -meta, -with-meta and others are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "The probe calls the Suss -clone protocol method directly.",
       "expected": "179"
     },
     {
       "id": "rseq-rest-live-storage",
       "source": "(let [a (array 1 2 3) r (rseq (seq a)) t (rest r)] (aset a 1 9) (first t))",
-      "oracle": "suss",
-      "why": "array, aset are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
-      "expected": "9"
+      "threw": "java.lang.ClassCastException: class clojure.lang.ArraySeq cannot be cast to class clojure.lang.Reversible (clojure.lang.ArraySeq and clojure.lang.Reversible are in unnamed module of loader 'app')"
     },
     {
       "id": "rseq-reduced-does-not-read-next-index",

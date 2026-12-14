@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "93c8f970ffc05a86bd3ffad874f67c8b35f60fdb594ead2cdd5a17ad61075bba",
+  "cases-sha256": "45f663a4c76bc2ede542bf8d18bac72379f58cb609146c54ff9bfe5d34d3dfb4",
   "cases": [
     {
       "id": "reduce-empty-list-zero-arity",
@@ -186,8 +186,6 @@
     {
       "id": "reduce-array-live-elements",
       "source": "(let [a (array 1 2)] (reduce (fn [v x] (aset a 1 9) (+ v x)) 0 a))",
-      "oracle": "suss",
-      "why": "array, aset are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "10"
     },
     {

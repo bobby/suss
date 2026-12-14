@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d6cdc0cbe06455132b169ae865f090621d6f298e091477194e15029b7da0243f",
+  "cases-sha256": "aa39aa1b2b96ce98d60ec7b46dcd98f6c32abd4a7e6ea9dd9bde3ab5569d7d9e",
   "cases": [
     {
       "id": "mutable-field-read",
@@ -213,6 +213,13 @@
       "oracle": "suss",
       "why": "^:mutable is ClojureScript's mutable-field marker, which Suss keeps (design doc, user deftype fields): a type's methods, and closures created in them, read and set! its live ^:mutable fields. JVM Clojure ignores ^:mutable, so it rejects the set!; its markers are ^:unsynchronized-mutable and ^:volatile-mutable.",
       "expected": "65"
+    },
+    {
+      "id": "mutable-missing-field",
+      "source": "(nil? (read-cell (new MutableCell)))",
+      "oracle": "suss",
+      "why": "The Suss constructor pads omitted mutable fields with nil. JVM deftype constructors require exact arity.",
+      "expected": "true"
     }
   ]
 }

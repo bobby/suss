@@ -81,25 +81,16 @@ CI remains a separate readiness gate; PR102 review makes no M4/M7 completion cla
 ## Oracle
 
 `tests/oracle/sequence-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
-(#597), and `portable_sequences` checks it in both phases. Of its 129 cases, 86 run on the JVM:
-`seq`, `first`, `rest` and `next` on lists, `Cons`, strings and nil; a string's
-elements, compared with characters, which are one-unit strings in Suss (design
-doc §4); `=` on scalars, signed zero, NaN, metadata and nested and cross-type
-sequences; variadic arguments; and operand effects, which use atoms. JVM Clojure
-gives these values directly, so the test no longer overrides ClojureScript's
-values for signed zero and NaN.
+(#597), and `portable_sequences` checks it in both phases.
+The corpus includes 103 JVM observations and 26 Suss-specific cases.
+The JVM prelude `tests/oracle/preludes/object-arrays.cljc` builds object
+arrays for public array operations.
 
-The other 43 are Suss-only:
-- JavaScript arrays, `array-seq` and `IndexedSeq`, including a variadic rest's
-  private array;
-- `List`, `EmptyList` and `equiv-sequential`;
-- deftype probes over `IEquiv`, `ICounted` and `ISeqable`;
-- the probes that check core ignores a rebound `array-seq`, `IndexedSeq` or
-  user `=`.
+The JVM cases exercise `seq`, `first`, `rest`, `next`, variadic arguments,
+operand effects and equality across sequence types. They include signed zero,
+NaN, metadata and nested sequences. String elements use the single UTF-16
+unit representation described in the design, section 4.
 
-Two cases construct core types or read their fields directly and evaluate as core.
-
-Deleted cases:
-- two that expected core to see a rebound `IndexedSeq` or `=` (#278);
-- two that read a mutated JavaScript static property, `List.EMPTY`;
-- two on `js/undefined`, which goes with #437.
+The Suss cases exercise `array-seq`, `IndexedSeq`, the private array of variadic
+arguments, list internals, protocol implementations and direct linking (#278).
+Two cases require core access to construct types or read their fields.

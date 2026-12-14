@@ -116,11 +116,11 @@ Pinned analyzer.cljc2727–2730 checks these three flags and rejects ordinary lo
 and nonmutable fields; its deftype field metadata retention is at3624–3626.
 `tests/oracle/mutable-field-cases.json` is listed in `scripts/oracle.py`'s
 manifest (#597), and `portable_mutable_fields` checks it in both phases. Three of
-its 31 cases run on JVM Clojure 1.12.6: `^:unsynchronized-mutable`,
-`^:volatile-mutable` and an independent `:unsynchronized-mutable` flag. The other
-28 are Suss-only, because they use ClojureScript's `^:mutable` marker, which JVM
-Clojure ignores before rejecting the `set!`. The case on an absent constructor
-field's `undefined` is deleted, since that surface goes with #437. Additional native coverage retains a setter/reader
+its 32 cases run on JVM Clojure 1.12.6 and check `^:unsynchronized-mutable`,
+`^:volatile-mutable` and an independent `:unsynchronized-mutable` flag. The
+other 29 cover Suss's `^:mutable` marker and the nil value of an omitted
+constructor field. JVM Clojure ignores that marker and rejects the assignment.
+Additional native coverage retains a setter and reader
 after clearing constructor and object globals. Compiler guards cover false/nil
 flags, type-only hints, local shadowing, scope leakage and forged FieldSet HIR/IR.
 Independent review adds exact primary cases for outer metadata precedence, truthy

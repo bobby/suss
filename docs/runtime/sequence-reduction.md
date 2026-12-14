@@ -90,12 +90,13 @@ full compiled macros and surrounding acceptance obligations remain unfinished.
 ## Oracle
 
 `tests/oracle/reduction-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
-(#597), and `portable_reduction` checks it in both phases. Of its 61 cases, 34 run on the JVM:
-`reduce` over lists, `Cons`, strings and nil, with and without an initial value,
-zero-arity reducers, `reduced` and early termination, and operand and reducer
-effects, which use atoms.
+(#597), and `portable_reduction` checks it in both phases.
+The corpus includes 47 JVM observations and 14 Suss-specific cases.
+The JVM prelude `tests/oracle/preludes/object-arrays.cljc` builds object
+arrays for public array operations.
 
-The other 27 are Suss-only:
-- JavaScript arrays, `array-reduce` and `seq-reduce`;
-- deftype probes over `IReduce`, `INext` and `IIterable`;
-- iterator probes with ClojureScript's `hasNext`/`next` shape.
+The JVM cases exercise `reduce` with and without initial values, zero-arity
+reducers, `reduced`, early termination and observable operand and reducer effects.
+
+The Suss cases exercise `array-reduce`, `seq-reduce`, protocol implementations
+and iterators with `hasNext` and `next`.
