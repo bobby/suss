@@ -202,6 +202,15 @@ fn exception_info_getters_ignore_user_types_when_the_class_var_is_redefined() {
 }
 
 #[test]
+fn exception_info_rejects_inherited_fields_without_class_identity() {
+    let mut s = Session::new().unwrap();
+    s.eval("(deftype Fake [data]) (def fake (Fake. 42))").unwrap();
+    s.eval("(set! (.-__proto__ (.-prototype Fake)) (.-prototype ExceptionInfo))").unwrap();
+    assert_eq!(eval(&mut s, "(if (instance? ExceptionInfo fake) 1 0)"), num(0.0));
+    assert_eq!(eval(&mut s, "(if (ex-data fake) 1 0)"), num(0.0));
+}
+
+#[test]
 fn ordinary_exception_info_calls_follow_deftype_semantics() {
     let mut s = Session::new().unwrap();
     s.eval("(deftype Other [message data cause]) (def ordinary (ExceptionInfo 1 2 nil))").unwrap();

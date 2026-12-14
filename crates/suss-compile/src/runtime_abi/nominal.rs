@@ -84,7 +84,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     get(&mut body, 0, OBJECT, 0);
     body.extend([RefCastNonNull(HeapType::Concrete(DESCRIPTOR)),
         StructGet { struct_type_index: DESCRIPTOR, field_index: 0 },
-        I64Const(CORE_PRIVATE_BIT), I64And, I64Eqz, I32Eqz]);
+        I64Const(CORE_PRIVATE_BIT | CORE_CLOSED_BIT), I64And, I64Eqz, I32Eqz]);
     // Runtime-owned descriptors, including errors, predate the first
     // counter-assigned identity and do not carry the source-core privacy flag.
     get(&mut body, 0, OBJECT, 0);
@@ -252,6 +252,13 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         Return,
         End,
         End,
+    ]);
+    // Closed core types require exact descriptor identity. A user type
+    // cannot acquire their private representation by changing its prototype.
+    get(&mut body, 0, DESCRIPTOR, 0);
+    body.extend([
+        I64Const(CORE_CLOSED_BIT), I64And, I64Eqz, I32Eqz,
+        If(BlockType::Empty), I32Const(0), Return, End,
     ]);
     body.extend([
         LocalGet(2),
