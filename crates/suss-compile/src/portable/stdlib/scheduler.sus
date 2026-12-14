@@ -6,10 +6,10 @@
 (def ^{:private true :wasm-export "future-pending-new"} pending-future
   (fn [] (SchedulerFuture. nil)))
 
-(def ^{:private true :wasm-export "future-is"} scheduler-future?
+(def ^{:private true :wasm-export "future-is" :wasm-result :boolean} scheduler-future?
   (fn [v] (instance? SchedulerFuture v)))
 
-(def ^{:private true :wasm-export "future-status"} future-status
+(def ^{:private true :wasm-export "future-status" :wasm-result :i31} future-status
   (fn [f]
     (if (instance? SchedulerFuture f)
       (let* [outcome (.-outcome f)]
@@ -33,11 +33,11 @@
         (do (set! (.-outcome f) (FutureOutcome. status value)) true))
       (throw (suss.bootstrap/error "Invalid future")))))
 
-(def ^{:private true :wasm-export "future-resolve"} resolve-future
+(def ^{:private true :wasm-export "future-resolve" :wasm-result :boolean} resolve-future
   (fn [f value] (settle-future f 1 value)))
 
-(def ^{:private true :wasm-export "future-reject"} reject-future
+(def ^{:private true :wasm-export "future-reject" :wasm-result :boolean} reject-future
   (fn [f value] (settle-future f 2 value)))
 
-(def ^{:private true :wasm-export "future-cancel"} cancel-future
+(def ^{:private true :wasm-export "future-cancel" :wasm-result :boolean} cancel-future
   (fn [f] (settle-future f 3 nil)))

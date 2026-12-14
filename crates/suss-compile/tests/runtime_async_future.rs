@@ -671,7 +671,6 @@ fn fuel_exhaustion_cannot_publish_a_partial_terminal_outcome() {
 #[test]
 fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result<()> {
     use suss_compile::portable::{core_bindings, resolve::Phase};
-    use suss_compile::portable_session::{runtime_number, RuntimeNumber};
     let mut config = wasmtime::Config::new();
     config.wasm_gc(true).wasm_function_references(true).wasm_tail_call(true)
         .wasm_exceptions(true).consume_fuel(true).cranelift_opt_level(wasmtime::OptLevel::None);
@@ -707,13 +706,10 @@ fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result
             scope.as_context_mut().set_fuel(100_000)?;
             scope.as_context_mut().gc(None)?;
             status.call(&mut scope, &future, &mut out)?;
-            let Some(RuntimeNumber::Long(observed)) = runtime_number(&mut scope, &out[0])? else {
-                panic!("non-numeric future state");
-            };
+            let observed = out[0].unwrap_i32();
             assert!(observed == 0 || observed == terminal);
             settle.call(&mut scope, args, &mut out)?;
-            let expected = if observed == 0 { runtime_abi::TRUE } else { runtime_abi::FALSE };
-            assert_eq!(sentinel_tag(&mut scope, &out[0])?, Some(expected as u32));
+            assert_eq!(out[0].unwrap_i32(), i32::from(observed == 0));
             if terminal != 3 {
                 result.call(&mut scope, &future, &mut out)?;
                 assert!(Rooted::ref_eq(&scope, out[0].unwrap_anyref().unwrap(), payload[0].unwrap_anyref().unwrap())?);

@@ -105,7 +105,10 @@ fn error(message: impl Into<String>) -> Diagnostic {
     }
 }
 
+enum ExportResult { Value, Boolean, I31 }
+
 struct Export {
+    result: ExportResult,
     name: String,
     cell: Global,
     arity: usize,
@@ -165,7 +168,14 @@ fn declared_exports(
                 return Err(error("Unsupported Wasm export signature"));
             }
             let global = env.declare_cell(phase, "suss.core", &var.name)?;
+            let result = match attr("wasm-result") {
+                None => ExportResult::Value,
+                Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "boolean" => ExportResult::Boolean,
+                Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "i31" => ExportResult::I31,
+                _ => return Err(error("Unsupported Wasm export result")),
+            };
             exports.push(Export {
+                result,
                 name: String::from_utf16(name).map_err(|_| error("Invalid export name"))?,
                 cell: env.core_link_cell(&global),
                 arity: args.len(),
@@ -219,6 +229,7 @@ impl Plan {
         names: &[&str],
         cells: &[Global],
         base: u32,
+        sentinels: u32,
         globals: &mut GlobalSection,
         types: &mut TypeSection,
         functions: &mut FunctionSection,
@@ -280,9 +291,11 @@ impl Plan {
         code.function(&start);
         for (index, export) in self.exports.iter().enumerate() {
             next_type += 1;
-            types
-                .ty()
-                .function(std::iter::repeat_n(VALUE, export.arity), [VALUE]);
+            let result = match export.result {
+                ExportResult::Value => VALUE,
+                ExportResult::Boolean | ExportResult::I31 => ValType::I32,
+            };
+            types.ty().function(std::iter::repeat_n(VALUE, export.arity), [result]);
             exports.export(&export.name, ExportKind::Func, eval + functions.len());
             functions.function(next_type);
             let mut body = Function::new([]);
@@ -293,9 +306,18 @@ impl Plan {
             }
             body.instruction(&GlobalGet(closure))
                 .instruction(&StructGet { struct_type_index: runtime_abi::CLOSURE, field_index: runtime_abi::CLOSURE_CODE })
-                .instruction(&StructGet { struct_type_index: runtime_abi::CODE, field_index: runtime_abi::CODE_ENTRY + export.arity as u32 })
-                .instruction(&ReturnCallRef(runtime_abi::CALL + export.arity as u32))
-                .instruction(&End);
+                .instruction(&StructGet { struct_type_index: runtime_abi::CODE, field_index: runtime_abi::CODE_ENTRY + export.arity as u32 });
+            let signature = runtime_abi::CALL + export.arity as u32;
+            match export.result {
+                ExportResult::Value => body.instruction(&ReturnCallRef(signature)),
+                ExportResult::Boolean => body.instruction(&CallRef(signature))
+                    .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels))
+                    .instruction(&RefEq),
+                ExportResult::I31 => body.instruction(&CallRef(signature))
+                    .instruction(&RefCastNonNull(HeapType::I31))
+                    .instruction(&I31GetS),
+            };
+            body.instruction(&End);
             code.function(&body);
         }
         Ok(StartSection {
