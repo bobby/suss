@@ -118,7 +118,8 @@ loop yield and resume
 async-run-invocation 6183
 async-run-invocation 6138
 
-compile.opt-level=0' --test portable_async_execution --test portable_async_fairness -- --test-threads=2
+Elapsed test execution at 828b9dc8a, excluding cargo/rustc build time
+cargo test --locked -p suss-compile --config 'profile.test.package.suss-compile.opt-level=0' --test portable_async_execution --test portable_async_fairness -- --test-threads=2
 A used the original two test files linked with rustc --test to prebuilt
 rlibs, omitting the unused mod support declaration. B used Cargo. B shares
 compiled modules within each test binary and keeps fresh stores per test.
