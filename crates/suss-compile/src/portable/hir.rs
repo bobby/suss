@@ -1999,12 +1999,15 @@ impl Analyzer<'_> {
         if !self.privileged && super::bootstrap::is_core_private(global.name()) && self.privileged_definition(global) {
             return Err(fail(span, format!("{} is private to suss.core", global.name())));
         }
-        // Shipped core uses CORE_PRIVATE above: its macro expansions and
-        // generated namespace frames call other upstream helpers from user code.
+        // Core expansions call upstream helpers from user code. Keep the
+        // CORE_PRIVATE policy above for both bootstrap and direct source loads.
         if !self.privileged
             && global.namespace() != self.environment.current_namespace(self.phase)
-            && !(global.namespace() == "suss.core" && self.privileged_definition(global))
             && self.private_var(global)?
+            && !(global.namespace() == "suss.core"
+                && self.environment.definition_info(global)
+                    .and_then(|info| info.origin.as_ref())
+                    .is_some_and(|origin| origin.is_privileged() || origin.text() == super::bootstrap::SOURCE))
         {
             return Err(fail(span, format!("var: #'{}/{} is not public", global.namespace(), global.name())));
         }
