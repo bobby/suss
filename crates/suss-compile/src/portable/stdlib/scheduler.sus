@@ -98,3 +98,217 @@
     (if (instance? StreamChunk chunk)
       (do (set! (.-sealed chunk) true) chunk)
       (invalid-stream))))
+
+;; Each slot is either empty, a request, or a receipt for a committed
+;; transfer. Keep the receipt in the same snapshot as the accepted bytes
+;; until the completion has been published. Recovery can repeat settlement.
+(deftype ^:private StreamOperation [future])
+(deftype ^:private StreamRequest [state op owner cleanup demand chunk])
+(deftype ^:private StreamReceipt [request status payload])
+
+(def ^:private replace-slot
+  (fn [s writing slot buffer size]
+    (StreamSnapshot. buffer size (.-terminal s) (.-closed s) (.-reason s)
+                     (if writing (.-read s) slot)
+                     (if writing slot (.-write s)))))
+
+(def ^:private with-slot
+  (fn [s writing slot] (replace-slot s writing slot (.-buffer s) (.-size s))))
+
+(def ^:private copy-range
+  (fn [from start to offset n]
+    (if (< 0 n)
+      (suss.bootstrap/object-array-copy-forward from start to offset n)
+      to)))
+
+(def ^:private accept-write
+  (fn [s request]
+    (let* [old (.-buffer s) n (.-size s) demand (.-demand request)
+           size (+ n demand)]
+      (if (<= size (alength old))
+        (let* [fresh (aclone old)
+               receipt (StreamReceipt. request 1 nil)]
+          (copy-range (.-items (.-chunk request)) 0 fresh n demand)
+          (replace-slot s true receipt fresh size))
+        nil))))
+
+(def ^:private accept-read
+  (fn [s request]
+    (let* [old (.-buffer s) n (.-size s) demand (.-demand request)]
+      (if (< 0 n)
+        (let* [take (if (< demand n) demand n)
+               left (- n take)
+               items (make-array take)
+               fresh (make-array (alength old))]
+          (copy-range old 0 items 0 take)
+          (copy-range old take fresh 0 left)
+          (replace-slot s false (StreamReceipt. request 1 (StreamChunk. items true)) fresh left))
+        (if (identical? (.-terminal s) 1)
+          (with-slot s false (StreamReceipt. request 1 stream-end))
+          nil)))))
+
+(def ^:private prepare-transfer
+  (fn [s request withdraw]
+    (let* [writing (.-chunk request) terminal (.-terminal s)]
+      (if withdraw
+        (with-slot s writing (StreamReceipt. request 3 nil))
+        (if (if (.-closed s) true (identical? terminal 2))
+          (with-slot s writing (StreamReceipt. request 2 (.-reason s)))
+          (if writing
+            (if (identical? terminal 1)
+              (with-slot s true (StreamReceipt. request 2 nil))
+              (accept-write s request))
+            (accept-read s request)))))))
+
+(def ^:private finish-transfer
+  (fn [state s receipt]
+    (let* [request (.-request receipt) future (.-future (.-op request))
+           next (with-slot s (.-chunk request) nil)]
+      (settle-future future (.-status receipt) (.-payload receipt))
+      (set! (.-snapshot state) next))))
+
+(def ^{:private true :wasm-export "stream-operation-future"} operation-future
+  (fn [op]
+    (if (instance? StreamOperation op) (.-future op) (invalid-stream))))
+
+(def ^{:private true :wasm-export "stream-value-kind" :wasm-result :i31} stream-value-kind
+  (fn [v] (if (instance? StreamReader v) 1
+            (if (instance? StreamWriter v) 2 (if (stream-end? v) 3 0)))))
+
+;; Root a request before publishing it on an endpoint. Each service turn
+;; reads a fixed set of requests. A trap can leave a retired row here but
+;; cannot lose a completion or cause a transfer to be applied twice.
+(deftype ^:private StreamRegistry [^:mutable rows])
+(def ^:private streams (StreamRegistry. (make-array 0)))
+
+(def ^:private add-stream-request
+  (fn [request]
+    (let* [old (.-rows streams) n (alength old)]
+      (if (< n 256)
+        (let* [rows (make-array (+ n 1))]
+          (copy-range old 0 rows 0 n)
+          (aset rows n request)
+          (set! (.-rows streams) rows))
+        (invalid-stream)))))
+
+(def ^:private service-request
+  (fn [request retiring]
+    (let* [state (.-state request) s (.-snapshot state)
+           writing (.-chunk request) slot (if writing (.-write s) (.-read s))
+           op (.-op request) future (.-future op)]
+      (if (identical? slot request)
+        (let* [next (prepare-transfer s request (identical? op retiring))]
+          (if next
+            (do (set! (.-snapshot state) next)
+                (finish-transfer state next (if writing (.-write next) (.-read next)))
+                true)
+            false))
+        (if (if (instance? StreamReceipt slot) (identical? (.-request slot) request) false)
+          (do (finish-transfer state s slot) true)
+          ;; A trap before endpoint publication leaves no accepted transfer.
+          ;; If settlement already ran, first-terminal-wins preserves it.
+          (do (cancel-future future) true))))))
+
+(def ^:private service-streams
+  (fn [retiring]
+    (let* [old (.-rows streams) n (alength old)]
+      (if (identical? n 0)
+        false
+        (loop* [i 0 kept 0 pending nil]
+          (if (< i n)
+            (let* [request (aget old i)]
+              (if (service-request request retiring)
+                (recur (+ i 1) kept (if pending pending
+                                      (let* [a (make-array n)] (copy-range old 0 a 0 i) a)))
+                (do (if pending (aset pending kept request) nil)
+                    (recur (+ i 1) (+ kept 1) pending))))
+            (if pending
+              (let* [rows (make-array kept)]
+                (copy-range pending 0 rows 0 kept)
+                (set! (.-rows streams) rows)
+                true)
+              false)))))))
+
+(def ^{:private true :wasm-export "stream-raw-service" :wasm-result :boolean} stream-service
+  (fn [] (service-streams nil)))
+
+(def ^{:private true :wasm-export "stream-pending-count" :wasm-result :i31} pending-count
+  (fn [] (alength (.-rows streams))))
+
+(def ^:private find-operation
+  (fn [future]
+    (let* [rows (.-rows streams)]
+      (loop* [i 0]
+        (if (< i (alength rows))
+          (let* [op (.-op (aget rows i))]
+            (if (identical? future (.-future op)) op (recur (+ i 1))))
+          nil)))))
+
+(def ^{:private true :wasm-export "stream-operation-owned" :wasm-result :boolean} operation-owned?
+  (fn [future] (if (find-operation future) true false)))
+
+(def ^{:private true :wasm-export "stream-raw-retire-op" :wasm-result :boolean} retire-operation
+  (fn [op]
+    (if (find-operation (operation-future op))
+      (do (service-streams op) true)
+      false)))
+
+(def ^:private begin-transfer
+  (fn [state owner cleanup demand chunk]
+    (stream-service)
+    (let* [s (.-snapshot state)]
+      (if (if (scheduler-future? owner)
+            (if (<= 1 demand 256) (<= demand (alength (.-buffer s))) false)
+            false)
+        (if (if chunk (.-write s) (.-read s))
+          (invalid-stream)
+          (let* [op (StreamOperation. (pending-future))
+                 request (StreamRequest. state op owner cleanup demand chunk)
+                 next (with-slot s chunk request)]
+            (add-stream-request request)
+            (set! (.-snapshot state) next)
+            op))
+        (invalid-stream)))))
+
+(def ^{:private true :wasm-export "stream-owned-begin-read"} begin-read
+  (fn [reader ^:wasm-i32 demand owner cleanup]
+    (if (instance? StreamReader reader)
+      (begin-transfer (.-state reader) owner cleanup demand nil)
+      (invalid-stream))))
+
+(def ^{:private true :wasm-export "stream-owned-begin-write"} begin-write
+  (fn [writer chunk owner cleanup]
+    (if (instance? StreamWriter writer)
+      (begin-transfer (.-state writer) owner cleanup (chunk-count (chunk-seal chunk)) chunk)
+      (invalid-stream))))
+
+(def ^:private terminate-stream
+  (fn [endpoint terminal reason]
+    (stream-service)
+    (let* [reader (instance? StreamReader endpoint)
+           state (.-state endpoint)
+           s (.-snapshot state)]
+      (if (if reader (.-closed s) (< 0 (.-terminal s)))
+        false
+        (let* [discard (if reader true (identical? terminal 2))
+               buffer (.-buffer s)
+               next (StreamSnapshot. (if discard (make-array (alength buffer)) buffer)
+                                     (if discard 0 (.-size s))
+                                     (if reader (.-terminal s) terminal)
+                                     (if reader true (.-closed s))
+                                     (if reader (.-reason s) reason)
+                                     (.-read s) (.-write s))]
+          (set! (.-snapshot state) next)
+          true)))))
+
+(def ^{:private true :wasm-export "stream-close" :wasm-result :boolean} close-stream
+  (fn [end]
+    (if (if (instance? StreamReader end) true (instance? StreamWriter end))
+      (terminate-stream end 1 nil)
+      (invalid-stream))))
+
+(def ^{:private true :wasm-export "stream-fail" :wasm-result :boolean} fail-stream
+  (fn [writer reason]
+    (if (instance? StreamWriter writer)
+      (terminate-stream writer 2 reason)
+      (invalid-stream))))

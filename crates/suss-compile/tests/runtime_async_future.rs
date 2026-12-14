@@ -684,7 +684,7 @@ fn scheduler_core() -> wasmtime::Result<(Harness, Instance)> {
 }
 
 #[test]
-fn core_chunks_preserve_identity_and_enforce_bounds_and_sealing() -> wasmtime::Result<()> {
+fn core_stream_sealing_and_interrupted_writes_preserve_chunk_identity() -> wasmtime::Result<()> {
     let (mut h, core) = scheduler_core()?;
     let store = &mut h.store;
     type Value = Option<Rooted<wasmtime::EqRef>>;
@@ -696,6 +696,16 @@ fn core_chunks_preserve_identity_and_enforce_bounds_and_sealing() -> wasmtime::R
     let set = core.get_typed_func::<(Value, i32, Value), ()>(&mut *store, "stream-raw-chunk-set")?;
     let get = core.get_typed_func::<(Value, i32), Value>(&mut *store, "stream-raw-chunk-nth")?;
     let seal = core.get_typed_func::<Value, Value>(&mut *store, "stream-chunk-seal")?;
+    let future = core.get_typed_func::<(), Value>(&mut *store, "future-pending-new")?;
+    let read = core.get_typed_func::<(Value, i32, Value, Value), Value>(&mut *store, "stream-owned-begin-read")?;
+    let write = core.get_typed_func::<(Value, Value, Value, Value), Value>(&mut *store, "stream-owned-begin-write")?;
+    let service = core.get_typed_func::<(), i32>(&mut *store, "stream-raw-service")?;
+    let completion = core.get_typed_func::<Value, Value>(&mut *store, "stream-operation-future")?;
+    let status = core.get_typed_func::<Value, i32>(&mut *store, "future-status")?;
+    let result = core.get_typed_func::<Value, Value>(&mut *store, "future-result")?;
+    let close = core.get_typed_func::<Value, i32>(&mut *store, "stream-close")?;
+    let eof = core.get_typed_func::<Value, i32>(&mut *store, "stream-eof-is")?;
+    let pending = core.get_typed_func::<(), i32>(&mut *store, "stream-pending-count")?;
     let endpoints = pair.call(&mut *store, 4096)?;
     let r = reader.call(&mut *store, endpoints)?;
     let w = writer.call(&mut *store, endpoints)?;
@@ -714,8 +724,47 @@ fn core_chunks_preserve_identity_and_enforce_bounds_and_sealing() -> wasmtime::R
         assert!(new.call(&mut *store, n).is_err());
         assert!(store.take_pending_exception().is_some());
     }
-    Ok(())
+
+    let owner = future.call(&mut *store, ())?;
+    let data = new.call(&mut *store, 1)?;
+    set.call(&mut *store, (data, 0, owner))?;
+    for fuel in 0..=100_000 {
+        store.set_fuel(500_000)?;
+        let mut scope = wasmtime::RootScope::new(&mut *store);
+        let endpoints = pair.call(&mut scope, 2)?;
+        let r = reader.call(&mut scope, endpoints)?;
+        let w = writer.call(&mut scope, endpoints)?;
+        let op = write.call(&mut scope, (w, data, owner, None))?;
+        let done = completion.call(&mut scope, op)?;
+        scope.as_context_mut().set_fuel(fuel)?;
+        let attempt = service.call(&mut scope, ());
+        scope.as_context_mut().set_fuel(500_000)?;
+        if let Err(e) = &attempt {
+            assert_eq!(e.downcast_ref::<wasmtime::Trap>(), Some(&wasmtime::Trap::OutOfFuel), "{e:#}");
+        }
+        service.call(&mut scope, ())?;
+        assert_eq!(status.call(&mut scope, done)?, 1);
+        assert_eq!(close.call(&mut scope, w)?, 1);
+        let op = read.call(&mut scope, (r, 2, owner, None))?;
+        let done = completion.call(&mut scope, op)?;
+        service.call(&mut scope, ())?;
+        let items = result.call(&mut scope, done)?;
+        assert_eq!(count.call(&mut scope, items)?, 1);
+        let item = get.call(&mut scope, (items, 0))?;
+        assert!(Rooted::ref_eq(&scope, &item.unwrap(), &owner.unwrap())?);
+        let op = read.call(&mut scope, (r, 1, owner, None))?;
+        let done = completion.call(&mut scope, op)?;
+        service.call(&mut scope, ())?;
+        let end = result.call(&mut scope, done)?;
+        assert_eq!(eof.call(&mut scope, end)?, 1);
+        assert_eq!(pending.call(&mut scope, ())?, 0);
+        if attempt.is_ok() {
+            return Ok(());
+        }
+    }
+    panic!("stream service never completed");
 }
+
 
 #[test]
 fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result<()> {
