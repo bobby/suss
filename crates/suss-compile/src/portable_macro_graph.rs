@@ -3989,7 +3989,9 @@ mod sharing_tests {
             ),
             (
                 "^{:nested #{101 102 103 104 105 106 107 108 109}} #{{201 1 202 2 203 3 204 4 205 5 206 6 207 7 208 8 209 9}}",
-                18.0,
+                // Nine map keys, nine metadata set elements, and the map
+                // itself as the only element of the outer hash set.
+                19.0,
                 201.0,
             ),
         ] {
