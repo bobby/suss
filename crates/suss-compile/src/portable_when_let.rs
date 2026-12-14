@@ -9,21 +9,4 @@
 // docs/compatibility/when-let/provenance.json and runtime/core-import/epl-v10.html.
 // The ordered assert-args checks are expanded into ordinary compiled source;
 // vector invocation remains live. No native macro evaluator is involved.
-pub(crate) const SOURCE: &str = r#"
-(defmacro when-let
-     "bindings => binding-form test
-
-     When test is true, evaluates body with binding-form bound to the value of test"
-     [bindings & body]
-     (if (vector? bindings) nil
-       (throw (ex-info "when-let requires a vector for its binding"
-                       {:clojure.error/phase :macro-syntax-check})))
-     (if (= 2 (count bindings)) nil
-       (throw (ex-info "when-let requires exactly 2 forms in binding vector"
-                       {:clojure.error/phase :macro-syntax-check})))
-     (let [form (bindings 0) tst (bindings 1)]
-       `(let [temp# ~tst]
-          (when temp#
-            (let [~form temp#]
-              ~@body)))))
-"#;
+pub(crate) const SOURCE: &str = include_str!("../../../docs/compatibility/when-let/adapted.sus");

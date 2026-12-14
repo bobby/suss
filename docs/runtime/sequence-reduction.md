@@ -71,7 +71,7 @@ python3 scripts/oracle.py --check
 cargo test --locked -p suss-cli --test cli_portable_lang -- portable_reduction:: portable_control_flow:: --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check
-python3 scripts/sequence_provenance.py
+python3 scripts/provenance.py
 python3 scripts/cljs_reviews.py
 cargo test --workspace --locked -- --test-threads=2
 ```

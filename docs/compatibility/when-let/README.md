@@ -59,7 +59,7 @@ workspace baseline and final-head CI remain pending.
 Read-only provenance check:
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/check_when_let_provenance.py
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/provenance.py
 ```
 
 Actual focused pipeline commands (capture directory shown explicitly):
@@ -79,25 +79,11 @@ acceptance follows from these focused results. The required full command is
 `cargo test --workspace --locked -- --test-threads=2`.
 
 
-### Diagnostic wrapper reconciliation
+### Native fixture checks
 
-Cumulative macro transport reports the failing stage in its public diagnostic.
-The invalid-binding regression therefore requires the precise compiled macro
-invocation wrapper while retaining every bad form and recovery assertion.
-`native-fixtures/compiled_when_let-captured.rs` preserves the whole original
-fixture hashed by the pinned oracle capture. The exact retained patch and current
-fixture hash are checked separately by `check_when_let_provenance.py`; historical
-capture inputs and receipts remain unchanged. The guest expressions continue to
-match the retained pinned guest source byte-for-byte. This adaptation changes no
-expected language value/effect observation or upstream form.
-
-ABI v3's longs (#335) adapt both native fixtures the same way:
-`compiled_when_let-stage-diagnostic.patch` and
-`native-fixtures/compiled_let_destructuring-longs.patch` (from
-`compiled_let_destructuring-captured.rs`) change only how the host decodes
-integral results, now longs as in Clojure; guest sources and the observed values
-are unchanged.
-
+`scripts/provenance.py` checks the adapted Suss source, the patch against
+the pinned upstream form, and the guest expressions used by the native tests.
+Rust fixture wrappers can change without altering those guest expressions.
 
 ## Native macro message extraction (2026-11-23)
 
