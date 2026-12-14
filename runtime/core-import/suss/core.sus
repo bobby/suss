@@ -1399,10 +1399,11 @@
   "Returns an object of the same type and value as obj, with
   map m as its metadata."
   (fn [o meta]
-  (if (js-fn? o)
-    (MetaFn. o meta)
-    (when-not (nil? o)
-      (-with-meta o meta)))))
+    (when-not (or (nil? meta) (map? meta))
+      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
+    (if (js-fn? o)
+      (MetaFn. o meta)
+      (-with-meta o meta))))
 
 (def meta
   "Returns the metadata of obj, returns nil if there is no metadata."

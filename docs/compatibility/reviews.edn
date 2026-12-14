@@ -1318,7 +1318,7 @@
    :arities nil
    :dependencies ["runtime:IMeta:728" "runtime:IWithMeta:733" "IFn and MetaFn complete source" "ordinary canonical IFn invocation" "source apply pending"]
    :classification :portable
-   :rationale "Complete pinned source retained for metadata copies and GC-owned identity regression. All MetaFn methods and IFn signatures preserved; public with-meta/meta retain their original algorithms. Ordinary canonical IFn calls and lexical function-literal metadata now execute through actual retained methods and a checked shared-ABI call adapter. Highest apply arity, source apply and complete compiled macro acceptance remain unfinished. Fresh identity34 primary observations comprise33 exact matching native relations and1 exact strict-arity contract boundary. Independent review corrected canonical IFn receiver/arity dispatch; unchanged zero-invoke pin observation is now separately asserted as a typed Wrong arity boundary, not a success. Fresh metadata/callable67 primary observations give66 native matches and1 explicitly exercised strict-arity contract boundary in BOTH Stores after GC. Four callable regressions cover old captured bodies, metadata copies, collection lookup, ordered arity errors and recovery; captured-method and last-signature primary cases execute actual source methods. Full baseline, independent review and final-head CI remain required."
+   :rationale "Retain the complete MetaFn implementation and IFn signatures. Public with-meta accepts a map or nil before wrapping a function or dispatching IWithMeta. The identity corpus checks argument order and errors against JVM Clojure and checks Suss identity and invocation after GC."
    :status :in-progress
    :adaptation-path nil
    :alternative nil
@@ -1328,7 +1328,7 @@
    :arities nil
    :dependencies ["runtime:IMeta:728" "runtime:IWithMeta:733" "IFn and MetaFn complete source" "ordinary canonical IFn invocation" "source apply pending"]
    :classification :portable
-   :rationale "Complete pinned source retained for metadata copies and GC-owned identity regression. All MetaFn methods and IFn signatures preserved; public with-meta/meta retain their original algorithms. Ordinary canonical IFn calls and lexical function-literal metadata now execute through actual retained methods and a checked shared-ABI call adapter. Highest apply arity, source apply and complete compiled macro acceptance remain unfinished. Fresh identity34 primary observations comprise33 exact matching native relations and1 exact strict-arity contract boundary. Independent review corrected canonical IFn receiver/arity dispatch; unchanged zero-invoke pin observation is now separately asserted as a typed Wrong arity boundary, not a success. Fresh metadata/callable67 primary observations give66 native matches and1 explicitly exercised strict-arity contract boundary in BOTH Stores after GC. Four callable regressions cover old captured bodies, metadata copies, collection lookup, ordered arity errors and recovery; captured-method and last-signature primary cases execute actual source methods. Full baseline, independent review and final-head CI remain required."
+   :rationale "Retain the complete MetaFn implementation and IFn signatures. Public with-meta accepts a map or nil before wrapping a function or dispatching IWithMeta. The identity corpus checks argument order and errors against JVM Clojure and checks Suss identity and invocation after GC."
    :status :in-progress
    :adaptation-path nil
    :alternative nil
@@ -1336,9 +1336,9 @@
   "runtime:with-meta:2165"
   {:source-sha256 "f6275041a7d5daa0bf9e691b819ec1d829dfd215652c3024c35658e92d418785" :visibility :public
    :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["runtime:IMeta:728" "runtime:IWithMeta:733" "IFn and MetaFn complete source" "ordinary canonical IFn invocation" "source apply pending"]
+   :dependencies ["runtime:map?:2258" "runtime:IMeta:728" "runtime:IWithMeta:733" "IFn and MetaFn complete source" "ordinary canonical IFn invocation" "source apply pending"]
    :classification :adapted
-   :rationale "Complete pinned source retained for metadata copies and GC-owned identity regression. All MetaFn methods and IFn signatures preserved; public with-meta/meta retain their original algorithms. Ordinary canonical IFn calls and lexical function-literal metadata now execute through actual retained methods and a checked shared-ABI call adapter. Highest apply arity, source apply and complete compiled macro acceptance remain unfinished. Fresh identity34 primary observations comprise33 exact matching native relations and1 exact strict-arity contract boundary. Independent review corrected canonical IFn receiver/arity dispatch; unchanged zero-invoke pin observation is now separately asserted as a typed Wrong arity boundary, not a success. Fresh metadata/callable67 primary observations give66 native matches and1 explicitly exercised strict-arity contract boundary in BOTH Stores after GC. Four callable regressions cover old captured bodies, metadata copies, collection lookup, ordered arity errors and recovery; captured-method and last-signature primary cases execute actual source methods. Full baseline, independent review and final-head CI remain required."
+   :rationale "Retain the complete MetaFn implementation and IFn signatures. Public with-meta accepts a map or nil before wrapping a function or dispatching IWithMeta. The identity corpus checks argument order and errors against JVM Clojure and checks Suss identity and invocation after GC."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/identity-with-meta.json"
    :alternative nil
@@ -1348,7 +1348,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:IMeta:728" "runtime:IWithMeta:733" "IFn and MetaFn complete source" "ordinary canonical IFn invocation" "source apply pending"]
    :classification :adapted
-   :rationale "Complete pinned source retained for metadata copies and GC-owned identity regression. All MetaFn methods and IFn signatures preserved; public with-meta/meta retain their original algorithms. Ordinary canonical IFn calls and lexical function-literal metadata now execute through actual retained methods and a checked shared-ABI call adapter. Highest apply arity, source apply and complete compiled macro acceptance remain unfinished. Fresh identity34 primary observations comprise33 exact matching native relations and1 exact strict-arity contract boundary. Independent review corrected canonical IFn receiver/arity dispatch; unchanged zero-invoke pin observation is now separately asserted as a typed Wrong arity boundary, not a success. Fresh metadata/callable67 primary observations give66 native matches and1 explicitly exercised strict-arity contract boundary in BOTH Stores after GC. Four callable regressions cover old captured bodies, metadata copies, collection lookup, ordered arity errors and recovery; captured-method and last-signature primary cases execute actual source methods. Full baseline, independent review and final-head CI remain required."
+   :rationale "Retain the complete MetaFn implementation and IFn signatures. Public with-meta accepts a map or nil before wrapping a function or dispatching IWithMeta. The identity corpus checks argument order and errors against JVM Clojure and checks Suss identity and invocation after GC."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/identity-meta.json"
    :alternative nil
