@@ -4,7 +4,7 @@
 `delay` (line 2293) and `vswap!` (line 3021), commit
 c4295f303100bbf5afac449242d30bca1126f1a1, under EPL-1.0
 (`runtime/core-import/epl-v10.html`). They are loaded by
-`crates/suss-compile/src/portable_state_macros.rs` and registered with the other
+`crates/suss-compile/src/portable/macros/upstream/state_macros.rs` and registered with the other
 bootstrap source macros in `portable_macros.rs` (#30).
 
 Changes from the pinned source:

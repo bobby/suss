@@ -4,7 +4,7 @@ Suss's multimethods follow Clojure 1.12's `defmulti`, `defmethod` and `MultiFn`
 (#30). `MultiFn` is imported from the pinned ClojureScript source with patches
 where Clojure differs; each patch is listed in `docs/compatibility/reviews.edn`
 with its rationale. `defmulti` and `defmethod` are Clojure's macros
-(`crates/suss-compile/src/portable_core_macros.rs`).
+(`crates/suss-compile/src/portable/macros/upstream/core_macros.rs`).
 
 `defmulti`, `defmethod`, `remove-method`, `remove-all-methods`,
 `prefer-method`, `methods`, `get-method` and `prefers`.

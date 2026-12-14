@@ -85,10 +85,10 @@ class ProvenanceTests(unittest.TestCase):
                 provenance.verify_group(group, {})
 
     def test_swapped_guest_sources_and_missing_notice(self):
-        rust = (ROOT / 'crates/suss-compile/src/portable_record_public.rs').read_text()
+        rust = (ROOT / 'crates/suss-compile/src/portable/macros/record/public.rs').read_text()
         for changed in (rust.replace('public.sus', 'public-macro.sus'), rust.replace('SPDX', '')):
             with self.assertRaises(ValueError):
-                provenance.check_guest_source('record_public', changed)
+                provenance.check_guest_source('record/public', changed)
 
     def test_missing_adaptation_is_rejected(self):
         group = 'sorted-tree-nodes'
