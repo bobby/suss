@@ -190,10 +190,7 @@
       (fn [protocol-symbol]
         (let [symbol-namespace (namespace protocol-symbol)
           symbol-name (name protocol-symbol)]
-      ;; Object methods form a special group in the type declaration.
-      (if (and (nil? symbol-namespace) (= symbol-name "Object"))
-        protocol-symbol
-        (if symbol-namespace
+      (if symbol-namespace
         (let [target-namespace
               ;; Source-qualified clojure.core is reserved before aliases;
               ;; canonical-global still preserves genuine clojure.core globals.
@@ -239,7 +236,7 @@
                       core
                       (record-facts-error
                         "Record protocol symbol is unresolved in the caller namespace"
-                        {:symbol protocol-symbol :phase phase :current current})))))))))))))))))
+                        {:symbol protocol-symbol :phase phase :current current}))))))))))))))))
 
 (def ^:private resolve-protocol-symbol
   (fn [env protocol-symbol]
@@ -308,7 +305,11 @@
                     (if remaining
                       (let [form (first remaining)]
                         (recur (next remaining)
-                          (if (symbol? form) (conj! result (resolve form)) result)))
+                          ;; Object introduces methods on the class itself.
+                          ;; It contributes no protocol binding or mask bit.
+                          (if (and (symbol? form) (not (= form (quote Object))))
+                            (conj! result (resolve form))
+                            result)))
                       (persistent! result)))]
       ;; Mask construction is pure set union and bit-or. Reuse the complete
       ;; default result only after its actual resolved suffix matches; process

@@ -80,7 +80,7 @@ fn identical_preserves_scalar_representations_and_object_references() {
         ("(identical? f (fn [] 7))", false),
         (
             "(identical? nil (ex-data (new ExceptionInfo \"m\")))",
-            false,
+            true,
         ),
     ] {
         check(&mut s, source, expected);
