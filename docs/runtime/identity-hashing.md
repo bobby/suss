@@ -58,12 +58,10 @@ Evidence so far:
 - ABI1 gate77421 ended0, including actual engine linking and zero initializer
   effects. Subsequent fresh26/native3 results are recorded below.
 
-Since #597, `tests/oracle/identity-hash-cases.json` is checked by
-`scripts/oracle.py`. `nil-metadata` runs against JVM Clojure, and
-`nil-with-meta` is a known failure (#651): JVM Clojure rejects `false` as
-metadata. The other 32 cases observe the identity counter and the MetaFn
-internals, which JVM Clojure has no counterpart for, so they pin Suss's own
-values on shipped core in both phases.
+`with-meta` requires a target that supports metadata and accepts a map or
+nil. The identity-hash corpus checks these constraints and argument order
+against JVM Clojure. Cases observing the identity counter and MetaFn fields
+pin Suss's own values in both phases.
 
 Commands use shared target/build2/--locked/--test-threads=2, no RUSTFLAGS:
 
