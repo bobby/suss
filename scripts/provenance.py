@@ -17,11 +17,50 @@ from tree_node_registration import expand
 
 RUNTIME = 'src/main/cljs/cljs/core.cljs'
 GROUPS = {
-    'error-constructors': 8,
-    'record-macro-foundations': 12,
-    'sorted-comparator-prerequisites': 3,
-    'sorted-tree-nodes': 19,
-    'sorted-tree-collections': 57,
+    'error-constructors': '''
+        runtime:instance?:1099 runtime:ExceptionInfo:11767 runtime:ex-info:11796
+        runtime:ex-message:11810 runtime:ex-cause:11817 anonymous:ExceptionInfo-prototype:11785
+        macro:instance?:1025 macro:resolve-var:1320
+    '''.split(),
+    'record-macro-foundations': '''
+        macro:exists?:1000 macro:reify:1355 macro:prepare-protocol-masks:1710
+        macro:annotate-specs:1732 macro:dt->et:1737 macro:collect-protocols:1754
+        macro:build-positional-factory:1760 macro:validate-fields:1771 macro:deftype:1778
+        macro:emit-defrecord:1853 macro:build-map-factory:1960 macro:defrecord:1972
+    '''.split(),
+    'sorted-comparator-prerequisites': '''
+        runtime:ci-reduce:1545 runtime:compare-symbols:1115 runtime:compare-keywords:3462
+    '''.split(),
+    'sorted-tree-nodes': '''
+        runtime:balance-left:8404 runtime:balance-right:8429 runtime:balance-left-del:8451
+        runtime:balance-right-del:8470 runtime:tree-map-kv-reduce:8489 runtime:BlackNode:8502
+        runtime:RedNode:8627
+        macro:caching-hash:1284 macro:es6-iterable:2959 macro:extend-protocol:211
+        macro:extend-type:1668 macro:deftype:1778 macro:str_:852 macro:..:136 macro:case:2405
+        BlackNode-es6-iterable:8625 RedNode-es6-iterable:8789 full-IComparable:10813
+        full-IPrintWithWriter:10692
+    '''.split(),
+    'sorted-tree-collections': '''
+        runtime:StringIter:4205 runtime:string-iter:4214 runtime:ArrayIter:4217
+        runtime:array-iter:4226 runtime:INIT:4229 runtime:START:4230 runtime:SeqIter:4232
+        runtime:seq-iter:4250 runtime:nil-iter:4198 runtime:iter:4253 runtime:ES6Iterator:1360
+        runtime:es6-iterator:1369 runtime:ES6EntriesIterator:6619 runtime:es6-entries-iterator:6628
+        runtime:ES6SetEntriesIterator:6631 runtime:es6-set-entries-iterator:6640
+        runtime:tree-map-seq-push:8321 runtime:PersistentTreeMapSeq:8328
+        runtime:create-tree-map-seq:8399 runtime:tree-map-add:8791 runtime:tree-map-append:8810
+        runtime:tree-map-remove:8867 runtime:tree-map-replace:8889 runtime:ValSeq:9186
+        runtime:vals:9254 runtime:PersistentTreeMap:8898 runtime:PersistentTreeSet:9482
+        runtime:sorted-map:9088 runtime:sorted-map-by:9097 runtime:sorted-set:9618
+        runtime:sorted-set-by:9623 runtime:take-while:9803 runtime:mk-bound-fn:9822
+        runtime:subseq:9828 runtime:rsubseq:9843
+        macro:doseq:2579 macro:caching-hash:1284 macro:es6-iterable:2959 macro:lazy-seq:2285
+        macro:when-let:412 macro:when-not:427 macro:deftype:1778 macro:let:772 macro:fn:269
+        macro:defn:3364 macro:defn-:333 macro:str_:852 macro:array:2635 macro:nil?:923
+        macro:identical?:1022
+        TreeMapSeq-es6-iterable:8397 TreeMap-EMPTY:9049 TreeMap-es6-iterable:9051
+        ValSeq-es6-iterable:9252 TreeSet-EMPTY:9582 TreeSet-es6-iterable:9585
+        full-IPrintWithWriter:10692
+    '''.split(),
 }
 
 
@@ -182,7 +221,9 @@ def verify_group(group, recipe):
         if notice != source(RUNTIME).decode().split('\n\n')[0]:
             raise ValueError(f'{group}: wrong copyright notice')
     entries = ledger['forms'] + ledger.get('macros', []) + ledger.get('anonymous-parents', [])
-    if len({row['retained'] for row in entries}) != len(entries) or len(entries) != GROUPS[group]:
+    identities = [row['id'] if 'id' in row and not row['id'].startswith('anonymous:')
+                  else f"{row.get('id', row.get('label'))}:{row['line']}" for row in entries]
+    if identities != GROUPS[group] or len({row['retained'] for row in entries}) != len(entries):
         raise ValueError(f'{group}: missing or duplicate forms')
     if group == 'sorted-tree-collections' and [row['name'] for row in ledger['forms']] != NAMES:
         raise ValueError('wrong sorted tree declarations')
@@ -826,7 +867,34 @@ def verify_runtime(ids, recipe, patches=None):
     return len(ids)
 
 
+GUEST_SOURCES = {
+    'defn': {'SOURCE': 'bootstrap/defn'},
+    'when_let': {'SOURCE': 'when-let/adapted'},
+    'record_public': {'SOURCE': 'record-macro-foundations/public',
+                      'MACRO_SOURCE': 'record-macro-foundations/public-macro'},
+    **{f'record_{name}': {'SOURCE': 'record-macro-foundations/' + name.replace('_', '-')}
+       for name in ('label', 'emitter', 'factories', 'protocol_facts')},
+}
+
+
+def check_guest_source(module, rust):
+    if ('Copyright (c) Rich Hickey. All rights reserved.' not in rust
+            or 'SPDX-License-Identifier: EPL-1.0' not in rust):
+        raise ValueError(f'{module}: missing copyright or license')
+    includes = re.findall(
+        r'(?m)^pub\(crate\)\s+const\s+(\w+):\s*&str\s*=\s*include_str!\(\s*"([^"]+)"\s*\);', rust)
+    expected = GUEST_SOURCES[module]
+    if sorted(name for name, _ in includes) != sorted(expected):
+        raise ValueError(f'{module}: missing or duplicate guest source')
+    for name, path in includes:
+        target = repository_file(ROOT, f'docs/compatibility/{expected[name]}.sus')
+        if (ROOT / 'crates/suss-compile/src' / path).resolve() != target.resolve():
+            raise ValueError(f'{module}: wrong guest source for {name}')
+
+
 def verify():
+    for module in GUEST_SOURCES:
+        check_guest_source(module, repository_file(ROOT, f'crates/suss-compile/src/portable_{module}.rs').read_text())
     verify_sequence()
     check_bitwise()
     verify_transducers()
@@ -848,6 +916,7 @@ def verify():
     recipe = {entry['id']: entry for entry in selection['forms']}
     if selection['upstream-commit'] != PIN or len(recipe) != len(selection['forms']):
         raise ValueError('wrong pin or duplicate core import')
+    group_start(tuple(IDENTITIES), selection)
     for identity in IDENTITIES:
         entry = recipe[identity]
         form = declarations(RUNTIME, 'runtime')[identity]

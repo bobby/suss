@@ -76,6 +76,20 @@ class ProvenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'unexpected adaptation'):
                 provenance.check_adaptation('sorted-tree-nodes', entry, self.raw, {entry['id']: entry})
 
+    def test_same_count_substitution_is_rejected(self):
+        group = 'sorted-comparator-prerequisites'
+        ledger = provenance.read(f'docs/compatibility/{group}/provenance.json')
+        ledger['forms'][0] = self.entry
+        with patch.object(provenance, 'read', return_value=ledger):
+            with self.assertRaisesRegex(ValueError, 'missing or duplicate forms'):
+                provenance.verify_group(group, {})
+
+    def test_swapped_guest_sources_and_missing_notice(self):
+        rust = (ROOT / 'crates/suss-compile/src/portable_record_public.rs').read_text()
+        for changed in (rust.replace('public.sus', 'public-macro.sus'), rust.replace('SPDX', '')):
+            with self.assertRaises(ValueError):
+                provenance.check_guest_source('record_public', changed)
+
     def test_missing_adaptation_is_rejected(self):
         group = 'sorted-tree-nodes'
         ledger = provenance.read(f'docs/compatibility/{group}/provenance.json')
