@@ -2,6 +2,9 @@
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
 use wasmtime::Rooted;
 
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+
 /// An exact runtime number: a long, or a double by its bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Number {
@@ -31,33 +34,6 @@ fn exact_number(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wa
             }
         },
     )
-}
-/// Whether `actual` matches a pinned `f64` observation. The ClojureScript
-/// corpus cannot distinguish longs: an integral observation is a Clojure long,
-/// or an integral double when the source has a double operand.
-fn matches_pinned(actual: Number, expected: &serde_json::Value, source: &str) -> bool {
-    let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-    match actual {
-        Number::Long(_) => actual == num(f64::from_bits(bits)),
-        Number::Double(actual) => {
-            actual == bits
-                && (num(f64::from_bits(bits)) == Number::Double(bits)
-                    || source.contains("##")
-                    || source.as_bytes().windows(3).any(|w| {
-                        w[0].is_ascii_digit()
-                            && (w[1] == b'.' || w[1] == b'e')
-                            && (w[2].is_ascii_digit() || w[2] == b'-')
-                    }))
-        }
-    }
-}
-/// The pinned observation when `actual` matches it, otherwise a distinct value.
-fn number_observation(actual: Number, expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    if matches_pinned(actual, expected, source) {
-        expected.clone()
-    } else {
-        serde_json::json!({ "tag": "number", "actual": format!("{actual:?}") })
-    }
 }
 
 const CORE: &str = include_str!("../../../runtime/core-import/suss/core.sus");
@@ -185,88 +161,17 @@ fn imported_identity_evaluates_arguments_once_and_recovers_from_wrong_arity() {
 }
 
 #[test]
-fn imported_core_matches_independently_decoded_pinned_scalar_corpus() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/core-import-cases.json")).unwrap();
-    let mut session = loaded();
-    let mut ids = std::collections::BTreeSet::new();
-    // Clojure governs (#286): inc and dec reject non-number operands, which the
-    // pinned ClojureScript observations coerce.
-    let throwing = [
-        "inc-nil", "inc-false", "inc-true", "inc-numeric-string", "inc-empty-string",
-        "inc-utf16-string", "inc-undefined", "inc-nonnumeric-string", "dec-nil", "dec-false",
-        "dec-true", "dec-numeric-string", "dec-empty-string", "dec-undefined",
-        "dec-nonnumeric-string",
-    ];
-    for case in corpus["cases"].as_array().unwrap() {
-        let id = case["id"].as_str().unwrap();
-        assert!(ids.insert(id));
-        let source = case["source"].as_str().unwrap();
-        if throwing.contains(&id) {
-            assert!(
-                matches!(session.eval(source), Err(SessionError::Language(_))),
-                "{id}: {source}"
-            );
-            continue;
-        }
-        let value = session.eval(source).unwrap();
-        session.collect().unwrap();
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "f64" => {
-                let actual = number(&mut session, &value);
-                // Clojure governs: longs are exact past 2^53, where the pinned
-                // ClojureScript doubles round.
-                let exact = [
-                    ("inc-rounding", 9_007_199_254_740_993),
-                    ("inc-negative-rounding", -9_007_199_254_740_991),
-                    ("dec-rounding", 9_007_199_254_740_991),
-                    ("dec-negative-rounding", -9_007_199_254_740_993),
-                ];
-                match exact.iter().find(|(exact, _)| *exact == id) {
-                    Some((_, long)) => {
-                        assert_eq!(actual, Number::Long(*long), "{source}");
-                        case["expected"].clone()
-                    }
-                    None => number_observation(actual, &case["expected"], source),
-                }
-            }
-            "nil" | "bool" => {
-                let sentinel = session
-                    .inspect(&value, |mut store, value| {
-                        Ok(suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap())
-                    })
-                    .unwrap();
-                match sentinel {
-                    0 => serde_json::json!({"tag":"nil"}),
-                    2 => serde_json::json!({"tag":"bool", "value":false}),
-                    4 => serde_json::json!({"tag":"bool", "value":true}),
-                    _ => panic!("unexpected sentinel {sentinel}"),
-                }
-            }
-            "string" => {
-                let units = session
-                    .inspect(&value, |mut store, value| {
-                        let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-                        Ok(array
-                            .elems(&mut store)?
-                            .map(|v| v.unwrap_i32() as u16)
-                            .collect::<Vec<_>>())
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"string", "units":units})
-            }
-            tag => panic!("unsupported expected tag {tag}"),
-        };
-        // These pinned probes observed the JS realm receiver. An ordinary
-        // deftype call returns nil in Suss. Only construction creates an object.
-        let expected = match id {
-            "not-realm" => serde_json::json!({"tag":"bool", "value":true}),
-            "boolean-realm" | "some-realm" => serde_json::json!({"tag":"bool", "value":false}),
-            _ => case["expected"].clone(),
-        };
-        assert_eq!(actual, expected, "{source}");
+fn imported_core_matches_jvm_clojure_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/core-import-cases.json"), None, &mut session);
     }
-    assert_eq!(ids.len(), 117);
+}
+
+#[test]
+fn core_expressions_match_jvm_clojure_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/expression-core-cases.json"), None, &mut session);
+    }
 }
 
 fn boolean(session: &mut Session, value: &SessionValue) -> bool {

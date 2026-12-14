@@ -18,13 +18,10 @@ shortcut, nil handling and variadic loop follow the pin, including shared NaN
 collection identity and non-Boolean user -equiv results. No new runtime equality
 algorithm or ABI layout is introduced.
 
-The sequence corpus preserves all75 previously certified source/expectation
-objects and adds56 equality observations. Fresh131 pinned ClojureScript/Node
-observations match independently decoded validated Wasm results; GC runs after
-each observation. New cases cover scalars/UTF-16, NaN/signed zero, nested and
+The sequence corpus (see Oracle below) covers scalars/UTF-16, NaN/signed zero, nested and
 cross-type sequences, array/function identity, metadata, primitive/default and
 live user protocol dispatch, operand effects, counted fast rejection, comparison
-short circuiting, core-cell replacement and user namespace shadowing. Six native
+short circuiting and user namespace shadowing. Six native
 tests additionally check wrong arity, arbitrary typed throws from equality,
 operand effects, saved closures and GC recovery. Python80, source setup4 and
 import/review checks pass. The required full workspace baseline also passes. Independent PR review/
@@ -48,7 +45,7 @@ closes an issue nor completes M4/M7.
 Commands use the shared target, build jobs2 and test threads2, without RUSTFLAGS:
 
 ```
-sh scripts/test-sequence-oracle.sh
+python3 scripts/oracle.py --check
 cargo test --locked -p suss-cli --test cli_portable_data -- portable_sequences:: --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check
@@ -80,3 +77,29 @@ gaps unchanged. Review logs and commands are in [archived execution notes][execu
 CI remains a separate readiness gate; PR102 review makes no M4/M7 completion claim.
 
 [execution-archive]: https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md
+
+## Oracle
+
+`tests/oracle/sequence-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
+(#597), and `portable_sequences` checks it in both phases. Of its 129 cases, 86 run on the JVM:
+`seq`, `first`, `rest` and `next` on lists, `Cons`, strings and nil; a string's
+elements, compared with characters, which are one-unit strings in Suss (design
+doc §4); `=` on scalars, signed zero, NaN, metadata and nested and cross-type
+sequences; variadic arguments; and operand effects, which use atoms. JVM Clojure
+gives these values directly, so the test no longer overrides ClojureScript's
+values for signed zero and NaN.
+
+The other 43 are Suss-only:
+- JavaScript arrays, `array-seq` and `IndexedSeq`, including a variadic rest's
+  private array;
+- `List`, `EmptyList` and `equiv-sequential`;
+- deftype probes over `IEquiv`, `ICounted` and `ISeqable`;
+- the probes that check core ignores a rebound `array-seq`, `IndexedSeq` or
+  user `=`.
+
+Two cases construct core types or read their fields directly and evaluate as core.
+
+Deleted cases:
+- two that expected core to see a rebound `IndexedSeq` or `=` (#278);
+- two that read a mutated JavaScript static property, `List.EMPTY`;
+- two on `js/undefined`, which goes with #437.

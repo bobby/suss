@@ -1,406 +1,272 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "2875dccdd883b62dca027ccc5eb72653c0d886b11b4b7816ab87dbde422c90eb",
+  "known-failures": {
+    "symbol-reader-elision": "#673",
+    "vector-reader-elision": "#673",
+    "nil-with-meta": "#651",
+    "empty-list-metadata-expression-data": "#674",
+    "callable-noncallable-effects": "#675"
+  },
   "cases": [
     {
       "id": "symbol-map",
       "source": "(get (meta '^{:answer 7} x) :answer)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "keyword-sugar",
       "source": "(true? (get (meta '^:private x) :private))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "symbol-tag",
       "source": "(= (get (meta '^Item x) :tag) 'Item)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "string-tag",
       "source": "(= (get (meta '^\"Item\" x) :tag) \"Item\")",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "utf16-tag",
       "source": "(= (get (meta '^\"\ud83d\ude00\" x) :tag) \"\ud83d\ude00\")",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "outer-wins",
       "source": "(get (meta '^{:answer 1} ^{:answer 2 :other 3} x) :answer)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "inner-retained",
       "source": "(get (meta '^{:answer 1} ^{:answer 2 :other 3} x) :other)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "symbol-reader-elision",
       "source": "(nil? (meta '^{:line 10 :column 20 :file \"source\"} x))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "false"
     },
     {
       "id": "vector-reader-elision",
       "source": "(nil? (get (meta ^{:line 10 :doc 7} [1]) :line))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "false"
     },
     {
       "id": "vector-doc",
       "source": "(get (meta ^{:line 10 :doc 7} [1]) :doc)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "map-doc",
       "source": "(get (meta ^{:doc 7} {:x 1}) :doc)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "empty-list-doc",
       "source": "(get (meta ^{:doc 7} ()) :doc)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "quoted-list-doc",
       "source": "(get (meta '^{:doc 7} (x)) :doc)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "empty-prefix-runtime-elision",
       "source": "(nil? (meta '^{} x))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "nil-with-meta",
       "source": "(nil? (with-meta nil {}))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"clojure.lang.IObj.withMeta(clojure.lang.IPersistentMap)\" because \"x\" is null"
     },
     {
       "id": "runtime-empty-map",
       "source": "(= (meta (with-meta [1] {})) {})",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "explicit-runtime-line",
       "source": "(get (meta (with-meta [1] {:line 17})) :line)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "expected": "17"
     },
     {
       "id": "vector-value-equality",
       "source": "(= (with-meta [1] {:doc 7}) [1])",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "vector-value-hash",
       "source": "(== (hash (with-meta [1] {:doc 7})) (hash [1]))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "map-value-equality",
       "source": "(= (with-meta {:a 1} {:doc 7}) {:a 1})",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "nested-symbol",
       "source": "(true? (get (meta (nth '[^:private x] 0)) :private))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "nested-list",
       "source": "(get (meta (nth '[^{:answer 7} (x)] 0)) :answer)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "macro-form-tag",
       "source": "^{:probe 41} (form-tag)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4044800000000000"
-      }
+      "expected": "41"
     },
     {
       "id": "macro-form-line",
       "source": "^{:line 17} (form-line)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "expected": "17"
     },
     {
       "id": "chunk-seq-count",
       "source": "(count (seq [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64]))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4050400000000000"
-      }
+      "expected": "65"
     },
     {
       "id": "chunk-seq-first-next",
       "source": "(first (-chunked-next (seq [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64])))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4040000000000000"
-      }
+      "oracle": "suss",
+      "why": "-chunked-next is a ClojureScript core name that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "expected": "32"
     },
     {
       "id": "chunk-seq-first-count",
       "source": "(count (-chunked-first (seq [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64])))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4040000000000000"
-      }
+      "oracle": "suss",
+      "why": "-chunked-first is a ClojureScript core name that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "expected": "32"
     },
     {
       "id": "chunk-seq-nth",
       "source": "(nth (seq [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64]) 33)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4040800000000000"
-      }
+      "expected": "33"
     },
     {
       "id": "literal-lexical-value",
       "source": "(let [answer 7] (get (meta ^{:answer answer} [0]) :answer))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "literal-map-call-value",
       "source": "(get (meta ^{:answer (+ 1 2)} {:x 0}) :answer)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "literal-symbol-tag-value",
       "source": "(let [tag 7] (get (meta ^tag [0]) :tag))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "literal-reader-key-retention",
-      "source": "(let [value ^{(1 2) 7} ^{[1 2] (throw 29)} []] (get (meta value) [1 2]))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "source": "(let [value ^{(1 2) 7} ^{[1 2] (throw (ex-info (str 29) {}))} []] (get (meta value) [1 2]))",
+      "expected": "7"
     },
     {
       "id": "literal-reader-overridden-value",
-      "source": "(let [trace (array 0) value ^{:answer 7} ^{:answer (aset trace 0 29)} [0]] (+ (* (aget trace 0) 10) (get (meta value) :answer)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "source": "(let [trace (atom 0) value ^{:answer 7} ^{:answer (reset! trace 29)} [0]] (+ (* @trace 10) (get (meta value) :answer)))",
+      "expected": "7"
     },
     {
       "id": "literal-metadata-effect-order",
-      "source": "(let [trace (array 0) value ^{:answer (do (aset trace 0 (+ (* (aget trace 0) 10) 2)) 7) :extra (do (aset trace 0 (+ (* (aget trace 0) 10) 3)) 8)} [(do (aset trace 0 (+ (* (aget trace 0) 10) 1)) 42)]] (aget trace 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "405ec00000000000"
-      }
+      "source": "(let [trace (atom 0) value ^{:answer (do (swap! trace (fn [t] (+ (* t 10) 2))) 7) :extra (do (swap! trace (fn [t] (+ (* t 10) 3))) 8)} [(do (swap! trace (fn [t] (+ (* t 10) 1))) 42)]] @trace)",
+      "expected": "123"
     },
     {
       "id": "quoted-metadata-expression-data",
       "source": "(= (get (meta '^{:answer (+ 1 2)} [0]) :answer) '(+ 1 2))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "empty-list-metadata-expression-data",
       "source": "(= (get (meta ^{:answer (+ 1 2)} ()) :answer) '(+ 1 2))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "false"
     },
     {
       "id": "literal-reader-map-key-order",
-      "source": "(let [value ^{{:a 1 :b 2} 7} ^{{:b 2 :a 1} (throw 29)} []] (get (meta value) {:a 1 :b 2}))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "source": "(let [value ^{{:a 1 :b 2} 7} ^{{:b 2 :a 1} (throw (ex-info (str 29) {}))} []] (get (meta value) {:a 1 :b 2}))",
+      "expected": "7"
     },
     {
       "id": "literal-reader-key-metadata",
-      "source": "(let [x 7 value ^{[^{:doc 1} x] 7} ^{[x] (throw 29)} []] (get (meta value) [7]))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "source": "(let [x 7 value ^{[^{:doc 1} x] 7} ^{[x] (throw (ex-info (str 29) {}))} []] (get (meta value) [7]))",
+      "expected": "7"
     },
     {
       "id": "quoted-reader-discarded-construction",
       "source": "(get (meta '^{:answer 7} ^{:answer [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31]} x) :answer)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "callable-metafn-zero",
       "source": "((with-meta (fn [] 17) {:doc 7}))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "expected": "17"
     },
     {
       "id": "callable-metafn-one",
       "source": "((with-meta (fn [x] (+ x 1)) {:doc 7}) 16)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4031000000000000"
-      }
+      "expected": "17"
     },
     {
       "id": "callable-function-metadata",
       "source": "(let [answer 41] (get (meta ^{:answer answer} (fn [] 17)) :answer))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4044800000000000"
-      }
+      "expected": "41"
     },
     {
       "id": "callable-vector",
       "source": "([17 19] 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4033000000000000"
-      }
+      "expected": "19"
     },
     {
       "id": "callable-map",
       "source": "({:x 23} :missing 29)",
-      "expected": {
-        "tag": "f64",
-        "bits": "403d000000000000"
-      }
+      "expected": "29"
     },
     {
       "id": "callable-keyword",
       "source": "(:x {:x 31})",
-      "expected": {
-        "tag": "f64",
-        "bits": "403f000000000000"
-      }
+      "expected": "31"
     },
     {
       "id": "callable-symbol",
       "source": "('x {'x 37})",
-      "expected": {
-        "tag": "f64",
-        "bits": "4042800000000000"
-      }
+      "expected": "37"
     },
     {
       "id": "callable-captured-method",
       "source": "(do (deftype MetadataCapturedCall [] IFn (-invoke [_ x] x)) (def metadata-captured-call (MetadataCapturedCall.)) (metadata-captured-call (do (extend-type MetadataCapturedCall IFn (-invoke ([_ x] 99))) 17)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4058c00000000000"
-      }
+      "oracle": "suss",
+      "why": "IFn, -invoke are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "expected": "99"
     },
     {
       "id": "callable-ifn-last-signature",
       "source": "(do (deftype MetadataLastCall [] IFn (-invoke [_ a b c d e f g h i j k l m n o p q r s t tail] tail)) ((MetadataLastCall.) 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 42))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "oracle": "suss",
+      "why": "IFn, -invoke are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "expected": "42"
     },
     {
       "id": "callable-noncallable-effects",
-      "source": "(do (def metadata-call-effects 0) (try (17 (do (set! metadata-call-effects 1) 19)) (catch :default e metadata-call-effects)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "source": "(do (def metadata-call-effects (atom 0)) (try (17 (do (reset! metadata-call-effects 1) 19)) (catch :default e @metadata-call-effects)))",
+      "expected": "0"
     },
     {
       "id": "callable-vector-wrong-arity-effects",
-      "source": "(do (def metadata-vector-effects 0) (try ([1] (do (set! metadata-vector-effects 1) 0) (do (set! metadata-vector-effects (+ metadata-vector-effects 10)) 1) (do (set! metadata-vector-effects (+ metadata-vector-effects 100)) 2)) (catch :default e metadata-vector-effects)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "source": "(do (def metadata-vector-effects (atom 0)) (try ([1] (do (reset! metadata-vector-effects 1) 0) (do (reset! metadata-vector-effects (+ @metadata-vector-effects 10)) 1) (do (reset! metadata-vector-effects (+ @metadata-vector-effects 100)) 2)) (catch :default e @metadata-vector-effects)))",
+      "expected": "111"
     }
   ]
 }

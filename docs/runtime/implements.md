@@ -46,10 +46,18 @@ objects/functions after GC, malformed calls and recovery after throw. Compiler
 phase/diagnostic tests supplement existing nominal HIR/IR guards.
 
 Commands:
-`CARGO_TARGET_DIR=/Users/bobby/code/github/bobby/suss/target CARGO_BUILD_JOBS=2 sh scripts/test-implements-oracle.sh`
-and focused `cargo test -p suss-cli --test portable_implements --test portable_native_protocols --test portable_comparisons -p suss-compile --test portable_nominal --test runtime_abi --locked -- --test-threads=2`.
+`python3 scripts/oracle.py --check` and focused `cargo test -p suss-cli --test portable_implements --test portable_native_protocols --test portable_comparisons -p suss-compile --test portable_nominal --test runtime_abi --locked -- --test-threads=2`.
 Full baseline, independent review and final-head CI must pass before PR readiness.
 This foundation does not implement persistent sequences/lists, variadic rest/apply
 or complete M2/M4/M7 acceptance. Next port the source sequence/list dependencies,
 preserving the separately certified48-case sequence corpus and its genuine native
 unresolved-seq regression. Partial progress uses Refs #11/#17, not closure claims.
+
+## Oracle
+
+`tests/oracle/implements-cases.json` is listed in `scripts/oracle.py`'s manifest
+(#597), and `portable_implements` checks it in both phases. All 32 cases are
+Suss-only: `implements?` is ClojureScript's test for a type that implements a
+protocol directly, and the cases extend protocols to ClojureScript's `number`,
+`boolean`, `string` and `default` types; JVM Clojure has neither. The case on
+`js/undefined` is deleted, since that surface goes with #437.

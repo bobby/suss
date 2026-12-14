@@ -1,969 +1,551 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "84da4ed04ccfda172a699c0afe5a7ce79bb83e4217dd676631bdc3ea5610c3d4",
+  "known-failures": {
+    "ex-info-non-map-data": "#671"
+  },
   "cases": [
     {
       "id": "nil",
       "source": "(identity nil)",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "false",
       "source": "(identity false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "true",
       "source": "(identity true)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "zero",
       "source": "(identity 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "negative-zero",
       "source": "(identity -0.0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "expected": "-0.0"
     },
     {
       "id": "rounding",
       "source": "(identity 9007199254740993.0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4340000000000000"
-      }
+      "expected": "9.007199254740992E15"
     },
     {
       "id": "nan",
       "source": "(identity ##NaN)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "expected": "##NaN"
     },
     {
       "id": "infinity",
       "source": "(identity ##Inf)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff0000000000000"
-      }
+      "expected": "##Inf"
     },
     {
       "id": "negative-infinity",
       "source": "(identity ##-Inf)",
-      "expected": {
-        "tag": "f64",
-        "bits": "fff0000000000000"
-      }
+      "expected": "##-Inf"
     },
     {
       "id": "empty",
       "source": "(identity \"\")",
-      "expected": {
-        "tag": "string",
-        "units": []
-      }
+      "expected": "\"\""
     },
     {
       "id": "string",
       "source": "(identity \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          55296,
-          55357,
-          56832
-        ]
-      }
+      "expected-utf16": [
+        34,
+        55296,
+        55357,
+        56832,
+        34
+      ]
     },
     {
       "id": "alias",
-      "source": "(cljs.core/identity 7)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "source": "(clojure.core/identity 7)",
+      "expected": "7"
     },
     {
       "id": "first-class",
       "source": "(let [f identity] (f 7))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "closure",
       "source": "((identity (fn [] 7)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "not-nil",
       "source": "(not nil)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "boolean-nil",
       "source": "(boolean nil)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "not-false",
       "source": "(not false)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "boolean-false",
       "source": "(boolean false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "not-true",
       "source": "(not true)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "boolean-true",
       "source": "(boolean true)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "not-zero",
       "source": "(not 0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "boolean-zero",
       "source": "(boolean 0)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "not-negative-zero",
       "source": "(not -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "boolean-negative-zero",
       "source": "(boolean -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "not-nan",
       "source": "(not ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "boolean-nan",
       "source": "(boolean ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "not-infinity",
       "source": "(not ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "boolean-infinity",
       "source": "(boolean ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "not-empty",
       "source": "(not \"\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "boolean-empty",
       "source": "(boolean \"\")",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "not-utf16",
       "source": "(not \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "boolean-utf16",
       "source": "(boolean \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "not-function",
       "source": "(not (fn [] 42))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "boolean-function",
       "source": "(boolean (fn [] 42))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "not-object",
-      "source": "(not (new ExceptionInfo \"m\" 7 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "boolean-object",
-      "source": "(boolean (new ExceptionInfo \"m\" 7 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "not-ex-info",
-      "source": "(not (ex-info \"m\" 7))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "source": "(not (ex-info \"m\" {}))",
+      "expected": "false"
     },
     {
       "id": "boolean-ex-info",
-      "source": "(boolean (ex-info \"m\" 7))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "not-undefined",
-      "source": "(not (ex-data (new ExceptionInfo \"m\")))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "boolean-undefined",
-      "source": "(boolean (ex-data (new ExceptionInfo \"m\")))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "not-realm",
-      "source": "(not (ExceptionInfo))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "boolean-realm",
-      "source": "(boolean (ExceptionInfo))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(boolean (ex-info \"m\" {}))",
+      "expected": "true"
     },
     {
       "id": "not-alias",
-      "source": "(cljs.core/not nil)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(clojure.core/not nil)",
+      "expected": "true"
     },
     {
       "id": "boolean-alias",
-      "source": "(cljs.core/boolean 0)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(clojure.core/boolean 0)",
+      "expected": "true"
     },
     {
       "id": "not-first-class",
       "source": "(let [f not] (f false))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "boolean-first-class",
       "source": "(let [f boolean] (f \"\"))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "not-predicate-redefs",
       "source": "(with-redefs [nil? (fn [x] false) false? (fn [x] false)] (let [f not] (f nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "boolean-predicate-redefs",
       "source": "(with-redefs [nil? (fn [x] false) false? (fn [x] false)] (let [f boolean] (f nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "not-captured-redef",
       "source": "(let [f not] (with-redefs [not (fn [x] false)] (f nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "boolean-live-redef",
       "source": "(with-redefs [boolean (fn [x] false)] (let [f boolean] (f 0)))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "some-nil",
       "source": "(let [f some?] (f nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "some-false",
       "source": "(let [f some?] (f false))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-true",
       "source": "(let [f some?] (f true))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-zero",
       "source": "(let [f some?] (f 0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-negative-zero",
       "source": "(let [f some?] (f -0.0))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-nan",
       "source": "(let [f some?] (f ##NaN))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-infinity",
       "source": "(let [f some?] (f ##Inf))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-empty",
       "source": "(let [f some?] (f \"\"))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-utf16",
       "source": "(let [f some?] (f \"\\uD800\ud83d\ude00\"))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-function",
       "source": "(let [f some?] (f (fn [] 42)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "some-object",
-      "source": "(let [f some?] (f (new ExceptionInfo \"m\" 7 nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-ex-info",
-      "source": "(let [f some?] (f (ex-info \"m\" 7)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "some-undefined",
-      "source": "(let [f some?] (f (ex-data (new ExceptionInfo \"m\"))))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "some-realm",
-      "source": "(let [f some?] (f (ExceptionInfo)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [f some?] (f (ex-info \"m\" {})))",
+      "expected": "true"
     },
     {
       "id": "some-nil-predicate-redef",
       "source": "(with-redefs [nil? (fn [x] false)] (let [f some?] (f nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "some-false-predicate-redef",
       "source": "(with-redefs [nil? (fn [x] true)] (let [f some?] (f false)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-live-not-redef",
       "source": "(with-redefs [not (fn [x] false)] (let [f some?] (f false)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-not-identity",
       "source": "(with-redefs [not identity] (let [f some?] (f nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "some-captured-redef",
       "source": "(let [f some?] (with-redefs [some? (fn [x] true)] (f nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "some-live-redef",
       "source": "(with-redefs [some? (fn [x] true)] (let [f some?] (f nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "some-alias",
-      "source": "(let [f cljs.core/some?] (f false))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(let [f clojure.core/some?] (f false))",
+      "expected": "true"
     },
     {
       "id": "some-not-nonboolean",
       "source": "(with-redefs [not (fn [x] 7)] (let [f some?] (f nil)))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "inc-nil",
       "source": "(let [f inc] (f nil))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
     },
     {
       "id": "inc-false",
       "source": "(let [f inc] (f false))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "inc-true",
       "source": "(let [f inc] (f true))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "inc-zero",
       "source": "(let [f inc] (f 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "inc-negative-zero",
       "source": "(let [f inc] (f -0.0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1.0"
     },
     {
       "id": "inc-fraction",
       "source": "(let [f inc] (f 1.5))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4004000000000000"
-      }
+      "expected": "2.5"
     },
     {
       "id": "inc-rounding",
       "source": "(let [f inc] (f 9007199254740992))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4340000000000000"
-      }
+      "expected": "9007199254740993"
     },
     {
       "id": "inc-negative-rounding",
       "source": "(let [f inc] (f -9007199254740992))",
-      "expected": {
-        "tag": "f64",
-        "bits": "c33fffffffffffff"
-      }
+      "expected": "-9007199254740991"
     },
     {
       "id": "inc-infinity",
       "source": "(let [f inc] (f ##Inf))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff0000000000000"
-      }
+      "expected": "##Inf"
     },
     {
       "id": "inc-negative-infinity",
       "source": "(let [f inc] (f ##-Inf))",
-      "expected": {
-        "tag": "f64",
-        "bits": "fff0000000000000"
-      }
+      "expected": "##-Inf"
     },
     {
       "id": "inc-numeric-string",
       "source": "(let [f inc] (f \"2\"))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          50,
-          49
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "inc-empty-string",
       "source": "(let [f inc] (f \"\"))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          49
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "inc-primitive-redef",
       "source": "(with-redefs [+ (fn [x y] 90)] (let [f inc] (f 2)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "inc-captured-redef",
       "source": "(let [f inc] (with-redefs [inc (fn [x] 90)] (f 2)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "inc-live-redef",
       "source": "(with-redefs [inc (fn [x] 90)] (let [f inc] (f 2)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4056800000000000"
-      }
+      "expected": "90"
     },
     {
       "id": "inc-alias",
-      "source": "(let [f cljs.core/inc] (f 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "source": "(let [f clojure.core/inc] (f 2))",
+      "expected": "3"
     },
     {
       "id": "dec-nil",
       "source": "(let [f dec] (f nil))",
-      "expected": {
-        "tag": "f64",
-        "bits": "bff0000000000000"
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
     },
     {
       "id": "dec-false",
       "source": "(let [f dec] (f false))",
-      "expected": {
-        "tag": "f64",
-        "bits": "bff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "dec-true",
       "source": "(let [f dec] (f true))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "dec-zero",
       "source": "(let [f dec] (f 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "bff0000000000000"
-      }
+      "expected": "-1"
     },
     {
       "id": "dec-negative-zero",
       "source": "(let [f dec] (f -0.0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "bff0000000000000"
-      }
+      "expected": "-1.0"
     },
     {
       "id": "dec-fraction",
       "source": "(let [f dec] (f 1.5))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3fe0000000000000"
-      }
+      "expected": "0.5"
     },
     {
       "id": "dec-rounding",
       "source": "(let [f dec] (f 9007199254740992))",
-      "expected": {
-        "tag": "f64",
-        "bits": "433fffffffffffff"
-      }
+      "expected": "9007199254740991"
     },
     {
       "id": "dec-negative-rounding",
       "source": "(let [f dec] (f -9007199254740992))",
-      "expected": {
-        "tag": "f64",
-        "bits": "c340000000000000"
-      }
+      "expected": "-9007199254740993"
     },
     {
       "id": "dec-infinity",
       "source": "(let [f dec] (f ##Inf))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff0000000000000"
-      }
+      "expected": "##Inf"
     },
     {
       "id": "dec-negative-infinity",
       "source": "(let [f dec] (f ##-Inf))",
-      "expected": {
-        "tag": "f64",
-        "bits": "fff0000000000000"
-      }
+      "expected": "##-Inf"
     },
     {
       "id": "dec-numeric-string",
       "source": "(let [f dec] (f \"2\"))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "dec-empty-string",
       "source": "(let [f dec] (f \"\"))",
-      "expected": {
-        "tag": "f64",
-        "bits": "bff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "dec-primitive-redef",
       "source": "(with-redefs [- (fn [x y] 90)] (let [f dec] (f 2)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "dec-captured-redef",
       "source": "(let [f dec] (with-redefs [dec (fn [x] 90)] (f 2)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "dec-live-redef",
       "source": "(with-redefs [dec (fn [x] 90)] (let [f dec] (f 2)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4056800000000000"
-      }
+      "expected": "90"
     },
     {
       "id": "dec-alias",
-      "source": "(let [f cljs.core/dec] (f 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "source": "(let [f clojure.core/dec] (f 2))",
+      "expected": "1"
     },
     {
       "id": "inc-utf16-string",
       "source": "(let [f inc] (f \"\\uD800\ud83d\ude00\"))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          55296,
-          55357,
-          56832,
-          49
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "inc-operand-once",
       "source": "(do (def inc-effects 0) (let [f inc] (f (do (def inc-effects (+ inc-effects 1)) inc-effects))) inc-effects)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "dec-operand-once",
       "source": "(do (def dec-effects 0) (let [f dec] (f (do (def dec-effects (+ dec-effects 1)) dec-effects))) dec-effects)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "inc-nan",
       "source": "(let [f inc] (f ##NaN))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
-    },
-    {
-      "id": "inc-undefined",
-      "source": "(let [f inc] (f (ex-data (new ExceptionInfo \"m\"))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "expected": "##NaN"
     },
     {
       "id": "dec-nan",
       "source": "(let [f dec] (f ##NaN))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
-    },
-    {
-      "id": "dec-undefined",
-      "source": "(let [f dec] (f (ex-data (new ExceptionInfo \"m\"))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "expected": "##NaN"
     },
     {
       "id": "inc-nonnumeric-string",
       "source": "(let [f inc] (f \"not-a-number\"))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          110,
-          111,
-          116,
-          45,
-          97,
-          45,
-          110,
-          117,
-          109,
-          98,
-          101,
-          114,
-          49
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "dec-nonnumeric-string",
       "source": "(let [f dec] (f \"not-a-number\"))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "inc-callee-before-operand-rebinding",
-      "source": "(with-redefs [inc inc] ((if true inc identity) (do (set! inc (fn [x] 90)) 2)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "source": "(with-redefs [inc inc] ((if true inc identity) (do (alter-var-root #'inc (constantly (fn [x] 90))) 2)))",
+      "expected": "3"
     },
     {
       "id": "inc-thrown-operand-finally",
-      "source": "(do (def review-effects 0) (try (let [f inc] (f (do (def review-effects (+ review-effects 1)) (throw 7)))) (catch :default e nil) (finally (def review-effects (+ review-effects 10)))) review-effects)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4026000000000000"
-      }
+      "source": "(do (def review-effects 0) (try (let [f inc] (f (do (def review-effects (+ review-effects 1)) (throw (ex-info (str 7) {}))))) (catch :default e nil) (finally (def review-effects (+ review-effects 10)))) review-effects)",
+      "expected": "11"
     },
     {
       "id": "dec-callee-before-operand-rebinding",
-      "source": "(with-redefs [dec dec] ((if true dec identity) (do (set! dec (fn [x] 90)) 2)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "source": "(with-redefs [dec dec] ((if true dec identity) (do (alter-var-root #'dec (constantly (fn [x] 90))) 2)))",
+      "expected": "1"
     },
     {
       "id": "dec-thrown-operand-finally",
-      "source": "(do (def review-effects 0) (try (let [f dec] (f (do (def review-effects (+ review-effects 1)) (throw 7)))) (catch :default e nil) (finally (def review-effects (+ review-effects 10)))) review-effects)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4026000000000000"
-      }
+      "source": "(do (def review-effects 0) (try (let [f dec] (f (do (def review-effects (+ review-effects 1)) (throw (ex-info (str 7) {}))))) (catch :default e nil) (finally (def review-effects (+ review-effects 10)))) review-effects)",
+      "expected": "11"
+    },
+    {
+      "id": "ex-info-non-map-data",
+      "source": "(ex-data (ex-info \"m\" 7))",
+      "threw": "java.lang.ClassCastException: class java.lang.Long cannot be cast to class clojure.lang.IPersistentMap (java.lang.Long is in module java.base of loader 'bootstrap'; clojure.lang.IPersistentMap is in unnamed module of loader 'app')"
     }
   ]
 }

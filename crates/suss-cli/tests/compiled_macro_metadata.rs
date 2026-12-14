@@ -2,6 +2,10 @@ use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
 use suss_compile::portable_session::{RuntimeNumber, runtime_number, sentinel_tag};
 use suss_reader::forms::{Kind, read_forms};
 
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+const PRELUDE: &str = include_str!("../../../tests/oracle/preludes/macro-metadata.cljc");
+
 #[test]
 fn compiled_macro_metadata_transports_actual_maps_on_nested_syntax_after_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
@@ -44,11 +48,10 @@ fn compiled_macro_metadata_keeps_maps_on_returned_sequence_kinds_and_rejects_inv
         assert_eq!(form.metadata.len(), 1, "{source}");
         assert!(matches!(&form.metadata[0].kind, Kind::Map(_)));
     }
-    // Bypass the public metadata check to exercise malformed bridge inputs.
     for source in [
-        "(-with-meta '(x) 1)",
-        "(-with-meta [1] (reify))",
-        "(cons 1 (-with-meta '(x) 1))",
+        "(with-meta '(x) 1)",
+        "(with-meta [1] (reify))",
+        "(cons 1 (with-meta '(x) 1))",
     ] {
         let value = session.eval(source).unwrap();
         session.collect().unwrap();
@@ -95,9 +98,6 @@ fn compiled_macro_metadata_desugars_and_merges_prefixes_with_outer_precedence() 
     }
 }
 
-#[path = "support/jvm_oracle.rs"]
-mod jvm_oracle;
-
 #[test]
 fn remainder_matches_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
@@ -107,79 +107,9 @@ fn remainder_matches_clojure_in_both_phases() {
 }
 
 #[test]
-fn compiled_macro_metadata_match_fresh_pinned_scalar_observations_in_both_phases() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/macro-metadata-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 50);
+fn compiled_macro_metadata_matches_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        session.set_operation_fuel(100_000_000);
-        let mut macros = suss_cli::portable_macros::CompiledMacros::new().unwrap();
-        macros
-            .define("(defmacro form-tag [] (get (meta &form) :probe))")
-            .unwrap();
-        macros
-            .define("(defmacro form-line [] (get (meta &form) :line))")
-            .unwrap();
-        let mut matching = 0;
-        let mut strict_arity_boundaries = 0;
-        for case in cases {
-            if case["id"] == "nil-with-meta" {
-                // JVM Clojure rejects this target (identity-hash, with-meta-nil-map).
-                assert!(matches!(
-                    session.eval_with_macros(case["source"].as_str().unwrap(), &mut macros),
-                    Err(suss_cli::portable_session::SessionError::Language(_))
-                ));
-                continue;
-            }
-            let value = session
-                .eval_with_macros(case["source"].as_str().unwrap(), &mut macros)
-                .unwrap_or_else(|error| panic!("{}: {error:?}", case["id"]));
-            session.collect().unwrap();
-            let actual = session
-                .inspect(&value, |mut store, value| {
-                    Ok(if case["expected"]["tag"] == "bool" {
-                        let n = sentinel_tag(&mut store, &value)?.unwrap();
-                        let v = match n {
-                            2 => false,
-                            4 => true,
-                            _ => panic!("Boolean layout"),
-                        };
-                        serde_json::json!({"tag":"bool","value":v})
-                    } else {
-                        // The pinned corpus tags every number "f64"; an integral
-                        // one is a Clojure long, so an integral double is tagged apart.
-                        match runtime_number(&mut store, &value)?.expect("Number layout") {
-                            RuntimeNumber::Long(n) => serde_json::json!({"tag":"f64","bits":format!("{:016x}", (n as f64).to_bits())}),
-                            RuntimeNumber::Double(d) => serde_json::json!({"tag":if d.is_finite() && d.fract() == 0.0 && d.to_bits() != (-0.0f64).to_bits() { "double" } else { "f64" },"bits":format!("{:016x}", d.to_bits())}),
-                        }
-                    })
-                })
-                .unwrap();
-            if case["id"] == "callable-vector-wrong-arity-effects" {
-                // Keep the fresh pin's ignored-extra-argument result. The
-                // accepted portable design requires wrong-arity errors; all
-                // three argument effects run before its catch returns111.
-                assert_eq!(
-                    case["expected"],
-                    serde_json::json!({"tag":"f64","bits":"3ff0000000000000"})
-                );
-                assert_eq!(
-                    actual,
-                    serde_json::json!({"tag":"f64","bits":"405bc00000000000"})
-                );
-                strict_arity_boundaries += 1;
-            } else {
-                assert_eq!(actual, case["expected"], "{}", case["id"]);
-                matching += 1;
-            }
-        }
-        assert_eq!(
-            (matching, strict_arity_boundaries),
-            (48, 1)
-        );
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/macro-metadata-cases.json"), Some(PRELUDE), &mut session);
     }
 }
 

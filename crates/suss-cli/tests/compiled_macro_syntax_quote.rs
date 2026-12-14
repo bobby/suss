@@ -86,9 +86,7 @@ fn syntax_quote_matches_jvm_clojure_in_both_phases() {
         session.set_operation_fuel(50_000_000);
         let mut macros = CompiledMacros::new().unwrap();
         let prelude = include_str!("../../../tests/oracle/preludes/syntax-quote.cljc");
-        for form in suss_reader::forms::read_forms(prelude).unwrap() {
-            macros.define(&prelude[form.span.clone()]).unwrap();
-        }
+        jvm_oracle::load_prelude(&mut session, &mut macros, prelude);
         let (failures, _) = jvm_oracle::differences(
             include_str!("../../../tests/oracle/syntax-quote-cases.json"),
             &mut session,

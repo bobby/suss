@@ -84,6 +84,10 @@ fn evaluate(session: &mut Session, macros: Option<&mut CompiledMacros>, source: 
 pub fn load_prelude(session: &mut Session, macros: &mut CompiledMacros, prelude: &str) {
     for form in suss_reader::forms::read_forms(prelude).unwrap() {
         let source = &prelude[form.span.clone()];
+        if source.starts_with("(defmacro ") {
+            macros.define(source).unwrap_or_else(|error| panic!("prelude macro {source}: {error}"));
+            continue;
+        }
         session.eval_with_macros(source, macros).unwrap_or_else(|error| panic!("prelude form {source}: {error}"));
     }
 }

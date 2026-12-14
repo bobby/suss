@@ -45,3 +45,16 @@ Vector offsets use the runtime remainder operation. The public `rem`
 function is checked against JVM Clojure in the Runtime and Macro phases.
 The corpus in `tests/oracle/macro-remainder-cases.json` includes signed zero,
 large doubles, subnormal values and invalid operands.
+
+`tests/oracle/macro-metadata-cases.json` is recorded on JVM Clojure 1.12.6 by
+`scripts/oracle.py` (#597), and `compiled_macro_metadata` checks it in both
+phases. Its prelude, `tests/oracle/preludes/macro-metadata.cljc`, defines the
+`form-tag` and `form-line` macros, which read their call form's metadata.
+
+Of its 50 cases, 46 run on the JVM. Five are known failures, from four causes:
+- the reader drops `:line`, `:column` and `:file` metadata written in the source (#673);
+- `(with-meta nil {})` returns nil (#651);
+- metadata on an empty list literal isn't evaluated (#674);
+- calling a non-function evaluates its arguments before failing (#675).
+
+Four Suss cases cover `IFn` and the chunked sequence protocol.

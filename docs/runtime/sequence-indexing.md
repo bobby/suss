@@ -9,16 +9,14 @@ numeric min/max expansions bind their operands once. Bounded original neg? macro
 lowering follows pinned core.cljc1201 less-than-zero comparison. No new runtime
 ABI/type/bootstrap-cell or fake indexing implementation.
 
-Import92/artifacts96/reviews185 partial+880 unassessed. Fresh pinned primary
-execution certifies62 observations, all independently decoded native Wasm matches;
-native3 and Python80 pass. Independent review full baseline remains pending. Unsupported-value str_/type/type->str formatting remains explicitly
+Unsupported-value str_/type/type->str formatting remains explicitly
 uninitialized; other persistent types, full compiled macros and surrounding
 collection/release gates remain unfinished. No completed issue/milestone claim.
 
 Commands use shared target/build2, --locked/--test-threads=2, no RUSTFLAGS:
 
 ```
-sh scripts/test-indexing-oracle.sh
+python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_indexing --locked -- --test-threads=2
 python3 scripts/core_import.py --check
 python3 scripts/provenance.py
@@ -73,3 +71,24 @@ corrections are recorded in [archived execution notes][execution-archive]. Exact
 readiness gate; no merges or acceptance claim for unfinished collection/macros.
 
 [execution-archive]: https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md
+
+## Oracle
+
+`tests/oracle/indexing-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
+(#597), and `portable_indexing` checks it in both phases. Of its 61 cases, 34 run on the JVM:
+`nth` on lists, `Cons`, strings and nil, with defaults and negative, fractional
+and out-of-range indexes, and its errors; one-argument `.indexOf` and
+`.lastIndexOf`; `indexed?`; `neg?`; lexical shadowing of the indexing macros; and
+operand effects, which use atoms. A string's elements are compared with
+characters, which are one-unit strings in Suss (design doc §4). The test also
+runs the corpus through the bootstrap path. One case is a known failure: `nth`
+on a list with a fractional index and a not-found value returns the not-found
+value, where JVM Clojure truncates the index (#669).
+
+The other 27 are Suss-only:
+- JavaScript arrays and `IndexedSeq`;
+- `linear-traversal-nth`, `-indexOf` and the deftype probes over `IIndexed` and
+  `ICounted`;
+- the two-argument `.indexOf` and `.lastIndexOf`, which take a start index;
+- the rebinding probes, which check that core ignores a rebound `inc`, `dec` or
+  `neg?`, as direct linking guarantees (#278).

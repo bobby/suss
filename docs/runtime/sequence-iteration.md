@@ -26,16 +26,13 @@ reduction on Reduced. rseq preserves direct protocol dispatch and returns nil fo
 an empty IndexedSeq. RSeq itself is not IReversible. No runtime intrinsic algorithm,
 shared ABI/type/bootstrap-cell change or fake dependency is introduced.
 
-The shared59-case corpus matches fresh pinned ClojureScript/Node and independently
-decoded validated native Wasm, with GC after every case. It covers actual iterator
+The corpus (see Oracle below) covers actual iterator
 methods, offset/exhaustion, array growth/current values, UTF-16/nil/false values,
 independent offsets, Object-method operand effects, direct iterator reduction,
 RSeq fields/order/count/metadata/tails/cloning, cross-sequence nested equality,
 source reduction/early termination, live indexed storage and captured reverse count.
 Two native tests additionally retain objects across fragments/GC and check typed
 errors, unchanged array storage and recovery before subsequent growth/read calls.
-Python80/import90/setup4/reviews176+889 checks pass. The required full workspace baseline also passes. Independent PR review/fixes
-and exact final-head CI still gate readiness.
 
 ## Historical named-property boundary before Array length support
 
@@ -67,7 +64,7 @@ certify those methods or close an issue/milestone.
 Commands use shared target/build2, --locked/--test-threads=2, no RUSTFLAGS:
 
 ```
-sh scripts/test-iteration-oracle.sh
+python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_iteration --locked -- --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check
@@ -110,3 +107,18 @@ remain unchanged. All reviewer handles61992/12322/30823 terminal; reviewer
 releases heavy slot after committing/pushing review tests and evidence. Root
 must verify successful exact reviewed-head CI before readiness. No merge or
 issue/milestone closure; M2–M9 acceptance remains incomplete.
+
+## Oracle
+
+`tests/oracle/iteration-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
+(#597), and `portable_iteration` checks it in both phases. Of its 67 cases, 14 run on the JVM:
+`reversible?` and public `rseq` on vectors and sorted collections, covering order,
+equality, empty collections, tails, count, reduction with and without `reduced`,
+metadata, `conj`, `empty`, and the errors for strings and lists. Two are known
+failures with one cause (#670): a string's seq, and the seq of a vector of up to
+32 elements, are ClojureScript's reversible `IndexedSeq`; JVM Clojure's string
+and vector seqs aren't reversible.
+
+The other 53 are Suss-only. They probe ClojureScript's `IndexedSeq`, `RSeq` and
+`IndexedSeqIterator` over JavaScript arrays and strings, which Suss keeps. Six of
+them construct those types directly and evaluate as core.
