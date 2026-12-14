@@ -253,13 +253,6 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         End,
         End,
     ]);
-    // Closed core types require exact descriptor identity. A user type
-    // cannot acquire their private representation by changing its prototype.
-    get(&mut body, 0, DESCRIPTOR, 0);
-    body.extend([
-        I64Const(CORE_CLOSED_BIT), I64And, I64Eqz, I32Eqz,
-        If(BlockType::Empty), I32Const(0), Return, End,
-    ]);
     body.extend([
         LocalGet(2),
         sentinel_value(NIL),
@@ -268,7 +261,13 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         If(BlockType::Empty),
         LocalGet(1),
         LocalGet(2),
+        // Validate the prototype carrier even on a nominal miss. Only open
+        // types can acquire membership by inheriting a prototype.
         Call(b.names["owned-prototype-instance"]),
+    ]);
+    get(&mut body, 0, DESCRIPTOR, 0);
+    body.extend([
+        I64Const(CORE_CLOSED_BIT), I64And, I64Eqz, I32And,
         Return,
         End,
     ]);
