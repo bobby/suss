@@ -6,10 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn pr-seq-writer [objs writer opts]
-  (pr-writer (first objs) writer opts)
-  (loop [objs (next objs)]
-    (when-not (nil? objs)
-      (-write writer " ")
-      (pr-writer (first objs) writer opts)
-      (recur (next objs)))))
+(defn- pr-writer
+  "Prefer this to pr-seq, because it makes the printing function
+   configurable, allowing efficient implementations such as appending
+   to a StringBuffer."
+  [obj writer opts]
+  (if-let [alt-impl (:alt-impl opts)]
+    (alt-impl obj writer (-assoc opts :fallback-impl pr-writer-impl))
+    (pr-writer-impl obj writer opts)))

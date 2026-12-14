@@ -6,103 +6,102 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype ArrayNode [edit ^:mutable cnt ^:mutable arr]
+(deftype HashCollisionNode [edit
+                            ^:mutable collision-hash
+                            ^:mutable cnt
+                            ^:mutable arr]
   Object
   (inode-assoc [inode shift hash key val added-leaf?]
-    (let [idx  (mask hash shift)
-          node (aget arr idx)]
-      (if (nil? node)
-        (ArrayNode. nil (inc cnt) (clone-and-set arr idx (.inode-assoc (.-EMPTY BitmapIndexedNode) (+ shift 5) hash key val added-leaf?)))
-        (let [n (.inode-assoc node (+ shift 5) hash key val added-leaf?)]
-          (if (identical? n node)
+    (if (== hash collision-hash)
+      (let [idx (hash-collision-node-find-index arr cnt key)]
+        (if (== idx -1)
+          (let [len     (* 2 cnt)
+                new-arr (make-array (+ len 2))]
+            (array-copy arr 0 new-arr 0 len)
+            (aset new-arr len key)
+            (aset new-arr (inc len) val)
+            (set! (.-val added-leaf?) true)
+            (HashCollisionNode. nil collision-hash (inc cnt) new-arr))
+          (if (= (aget arr (inc idx)) val)
             inode
-            (ArrayNode. nil cnt (clone-and-set arr idx n)))))))
+            (HashCollisionNode. nil collision-hash cnt (clone-and-set arr (inc idx) val)))))
+      (.inode-assoc (BitmapIndexedNode. nil (bitpos collision-hash shift) (array nil inode))
+                    shift hash key val added-leaf?)))
 
   (inode-without [inode shift hash key]
-    (let [idx  (mask hash shift)
-          node (aget arr idx)]
-      (if-not (nil? node)
-        (let [n (.inode-without node (+ shift 5) hash key)]
-          (cond
-            (identical? n node)
-            inode
-
-            (nil? n)
-            (if (<= cnt 8)
-              (pack-array-node inode nil idx)
-              (ArrayNode. nil (dec cnt) (clone-and-set arr idx n)))
-
-            :else
-            (ArrayNode. nil cnt (clone-and-set arr idx n))))
-        inode)))
+    (let [idx (hash-collision-node-find-index arr cnt key)]
+      (cond (== idx -1) inode
+            (== cnt 1)  nil
+            :else (HashCollisionNode. nil collision-hash (dec cnt) (remove-pair arr (quot idx 2))))))
 
   (inode-lookup [inode shift hash key not-found]
-    (let [idx  (mask hash shift)
-          node (aget arr idx)]
-      (if-not (nil? node)
-        (.inode-lookup node (+ shift 5) hash key not-found)
-        not-found)))
+    (let [idx (hash-collision-node-find-index arr cnt key)]
+      (cond (< idx 0) not-found
+            :else     (aget arr (inc idx)))))
 
   (inode-find [inode shift hash key not-found]
-    (let [idx  (mask hash shift)
-          node (aget arr idx)]
-      (if-not (nil? node)
-        (.inode-find node (+ shift 5) hash key not-found)
-        not-found)))
+    (let [idx (hash-collision-node-find-index arr cnt key)]
+      (cond (< idx 0) not-found
+            :else     (MapEntry. (aget arr idx) (aget arr (inc idx)) nil))))
 
   (inode-seq [inode]
-    (create-array-node-seq arr))
+    (create-inode-seq arr))
 
   (ensure-editable [inode e]
     (if (identical? e edit)
       inode
-      (ArrayNode. e cnt (aclone arr))))
+      (let [new-arr (make-array (* 2 (inc cnt)))]
+        (array-copy arr 0 new-arr 0 (* 2 cnt))
+        (HashCollisionNode. e collision-hash cnt new-arr))))
+
+  (ensure-editable-array [inode e count array]
+    (if (identical? e edit)
+      (do (set! arr array)
+          (set! cnt count)
+          inode)
+      (HashCollisionNode. edit collision-hash count array)))
 
   (inode-assoc! [inode edit shift hash key val added-leaf?]
-    (let [idx  (mask hash shift)
-          node (aget arr idx)]
-      (if (nil? node)
-        (let [editable (edit-and-set inode edit idx (.inode-assoc! (.-EMPTY BitmapIndexedNode) edit (+ shift 5) hash key val added-leaf?))]
-          (set! (.-cnt editable) (inc (.-cnt editable)))
-          editable)
-        (let [n (.inode-assoc! node edit (+ shift 5) hash key val added-leaf?)]
-          (if (identical? n node)
+    (if (== hash collision-hash)
+      (let [idx (hash-collision-node-find-index arr cnt key)]
+        (if (== idx -1)
+          (if (> (alength arr) (* 2 cnt))
+            (let [editable (edit-and-set inode edit (* 2 cnt) key (inc (* 2 cnt)) val)]
+              (set! (.-val added-leaf?) true)
+              (set! (.-cnt editable) (inc (.-cnt editable)))
+              editable)
+            (let [len     (alength arr)
+                  new-arr (make-array (+ len 2))]
+              (array-copy arr 0 new-arr 0 len)
+              (aset new-arr len key)
+              (aset new-arr (inc len) val)
+              (set! (.-val added-leaf?) true)
+              (.ensure-editable-array inode edit (inc cnt) new-arr)))
+          (if (identical? (aget arr (inc idx)) val)
             inode
-            (edit-and-set inode edit idx n))))))
+            (edit-and-set inode edit (inc idx) val))))
+      (.inode-assoc! (BitmapIndexedNode. edit (bitpos collision-hash shift) (array nil inode nil nil))
+                     edit shift hash key val added-leaf?)))
 
   (inode-without! [inode edit shift hash key removed-leaf?]
-    (let [idx  (mask hash shift)
-          node (aget arr idx)]
-      (if (nil? node)
+    (let [idx (hash-collision-node-find-index arr cnt key)]
+      (if (== idx -1)
         inode
-        (let [n (.inode-without! node edit (+ shift 5) hash key removed-leaf?)]
-          (cond
-            (identical? n node)
-            inode
-
-            (nil? n)
-            (if (<= cnt 8)
-              (pack-array-node inode edit idx)
-              (let [editable (edit-and-set inode edit idx n)]
+        (do (set! (.-val removed-leaf?) true)
+            (if (== cnt 1)
+              nil
+              (let [editable (.ensure-editable inode edit)
+                    earr     (.-arr editable)]
+                (aset earr idx (aget earr (- (* 2 cnt) 2)))
+                (aset earr (inc idx) (aget earr (dec (* 2 cnt))))
+                (aset earr (dec (* 2 cnt)) nil)
+                (aset earr (- (* 2 cnt) 2) nil)
                 (set! (.-cnt editable) (dec (.-cnt editable)))
-                editable))
-
-            :else
-            (edit-and-set inode edit idx n))))))
+                editable))))))
 
   (kv-reduce [inode f init]
-    (let [len (alength arr)]           ; actually 32
-      (loop [i 0 init init]
-        (if (< i len)
-          (let [node (aget arr i)]
-            (if-not (nil? node)
-              (let [init (.kv-reduce node f init)]
-                (if (reduced? init)
-                  init
-                  (recur (inc i) init)))
-              (recur (inc i) init)))
-          init))))
+    (inode-kv-reduce arr f init))
 
- IIterable
- (-iterator [coll]
-    (ArrayNodeIterator. arr 0 nil)))
+  IIterable
+  (-iterator [coll]
+    (NodeIterator. arr 0 nil nil)))

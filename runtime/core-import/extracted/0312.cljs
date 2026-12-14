@@ -6,9 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn ^:private quote-string
-  [s]
-  (str_ \"
-       (.replace s (js/RegExp "[\\\\\"\b\f\n\r\t]" "g")
-         (fn [match] (unchecked-get char-escapes match)))
-       \"))
+(defn print-meta? [opts obj]
+  (and (boolean (pr-opts-meta opts))
+       (implements? IMeta obj)
+       (not (nil? (meta obj)))))

@@ -6,6 +6,16 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn sorted?
-  "Returns true if coll satisfies ISorted"
-  [x] (satisfies? ISorted x))
+(defn ^boolean neg-int?
+  "Return true if x satisfies int? and is negative."
+  [x]
+  (cond
+    (integer? x) (neg? x)
+
+    (instance? goog.math.Integer x)
+    (.isNegative x)
+
+    (instance? goog.math.Long x)
+    (.isNegative x)
+
+    :else false))

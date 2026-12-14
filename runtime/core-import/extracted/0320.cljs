@@ -6,10 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn pr-str-with-opts
-  "Prints a sequence of objects to a string, observing all the
-  options given in opts"
+(defn prn-str-with-opts
+  "Same as pr-str-with-opts followed by (newline)"
   [objs opts]
   (if (empty? objs)
-    ""
-    (str_ (pr-sb-with-opts objs opts))))
+    "\n"
+    (let [sb (pr-sb-with-opts objs opts)]
+      (.append sb \newline)
+      (str_ sb))))

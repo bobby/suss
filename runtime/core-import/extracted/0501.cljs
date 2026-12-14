@@ -6,7 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn get-method
-  "Given a multimethod and a dispatch value, returns the dispatch fn
-  that would apply to that value, or nil if none apply and no default"
-  [multifn dispatch-val] (-get-method multifn dispatch-val))
+(defn char?
+  "Returns true if x is a JavaScript string of length one."
+  [x]
+  (and (string? x) (== 1 (.-length x))))

@@ -68,7 +68,9 @@ fn mutable_fields_match_independently_encoded_primary_corpus() {
         assert_eq!(actual, clojure_number(&case["expected"]), "{source}");
         session.collect().unwrap();
     }
-    assert_eq!(ids.len(), 32);
+    assert_eq!(ids.len(), 31);
+    // The Suss bootstrap accepts incomplete constructor arguments. An absent field is nil.
+    assert!(eval_bool(&mut session, "(identical? nil (read-cell (new MutableCell)))"));
 }
 
 #[test]

@@ -8,7 +8,7 @@ mod bulk_copy;
 /// their indices (#425).
 pub(super) const TAG_GLOBAL: u32 = closure_properties::TAG_GLOBAL + 1;
 /// The slot of the removed JS array methods' root, kept likewise.
-pub(super) const RETIRED_METHOD_ROOT: u32 = native_objects::TAG_GLOBAL + 2;
+pub(super) const RETIRED_METHOD_ROOT: u32 = string_methods::METHOD_ROOT + 3;
 /// The removed array join stack's slot, kept likewise.
 pub(super) const RETIRED_JOIN_ACTIVE: u32 = range_errors::DESCRIPTOR_GLOBAL + 6;
 /// `count` mutable nil globals in the slots of removed features.

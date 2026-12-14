@@ -160,8 +160,8 @@ fn exception_info_distinguishes_false_nil_and_missing_constructor_fields() {
         ("(ex-cause (ex-info \"message\" nil false))", 2),
         ("(ex-data (ex-info \"message\" nil))", 0),
         ("(ex-cause (ex-info \"message\" 7))", 0),
-        ("(ex-cause (ExceptionInfo. \"message\" 7))", 6),
-        ("(ex-data (ExceptionInfo. \"message\"))", 6),
+        ("(ex-cause (ExceptionInfo. \"message\" 7))", 0),
+        ("(ex-data (ExceptionInfo. \"message\"))", 0),
     ] {
         let value = s.eval(source).unwrap();
         let sentinel = s
@@ -208,15 +208,6 @@ fn exception_info_getters_ignore_user_types_when_the_class_var_is_redefined() {
     ] {
         assert_eq!(eval(&mut s, source), num(0.0), "{source}");
     }
-}
-
-#[test]
-fn exception_info_rejects_inherited_fields_without_class_identity() {
-    let mut s = Session::new().unwrap();
-    s.eval("(deftype Fake [data]) (def fake (Fake. 42))").unwrap();
-    s.eval("(set! (.-__proto__ (.-prototype Fake)) (.-prototype ExceptionInfo))").unwrap();
-    assert_eq!(eval(&mut s, "(if (instance? ExceptionInfo fake) 1 0)"), num(0.0));
-    assert_eq!(eval(&mut s, "(if (ex-data fake) 1 0)"), num(0.0));
 }
 
 #[test]

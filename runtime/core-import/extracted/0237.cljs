@@ -6,22 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype ArrayNodeIterator [arr ^:mutable i ^:mutable next-iter]
-  Object
-  (hasNext [this]
-    (let [len (alength arr)]
-      (loop []
-        (if-not (and  (some? next-iter) ^boolean (.hasNext next-iter))
-          (if (< i len)
-            (let [node (aget arr i)]
-              (set! i (inc i))
-              (when (some? node)
-                (set! next-iter (-iterator node)))
-              (recur))
-            false)
-          true))))
-  (next [this]
-    (if ^boolean (.hasNext this)
-      (.next next-iter)
-      (throw (js/Error. "No such element"))))
-  (remove [_] (js/Error. "Unsupported operation")))
+(defn- hash-collision-node-find-index [arr cnt key]
+  (let [lim (* 2 cnt)]
+    (loop [i 0]
+      (if (< i lim)
+        (if (key-test key (aget arr i))
+          i
+          (recur (+ i 2)))
+        -1))))

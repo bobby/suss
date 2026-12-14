@@ -6,18 +6,17 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn pos-int?
-  "Return true if x satisfies int? and is positive."
+(defn nat-int?
+  "Return true if x satisfies int? and is a natural integer value."
   [x]
   (cond
-    (integer? x) (pos? x)
+    (integer? x)
+    (not (neg? x))
 
     (instance? goog.math.Integer x)
-    (and (not (.isNegative x))
-         (not (.isZero x)))
+    (not (.isNegative x))
 
     (instance? goog.math.Long x)
-    (and (not (.isNegative x))
-         (not (.isZero x)))
+    (not (.isNegative x))
 
     :else false))

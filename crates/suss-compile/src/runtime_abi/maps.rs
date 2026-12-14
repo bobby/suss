@@ -248,17 +248,12 @@ pub(super) fn functions(b: &mut Builder) {
 /// copied and `v` in its place; `m` itself when `v` is already its value, as
 /// core answers. Anything else answers undefined, for core's assoc: another
 /// collection or key, a new key, a collision node or an unexpected shape.
-/// Each new node retains the old descriptor and prototype snapshot. Canonical
-/// nominal objects never expose or mutate the private one-element prototype
-/// container, so a persistent copy can retain that container as well as its
-/// contents. The underlying prototype object remains live and shared as before.
 fn assoc_functions(b: &mut Builder) {
     use Instruction::*;
     let miss = || [sentinel_value(UNDEFINED), Return];
     let typed = |ty: u32| ValType::Ref(RefType { nullable: true, heap_type: HeapType::Concrete(ty) });
     // `object` (a nominal object) into `obj` and its descriptor into `desc`,
-    // its fields into `fields`, needing at least `count`, else a miss; and
-    // its prototype cell must be a one-element array.
+    // its fields into `fields`, requiring at least `count` fields and no native capability.
     let object = |body: &mut Vec<Instruction<'static>>, object: u32, obj: u32, desc: u32, fields: u32, count: i32| {
         body.extend([LocalGet(object), RefTestNonNull(HeapType::Concrete(7)), I32Eqz, If(BlockType::Empty)]);
         body.extend(miss());
@@ -268,30 +263,18 @@ fn assoc_functions(b: &mut Builder) {
             StructGet { struct_type_index: 7, field_index: 0 }, LocalSet(desc),
             LocalGet(obj), StructGet { struct_type_index: 7, field_index: 1 },
             LocalTee(fields), ArrayLen, I32Const(count), I32LtU,
-            LocalGet(obj), StructGet { struct_type_index: 7, field_index: 2 }, RefTestNonNull(HeapType::Concrete(ARGS)), I32Eqz, I32Or,
-            If(BlockType::Empty),
-        ]);
-        body.extend(miss());
-        body.extend([
-            End,
-            LocalGet(obj), StructGet { struct_type_index: 7, field_index: 2 },
-            RefCastNonNull(HeapType::Concrete(ARGS)), ArrayLen, I32Const(1), I32Ne,
+            LocalGet(obj), StructGet { struct_type_index: 7, field_index: 2 }, RefIsNull, I32Eqz, I32Or,
             If(BlockType::Empty),
         ]);
         body.extend(miss());
         body.push(End);
     };
-    // A new object of `obj`'s type and prototype with the fields on the stack.
-    let rebuild = |body: &mut Vec<Instruction<'static>>, obj: u32, desc: u32, fields: u32| {
+    let rebuild = |body: &mut Vec<Instruction<'static>>, desc: u32, fields: u32| {
         body.extend([
             LocalSet(fields),
             LocalGet(desc), RefAsNonNull,
             LocalGet(fields), RefAsNonNull,
-            // Source operations read the prototype through this container but
-            // cannot obtain the container itself. Only native-object backing
-            // stores support prototype replacement; their descriptor is never
-            // admitted by this persistent-map/node helper.
-            LocalGet(obj), StructGet { struct_type_index: 7, field_index: 2 },
+            sentinel_value(NIL),
             I32Const(0), RefI31, // Identity UID, unassigned.
             StructNew(7),
         ]);
@@ -338,7 +321,7 @@ fn assoc_functions(b: &mut Builder) {
             LocalGet(15), RefAsNonNull, I32Const(0), RefI31, StructNew(PACKED),
             ArrayNewFixed { array_type_index: ARGS, array_size: 3 },
         ]);
-        rebuild(body, 12, 13, 16);
+        rebuild(body, 13, 16);
         body.push(Return);
     };
     // One level down: the child in local 10, its answer into local 11. An
@@ -492,7 +475,7 @@ fn assoc_functions(b: &mut Builder) {
         sentinel_value(NIL),
         ArrayNewFixed { array_type_index: ARGS, array_size: 6 },
     ]);
-    rebuild(&mut body, 4, 5, 13);
+    rebuild(&mut body, 5, 13);
     b.function_with_locals(
         "map-assoc",
         &[VALUE, VALUE, VALUE],

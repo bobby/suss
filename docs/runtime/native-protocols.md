@@ -16,7 +16,7 @@ ClojureScript's convention of filling missing parameters with undefined and
 ignoring surplus operands is gone. Multiple-signature implementations retain
 their exact signature dispatch. Their first argument is an ordinary function
 parameter: recur may replace it. Nominal methods continue to anchor their implicit
-receiver and store independent prototype method slots.
+receiver and store independent descriptor method slots.
 
 Captured protocol method functions consult the current method cell for native
 fallback tables. Replacing that var with an ordinary function removes its former

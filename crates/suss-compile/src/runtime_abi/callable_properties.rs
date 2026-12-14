@@ -197,10 +197,10 @@ pub(super) fn functions(b: &mut Builder, equal: u32) -> Vec<u32> {
     let mut code = vec![
         LocalGet(0),
         LocalGet(1),
-        Call(b.names["fixed-named-property-get"]),
+        Call(b.names["named-property-get"]),
         LocalSet(3),
         LocalGet(3),
-        sentinel_value(UNDEFINED),
+        sentinel_value(NIL),
         RefEq,
         I32Eqz,
         If(BlockType::Empty),
@@ -266,7 +266,7 @@ pub(super) fn functions(b: &mut Builder, equal: u32) -> Vec<u32> {
             End,
         ]);
     }
-    code.extend([sentinel_value(UNDEFINED)]);
+    code.extend([sentinel_value(NIL)]);
     b.function_with_locals(
         "callable-property-get",
         &[VALUE, VALUE, VALUE],

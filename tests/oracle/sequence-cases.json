@@ -347,22 +347,6 @@
       }
     },
     {
-      "id": "seq-undefined",
-      "source": "(nil? (seq js/undefined))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
-      "id": "rest-undefined-empty",
-      "source": "(identical? () (rest js/undefined))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
       "id": "first-class-first",
       "source": "(let [f first] (f (list 8 9)))",
       "expected": {

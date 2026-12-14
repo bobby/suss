@@ -610,7 +610,6 @@ impl Environment {
                 ("aclone", "array-clone-function"),
                 ("aget", "array-get-function"),
                 ("aset", "array-set-function"),
-                ("js-delete", "js-delete-function"),
                 ("alength", "array-length-function"),
                 ("native-satisfies?", "native-satisfies-function"),
                 ("nil?", "predicate-nil"),
@@ -620,7 +619,6 @@ impl Environment {
                 ("Throwable", "error-constructor"),
                 ("number?", "predicate-number"),
                 ("string?", "predicate-string"),
-                ("js-fn?", "predicate-function"),
                 ("identical?", "predicate-identical"),
             ] {
                 let global = Global {

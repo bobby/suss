@@ -6,7 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype NodeSeq [meta nodes i s ^:mutable __hash]
+(deftype ArrayNodeSeq [meta nodes i s ^:mutable __hash]
   Object
   (toString [coll]
     (pr-str* coll))
@@ -28,7 +28,7 @@
   (-with-meta [coll new-meta]
     (if (identical? new-meta meta)
       coll
-      (NodeSeq. new-meta nodes i s __hash)))
+      (ArrayNodeSeq. new-meta nodes i s __hash)))
 
   ICollection
   (-conj [coll o] (cons o coll))
@@ -38,22 +38,14 @@
 
   ISequential
   ISeq
-  (-first [coll]
-    (if (nil? s)
-      (MapEntry. (aget nodes i) (aget nodes (inc i)) nil)
-      (first s)))
-
-  (-rest [coll]
-    (let [ret (if (nil? s)
-                (create-inode-seq nodes (+ i 2) nil)
-                (create-inode-seq nodes i (next s)))]
+  (-first [coll] (first s))
+  (-rest  [coll]
+    (let [ret (create-array-node-seq nodes i (next s))]
       (if-not (nil? ret) ret ())))
 
   INext
   (-next [coll]
-    (if (nil? s)
-      (create-inode-seq nodes (+ i 2) nil)
-      (create-inode-seq nodes i (next s))))
+    (create-array-node-seq nodes i (next s)))
 
   ISeqable
   (-seq [this] this)

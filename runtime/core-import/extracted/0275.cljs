@@ -6,22 +6,13 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn vec
-  "Creates a new vector containing the contents of coll. JavaScript arrays
-  will be aliased and should not be modified."
-  [coll]
-  (cond
-    (map-entry? coll)
-    [(key coll) (val coll)]
-
-    (vector? coll)
-    (with-meta coll nil)
-
-    (array? coll)
-    (.fromArray PersistentVector coll true)
-
-    :else
-    (-persistent!
-      (reduce -conj!
-        (-as-transient (.-EMPTY PersistentVector))
-        coll))))
+(defn array-map
+  "keyval => key val
+  Returns a new array map with supplied mappings."
+  [& keyvals]
+  (let [arr (if (and (instance? IndexedSeq keyvals) (zero? (.-i keyvals)))
+              (.-arr keyvals)
+              (into-array keyvals))]
+    (if (odd? (alength arr))
+      (throw (js/Error. (str_ "No value supplied for key: " (last arr))))
+      (.createAsIfByAssoc PersistentArrayMap arr))))

@@ -200,12 +200,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         RefCastNonNull(HeapType::Concrete(DESCRIPTOR)),
         LocalGet(3),
         RefCastNonNull(HeapType::Concrete(ARGS)),
-        LocalGet(0),
-        Call(b.names["owned-descriptor-prototype"]),
-        ArrayNewFixed {
-            array_type_index: ARGS,
-            array_size: 1,
-        },
+        sentinel_value(NIL),
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(OBJECT),
@@ -228,49 +223,6 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     ]);
     super::error_constructors::family_test(b, &mut body, 1);
     body.extend([Return, End]);
-    body.extend([
-        LocalGet(0),
-        Call(b.names["owned-descriptor-prototype"]),
-        LocalSet(2),
-    ]);
-    // An object whose own descriptor is the class's is an instance, unless it
-    // is the class's prototype object, which carries the descriptor but isn't
-    // one (as `Foo.prototype instanceof Foo` is false): answer before the
-    // prototype-chain walk (#361).
-    body.extend([LocalGet(1), RefTestNonNull(HeapType::Concrete(OBJECT)), If(BlockType::Empty)]);
-    get(&mut body, 1, OBJECT, 0);
-    body.extend([
-        LocalGet(0),
-        RefEq,
-        LocalGet(1),
-        LocalGet(2),
-        RefEq,
-        I32Eqz,
-        I32And,
-        If(BlockType::Empty),
-        I32Const(1),
-        Return,
-        End,
-        End,
-    ]);
-    body.extend([
-        LocalGet(2),
-        sentinel_value(NIL),
-        RefEq,
-        I32Eqz,
-        If(BlockType::Empty),
-        LocalGet(1),
-        LocalGet(2),
-        // Validate the prototype carrier even on a nominal miss. Only open
-        // types can acquire membership by inheriting a prototype.
-        Call(b.names["owned-prototype-instance"]),
-    ]);
-    get(&mut body, 0, DESCRIPTOR, 0);
-    body.extend([
-        I64Const(CORE_CLOSED_BIT), I64And, I64Eqz, I32And,
-        Return,
-        End,
-    ]);
     body.extend([
         LocalGet(1),
         RefTestNonNull(HeapType::Concrete(OBJECT)),

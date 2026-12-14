@@ -2,8 +2,7 @@
 //! No global registry retains replaced closures or their implementations.
 use super::*;
 pub(super) const TAG_GLOBAL: u32 = dynamic::CURRENT + 1;
-/// Keyed properties: native kinds 0..7, then keys 8 and 9.
-const KEYS: i32 = 10;
+const KEYS: i32 = 8;
 
 fn guard(body: &mut Vec<Instruction<'static>>, local: u32, ty: u32) {
     use Instruction::*;
@@ -113,35 +112,19 @@ pub(super) fn functions(b: &mut Builder) -> u32 {
         &[(1, VALUE)],
         &body,
     );
-    // An absent key reads as nil, except through a named property read
-    // (`(.-number f)`), where it is undefined. The array holds null for an
-    // absent key, which never leaves these functions.
-    for (writing, max_kind, name, absent) in [
-        (false, 7, "closure-property-get", NIL),
-        (true, 7, "closure-property-set", NIL),
-        (false, 7, "closure-property-lookup", UNDEFINED),
-        (false, 9, "closure-internal-property-get", NIL),
-        (true, 9, "closure-internal-property-set", NIL),
-    ] {
-        // Params: function, key, optional assigned value. Keys 0..7 are
-        // native kinds; 8 is the private constructor prototype carrier and 9
-        // the static initializer, which source string properties can't
-        // address. They live in a dense array indexed by key, in the
-        // properties' first slot, created on first assignment: a lookup is
-        // one read, with no search (#355). Locals: owner, then keys.
+    // Native dispatch keys live in a dense array allocated on first assignment.
+    for (writing, name) in [(false, "closure-property-get"), (true, "closure-property-set")] {
         let owner = if writing { 3 } else { 2 };
         let keys = owner + 1;
         let mut body = vec![
             LocalGet(1),
-            I32Const(max_kind),
+            I32Const(KEYS - 1),
             I32GtU,
             If(BlockType::Empty),
         ];
         nominal::error(&mut body);
         body.push(End);
         if writing {
-            // A function's keyed or internal properties (its prototype
-            // carrier among them) back cached call sites (#378).
             body.extend([GlobalGet(PROTOCOL_EPOCH_GLOBAL), I32Const(1), I32Add, GlobalSet(PROTOCOL_EPOCH_GLOBAL)]);
         }
         body.extend([LocalGet(0), Call(fields), LocalSet(owner)]);
@@ -158,7 +141,7 @@ pub(super) fn functions(b: &mut Builder) -> u32 {
             array(&mut body, owner);
             body.extend([I32Const(0), LocalGet(keys), ArraySet(ARGS)]);
         } else {
-            body.extend([sentinel_value(absent), Return]);
+            body.extend([sentinel_value(NIL), Return]);
         }
         body.push(End);
         array(&mut body, keys);
@@ -175,7 +158,7 @@ pub(super) fn functions(b: &mut Builder) -> u32 {
                 LocalTee(keys),
                 RefIsNull,
                 If(BlockType::Result(VALUE)),
-                sentinel_value(absent),
+                sentinel_value(NIL),
                 Else,
                 LocalGet(keys),
                 End,

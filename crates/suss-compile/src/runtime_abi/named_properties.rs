@@ -27,9 +27,6 @@ fn guard(body: &mut Vec<Instruction<'static>>, local: u32, ty: u32) {
     nominal::error(body);
     body.push(Instruction::End);
 }
-fn undefined(body: &mut Vec<Instruction<'static>>) {
-    body.extend([sentinel_value(UNDEFINED)]);
-}
 fn name(body: &mut Vec<Instruction<'static>>, value: &str) {
     let units: Vec<_> = value.encode_utf16().collect();
     body.extend(units.iter().map(|unit| Instruction::I32Const(*unit as i32)));
@@ -148,8 +145,6 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
     let mut callbacks = object_methods::functions(b, equal);
     callbacks.extend(string_methods::functions(b));
     callbacks.extend(string_char_at::functions(b));
-    let (call, apply) = closure_calls::functions(b);
-    callbacks.extend([call, apply]);
 
     // Public JS native names and internal kind keys name the same owned entry.
     let mut body = vec![];
@@ -431,7 +426,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         I32Eqz,
         If(BlockType::Empty),
         LocalGet(1),
-        // I31 here is a private kind/slot key (<= 9), not a sentinel.
+        // I31 here is a private kind key (<= 7), not a sentinel.
         RefTestNonNull(HeapType::I31),
         I32Eqz,
         If(BlockType::Empty),
@@ -442,9 +437,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         LocalGet(1),
         RefCastNonNull(HeapType::I31),
         I31GetU,
-        // Closure tables also carry the private `prototype` and static-init
-        // slots (8 and 9); source property names cannot address those keys.
-        I32Const(9),
+        I32Const(7),
         I32GtU,
         If(BlockType::Empty),
     ]);
@@ -530,7 +523,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         I32Eqz,
         If(BlockType::Empty),
         LocalGet(4),
-        // I31 here is a private kind/slot key (<= 9), not a sentinel.
+        // I31 here is a private kind key (<= 7), not a sentinel.
         RefTestNonNull(HeapType::I31),
         I32Eqz,
         If(BlockType::Empty),
@@ -707,6 +700,22 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         let normalized = fresh + 1;
         let mut body = vec![];
         guard(&mut body, 1, STRING);
+        if !writing {
+            body.extend([LocalGet(0), Call(b.names["language-error-canonical?"]), If(BlockType::Empty)]);
+            for (key, field) in [("message", 1), ("cause", 3)] {
+                body.push(LocalGet(1));
+                name(&mut body, key);
+                body.extend([Call(equal), If(BlockType::Empty)]);
+                if field == 1 {
+                    structure(&mut body, 0, 8, 2);
+                    body.extend([sentinel_value(TRUE), RefEq, If(BlockType::Empty), sentinel_value(NIL), Return, End]);
+                }
+                structure(&mut body, 0, 8, field);
+                body.extend([Return, End]);
+            }
+            nominal::error(&mut body);
+            body.push(End);
+        }
         body.extend([LocalGet(1), Call(normalize), LocalSet(normalized)]);
         body.extend([
             LocalGet(0),
@@ -735,59 +744,9 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         if writing {
             body.extend([LocalGet(2), Call(b.names["closure-property-set"])]);
         } else {
-            body.push(Call(b.names["closure-property-lookup"]));
+            body.push(Call(b.names["closure-property-get"]));
         }
         body.extend([Return, End]);
-        if !writing {
-            body.push(LocalGet(1));
-            name(&mut body, "prototype");
-            body.extend([
-                Call(equal),
-                If(BlockType::Empty),
-                LocalGet(0),
-                Call(b.names["owned-constructor-prototype"]),
-                Return,
-                End,
-            ]);
-            for (spelling, adapter) in [
-                ("call", "closure-call-method"),
-                ("apply", "closure-apply-method"),
-            ] {
-                body.push(LocalGet(1));
-                name(&mut body, spelling);
-                body.extend([
-                    Call(equal),
-                    If(BlockType::Empty),
-                    LocalGet(0),
-                    Call(b.names[adapter]),
-                    Return,
-                    End,
-                ]);
-            }
-        }
-        if writing {
-            body.push(LocalGet(1));
-            name(&mut body, "prototype");
-            body.extend([
-                Call(equal),
-                If(BlockType::Empty),
-                LocalGet(0),
-                Call(b.names["closure-environment"]),
-                LocalSet(fresh),
-                I32Const(0),
-            ]);
-            for descriptor in [
-                nominal::ERROR_GLOBAL,
-                range_errors::DESCRIPTOR_GLOBAL,
-                owned_prototypes::TYPE_ERROR_GLOBAL,
-                owned_prototypes::OBJECT_DESCRIPTOR,
-            ] {
-                body.extend([LocalGet(fresh), GlobalGet(descriptor), RefEq, I32Or]);
-            }
-            // Pinned unoptimized portable code is non-strict: assignments to
-            // these nonwritable builtin prototype properties return the RHS.
-            body.extend([If(BlockType::Empty), LocalGet(2), Return, End, End]);
-        }
         reject_host_names(&mut body, equal, INHERITED_NAMES);
         reject_host_names(
             &mut body,
@@ -879,7 +838,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
                 Return,
             ]);
         } else {
-            undefined(&mut body);
+            body.push(sentinel_value(NIL));
             body.push(Return);
         }
         body.push(End);
@@ -933,7 +892,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
                 End,
             ]);
             reject_host_names(&mut body, equal, INHERITED_NAMES);
-            undefined(&mut body);
+            body.push(sentinel_value(NIL));
             body.push(Return);
         }
         body.push(End);
@@ -1011,33 +970,18 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
                 End,
                 End,
             ]);
-            body.extend([
-                LocalGet(0),
-                LocalGet(1),
-                Call(b.names["owned-instance-property-get"]),
-                LocalSet(fresh),
-                LocalGet(fresh),
-                RefTestNonNull(HeapType::Concrete(ARGS)),
-                If(BlockType::Empty),
-                LocalGet(fresh),
-                RefCastNonNull(HeapType::Concrete(ARGS)),
-                I32Const(0),
-                ArrayGet(ARGS),
-                Return,
-                End,
-            ]);
             reject_host_names(&mut body, equal, INHERITED_NAMES);
-            undefined(&mut body);
+            body.push(sentinel_value(NIL));
             body.push(Return);
         }
         body.push(End);
-        // Nil and undefined throw; other unsupported owner shapes stay explicit.
+        // Nil throws; other unsupported owner shapes stay explicit.
         nominal::error(&mut body);
         b.function_with_locals(
             if writing {
-                "fixed-named-property-set"
+                "named-property-set"
             } else {
-                "fixed-named-property-get"
+                "named-property-get"
             },
             if writing {
                 &[VALUE, VALUE, VALUE]
@@ -1081,7 +1025,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
     ]);
     b.function_with_locals("closure-named-get", &[VALUE, VALUE], &[VALUE], &[(2, VALUE), (1, ValType::I32)], &body);
     // A descriptor's own Object method named `name`, or nil (#378): what
-    // fixed-named-property-get returns for an instance's non-field name
+    // named-property-get returns for an instance's non-field name
     // before instance-owned properties. It depends only on the descriptor and
     // its method table, whose writes bump the protocol epoch, so call sites
     // may cache it.

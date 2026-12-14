@@ -94,7 +94,7 @@ fn inspect_display(session: &mut SessionHost<'_>, value: &SessionValue) -> Resul
                 crate::runtime_abi::NIL => "nil",
                 crate::runtime_abi::FALSE => "false",
                 crate::runtime_abi::TRUE => "true",
-                crate::runtime_abi::UNDEFINED => "#<undefined>",
+                crate::runtime_abi::UNDEFINED => "#<unbound>",
                 _ => return Err(wasmtime::Error::msg("Unknown language sentinel")),
             }));
         }

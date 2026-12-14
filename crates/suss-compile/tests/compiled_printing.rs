@@ -369,7 +369,7 @@ fn retained_printer_source_facts_fit_the_bounded_macro_environment() {
                 r#"
           (defn first-print [] (pr-str))
           (defn second-print [] (pr-str nil true false))
-          [(js-fn? first-print) (js-fn? second-print)]
+          [(fn? first-print) (fn? second-print)]
         "#,
                 &mut macros,
             )

@@ -1,6 +1,5 @@
 mod portable_callable_metadata;
 mod portable_case;
-mod portable_closure_receivers;
 mod portable_comparators;
 mod portable_comparisons;
 mod portable_control_flow;

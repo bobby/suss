@@ -2,10 +2,6 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "a03cb62bd69601eb1c426d9adb2e7e09cf6ef3c912c09147a95bc1cc204237ff",
-  "known-failures": {
-    "missing-identical-nil": "#437",
-    "call-missing-identical": "#437"
-  },
   "cases": [
     {
       "id": "present",

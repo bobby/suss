@@ -63,7 +63,7 @@ fn cached_methods_match_the_full_lookup() {
 
 /// `(.m o …)` calls an Object method's function directly when it takes the
 /// call's operands and this (#378), and otherwise as JavaScript would:
-/// missing operands are undefined and surplus ones dropped. this is the
+/// missing operands are nil and surplus ones dropped. this is the
 /// receiver inside the method and is restored after it, including after a
 /// throw. The expected values are `ebda997f`'s, before the direct call.
 #[test]

@@ -6,12 +6,10 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn pr-str*
-  "Support so that collections can implement toString without
-   loading all the printing machinery."
-  [^not-native obj]
-  (let [sb (StringBuffer.)
-        writer (StringBufferWriter. sb)]
-    (-pr-writer obj writer nil)
-    (-flush writer)
-    (.toString sb)))
+(defn pr-str-with-opts
+  "Prints a sequence of objects to a string, observing all the
+  options given in opts"
+  [objs opts]
+  (if (empty? objs)
+    ""
+    (str_ (pr-sb-with-opts objs opts))))

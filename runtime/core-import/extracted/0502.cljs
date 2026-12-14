@@ -6,6 +6,9 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn prefers
-  "Given a multimethod, returns a map of preferred value -> set of other values"
-  [multifn] (-prefers multifn))
+(defn coll?
+  "Returns true if x satisfies ICollection"
+  [x]
+  (if (nil? x)
+    false
+    (satisfies? ICollection x)))

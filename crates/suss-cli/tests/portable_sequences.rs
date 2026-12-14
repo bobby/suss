@@ -74,7 +74,7 @@ fn sequence_foundations_match_independently_encoded_primary_observations() {
     let corpus: serde_json::Value =
         serde_json::from_str(include_str!("../../../tests/oracle/sequence-cases.json")).unwrap();
     let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 135);
+    assert_eq!(cases.len(), 133);
     // Exercise the retained source and its ordinary replacement bindings. This
     // fixture also contains implementation-internals controls, distinct from
     // the canonical user-input profile checked below.

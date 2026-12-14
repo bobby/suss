@@ -95,16 +95,16 @@ fn compiled_macro_metadata_desugars_and_merges_prefixes_with_outer_precedence() 
     }
 }
 
-/// Pinned remainder cases with an integral result and a double operand, or
-/// a non-number operand that JavaScript's remainder converts to a double.
-const DOUBLE_REMAINDERS: &[&str] = &[
-    "remainder-huge",
-    "remainder-max",
-    "remainder-subnormal-divisor",
-    "remainder-infinite-divisor",
-    "remainder-nil",
-    "remainder-boolean",
-];
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+
+#[test]
+fn remainder_matches_clojure_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/macro-remainder-cases.json"), None, &mut session);
+    }
+}
 
 #[test]
 fn compiled_macro_metadata_match_fresh_pinned_scalar_observations_in_both_phases() {
@@ -113,7 +113,7 @@ fn compiled_macro_metadata_match_fresh_pinned_scalar_observations_in_both_phases
     ))
     .unwrap();
     let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 67);
+    assert_eq!(cases.len(), 50);
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         let mut macros = suss_cli::portable_macros::CompiledMacros::new().unwrap();
@@ -125,7 +125,6 @@ fn compiled_macro_metadata_match_fresh_pinned_scalar_observations_in_both_phases
             .unwrap();
         let mut matching = 0;
         let mut strict_arity_boundaries = 0;
-        let mut long_remainders = 0;
         for case in cases {
             if case["id"] == "nil-with-meta" {
                 // JVM Clojure rejects this target (identity-hash, with-meta-nil-map).
@@ -172,34 +171,14 @@ fn compiled_macro_metadata_match_fresh_pinned_scalar_observations_in_both_phases
                     serde_json::json!({"tag":"f64","bits":"405bc00000000000"})
                 );
                 strict_arity_boundaries += 1;
-            } else if DOUBLE_REMAINDERS.contains(&case["id"].as_str().unwrap()) {
-                // These remainders are doubles; the pin's "f64" tag cannot
-                // say so for an integral result.
-                let mut expected = case["expected"].clone();
-                expected["tag"] = "double".into();
-                assert_eq!(actual, expected, "{}", case["id"]);
-                matching += 1;
-            } else if case["id"] == "remainder-negative-zero" {
-                // The pin records JavaScript's -0.0 for (js-mod -4 2). Both
-                // operands are longs, and a long remainder has no signed
-                // zero, as with Clojure's (rem -4 2) => 0.
-                assert_eq!(
-                    case["expected"],
-                    serde_json::json!({"tag":"f64","bits":"8000000000000000"})
-                );
-                assert_eq!(
-                    actual,
-                    serde_json::json!({"tag":"f64","bits":"0000000000000000"})
-                );
-                long_remainders += 1;
             } else {
                 assert_eq!(actual, case["expected"], "{}", case["id"]);
                 matching += 1;
             }
         }
         assert_eq!(
-            (matching, strict_arity_boundaries, long_remainders),
-            (64, 1, 1)
+            (matching, strict_arity_boundaries),
+            (48, 1)
         );
     }
 }
@@ -267,7 +246,7 @@ fn compiled_macro_metadata_captures_with_meta_before_literal_entry_effects() {
 #[test]
 fn compiled_macro_remainder_preserves_operand_order_arity_errors_and_recovers_after_gc() {
     let mut session = Session::new_macro().unwrap();
-    session.eval("(def trace 0) (def result (js-mod (do (set! trace (+ (* trace 10) 1)) 7.5) (do (set! trace (+ (* trace 10) 2)) 2)))").unwrap();
+    session.eval("(def trace 0) (def result (rem (do (set! trace (+ (* trace 10) 1)) 7.5) (do (set! trace (+ (* trace 10) 2)) 2)))").unwrap();
     session.collect().unwrap();
     let value = session.eval("(and (== trace 12) (== result 1.5))").unwrap();
     assert!(
@@ -278,7 +257,7 @@ fn compiled_macro_remainder_preserves_operand_order_arity_errors_and_recovers_af
     );
     assert!(
         session
-            .eval("(js-mod (do (set! trace 1) 7) (do (set! trace 2) 3) (do (set! trace 3) 1))")
+            .eval("(rem (do (set! trace 1) 7) (do (set! trace 2) 3) (do (set! trace 3) 1))")
             .is_err()
     );
     let value = session.eval("(== trace 3)").unwrap();
@@ -288,7 +267,7 @@ fn compiled_macro_remainder_preserves_operand_order_arity_errors_and_recovers_af
                 == 4))
             .unwrap()
     );
-    let value = session.eval("(js-mod 7 3)").unwrap();
+    let value = session.eval("(rem 7 3)").unwrap();
     session.collect().unwrap();
     let remainder = session
         .inspect(&value, |store, value| runtime_number(store, &value))

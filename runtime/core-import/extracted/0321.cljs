@@ -6,7 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn pr-str
-  "pr to a string, returning it. Fundamental entrypoint to IPrintWithWriter."
+(defn prn-str
+  "Same as pr-str followed by (newline)"
   [& objs]
-  (pr-str-with-opts objs nil))
+  (prn-str-with-opts objs nil))

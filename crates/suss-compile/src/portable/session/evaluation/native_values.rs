@@ -575,39 +575,7 @@ impl SessionHost<'_> {
             .as_struct(&roots)?
             .unwrap();
         let mut fields = original.fields(&mut roots)?.collect::<Vec<_>>();
-        let old = match fields[2]
-            .anyref()
-            .flatten()
-            .map(|value| value.as_array(&roots))
-            .transpose()?
-            .flatten()
-        {
-            Some(array) if array.len(&roots)? == 1 => array.get(&mut roots, 0)?,
-            None if fields[2].unwrap_anyref().is_none() => {
-                let mut result = [Val::null_any_ref()];
-                runtime
-                    .get_func(&mut roots, "owned-descriptor-prototype")
-                    .unwrap()
-                    .call(&mut roots, &[fields[0]], &mut result)?;
-                result[0]
-            }
-            _ => return Err(wasmtime::Error::msg("Invalid native value prototype storage").into()),
-        };
-        let mut result = [Val::null_any_ref()];
-        runtime.get_func(&mut roots, "args-new").unwrap().call(
-            &mut roots,
-            &[Val::I32(2)],
-            &mut result,
-        )?;
-        let array = result[0]
-            .unwrap_anyref()
-            .unwrap()
-            .as_array(&roots)?
-            .unwrap();
-        array.set(&mut roots, 0, old)?;
-        let capability = Val::AnyRef(Some(cap.to_rooted(&mut roots)));
-        array.set(&mut roots, 1, capability)?;
-        fields[2] = result[0];
+        fields[2] = Val::AnyRef(Some(cap.to_rooted(&mut roots)));
         let mut number = [Val::null_any_ref()];
         runtime.get_func(&mut roots, "long-box").unwrap().call(
             &mut roots,
@@ -1090,10 +1058,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn native_function_capability_rejects_forged_metadata_prototype_carriers() {
+    fn native_function_capability_rejects_forged_metadata_capabilities() {
         let mut target = Session::new_macro().unwrap();
         let original = target.eval("(with-meta (fn [] 42) {:tag :kept})").unwrap();
-        let runtime = target.runtime;
         let cap_type = StructType::new(
             &target.engine,
             [FieldType::new(
@@ -1112,34 +1079,12 @@ mod tests {
                 .unwrap()
                 .unwrap();
             let mut fields = object.fields(&mut roots).unwrap().collect::<Vec<_>>();
-            let prototype = fields[2]
-                .unwrap_anyref()
-                .unwrap()
-                .as_array(&roots)
-                .unwrap()
-                .unwrap()
-                .get(&mut roots, 0)
-                .unwrap();
             let external = ExternRef::new(&mut roots, "not a native endpoint").unwrap();
             let allocator = StructRefPre::new(&mut roots, cap_type);
             let cap = StructRef::new(&mut roots, &allocator, &[Val::ExternRef(Some(external))])
                 .unwrap()
                 .to_anyref();
-            let mut result = [Val::null_any_ref()];
-            runtime
-                .get_func(&mut roots, "args-new")
-                .unwrap()
-                .call(&mut roots, &[Val::I32(2)], &mut result)
-                .unwrap();
-            let carrier = result[0]
-                .unwrap_anyref()
-                .unwrap()
-                .as_array(&roots)
-                .unwrap()
-                .unwrap();
-            carrier.set(&mut roots, 0, prototype).unwrap();
-            carrier.set(&mut roots, 1, Val::AnyRef(Some(cap))).unwrap();
-            fields[2] = result[0];
+            fields[2] = Val::AnyRef(Some(cap));
             let ty = object.ty(&roots).unwrap();
             let allocator = StructRefPre::new(&mut roots, ty);
             let object = StructRef::new(&mut roots, &allocator, &fields).unwrap();

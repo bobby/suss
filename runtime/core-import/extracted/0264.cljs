@@ -6,16 +6,8 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn disj
-  "disj[oin]. Returns a new set of the same (hashed/sorted) type, that
-  does not contain key(s)."
-  ([coll] coll)
-  ([coll k]
-    (when-not (nil? coll)
-      (-disjoin coll k)))
-  ([coll k & ks]
-    (when-not (nil? coll)
-      (let [ret (disj coll k)]
-        (if ks
-          (recur ret (first ks) (next ks))
-          ret)))))
+(defprotocol IPending
+  "Protocol for types which can have a deferred realization. Currently only
+  implemented by Delay and LazySeq."
+  (^boolean -realized? [x]
+    "Returns true if a value for x has been produced, false otherwise."))

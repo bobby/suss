@@ -8,8 +8,8 @@
 
 (def
   ^{:dynamic true
-    :doc "When set to logical false, strings and characters will be printed with
-  non-alphanumeric characters converted to the appropriate escape sequences.
+    :doc "When set to logical true, objects will be printed in a way that preserves
+  their type when read in later.
 
-  Defaults to true"}
-  *print-readably* true)
+  Defaults to false."}
+  *print-dup* false)

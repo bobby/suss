@@ -1012,17 +1012,12 @@
     {
       "id": "runtime:ChunkedSeq:5968",
       "source-sha256": "08f17ae1e89e79fb17ed94ef40152f5c84585e2a14517b52b2362baa602949b7",
-      "patch": null
+      "patch": "docs/compatibility/patches/chunked-seq-offset.json"
     },
     {
       "id": "runtime:chunked-seq:6069",
       "source-sha256": "e8c9767107a5e11472b988225c612c2e895c41f748f1c07e8cefa241d02a6b0c",
       "patch": "docs/compatibility/patches/metadata-chunked-chunked-seq.json"
-    },
-    {
-      "id": "runtime:js-mod:2971",
-      "source-sha256": "28fb8bfcc4d4674152954edf54d2a9b9bfd135b573d42e556c844d5e88b7ce7d",
-      "patch": "docs/compatibility/patches/metadata-js-mod.json"
     },
     {
       "id": "runtime:bounded-count:3928",
@@ -1043,11 +1038,6 @@
       "id": "runtime:next*:4059",
       "source-sha256": "093facc2d56831859066c5f53f337f02dd0a79657320d594f35de7fbe3f3f331",
       "patch": "docs/compatibility/patches/apply-next-star.json"
-    },
-    {
-      "id": "runtime:apply-to-simple:4066",
-      "source-sha256": "aa87233069f96340d49ea7e610c61c6c2975ac5cf22af6996bdd12b6b67479ed",
-      "patch": "docs/compatibility/patches/apply-apply-to-simple.json"
     },
     {
       "id": "runtime:apply:4100",
@@ -2573,7 +2563,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "0494d2993c2e6830f2275ab4cc1b4be6142873308890fecac44bac9f67cfceaf"
+      "sha256": "78c7231ade2150fefea9627db1c19440979aa630ed4ccc10b981c664e56ab0b7"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -2581,7 +2571,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "5c20a70275e8da0a9312ce71b480b2e218b24fd68937edac5b595028a5720438"
+      "sha256": "e9561da70cd08bfc80b110150862c1e28d5a84ceebfc230cdfe7434205461609"
     }
   }
 }

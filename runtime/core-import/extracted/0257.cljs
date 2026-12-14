@@ -6,8 +6,12 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn keys
-  "Returns a sequence of the map's keys, in the same order as (seq map)."
-  [map]
-  (when-let [mseq (seq map)]
-    (KeySeq. mseq nil)))
+(deftype HashSetIter [iter]
+  Object
+  (hasNext [_]
+    (.hasNext iter))
+  (next [_]
+    (if ^boolean (.hasNext iter)
+      (.-key (.next iter))
+      (throw (js/Error. "No such element"))))
+  (remove [_] (js/Error. "Unsupported operation")))

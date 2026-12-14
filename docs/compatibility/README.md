@@ -2370,7 +2370,7 @@ and expand inside real lexical analysis; this is not complete macro bootstrap.
 
 Transient hash-map lookup now enforces the accepted post-persistence lifecycle
 in both arities, documenting the pinned source variance. Twelve fresh active
-lookup observations preserve omitted undefined versus nil behavior in both phase
+lookup observations check missing keys and explicit defaults in both phase
 Stores. This remains a partial review with full M3/core acceptance unfinished.
 [Evidence and provenance](../runtime/compiled-macro-hamt-lookup.md).
 

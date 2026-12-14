@@ -6,7 +6,8 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defprotocol ITransientSet
-  "Protocol for adding set functionality to a transient collection."
-  (^clj -disjoin! [tcoll v]
-    "Returns tcoll without v."))
+(defn keys
+  "Returns a sequence of the map's keys, in the same order as (seq map)."
+  [map]
+  (when-let [mseq (seq map)]
+    (KeySeq. mseq nil)))

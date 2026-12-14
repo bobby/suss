@@ -8,8 +8,8 @@
 
 (def
   ^{:dynamic true
-    :doc "If set to logical true, when printing an object, its metadata will also
-  be printed in a form that can be read back by the reader.
+    :doc "*print-namespace-maps* controls whether the printer will print
+  namespace map literal syntax.
 
-  Defaults to false."}
-  *print-meta* false)
+  Defaults to false, but the REPL binds it to true."}
+  *print-namespace-maps* false)

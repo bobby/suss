@@ -6,8 +6,13 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn hash-set
-  "Returns a new hash set with supplied keys.  Any equal keys are
-  handled as if by repeated uses of conj."
-  ([] #{})
-  ([& keys] (set keys)))
+(defn disj!
+  "disj[oin]. Returns a transient set of the same (hashed/sorted) type, that
+  does not contain key(s)."
+  ([tcoll val]
+    (-disjoin! tcoll val))
+  ([tcoll val & vals]
+    (let [ntcoll (-disjoin! tcoll val)]
+      (if vals
+        (recur ntcoll (first vals) (next vals))
+        ntcoll))))

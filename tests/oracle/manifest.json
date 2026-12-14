@@ -213,6 +213,13 @@
       ]
     },
     {
+      "name": "macro-remainder",
+      "corpus": "tests/oracle/macro-remainder-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_metadata.rs"
+      ]
+    },
+    {
       "name": "macro-vector",
       "corpus": "tests/oracle/macro-vector-cases.json",
       "prelude": "tests/oracle/vector-boundary-fixture.sus",

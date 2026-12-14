@@ -678,7 +678,6 @@ pub(crate) static CORE_READER_NAMES: &[&str] = &[
     "js-invoke",
     "js-iterable?",
     "js-keys",
-    "js-mod",
     "js-obj",
     "js-reserved",
     "js-reserved-arr",

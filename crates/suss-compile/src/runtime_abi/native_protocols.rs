@@ -346,7 +346,7 @@ pub(super) fn functions(
         LocalGet(3),
         I32Ne,
         If(BlockType::Empty),
-        sentinel_value(UNDEFINED),
+        sentinel_value(NIL),
         LocalGet(2),
         ArrayNew(ARGS),
         LocalSet(4),

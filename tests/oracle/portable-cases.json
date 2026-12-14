@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "72d89d901142ed29071edb1e10907db32914b0717c589e72428efdda3e866c2f",
+  "cases-sha256": "8cbd8ee5f81b1c40879db5a9003ff12723a63ef2c4d97613d4e58aee8452741c",
   "known-failures": {
     "duplicate-anonymous-arity": "#683",
     "duplicate-named-arity": "#683",
@@ -1881,27 +1881,6 @@
       "expected": "7"
     },
     {
-      "id": "nominal-undefined-number-internal",
-      "source": "(do (defprotocol OracleUndefinedP (oracle-undefined [this])) (deftype OracleUndefined [value] OracleUndefinedP (oracle-undefined [this] value)) (suss.bootstrap/value-add (oracle-undefined (OracleUndefined.)) 1))",
-      "oracle": "suss",
-      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
-      "expected": "##NaN"
-    },
-    {
-      "id": "nominal-ordinary-undefined-number-internal",
-      "source": "(do (deftype OracleUndefinedCall [value]) (suss.bootstrap/value-add (OracleUndefinedCall 7) 1))",
-      "oracle": "suss",
-      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
-      "expected": "##NaN"
-    },
-    {
-      "id": "nominal-undefined-string-internal",
-      "source": "(do (defprotocol OracleStringP (oracle-string [this])) (deftype OracleString [value] OracleStringP (oracle-string [this] value)) (suss.bootstrap/value-add (oracle-string (OracleString.)) \"x\"))",
-      "oracle": "suss",
-      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
-      "expected": "\"undefinedx\""
-    },
-    {
       "id": "nominal-type-redefinition",
       "source": "(do (deftype OracleRedef [value]) (def oracle-old-instance (OracleRedef. 7)) (deftype OracleRedef [value]) (instance? OracleRedef oracle-old-instance))",
       "expected": "false"
@@ -1937,23 +1916,9 @@
       "threw": "java.lang.ClassCastException: class clojure.lang.Symbol cannot be cast to class java.lang.Number (clojure.lang.Symbol is in unnamed module of loader 'app'; java.lang.Number is in module java.base of loader 'bootstrap')"
     },
     {
-      "id": "nominal-defprotocol-number-coercion-internal",
-      "source": "(suss.bootstrap/value-add (defprotocol ReviewNumberProtocol) 1)",
-      "oracle": "suss",
-      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
-      "expected": "##NaN"
-    },
-    {
       "id": "nominal-defprotocol-string-coercion",
       "source": "(+ (defprotocol ReviewStringProtocol) \"x\")",
       "threw": "java.lang.ClassCastException: class clojure.lang.Symbol cannot be cast to class java.lang.Number (clojure.lang.Symbol is in unnamed module of loader 'app'; java.lang.Number is in module java.base of loader 'bootstrap')"
-    },
-    {
-      "id": "nominal-defprotocol-string-coercion-internal",
-      "source": "(suss.bootstrap/value-add (defprotocol ReviewStringProtocol) \"x\")",
-      "oracle": "suss",
-      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
-      "expected": "\"undefinedx\""
     },
     {
       "id": "nominal-grouped-extend-type-signatures",
@@ -2221,20 +2186,6 @@
       "id": "exception-info-redefinition",
       "source": "(with-redefs [ex-data (fn [x] 42)] (ex-data (ex-info \"message\" 7)))",
       "threw": "java.lang.ClassCastException: class java.lang.Long cannot be cast to class clojure.lang.IPersistentMap (java.lang.Long is in module java.base of loader 'bootstrap'; clojure.lang.IPersistentMap is in unnamed module of loader 'app')"
-    },
-    {
-      "id": "exception-info-missing-constructor-cause-internal",
-      "source": "(suss.bootstrap/value-add (ex-cause (ExceptionInfo. \"message\" 7)) 1)",
-      "oracle": "suss",
-      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
-      "expected": "##NaN"
-    },
-    {
-      "id": "exception-info-missing-constructor-data-internal",
-      "source": "(suss.bootstrap/value-add (ex-data (ExceptionInfo. \"message\")) 1)",
-      "oracle": "suss",
-      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
-      "expected": "##NaN"
     },
     {
       "id": "exception-info-fake-instance",

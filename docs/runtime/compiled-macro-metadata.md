@@ -41,48 +41,7 @@ Seven complete pinned chunk declarations (`IChunk`, `IChunkedSeq`, `IChunkedNext
 methods and branches, with source hashes and EPL notices. Canonical chunk sequences
 are decoded from actual vector/node/trie storage, not an eager fake collection.
 
-The complete pinned `js-mod` wrapper is retained with an original binary64
-remainder adapter. Exact power-of-two scaling and subtraction implement the
-remainder without a host import. Scalar coercion, signed zero, infinities, NaN,
-maximum finite values and subnormals are covered. General object coercion remains
-unsupported and produces a language error.
-
-## Evidence and gates
-
-Fresh pinned compiler/Node comparison matches 56 tagged observations, including
-actual macro-time `&form` metadata, vector equality, chunk boundaries and numeric
-remainder edge cases. Every observation also passes independently in the Runtime
-and Macro stores after forced GC. Ten metadata tests cover nested metadata,
-prefix precedence, reader-key elision, returned sequence metadata, malformed data,
-cycles, actual vector trie traversal, core-callee capture, ordinary lexical/effectful
-metadata, reader-key retention, discarded constructor suppression and ordered
-remainder arguments. The combined metadata/forms/maps/vectors/identifier focus
-passes 32 tests; the ABI and bitwise focus passes 48 tests.
-
-Initial native vector equality failed because the retained RangedIterator needed
-`js-mod`; source inspection narrowed the generic language failure to this missing
-binding. Retaining its complete wrapper and implementing the remainder resolved
-the failure. The original case remains in the corpus. See
-`scripts/test-macro-metadata-oracle.sh` and
-`crates/suss-cli/tests/compiled_macro_metadata.rs`.
-
-Source tests preserve compile-atomic rejection of invalid metadata. Previously
-unsupported valid metadata is now covered by positive tests; no blanket skips or
-removed case catalog entries establish success. Independent review fixed three
-significant findings. The required full workspace baseline passed 926 tests, zero
-failures and 17 existing ignores across 87 groups through reader doctests on the
-reviewed source. Successful exact final-head CI remains the PR readiness gate.
-
-## Remaining acceptance
-
-This does not establish full M3 or collection compatibility. HAMT/large metadata
-maps, transients, remaining chunk methods/public APIs,
-general object numeric coercion,
-ES6/printing, full reader-derived source locations, `&env`, syntax quote/splicing,
-deterministic gensyms, reproducible versioned Java-free bootstrap, complete cache
-invalidation and legacy evaluator removal remain required. Stackless scheduling,
-I/O cancellation and live GC accounting remain separate original M3 obligations.
-
-Ordinary function-literal metadata and canonical callable-object syntax have
-subsequent focused evidence in [callable metadata](callable-metadata.md); full
-source apply and M3 acceptance remain open.
+Vector offsets use the runtime remainder operation. The public `rem`
+function is checked against JVM Clojure in the Runtime and Macro phases.
+The corpus in `tests/oracle/macro-remainder-cases.json` includes signed zero,
+large doubles, subnormal values and invalid operands.

@@ -3,7 +3,7 @@
 use super::*;
 pub(super) const TAG_GLOBAL: u32 = arrays::TAG_GLOBAL + 1;
 pub(super) const DEFAULT_THIS: u32 = TAG_GLOBAL + 1;
-pub(super) const CURRENT_THIS: u32 = owned_prototypes::LAST_GLOBAL + 1;
+pub(super) const CURRENT_THIS: u32 = arrays::RETIRED_JOIN_ACTIVE + 2;
 fn guard(body: &mut Vec<Instruction<'static>>, local: u32, ty: u32) {
     use Instruction::*;
     body.extend([

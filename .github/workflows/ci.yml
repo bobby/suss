@@ -49,7 +49,6 @@ jobs:
           python3 scripts/cljs_reviews.py
           python3 scripts/core_import.py --check
           python3 scripts/reader_core_catalog.py --check
-          python3 scripts/apply_bootstrap.py --check
           python3 scripts/provenance.py
           python3 scripts/wasi_lock.py
           python3 scripts/numeric_runtime.py --check

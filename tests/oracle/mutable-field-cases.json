@@ -107,14 +107,6 @@
       }
     },
     {
-      "id": "mutable-undefined-constructor",
-      "source": "(let [c (new MutableCell)] (undefined? (read-cell c)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
-    },
-    {
       "id": "mutable-set-rhs-error-keeps-value",
       "source": "(do (write-cell mutable-cell 7) (try (set-from mutable-cell (fn [] (throw 9))) (catch :default e nil)) (read-cell mutable-cell))",
       "expected": {

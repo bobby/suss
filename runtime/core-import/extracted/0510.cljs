@@ -6,14 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn ^number parse-long
-  "Parse string of decimal digits with optional leading -/+ and return an
-  integer value, or nil if parse fails"
-  [s]
-  (if (string? s)
-    (and (re-matches #"[+-]?\d+" s)
-         (let [i (js/parseInt s)]
-           (when (and (<= i js/Number.MAX_SAFE_INTEGER)
-                      (>= i js/Number.MIN_SAFE_INTEGER))
-             i)))
-    (throw (js/Error. (parsing-err s)))))
+(defn assoc-in
+  "Associates a value in a nested associative structure, where ks is a
+  sequence of keys and v is the new value and returns a new nested structure.
+  If any levels do not exist, hash-maps will be created."
+  [m [k & ks] v]
+  (if ks
+    (assoc m k (assoc-in (get m k) ks v))
+    (assoc m k v)))

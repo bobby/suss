@@ -30,7 +30,7 @@
   (fn [milliseconds]
     (BootstrapDate. (suss.bootstrap/f64-time-clip milliseconds))))
 
-(declare PersistentVector MapEntry TransientVector tv-editable-root tv-editable-tail chunked-seq integer? js-mod)
+(declare PersistentVector MapEntry TransientVector tv-editable-root tv-editable-tail chunked-seq integer?)
 
 (declare array-copy tv-ensure-editable tv-push-tail tv-pop-tail unchecked-editable-array-for transient persistent! conj!)
 
@@ -44,10 +44,6 @@
 
 ;; seq-reduce reduces a chunked seq a chunk at a time (#446).
 (declare chunked-seq? chunk-first chunk-rest)
-
-;; BEGIN pinned apply bootstrap v1
-(declare apply-to)
-;; END pinned apply bootstrap v1
 
 ;; Original declarations for complete retained HAMT mutual references.
 (declare Box BitmapIndexedNode ArrayNode HashCollisionNode NodeIterator ArrayNodeIterator

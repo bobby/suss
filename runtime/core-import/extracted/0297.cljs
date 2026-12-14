@@ -8,7 +8,8 @@
 
 (def
   ^{:dynamic true
-    :doc "When set to true, output will be flushed whenever a newline is printed.
+    :doc "If set to logical true, when printing an object, its metadata will also
+  be printed in a form that can be read back by the reader.
 
-  Defaults to true."}
-  *flush-on-newline* true)
+  Defaults to false."}
+  *print-meta* false)

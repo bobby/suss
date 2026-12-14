@@ -6,16 +6,12 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn empty?
-  "Returns true if coll has no items. To check the emptiness of a seq,
-  please use the idiom (seq x) rather than (not (empty? x))"
-  [coll]
-  (cond
-    (nil? coll)
-    true
-
-    (satisfies? ICounted coll)
-    (zero? (-count coll))
-
-    :else
-    (not (seq coll))))
+(defn pr-str*
+  "Support so that collections can implement toString without
+   loading all the printing machinery."
+  [^not-native obj]
+  (let [sb (StringBuffer.)
+        writer (StringBufferWriter. sb)]
+    (-pr-writer obj writer nil)
+    (-flush writer)
+    (.toString sb)))

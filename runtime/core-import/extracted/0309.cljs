@@ -6,8 +6,12 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn write-all [writer & ss]
-  (loop [ss (seq ss)]
-    (when-not (nil? ss)
-      (-write writer (first ss))
-      (recur (next ss)))))
+(def ^:private char-escapes
+  (js-obj
+    "\"" "\\\""
+    "\\" "\\\\"
+    "\b" "\\b"
+    "\f" "\\f"
+    "\n" "\\n"
+    "\r" "\\r"
+    "\t" "\\t"))

@@ -6,39 +6,8 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype TransientHashSet [^:mutable transient-map]
-  ITransientCollection
-  (-conj! [tcoll o]
-    (set! transient-map (assoc! transient-map o nil))
-    tcoll)
-
-  (-persistent! [tcoll]
-    (PersistentHashSet. nil (persistent! transient-map) nil))
-
-  ITransientSet
-  (-disjoin! [tcoll v]
-    (set! transient-map (dissoc! transient-map v))
-    tcoll)
-
-  ICounted
-  (-count [tcoll] (count transient-map))
-
-  ILookup
-  (-lookup [tcoll v]
-    (-lookup tcoll v nil))
-
-  (-lookup [tcoll v not-found]
-    (if (identical? (-lookup transient-map v lookup-sentinel) lookup-sentinel)
-      not-found
-      v))
-
-  IFn
-  (-invoke [tcoll k]
-    (if (identical? (-lookup transient-map k lookup-sentinel) lookup-sentinel)
-      nil
-      k))
-
-  (-invoke [tcoll k not-found]
-    (if (identical? (-lookup transient-map k lookup-sentinel) lookup-sentinel)
-      not-found
-      k)))
+(defn hash-set
+  "Returns a new hash set with supplied keys.  Any equal keys are
+  handled as if by repeated uses of conj."
+  ([] #{})
+  ([& keys] (set keys)))

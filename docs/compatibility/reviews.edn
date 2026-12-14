@@ -2440,7 +2440,7 @@
   {:source-sha256 "a038a3404e90030209c64b73a72648f757657898e22abea64a81e37a0621c2d6"
    :visibility :public
    :arities {:fixed [1] :variadic-min nil}
-   :dependencies ["runtime:Fn:583" "js-fn? primitive closure predicate" "macro:or:912" "macro:satisfies?:2253"]
+   :dependencies ["runtime:Fn:583" "suss.bootstrap/closure?" "macro:or:912" "macro:satisfies?:2253"]
    :classification :adapted
    :rationale "Retained pinned callable predicate and marker; closure values and explicit Fn membership execute through the shared runtime. Full callable collection and metadata acceptance remains open."
    :status :in-progress
@@ -3892,7 +3892,7 @@
 
   "runtime:IChunk:871"
   {:source-sha256 "9fbb6fa1b28e4ac82306b82e0417e3369dcc1d070cdc97003560c62ba4928805" :visibility :public :arities nil
-   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; declared pending js-mod and ES6/printing dependencies"]
+   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; typed remainder and ES6/printing dependencies"]
    :classification :portable
    :rationale "Retain full chunk sequence source needed by compiled macro vector/metadata data. Focused executing primary/native evidence required; this partial review does not certify complete collection APIs."
    :status :in-progress :adaptation-path nil :alternative nil
@@ -3900,7 +3900,7 @@
 
   "runtime:IChunkedSeq:876"
   {:source-sha256 "550ec3c46000e3a23e175c5f01fd50264d436737f47baf4eec2c43c8e8420ed2" :visibility :public :arities nil
-   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; declared pending js-mod and ES6/printing dependencies"]
+   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; typed remainder and ES6/printing dependencies"]
    :classification :portable
    :rationale "Retain full chunk sequence source needed by compiled macro vector/metadata data. Focused executing primary/native evidence required; this partial review does not certify complete collection APIs."
    :status :in-progress :adaptation-path nil :alternative nil
@@ -3908,7 +3908,7 @@
 
   "runtime:IChunkedNext:883"
   {:source-sha256 "5fbc4536f7003e21ef83d0200c3dfb36a47d72c8aa2890795881d2cbe130c333" :visibility :public :arities nil
-   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; declared pending js-mod and ES6/printing dependencies"]
+   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; typed remainder and ES6/printing dependencies"]
    :classification :portable
    :rationale "Retain full chunk sequence source needed by compiled macro vector/metadata data. Focused executing primary/native evidence required; this partial review does not certify complete collection APIs."
    :status :in-progress :adaptation-path nil :alternative nil
@@ -3916,7 +3916,7 @@
 
   "runtime:ArrayChunk:3690"
   {:source-sha256 "333e6efaaf40da955693cafa95b637aa1fef0a27cbf77226217fa1cb539a9126" :visibility :public :arities nil
-   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; declared pending js-mod and ES6/printing dependencies"]
+   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; typed remainder and ES6/printing dependencies"]
    :classification :adapted
    :rationale "Retain full chunk sequence source needed by compiled macro vector/metadata data. Focused executing primary/native evidence required; this partial review does not certify complete collection APIs."
    :status :in-progress :adaptation-path "docs/compatibility/patches/metadata-chunked-ArrayChunk.json" :alternative nil
@@ -3924,7 +3924,7 @@
 
   "runtime:array-chunk:3714"
   {:source-sha256 "f3e4d329c8cadea5daf7b24e371fd1d72fa2cf0a79e9ab4ce86c4402389daddc" :visibility :public :arities {:fixed [1 2 3] :variadic-min nil}
-   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; declared pending js-mod and ES6/printing dependencies"]
+   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; typed remainder and ES6/printing dependencies"]
    :classification :adapted
    :rationale "Retain full chunk sequence source needed by compiled macro vector/metadata data. Focused executing primary/native evidence required; this partial review does not certify complete collection APIs."
    :status :in-progress :adaptation-path "docs/compatibility/patches/metadata-chunked-array-chunk.json" :alternative nil
@@ -3932,15 +3932,15 @@
 
   "runtime:ChunkedSeq:5968"
   {:source-sha256 "08f17ae1e89e79fb17ed94ef40152f5c84585e2a14517b52b2362baa602949b7" :visibility :public :arities nil
-   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; declared pending js-mod and ES6/printing dependencies"]
-   :classification :portable
+   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; typed remainder and ES6/printing dependencies"]
+   :classification :adapted
    :rationale "Retain full chunk sequence source needed by compiled macro vector/metadata data. Focused executing primary/native evidence required; this partial review does not certify complete collection APIs."
-   :status :in-progress :adaptation-path nil :alternative nil
+   :status :in-progress :adaptation-path "docs/compatibility/patches/chunked-seq-offset.json" :alternative nil
    :tests ["crates/suss-cli/tests/compiled_macro_metadata.rs"]}
 
   "runtime:chunked-seq:6069"
   {:source-sha256 "e8c9767107a5e11472b988225c612c2e895c41f748f1c07e8cefa241d02a6b0c" :visibility :public :arities {:fixed [3 4 5] :variadic-min nil}
-   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; declared pending js-mod and ES6/printing dependencies"]
+   :dependencies ["retained vector/sequence/protocol algorithms" "canonical source arrays; typed remainder and ES6/printing dependencies"]
    :classification :adapted
    :rationale "Retain full chunk sequence source needed by compiled macro vector/metadata data. Focused executing primary/native evidence required; this partial review does not certify complete collection APIs."
    :status :in-progress :adaptation-path "docs/compatibility/patches/metadata-chunked-chunked-seq.json" :alternative nil
@@ -3948,9 +3948,9 @@
 
   "runtime:js-mod:2971"
   {:source-sha256 "28fb8bfcc4d4674152954edf54d2a9b9bfd135b573d42e556c844d5e88b7ce7d" :visibility :public :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["original binary64 remainder and shared scalar coercion adapter"]
-   :classification :adapted :rationale "Retain full pinned wrapper with exact binary64 remainder needed by real vector iterators and chunk offsets. General object coercion remains unfinished; no full public core acceptance claim."
-   :status :in-progress :adaptation-path "docs/compatibility/patches/metadata-js-mod.json" :alternative nil
+   :dependencies []
+   :classification :host-specific :rationale "JavaScript remainder coercion is not part of Clojure."
+   :status :excluded :adaptation-path nil :alternative "Clojure rem and the typed runtime remainder operation for vector offsets."
    :tests ["crates/suss-cli/tests/compiled_macro_metadata.rs"]}
   "runtime:mod:2976"
   {:source-sha256 "9b4da4cf1a510d97cde4786ac20a838ff91a5c8f28dc9496e16e0a99927b517c" :visibility :public :arities {:fixed [2] :variadic-min nil}
@@ -3984,40 +3984,45 @@
    :tests ["crates/suss-cli/tests/portable_apply_sequences.rs"]}
   "runtime:apply-to-simple:4066"
   {:source-sha256 "aa87233069f96340d49ea7e610c61c6c2975ac5cf22af6996bdd12b6b67479ed" :visibility :private :arities {:fixed [2 3 4 5 6] :variadic-min nil}
-   :dependencies ["retained bounded-count/spread/list*/next*" "compiler-owned applyTo/arity and call/apply adapters" "bounded apply bootstrap v1"]
-   :classification :adapted :rationale "Retain every pinned source apply branch and signature with explicit defn bootstrap. Bounded reproducible apply generators preserve the complete arity ladder and source-array fallback; compiler-owned closures supply rooted arity properties and sequence-preserving applyTo. Full compiled macro/bootstrap and namespace warning acceptance remain unfinished."
-   :status :in-progress :adaptation-path "docs/compatibility/patches/apply-apply-to-simple.json" :alternative nil
+   :dependencies []
+   :classification :host-specific :rationale "These helpers generate a JavaScript call/apply ladder. Suss invokes fixed and variadic functions directly."
+   :status :excluded :adaptation-path nil
+   :alternative "Clojure apply dispatch in docs/compatibility/patches/apply-apply.json"
    :tests ["crates/suss-cli/tests/portable_source_apply.rs"]}
   "runtime:apply:4100"
   {:source-sha256 "fa0746b45b6cbb451e3fbf04e57e29b7db2864f75b1e415a87f735069cf3b672" :visibility :public :arities {:fixed [2 3 4 5] :variadic-min 5}
-   :dependencies ["retained bounded-count/spread/list*/next*" "compiler-owned applyTo/arity and call/apply adapters" "bounded apply bootstrap v1"]
-   :classification :adapted :rationale "Retain every pinned source apply branch and signature with explicit defn bootstrap. Bounded reproducible apply generators preserve the complete arity ladder and source-array fallback; compiler-owned closures supply rooted arity properties and sequence-preserving applyTo. Full compiled macro/bootstrap and namespace warning acceptance remain unfinished."
+   :dependencies ["suss.bootstrap/apply-spread" "suss.bootstrap/apply-fixed"]
+   :classification :adapted :rationale "Use Clojure fixed and variadic dispatch with the existing sequence operations."
    :status :in-progress :adaptation-path "docs/compatibility/patches/apply-apply.json" :alternative nil
    :tests ["crates/suss-cli/tests/portable_source_apply.rs"]}
   "macro:gen-apply-to-helper:2887"
   {:source-sha256 "452ee5345051045e06bee77a29db5a697cd466ff7df4e33f857e2f235261fed2" :visibility :private :arities {:fixed [0 1] :variadic-min nil}
-   :dependencies ["bounded apply bootstrap v1" "compiler callable signature/call/apply adapters"]
-   :classification :adapted :rationale "Complete pinned generator source and EPL retained, with deterministic bounded development expansion of the full arity ladder and source-array fallback. Fresh source apply execution is evidence for this prerequisite only; the original source macros are not yet compiled in the Macro Store and full Java-free bootstrap acceptance remains unfinished."
-   :status :in-progress :adaptation-path "scripts/apply_bootstrap.py" :alternative nil
-   :tests ["crates/suss-cli/tests/portable_source_apply.rs" "scripts/apply_bootstrap.py --check"]}
+   :dependencies []
+   :classification :host-specific :rationale "These helpers generate a JavaScript call/apply ladder. Suss invokes fixed and variadic functions directly."
+   :status :excluded :adaptation-path nil
+   :alternative "Clojure apply dispatch in docs/compatibility/patches/apply-apply.json"
+   :tests ["crates/suss-cli/tests/portable_source_apply.rs"]}
   "macro:gen-apply-to:2898"
   {:source-sha256 "90f891b7f044200137efb9f8d1b4b6ad86ff1457d108796327d99dbd53907fe0" :visibility :public :arities {:fixed [0] :variadic-min nil}
-   :dependencies ["bounded apply bootstrap v1" "compiler callable signature/call/apply adapters"]
-   :classification :adapted :rationale "Complete pinned generator source and EPL retained, with deterministic bounded development expansion of the full arity ladder and source-array fallback. Fresh source apply execution is evidence for this prerequisite only; the original source macros are not yet compiled in the Macro Store and full Java-free bootstrap acceptance remains unfinished."
-   :status :in-progress :adaptation-path "scripts/apply_bootstrap.py" :alternative nil
-   :tests ["crates/suss-cli/tests/portable_source_apply.rs" "scripts/apply_bootstrap.py --check"]}
+   :dependencies []
+   :classification :host-specific :rationale "These helpers generate a JavaScript call/apply ladder. Suss invokes fixed and variadic functions directly."
+   :status :excluded :adaptation-path nil
+   :alternative "Clojure apply dispatch in docs/compatibility/patches/apply-apply.json"
+   :tests ["crates/suss-cli/tests/portable_source_apply.rs"]}
   "macro:gen-apply-to-simple-helper:2908"
   {:source-sha256 "5d176d91c55caaea659ea7dd22452c6328e1d3ec7ed20023811bd4cae6335473" :visibility :private :arities {:fixed [3] :variadic-min nil}
-   :dependencies ["bounded apply bootstrap v1" "compiler callable signature/call/apply adapters"]
-   :classification :adapted :rationale "Complete pinned generator source and EPL retained, with deterministic bounded development expansion of the full arity ladder and source-array fallback. Fresh source apply execution is evidence for this prerequisite only; the original source macros are not yet compiled in the Macro Store and full Java-free bootstrap acceptance remains unfinished."
-   :status :in-progress :adaptation-path "scripts/apply_bootstrap.py" :alternative nil
-   :tests ["crates/suss-cli/tests/portable_source_apply.rs" "scripts/apply_bootstrap.py --check"]}
+   :dependencies []
+   :classification :host-specific :rationale "These helpers generate a JavaScript call/apply ladder. Suss invokes fixed and variadic functions directly."
+   :status :excluded :adaptation-path nil
+   :alternative "Clojure apply dispatch in docs/compatibility/patches/apply-apply.json"
+   :tests ["crates/suss-cli/tests/portable_source_apply.rs"]}
   "macro:gen-apply-to-simple:2932"
   {:source-sha256 "49eca93b1db966fa8fe7ffd164c90f6836e0b3a632287c1e6e1f0ba0b9110db2" :visibility :public :arities {:fixed [3] :variadic-min nil}
-   :dependencies ["bounded apply bootstrap v1" "compiler callable signature/call/apply adapters"]
-   :classification :adapted :rationale "Complete pinned generator source and EPL retained, with deterministic bounded development expansion of the full arity ladder and source-array fallback. Fresh source apply execution is evidence for this prerequisite only; the original source macros are not yet compiled in the Macro Store and full Java-free bootstrap acceptance remains unfinished."
-   :status :in-progress :adaptation-path "scripts/apply_bootstrap.py" :alternative nil
-   :tests ["crates/suss-cli/tests/portable_source_apply.rs" "scripts/apply_bootstrap.py --check"]}
+   :dependencies []
+   :classification :host-specific :rationale "These helpers generate a JavaScript call/apply ladder. Suss invokes fixed and variadic functions directly."
+   :status :excluded :adaptation-path nil
+   :alternative "Clojure apply dispatch in docs/compatibility/patches/apply-apply.json"
+   :tests ["crates/suss-cli/tests/portable_source_apply.rs"]}
 
   "runtime:dissoc:2093"
   {:source-sha256 "1b74edd939ab99349407d3a1c18972692aa1fd7b9149d868bcf06959d88a347f" :visibility :public :arities {:fixed [1 2] :variadic-min 2}
@@ -4240,13 +4245,13 @@
 
   "runtime:fix:2937"
   {:source-sha256 "c47590843d9d7fa984c09c2f6cffcf8daf054adb8bf113b2c42971e414b02c2e" :visibility :private :arities {:fixed [1] :variadic-min nil}
-   :dependencies ["retained js-mod and comparisons" "guarded binary64 floor/ceil number coercion"]
+   :dependencies ["typed remainder and comparisons" "guarded binary64 floor/ceil number coercion"]
    :classification :adapted :rationale "Complete pinned numeric dependency retained with explicit defn bootstrap; Math floor/ceil use guarded native binary64 adapters with existing number coercion. Quotient/remainder branches and metadata are preserved. Broader numeric coercion and full HAMT/M3 acceptance remain unfinished."
    :status :in-progress :adaptation-path "docs/compatibility/patches/hamt-fix.json" :alternative nil
    :tests ["crates/suss-cli/tests/compiled_macro_hash_maps.rs" "crates/suss-cli/tests/portable_map_mutation_helpers.rs"]}
   "runtime:quot:2981"
   {:source-sha256 "c9bbfc736e9ce4ce97512b8daa674f51e3692af2871b3fbd4e0cec38570da662" :visibility :public :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["retained js-mod and comparisons" "guarded binary64 floor/ceil number coercion"]
+   :dependencies ["typed remainder and comparisons" "guarded binary64 floor/ceil number coercion"]
    :classification :adapted :rationale "Complete pinned numeric dependency retained with explicit defn bootstrap; Math floor/ceil use guarded native binary64 adapters with existing number coercion. Quotient/remainder branches and metadata are preserved. Broader numeric coercion and full HAMT/M3 acceptance remain unfinished."
    :status :in-progress :adaptation-path "docs/compatibility/patches/hamt-quot.json" :alternative nil
    :tests ["crates/suss-cli/tests/compiled_macro_hash_maps.rs" "crates/suss-cli/tests/portable_map_mutation_helpers.rs"]}
@@ -5084,7 +5089,7 @@
   "runtime:rem:2987"
   {:source-sha256 "0d2ecbb308a71cdf6807f46f7ced7208e05edb9fa4932820a77dabaf4f7b7c56" :visibility :public
    :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["runtime:quot" "runtime:fix" "runtime:js-mod"]
+   :dependencies ["runtime:quot" "runtime:fix" "suss.bootstrap/rem"]
    :classification :adapted
    :rationale "Retain the pinned remainder definition and arithmetic; adapt only defn expansion."
    :status :in-progress :adaptation-path "docs/compatibility/patches/sequence-rem.json" :alternative nil

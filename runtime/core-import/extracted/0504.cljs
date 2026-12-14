@@ -6,9 +6,18 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn coll?
-  "Returns true if x satisfies ICollection"
+(defn pos-int?
+  "Return true if x satisfies int? and is positive."
   [x]
-  (if (nil? x)
-    false
-    (satisfies? ICollection x)))
+  (cond
+    (integer? x) (pos? x)
+
+    (instance? goog.math.Integer x)
+    (and (not (.isNegative x))
+         (not (.isZero x)))
+
+    (instance? goog.math.Long x)
+    (and (not (.isNegative x))
+         (not (.isZero x)))
+
+    :else false))
