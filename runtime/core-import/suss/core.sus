@@ -5543,7 +5543,7 @@
     ([name]
      (cond (symbol? name) name
            (string? name) (let [idx (suss.bootstrap/string-index-of name "/")]
-                            (if (< idx 1)
+                            (if (or (< idx 0) (= (.-length name) 1))
                               (symbol nil name)
                               (symbol (suss.bootstrap/string-slice name 0 idx)
                                       (suss.bootstrap/string-slice name (inc idx) (.-length name)))))
@@ -6352,7 +6352,7 @@
         (set! i (inc i))
         (MapEntry. k (-lookup record k) nil))
       (.next ext-map-iter)))
-  (remove [_] (suss.bootstrap/error "Unsupported operation")))
+  (remove [_] (throw (suss.bootstrap/error "Unsupported operation"))))
 
 (def vary-meta
   "Returns an object of the same type and value as obj, with

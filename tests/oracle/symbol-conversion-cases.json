@@ -2,9 +2,6 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "025f6a01947075a78fc5e4bdf2b000f78b3b69224d4979a3f2c988f55483029c",
-  "known-failures": {
-    "symbol-leading-slash": "#652"
-  },
   "cases": [
     {
       "id": "symbol-empty",

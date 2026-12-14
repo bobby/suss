@@ -4573,7 +4573,7 @@
   {:source-sha256 "8b33856b0d64f795b67f2d545cdd49fcdc822dc38e5bc636a4184e922a89f494" :visibility :public :arities nil
    :dependencies ["macro:deftype" "runtime:nth" "runtime:inc:1505" "macro:inc:1192" "MapEntry/-lookup" "Object iterator methods"]
    :classification :adapted
-   :rationale "Complete pinned form retained; bootstrap declaration or Error allocation adaptation only. The native record-iteration regression executes and passes at the integrated head; the complete record contract remains unproven."
+   :rationale "Keep the five fields and iteration order. As in JVM Clojure, remove throws an unsupported operation error."
    :status :in-progress :adaptation-path "docs/compatibility/patches/record-iteration-RecordIter.json" :alternative nil
    :tests ["crates/suss-cli/tests/portable_record_iteration.rs" "tests/oracle/record-iteration-cases.json"]}
 
