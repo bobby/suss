@@ -868,6 +868,7 @@ def verify_runtime(ids, recipe, patches=None):
 
 
 GUEST_SOURCES = {
+    'upstream/core_macros': {'ASSERT': 'bootstrap/assert'},
     'upstream/defn': {'SOURCE': 'bootstrap/defn'},
     'upstream/when_let': {'SOURCE': 'when-let/adapted'},
     'record/public': {'SOURCE': 'record-macro-foundations/public',
@@ -892,7 +893,51 @@ def check_guest_source(module, rust):
             raise ValueError(f'{module}: wrong guest source for {name}')
 
 
+BOOTSTRAP_FORMS = {
+    'assert': ['*assert*'],
+    'case-hash': ['case-string-hash-code', 'case-symbol-hash-code', 'case-hash-code'],
+    'char': ['char'],
+    'min-key': ['min-key'],
+    'num': ['num'],
+    'random': ['rand', 'rand-int'],
+    'some-fn': ['some-fn'],
+}
+
+
+def bootstrap_hashes(text):
+    selected = {name for names in BOOTSTRAP_FORMS.values() for name in names}
+    hashes = {}
+    for entry in extract_forms(text, 'runtime', 'exact-integers.sus').values():
+        name = entry['name']
+        if name in selected:
+            if name in hashes:
+                raise ValueError(f'duplicate bootstrap declaration {name}')
+            hashes[name] = digest(entry['form'].encode())
+    if selected != hashes.keys():
+        raise ValueError(f'missing bootstrap declarations: {sorted(selected - hashes.keys())}')
+    return hashes
+
+
+def verify_bootstrap_ledger(group, ledger, hashes):
+    expected = {name: hashes[name] for name in BOOTSTRAP_FORMS[group]}
+    if ledger['bootstrap_forms'] != expected:
+        raise ValueError(f'{group}: changed bootstrap form')
+    for path, checksum in ledger['files'].items():
+        if not path.startswith(('results/', 'docs/compatibility/')) or '..' in Path(path).parts:
+            raise ValueError(f'{group}: unexpected evidence path {path}')
+        if digest(repository_file(ROOT, path).read_bytes()) != checksum:
+            raise ValueError(f'{group}: changed evidence {path}')
+
+
+def verify_bootstrap():
+    directory = 'docs/compatibility/bootstrap'
+    hashes = bootstrap_hashes(repository_file(ROOT, f'{directory}/exact-integers.sus').read_text())
+    for group in BOOTSTRAP_FORMS:
+        verify_bootstrap_ledger(group, read(f'{directory}/clojure-{group}.json'), hashes)
+
+
 def verify():
+    verify_bootstrap()
     for module in GUEST_SOURCES:
         check_guest_source(module, repository_file(ROOT, f'crates/suss-compile/src/portable/macros/{module}.rs').read_text())
     verify_sequence()

@@ -29,12 +29,6 @@
     "command_sha256": "71d57f206a7d67705e73aeafee8ab45694f6c01f89112d10ecf2b32e9437b823"
   },
   "files": {
-    "docs/compatibility/bootstrap/exact-integers.sus": "a4cfd726d19c4c6da4eae2bd118ec009f96394b1a2c172ffbd2bfa77c4e75977",
-    "docs/compatibility/core-import.json": "3bbbd0b69d93c961224988947b5177bd296ef7cc0a9985a07cd23d7fc380e915",
-    "runtime/core-import/manifest.json": "0dffdaf19a29149f4be9647dfce0f9282101e7d4ed23fe5d3cfed1ce9e1dbb35",
-    "runtime/core-import/suss/core.sus": "9644cba6aeecc3bdcbc65228e81e0f3c504592d34ff9b9014f4372eadb1ab420",
-    "crates/suss-cli/tests/clojure_some_fn.rs": "46ebb3f0cc5a5775ba6fe6b1b2af7a378e2e32d7145b50f6ebfbd5f75835eb4e",
-    "crates/suss-compile/tests/support/pinned_some_fn_bodies.rs": "fc71261ada05370cd86842523eb4bf6b9e340b9e95d9668ae938824cad6fc3cc",
     "results/m12-core-dependencies/upstream-some-fn.clj": "539ff191be03892a705ee13164d3b2b99906841a3a5091a8e32eac542f58c398",
     "results/m12-core-dependencies/some-fn-adapted.sus": "d265383241e3244618f0ca3175fa286ee5754fa06afe9b80cb8d0fa5ee70b1ed",
     "results/m12-core-dependencies/some-fn.patch": "b5e4137a003710f4273da7a81dd023c2ec6d7b72602707babb02a43a1b7f3261",
@@ -44,5 +38,8 @@
     "results/m12-core-dependencies/probe-cases.json": "4cb2f71bf0b09848499c54f17d06488897414d8e4fb9a5e491572826d7f23d28",
     "results/m12-core-dependencies/probe-equivalence-command.json": "a37b1933345c77483ddace358e87b9cd8bee4bf140b77881124cfcf07727b471"
   },
-  "limits": "some-fn import only. The assert macro dependency, map-indexed and real compiled eval require separate evidence. Fixtures/provenance do not establish a native, full-body, workspace or numeric acceptance pass."
+  "limits": "some-fn import only. The assert macro dependency, map-indexed and real compiled eval require separate evidence. Fixtures/provenance do not establish a native, full-body, workspace or numeric acceptance pass.",
+  "bootstrap_forms": {
+    "some-fn": "8552eafe8ba0d8f71fcff834d135f95d53d34710756864e3d7ef641cb6d4ea6b"
+  }
 }

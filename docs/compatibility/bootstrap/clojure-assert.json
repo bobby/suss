@@ -20,18 +20,15 @@
     null
   ],
   "files": {
-    "crates/suss-compile/src/portable_core_macros.rs": "2f5d9130ec7a8e01802c39f2d0c1c9995a3209585d9e05d998a15dbcabccb01a",
-    "crates/suss-compile/src/portable_macros.rs": "e8d2023d208aba4fc7ce69a17f22dbdf1163d19b1cfd9d3317bbe5cc34bc7c82",
-    "crates/suss-cli/tests/clojure_assert.rs": "836cdbc024b63e5a1d64745ea3b63e0353064e39d309f2e6d935ad9ccb2f2389",
-    "docs/compatibility/bootstrap/exact-integers.sus": "a4cfd726d19c4c6da4eae2bd118ec009f96394b1a2c172ffbd2bfa77c4e75977",
-    "docs/compatibility/core-import.json": "3bbbd0b69d93c961224988947b5177bd296ef7cc0a9985a07cd23d7fc380e915",
-    "runtime/core-import/suss/core.sus": "9644cba6aeecc3bdcbc65228e81e0f3c504592d34ff9b9014f4372eadb1ab420",
-    "runtime/core-import/manifest.json": "0dffdaf19a29149f4be9647dfce0f9282101e7d4ed23fe5d3cfed1ce9e1dbb35",
     "results/m12-assert/upstream-assert.clj": "7303fba10a70b9a5bcd3aa5e02e292d50a72bf8c10623b14d68a6703a9167aec",
     "results/m12-assert/assert-adapted.sus": "8b60f347abd22a3562c9ef5e68e6e416d2d3255a4dbc77c75c95ffcb1d1277b3",
     "results/m12-assert/assert.patch": "93ce7dc6690798145532f3f404b2b2a18733fdcad8361d56dbaa5094761f62a9",
     "results/m12-assert/cases.json": "6911290a5c7da399736ec1f8cb1903c47996107eac19723998938b3281db3a26",
     "results/m12-assert/command.json": "93a385b8c6fe2f547722b303d1e863850bc26dfaf05ba27a93c43174740b5998",
-    "results/m12-assert/oracle.clj": "66fb6b4de512b2ac0a41cd94dd923b4f56c6dcff05a505fd9569cddfbbee979c"
+    "results/m12-assert/oracle.clj": "66fb6b4de512b2ac0a41cd94dd923b4f56c6dcff05a505fd9569cddfbbee979c",
+    "docs/compatibility/bootstrap/assert.sus": "8b60f347abd22a3562c9ef5e68e6e416d2d3255a4dbc77c75c95ffcb1d1277b3"
+  },
+  "bootstrap_forms": {
+    "*assert*": "00e13e848e930204bb99e38cb2769c2e8b1548dd03188bef7d42468ae49fd245"
   }
 }
