@@ -17,8 +17,7 @@ Authoring commands:
 ```sh
 sh scripts/test-error-constructor-oracle.sh
 python3 -B -m unittest discover -s scripts -p 'test_*.py'
-python3 -B scripts/check_error_constructor_provenance.py
-python3 -B scripts/check_sorted_tree_provenance.py
+python3 scripts/provenance.py
 python3 -B scripts/core_import.py --check
 git diff --check
 ```

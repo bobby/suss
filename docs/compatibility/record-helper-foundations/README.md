@@ -41,7 +41,7 @@ Commands:
 sh scripts/test-record-helper-oracle.sh
 sh scripts/test-record-helper-raw-oracle.sh
 python3 -B scripts/core_import.py --check
-python3 -B scripts/check_record_helper_provenance.py
+python3 scripts/provenance.py
 python3 -B scripts/cljs_reviews.py
 python3 -B -m unittest discover -s scripts -p 'test_*.py'
 ```

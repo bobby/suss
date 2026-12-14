@@ -2,7 +2,6 @@
   "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
   "license": "EPL-1.0",
   "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
-  "base": "d06b7a2",
   "status": "full source authoring; bootstrap/native pending",
   "forms": [
     {
@@ -63,7 +62,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/INIT.cljs",
       "retained-file-sha256": "41f6876b0364e18c534809e295f38304726c9cd4eb85e9fcec069d7face07e1e",
       "patch": "docs/compatibility/patches/sorted-tree-INIT.json",
-      "adapted-form-sha256": "6016049395b5d82ea372fe46bc407b07dc0e61d365e70edd5ce5cab18d5c7699"
+      "adapted-form-sha256": "becae35f43393961c3105af6169262861b1e01a93922ed821f60c7b95753deac"
     },
     {
       "id": "runtime:START:4230",
@@ -75,7 +74,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/START.cljs",
       "retained-file-sha256": "aecd0fa12edec6bd85eac60be03fec713578522bdf1540bdae23b9e129581dba",
       "patch": "docs/compatibility/patches/sorted-tree-START.json",
-      "adapted-form-sha256": "df06164c400b93dfa32f66b794664f23bf5b109060b95c3e2b203b39e8e206e5"
+      "adapted-form-sha256": "d4a8f1f0df49e896f365992b0ae2b1530fb652750ded40fab62c13aa5f42bda4"
     },
     {
       "id": "runtime:SeqIter:4232",
@@ -123,7 +122,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/iter.cljs",
       "retained-file-sha256": "073abd9a20bb9f88c08abcb4050e2ff5258c890b63847f718c7e55b966f00c7f",
       "patch": "docs/compatibility/patches/sorted-tree-iter.json",
-      "adapted-form-sha256": "dfed8fba2e7aa1fefa6dd83d0edcf92bff5545502545ccd4537e6fae12728558"
+      "adapted-form-sha256": "466a0ca298098e21eb1dea59bc7334c379c76d251157d6664b32f007544f8072"
     },
     {
       "id": "runtime:ES6Iterator:1360",
@@ -135,7 +134,8 @@
       "retained": "docs/compatibility/sorted-tree-collections/ES6Iterator.cljs",
       "retained-file-sha256": "bf445e6ca986837449da5e69f9a0878bd3cfd8d80bd13e2aaf68e9587c661f78",
       "patch": "docs/compatibility/patches/sorted-tree-ES6Iterator.json",
-      "adapted-form-sha256": "5c9b2be3e8d79d7a3de6c78691d5b59974d05938c8dafabd777b8236365df93f"
+      "adapted-form-sha256": "5c9b2be3e8d79d7a3de6c78691d5b59974d05938c8dafabd777b8236365df93f",
+      "retained-only": true
     },
     {
       "id": "runtime:es6-iterator:1369",
@@ -147,7 +147,8 @@
       "retained": "docs/compatibility/sorted-tree-collections/es6-iterator.cljs",
       "retained-file-sha256": "accd7c7336460771ceba23334b9c331a91f2a1007e3eeccf90a68fa4356df228",
       "patch": "docs/compatibility/patches/sorted-tree-es6-iterator.json",
-      "adapted-form-sha256": "a62a5c63dcc4626e501899b362392ac2a2527979f212dc090ad2a78962ad6d03"
+      "adapted-form-sha256": "a62a5c63dcc4626e501899b362392ac2a2527979f212dc090ad2a78962ad6d03",
+      "retained-only": true
     },
     {
       "id": "runtime:ES6EntriesIterator:6619",
@@ -159,7 +160,8 @@
       "retained": "docs/compatibility/sorted-tree-collections/ES6EntriesIterator.cljs",
       "retained-file-sha256": "1f9cd928450b190c3f85abd73c4e1ce840c4a5b9ba2d8bf23aef153caa85114c",
       "patch": "docs/compatibility/patches/sorted-tree-ES6EntriesIterator.json",
-      "adapted-form-sha256": "adcd76ed4ac17a5c7cf6dce854bee6e9c2ee2f4363b9611101192084ff938d12"
+      "adapted-form-sha256": "adcd76ed4ac17a5c7cf6dce854bee6e9c2ee2f4363b9611101192084ff938d12",
+      "retained-only": true
     },
     {
       "id": "runtime:es6-entries-iterator:6628",
@@ -171,7 +173,8 @@
       "retained": "docs/compatibility/sorted-tree-collections/es6-entries-iterator.cljs",
       "retained-file-sha256": "f56f194fc599ac9cd5de581ce3f6553673f4208908f087f24ad338c7f845feb6",
       "patch": "docs/compatibility/patches/sorted-tree-es6-entries-iterator.json",
-      "adapted-form-sha256": "59ea961d48ee0d30f30fc347738b6ea2f5c993c2928c0219bad3cf331d1deeca"
+      "adapted-form-sha256": "59ea961d48ee0d30f30fc347738b6ea2f5c993c2928c0219bad3cf331d1deeca",
+      "retained-only": true
     },
     {
       "id": "runtime:ES6SetEntriesIterator:6631",
@@ -183,7 +186,8 @@
       "retained": "docs/compatibility/sorted-tree-collections/ES6SetEntriesIterator.cljs",
       "retained-file-sha256": "8bac4e18c5c8bbe45bdb8de98be4c6c27b77272ea6a844ae28441a30bc097cb0",
       "patch": "docs/compatibility/patches/sorted-tree-ES6SetEntriesIterator.json",
-      "adapted-form-sha256": "4bbdbf71d76be51818aef294572dbff53c214e1eeafad7d6a5e7b90932b30cd0"
+      "adapted-form-sha256": "4bbdbf71d76be51818aef294572dbff53c214e1eeafad7d6a5e7b90932b30cd0",
+      "retained-only": true
     },
     {
       "id": "runtime:es6-set-entries-iterator:6640",
@@ -195,7 +199,8 @@
       "retained": "docs/compatibility/sorted-tree-collections/es6-set-entries-iterator.cljs",
       "retained-file-sha256": "5bf2a994c33f3a42e995c458d1589be92b0dae894bec6b7281b9f08cb2748312",
       "patch": "docs/compatibility/patches/sorted-tree-es6-set-entries-iterator.json",
-      "adapted-form-sha256": "8cd370e5d3997ee0302b098ba73a77fb7bd823e3e6476f58e1191676960524b0"
+      "adapted-form-sha256": "8cd370e5d3997ee0302b098ba73a77fb7bd823e3e6476f58e1191676960524b0",
+      "retained-only": true
     },
     {
       "id": "runtime:tree-map-seq-push:8321",
@@ -315,7 +320,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/PersistentTreeMap.cljs",
       "retained-file-sha256": "a7b2a7710b5b44140e398c5e6be94f9318c58dd07f2c6083125ff5bac7f50540",
       "patch": "docs/compatibility/patches/sorted-tree-PersistentTreeMap.json",
-      "adapted-form-sha256": "e27a7406da382d35bfdcef13145be5f3cdc28b41170e0eba6354e845239dfadf"
+      "adapted-form-sha256": "7ca248f39e945ef3574038d262387b327c48054f05e578d9428336cf5fe159f1"
     },
     {
       "id": "runtime:PersistentTreeSet:9482",
@@ -327,7 +332,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/PersistentTreeSet.cljs",
       "retained-file-sha256": "c4b2b9bb1f0bd0d4cfcc0e7c9484dac38beb5fe47d883d86dc1c0ca929431389",
       "patch": "docs/compatibility/patches/sorted-tree-PersistentTreeSet.json",
-      "adapted-form-sha256": "89267bc2fb7155c06592bbb233809788aba94a238816c352afae6db1f1e9e71b"
+      "adapted-form-sha256": "ef9a377dc44131c468436b412f29d89fcd457871f2e3b8ec762f25e13bf5b97f"
     },
     {
       "id": "runtime:sorted-map:9088",
@@ -387,7 +392,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/take-while.cljs",
       "retained-file-sha256": "c17b8c9137bbbc3e2e76ddb0d69b5d11cb097dd0794a19e92c8e7c083d940d1b",
       "patch": "docs/compatibility/patches/sorted-tree-take-while.json",
-      "adapted-form-sha256": "d6048f440377049497f1b58d7fa56e920d73d0ab42ad39f57ddf2b008a77e9f2"
+      "adapted-form-sha256": "0c4610e537957efa7148ffb664f849c4fce9393d3733e61a626294b5190ecf91"
     },
     {
       "id": "runtime:mk-bound-fn:9822",
