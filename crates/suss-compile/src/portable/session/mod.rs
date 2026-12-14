@@ -1,5 +1,10 @@
 //! Persistent native execution of portable fragments and source module plans.
 //! No source history is replayed. The native command REPL uses this host.
+pub mod analyze;
+pub mod expression;
+pub(crate) mod module_cache;
+pub mod project;
+pub mod repl;
 use crate::{
     portable::{
         self, Diagnostic, PreparedFragment,
