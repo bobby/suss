@@ -4,15 +4,10 @@
 use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
 use suss_reader::forms::{Form, Kind};
 
-const NEW_SOURCE_FILE: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../suss-compile/src/portable_record_factories.rs"
-);
 const OLD_SOURCE_FILE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../tests/oracle/fixtures/record-factories-before-direct-construction.rs.txt"
 );
-const NEW_SOURCE_SHA256: &str = "3b9ea000fe9c73f7945d5fb95d25c2c2ab073f44234713bfcbf6813d2670159d";
 const OLD_SOURCE_SHA256: &str = "b8917bda74562ad8738594c7108bf848e5903de4ceba277c8188bffb5565f66b";
 
 const SOURCE_PREFIX: &str = "pub(crate) const SOURCE: &str = r#\"\n";
@@ -134,7 +129,7 @@ fn assert_positional_branch(form: &Form, internal: bool, field_count: usize) {
 #[test]
 fn old_and_candidate_factory_forms_match_with_recursive_metadata() {
     let old_source = extract_source(OLD_SOURCE_FILE, OLD_SOURCE_SHA256);
-    let new_source = extract_source(NEW_SOURCE_FILE, NEW_SOURCE_SHA256);
+    let new_source = include_str!("../../../docs/compatibility/record-macro-foundations/factories.sus");
 
     let mut old_session = Session::new_macro().expect("old independent Macro session");
     let mut new_session = Session::new_macro().expect("candidate independent Macro session");
@@ -144,7 +139,7 @@ fn old_and_candidate_factory_forms_match_with_recursive_metadata() {
         .eval_privileged(&old_source)
         .expect("load old factory source");
     new_session
-        .eval_privileged(&new_source)
+        .eval_privileged(new_source)
         .expect("load candidate factory source");
     old_session
         .enter_namespace("suss.internal.record-factories")
