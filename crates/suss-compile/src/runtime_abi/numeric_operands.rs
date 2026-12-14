@@ -82,7 +82,9 @@ pub(super) fn intrinsics(b: &mut Builder) -> [u32; 7] {
     code.extend([LocalGet(0), Call(b.names["number-negate"])]);
     checked.push(b.function("checked-negate", &[VALUE], &[VALUE], &code));
     for (name, symbol) in [("add", "+"), ("multiply", "*")] {
-        let mut code = vec![];
+        // Clojure's cast to Number accepts null for both unary identities.
+        let mut code = vec![LocalGet(0), RefIsNull, If(BlockType::Empty),
+            LocalGet(0), Return, End];
         require_numbers(b, &mut code, symbol, 1);
         code.push(LocalGet(0));
         checked.push(b.function(

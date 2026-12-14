@@ -1,6 +1,6 @@
 //! Original universal arithmetic closures, matching pinned core.cljs arities.
 //! Public source argument evaluation happens in the caller, before invocation.
-//! Operands are checked Numbers, as in Clojure, even for unary + and * (#286).
+//! Operands are checked Numbers, as in Clojure, with nullable unary + and *.
 use super::*;
 
 pub(super) fn functions(b: &mut Builder, primitives: [u32; 7]) -> Vec<u32> {

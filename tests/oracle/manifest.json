@@ -242,6 +242,13 @@
       ]
     },
     {
+      "name": "portable",
+      "corpus": "tests/oracle/portable-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/portable_pipeline.rs"
+      ]
+    },
+    {
       "name": "printing",
       "corpus": "tests/oracle/printing-cases.json",
       "readers": [

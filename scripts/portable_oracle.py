@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Generate and compare a bounded source corpus with pinned ClojureScript."""
+"""Shared validation for the remaining legacy observation drivers."""
 import json
 from pathlib import Path
 from oracle_transport import PIN, fields, unique, value
 
 ROOT = Path(__file__).resolve().parents[1]
-CORPUS = ROOT / 'tests/oracle/portable-cases.json'
-OBSERVATIONS = ROOT / 'tests/oracle/out/portable-observations.json'
+CORPUS = OBSERVATIONS = None
 
 
 def load():
@@ -28,17 +27,6 @@ def load():
     return corpus
 
 
-def generate():
-    corpus = load()
-    target = ROOT / 'tests/oracle/out/generated/suss_oracle/portable_cases.cljc'
-    target.parent.mkdir(parents=True, exist_ok=True)
-    # Remove only this runner's old generated .cljs fixture; #? requires .cljc.
-    target.with_suffix('.cljs').unlink(missing_ok=True)
-    entries = '\n'.join(f'    #js {{:id {json.dumps(case["id"])} :value (encode {case["source"]})}}'
-                        for case in corpus['cases'])
-    target.write_text('(ns suss-oracle.portable-cases)\n(defn observations [encode]\n  [\n' + entries + '\n  ])\n')
-
-
 def compare():
     corpus = load()
     observations = json.loads(OBSERVATIONS.read_text(), object_pairs_hook=unique)
@@ -55,13 +43,3 @@ def compare():
     if observations != expected:
         raise ValueError('fresh pinned compiler observations differ from reviewed portable corpus')
     print(f"{len(corpus['cases'])} pinned portable source observations match exactly")
-
-
-if __name__ == '__main__':
-    import sys
-    if sys.argv[1:] == ['generate']:
-        generate()
-    elif sys.argv[1:] == ['compare']:
-        compare()
-    else:
-        raise SystemExit('usage: portable_oracle.py generate|compare')

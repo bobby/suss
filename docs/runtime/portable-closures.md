@@ -164,7 +164,7 @@ notices and reproducible extraction/patch provenance.
 
 Run `cargo test -p suss-compile --test portable_closures --test portable_pipeline
 --test portable_resolution --test runtime_abi --locked -- --test-threads=2` and
-`scripts/test-portable-pipeline-oracle.sh`. Full baseline/review/final-CI evidence
+`python3 scripts/oracle.py --check`. Full baseline/review/final-CI evidence
 is in [archived execution notes][execution-archive] and PR. The original legacy source corpus remains 9 differential
 passes / 7 exact failures / 0 skips; four arithmetic declarations have in-progress
 manual reviews and 1,061 remain unassessed. M2 remains incomplete. Namespace/module/

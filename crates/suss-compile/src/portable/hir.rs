@@ -96,20 +96,21 @@ pub enum Arithmetic {
     Divide,
     Negate,
 }
-/// Primitive result information. Checked operands throw unless they are
-/// Numbers, as in Clojure (#286), so every checked result is a Number. Shipped
-/// core's coercing arithmetic keeps JavaScript results; object conversions
-/// remain an explicit unsupported boundary there, not Number casts.
+/// Unary + and * cast to Number, which preserves nil. A dynamic operand
+/// can therefore yield nil and must not enable unchecked numeric operations.
 pub(crate) fn arithmetic_type(
     operator: Arithmetic,
     arguments: &[Type],
     coercing: bool,
 ) -> Option<Type> {
+    if let [operand] = arguments
+        && matches!(operator, Arithmetic::Add | Arithmetic::Multiply)
+        && (coercing || matches!(operand, Type::Nil | Type::Value))
+    {
+        return Some(*operand);
+    }
     if !coercing {
         return Some(Type::Number);
-    }
-    if arguments.len() == 1 && matches!(operator, Arithmetic::Add | Arithmetic::Multiply) {
-        return Some(arguments[0]);
     }
     if arguments.iter().any(|ty| matches!(ty, Type::Closure(_))) {
         return None;

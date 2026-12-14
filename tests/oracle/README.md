@@ -104,15 +104,11 @@ still use their EDN reader. See [portable forms](../../docs/runtime/reader-forms
 
 ## Portable compiler bootstrap
 
-`scripts/test-portable-pipeline-oracle.sh` compiles and executes the separate
-original 259-case `portable-cases.json` corpus in pinned ClojureScript/Node, checks
-strict typed observations, then executes generated shared-ABI fragments in Rust.
-It uses an ignored generated `.cljc` fixture so reader conditionals are allowed.
-This source oracle covers the current scalar/let/do/if/numeric bootstrap only.
-The 16-case legacy source corpus and 14-case reader corpus retain their separate
-counts and purposes; the 16-case baseline was reconciled only after fresh
-pinned agreement, as recorded above. See the
-[compiler contract](../../docs/runtime/portable-pipeline.md) for remaining work.
+Run `python3 scripts/oracle.py record portable` for JVM Clojure observations
+and `cargo test --locked -p suss-compile --test portable_pipeline -- --test-threads=2`
+to execute the compiled fragments. Each case gets an independent runtime
+instance. Bootstrap-only cases include an explicit Suss expectation and reason.
+See the [compiler contract](../../docs/runtime/portable-pipeline.md).
 
 ## Primitive numeric helper matrix
 

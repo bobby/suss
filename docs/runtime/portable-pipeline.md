@@ -78,35 +78,23 @@ backend dispatches explicit blocks through a program-counter local. It is not an
 optimizing backend. GC locals/host roots retain values across independently
 compiled fragments in one Store; this is not a persistent compiled session.
 
-Fourteen focused tests validate/link/execute actual artifacts and independently
-inspect the heap after forced GC. The original 14 scalar reader cases now also
-execute through compiled source fragments. A separate original 259-case source
-corpus matches freshly compiled pinned ClojureScript/Node observations exactly,
-covering numeric bits/arities, conditional values, lexical shadowing, strings and
-unary sum/product identity over nil/booleans/UTF-16/dynamic values/closures,
-primitive coercions, ECMAScript whitespace/decimal/radix grammar, rounding,
-subnormals, overflow and shortest number formatting boundaries.
-A separate 1,024-sample binary64 matrix checks actual runtime formatting and
-StringToNumber round trips against fresh pinned observations; see the
-[private numeric build input](../../runtime/numeric/README.md).
+The portable compiler suite validates, links and executes actual artifacts.
+It compares raw heap observations with JVM Clojure scalar values, including
+double bits, ratios and UTF-16 units. Unary `+` and `*` preserve nil and
+numeric values. Other non-numbers throw. A nullable result still needs a
+number check when consumed by binary arithmetic. The corpus marks private
+coercion primitives and Wasm payload checks separately with their rationale.
+See the [private numeric build input](../../runtime/numeric/README.md) for
+the binary64 formatting and round-trip matrix.
+
 A wrapping runtime import records once-only ordered calls through unary identities
 and proves unselected arithmetic does not execute. Adversarial IR tests reject malformed definitions,
 dominance, types and edge/call arities before an artifact can be emitted.
 
-Run `scripts/test-portable-pipeline-oracle.sh` for fresh reference observations
-and Rust execution. The generated reference fixture is `.cljc` because the
-pinned compiler rejects reader conditionals in `.cljs`; the initial wrong fixture
-failed and was corrected, not skipped. Strict transport gates reject wrong pins,
-missing/duplicate/changed results, boolean/integer confusion and extra/trailing
-data. JVM/Node are development-only. The implementation and cases are original;
-no upstream core code was copied. Semantics were checked against pinned
-ClojureScript `c4295f303100bbf5afac449242d30bca1126f1a1`, including its EPL-1.0
-core macro source for optional `let` bodies and unary `+`/`*` identity
-(`core.cljs` lines 2724–2744; `core.cljc` arithmetic macros). The pinned compiler
-warns about non-number operands while executing these identity cases; warnings
-are retained in the oracle log, and the resulting values match exactly.
-Future imported core forms still
-require extraction/patch hashes and retained licenses.
+Run `python3 scripts/oracle.py record portable` to refresh the JVM cases.
+Run `python3 scripts/oracle.py --check` to verify recorded inputs without a JVM
+and `cargo test --locked -p suss-compile --test portable_pipeline -- --test-threads=2`
+to execute the compiled fragments.
 
 These bounded observations do not replace the existing 16-case legacy compiler
 corpus: it remains **9 differential passes, 7 exact failures, 0 skips**. No

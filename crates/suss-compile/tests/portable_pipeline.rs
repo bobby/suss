@@ -8,6 +8,13 @@ use suss_compile::{
 };
 use wasmtime::{AsContextMut, Instance, Linker, Module, Store, Val};
 
+// The immutable code is shared. Each observation still owns its store,
+// runtime instance and bindings.
+fn runtime_module() -> &'static Module {
+    static MODULE: std::sync::OnceLock<Module> = std::sync::OnceLock::new();
+    MODULE.get_or_init(|| Module::new(&support::engine(), runtime_abi::module()).unwrap())
+}
+
 fn execute(source: &str) -> (Store<()>, Val) {
     try_execute(source).unwrap_or_else(|error| panic!("{source}: {error:?}"))
 }
@@ -49,7 +56,7 @@ fn try_execute_fragment(
     let mut store = Store::new(&engine, ());
     let runtime = Instance::new(
         &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
+        runtime_module(),
         &[],
     )
     .unwrap();
@@ -256,34 +263,6 @@ fn double(source: &str) -> f64 {
         other => panic!("{source}: expected a double, observed {other:?}"),
     }
 }
-/// A pinned ClojureScript expectation as Clojure's: an integral, finite,
-/// non-negative-zero binary64 from source without double literals or
-/// double primitives is a long.
-fn clojure_expected(expected: &serde_json::Value, source: &str) -> serde_json::Value {
-    let doubles = source.contains("##")
-        || source.contains("f64-")
-        // The JavaScript-coercing addition intrinsic gives a double.
-        || source.contains("suss.bootstrap/value-add")
-        || source
-            .as_bytes()
-            .windows(2)
-            .any(|pair| pair[0].is_ascii_digit() && matches!(pair[1], b'.' | b'e' | b'E'));
-    clojure_value(expected, doubles)
-}
-fn clojure_value(expected: &serde_json::Value, doubles: bool) -> serde_json::Value {
-    match expected["tag"].as_str() {
-        Some("f64") if !doubles => {
-            let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-            let value = f64::from_bits(bits);
-            if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-                serde_json::json!({"tag":"long","value":(value as i64).to_string()})
-            } else {
-                expected.clone()
-            }
-        }
-        _ => expected.clone(),
-    }
-}
 #[test]
 fn empty_let_body_returns_nil() {
     let (mut store, value) = execute("(let [x 1])");
@@ -347,14 +326,16 @@ fn numeric_calls_and_truthiness_execute_with_portable_bits() {
 #[test]
 fn unary_sum_and_product_check_operands_and_return_numbers_unchanged() {
     use portable::hir::Type;
-    // Clojure (#286): unary + and * are Numbers. A Number operand is returned
-    // with its exact bits; any other operand throws instead of passing through.
+    for source in ["(+ nil)", "(* nil)", "(+ (if false 1 nil))"] {
+        let (mut store, value) = execute(source);
+        assert_eq!(sentinel_tag(&mut store, &value).unwrap(), Some(0), "{source}");
+    }
     for source in [
-        "(+ nil)",
+        "(+ (+ nil) 1)",
         "(* false)",
         "(+ \"\\uD800\")",
         "(* (fn [x] x))",
-        "(+ (if false 1 nil))",
+        "(* (* (if false 1 nil)) 2)",
         "(+ (+ \"x\") 1)",
         "(- (+ (fn [] 1)))",
     ] {
@@ -383,7 +364,7 @@ fn arithmetic_import_trace_observes_once_only_source_order_and_short_circuit() {
     let mut store = Store::new(&engine, Vec::<String>::new());
     let runtime = Instance::new(
         &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
+        runtime_module(),
         &[],
     )
     .unwrap();
@@ -681,9 +662,7 @@ fn tagged(store: &mut Store<()>, value: &Val) -> serde_json::Value {
             // Capture the canonical shared numeric types in this same engine.
             // The observer then reads actual GC limbs without guest arithmetic,
             // printing or normalization; unknown layouts still fail.
-            static MODULE: std::sync::OnceLock<Module> = std::sync::OnceLock::new();
-            let module = MODULE.get_or_init(|| Module::new(&support::engine(), runtime_abi::module()).unwrap());
-            let runtime = Instance::new(&mut *store, module, &[]).unwrap();
+            let runtime = Instance::new(&mut *store, runtime_module(), &[]).unwrap();
             let mut decoder = portable_decode::Decoder::capture_runtime_numeric(
                 &mut store.as_context_mut(), &runtime, 1_000_000,
             ).unwrap();
@@ -725,172 +704,80 @@ fn compiled_exact_numbers_match_primary_clojure_storage_observations() {
     }
 }
 
+// The bootstrap has no shipped printer. Decode the oracle's scalar pr-str
+// into the same representation as the raw ABI observer, preserving numeric
+// types, the sign of zero and unpaired UTF-16 code units.
+fn scalar(case: &serde_json::Value) -> serde_json::Value {
+    use serde_json::json;
+    if let Some(units) = case["expected-utf16"].as_array() {
+        assert_eq!(units.first().unwrap(), 34);
+        assert_eq!(units.last().unwrap(), 34);
+        let raw = &units[1..units.len() - 1];
+        assert!(!raw.iter().any(|unit| unit == 92), "escaped string: {case}");
+        return json!({"tag":"string", "units":raw});
+    }
+    let text = case["expected"].as_str().unwrap();
+    match text {
+        "nil" => json!({"tag":"nil"}),
+        "true" | "false" => json!({"tag":"bool","value":text == "true"}),
+        _ if text.starts_with('"') => {
+            let value: String = serde_json::from_str(text).unwrap();
+            json!({"tag":"string","units":value.encode_utf16().collect::<Vec<_>>()})
+        }
+        _ if text.parse::<i64>().is_ok() => json!({"tag":"long","value":text}),
+        _ if text.contains('/') => {
+            let (n,d) = text.split_once('/').unwrap();
+            json!({"tag":"ratio","numerator":n,"denominator":d})
+        }
+        _ => {
+            let number = match text {
+                "##NaN" => f64::NAN,
+                "##Inf" => f64::INFINITY,
+                "##-Inf" => f64::NEG_INFINITY,
+                _ => text.parse::<f64>().unwrap(),
+            };
+            json!({"tag":"f64","bits":format!("{:016x}",number.to_bits())})
+        }
+    }
+}
+
 #[test]
-fn compiled_source_cases_match_the_pinned_compiler_observations() {
+fn compiled_source_cases_match_jvm_and_bootstrap_observations() {
     let corpus: serde_json::Value =
         serde_json::from_str(include_str!("../../../tests/oracle/portable-cases.json")).unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let mut ids = std::collections::HashSet::new();
-    let mut corrected = 0;
-    let dynamic_primary: Vec<serde_json::Value> = serde_json::from_str(include_str!(
-        "../../../results/m12-eval/portable-dynamic-primary/cases.json")).unwrap();
-    assert_eq!(dynamic_primary.len(), 2);
-    let mut dynamic_references = 0;
-    let mut failing = Vec::new();
+    let mut failures = Vec::new();
     for case in corpus["cases"].as_array().unwrap() {
         let id = case["id"].as_str().unwrap();
-        assert!(ids.insert(id));
         let source = case["source"].as_str().unwrap();
-        let source = match clojure_correction(id, source) {
-            None => source.to_owned(),
-            Some(retarget) => {
-                corrected += 1;
-                assert!(throws_language_exception(source), "{id}: {source} must throw");
-                let Some(retarget) = retarget else { continue };
-                retarget
+        let actual = match try_execute(source) {
+            Ok((mut store, value)) => tagged(&mut store, &value),
+            Err(error) => {
+                assert!(error.downcast_ref::<wasmtime::Trap>().is_none()
+                    && format!("{error:?}").contains("thrown Wasm exception"), "{id}: {error:?}");
+                serde_json::Value::Null
             }
         };
-        let observed = try_execute(&source)
-            .map(|(mut store, value)| tagged(&mut store, &value))
-            .map_err(|error| format!("{error:?}"));
-        // Keep every original spelling executed. The legacy root-set spelling
-        // is a native bootstrap extension, not a Clojure-compatible root set!.
-        // Separately execute the pinned legal bound control; the definition
-        // reference is the original source verbatim. The CLJS corpus stays raw.
-        let dynamic_expected = dynamic_primary.iter().find(|row| row["id"] == id).map(|row| {
-            assert_eq!(row["source"], source);
-            let reference = row["primary_source"].as_str().unwrap();
-            let (mut store, value) = execute(reference);
-            assert_eq!(tagged(&mut store, &value), row["expected"], "{id}: primary control {reference}");
-            dynamic_references += 1;
-            row["expected"].clone()
-        });
-        let expected = dynamic_expected.unwrap_or_else(|| clojure_override(id)
-            .unwrap_or_else(|| clojure_expected(&case["expected"], &source)));
-        if observed.as_ref() != Ok(&expected) {
-            failing.push(format!("{id}: {source}: {observed:?}"));
+        let expected = if case["threw"].is_string() {
+            serde_json::Value::Null
+        } else {
+            scalar(case)
+        };
+        match (actual == expected, corpus["known-failures"][id].as_str()) {
+            (false, None) => failures.push(format!("{id}: {source} yielded {actual}, expected {expected}")),
+            (true, Some(issue)) => failures.push(format!("{id} now matches, update {issue}")),
+            _ => {}
         }
     }
-    assert!(failing.is_empty(), "{failing:#?}");
-    assert_eq!(ids.len(), 397);
-    assert_eq!(corrected, 142);
-    assert_eq!(dynamic_references, 2);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Where Clojure's result differs from the pinned ClojureScript one beyond
-/// long-versus-double (#335): exact long arithmetic, a long's zero, Java's
-/// double formatting and long/double identity.
-fn clojure_override(id: &str) -> Option<serde_json::Value> {
-    let string = |text: &str| serde_json::json!({"tag":"string","units":text.encode_utf16().collect::<Vec<_>>()});
-    Some(match id {
-        "rounding" => serde_json::json!({"tag":"long","value":"9007199254740993"}),
-        "unary-divide" => serde_json::json!({"tag":"ratio","numerator":"1","denominator":"4"}),
-        "negative-zero" => serde_json::json!({"tag":"long","value":"0"}),
-        "predicate-identical-signed-zero" => serde_json::json!({"tag":"bool","value":false}),
-        // Clojure 1.12.6 uses the canonical symbolic-NaN object; the immutable
-        // CLJS fixture records a different identity model. Fresh primary:
-        // results/m12-num-api/ci5-double-identity-primary.
-        "predicate-identical-nan" => serde_json::json!({"tag":"bool","value":true}),
-        "number-to-string-2" => string("-0.0"),
-        "number-to-string-4" => string("1.0E-7"),
-        "number-to-string-5" => string("1.0E-6"),
-        "number-to-string-6" => string("1.0E-5"),
-        "number-to-string-7" => string("1.0E20"),
-        "number-to-string-8" => string("1.0E21"),
-        "number-to-string-9" => string("1.0E22"),
-        "number-to-string-10" => string("1.0000000000000001E18"),
-        "number-to-string-11" => string("1.2345678901234567E19"),
-        "number-to-string-12" => string("4.9E-324"),
-        "number-to-string-13" => string("1.7976931348623157E308"),
-        _ => return None,
-    })
-}
-
-/// Clojure governs (#286): pinned ClojureScript coerces these non-number
-/// arithmetic operands, and Suss throws. Where the case measures conversion,
-/// the same JavaScript conversion is retargeted to the coercing intrinsics
-/// (`value-add` for +, `f64-coerce` for ToNumber), keeping its recorded value.
-fn clojure_correction(id: &str, source: &str) -> Option<Option<String>> {
-    let add = |operands: &str| Some(Some(format!("(suss.bootstrap/value-add {operands})")));
-    let number = |operand: &str| format!("(suss.bootstrap/f64-coerce {operand})");
-    if id.starts_with("number-to-string-") {
-        return add(source.strip_prefix("(+ ")?.strip_suffix(')')?);
-    }
-    if id.starts_with("string-to-number-") {
-        return Some(Some(number(source.strip_prefix("(* ")?.strip_suffix(" 1)")?)));
-    }
-    match id {
-        "unary-plus-nil" | "unary-product-false" | "unary-plus-true"
-        | "unary-product-surrogate" | "unary-plus-closure" | "unary-product-closure"
-        | "unary-plus-branch" | "unary-product-nested" | "unary-plus-parameter"
-        | "unary-product-parameter" | "unary-plus-global" | "unary-product-global"
-        | "primitive-coercion-12" | "primitive-coercion-13" | "primitive-concat-dynamic-fold"
-        | "function-add-identity-nil" | "function-multiply-identity-string"
-        | "function-subtract-negative-zero" | "function-divide-unary" | "function-add-coercion"
-        | "function-add-string-fold" | "function-multiply-fold" | "function-subtract-fold"
-        | "function-divide-fold" | "function-qualified-alias" | "function-higher-order"
-        | "function-computed-callee" | "function-returned-callee" | "function-closure-identity"
-        | "function-invalid-numeric-string" | "function-negative-zero-string"
-        | "loop-changing-type-arithmetic" => Some(None),
-        // Number formatting and undefined field values, through the final +.
-        // Clojure's integer division by zero throws; a double operand measures the format.
-        "primitive-format-infinity" => add("(/ 1.0 0) \"\""),
-        "primitive-format-neg-infinity" => add("(/ -1.0 0) \"\""),
-        "primitive-format-nan" => add("(/ 0.0 0) \"\""),
-        "nominal-undefined-number" | "nominal-ordinary-undefined-number"
-        | "nominal-undefined-string" | "nominal-defprotocol-number-coercion"
-        | "nominal-defprotocol-string-coercion" => {
-            let at = source.rfind("(+ ")?;
-            Some(Some(format!("{}(suss.bootstrap/value-add {}", &source[..at], &source[at + 3..])))
-        }
-        "primitive-coercion-1" => add("nil 1"),
-        "primitive-coercion-2" => add("false 2"),
-        "primitive-coercion-3" => add("true 2"),
-        "primitive-coercion-4" => add("\"\" 2"),
-        "primitive-coercion-5" => add("2 \"x\""),
-        "primitive-coercion-6" => Some(Some(format!("(- {})", number("nil")))),
-        "primitive-coercion-7" => Some(Some(format!("(- {} 1)", number("\" 2 \"")))),
-        "primitive-coercion-8" => Some(Some(format!("(* {} 3)", number("\"2\"")))),
-        "primitive-coercion-9" => Some(Some(format!("(* {} 3)", number("false")))),
-        // The pinned case is IEEE reciprocal after ToNumber(nil). Unary
-        // Clojure / is generic and checks zero; a literal double numerator
-        // explicitly selects the primitive source overload for this retarget.
-        "primitive-coercion-10" => Some(Some(format!("(/ 1.0 {})", number("nil")))),
-        "primitive-coercion-11" => Some(Some(format!("(- {} 1)", number("\"bogus\"")))),
-        "primitive-concat-surrogates" => add("\"\\uD800\" \"😀\""),
-        "primitive-concat-null" => add("nil \"x\""),
-        "primitive-concat-bools" => add("(suss.bootstrap/value-add \"\" false) true"),
-        "primitive-concat-left-fold" => {
-            add("(suss.bootstrap/value-add (suss.bootstrap/value-add 1 2) \"s\") 4")
-        }
-        "primitive-concat-branch" => add("(if true \"x\" 1) 2"),
-        "primitive-arithmetic-branch" => add("(if false 1 nil) 2"),
-        "exception-info-missing-constructor-cause" => {
-            add("(ex-cause (ExceptionInfo. \"message\" 7)) 1")
-        }
-        "exception-info-missing-constructor-data" => {
-            add("(ex-data (ExceptionInfo. \"message\")) 1")
-        }
-        "predicate-identical-strings" => Some(Some(
-            "(identical? \"same\" (suss.bootstrap/value-add \"sa\" \"me\"))".into(),
-        )),
-        "predicate-identical-utf16" => Some(Some(
-            "(identical? \"\\uD800😀\" (suss.bootstrap/value-add \"\\uD800\" \"😀\"))".into(),
-        )),
-        _ => None,
-    }
-}
 #[test]
 fn independently_compiled_fragment_values_remain_live_across_gc() {
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
     let runtime = Instance::new(
         &mut store,
-        &Module::new(&engine, runtime_abi::module()).unwrap(),
+        runtime_module(),
         &[],
     )
     .unwrap();

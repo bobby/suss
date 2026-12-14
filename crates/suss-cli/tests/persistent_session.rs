@@ -186,8 +186,13 @@ fn persistent_session_unary_arithmetic_returns_numbers_and_rejects_other_operand
     for (source, expected) in [("(identity 7)", 7.0), ("(identity -0.0)", -0.0)] {
         assert_eq!(eval_number(&mut session, source), num(expected), "{source}");
     }
+    for source in ["(identity nil)", "(+ (if false 1 nil))", "(let [f *] (f nil))"] {
+        let value = session.eval(source).unwrap();
+        let tag = session.inspect(&value, |mut store, value| sentinel_tag(&mut store, &value)).unwrap();
+        assert_eq!(tag, Some(0), "{source}");
+    }
+    assert_eq!(thrown(&mut session, "(+ (identity nil) 1)"), "+ requires number operands");
     for source in [
-        "(identity nil)",
         "(identity false)",
         "(identity true)",
         "(identity \"\\uD800😀\")",
