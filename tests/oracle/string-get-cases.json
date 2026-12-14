@@ -1,44 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "139a7040a646cfd9f0ee18a3d4b6cd6f7a07e0eebb705942932e8da1723a8f1a",
-  "known-failures": {
-    "char-at-ascii-negative": "#654",
-    "char-at-ascii-two": "#654",
-    "char-at-ascii-three": "#654",
-    "char-at-ascii-past": "#654",
-    "char-at-ascii-huge": "#654",
-    "char-at-ascii-infinity": "#654",
-    "char-at-ascii-nil": "#654",
-    "char-at-ascii-false": "#654",
-    "char-at-ascii-string": "#654",
-    "char-at-utf16-negative": "#654",
-    "char-at-utf16-past": "#654",
-    "char-at-utf16-huge": "#654",
-    "char-at-utf16-infinity": "#654",
-    "char-at-utf16-nil": "#654",
-    "char-at-utf16-false": "#654",
-    "char-at-utf16-string": "#654",
-    "char-at-empty-negative": "#654",
-    "char-at-empty-zero": "#654",
-    "char-at-empty-fraction": "#654",
-    "char-at-empty-one": "#654",
-    "char-at-empty-two": "#654",
-    "char-at-empty-three": "#654",
-    "char-at-empty-past": "#654",
-    "char-at-empty-huge": "#654",
-    "char-at-empty-nan": "#654",
-    "char-at-empty-infinity": "#654",
-    "char-at-empty-nil": "#654",
-    "char-at-empty-false": "#654",
-    "char-at-empty-string": "#654",
-    "get-two-false": "#650",
-    "get-two-string": "#650",
-    "get-two-huge": "#650",
-    "get-three-false": "#650",
-    "get-three-string": "#650",
-    "get-three-huge": "#650"
-  },
+  "cases-sha256": "e60bd8d78a97dc15633b7c514077e48f4fb0ae86879fe935cd38362d4220656a",
   "cases": [
     {
       "id": "char-at-ascii-negative",
@@ -389,6 +352,31 @@
       "id": "get-three-default-eager",
       "source": "(let [e (atom 0)] [(char-str (get \"ab\" 0 (do (swap! e inc) false))) @e])",
       "expected": "[\"a\" 1]"
+    },
+    {
+      "id": "get-three-nan",
+      "source": "(char-str (get \"ab\" ##NaN :missing))",
+      "expected": "\"a\""
+    },
+    {
+      "id": "get-three-infinity",
+      "source": "(char-str (get \"ab\" ##Inf :missing))",
+      "expected": ":missing"
+    },
+    {
+      "id": "get-three-ratio",
+      "source": "(char-str (get \"ab\" 1/2 :missing))",
+      "expected": "\"a\""
+    },
+    {
+      "id": "get-three-bigint",
+      "source": "(char-str (get \"ab\" 4294967297N :missing))",
+      "expected": "\"b\""
+    },
+    {
+      "id": "get-three-decimal",
+      "source": "(char-str (get \"ab\" 4294967297M :missing))",
+      "expected": "\"b\""
     }
   ]
 }

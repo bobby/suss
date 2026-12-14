@@ -1,5 +1,4 @@
-//! Original String.charAt member adapter for portable UTF16 storage.
-//! Receiver conversion precedes index conversion; one UTF16 code unit is returned.
+//! String.charAt uses a checked int index and returns one UTF-16 code unit.
 use super::*;
 use Instruction::*;
 const METHOD_ROOT: u32 = arrays::RETIRED_JOIN_ACTIVE + 1;
@@ -18,61 +17,40 @@ pub(super) fn append_globals(globals: &mut GlobalSection) {
 pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
     let mut body = vec![
         LocalGet(0),
-        sentinel_value(NIL),
-        RefEq,
-        LocalGet(0),
-        sentinel_value(UNDEFINED),
-        RefEq,
-        I32Or,
+        RefTestNonNull(HeapType::Concrete(STRING)),
+        I32Eqz,
         If(BlockType::Empty),
     ];
     nominal::error(&mut body);
     body.extend([
         End,
-        LocalGet(0),
-        Call(b.names["coerce-string"]),
-        LocalSet(2),
         LocalGet(1),
-        Call(b.names["coerce-number"]),
-        F64Trunc,
-        LocalSet(3),
-        LocalGet(3),
-        LocalGet(3),
-        F64Ne,
-        If(BlockType::Empty),
-        F64Const(0.0.into()),
-        LocalSet(3),
-        End,
-        LocalGet(3),
-        F64Const(0.0.into()),
-        F64Ge,
-        LocalGet(3),
-        LocalGet(2),
+        Call(b.names["number-cast-int-raw"]),
+        I32WrapI64,
+        LocalTee(2),
+        LocalGet(0),
         RefCastNonNull(HeapType::Concrete(STRING)),
         ArrayLen,
-        F64ConvertI32U,
-        F64Lt,
-        I32And,
-        If(BlockType::Result(VALUE)),
-        LocalGet(2),
+        I32GeU, // Also rejects negative indices.
+        If(BlockType::Empty),
+    ]);
+    nominal::message_error(&mut body, "String index out of bounds");
+    body.extend([
+        End,
+        LocalGet(0),
         RefCastNonNull(HeapType::Concrete(STRING)),
-        LocalGet(3),
-        I32TruncF64U,
+        LocalGet(2),
         ArrayGetU(STRING),
         ArrayNewFixed {
             array_type_index: STRING,
             array_size: 1,
         },
-        Else,
-        I32Const(0),
-        ArrayNewDefault(STRING),
-        End,
     ]);
     let scalar = b.function_with_locals(
         "string-char-at",
         &[VALUE, VALUE],
         &[VALUE],
-        &[(1, VALUE), (1, ValType::F64)],
+        &[(1, ValType::I32)],
         &body,
     );
     let anchored = b.count;
@@ -80,8 +58,8 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
     let mut code = vec![
         LocalGet(1),
         ArrayLen,
-        I32Const(1),
-        I32LtU,
+        I32Const(2),
+        I32Ne,
         If(BlockType::Empty),
     ];
     nominal::error(&mut code);
@@ -91,16 +69,8 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         I32Const(0),
         ArrayGet(ARGS),
         LocalGet(1),
-        ArrayLen,
-        I32Const(2),
-        I32GeU,
-        If(BlockType::Result(VALUE)),
-        LocalGet(1),
         I32Const(1),
         ArrayGet(ARGS),
-        Else,
-        sentinel_value(UNDEFINED),
-        End,
         Call(scalar),
         End,
     ]);

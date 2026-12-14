@@ -2586,8 +2586,7 @@
           (aget o (int k)))
 
         (string? o)
-        (when (and (some? k) (< -1 k (.-length o)))
-          (.charAt o (int k)))
+        (get o k nil)
 
         (native-satisfies? ILookup o)
         (-lookup o k)
@@ -2610,8 +2609,9 @@
           not-found)
 
         (string? o)
-        (if (and (some? k) (< -1 k (.-length o)))
-          (.charAt o (int k))
+        (if (number? k)
+          (let [i (suss.bootstrap/int-value k)]
+            (if (< -1 i (.-length o)) (.charAt o i) not-found))
           not-found)
 
         (native-satisfies? ILookup o)
