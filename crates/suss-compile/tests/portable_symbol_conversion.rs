@@ -75,7 +75,7 @@ fn retained_symbol_conversion_preserves_all_branches_and_utf16_in_both_phases() 
             ),
             (
                 r#"[(namespace (symbol "/name")) (name (symbol "/name"))]"#,
-                r#"[nil "/name"]"#,
+                r#"["" "name"]"#,
             ),
             (
                 r#"[(namespace (symbol "😀/\uD800x\uDC00")) (name (symbol "😀/\uD800x\uDC00"))]"#,

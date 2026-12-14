@@ -59,15 +59,14 @@ fn record_iterator_survives_with_only_host_handle_and_mutates_across_fragments()
 }
 
 #[test]
-fn record_iterator_remove_returns_independently_decoded_error() {
+fn record_iterator_remove_throws_unsupported_operation() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         session
             .eval(PRELUDE)
             .unwrap();
-        // Successful evaluation is essential: remove returns this object.
         let payload = session
-            .eval("(.remove (RecordIter. 0 {} 0 [] (EmptyRecordExtension.)))")
+            .eval("(try (.remove (RecordIter. 0 {} 0 [] (EmptyRecordExtension.))) nil (catch :default e e))")
             .unwrap();
         session.collect().unwrap();
         let (descriptor, message) = session

@@ -2,9 +2,6 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "17f8a82b7f6dfd204f18040aabb77d2bdb9a637b05660ed882d0997f464a67ea",
-  "known-failures": {
-    "returned-remove-error": "#655"
-  },
   "cases": [
     {
       "id": "not-empty-nil",

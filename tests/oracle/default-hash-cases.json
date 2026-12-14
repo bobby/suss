@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "09a317efcbe635bf49e2678bec1a8ca3994808a54a0003169138a399031dd914",
+  "cases-sha256": "85b06b6b5c98fa4a5bbd031c2d58103857d4ace927e716731ed690dc30d1d415",
   "cases": [
     {
       "id": "root-object-zero",
@@ -103,14 +103,14 @@
     },
     {
       "id": "metafn-uid",
-      "source": "(let [f (with-meta (fn [] 17) false)] (= (-hash f) (uid f)))",
+      "source": "(let [f (with-meta (fn [] 17) {:m false})] (= (-hash f) (uid f)))",
       "oracle": "suss",
       "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
       "expected": "true"
     },
     {
       "id": "metadata-kept",
-      "source": "(let [f (with-meta (fn [] 17) false)] (-hash f) (= (meta f) false))",
+      "source": "(let [f (with-meta (fn [] 17) {:m false})] (-hash f) (= (meta f) {:m false}))",
       "oracle": "suss",
       "why": "Probes the default IHash adapter: -hash of an object with no hash of its own is its suss.bootstrap/identity-uid, and root-obj, the root object, hashes to 0. JVM Clojure's default is System/identityHashCode.",
       "expected": "true"
