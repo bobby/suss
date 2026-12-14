@@ -9,18 +9,21 @@ rejected before initialization, as [ABI v1](abi-v1.md) artifacts were.
 | Value | Representation |
 | --- | --- |
 | nil | A null `eqref` (`ref.null eq`) |
-| false, true, undefined | Singleton `SENTINEL` structs, `struct { i32 }`, holding the tag 2, 4 or 6 |
+| false, true, internal marker | Singleton `SENTINEL` structs, `struct { i32 }`, holding the tag 2, 4 or 6 |
 
 - `Value` was already a nullable `eqref`, so nil needs no new type. Default-initialized
   arrays and structs, and unassigned locals, therefore hold nil.
-- The runtime defines false, true and undefined as immutable globals right after
+- The runtime defines false, true and the internal marker as immutable globals right after
   the numeric stack global, before any global initializer that uses them, and
   exports them as `sentinel-false`, `sentinel-true` and `sentinel-undefined`.
+  The last export keeps its ABI spelling. Tag 6 marks compiler-only empty slots
+  and fast-path misses. A source Var has its own Unbound object and a missing
+  field reads as nil.
 - Compiled fragments import the three globals after their binding cells. AOT
   modules import them after their binding cells and before their own schema
   roots. `runtime_abi::sentinel_in` and `boolean_in` build them for a module
   whose sentinel globals start at a given index.
-- Truthiness tests `ref.is_null` and `ref.eq` against the false and undefined
+- Truthiness tests `ref.is_null` and `ref.eq` against the false and internal
   globals. A boolean result is an `if` that selects the true or false global.
 - On the host, `portable_session::sentinel_tag` decodes a value: `Some(0)` for nil (a
   null reference), the tag of a `SENTINEL` struct, or `None`. `SessionValue`

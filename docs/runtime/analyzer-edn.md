@@ -94,7 +94,6 @@ only `:fn-method` has `:env`. A `:suss/ns` node's `:env` holds only `:phase`.
 | `:with-meta` | `:meta`, `:expr` | `^{:m 1} [x]` |
 | `:local` | `:name`, `:id`, `:local` (`:let`, `:loop`, `:arg`, `:fn`, `:catch`, `:field`), `:arg-id` | `x` |
 | `:var` | `:var`, a qualified symbol | `inc`, `app/f` |
-| `:js-var` | `:var` | `js/Error` |
 | `:do` | `:statements`, `:ret`, and `:body? true` for a body the analyzer made | `(do a b)` |
 | `:if` | `:test`, `:then`, `:else` | `(if a b c)` |
 | `:binding` | `:name`, `:id`, `:local`, `:arg-id`, and `:init` for a `let` or `loop` binding | `x` in `[x 1]` |

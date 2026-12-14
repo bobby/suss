@@ -16,7 +16,7 @@ functions still recognize the original class.
 
 Use `(ExceptionInfo. message data cause)` for direct construction. Calling the
 type as an ordinary function has the same falsey result as other source types.
-The JavaScript constructor's global receiver has no equivalent here. An instance
+An instance
 prints as [`#error`](printing.md) and its [type name](type-names.md) is
 `suss.core.ExceptionInfo`.
 

@@ -6,8 +6,7 @@ under the accepted canonical arithmetic NaN sign rule
 with forced GC; four native tests cover the corpus and located compile-atomic
 recovery guards. Full List hashing/core and compiled macros remain open.
 
-The expansion reads the symbol cache key once, tests nil or internal
-undefined, and returns other cached values including false/zero unchanged. On a
+The expansion reads the symbol cache key once, tests for nil, and returns other cached values including false/zero unchanged. On a
 miss it evaluates the hash function before the collection, calls once, assigns
 the returned value to the original mutable field/global, then returns that value.
 A thrown operand/function must leave the cache unchanged. Receiver fields remain
@@ -26,7 +25,7 @@ List/Cons blocks or treat unspecified hashes as successful observations.
 
 Independent PR #94 review adds 14 probes while preserving the original 24 unchanged:
 callee throws suppress collection effects, operand writes are overwritten by the
-computed miss result, false results are retained and undefined results recompute,
+computed miss result, false results are retained and nil results recompute,
 dynamic bindings and redefs restore the outer cache, callable identity survives
 hits, lexical macro names shadow calls, and qualified global keys ignore local
 and method-field shadows. Alias/exclusion and both-phase checks are separate;

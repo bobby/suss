@@ -10,18 +10,11 @@ the same checks as def. Aliases, exclusions and core qualification use the
 existing phase resolver. Expansion consumes the configured compilation allowance
 without a fixed256-operand cap.
 
-A known uninitialized source variable reads as internal undefined, matching
-pinned ClojureScript. Nil? and Boolean truthiness treat it as nil-like/falsey,
-while undefined? distinguishes it. Reading does not initialize the cell.
-Defonce still initializes a fresh declaration, preserves bound nil/false and
-skips initializer effects for an initialized value. Definitions inside skipped
-initializers remain undefined until initialized themselves. Unresolved names
-remain located compile errors. Calling undefined produces a language error.
-
-Source GlobalRead checks the existing binding-bound helper, then either reads
-the initialized cell or returns the existing undefined sentinel. Direct internal
-ABI binding-get still raises an unbound-cell language error. There is no new
-helper/global/type index, recursive layout or ABI version. The initialization
+A declared Var with no root reads as its cached `suss.core/VarUnbound` object.
+Reading leaves the Var unbound. `defonce` initializes a fresh declaration,
+preserves bound nil and false, and skips initializer effects for a bound Var.
+Unresolved names produce located compile errors. Direct ABI `binding-get`
+raises an unbound-cell language error. The initialization
 flag and existing cell identity remain intact across GC and redefinition.
 
 The reference is ClojureScript c4295f303100bbf5afac449242d30bca1126f1a1,
@@ -35,7 +28,7 @@ Wasm execution. Native execution first loads the generated canonical core source
 for its boolean function, enters the reference fixture namespace and forces GC
 between cases. Independent review adds bound false preservation, old-closure reads
 before and after initialization, failed initializer recovery, lexical/runtime
-macro shadowing, and source metadata/phase/order checks. Tests cover undefined
+macro shadowing, and source metadata/phase/order checks. Tests cover unbound
 reads, existing values, mutual fixed
 functions, old closures/live cells, defonce, qualified names and catchable calls.
 Located malformed declarations, unknown names, aliases/exclusions and compile
@@ -43,9 +36,8 @@ atomicity have separate native checks. The original regression failed on
 unresolved declare; a second probe exposed the prior source unbound-read error.
 
 Since #597 `tests/oracle/forward-declaration-cases.json` is recorded on JVM
-Clojure by `scripts/oracle.py`. The cases that asked `undefined?` ask the
-prelude's `unbound?`: a declared var holds Clojure's unbound value, not
-JavaScript's undefined. A `def` inside a skipped `defonce` initializer binds
+Clojure by `scripts/oracle.py`. The prelude's `unbound?` checks for the platform's
+unbound value. A `def` inside a skipped `defonce` initializer binds
 its var to nil in Suss, where JVM Clojure leaves it unbound (#661).
 
 ```sh
