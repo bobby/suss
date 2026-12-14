@@ -41,3 +41,60 @@
 
 (def ^{:private true :wasm-export "future-cancel" :wasm-result :boolean} cancel-future
   (fn [f] (settle-future f 3 nil)))
+
+;; Endpoints share one stream snapshot. A chunk is a private construction
+;; token until sealed. The buffer never escapes through the public API.
+(deftype ^:private StreamSnapshot [buffer size terminal closed reason read write])
+(deftype ^:private StreamState [^:mutable snapshot])
+(deftype ^:private StreamReader [state])
+(deftype ^:private StreamWriter [state])
+(deftype ^:private StreamPair [reader writer])
+(deftype ^:private StreamChunk [items ^:mutable sealed])
+(deftype ^:private StreamEnd [])
+(def ^:private stream-end (StreamEnd.))
+
+(def ^:private invalid-stream
+  (fn [] (throw (suss.bootstrap/error "Invalid stream operation"))))
+
+(def ^{:private true :wasm-export "stream-eof-is" :wasm-result :boolean} stream-end?
+  (fn [x] (identical? x stream-end)))
+
+(def ^{:private true :wasm-export "stream-raw-pair-new"} stream-pair
+  (fn [^:wasm-i32 capacity]
+    (if (<= 1 capacity 4096)
+      (let* [empty (StreamSnapshot. (make-array capacity) 0 0 false nil nil nil)
+             state (StreamState. empty)]
+        (StreamPair. (StreamReader. state) (StreamWriter. state)))
+      (invalid-stream))))
+
+(def ^{:private true :wasm-export "stream-pair-reader"} pair-reader
+  (fn [pair] (if (instance? StreamPair pair) (.-reader pair) (invalid-stream))))
+
+(def ^{:private true :wasm-export "stream-pair-writer"} pair-writer
+  (fn [pair] (if (instance? StreamPair pair) (.-writer pair) (invalid-stream))))
+
+(def ^{:private true :wasm-export "stream-raw-chunk-new"} stream-chunk
+  (fn [^:wasm-i32 size]
+    (if (<= 1 size 256)
+      (StreamChunk. (make-array size) false)
+      (invalid-stream))))
+
+(def ^:private chunk-items
+  (fn [chunk] (if (instance? StreamChunk chunk) (.-items chunk) (invalid-stream))))
+
+(def ^{:private true :wasm-export "stream-chunk-count" :wasm-result :i31} chunk-count
+  (fn [chunk] (alength (chunk-items chunk))))
+
+(def ^{:private true :wasm-export "stream-raw-chunk-nth"} chunk-nth
+  (fn [chunk ^:wasm-i32 index] (aget (chunk-items chunk) index)))
+
+(def ^{:private true :wasm-export "stream-raw-chunk-set" :wasm-result :void} chunk-set
+  (fn [chunk ^:wasm-i32 index item]
+    (let* [items (chunk-items chunk)]
+      (if (.-sealed chunk) (invalid-stream) (aset items index item)))))
+
+(def ^{:private true :wasm-export "stream-chunk-seal"} chunk-seal
+  (fn [chunk]
+    (if (instance? StreamChunk chunk)
+      (do (set! (.-sealed chunk) true) chunk)
+      (invalid-stream))))

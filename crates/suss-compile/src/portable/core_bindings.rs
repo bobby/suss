@@ -58,21 +58,37 @@ pub fn compile_with_cells(
         )
         .chain(source_cells.iter().cloned())
         .collect();
-    let source = match phase {
-        Phase::Macro => include_str!("stdlib/exceptions.sus"),
-        Phase::Runtime => concat!(include_str!("stdlib/exceptions.sus"), "\n", include_str!("stdlib/scheduler.sus")),
+    let mut exports = Vec::new();
+    let mut ids = (0, 0);
+    let mut analyze = |namespace, source: &'static str| {
+        environment.enter_namespace(phase, namespace)?;
+        let forms = super::read_forms(source).map_err(|e| error(e.message))?;
+        exports.extend(declared_exports(&forms, &mut environment, phase, namespace)?);
+        let (hir, next) = super::hir::prepare_fragment(
+            &forms,
+            0..source.len(),
+            &environment,
+            &environment,
+            phase,
+            &mut super::NoExpansion,
+            Some(&super::SourceOrigin::privileged(source)),
+            &mut ids,
+        )?;
+        environment = next;
+        Ok::<_, Diagnostic>(hir)
     };
-    let forms = super::read_forms(source).map_err(|e| error(e.message))?;
-    let exports = declared_exports(&forms, &mut environment, phase)?;
-    let analyzed = super::analyze_selected_fragment(
-        forms,
-        0..source.len(),
-        &environment,
-        phase,
-        &mut super::NoExpansion,
-        Some(&super::SourceOrigin::privileged(source)),
-    )?;
-    let ir = super::ir::lower(&analyzed.hir)?;
+    let mut init = analyze("suss.core", include_str!("stdlib/exceptions.sus"))?;
+    if phase == Phase::Runtime {
+        let scheduler = analyze("suss.internal.scheduler", include_str!("stdlib/scheduler.sus"))?;
+        init = super::hir::Hir {
+            source: None,
+            span: 0..0,
+            metadata: vec![],
+            ty: scheduler.ty.clone(),
+            kind: super::hir::Expression::Do(vec![init, scheduler]).into(),
+        };
+    }
+    let ir = super::ir::lower(&init)?;
     super::ir::verify(&ir)?;
     let mut plan = Plan {
         bindings,
@@ -105,13 +121,13 @@ fn error(message: impl Into<String>) -> Diagnostic {
     }
 }
 
-enum ExportResult { Value, Boolean, I31 }
+enum ExportResult { Value, Boolean, I31, Void }
 
 struct Export {
     result: ExportResult,
     name: String,
     cell: Global,
-    arity: usize,
+    params: Vec<ValType>,
 }
 
 // Only compiler-owned, private, fixed-arity functions may introduce Wasm
@@ -120,6 +136,7 @@ fn declared_exports(
     forms: &[suss_reader::forms::Form],
     env: &mut Environment,
     phase: Phase,
+    namespace: &str,
 ) -> Result<Vec<Export>, Diagnostic> {
     use suss_reader::forms::Kind;
     let mut exports = Vec::new();
@@ -167,18 +184,26 @@ fn declared_exports(
             {
                 return Err(error("Unsupported Wasm export signature"));
             }
-            let global = env.declare_cell(phase, "suss.core", &var.name)?;
+            let global = env.declare_cell(phase, namespace, &var.name)?;
             let result = match attr("wasm-result") {
                 None => ExportResult::Value,
                 Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "boolean" => ExportResult::Boolean,
                 Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "i31" => ExportResult::I31,
+                Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "void" => ExportResult::Void,
                 _ => return Err(error("Unsupported Wasm export result")),
             };
             exports.push(Export {
                 result,
                 name: String::from_utf16(name).map_err(|_| error("Invalid export name"))?,
-                cell: env.core_link_cell(&global),
-                arity: args.len(),
+                cell: if namespace == "suss.core" { env.core_link_cell(&global) } else { global },
+                params: args.iter().map(|arg| {
+                    if arg.metadata.iter().any(|meta| matches!(&meta.kind, Kind::Keyword(k)
+                        if k.namespace.is_none() && k.name == "wasm-i32")) {
+                        ValType::I32
+                    } else {
+                        VALUE
+                    }
+                }).collect(),
             });
         }
     }
@@ -292,24 +317,30 @@ impl Plan {
         for (index, export) in self.exports.iter().enumerate() {
             next_type += 1;
             let result = match export.result {
-                ExportResult::Value => VALUE,
-                ExportResult::Boolean | ExportResult::I31 => ValType::I32,
+                ExportResult::Value => Some(VALUE),
+                ExportResult::Void => None,
+                ExportResult::Boolean | ExportResult::I31 => Some(ValType::I32),
             };
-            types.ty().function(std::iter::repeat_n(VALUE, export.arity), [result]);
+            types.ty().function(export.params.iter().copied(), result);
             exports.export(&export.name, ExportKind::Func, eval + functions.len());
             functions.function(next_type);
             let mut body = Function::new([]);
             let closure = first_export + index as u32;
             body.instruction(&GlobalGet(closure)).instruction(&RefAsNonNull);
-            for i in 0..export.arity {
+            for (i, param) in export.params.iter().enumerate() {
                 body.instruction(&LocalGet(i as u32));
+                if *param == ValType::I32 {
+                    // Preserve out-of-range values until the source bounds check.
+                    body.instruction(&I64ExtendI32S).instruction(&StructNew(runtime_abi::LONG));
+                }
             }
             body.instruction(&GlobalGet(closure))
                 .instruction(&StructGet { struct_type_index: runtime_abi::CLOSURE, field_index: runtime_abi::CLOSURE_CODE })
-                .instruction(&StructGet { struct_type_index: runtime_abi::CODE, field_index: runtime_abi::CODE_ENTRY + export.arity as u32 });
-            let signature = runtime_abi::CALL + export.arity as u32;
+                .instruction(&StructGet { struct_type_index: runtime_abi::CODE, field_index: runtime_abi::CODE_ENTRY + export.params.len() as u32 });
+            let signature = runtime_abi::CALL + export.params.len() as u32;
             match export.result {
                 ExportResult::Value => body.instruction(&ReturnCallRef(signature)),
+                ExportResult::Void => body.instruction(&CallRef(signature)).instruction(&Drop),
                 ExportResult::Boolean => body.instruction(&CallRef(signature))
                     .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels))
                     .instruction(&RefEq),

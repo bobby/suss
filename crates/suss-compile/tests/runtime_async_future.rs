@@ -668,8 +668,7 @@ fn fuel_exhaustion_cannot_publish_a_partial_terminal_outcome() {
     assert!(traps > 0 && successes > 0 && pending_after_trap > 0);
 }
 
-#[test]
-fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result<()> {
+fn scheduler_core() -> wasmtime::Result<(Harness, Instance)> {
     use suss_compile::portable::{core_bindings, resolve::Phase};
     let mut config = wasmtime::Config::new();
     config.wasm_gc(true).wasm_function_references(true).wasm_tail_call(true)
@@ -681,6 +680,46 @@ fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result
     let module = |phase| Module::new(&engine, core_bindings::compile(phase).unwrap().wasm);
     assert!(module(Phase::Macro)?.get_export("future-pending-new").is_none());
     let core = linker.instantiate(&mut h.store, &module(Phase::Runtime)?)?;
+    Ok((h, core))
+}
+
+#[test]
+fn core_chunks_preserve_identity_and_enforce_bounds_and_sealing() -> wasmtime::Result<()> {
+    let (mut h, core) = scheduler_core()?;
+    let store = &mut h.store;
+    type Value = Option<Rooted<wasmtime::EqRef>>;
+    let pair = core.get_typed_func::<i32, Value>(&mut *store, "stream-raw-pair-new")?;
+    let reader = core.get_typed_func::<Value, Value>(&mut *store, "stream-pair-reader")?;
+    let writer = core.get_typed_func::<Value, Value>(&mut *store, "stream-pair-writer")?;
+    let new = core.get_typed_func::<i32, Value>(&mut *store, "stream-raw-chunk-new")?;
+    let count = core.get_typed_func::<Value, i32>(&mut *store, "stream-chunk-count")?;
+    let set = core.get_typed_func::<(Value, i32, Value), ()>(&mut *store, "stream-raw-chunk-set")?;
+    let get = core.get_typed_func::<(Value, i32), Value>(&mut *store, "stream-raw-chunk-nth")?;
+    let seal = core.get_typed_func::<Value, Value>(&mut *store, "stream-chunk-seal")?;
+    let endpoints = pair.call(&mut *store, 4096)?;
+    let r = reader.call(&mut *store, endpoints)?;
+    let w = writer.call(&mut *store, endpoints)?;
+    assert!(!Rooted::ref_eq(&*store, &r.unwrap(), &w.unwrap())?);
+    let chunk = new.call(&mut *store, 256)?;
+    assert_eq!(count.call(&mut *store, chunk)?, 256);
+    assert!(get.call(&mut *store, (chunk, 0))?.is_none());
+    set.call(&mut *store, (chunk, 255, r))?;
+    let sealed = seal.call(&mut *store, chunk)?;
+    store.gc(None)?;
+    assert!(set.call(&mut *store, (sealed, 255, w)).is_err());
+    assert!(store.take_pending_exception().is_some());
+    let item = get.call(&mut *store, (sealed, 255))?;
+    assert!(Rooted::ref_eq(&*store, &item.unwrap(), &r.unwrap())?);
+    for n in [i32::MIN, -1, 0, 257, i32::MAX] {
+        assert!(new.call(&mut *store, n).is_err());
+        assert!(store.take_pending_exception().is_some());
+    }
+    Ok(())
+}
+
+#[test]
+fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result<()> {
+    let (mut h, core) = scheduler_core()?;
     let new = core.get_func(&mut h.store, "future-pending-new").unwrap();
     let status = core.get_func(&mut h.store, "future-status").unwrap();
     let result = core.get_func(&mut h.store, "future-result").unwrap();

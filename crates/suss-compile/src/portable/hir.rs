@@ -1157,6 +1157,20 @@ pub(crate) fn prepare_with_origin(
     expander: &mut dyn super::ExpansionHost,
     origin: Option<&super::SourceOrigin>,
 ) -> Result<(Hir, Environment), Diagnostic> {
+    prepare_fragment(forms, span, before, environment, phase, expander, origin, &mut (0, 0))
+}
+
+/// Fragments lowered together must share a supply of local and loop IDs.
+pub(crate) fn prepare_fragment(
+    forms: &[Form],
+    span: Range<usize>,
+    before: &Environment,
+    environment: &Environment,
+    phase: Phase,
+    expander: &mut dyn super::ExpansionHost,
+    origin: Option<&super::SourceOrigin>,
+    ids: &mut (usize, usize),
+) -> Result<(Hir, Environment), Diagnostic> {
     let mut analyzer = Analyzer {
         suspendable: false,
         pending_param_hints: None,
@@ -1173,8 +1187,8 @@ pub(crate) fn prepare_with_origin(
         function_scopes: Vec::new().into(),
         native_function_pools: Vec::new(),
         native_pool_initializers: Vec::new(),
-        next: 0,
-        next_loop: 0,
+        next: ids.0,
+        next_loop: ids.1,
         analysis_depth: 0,
         analysis_contexts: Vec::new(),
         source_namespace: None,
@@ -1252,6 +1266,7 @@ pub(crate) fn prepare_with_origin(
             kind: std::sync::Arc::new(Expression::Do(initializers)),
         };
     }
+    *ids = (analyzer.next, analyzer.next_loop);
     Ok((hir, analyzer.environment))
 }
 
