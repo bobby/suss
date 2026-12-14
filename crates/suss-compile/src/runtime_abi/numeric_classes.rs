@@ -13,7 +13,7 @@ pub(crate) const NAMES: [&str; 8] = [
     "java.lang.Number",
     "java.lang.Class",
 ];
-pub(super) const ROOT: u32 = r#async::STREAM_GLOBAL_BASE + streams::GLOBAL_COUNT;
+pub(super) const ROOT: u32 = identity_hash::COUNTER + 1;
 pub(super) const ROOT_END: u32 = ROOT + NAMES.len() as u32;
 
 pub(crate) fn resolve(name: &str) -> Option<u8> {

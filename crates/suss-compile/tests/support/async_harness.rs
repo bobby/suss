@@ -64,21 +64,9 @@ impl Harness {
         let core = CORE.get_or_init(|| Module::new(engine, &bindings.wasm).unwrap());
         let instance = linker.instantiate(&mut store, core)
             .unwrap();
-        linker.allow_shadowing(true);
-        linker.instance(&mut store, "suss.runtime", instance).unwrap();
+        linker.instance(&mut store, "suss.bindings.runtime", instance).unwrap();
         let mut cells = BTreeSet::new();
         for identity in &bindings.cells {
-            let global = instance
-                .get_global(&mut store, &identity.import_name())
-                .unwrap();
-            linker
-                .define(
-                    &store,
-                    identity.import_module(),
-                    &identity.import_name(),
-                    global,
-                )
-                .unwrap();
             cells.insert((identity.import_module().to_owned(), identity.import_name()));
         }
         Self {
@@ -91,7 +79,8 @@ impl Harness {
         }
     }
     fn function(&mut self, name: &str) -> wasmtime::Func {
-        self.linker.get(&mut self.store, "suss.runtime", name).unwrap().into_func().unwrap()
+        self.core.get_func(&mut self.store, name)
+            .or_else(|| self.linker.get(&mut self.store, "suss.runtime", name)?.into_func()).unwrap()
     }
     fn value(&mut self, name: &str, args: &[Val]) -> Val {
         self.store.set_fuel(1_000_000).unwrap();

@@ -269,7 +269,10 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         // group's `$callk` type.
         let entry = runtime_abi::ARITY_ERROR_EXPORTS.iter().position(|error| error == name)
             .or_else(|| runtime_abi::CALL_FALLBACK_EXPORTS.iter().position(|fallback| fallback == name));
-        if let Some(signature) = typed_links.get(name) {
+        let scheduler = r#async::scheduler_import(name);
+        if let Some((params, result)) = scheduler {
+            types.ty().function(params.iter().copied(), [result]);
+        } else if let Some(signature) = typed_links.get(name) {
             let mut parameters = vec![VALUE];
             parameters.extend(signature.parameters.iter().copied().map(primitive::value_type));
             types.ty().function(parameters, [primitive::value_type(signature.result)]);
@@ -290,7 +293,8 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         } else if let Some((link, k)) = link_entry(name) {
             imports.import(&format!("suss.link.{link}"), name, EntityType::Function(runtime_abi::CALL + k));
         } else {
-            imports.import("suss.runtime", name, EntityType::Function(ty));
+            let module = if scheduler.is_some() { "suss.bindings.runtime" } else { "suss.runtime" };
+            imports.import(module, name, EntityType::Function(ty));
         }
     }
     // User fragments import their cells. Core owns them, immediately after

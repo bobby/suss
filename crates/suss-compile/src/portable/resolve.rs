@@ -705,6 +705,7 @@ impl Environment {
                 ("stream-close!", "async-source-stream-close!-function"),
                 ("stream-fail!", "async-source-stream-fail!-function"),
             ] {
+                if phase == Phase::Macro { continue; }
                 let global = Global {
                     phase,
                     namespace: "suss.internal.async".into(),

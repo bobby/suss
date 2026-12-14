@@ -126,21 +126,21 @@ fn build(
         n += 1;
         index
     };
-    let pending = add_import("suss.runtime", if owned { "future-owned-pending-new" } else { "future-pending-new" }, vec![], vec![VALUE]);
+    let pending = add_import("suss.bindings.runtime", if owned { "future-owned-pending-new" } else { "future-pending-new" }, vec![], vec![VALUE]);
     let resolve_future = add_import(
-        "suss.runtime",
+        "suss.bindings.runtime",
         if owned { "future-owned-resolve" } else { "future-resolve" },
         vec![VALUE, VALUE],
         vec![ValType::I32],
     );
     let cancel_future = add_import(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "future-cancel",
         vec![VALUE],
         vec![ValType::I32],
     );
     let status = add_import(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "future-status",
         vec![VALUE],
         vec![ValType::I32],

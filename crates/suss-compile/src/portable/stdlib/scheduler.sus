@@ -689,6 +689,10 @@
   (fn [key]
     (if (.-active (.-schedule scheduler)) (invalid-task) nil)
     (service-producers)
+    ;; An interrupted settlement can publish its outcome before enqueueing.
+    (let* [s (.-schedule scheduler)]
+      (if (identical? (alength (.-ready s)) 0)
+        (if (< 0 (alength (.-registrations s))) (refresh) nil) nil))
     (let* [s (.-schedule scheduler) token (choose-token (.-ready s) key)]
       (if token
         (let* [cont (.-cont token) cancel (identical? (.-kind token) 2)

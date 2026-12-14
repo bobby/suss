@@ -892,6 +892,7 @@ impl FunctionPlan<'_> {
                 let constructor = arguments[0].0 as u32 + offset;
                 function.instruction(&LocalGet(constructor))
                     .instruction(&Call(index("constructor-descriptor")))
+                    .instruction(&LocalTee(inst.result.0 as u32 + offset))
                     .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::DESCRIPTOR)));
                 for argument in &arguments[1..] {
                     function.instruction(&LocalGet(argument.0 as u32 + offset));
@@ -900,8 +901,7 @@ impl FunctionPlan<'_> {
                     array_type_index: runtime_abi::ARGS,
                     array_size: arguments.len() as u32 - 1,
                 })
-                    .instruction(&LocalGet(constructor))
-                    .instruction(&Call(index("constructor-descriptor")))
+                    .instruction(&LocalGet(inst.result.0 as u32 + offset))
                     .instruction(&Call(index("owned-descriptor-prototype")))
                     .instruction(&ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: 1 })
                     .instruction(&I32Const(0))

@@ -23,7 +23,6 @@ struct Fixture {
     bindings: Module,
     source: Module,
     driver: Module,
-    cells: Vec<Global>,
     dependency: Global,
 }
 fn fixture() -> &'static Fixture {
@@ -47,7 +46,7 @@ fn fixture() -> &'static Fixture {
             bindings: Module::new(&engine, bindings.wasm).unwrap(),
             source: Module::new(&engine, prepared.wasm).unwrap(),
             driver: Module::new(&engine, driver(&main, &["suss.fragment.0".into()])).unwrap(),
-            cells: bindings.cells, dependency, engine,
+            dependency, engine,
         }
     })
 }
@@ -68,14 +67,7 @@ impl Harness {
             .instance(&mut store, "suss.runtime", runtime)
             .unwrap();
         let bindings = linker.instantiate(&mut store, &f.bindings).unwrap();
-        for cell in &f.cells {
-            let global = bindings
-                .get_global(&mut store, &cell.import_name())
-                .unwrap();
-            linker
-                .define(&store, cell.import_module(), &cell.import_name(), global)
-                .unwrap();
-        }
+        linker.instance(&mut store, "suss.bindings.runtime", bindings).unwrap();
         let source = linker.instantiate(&mut store, &f.source).unwrap();
         linker
             .instance(&mut store, "suss.fragment.0", source)
@@ -155,14 +147,14 @@ impl Harness {
         }
     }
     fn scope(&mut self, key: i32) -> i32 {
-        self.runtime
+        self.bindings
             .get_typed_func::<i32, i32>(&mut self.store, "async-enter-invocation")
             .unwrap()
             .call(&mut self.store, key)
             .unwrap()
     }
     fn counts(&mut self, key: i32) -> (i32, i32, i32) {
-        self.runtime
+        self.bindings
             .get_typed_func::<i32, (i32, i32, i32)>(&mut self.store, "async-invocation-counts")
             .unwrap()
             .call(&mut self.store, key)
@@ -280,7 +272,7 @@ fn rejected_second_entry_preserves_first_context_and_source_owner() {
         .call(&mut h.store, &[Val::F64(42f64.to_bits())], &mut number)
         .unwrap();
     let mut accepted = [Val::I32(-1)];
-    h.runtime
+    h.bindings
         .get_func(&mut h.store, "future-resolve")
         .unwrap()
         .call(

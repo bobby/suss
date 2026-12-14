@@ -21,6 +21,20 @@ pub const IMPORTS: &[&str] = &[
     "async-task-start",
     "async-task-complete",
 ];
+/// Signatures imported by a lowered continuation from the compiled scheduler.
+pub(super) fn scheduler_import(name: &str) -> Option<(&'static [wasm_encoder::ValType], wasm_encoder::ValType)> {
+    use wasm_encoder::ValType::I32;
+    use super::VALUE;
+    Some(match name {
+        "future-pending-new" => (&[], VALUE),
+        "async-continuation-new" | "async-continuation-snapshot" => (&[VALUE], VALUE),
+        "async-continuation-commit" | "async-task-start" | "async-task-yield" => (&[VALUE, VALUE], VALUE),
+        "async-registration-new" => (&[VALUE, VALUE, VALUE], VALUE),
+        "async-task-complete" => (&[VALUE, I32, VALUE], I32),
+        _ => return None,
+    })
+}
+
 pub struct Locals {
     pub scratch: u32,
     pub snapshot: u32,

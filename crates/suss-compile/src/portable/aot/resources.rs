@@ -879,7 +879,7 @@ pub(super) fn wire(
         + plan.resources.len() as u32
         + local.as_ref().map_or(0, |l| 2 + 2 * l.calls.len() as u32);
     // Append future helpers after existing drop/local imports, preserving their
-    // established indices. These are private runtime imports, not WIT endpoints.
+    // established indices. These are compiled core imports, not WIT endpoints.
     let futures = FutureHelpers { pending: first + import_count, status: first + import_count + 1, resolve: first + import_count + 2 };
     for (name, params, results) in [
         ("future-pending-new", vec![], vec![VALUE]),
@@ -887,7 +887,7 @@ pub(super) fn wire(
         ("future-resolve", vec![VALUE, VALUE], vec![ValType::I32]),
     ] {
         let ty = next_type(types); types.ty().function(params, results);
-        imports.import("suss.runtime", name, EntityType::Function(ty));
+        imports.import("suss.bindings.runtime", name, EntityType::Function(ty));
     }
     let import_count = import_count + 3;
     Wiring {

@@ -832,22 +832,14 @@ impl SessionHost<'_> {
         .map_err(|message| SessionError::Host(wasmtime::Error::msg(message)))?;
         let module = crate::portable_module_cache::compile(&engine, &bindings.wasm)?;
         let initialized = linker.instantiate(&mut store, &module)?;
-        // Runtime fragments retain the stable import names used by the
-        // component adapter, but scheduler exports belong to compiled core.
-        let scheduler = if phase == Phase::Runtime {
-            linker.allow_shadowing(true);
-            for export in module.exports() {
+        let scheduler = initialized;
+        if phase == Phase::Runtime {
+            for export in module.exports().filter(|e| matches!(e.ty(), wasmtime::ExternType::Func(_))) {
                 let name = export.name();
-                if name.starts_with("async-") || name.starts_with("stream-") || name.starts_with("future-") {
-                    let func = initialized.get_func(&mut store, name).expect("scheduler entry point");
-                    linker.define(&store, "suss.runtime", name, func)?;
-                }
+                let func = initialized.get_func(&mut store, name).expect("compiled entry point");
+                linker.define(&store, "suss.bindings.runtime", name, func)?;
             }
-            linker.allow_shadowing(false);
-            initialized
-        } else {
-            runtime
-        };
+        }
         for identity in bindings.cells {
             let global = initialized
                 .get_global(&mut store, &identity.import_name())
@@ -958,6 +950,7 @@ impl SessionHost<'_> {
     /// Shared gate for direct Session and two-phase compiled REPL reset.
     /// Cancellation effects persist on ResetPending; the old Store stays usable.
     pub(crate) fn retire_for_reset(&mut self) -> Result<(), SessionError> {
+        if self.phase == Phase::Macro { return Ok(()); }
         self.budget()?;
         let cancel_all = self
             .scheduler

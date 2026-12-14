@@ -44,10 +44,10 @@ pub(super) fn driver_with_data_initialization(
     let invoke = add("suss.runtime", "invoke", vec![value, value], vec![value]);
     let plain_result = allow_plain_result.then(|| {
         (
-            add("suss.runtime", "future-is", vec![value], vec![ValType::I32]),
-            add("suss.runtime", "future-pending-new", vec![], vec![value]),
+            add("suss.bindings.runtime", "future-is", vec![value], vec![ValType::I32]),
+            add("suss.bindings.runtime", "future-pending-new", vec![], vec![value]),
             add(
-                "suss.runtime",
+                "suss.bindings.runtime",
                 "future-resolve",
                 vec![value, value],
                 vec![ValType::I32],
@@ -55,49 +55,49 @@ pub(super) fn driver_with_data_initialization(
         )
     });
     let status = add(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "future-status",
         vec![value],
         vec![ValType::I32],
     );
-    let result = add("suss.runtime", "future-result", vec![value], vec![value]);
+    let result = add("suss.bindings.runtime", "future-result", vec![value], vec![value]);
     let pump = add(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "async-run-invocation",
         vec![ValType::I32],
         vec![ValType::I32],
     );
     let enter_scope = add(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "async-enter-invocation",
         vec![ValType::I32],
         vec![ValType::I32],
     );
     let cancel_scope = add(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "async-cancel-invocation",
         vec![ValType::I32],
         vec![ValType::I32],
     );
     let cancel_owned_results = add(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "async-owned-result-cancel-invocation",
         vec![ValType::I32],
         vec![ValType::I32],
     );
     let scope_counts = add(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "async-invocation-counts",
         vec![ValType::I32],
         vec![ValType::I32; 3],
     );
     let retiring_count = add(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "async-invocation-retiring-count",
         vec![ValType::I32],
         vec![ValType::I32],
     );
-    let recover_runtime = add("suss.runtime", "async-scheduler-recover", vec![], vec![]);
+    let recover_runtime = add("suss.bindings.runtime", "async-scheduler-recover", vec![], vec![]);
     let install = add("suss.bridge", "install", vec![], vec![]);
     let binding_begin = data.map(|_| add("suss.bridge", "begin-initialization", vec![], vec![]));
     let binding_finish = data.map(|_| add("suss.bridge", "finish-initialization", vec![], vec![]));
@@ -177,7 +177,7 @@ pub(super) fn driver_with_data_initialization(
     );
     let task_cancel = add("suss.canonical", "task-cancel", vec![], vec![]);
     let cancel_root = add(
-        "suss.runtime",
+        "suss.bindings.runtime",
         "async-task-cancel",
         vec![value],
         vec![ValType::I32],

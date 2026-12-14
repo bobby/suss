@@ -863,9 +863,8 @@ pub(super) fn build_module() -> Runtime {
     fn_fixed_arity(&mut b);
     arithmetic_functions.extend(native_object_methods::functions(&mut b));
     arithmetic_functions.extend(native_object_factory::functions(&mut b));
-    let async_wake_type = r#async::declare_wake(&mut b);
-    r#async::intrinsics(&mut b);
-    arithmetic_functions.extend(async_library::functions(&mut b));
+    let async_wake_type = continuation::declare_wake(&mut b);
+    continuation::intrinsics(&mut b);
     arithmetic_functions.extend(primitive_constructors::functions(&mut b));
     let error_callback = error_constructors::callback(&mut b);
     arithmetic_functions.push(error_callback);
@@ -1126,8 +1125,6 @@ pub(super) fn build_module() -> Runtime {
         },
         &ConstExpr::i64_const(1),
     );
-    r#async::append_descriptor(&mut globals);
-    streams::append_globals(&mut globals, r#async::STREAM_GLOBAL_BASE);
     numeric_classes::append_globals(&mut globals);
     type_values::append_globals(&mut globals);
     primitive_constructors::append_globals(&mut globals);
@@ -1260,7 +1257,7 @@ pub(super) fn build_module() -> Runtime {
     evaluation::append(&mut b, &mut globals);
     native_identity::append(&mut globals, native_identity_type);
     native_values::append(&mut globals, native_values_type);
-    r#async::append_wake(&mut globals, async_wake_type);
+    continuation::append_wake(&mut globals, async_wake_type);
     b.exports.export("protocol-epoch", ExportKind::Global, PROTOCOL_EPOCH_GLOBAL);
     b.exports
         .export("dynamic-frame", ExportKind::Global, dynamic::CURRENT);

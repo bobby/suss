@@ -88,7 +88,7 @@ fn adapters() -> Vec<u8> {
         ("async-scheduler-cancel-all", base + 5),
         ("number-unbox", base + 9),
     ] {
-        imports.import("suss.runtime", name, w::EntityType::Function(ty));
+        imports.import(if name.starts_with("future-") || (name.starts_with("async-") && name != "async-array-append") { "suss.bindings.runtime" } else { "suss.runtime" }, name, w::EntityType::Function(ty));
     }
     let imported = 12;
     let mut functions = w::FunctionSection::new();
@@ -271,7 +271,7 @@ impl Harness {
             .unwrap();
         let core = linker.instantiate(&mut store, core_module).unwrap();
         linker.allow_shadowing(true);
-        linker.instance(&mut store, "suss.runtime", core).unwrap();
+        linker.instance(&mut store, "suss.bindings.runtime", core).unwrap();
         let adapter = linker
             .instantiate(&mut store, &Module::new(engine, adapters()).unwrap())
             .unwrap();
@@ -329,7 +329,7 @@ impl Harness {
         }
     }
     fn function(&mut self, name: &str) -> wasmtime::Func {
-        self.linker.get(&mut self.store, "suss.runtime", name).unwrap().into_func().unwrap()
+        self.core.get_func(&mut self.store, name).or_else(|| self.linker.get(&mut self.store, "suss.runtime", name)?.into_func()).unwrap()
     }
     fn value(&mut self, name: &str, args: &[Val]) -> Val {
         let mut result = [Val::null_any_ref()];
@@ -715,7 +715,7 @@ fn pending_producer_live_slots_and_captured_closure_survive_without_external_han
         let linker = &h.linker;
         let call = |scope: &mut RootScope<&mut Store<()>>, name: &str, args: &[Val]| {
             let mut value = [Val::null_any_ref()];
-            linker.get(&mut *scope, "suss.runtime", name).unwrap().into_func()
+            linker.get(&mut *scope, if name.starts_with("future-") || name.starts_with("async-") { "suss.bindings.runtime" } else { "suss.runtime" }, name).unwrap().into_func()
                 .unwrap()
                 .call(&mut *scope, args, &mut value)
                 .unwrap();

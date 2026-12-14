@@ -345,7 +345,7 @@ mod tests {
                     .unwrap_anyref().unwrap().as_array(&*store)
             };
             let outcome = fields(&mut store, ready)?.unwrap().get(&mut store, 0)?;
-            fields(&mut store, value.unwrap_anyref().unwrap())?.unwrap().set(&mut store, 0, outcome)
+            fields(&mut store, *value.unwrap_anyref().unwrap())?.unwrap().set(&mut store, 0, outcome)
         }).unwrap();
     }
 
