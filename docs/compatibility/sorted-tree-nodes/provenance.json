@@ -113,7 +113,7 @@
       "retained-file-sha256": "0958e71d3137558e234e8b71af26377152b7a96fe2117b85d304722f0b15ca7d",
       "status": "whole seven-target registration authored in after-loader; native/bootstrap pending",
       "patch": "docs/compatibility/patches/sorted-node-full-IComparable.json",
-      "adapted-form-sha256": "f5279f8b4ca530c72d5141fbfd6bc406ff450c618e1f8b0aa5f70f4e3dd63f8c"
+      "adapted-form-sha256": "c0133cb5c2738741164cb37c6ac94efeba77ae9965ac2c56186802d2a162ceea"
     },
     {
       "label": "full-IPrintWithWriter",
