@@ -80,7 +80,7 @@ def adapt(original, name):
        (when-let [s (seq coll)]
          (when (pred (first s))
            (cons (first s) (take-while pred (rest s))))))''', '''(new LazySeq nil
-       (fn* []
+       (^{:once true} fn* []
          (let [__suss_take_while_seq_0 (seq coll)]
            (if __suss_take_while_seq_0
              (let [s __suss_take_while_seq_0]
@@ -155,4 +155,9 @@ def adapt(original, name):
                                 '(fn [sorted-acc__ sorted-key__ sorted-value__] (or (contains? other sorted-key__) (reduced false)))')
         # Any error ends the comparison, as Clojure catches Exception (#425).
         result = result.replace('(catch js/Error ex', '(catch :default ex')
+    if name in ('INIT', 'START'):
+        result = result.replace('(cljs.core/js-obj)', '(Unique.)')
+    if name in ('PersistentTreeMap', 'PersistentTreeSet'):
+        # JS iterator accessors were removed with the ES6 iterator classes.
+        result = re.sub(r'(?m)^  \((?:keys|values|entries) \[coll\]\n    \(es6-[^\n]+\n', '', result)
     return result
