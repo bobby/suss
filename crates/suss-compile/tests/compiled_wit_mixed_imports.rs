@@ -3,15 +3,16 @@ use std::{
     future::Future,
     pin::pin,
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     task::{Context, Poll, Wake, Waker},
 };
 use suss_compile::portable_aot::{AotOptions, AsyncImportMapping, compile_file_with_options};
 use suss_reader::Symbol;
+use suss_test_support::async_component_engine as engine;
 use wasmtime::{
-    AsContextMut, Config, Engine, Store,
+    AsContextMut, Store,
     component::{Component, Linker, Val},
 };
 #[path = "support/async_ownership_stats.rs"]
@@ -24,27 +25,6 @@ mod mixed_scopes;
 mod mixed_shapes;
 #[path = "support/mixed_wasi.rs"]
 mod mixed_wasi;
-fn engine() -> &'static Engine {
-    static ENGINE: OnceLock<Engine> = OnceLock::new();
-    ENGINE.get_or_init(|| {
-        let mut config = Config::new();
-        config
-            .wasm_gc(true)
-            .wasm_function_references(true)
-            .wasm_tail_call(true)
-            .wasm_exceptions(true)
-            .wasm_component_model_async(true)
-            .wasm_component_model_implements(true)
-            .wasm_component_model_map(true)
-            .wasm_component_model_fixed_length_lists(true)
-            .wasm_component_model_async_stackful(false)
-            .wasm_component_model_more_async_builtins(true)
-            .wasm_backtrace(true)
-            .consume_fuel(true)
-            .cranelift_opt_level(wasmtime::OptLevel::None);
-        Engine::new(&config).unwrap()
-    })
-}
 struct WakeThread(std::thread::Thread);
 impl Wake for WakeThread {
     fn wake(self: Arc<Self>) {

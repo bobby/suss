@@ -3,13 +3,14 @@
 //! wit-parser/wit-component 0.258.0 (Apache-2.0 WITH LLVM-exception OR MIT).
 use std::{
     path::PathBuf,
-    sync::{Arc, Mutex, OnceLock},
+    sync::{Arc, Mutex},
 };
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
 use wasm_encoder::*;
+use suss_test_support::resource_engine as engine;
 use wasmtime::{
-    Config, Engine, Store, StoreContextMut, Trap,
+    Store, StoreContextMut, Trap,
     component::{Component as Executable, Linker, Val},
 };
 use wit_component::StringEncoding;
@@ -23,23 +24,6 @@ const SOURCE: &str = r#"(ns app)
   (let [value (try (host/read scenario) (catch :default error "caught"))]
     (probe/mark 1)
     value))"#;
-fn engine() -> &'static Engine {
-    static ENGINE: OnceLock<Engine> = OnceLock::new();
-    ENGINE.get_or_init(|| {
-        let mut config = Config::new();
-        config
-            .wasm_gc(true)
-            .gc_heap_initial_size(8 * 1024 * 1024)
-            .wasm_tail_call(true)
-            .wasm_exceptions(true)
-            .wasm_function_references(true)
-            .wasm_component_model(true)
-            .wasm_component_model_implements(true)
-            .consume_fuel(true)
-            .cranelift_opt_level(wasmtime::OptLevel::None);
-        Engine::new(&config).unwrap()
-    })
-}
 fn sha(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     format!("{:x}", Sha256::digest(bytes))
