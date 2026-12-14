@@ -594,7 +594,8 @@
   (fn [items rows owner last]
     ;; Compact and append the replacement in one pass. Never mutate the
     ;; active scheduler snapshot, even when a callback cancels itself.
-    (let* [n (alength items) out (make-array (if last (+ n 1) n))]
+    (let* [n (alength items) ;; A registry replacement always removes at least one old row.
+           out (make-array (if rows n (if last (+ n 1) n)))]
       (loop* [i 0 kept 0]
         (if (< i n)
           (let* [item (aget items i) token (if rows (.-token item) item)]
@@ -619,7 +620,8 @@
                next (Schedule. (if deferred (append-item rows request)
                                  (without-owner rows true owner request))
                                (if deferred (append-item ready token)
-                                 (without-owner ready false owner token))
+                                 (if (identical? (alength ready) 0) (array token)
+                                   (without-owner ready false owner token)))
                                (.-active s) (.-current s))]
           (set! (.-schedule scheduler) next)
           (suss.bootstrap/scheduler-wake)
@@ -699,37 +701,38 @@
 
 (def ^{:private true :wasm-export "async-run-invocation" :wasm-result :boolean} run-selected
   (fn [^:wasm-i32 key]
-    (if (.-active (.-schedule scheduler)) (invalid-task) nil)
-    (if (if (identical? 0 (alength (.-rows streams))) (identical? 0 (alength (.-rows leases))) false)
-      nil (service-producers))
-    ;; An interrupted settlement can publish its outcome before enqueueing.
-    (let* [before (.-schedule scheduler)
-           s (if (identical? (alength (.-registrations before)) 0) nil
-               (if (identical? (alength (.-ready before)) 0)
-                 (do (refresh) (.-schedule scheduler)) before))
-           token (if s (choose-token (.-ready s) key) nil)]
-      (if token
-        (let* [cont (.-cont token) cancel (identical? (.-kind token) 2)
-               current (aget (.-snapshot cont) 5)]
-          (if (if cancel (cleanup-active? cont) false)
-            (let* [rest (remove-token (.-ready s) token)]
-              (set! (.-schedule scheduler) (Schedule. (.-registrations s) rest nil (.-current s))))
-            (let* [claim (claim-turn s token)
-                   valid (if cancel true (== current (.-generation token)))
-                   state (if valid (resume-state token) nil)]
-              (if valid (set! (.-snapshot cont) state) nil)
-              (set! (.-schedule scheduler) claim)
-              (if valid
-                (try
-                  (suss.bootstrap/scheduler-switch (aget state 3))
-                  ((.-resume token) cont)
-                  (catch :default e
-                    (suss.bootstrap/scheduler-switch (.-frame (.-active claim)))
-                    (reject-future (.-task-owner token) e)))
-                nil)
-              (restore-turn false)))
-          true)
-        false))))
+    (let* [initial (.-schedule scheduler)
+           _ (if (.-active initial) (invalid-task) nil)
+           before (if (if (identical? 0 (alength (.-rows streams)))
+                        (identical? 0 (alength (.-rows leases))) false)
+                    initial (do (service-producers) (.-schedule scheduler)))]
+      (if (identical? (alength (.-registrations before)) 0) false
+        ;; An interrupted settlement can publish its outcome before enqueueing.
+        (let* [s (if (identical? (alength (.-ready before)) 0)
+                   (do (refresh) (.-schedule scheduler)) before)
+               token (choose-token (.-ready s) key)]
+          (if token
+            (let* [cont (.-cont token) cancel (identical? (.-kind token) 2)
+                   current (aget (.-snapshot cont) 5)]
+              (if (if cancel (cleanup-active? cont) false)
+                (let* [rest (remove-token (.-ready s) token)]
+                  (set! (.-schedule scheduler) (Schedule. (.-registrations s) rest nil (.-current s))))
+                (let* [claim (claim-turn s token)
+                       valid (if cancel true (== current (.-generation token)))
+                       state (if valid (resume-state token) nil)]
+                  (if valid (set! (.-snapshot cont) state) nil)
+                  (set! (.-schedule scheduler) claim)
+                  (if valid
+                    (try
+                      (suss.bootstrap/scheduler-switch (aget state 3))
+                      ((.-resume token) cont)
+                      (catch :default e
+                        (suss.bootstrap/scheduler-switch (.-frame (.-active claim)))
+                        (reject-future (.-task-owner token) e)))
+                    nil)
+                  (restore-turn false)))
+              true)
+            false))))))
 
 (def ^{:private true :wasm-export "async-scheduler-run-one" :wasm-result :boolean} run-one
   (fn [] (run-selected nil)))

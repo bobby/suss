@@ -1445,7 +1445,9 @@ fn emit_function(
                 // A keyword literal's hidden cell (#361) is compiler-owned, never
                 // dynamic, and read only right after the site's once-definition
                 // of it, so it is bound: read its root directly.
-                Operation::GlobalRead(global) if global.namespace() == "suss.internal.keywords" => {
+                // Closed library cells cannot be dynamically rebound.
+                Operation::GlobalRead(global) if global.namespace() == "suss.internal.keywords"
+                    || (context.cell_base != 0 && global.namespace() == "suss.internal.scheduler") => {
                     let index_global =
                         context.cell_base + globals.binary_search(global).expect("collected global") as u32;
                     function

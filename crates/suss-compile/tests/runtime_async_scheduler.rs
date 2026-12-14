@@ -1400,7 +1400,7 @@ fn cancellation_publication_fuel_sweep_keeps_old_waiter_or_complete_request() {
     let resume = h.closure("(fn [c] (do (t/emit (t/event-kind c)) (t/complete c 3 nil)))");
     let mut trapped = 0;
     let mut published = 0;
-    for budget in (0..=2048).step_by(16) {
+    for budget in (0..=8192).step_by(16) {
         h.store.set_fuel(1_000_000).unwrap();
         let owner = h.value("future-pending-new", &[]);
         let dependency = h.value("future-pending-new", &[]);
@@ -1450,7 +1450,7 @@ fn cancellation_publication_fuel_sweep_keeps_old_waiter_or_complete_request() {
         "sweep must cover both publication sides"
     );
     assert!(h.trace().iter().all(|event| *event == 3));
-    assert_eq!(h.trace().len(), (0..=2048).step_by(16).count());
+    assert_eq!(h.trace().len(), (0..=8192).step_by(16).count());
 }
 
 #[test]

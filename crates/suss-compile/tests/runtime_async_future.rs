@@ -1,60 +1,14 @@
 //! Exercise compiled future state, payload reachability and publication boundaries.
-mod support;
-use suss_compile::runtime_abi;
-use wasmtime::{
-    AsContextMut, Instance, Module, RootScope, Rooted, Store, StructRef, StructRefPre, Val,
-};
+include!("support/async_harness.rs");
+use wasmtime::{AsContextMut, RootScope, Rooted, StructRef, StructRefPre};
 
-struct Harness {
-    store: Store<()>,
-    runtime: Instance,
-    core: Instance,
-}
 impl Harness {
-    fn new() -> Self {
-        let engine = support::engine();
-        Self::with_engine(&engine, None)
-    }
-    fn with_engine(engine: &wasmtime::Engine, initialization_fuel: Option<u64>) -> Self {
-        let bytes = runtime_abi::module();
-        runtime_abi::verify_artifact(&bytes, &runtime_abi::Manifest::default()).unwrap();
-        let module = Module::new(engine, bytes).unwrap();
-        let mut store = Store::new(engine, ());
-        if let Some(fuel) = initialization_fuel {
-            // Fuel-enabled engines need a bounded budget even for instantiation
-            // GC constant expressions. Each transition trial sets its own budget.
-            store.set_fuel(fuel).unwrap();
-        }
-        let runtime = Instance::new(&mut store, &module, &[]).unwrap();
-        let core = Self::instantiate(&mut store, runtime);
-        Self { store, runtime, core }
-    }
     fn instantiate(store: &mut Store<()>, runtime: Instance) -> Instance {
         use suss_compile::portable::{core_bindings, resolve::Phase};
         let mut linker = wasmtime::Linker::new(store.engine());
         linker.instance(&mut *store, "suss.runtime", runtime).unwrap();
         let module = Module::new(store.engine(), core_bindings::compile(Phase::Runtime).unwrap().wasm).unwrap();
         linker.instantiate(store, &module).unwrap()
-    }
-    fn value(&mut self, name: &str, args: &[Val]) -> Val {
-        let mut result = [Val::null_any_ref()];
-        self.core
-            .get_func(&mut self.store, name)
-            .or_else(|| self.runtime.get_func(&mut self.store, name))
-            .unwrap()
-            .call(&mut self.store, args, &mut result)
-            .unwrap();
-        result[0].clone()
-    }
-    fn integer(&mut self, name: &str, args: &[Val]) -> i32 {
-        let mut result = [Val::I32(-1)];
-        self.core
-            .get_func(&mut self.store, name)
-            .or_else(|| self.runtime.get_func(&mut self.store, name))
-            .unwrap()
-            .call(&mut self.store, args, &mut result)
-            .unwrap();
-        result[0].unwrap_i32()
     }
     fn fields(&mut self, object: &Val) -> Vec<Val> {
         object
@@ -91,26 +45,6 @@ impl Harness {
             _ => false,
         }
     }
-    fn rejected(&mut self, name: &str, args: &[Val]) {
-        let error = self
-            .core
-            .get_func(&mut self.store, name)
-            .unwrap()
-            .call(&mut self.store, args, &mut [Val::null_any_ref()])
-            .unwrap_err();
-        assert!(error.is::<wasmtime::ThrownException>(), "{error:#}");
-        assert!(!error.is::<wasmtime::Trap>(), "{error:#}");
-        let exception = self.store.take_pending_exception().unwrap();
-        let tag = exception.tag(&mut self.store).unwrap();
-        let expected = self
-            .runtime
-            .get_tag(&mut self.store, "language-exception")
-            .unwrap();
-        assert!(wasmtime::Tag::eq(&tag, &expected, &self.store));
-        let payload = exception.field(&mut self.store, 0).unwrap();
-        assert_eq!(self.integer("language-error-is", &[payload.clone()]), 1);
-        assert!(!self.store.has_pending_exception());
-    }
 }
 
 #[test]
@@ -120,7 +54,7 @@ fn future_storage_has_nominal_identity_and_distinct_terminal_states() {
     let nil = h.value("nil", &[]);
     assert_eq!(h.integer("future-is", &[pending.clone()]), 1);
     assert_eq!(h.integer("future-status", &[pending.clone()]), 0);
-    h.rejected("future-result", &[pending.clone()]);
+    h.checked_language_error("future-result", &[pending.clone()]);
     assert_eq!(h.integer("future-status", &[pending]), 0);
     for (event, status) in [
         ("future-resolve", 1),
@@ -137,7 +71,7 @@ fn future_storage_has_nominal_identity_and_distinct_terminal_states() {
         h.store.gc(None).unwrap();
         assert_eq!(h.integer("future-status", &[future.clone()]), status);
         if status == 3 {
-            h.rejected("future-result", &[future]);
+            h.checked_language_error("future-result", &[future]);
         } else {
             let result = h.value("future-result", &[future]);
             assert!(h.same(&result, &nil));
@@ -172,7 +106,7 @@ fn every_terminal_event_pair_is_first_terminal_wins_without_overwrite() {
             h.store.gc(None).unwrap();
             assert_eq!(h.integer("future-status", &[future.clone()]), status);
             if status == 3 {
-                h.rejected("future-result", &[future]);
+                h.checked_language_error("future-result", &[future]);
             } else {
                 let result = h.value("future-result", &[future]);
                 assert!(h.same(&result, &first));
@@ -327,10 +261,10 @@ fn ordinary_copied_and_foreign_descriptors_are_not_futures_after_gc() {
     ] {
         assert_eq!(h.integer("future-is", &[invalid.clone()]), 0);
         for operation in ["future-status", "future-result", "future-cancel"] {
-            h.rejected(operation, &[invalid.clone()]);
+            h.checked_language_error(operation, &[invalid.clone()]);
         }
         for operation in ["future-resolve", "future-reject"] {
-            h.rejected(operation, &[invalid.clone(), nil.clone()]);
+            h.checked_language_error(operation, &[invalid.clone(), nil.clone()]);
         }
     }
     assert_eq!(h.integer("future-status", &[exemplar]), 0);
@@ -362,22 +296,17 @@ fn nested_future_payload_is_retained_without_flattening_or_state_propagation() {
     assert!(h.same(&result, &inner));
 }
 
-fn scheduler_core() -> wasmtime::Result<(Harness, Instance)> {
-    use suss_compile::portable::{core_bindings, resolve::Phase};
-    let mut config = wasmtime::Config::new();
-    config.wasm_gc(true).wasm_function_references(true).wasm_tail_call(true)
-        .wasm_exceptions(true).consume_fuel(true).cranelift_opt_level(wasmtime::OptLevel::None);
-    let engine = wasmtime::Engine::new(&config)?;
-    let h = Harness::with_engine(&engine, Some(1_000_000));
-    let module = Module::new(&engine, core_bindings::compile(Phase::Macro).unwrap().wasm)?;
+#[test]
+fn macro_core_omits_scheduler() {
+    let h = Harness::new();
+    let module = Module::new(h.store.engine(), portable::core_bindings::compile(Phase::Macro).unwrap().wasm).unwrap();
     assert!(module.get_export("future-pending-new").is_none());
-    let core = h.core;
-    Ok((h, core))
 }
 
 #[test]
 fn core_stream_sealing_and_interrupted_writes_preserve_chunk_identity() -> wasmtime::Result<()> {
-    let (mut h, core) = scheduler_core()?;
+    let mut h = Harness::new();
+    let core = h.core;
     let store = &mut h.store;
     type Value = Option<Rooted<wasmtime::EqRef>>;
     let pair = core.get_typed_func::<i32, Value>(&mut *store, "stream-raw-pair-new")?;
@@ -460,7 +389,8 @@ fn core_stream_sealing_and_interrupted_writes_preserve_chunk_identity() -> wasmt
 
 #[test]
 fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result<()> {
-    let (mut h, core) = scheduler_core()?;
+    let mut h = Harness::new();
+    let core = h.core;
     let new = core.get_func(&mut h.store, "future-pending-new").unwrap();
     let status = core.get_func(&mut h.store, "future-status").unwrap();
     let result = core.get_func(&mut h.store, "future-result").unwrap();
