@@ -571,7 +571,6 @@
                        (if (if (== status 3) (nil? payload) false)
                          (cancel-future owner)
                          (invalid-task))))]
-      (prune-scheduler)
       changed)))
 
 (deftype ^:private CancelledDependency [])
@@ -585,11 +584,20 @@
 (def ^{:private true :wasm-export "async-runtime-trap-is" :wasm-result :boolean} runtime-trap?
   (fn [value] (identical? value runtime-trap)))
 
-(def ^:private drop-owner
-  (fn [rows queue owner]
-    (let* [other (fn [token] (if (identical? owner (registration-owner token)) false true))]
-      (array (filter-items rows (fn [row] (other (.-token row))))
-             (filter-items queue other)))))
+(def ^:private without-owner
+  (fn [items rows owner last]
+    ;; Compact and append the replacement in one pass. Never mutate the
+    ;; active scheduler snapshot, even when a callback cancels itself.
+    (let* [n (alength items) out (make-array (if last (+ n 1) n))]
+      (loop* [i 0 kept 0]
+        (if (< i n)
+          (let* [item (aget items i) token (if rows (.-token item) item)]
+            (if (identical? owner (registration-owner token))
+              (recur (+ i 1) kept)
+              (do (aset out kept item) (recur (+ i 1) (+ kept 1)))))
+          (let* [size (if last (do (aset out kept last) (+ kept 1)) kept)]
+            (if (identical? size (alength out)) out
+              (let* [items (make-array size)] (copy-range out 0 items 0 size) items))))))))
 
 (def ^{:private true :wasm-export "async-task-cancel" :wasm-result :boolean} cancel-task
   (fn [owner]
@@ -602,14 +610,11 @@
                  token (Registration. cont owner (.-resume prev) (+ generation 1) 2 (.-invocation prev))
                  deferred (cleanup-active? cont)
                  rows (.-registrations s) ready (.-ready s)
-                 ;; A lone waiter owns the whole queue.
-                 single (if deferred false (identical? (alength rows) 1))
-                 kept (if deferred nil (if single nil (drop-owner rows ready owner)))
                  request (Row. token false)
-                 next (Schedule. (if single (array request)
-                                   (append-item (if deferred rows (aget kept 0)) request))
-                                 (if single (array token)
-                                   (append-item (if deferred ready (aget kept 1)) token))
+                 next (Schedule. (if deferred (append-item rows request)
+                                   (without-owner rows true owner request))
+                                 (if deferred (append-item ready token)
+                                   (without-owner ready false owner token))
                                  (.-active s) (.-current s))]
             (set! (.-schedule scheduler) next)
             (suss.bootstrap/scheduler-wake)
@@ -643,18 +648,24 @@
             (recur (+ i 1))))
         nil))))
 
+(def ^:private remove-token
+  (fn [queue token]
+    (let* [i (find-token queue token) n (- (alength queue) 1) out (make-array n)]
+      (copy-range queue 0 out 0 i)
+      (copy-range queue (+ i 1) out i (- n i))
+      out)))
+
 (def ^:private claim-turn
   (fn [s token]
-    (let* [rows (.-registrations s)
-           queue (filter-items (.-ready s) (fn [item] (if (identical? item token) false true)))
+    (let* [rows (.-registrations s) queue (.-ready s)
            cancel (identical? (.-kind token) 2)
-           kept (if cancel (drop-owner rows queue (registration-owner token)) nil)
-           claimed (Row. token true)
+           owner (registration-owner token) claimed (Row. token true)
            next (if cancel
-                  (append-item (aget kept 0) claimed)
+                  (without-owner rows true owner claimed)
                   (let* [copy (aclone rows)] (aset copy (token-index rows token) claimed) copy))
+           ready (if cancel (without-owner queue false owner nil) (remove-token queue token))
            active (Active. token (suss.bootstrap/scheduler-save) (.-current s))]
-      (Schedule. next (if cancel (aget kept 1) queue) active (.-invocation token)))))
+      (Schedule. next ready active (.-invocation token)))))
 
 (def ^:private service-producers)
 (def ^:private restore-turn
@@ -668,7 +679,7 @@
             (set! (.-schedule scheduler)
                   (Schedule. (.-registrations latest) (.-ready latest) nil (.-caller active)))))
         nil)
-      (prune-scheduler)
+      (if active (prune-scheduler) nil)
       (service-producers))))
 
 (def ^{:private true :wasm-export "async-scheduler-recover" :wasm-result :void} recover-turn
@@ -684,7 +695,7 @@
         (let* [cont (.-cont token) cancel (identical? (.-kind token) 2)
                current (aget (.-snapshot cont) 5)]
           (if (if cancel (cleanup-active? cont) false)
-            (let* [rest (filter-items (.-ready s) (fn [item] (if (identical? item token) false true)))]
+            (let* [rest (remove-token (.-ready s) token)]
               (set! (.-schedule scheduler) (Schedule. (.-registrations s) rest nil (.-current s))))
             (let* [claim (claim-turn s token)
                    valid (if cancel true (== current (.-generation token)))
@@ -731,6 +742,12 @@
                 (if (< (find-token owners owner) 0) (append-item owners owner) owners)
                 owners)))
           owners)))))
+
+(def ^{:private true :wasm-export "async-invocation-owner-snapshot" :wasm-result :args} invocation-owners
+  (fn [^:wasm-i32 key] (pending-owners key false)))
+
+(def ^{:private true :wasm-export "async-scheduler-owner-snapshot" :wasm-result :args} scheduler-owners
+  (fn [] (pending-owners nil false)))
 
 (def ^:private cancel-owners
   (fn [owners]

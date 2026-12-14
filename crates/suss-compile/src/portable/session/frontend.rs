@@ -73,15 +73,15 @@ impl SessionHost<'_> {
     pub(crate) fn display_runtime_exports(&mut self) -> Result<(Func, Func, Func), SessionError> {
         self.budget()?;
         let future_is = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "future-is")
             .ok_or_else(|| wasmtime::Error::msg("Missing future display predicate"))?;
         let future_status = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "future-status")
             .ok_or_else(|| wasmtime::Error::msg("Missing future display status"))?;
         let stream_kind = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "stream-value-kind")
             .ok_or_else(|| wasmtime::Error::msg("Missing stream display predicate"))?;
         Ok((future_is, future_status, stream_kind))
@@ -287,7 +287,7 @@ impl SessionHost<'_> {
         self.budget()?;
         let mut scope = RootScope::new(self.store.as_context_mut());
         let checkpoint = dynamic_checkpoint(&mut scope, self.runtime)?;
-        let outcome = f(&mut scope, self.runtime, self.identity, &self.handles);
+        let outcome = f(&mut scope, self.scheduler, self.identity, &self.handles);
         let outcome = match outcome {
             Err(SessionError::Trap(error) | SessionError::Host(error)) => Err(execution_error(
                 &mut scope,
@@ -334,30 +334,19 @@ mod tests {
     // Deliberately install a valid terminal future outcome without scheduler
     // refresh, modeling the committed-storage/pre-refresh interruption boundary.
     fn publish_without_refresh(session: &mut Session, gate: &SessionValue, payload: &SessionValue) {
-        let payload = payload.value.clone();
-        session
-            .inspect(gate, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let fields = object
-                    .field(&mut store, 1)?
-                    .unwrap_anyref()
-                    .unwrap()
-                    .as_array(&store)?
-                    .unwrap();
-                let snapshot = fields
-                    .get(&mut store, 0)?
-                    .unwrap_anyref()
-                    .unwrap()
-                    .as_array(&store)?
-                    .unwrap();
-                let payload = payload.as_ref().map(|payload| payload.to_rooted(&mut store));
-                snapshot.set(&mut store, 1, Val::AnyRef(payload))?;
-                let ready =
-                    wasmtime::AnyRef::from_i31(&mut store, wasmtime::I31::new_u32(1).unwrap());
-                snapshot.set(&mut store, 0, Val::AnyRef(Some(ready)))?;
-                Ok(())
-            })
-            .unwrap();
+        // Get an authentic outcome from a separate future in this store,
+        // then publish that one immutable value without waking the waiter.
+        let ready = session.eval("(suss.internal.async/pending)").unwrap();
+        assert!(session.resolve_future(&ready, payload).unwrap());
+        session.inspect(gate, |mut store, value| {
+            let ready = ready.object()?.to_rooted(&mut store);
+            let fields = |store: &mut StoreContextMut<'_, ()>, object: wasmtime::Rooted<AnyRef>| {
+                object.as_struct(&*store)?.unwrap().field(&mut *store, 1)?
+                    .unwrap_anyref().unwrap().as_array(&*store)
+            };
+            let outcome = fields(&mut store, ready)?.unwrap().get(&mut store, 0)?;
+            fields(&mut store, value.unwrap_anyref().unwrap())?.unwrap().set(&mut store, 0, outcome)
+        }).unwrap();
     }
 
     #[test]
@@ -430,12 +419,12 @@ mod tests {
     // They do not claim to reproduce a particular interrupt/fuel window.
     fn inject_stream_state(
         session: &mut Session,
-        operation: &SessionValue,
+        endpoint: &SessionValue,
         slot: u32,
         number: u32,
     ) {
         session
-            .inspect(operation, |mut store, value| {
+            .inspect(endpoint, |mut store, value| {
                 let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
                 let fields = object
                     .field(&mut store, 1)?
@@ -459,6 +448,11 @@ mod tests {
                     .get(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
+                    .as_struct(&store)?
+                    .unwrap()
+                    .field(&mut store, 1)?
+                    .unwrap_anyref()
+                    .unwrap()
                     .as_array(&store)?
                     .unwrap();
                 let number =
@@ -475,7 +469,7 @@ mod tests {
             let mut session = Session::new().unwrap();
             session.eval("(def pair (suss.internal.async/stream-pair 1)) (def reader (suss.internal.async/stream-pair-reader pair)) (def gate (suss.internal.async/pending)) (def op nil) (def owner (suss.async/future* (set! op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))").unwrap();
             assert!(session.run_async_turn().unwrap());
-            let op = session.eval("op").unwrap();
+            let endpoint = session.eval("reader").unwrap();
             let completion = session
                 .eval("(suss.internal.async/stream-operation-future op)")
                 .unwrap();
@@ -487,13 +481,13 @@ mod tests {
             );
             match change {
                 // Inject an occupied buffer slot; its default nil is valid data.
-                0 => inject_stream_state(&mut session, &op, 1, 1),
-                1 => inject_stream_state(&mut session, &op, 2, 1),
+                0 => inject_stream_state(&mut session, &endpoint, 1, 1),
+                1 => inject_stream_state(&mut session, &endpoint, 2, 1),
                 2 => {
                     session.request_cancel_pending_tasks().unwrap();
                 }
-                3 => inject_stream_state(&mut session, &op, 2, 2),
-                _ => inject_stream_state(&mut session, &op, 3, 1),
+                3 => inject_stream_state(&mut session, &endpoint, 2, 2),
+                _ => inject_stream_state(&mut session, &endpoint, 3, 1),
             }
             assert_eq!(
                 session.observe_async_dispatch().unwrap(),
@@ -527,7 +521,7 @@ mod tests {
                 }
                 session.run_async_turn().unwrap();
             }
-            let op = session.eval("op").unwrap();
+            let endpoint = session.eval("writer").unwrap();
             let completion = session
                 .eval("(suss.internal.async/stream-operation-future op)")
                 .unwrap();
@@ -545,7 +539,7 @@ mod tests {
             // by changing the current snapshot in place before service.
             inject_stream_state(
                 &mut session,
-                &op,
+                &endpoint,
                 if terminal { 2 } else { 1 },
                 if terminal { 1 } else { 0 },
             );
@@ -603,92 +597,29 @@ mod tests {
             session.observe_async_dispatch().unwrap(),
             AsyncDispatch::NoDispatchNeeded
         );
-        // Produce a real prepared withdrawal journal through the same runtime
-        // operation used by service. Stop before snapshot commit/settlement;
-        // this is an explicit journal fixture, not a claim about a fuel window.
-        session.budget().unwrap();
-        let withdraw = session
-            .runtime
-            .get_func(&mut session.store, "stream-withdraw-op")
-            .unwrap();
-        session
-            .inspect(&operation, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let fields = object
-                    .field(&mut store, 1)?
-                    .unwrap_anyref()
-                    .unwrap()
-                    .as_array(&store)?
-                    .unwrap();
-                assert_eq!(
-                    fields
-                        .get(&mut store, 6)?
-                        .unwrap_anyref()
-                        .unwrap()
-                        .as_i31(&store)?
-                        .unwrap()
-                        .get_u32(),
-                    1
-                );
-                withdraw.call(&mut store, &[value], &mut [])?;
-                assert_eq!(
-                    fields
-                        .get(&mut store, 6)?
-                        .unwrap_anyref()
-                        .unwrap()
-                        .as_i31(&store)?
-                        .unwrap()
-                        .get_u32(),
-                    2
-                );
-                let old_value = fields.get(&mut store, 7)?;
-                let new_value = fields.get(&mut store, 8)?;
-                let old = old_value.unwrap_anyref().unwrap();
-                let new = new_value.unwrap_anyref().unwrap();
-                assert!(
-                    !wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(&store, old, new)?,
-                    "prepared withdrawal has a distinct unpublished snapshot"
-                );
+        // Stop the real retirement path between publishing a withdrawal
+        // receipt and settling its future. Before publication a retry sees
+        // the same blocked read and can safely use a larger fuel allowance.
+        let withdraw = session.scheduler.get_func(&mut session.store, "stream-operation-retire").unwrap();
+        let mut witnessed = false;
+        for fuel in (0..=50_000).step_by(8) {
+            session.inspect(&operation, |mut store, value| {
+                store.set_fuel(fuel)?;
+                let interrupted = withdraw.call(&mut store, &[value], &mut [Val::I32(0)]).unwrap_err();
+                store.set_fuel(1_000_000)?;
+                assert_eq!(interrupted.downcast_ref::<wasmtime::Trap>(), Some(&wasmtime::Trap::OutOfFuel));
                 Ok(())
-            })
-            .unwrap();
-        assert_eq!(
-            session.async_task_counts().unwrap(),
-            (1, 0, 0),
-            "no queued or active scheduler work"
-        );
-        assert_eq!(
-            session.pending_stream_operation_count().unwrap(),
-            1,
-            "journal remains rooted"
-        );
-        assert_eq!(
-            session.observe_async_dispatch().unwrap(),
-            AsyncDispatch::Required
-        );
-        session
-            .inspect(&operation, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let fields = object
-                    .field(&mut store, 1)?
-                    .unwrap_anyref()
-                    .unwrap()
-                    .as_array(&store)?
-                    .unwrap();
-                assert_eq!(
-                    fields
-                        .get(&mut store, 6)?
-                        .unwrap_anyref()
-                        .unwrap()
-                        .as_i31(&store)?
-                        .unwrap()
-                        .get_u32(),
-                    2,
-                    "pure probe must not commit the journal"
-                );
-                Ok(())
-            })
-            .unwrap();
+            }).unwrap();
+            if session.observe_async_dispatch().unwrap() == AsyncDispatch::Required {
+                witnessed = true;
+                break;
+            }
+        }
+        assert!(witnessed, "must interrupt a published withdrawal");
+        assert_eq!(session.async_task_counts().unwrap(), (1, 0, 0));
+        assert_eq!(session.pending_stream_operation_count().unwrap(), 1);
+        assert_eq!(session.future_status(&completion).unwrap(), Some(FutureStatus::Pending));
+        assert_eq!(session.observe_async_dispatch().unwrap(), AsyncDispatch::Required);
         assert!(
             !session.run_async_turn().unwrap(),
             "service runs without resuming source waiting on gate"

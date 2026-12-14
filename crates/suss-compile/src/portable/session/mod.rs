@@ -268,6 +268,7 @@ pub struct SessionHost<'store> {
     operation_budget_depth: Arc<AtomicUsize>,
     store: store_access::StoreAccess<'store>,
     runtime: Instance,
+    scheduler: Instance,
     numeric_memory: Memory,
     compiler: SharedCompiler,
     base_runtime_artifact_bytes: usize,
@@ -831,6 +832,22 @@ impl SessionHost<'_> {
         .map_err(|message| SessionError::Host(wasmtime::Error::msg(message)))?;
         let module = crate::portable_module_cache::compile(&engine, &bindings.wasm)?;
         let initialized = linker.instantiate(&mut store, &module)?;
+        // Runtime fragments retain the stable import names used by the
+        // component adapter, but scheduler exports belong to compiled core.
+        let scheduler = if phase == Phase::Runtime {
+            linker.allow_shadowing(true);
+            for export in module.exports() {
+                let name = export.name();
+                if name.starts_with("async-") || name.starts_with("stream-") || name.starts_with("future-") {
+                    let func = initialized.get_func(&mut store, name).expect("scheduler entry point");
+                    linker.define(&store, "suss.runtime", name, func)?;
+                }
+            }
+            linker.allow_shadowing(false);
+            initialized
+        } else {
+            runtime
+        };
         for identity in bindings.cells {
             let global = initialized
                 .get_global(&mut store, &identity.import_name())
@@ -857,6 +874,7 @@ impl SessionHost<'_> {
             operation_budget_depth: Arc::new(AtomicUsize::new(0)),
             store: store_access::StoreAccess::Owned(store),
             runtime,
+            scheduler,
             numeric_memory,
             compiler: Arc::new(Mutex::new(CompilerState {
                 core: initialized,
@@ -942,7 +960,7 @@ impl SessionHost<'_> {
     pub(crate) fn retire_for_reset(&mut self) -> Result<(), SessionError> {
         self.budget()?;
         let cancel_all = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "async-scheduler-cancel-all")
             .ok_or_else(|| wasmtime::Error::msg("Missing scheduler cancellation"))?;
         cancel_all.call(&mut self.store, &[], &mut [Val::I32(0)])?;
@@ -952,11 +970,11 @@ impl SessionHost<'_> {
             self.cancel_host_requests()?;
             self.budget()?;
             let pending = self
-                .runtime
+                .scheduler
                 .get_func(&mut self.store, "async-scheduler-pending-task-count")
                 .ok_or_else(|| wasmtime::Error::msg("Missing scheduler task count"))?;
             let counts = self
-                .runtime
+                .scheduler
                 .get_func(&mut self.store, "async-scheduler-counts")
                 .ok_or_else(|| wasmtime::Error::msg("Missing scheduler counts"))?;
             let mut tasks = [Val::I32(-1)];
@@ -964,7 +982,7 @@ impl SessionHost<'_> {
             pending.call(&mut self.store, &[], &mut tasks)?;
             counts.call(&mut self.store, &[], &mut roots)?;
             let streams = self
-                .runtime
+                .scheduler
                 .get_func(&mut self.store, "stream-pending-count")
                 .ok_or_else(|| wasmtime::Error::msg("Missing stream operation count"))?;
             let mut operations = [Val::I32(-1)];

@@ -12,7 +12,7 @@ impl SessionHost<'_> {
         let runtime = self.runtime;
         let mut scope = RootScope::new(&mut self.store);
         let checkpoint = dynamic_checkpoint(&mut scope, runtime)?;
-        let runner = runtime
+        let runner = self.scheduler
             .get_func(&mut scope, "async-scheduler-run-one")
             .ok_or_else(|| wasmtime::Error::msg("Missing async scheduler"))?;
         let mut result = [Val::I32(0)];
@@ -31,9 +31,9 @@ impl SessionHost<'_> {
                     // Capture only owners still Pending at the trapped boundary.
                     // Recovery can transition exactly its active owner to the
                     // private marker, excluding unrelated earlier failures.
-                    let candidates = native_async::recovery_candidates(&mut scope, runtime);
+                    let candidates = native_async::recovery_candidates(&mut scope, self.scheduler);
                     let recovery = (|| -> wasmtime::Result<()> {
-                        let function = runtime
+                        let function = self.scheduler
                             .get_func(&mut scope, "async-scheduler-recover")
                             .ok_or_else(|| wasmtime::Error::msg("Missing async recovery"))?;
                         #[cfg(all(test, not(suss_generator)))]
@@ -54,7 +54,7 @@ impl SessionHost<'_> {
                     if recovery.is_ok() {
                         if let Ok(candidates) = candidates {
                             recovered_owner =
-                                native_async::recovered_owner(&mut scope, runtime, &candidates)
+                                native_async::recovered_owner(&mut scope, self.scheduler, &candidates)
                                     .ok()
                                     .flatten();
                         }
@@ -104,7 +104,7 @@ impl SessionHost<'_> {
         self.budget()?;
         let mut scope = RootScope::new(&mut self.store);
         let function = self
-            .runtime
+            .scheduler
             .get_func(&mut scope, "future-pending-new")
             .ok_or_else(|| wasmtime::Error::msg("Missing pending future storage"))?;
         let future = call(
@@ -145,11 +145,11 @@ impl SessionHost<'_> {
         self.check(value)?;
         self.budget()?;
         let ownership = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "async-future-task-owned")
             .ok_or_else(|| wasmtime::Error::msg("Missing future ownership guard"))?;
         let stream_ownership = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "stream-operation-owned")
             .ok_or_else(|| wasmtime::Error::msg("Missing stream ownership guard"))?;
         let task_owned = self.inspect(future, |mut store, future| {
@@ -178,7 +178,7 @@ impl SessionHost<'_> {
             return Err(SessionError::Language(payload));
         }
         let function = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, operation)
             .ok_or_else(|| wasmtime::Error::msg("Missing future completion"))?;
         {
@@ -211,7 +211,7 @@ impl SessionHost<'_> {
         self.check(future)?;
         self.budget()?;
         let function = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "async-task-cancel")
             .ok_or_else(|| wasmtime::Error::msg("Missing async cancellation"))?;
         self.inspect(future, |mut store, value| {
@@ -240,7 +240,7 @@ impl SessionHost<'_> {
     pub(super) fn retire_host_futures(&mut self) -> Result<(), SessionError> {
         self.budget()?;
         let status = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "future-status")
             .ok_or_else(|| wasmtime::Error::msg("Missing future status"))?;
         let mut scope = RootScope::new(&mut self.store);
@@ -266,7 +266,7 @@ impl SessionHost<'_> {
     pub(super) fn cancel_host_requests(&mut self) -> Result<(), SessionError> {
         self.retire_host_futures()?;
         let cancel = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "future-cancel")
             .ok_or_else(|| wasmtime::Error::msg("Missing future cancellation"))?;
         let mut scope = RootScope::new(&mut self.store);

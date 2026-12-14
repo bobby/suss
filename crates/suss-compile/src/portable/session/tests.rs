@@ -812,10 +812,11 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
         "(fn [c] (do (set! effects (+ effects 1)) (binding [*value* 7] (str (reify Object (toString [_] (set! join-effects (+ join-effects 1)) (loop [] (recur))))))))",
     ).unwrap();
     let runtime = session.runtime;
+    let scheduler = session.scheduler;
     let (producer, token, caller) = {
         let mut scope = RootScope::new(&mut session.store);
         let caller = dynamic_checkpoint(&mut scope, runtime).unwrap();
-        let producer = value(&mut scope, runtime, "future-pending-new", &[]);
+        let producer = value(&mut scope, scheduler, "future-pending-new", &[]);
         let slots = value(&mut scope, runtime, "args-new", &[Val::I32(0)]);
         let unwind = value(&mut scope, runtime, "args-new", &[Val::I32(0)]);
         let frame = value(&mut scope, runtime, "dynamic-fork", &[]);
@@ -847,11 +848,11 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
         {
             array.set(&mut scope, index as u32, item).unwrap();
         }
-        let continuation = value(&mut scope, runtime, "async-continuation-new", &[state]);
+        let continuation = value(&mut scope, scheduler, "async-continuation-new", &[state]);
         let resume = Val::AnyRef(resume.value.as_ref().map(|value| value.to_rooted(&mut scope)));
         let token = value(
             &mut scope,
-            runtime,
+            scheduler,
             "async-task-start",
             &[continuation, resume],
         );
@@ -909,7 +910,7 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
     );
     assert!(!session.store.has_pending_exception());
     let mut counts = [Val::I32(-1), Val::I32(-1)];
-    runtime
+    scheduler
         .get_func(&mut session.store, "async-scheduler-counts")
         .unwrap()
         .call(&mut session.store, &[], &mut counts)
@@ -919,7 +920,7 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
     session
         .inspect(&token, |mut store, token| {
             let mut result = [Val::I32(-1)];
-            runtime
+            scheduler
                 .get_func(&mut store, "async-registration-enqueue")
                 .unwrap()
                 .call(&mut store, &[token, Val::I32(0)], &mut result)?;
@@ -930,7 +931,7 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
     session
         .inspect(&producer, |mut store, producer| {
             let mut status = [Val::I32(-1)];
-            runtime
+            scheduler
                 .get_func(&mut store, "future-status")
                 .unwrap()
                 .call(&mut store, &[producer], &mut status)?;

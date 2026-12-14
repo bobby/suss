@@ -222,7 +222,7 @@ impl SessionHost<'_> {
             return Err(wasmtime::Error::msg("Unexpected ABI2 invoke type").into());
         };
         let pending = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "future-pending-new")
             .unwrap();
         let registry = self.pending_host_futures.clone();
@@ -543,7 +543,7 @@ impl SessionHost<'_> {
         self.check(payload)?;
         self.budget()?;
         let marker = self
-            .runtime
+            .scheduler
             .get_func(&mut self.store, "async-runtime-trap-is")
             .unwrap();
         self.inspect(payload, |mut store, value| {
