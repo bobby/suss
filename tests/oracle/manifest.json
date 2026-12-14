@@ -123,6 +123,13 @@
       ]
     },
     {
+      "name": "error-constructor",
+      "corpus": "tests/oracle/error-constructor-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_error_constructors.rs"
+      ]
+    },
+    {
       "name": "forward-declaration",
       "corpus": "tests/oracle/forward-declaration-cases.json",
       "prelude": "tests/oracle/preludes/forward-declaration.cljc",
@@ -228,6 +235,22 @@
       ]
     },
     {
+      "name": "named-property",
+      "corpus": "tests/oracle/named-property-cases.json",
+      "prelude": "tests/oracle/preludes/named-property.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_named_properties.rs"
+      ]
+    },
+    {
+      "name": "native-protocol",
+      "corpus": "tests/oracle/native-protocol-cases.json",
+      "prelude": "tests/oracle/preludes/native-protocol.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_native_protocols.rs"
+      ]
+    },
+    {
       "name": "numeric",
       "corpus": "tests/oracle/numeric-cases.json",
       "readers": [
@@ -239,6 +262,14 @@
       "corpus": "tests/oracle/numeric-hash-cases.json",
       "readers": [
         "crates/suss-cli/tests/portable_numeric_hash.rs"
+      ]
+    },
+    {
+      "name": "object-method",
+      "corpus": "tests/oracle/object-method-cases.json",
+      "prelude": "tests/oracle/preludes/object-method.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_object_methods.rs"
       ]
     },
     {

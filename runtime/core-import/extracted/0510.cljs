@@ -6,16 +6,14 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn sort
-  "Returns a sorted sequence of the items in coll. Comp can be
-   boolean-valued comparison function, or a -/0/+ valued comparator.
-   Comp defaults to compare."
-  ([coll]
-   (sort compare coll))
-  ([comp coll]
-   (if (seq coll)
-     (let [a (to-array coll)]
-       ;; matching Clojure's stable sort, though docs don't promise it
-       (garray/stableSort a (fn->comparator comp))
-       (with-meta (seq a) (meta coll)))
-     ())))
+(defn ^number parse-long
+  "Parse string of decimal digits with optional leading -/+ and return an
+  integer value, or nil if parse fails"
+  [s]
+  (if (string? s)
+    (and (re-matches #"[+-]?\d+" s)
+         (let [i (js/parseInt s)]
+           (when (and (<= i js/Number.MAX_SAFE_INTEGER)
+                      (>= i js/Number.MIN_SAFE_INTEGER))
+             i)))
+    (throw (js/Error. (parsing-err s)))))

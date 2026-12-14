@@ -6,6 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn prefers
-  "Given a multimethod, returns a map of preferred value -> set of other values"
-  [multifn] (-prefers multifn))
+(defn char?
+  "Returns true if x is a JavaScript string of length one."
+  [x]
+  (and (string? x) (== 1 (.-length x))))

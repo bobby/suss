@@ -1,9 +1,9 @@
-//! Portable numeric Class values, rooted as private canonical descriptors.
+//! Portable Class values, rooted as private canonical descriptors.
 //! These are language type identities, without Java objects or a host registry.
 use super::*;
 use Instruction::*;
 
-pub(crate) const NAMES: [&str; 8] = [
+pub(crate) const NAMES: [&str; 10] = [
     "java.lang.Long",
     "java.lang.Double",
     "clojure.lang.BigInt",
@@ -12,6 +12,8 @@ pub(crate) const NAMES: [&str; 8] = [
     "java.math.BigDecimal",
     "java.lang.Number",
     "java.lang.Class",
+    "java.lang.String",
+    "java.lang.Boolean",
 ];
 pub(super) const ROOT: u32 = identity_hash::COUNTER + 1;
 pub(super) const ROOT_END: u32 = ROOT + NAMES.len() as u32;
@@ -22,7 +24,7 @@ pub(crate) fn resolve(name: &str) -> Option<u8> {
         .position(|full| *full == name)
         .or_else(|| {
             // JVM default imports include these Java classes, not BigInt/Ratio.
-            [0usize, 1, 3, 5, 6, 7]
+            [0usize, 1, 3, 5, 6, 7, 8, 9]
                 .into_iter()
                 .find(|&i| NAMES[i].rsplit('.').next() == Some(name))
         })
@@ -142,7 +144,14 @@ pub(super) fn functions(b: &mut Builder) {
         Return,
         End,
     ];
-    body.push(I32Const(-1));
+    body.extend([
+        LocalGet(0), RefTestNonNull(HeapType::Concrete(STRING)),
+        If(BlockType::Empty), I32Const(8), Return, End,
+        LocalGet(0), sentinel_value(FALSE), RefEq,
+        LocalGet(0), sentinel_value(TRUE), RefEq, I32Or,
+        If(BlockType::Empty), I32Const(9), Return, End,
+        I32Const(-1),
+    ]);
     b.function("numeric-value-class", &[VALUE], &[ValType::I32], &body);
 }
 
@@ -210,8 +219,8 @@ pub(super) fn protocol_descriptor_function(b: &mut Builder) {
         LocalGet(0),
         Call(b.names["numeric-value-class"]),
         LocalTee(1),
-        I32Const(0),
-        I32GeS,
+        I32Const(8),
+        I32LtU,
         If(BlockType::Empty),
         LocalGet(1),
         Call(b.names["numeric-class-value"]),

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8383236823b26c45e22478ebea54bb89ebb15f54ed16d8d762b9097371e42169",
+  "cases-sha256": "9ddfc6ce4526cfbe19e552814baa44509b1c8a340f5c69cb9fad1b32da9436c1",
   "known-failures": {
     "date-negative-fraction": "#658",
     "date-wrap": "#658",
@@ -184,14 +184,14 @@
       "id": "direct-method",
       "source": "(do (deftype PublicHashDirect [v] IHash (-hash [_] v)) (hash (PublicHashDirect. 4294967297)))",
       "oracle": "suss",
-      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types, and root-obj a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
+      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types; JVM Clojure's protocol is clojure.lang.IHashEq.",
       "expected": "1"
     },
     {
       "id": "direct-nil",
       "source": "(do (deftype PublicHashNil [] IHash (-hash [_] nil)) (hash (PublicHashNil.)))",
       "oracle": "suss",
-      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types, and root-obj a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
+      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types; JVM Clojure's protocol is clojure.lang.IHashEq.",
       "expected": "0"
     },
     {
@@ -208,13 +208,6 @@
       "id": "object-distinct",
       "source": "(not (= (hash (reify)) (hash (reify))))",
       "expected": "true"
-    },
-    {
-      "id": "root-zero",
-      "source": "(hash (rootobj))",
-      "oracle": "suss",
-      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types, and root-obj a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
-      "expected": "0"
     },
     {
       "id": "selector-once",
@@ -256,7 +249,7 @@
       "id": "review-direct-throw-effects",
       "source": "(do (def review-hash-effects 0) (deftype ReviewThrowHash [] IHash (-hash [_] (do (set! review-hash-effects (+ review-hash-effects 1)) (throw 17)))) (try (hash (ReviewThrowHash.)) (catch :default e (+ e review-hash-effects))))",
       "oracle": "suss",
-      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types, and root-obj a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
+      "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types; JVM Clojure's protocol is clojure.lang.IHashEq.",
       "expected": "18"
     },
     {

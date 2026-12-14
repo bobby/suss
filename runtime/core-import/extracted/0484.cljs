@@ -6,7 +6,5 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn- get-global-hierarchy []
-  (when (nil? -global-hierarchy)
-    (set! -global-hierarchy (atom (make-hierarchy))))
-  -global-hierarchy)
+(defn- swap-global-hierarchy! [f & args]
+  (apply swap! (get-global-hierarchy) f args))

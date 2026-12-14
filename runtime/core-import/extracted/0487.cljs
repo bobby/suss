@@ -6,15 +6,18 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn parents
-  "Returns the immediate parents of tag, either via a JavaScript type
+(defn ancestors
+  "Returns the immediate and indirect parents of tag, either via a JavaScript type
   inheritance relationship or a relationship established via derive. h
   must be a hierarchy obtained from make-hierarchy, if not supplied
   defaults to the global hierarchy"
-  ([tag] (parents @(get-global-hierarchy) tag))
+  ([tag] (ancestors @(get-global-hierarchy) tag))
   ([h tag]
    (not-empty
-     (let [tp (get (:parents h) tag)]
+     (let [ta (get (:ancestors h) tag)]
        (if (js-fn? tag)
-         (into (set (bases tag)) tp)
-         tp)))))
+         (let [superclasses (set (supers tag))]
+           (reduce into superclasses
+             (cons ta
+               (map #(get (:ancestors h) %) superclasses))))
+         ta)))))

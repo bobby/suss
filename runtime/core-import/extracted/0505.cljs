@@ -6,9 +6,6 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn coll?
-  "Returns true if x satisfies ICollection"
-  [x]
-  (if (nil? x)
-    false
-    (satisfies? ICollection x)))
+(defn sorted?
+  "Returns true if coll satisfies ISorted"
+  [x] (satisfies? ISorted x))

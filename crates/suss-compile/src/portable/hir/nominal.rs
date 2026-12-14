@@ -1433,10 +1433,7 @@ impl Analyzer<'_> {
                 bindings.push(binding);
             }
         }
-        // Clojure's defprotocol returns the protocol's name, where the pin's
-        // trailing unchecked-if set! returns undefined (#288). Core keeps
-        // undefined: its first protocols are defined before symbols exist, as
-        // does a session without core.
+        // Before symbols are available during bootstrap, return nil.
         let symbols = suss_reader::Symbol {
             namespace: Some("suss.core".into()),
             name: "Symbol".into(),
@@ -1444,7 +1441,7 @@ impl Analyzer<'_> {
         let result = if self.environment.current_namespace(self.phase) == "suss.core"
             || self.environment.resolve(self.phase, &symbols, name.span.clone()).is_err()
         {
-            self.literal_form(form, Literal::Undefined)
+            self.literal_form(form, Literal::Nil)
         } else {
             let part = |kind| Form {
                 span: name.span.clone(),

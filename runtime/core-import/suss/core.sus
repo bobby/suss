@@ -1012,14 +1012,14 @@
           (let [c (chunk-first coll)
                 n (suss.bootstrap/long-cast (-count c))
                 ^objects input-array (suss.bootstrap/chunk-array c)
-                input-offset (if (suss.bootstrap/undefined? input-array)
+                input-offset (if (suss.bootstrap/fast-path-miss? input-array)
                                      0
                                      (suss.bootstrap/long-cast (suss.bootstrap/chunk-offset c)))
                 summed (suss.bootstrap/chunk-long-sum f + input-array input-offset n val)
-                nval (if (suss.bootstrap/undefined? summed)
+                nval (if (suss.bootstrap/fast-path-miss? summed)
                        (loop [i 0 val val]
                        (if (suss.bootstrap/long-less i n)
-                         (let [nval (f val (if (suss.bootstrap/undefined? input-array)
+                         (let [nval (f val (if (suss.bootstrap/fast-path-miss? input-array)
                                               (-nth c i)
                                               (aget input-array (suss.bootstrap/long-add input-offset i))))]
                            (if (reduced? nval)
@@ -1411,8 +1411,6 @@
   (when (and (not (nil? o))
              (satisfies? IMeta o))
     (-meta o))))
-
-(def root-obj (fn [] (suss.bootstrap/object-default-prototype)))
 
 (def hash (fn [o]
   (cond
@@ -2309,7 +2307,7 @@
 (def array-copy
   (fn ([from i to j len]
     (let [copied (suss.bootstrap/object-array-copy-forward from i to j len)]
-       (if (suss.bootstrap/undefined? copied)
+       (if (suss.bootstrap/fast-path-miss? copied)
          (loop [i i j j len len]
        (if (zero? len)
          to
@@ -2523,9 +2521,9 @@
 ([tcoll] tcoll)
 ([tcoll val]
     (let [appended (suss.bootstrap/transient-vector-append tcoll val)]
-      (if (suss.bootstrap/undefined? appended)
+      (if (suss.bootstrap/fast-path-miss? appended)
         (let [associated (suss.bootstrap/transient-map-conj tcoll val)]
-          (if (suss.bootstrap/undefined? associated) (-conj! tcoll val) associated))
+          (if (suss.bootstrap/fast-path-miss? associated) (-conj! tcoll val) associated))
         appended)))
 ([tcoll val & vals]
     (let [ntcoll (-conj! tcoll val)]
@@ -2573,7 +2571,7 @@
     (if-not (suss.bootstrap/nil? x)
       x
     (let [x (suss.bootstrap/map-get o k)]
-    (if-not (suss.bootstrap/undefined? x)
+    (if-not (suss.bootstrap/fast-path-miss? x)
       x
     (when-not (nil? o)
       (cond
@@ -2595,7 +2593,7 @@
     ;; A map's value for a keyword or small long key, read directly, or
     ;; not-found when absent (#442); anything else takes the general path.
     (let [x (suss.bootstrap/map-get-or o k not-found)]
-    (if-not (suss.bootstrap/undefined? x)
+    (if-not (suss.bootstrap/fast-path-miss? x)
       x
     (if-not (nil? o)
       (cond
@@ -2624,7 +2622,7 @@
   ;; A map or set's answer for a keyword or small long key, read directly
   ;; (#442); undefined for anything else, which takes the general path.
   (let [x (suss.bootstrap/map-contains coll v)]
-  (if-not (suss.bootstrap/undefined? x)
+  (if-not (suss.bootstrap/fast-path-miss? x)
     x
 (cond
     (implements? IAssociative coll)
@@ -3093,11 +3091,11 @@
   ;; anything else, which takes -lookup.
   (-invoke [coll k]
     (let [x (suss.bootstrap/map-get coll k)]
-      (if-not (suss.bootstrap/undefined? x) x (-lookup coll k))))
+      (if-not (suss.bootstrap/fast-path-miss? x) x (-lookup coll k))))
 
   (-invoke [coll k not-found]
     (let [x (suss.bootstrap/map-get-or coll k not-found)]
-      (if-not (suss.bootstrap/undefined? x) x (-lookup coll k not-found))))
+      (if-not (suss.bootstrap/fast-path-miss? x) x (-lookup coll k not-found))))
 
   IEditableCollection
   (-as-transient [coll]
@@ -3357,32 +3355,32 @@
    (if (nil? args)
      (if (.-cljs$core$IFn$_invoke$arity$0 f)
        (.cljs$core$IFn$_invoke$arity$0 f)
-       (.call f f))
+       (f))
      (apply-to-simple f (-first args) (next* args))))
   ([f a0 ^seq args]
    (if (nil? args)
      (if (.-cljs$core$IFn$_invoke$arity$1 f)
        (.cljs$core$IFn$_invoke$arity$1 f a0)
-       (.call f f a0))
+       (f a0))
      (apply-to-simple f a0 (-first args) (next* args))))
   ([f a0 a1 ^seq args]
    (if (nil? args)
      (if (.-cljs$core$IFn$_invoke$arity$2 f)
        (.cljs$core$IFn$_invoke$arity$2 f a0 a1)
-       (.call f f a0 a1))
+       (f a0 a1))
      (apply-to-simple f a0 a1 (-first args) (next* args))))
   ([f a0 a1 a2 ^seq args]
    (if (nil? args)
      (if (.-cljs$core$IFn$_invoke$arity$3 f)
        (.cljs$core$IFn$_invoke$arity$3 f a0 a1 a2)
-       (.call f f a0 a1 a2))
+       (f a0 a1 a2))
      (apply-to-simple f a0 a1 a2 (-first args) (next* args))))
   ([f a0 a1 a2 a3 ^seq args]
    (if (nil? args)
      (if (.-cljs$core$IFn$_invoke$arity$4 f)
        (.cljs$core$IFn$_invoke$arity$4 f a0 a1 a2 a3)
-       (.call f f a0 a1 a2 a3))
-     (let [a4 (cljs.core/-first args) next_4 (cljs.core/next args)] (if (nil? next_4) (if (.-cljs$core$IFn$_invoke$arity$5 f) (.cljs$core$IFn$_invoke$arity$5 f a0 a1 a2 a3 a4) (.call f f a0 a1 a2 a3 a4)) (let [a5 (cljs.core/-first next_4) next_5 (cljs.core/next next_4)] (if (nil? next_5) (if (.-cljs$core$IFn$_invoke$arity$6 f) (.cljs$core$IFn$_invoke$arity$6 f a0 a1 a2 a3 a4 a5) (.call f f a0 a1 a2 a3 a4 a5)) (let [a6 (cljs.core/-first next_5) next_6 (cljs.core/next next_5)] (if (nil? next_6) (if (.-cljs$core$IFn$_invoke$arity$7 f) (.cljs$core$IFn$_invoke$arity$7 f a0 a1 a2 a3 a4 a5 a6) (.call f f a0 a1 a2 a3 a4 a5 a6)) (let [a7 (cljs.core/-first next_6) next_7 (cljs.core/next next_6)] (if (nil? next_7) (if (.-cljs$core$IFn$_invoke$arity$8 f) (.cljs$core$IFn$_invoke$arity$8 f a0 a1 a2 a3 a4 a5 a6 a7) (.call f f a0 a1 a2 a3 a4 a5 a6 a7)) (let [a8 (cljs.core/-first next_7) next_8 (cljs.core/next next_7)] (if (nil? next_8) (if (.-cljs$core$IFn$_invoke$arity$9 f) (.cljs$core$IFn$_invoke$arity$9 f a0 a1 a2 a3 a4 a5 a6 a7 a8) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8)) (let [a9 (cljs.core/-first next_8) next_9 (cljs.core/next next_8)] (if (nil? next_9) (if (.-cljs$core$IFn$_invoke$arity$10 f) (.cljs$core$IFn$_invoke$arity$10 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9)) (let [a10 (cljs.core/-first next_9) next_10 (cljs.core/next next_9)] (if (nil? next_10) (if (.-cljs$core$IFn$_invoke$arity$11 f) (.cljs$core$IFn$_invoke$arity$11 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10)) (let [a11 (cljs.core/-first next_10) next_11 (cljs.core/next next_10)] (if (nil? next_11) (if (.-cljs$core$IFn$_invoke$arity$12 f) (.cljs$core$IFn$_invoke$arity$12 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11)) (let [a12 (cljs.core/-first next_11) next_12 (cljs.core/next next_11)] (if (nil? next_12) (if (.-cljs$core$IFn$_invoke$arity$13 f) (.cljs$core$IFn$_invoke$arity$13 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12)) (let [a13 (cljs.core/-first next_12) next_13 (cljs.core/next next_12)] (if (nil? next_13) (if (.-cljs$core$IFn$_invoke$arity$14 f) (.cljs$core$IFn$_invoke$arity$14 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13)) (let [a14 (cljs.core/-first next_13) next_14 (cljs.core/next next_13)] (if (nil? next_14) (if (.-cljs$core$IFn$_invoke$arity$15 f) (.cljs$core$IFn$_invoke$arity$15 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14)) (let [a15 (cljs.core/-first next_14) next_15 (cljs.core/next next_14)] (if (nil? next_15) (if (.-cljs$core$IFn$_invoke$arity$16 f) (.cljs$core$IFn$_invoke$arity$16 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15)) (let [a16 (cljs.core/-first next_15) next_16 (cljs.core/next next_15)] (if (nil? next_16) (if (.-cljs$core$IFn$_invoke$arity$17 f) (.cljs$core$IFn$_invoke$arity$17 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16)) (let [a17 (cljs.core/-first next_16) next_17 (cljs.core/next next_16)] (if (nil? next_17) (if (.-cljs$core$IFn$_invoke$arity$18 f) (.cljs$core$IFn$_invoke$arity$18 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17)) (let [a18 (cljs.core/-first next_17) next_18 (cljs.core/next next_17)] (if (nil? next_18) (if (.-cljs$core$IFn$_invoke$arity$19 f) (.cljs$core$IFn$_invoke$arity$19 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18)) (let [a19 (cljs.core/-first next_18) next_19 (cljs.core/next next_18)] (if (nil? next_19) (if (.-cljs$core$IFn$_invoke$arity$20 f) (.cljs$core$IFn$_invoke$arity$20 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19)) (.apply f f (to-array (cons a0 (cons a1 (cons a2 (cons a3 args)))))))))))))))))))))))))))))))))))))))))))
+       (f a0 a1 a2 a3))
+     (let [a4 (cljs.core/-first args) next_4 (cljs.core/next args)] (if (nil? next_4) (if (.-cljs$core$IFn$_invoke$arity$5 f) (.cljs$core$IFn$_invoke$arity$5 f a0 a1 a2 a3 a4) (f a0 a1 a2 a3 a4)) (let [a5 (cljs.core/-first next_4) next_5 (cljs.core/next next_4)] (if (nil? next_5) (if (.-cljs$core$IFn$_invoke$arity$6 f) (.cljs$core$IFn$_invoke$arity$6 f a0 a1 a2 a3 a4 a5) (f a0 a1 a2 a3 a4 a5)) (let [a6 (cljs.core/-first next_5) next_6 (cljs.core/next next_5)] (if (nil? next_6) (if (.-cljs$core$IFn$_invoke$arity$7 f) (.cljs$core$IFn$_invoke$arity$7 f a0 a1 a2 a3 a4 a5 a6) (f a0 a1 a2 a3 a4 a5 a6)) (let [a7 (cljs.core/-first next_6) next_7 (cljs.core/next next_6)] (if (nil? next_7) (if (.-cljs$core$IFn$_invoke$arity$8 f) (.cljs$core$IFn$_invoke$arity$8 f a0 a1 a2 a3 a4 a5 a6 a7) (f a0 a1 a2 a3 a4 a5 a6 a7)) (let [a8 (cljs.core/-first next_7) next_8 (cljs.core/next next_7)] (if (nil? next_8) (if (.-cljs$core$IFn$_invoke$arity$9 f) (.cljs$core$IFn$_invoke$arity$9 f a0 a1 a2 a3 a4 a5 a6 a7 a8) (f a0 a1 a2 a3 a4 a5 a6 a7 a8)) (let [a9 (cljs.core/-first next_8) next_9 (cljs.core/next next_8)] (if (nil? next_9) (if (.-cljs$core$IFn$_invoke$arity$10 f) (.cljs$core$IFn$_invoke$arity$10 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9)) (let [a10 (cljs.core/-first next_9) next_10 (cljs.core/next next_9)] (if (nil? next_10) (if (.-cljs$core$IFn$_invoke$arity$11 f) (.cljs$core$IFn$_invoke$arity$11 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10)) (let [a11 (cljs.core/-first next_10) next_11 (cljs.core/next next_10)] (if (nil? next_11) (if (.-cljs$core$IFn$_invoke$arity$12 f) (.cljs$core$IFn$_invoke$arity$12 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11)) (let [a12 (cljs.core/-first next_11) next_12 (cljs.core/next next_11)] (if (nil? next_12) (if (.-cljs$core$IFn$_invoke$arity$13 f) (.cljs$core$IFn$_invoke$arity$13 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12)) (let [a13 (cljs.core/-first next_12) next_13 (cljs.core/next next_12)] (if (nil? next_13) (if (.-cljs$core$IFn$_invoke$arity$14 f) (.cljs$core$IFn$_invoke$arity$14 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13)) (let [a14 (cljs.core/-first next_13) next_14 (cljs.core/next next_13)] (if (nil? next_14) (if (.-cljs$core$IFn$_invoke$arity$15 f) (.cljs$core$IFn$_invoke$arity$15 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14)) (let [a15 (cljs.core/-first next_14) next_15 (cljs.core/next next_14)] (if (nil? next_15) (if (.-cljs$core$IFn$_invoke$arity$16 f) (.cljs$core$IFn$_invoke$arity$16 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15)) (let [a16 (cljs.core/-first next_15) next_16 (cljs.core/next next_15)] (if (nil? next_16) (if (.-cljs$core$IFn$_invoke$arity$17 f) (.cljs$core$IFn$_invoke$arity$17 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16)) (let [a17 (cljs.core/-first next_16) next_17 (cljs.core/next next_16)] (if (nil? next_17) (if (.-cljs$core$IFn$_invoke$arity$18 f) (.cljs$core$IFn$_invoke$arity$18 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17)) (let [a18 (cljs.core/-first next_17) next_18 (cljs.core/next next_17)] (if (nil? next_18) (if (.-cljs$core$IFn$_invoke$arity$19 f) (.cljs$core$IFn$_invoke$arity$19 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18)) (let [a19 (cljs.core/-first next_18) next_19 (cljs.core/next next_18)] (if (nil? next_19) (if (.-cljs$core$IFn$_invoke$arity$20 f) (.cljs$core$IFn$_invoke$arity$20 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19)) (.apply f f (to-array (cons a0 (cons a1 (cons a2 (cons a3 args)))))))))))))))))))))))))))))))))))))))))))
 
 (def ^{:arglists '([f args] [f x args] [f x y args] [f x y z args] [f a b c d & args])} apply
   "Applies fn f to the argument list formed by prepending intervening arguments to args."
@@ -3482,7 +3480,7 @@
  (fn
  ([tcoll key val]
     (let [associated (suss.bootstrap/transient-map-assoc tcoll key val)]
-      (if (suss.bootstrap/undefined? associated) (-assoc! tcoll key val) associated)))
+      (if (suss.bootstrap/fast-path-miss? associated) (-assoc! tcoll key val) associated)))
   ([tcoll key val & kvs]
     (let [ntcoll (-assoc! tcoll key val)]
       (if kvs
@@ -3566,7 +3564,7 @@
 (def ^:private array-copy-downward (fn
   ([from i to j len]
      (let [copied (suss.bootstrap/object-array-copy-backward from i to j len)]
-       (if (suss.bootstrap/undefined? copied)
+       (if (suss.bootstrap/fast-path-miss? copied)
          (loop [i (+ i (dec len)) j (+ j (dec len)) len len]
        (if (zero? len)
          to
@@ -4492,11 +4490,11 @@
   ;; anything else, which takes -lookup.
   (-invoke [coll k]
     (let [x (suss.bootstrap/map-get coll k)]
-      (if-not (suss.bootstrap/undefined? x) x (-lookup coll k))))
+      (if-not (suss.bootstrap/fast-path-miss? x) x (-lookup coll k))))
 
   (-invoke [coll k not-found]
     (let [x (suss.bootstrap/map-get-or coll k not-found)]
-      (if-not (suss.bootstrap/undefined? x) x (-lookup coll k not-found))))
+      (if-not (suss.bootstrap/fast-path-miss? x) x (-lookup coll k not-found))))
 
   IEditableCollection
   (-as-transient [coll]
@@ -4872,10 +4870,10 @@
   ;; is then the key itself. Anything else takes -lookup.
   (-invoke [coll k]
     (let [x (suss.bootstrap/map-contains coll k)]
-      (if (suss.bootstrap/undefined? x) (-lookup coll k) (if x k nil))))
+      (if (suss.bootstrap/fast-path-miss? x) (-lookup coll k) (if x k nil))))
   (-invoke [coll k not-found]
     (let [x (suss.bootstrap/map-contains coll k)]
-      (if (suss.bootstrap/undefined? x) (-lookup coll k not-found) (if x k not-found))))
+      (if (suss.bootstrap/fast-path-miss? x) (-lookup coll k not-found) (if x k not-found))))
 
   IEditableCollection
   (-as-transient [coll] (TransientHashSet. (-as-transient hash-map))))
@@ -6187,7 +6185,7 @@
 
 (def chunk-buffer (fn [capacity] (ChunkBuffer. (make-array capacity) 0)))
 
-(def chunk-append (fn [b x] (let [result (suss.bootstrap/chunk-append b x)] (if (suss.bootstrap/undefined? result) (.add b x) result))))
+(def chunk-append (fn [b x] (let [result (suss.bootstrap/chunk-append b x)] (if (suss.bootstrap/fast-path-miss? result) (.add b x) result))))
 
 (def chunk (fn [b] (.chunk b)))
 
@@ -6209,11 +6207,11 @@
         (let [c (chunk-first s)
               size (suss.bootstrap/long-cast (count c))
               ^objects input-array (suss.bootstrap/chunk-array c)
-              input-offset (if (suss.bootstrap/undefined? input-array)
+              input-offset (if (suss.bootstrap/fast-path-miss? input-array)
                                    0
                                    (suss.bootstrap/long-cast (suss.bootstrap/chunk-offset c)))
               ^objects b (suss.bootstrap/packed-array 6 size)]
-          (if (suss.bootstrap/undefined? input-array)
+          (if (suss.bootstrap/fast-path-miss? input-array)
               (loop [i 0]
             (when (suss.bootstrap/long-less i size)
               (let [v (-nth c i)]
@@ -6255,11 +6253,11 @@
         (let [c (chunk-first s)
               size (suss.bootstrap/long-cast (count c))
               ^objects input-array (suss.bootstrap/chunk-array c)
-              input-offset (if (suss.bootstrap/undefined? input-array)
+              input-offset (if (suss.bootstrap/fast-path-miss? input-array)
                                    0
                                    (suss.bootstrap/long-cast (suss.bootstrap/chunk-offset c)))
               ^objects b (suss.bootstrap/packed-array 6 size)
-              kept (if (suss.bootstrap/undefined? input-array)
+              kept (if (suss.bootstrap/fast-path-miss? input-array)
               (loop [i 0 j 0]
                      (if (suss.bootstrap/long-less i size)
                        (let [v (-nth c i)]
@@ -6686,10 +6684,10 @@
      (loop [^objects a a n 1 ys ys]
        (if ys
          (let [c (suss.bootstrap/chunk-seq ys)
-               ^objects input-array (if (suss.bootstrap/undefined? c)
+               ^objects input-array (if (suss.bootstrap/fast-path-miss? c)
                                       c
                                       (suss.bootstrap/chunk-array c))]
-           (if (and (not (suss.bootstrap/undefined? input-array))
+           (if (and (not (suss.bootstrap/fast-path-miss? input-array))
                     (> (count c) 0))
              (let [size (suss.bootstrap/long-cast (count c))
                    off (suss.bootstrap/long-cast (suss.bootstrap/chunk-offset c))
@@ -9839,10 +9837,7 @@ reduces them without incurring seq initialization"
 
 (extend-type default
   IHash
-  (-hash [o]
-    (if (identical? o (root-obj))
-      0
-      (suss.bootstrap/identity-uid o))))
+  (-hash [o] (suss.bootstrap/identity-uid o)))
 
 (set! (.-EMPTY_NODE PersistentVector) (VectorNode. nil (suss.bootstrap/packed-array 6 32)))
 

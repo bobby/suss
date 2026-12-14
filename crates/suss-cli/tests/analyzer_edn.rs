@@ -285,7 +285,7 @@ const USER_FORMS: &str = r#"(ns round.trip)
         (recur (inc i) (conj acc ^{:i i} [i]))))))
 (defn h [x]
   (try (if-let [y x] {:b (str "b" y) :a (str "a" y)} #{:z (str x)})
-       (catch js/Error e (.-message e))
+       (catch Exception e (ex-message e))
        (catch :default e '{:q [1 2]})))
 (def named (fn self ([] (self 1)) ([n] n)))
 (deftype Box [v] Object (toString [_] (str "box " v)))

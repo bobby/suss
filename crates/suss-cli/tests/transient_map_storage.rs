@@ -70,7 +70,7 @@ fn native_leaf_insert_and_update_are_atomic_and_keep_edit_lifetime() {
                 p (persistent! t)
                 after (suss.bootstrap/transient-map-assoc t 1 :third)]
             [(identical? t added) (identical? t updated) (= p {1 :second})
-             (suss.bootstrap/undefined? after) (= p {1 :second})])"#,
+             (suss.bootstrap/fast-path-miss? after) (= p {1 :second})])"#,
                 true
             ),
             "[true true true true true]"
@@ -137,8 +137,8 @@ fn private_registration_is_atomic_and_ordinary_core_declines() {
                 r#"
           (let [events (atom []) t (transient {1 2})]
             [(suss.bootstrap/transient-map-types! nil nil nil nil (do (swap! events conj :last) nil))
-             (suss.bootstrap/undefined? (suss.bootstrap/transient-map-assoc t 1 3))
-             (suss.bootstrap/undefined? (suss.bootstrap/transient-map-conj t [1 4]))
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/transient-map-assoc t 1 3))
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/transient-map-conj t [1 4]))
              (persistent! t) @events])"#,
                 false
             ),
@@ -159,7 +159,7 @@ fn private_registration_is_atomic_and_ordinary_core_declines() {
                 &mut session,
                 r#"
           (let [e (Unique.) t (TransientHashMap. e (BitmapIndexedNode. e 0 (make-array 8)) 0 false nil)]
-            [(suss.bootstrap/undefined? (suss.bootstrap/transient-map-conj t [1 :ok]))
+            [(suss.bootstrap/fast-path-miss? (suss.bootstrap/transient-map-conj t [1 :ok]))
              (persistent! t)])"#,
                 true
             ),
@@ -202,7 +202,7 @@ fn full_hash_collisions_and_unsupported_domains_decline_before_writes() {
                  node (BitmapIndexedNode. e (suss.core/bitpos (hash -51283) 0) arr)
                  t (TransientHashMap. e node 1 false nil)
                  result (suss.bootstrap/transient-map-assoc t 37831 :new)
-                 before [(suss.bootstrap/undefined? result) (.-count t)
+                 before [(suss.bootstrap/fast-path-miss? result) (.-count t)
                          (= (vec arr) [-51283 :old nil nil nil nil nil nil])]
                  after (persistent! (assoc! t 37831 :new))]
              [before (= after {-51283 :old 37831 :new})])
@@ -211,13 +211,13 @@ fn full_hash_collisions_and_unsupported_domains_decline_before_writes() {
                    root (BitmapIndexedNode. e (suss.core/bitpos (hash 1) 0) arr)
                    t (TransientHashMap. e root n false nil)
                    result (suss.bootstrap/transient-map-assoc t 1 :new)]
-               [(suss.bootstrap/undefined? result) (identical? n (.-count t))
+               [(suss.bootstrap/fast-path-miss? result) (identical? n (.-count t))
                 (= (vec arr) [1 :old nil nil nil nil nil nil])]))
              [-1 1073741823 1073741824 1.0 nil])
            (let [e (Unique.) arr (object-array [1])
                  t (TransientHashMap. e (BitmapIndexedNode. e (suss.core/bitpos (hash 1) 0) arr) 1 false nil)
                  result (suss.bootstrap/transient-map-assoc t 1 :new)]
-             [(suss.bootstrap/undefined? result) (.-count t) (vec arr)])]"#,
+             [(suss.bootstrap/fast-path-miss? result) (.-count t) (vec arr)])]"#,
                 true
             ),
             "[[[true 1 true] true] [[true true true] [true true true] [true true true] \

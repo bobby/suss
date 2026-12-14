@@ -17,14 +17,12 @@ mod arrays;
 mod continuation;
 mod bitwise;
 mod callable_properties;
-mod closure_calls;
 mod closure_properties;
 mod coercions;
 mod comparisons;
 mod extrema;
 mod dynamic;
 mod error_constructors;
-mod error_properties;
 mod exceptions;
 mod identity_hash;
 mod longs;
@@ -37,10 +35,6 @@ mod chunks;
 mod transient_vectors;
 mod transient_maps;
 mod named_properties;
-mod native_object_factory;
-mod native_object_methods;
-mod native_object_properties;
-mod native_objects;
 mod native_protocols;
 mod nominal;
 mod numeric;
@@ -53,11 +47,9 @@ mod random;
 mod evaluation;
 mod native_identity;
 pub(crate) mod native_values;
-mod object_descriptors;
 mod object_methods;
-mod owned_prototypes;
 mod predicates;
-mod primitive_constructors;
+mod array_classes;
 mod range_errors;
 mod string_methods;
 mod string_char_at;
@@ -233,7 +225,7 @@ pub(crate) const CELL_STAGED_METADATA: i32 = 128;
 /// Clear before user invocations so ordinary Var rebinding remains available.
 pub(crate) const CELL_IMPORT_INITIALIZING: i32 = 256;
 pub(crate) const DESCRIPTOR: u32 = 6;
-/// A source object: `{descriptor, fields, prototype cell, uid}`.
+/// A source object: `{descriptor, fields, native metadata, uid}`.
 pub(crate) const OBJECT: u32 = 7;
 pub(crate) const LANGUAGE_ERROR: u32 = 8;
 /// Existing canonical error descriptor; readonly for inline noncallable throws.
@@ -493,11 +485,10 @@ fn named_site_set(b: &mut Builder) {
     ]);
     code.extend([LocalGet(1), LocalGet(2), LocalGet(3), Call(b.names["named-property-set"]), LocalSet(5)]);
     code.extend([LocalGet(1), RefTestNonNull(HeapType::Concrete(OBJECT)), If(BlockType::Empty)]);
-    code.extend([LocalGet(1), Call(b.names["native-object?"]), I32Eqz, If(BlockType::Empty)]);
     code.extend([LocalGet(1), LocalGet(2), Call(b.names["named-field-slot"]), LocalTee(4), I32Const(0), I32GeS, If(BlockType::Empty)]);
     code.extend(set(SITE_DESCRIPTOR, descriptor().to_vec()));
     code.extend(set(SITE_SLOT, vec![LocalGet(4)]));
-    code.extend([End, End, End, LocalGet(5)]);
+    code.extend([End, End, LocalGet(5)]);
     b.function_with_locals(
         "named-site-set",
         &[reference(NAMED_SITE), VALUE, VALUE, VALUE],
@@ -602,109 +593,18 @@ fn string_join(b: &mut Builder) {
     );
 }
 
-/// `instance-site-test(site, constructor, value)` (#378): `instance?` through
-/// its site's cache, a `NAMED_SITE` struct whose descriptor, method and
-/// second-descriptor fields hold the last constructor, its descriptor and its
-/// prototype, valid at the protocol epoch. The constructor is checked first;
-/// an i31 is never an instance; an object of the descriptor other than its
-/// prototype is one; anything else takes `object-instance`.
-///
-/// The owner, owner-value and owner-epoch fields hold a negative answer
-/// (#446): the prototype and descriptor of a source object of another
-/// descriptor that `object-instance` found not to be an instance. Such an object's answer depends only on its
-/// prototype's chain, which changes only with the epoch (setPrototypeOf and
-/// `__proto__` writes advance it), so another object of the same kind with
-/// that prototype isn't one either. Native objects, error backings and the
-/// Error family's own test are left to `object-instance`.
+/// Native scalar classes decide first. Source classes compare descriptors.
 fn instance_site_test(b: &mut Builder) {
     use Instruction::*;
-    // Params: 0 site, 1 constructor, 2 value. Locals: 3 the value's
-    // prototype, if it is a plain source object of another descriptor, else
-    // null; 4 the answer.
-    let site = |field| [LocalGet(0), StructGet { struct_type_index: NAMED_SITE, field_index: field }];
-    let set = |field: u32, value: Vec<Instruction<'static>>| {
-        let mut code = vec![LocalGet(0)];
-        code.extend(value);
-        code.push(StructSet { struct_type_index: NAMED_SITE, field_index: field });
-        code
-    };
-    let object = || [LocalGet(2), RefCastNonNull(HeapType::Concrete(OBJECT))];
-    let (constructor, descriptor, prototype) = (SITE_DESCRIPTOR, SITE_METHOD, SITE_DESCRIPTOR_2);
-    // Native classes bypass the source-object cache: its warm i31 path is
-    // always negative, whereas Long and Number contain i31 values.
-    let mut code = vec![LocalGet(1), LocalGet(2), Call(b.names["numeric-class-instance"]),
-        LocalTee(4), I32Const(0), I32GeS, If(BlockType::Empty), LocalGet(4), Return, End,
-        LocalGet(1)];
-    code.extend(site(constructor));
-    code.push(RefEq);
-    code.extend(site(SITE_EPOCH));
-    code.extend([GlobalGet(PROTOCOL_EPOCH_GLOBAL), I32Eq, I32And, I32Eqz, If(BlockType::Empty)]);
-    code.extend(set(descriptor, vec![LocalGet(1), Call(b.names["constructor-descriptor"])]));
-    code.extend(set(prototype, [site(descriptor).to_vec(), vec![Call(b.names["owned-descriptor-prototype"])]].concat()));
-    code.extend(set(constructor, vec![LocalGet(1)]));
-    code.extend(set(SITE_EPOCH, vec![GlobalGet(PROTOCOL_EPOCH_GLOBAL)]));
-    code.extend(set(SITE_OWNER_EPOCH, vec![I32Const(-1)]));
-    code.push(End);
-    code.extend([LocalGet(2), RefTestNonNull(HeapType::I31), If(BlockType::Empty), I32Const(0), Return, End]);
-    code.extend([LocalGet(2), RefTestNonNull(HeapType::Concrete(OBJECT)), If(BlockType::Empty)]);
-    code.extend(object());
-    code.push(StructGet { struct_type_index: OBJECT, field_index: 0 });
-    code.extend(site(descriptor));
-    code.extend([RefEq, LocalGet(2)]);
-    code.extend(site(prototype));
-    code.extend([RefEq, I32Eqz, I32And, If(BlockType::Empty), I32Const(1), Return, End]);
-    // A plain source object of another descriptor: one whose descriptor is
-    // neither the site's nor the native objects', with a one-element
-    // prototype cell, and a site whose constructor isn't Error's.
-    code.extend(object());
-    code.push(StructGet { struct_type_index: OBJECT, field_index: 0 });
-    code.extend(site(descriptor));
-    code.push(RefEq);
-    code.extend(object());
-    code.extend([StructGet { struct_type_index: OBJECT, field_index: 0 }, GlobalGet(native_objects::TAG_GLOBAL), RefEq, I32Or]);
-    code.extend(site(descriptor));
-    code.extend([GlobalGet(nominal::ERROR_GLOBAL), RefEq, I32Or, I32Eqz, If(BlockType::Empty)]);
-    code.extend(object());
-    code.extend([StructGet { struct_type_index: OBJECT, field_index: 2 }, RefTestNonNull(HeapType::Concrete(ARGS)), If(BlockType::Empty)]);
-    code.extend(object());
-    code.extend([
-        StructGet { struct_type_index: OBJECT, field_index: 2 },
-        RefCastNonNull(HeapType::Concrete(ARGS)),
-        ArrayLen,
-        I32Const(1),
-        I32Eq,
-        If(BlockType::Empty),
-    ]);
-    code.extend(object());
-    code.extend([
-        StructGet { struct_type_index: OBJECT, field_index: 2 },
-        RefCastNonNull(HeapType::Concrete(ARGS)),
-        I32Const(0),
-        ArrayGet(ARGS),
-        LocalTee(3),
-    ]);
-    code.extend(site(SITE_OWNER));
-    code.push(RefEq);
-    code.extend(site(SITE_OWNER_EPOCH));
-    code.extend([GlobalGet(PROTOCOL_EPOCH_GLOBAL), I32Eq, I32And, If(BlockType::Empty), I32Const(0), Return, End]);
-    code.extend([End, End, End, End]);
-    code.extend(site(descriptor));
-    code.extend([LocalGet(2), Call(b.names["object-instance"]), LocalTee(4)]);
-    // Only a plain source object's prototype is cached, at the epoch the
-    // site was checked at: a change during the test leaves it stale.
-    code.extend([I32Eqz, LocalGet(3), RefIsNull, I32Eqz, I32And, If(BlockType::Empty)]);
-    code.extend(set(SITE_OWNER, vec![LocalGet(3)]));
-    // And its descriptor, which emitted sites compare inline (#457): an
-    // object of that descriptor and prototype is plain as this one was.
-    code.extend(set(SITE_OWNER_VALUE, [object().to_vec(), vec![StructGet { struct_type_index: OBJECT, field_index: 0 }]].concat()));
-    code.extend(set(SITE_OWNER_EPOCH, site(SITE_EPOCH).to_vec()));
-    code.extend([End, LocalGet(4)]);
     b.function_with_locals(
-        "instance-site-test",
-        &[reference(NAMED_SITE), VALUE, VALUE],
-        &[ValType::I32],
-        &[(1, VALUE), (1, ValType::I32)],
-        &code,
+        "instance-site-test", &[VALUE, VALUE], &[ValType::I32], &[(1, ValType::I32)],
+        &[
+            LocalGet(0), LocalGet(1), Call(b.names["numeric-class-instance"]),
+            LocalTee(2), I32Const(0), I32GeS, If(BlockType::Result(ValType::I32)),
+            LocalGet(2), Else,
+            LocalGet(0), Call(b.names["constructor-descriptor"]),
+            LocalGet(1), Call(b.names["object-instance"]), End,
+        ],
     );
 }
 

@@ -366,23 +366,11 @@ fn nested_exception_regions_capture_nominal_fields_and_loop_bindings() {
 }
 
 #[test]
-fn runtime_errors_read_options_without_a_presence_mask() {
-    // A runtime-thrown error keeps nil in the field that holds an
-    // Error-constructor presence mask; reading `cause` or wrapping it must
-    // treat that as "no options" rather than trap (#335).
+fn runtime_errors_survive_wrapping_and_collection() {
     let mut session = Session::new().unwrap();
     session.eval("(def arity (fn [a] a))").unwrap();
-    let cause = session
-        .eval("(try (arity 1 2) (catch :default e (.-cause e)))")
-        .unwrap();
+    session.eval(r#"(def wrapped (try (arity 1 2) (catch :default e (Exception. "wrapped" e))))"#).unwrap();
     session.collect().unwrap();
-    let tag = session
-        .inspect(&cause, |mut store, value| {
-            suss_cli::portable_session::sentinel_tag(&mut store, &value)
-        })
-        .unwrap();
-    assert_eq!(tag, Some(6), "undefined");
-    session
-        .eval("(try (arity 1 2) (catch :default e (js/Error. \"wrapped\" e)))")
-        .unwrap();
+    assert_eq!(eval_number(&mut session,
+        "(if (and (nil? (ex-cause (ex-cause wrapped))) (string? (ex-message (ex-cause wrapped)))) 42 0)"), num(42.0));
 }

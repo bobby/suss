@@ -6,32 +6,71 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype BlackNode [key val left right ^:mutable __hash]
+(deftype RedNode [key val left right ^:mutable __hash]
   Object
   (add-left [node ins]
-    (.balance-left ins node))
+    (RedNode. key val ins right nil))
 
   (add-right [node ins]
-    (.balance-right ins node))
+    (RedNode. key val left ins nil))
 
   (remove-left [node del]
-    (balance-left-del key val del right))
+    (RedNode. key val del right nil))
 
   (remove-right [node del]
-    (balance-right-del key val left del))
+    (RedNode. key val left del nil))
 
-  (blacken [node] node)
+  (blacken [node]
+    (BlackNode. key val left right nil))
 
-  (redden [node] (RedNode. key val left right nil))
+  (redden [node]
+    (throw (js/Error. "red-black tree invariant violation")))
 
   (balance-left [node parent]
-    (BlackNode. (.-key parent) (.-val parent) node (.-right parent) nil))
+    (cond
+      (instance? RedNode left)
+      (RedNode. key val
+                (.blacken left)
+                (BlackNode. (.-key parent) (.-val parent) right (.-right parent) nil)
+                nil)
+
+      (instance? RedNode right)
+      (RedNode. (.-key right) (.-val right)
+                (BlackNode. key val left (.-left right) nil)
+                (BlackNode. (.-key parent) (.-val parent)
+                            (.-right right)
+                            (.-right parent)
+                            nil)
+                nil)
+
+      :else
+      (BlackNode. (.-key parent) (.-val parent) node (.-right parent) nil)))
 
   (balance-right [node parent]
-    (BlackNode. (.-key parent) (.-val parent) (.-left parent) node nil))
+    (cond
+      (instance? RedNode right)
+      (RedNode. key val
+                (BlackNode. (.-key parent) (.-val parent)
+                            (.-left parent)
+                            left
+                            nil)
+                (.blacken right)
+                nil)
+
+      (instance? RedNode left)
+      (RedNode. (.-key left) (.-val left)
+                (BlackNode. (.-key parent) (.-val parent)
+                            (.-left parent)
+                            (.-left left)
+                            nil)
+                (BlackNode. key val (.-right left) right nil)
+                nil)
+
+      :else
+      (BlackNode. (.-key parent) (.-val parent) (.-left parent) node nil)))
 
   (replace [node key val left right]
-    (BlackNode. key val left right nil))
+    (RedNode. key val left right nil))
 
   (kv-reduce [node f init]
     (tree-map-kv-reduce node f init))

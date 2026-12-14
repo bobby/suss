@@ -6,18 +6,16 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn pos-int?
-  "Return true if x satisfies int? and is positive."
+(defn ^boolean neg-int?
+  "Return true if x satisfies int? and is negative."
   [x]
   (cond
-    (integer? x) (pos? x)
+    (integer? x) (neg? x)
 
     (instance? goog.math.Integer x)
-    (and (not (.isNegative x))
-         (not (.isZero x)))
+    (.isNegative x)
 
     (instance? goog.math.Long x)
-    (and (not (.isNegative x))
-         (not (.isZero x)))
+    (.isNegative x)
 
     :else false))

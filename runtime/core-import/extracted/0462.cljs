@@ -6,21 +6,13 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype Single [^:mutable val]
+(deftype Empty []
   Object
   (add [this o]
-    (if (identical? val NONE)
-      (do
-        (set! val o)
-        this)
-      (Many. #js [val o])))
+    (Single. o))
   (remove [this]
-    (if (identical? val NONE)
-      (throw (js/Error. (str_ "Removing object from empty buffer")))
-      (let [ret val]
-        (set! val NONE)
-        ret)))
+    (throw (js/Error. (str_ "Removing object from empty buffer"))))
   (isEmpty [this]
-    (identical? val NONE))
+    true)
   (toString [this]
-    (str_ "Single: " val)))
+    "Empty"))

@@ -13,27 +13,6 @@ fn eval_number(session: &mut Session, source: &str) -> RuntimeNumber {
     number(session, &value)
 }
 
-/// The observation of a runtime number, distinguishing a long from a double.
-fn number_json(number: RuntimeNumber) -> serde_json::Value {
-    match number {
-        RuntimeNumber::Long(value) => serde_json::json!({"tag":"long", "value":value}),
-        RuntimeNumber::Double(value) => {
-            serde_json::json!({"tag":"f64", "bits":format!("{:016x}", value.to_bits())})
-        }
-    }
-}
-/// The ClojureScript oracle encodes every number as a double; JVM Clojure,
-/// Suss's oracle, gives a long for these integral results.
-fn clojure_number(expected: &serde_json::Value) -> serde_json::Value {
-    if expected["tag"] == "f64" {
-        let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-        let value = f64::from_bits(bits);
-        if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-            return serde_json::json!({"tag":"long", "value":value as i64});
-        }
-    }
-    expected.clone()
-}
 fn eval_bool(session: &mut Session, source: &str) -> bool {
     let value = session.eval(source).unwrap();
     session
@@ -49,7 +28,7 @@ fn eval_bool(session: &mut Session, source: &str) -> bool {
 }
 
 #[test]
-fn native_protocols_dispatch_nil_undefined_and_scalar_kinds() {
+fn native_protocols_dispatch_nil_and_scalar_kinds() {
     let mut session = Session::new().unwrap();
     session.eval("(defprotocol P (read [x]))").unwrap();
     for (kind, source, expected) in [
@@ -183,62 +162,24 @@ fn native_extension_replaces_all_arities_and_recur_changes_receiver() {
     // dropped operand (ADR-0004), and likewise no undefined parameter.
     assert!(matches!(session.eval("(old 7 8)"), Err(SessionError::Language(_))));
     session
-        .eval("(extend-type number P (read [x y] (undefined? y)))")
+        .eval("(extend-type number P (read [x y] (nil? y)))")
         .unwrap();
     assert!(matches!(session.eval("(old 7)"), Err(SessionError::Language(_))));
     assert!(eval_bool(&mut session, "(old 7 8)") == false);
 }
 
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+
 #[test]
-fn native_protocols_match_independently_encoded_primary_corpus() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/native-protocol-cases.json"
-    ))
-    .unwrap();
-    let mut session = Session::new().unwrap();
-    let mut ids = std::collections::BTreeSet::new();
-    for case in corpus["cases"].as_array().unwrap() {
-        assert!(ids.insert(case["id"].as_str().unwrap()));
-        let source = case["source"].as_str().unwrap();
-        if case["id"] == "captured-live-method-table" {
-            // The pinned ClojureScript dispatcher read the redefined public
-            // var and threw; Suss keeps the protocol's own table (#279).
-            assert_eq!(eval_number(&mut session, source), RuntimeNumber::Long(1));
-            continue;
-        }
-        // The pinned ClojureScript call convention dropped surplus operands
-        // and filled missing ones with undefined. Under ADR-0004 a native
-        // implementation is called with exactly its operands, so both throw
-        // Clojure's arity error (#353).
-        if case["id"] == "native-arity-replacement" {
-            assert!(eval_bool(&mut session, source), "{source}");
-            continue;
-        }
-        if case["id"] == "native-missing-parameter" {
-            let message = session
-                .eval(&format!("(try {source} (catch :default e (ex-message e)))"))
-                .unwrap();
-            let units = session
-                .inspect(&message, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-                    Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
-                })
-                .unwrap();
-            let message = String::from_utf16(&units).unwrap();
-            assert!(message.starts_with("Wrong number of args (1) passed to: "), "{message}");
-            continue;
-        }
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "bool" => serde_json::json!({"tag":"bool", "value":eval_bool(&mut session, source)}),
-            "f64" => {
-                number_json(eval_number(&mut session, source))
-            }
-            tag => panic!("unexpected tag {tag}"),
-        };
-        assert_eq!(actual, clojure_number(&case["expected"]), "{source}");
-        session.collect().unwrap();
+fn native_protocols_match_clojure_after_gc() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/native-protocol-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/native-protocol.cljc")),
+            &mut session,
+        );
     }
-    assert_eq!(ids.len(), 29);
 }
 
 #[test]

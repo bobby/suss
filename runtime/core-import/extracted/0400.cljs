@@ -6,9 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn nil-iter []
-  (reify
-    Object
-    (hasNext [_] false)
-    (next [_] (js/Error. "No such element"))
-    (remove [_] (js/Error. "Unsupported operation"))))
+(defn iter [coll]
+  (cond
+    (iterable? coll) (-iterator coll)
+    (nil? coll) (nil-iter)
+    (string? coll) (string-iter coll)
+    (array? coll) (array-iter coll)
+    (seqable? coll) (seq-iter coll)
+    :else (throw (js/Error. (str_ "Cannot create iterator from " coll)))))

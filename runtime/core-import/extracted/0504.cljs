@@ -6,7 +6,9 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn char?
-  "Returns true if x is a JavaScript string of length one."
+(defn coll?
+  "Returns true if x satisfies ICollection"
   [x]
-  (and (string? x) (== 1 (.-length x))))
+  (if (nil? x)
+    false
+    (satisfies? ICollection x)))

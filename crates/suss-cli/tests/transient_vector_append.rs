@@ -40,7 +40,7 @@ fn native_tail_admission_declines_before_any_mutation_at_full_tails() {
           (mapv (fn [n]
             (let [before (vec (range n)) t (transient before)
                   result (suss.bootstrap/transient-vector-append t :added)
-                  declined (suss.bootstrap/undefined? result)
+                  declined (suss.bootstrap/fast-path-miss? result)
                   after (persistent! t)]
               [n declined (or declined (identical? t result))
                (= after (if declined before (conj before :added)))]))
@@ -177,7 +177,7 @@ fn private_adapters_cannot_register_or_mutate_from_ordinary_source() {
                 &mut session,
                 r#"
           (let [t (transient [])]
-            [(suss.bootstrap/undefined? (suss.bootstrap/transient-vector-append t :x))
+            [(suss.bootstrap/fast-path-miss? (suss.bootstrap/transient-vector-append t :x))
              (persistent! t)])"#,
                 false
             ),
@@ -199,7 +199,7 @@ fn private_adapters_cannot_register_or_mutate_from_ordinary_source() {
                 &mut session,
                 r#"
           (let [t (transient []) result (suss.bootstrap/transient-vector-append t :ok)]
-            [(suss.bootstrap/undefined? result) (persistent! t)])"#,
+            [(suss.bootstrap/fast-path-miss? result) (persistent! t)])"#,
                 true
             ),
             "[false [:ok]]"
@@ -219,19 +219,19 @@ fn unsupported_counts_and_tail_storage_decline_without_writes() {
                (let [tail (object-array (repeat 32 :untouched))
                      t (TransientVector. n 5 root tail)
                      result (suss.bootstrap/transient-vector-append t :new)]
-                 [(suss.bootstrap/undefined? result) (identical? n (.-cnt t))
+                 [(suss.bootstrap/fast-path-miss? result) (identical? n (.-cnt t))
                   (= (vec tail) (vec (repeat 32 :untouched)))]))
                [-1 1073741823 1073741824 1.0 nil]))
            (let [t (transient [7]) tail (int-array 32)
                  _ (set! (.-tail t) tail)
                  result (suss.bootstrap/transient-vector-append t 9)]
-             [(suss.bootstrap/undefined? result) (.-cnt t)
+             [(suss.bootstrap/fast-path-miss? result) (.-cnt t)
               (= (vec tail) (vec (repeat 32 0)))])
            (let [t (transient [7]) tail (object-array [7])
                  _ (set! (.-tail t) tail)
                  result (suss.bootstrap/transient-vector-append t 9)
                  error (try (conj! t 9) :missing-error (catch :default e :threw))]
-             [(suss.bootstrap/undefined? result) error (.-cnt t) (vec tail)])]"#,
+             [(suss.bootstrap/fast-path-miss? result) error (.-cnt t) (vec tail)])]"#,
                 true
             ),
             "[[[true true true] [true true true] [true true true] [true true true] \

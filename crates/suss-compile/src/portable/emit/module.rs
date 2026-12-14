@@ -125,21 +125,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             }
         }
     }
-    // `instance?` sites cache their constructor's descriptor and prototype
-    // (#378): the descriptor is immutable and the prototype is created once.
-    let mut instance_site_list = vec![];
-    for function in std::iter::once(ir).chain(bodies.iter().map(|body| &body.function))
-        .chain(futures.iter().map(|body| &body.continuation.function))
-    {
-        for inst in function.blocks.iter().flat_map(|block| &block.instructions) {
-            if let Operation::Nominal { operation: Nominal::Instance, .. } = &inst.operation {
-                instance_site_list.push((function as *const IrFunction as usize, inst.result.0 as u32));
-            }
-        }
-    }
-    // Construction sites cache a type they build directly (#443), as
-    // construct-site-admit decides: its constructor, descriptor and prototype,
-    // which is created once.
+    // Cache the constructor and descriptor of an admitted type.
     let mut construct_site_list = vec![];
     for function in std::iter::once(ir).chain(bodies.iter().map(|body| &body.function))
         .chain(futures.iter().map(|body| &body.continuation.function))
@@ -341,7 +327,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     }
     // The protocol epoch follows the imported link globals. Field sites also
     // cache methods under it (#378).
-    let epoch_used = !method_site_list.is_empty() || !field_site_list.is_empty() || !instance_site_list.is_empty() || !native_site_list.is_empty();
+    let epoch_used = !method_site_list.is_empty() || !field_site_list.is_empty() || !native_site_list.is_empty();
     if epoch_used {
         imports.import(
             "suss.runtime",
@@ -439,11 +425,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let method_sites = method_site_list.iter().enumerate()
         .map(|(index, site)| (*site, first_method_site + METHOD_SITE_GLOBALS * index as u32))
         .collect::<std::collections::HashMap<_, _>>();
-    let first_instance_site = first_method_site + METHOD_SITE_GLOBALS * method_site_list.len() as u32;
-    let instance_sites = instance_site_list.iter().enumerate()
-        .map(|(index, site)| (*site, first_instance_site + index as u32))
-        .collect::<std::collections::HashMap<_, _>>();
-    let first_call_site = first_instance_site + instance_site_list.len() as u32;
+    let first_call_site = first_method_site + METHOD_SITE_GLOBALS * method_site_list.len() as u32;
     let call_sites = call_site_list.iter().enumerate()
         .map(|(index, (site, _))| (*site, first_call_site + 2 * index as u32))
         .collect::<std::collections::HashMap<_, _>>();
@@ -491,9 +473,9 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         .collect::<std::collections::HashMap<_, _>>();
     let first_construct_site = first_exact_literal + exact_literal_sites.len() as u32;
     let construct_sites = construct_site_list.iter().enumerate()
-        .map(|(index, site)| (*site, first_construct_site + 3 * index as u32))
+        .map(|(index, site)| (*site, first_construct_site + 2 * index as u32))
         .collect::<std::collections::HashMap<_, _>>();
-    let first_native_site = first_construct_site + 3 * construct_site_list.len() as u32;
+    let first_native_site = first_construct_site + 2 * construct_site_list.len() as u32;
     let first_object_call_site = first_native_site + 4 * native_site_list.len() as u32;
     let object_call_sites = object_call_site_list.iter().enumerate()
         .map(|(index, (site, _))| (*site, first_object_call_site + 3 * index as u32))
@@ -533,7 +515,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let mut data = LiteralData::default();
     let context = Context { cell_base, sentinels, names: &names, globals: &globals, bodies: &bodies,
         dispatchers: &dispatchers, futures: &futures, layout: &layout, links: &links, field_sites: &field_sites, length_sites: &length_sites,
-        method_sites: &method_sites, instance_sites: &instance_sites, call_sites: &call_sites, keyword_caches: &keyword_caches,
+        method_sites: &method_sites, call_sites: &call_sites, keyword_caches: &keyword_caches,
         literals: &literals, exact_literals: &exact_literals, construct_sites: &construct_sites, native_sites: &native_sites, object_call_sites: &object_call_sites, rest_site, primitive: &primitive, primitive_sites: &primitive_sites, epoch_global, not_callable_global };
     code.function(&emit_function(ir, Entry::Eval, &context, None, &mut data)?);
     for (index, body) in bodies.iter().enumerate() {
@@ -639,17 +621,6 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             );
         }
     }
-    for _ in &instance_site_list {
-        // The site's cache, a NAMED_SITE struct (#378).
-        code_globals.global(
-            GlobalType {
-                val_type: ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::NAMED_SITE) }),
-                mutable: false,
-                shared: false,
-            },
-            &ConstExpr::extended(runtime_abi::named_site_initializer()),
-        );
-    }
     for (_, k) in &call_site_list {
         // The site's last callee, and its entry for k arguments (#378). The
         // site starts with nil and the fallback entry, which calls `call-k`
@@ -686,7 +657,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),
         );
     }
-    for _ in 0..3 * construct_site_list.len() {
+    for _ in 0..2 * construct_site_list.len() {
         code_globals.global(
             GlobalType { val_type: VALUE, mutable: true, shared: false },
             &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),
@@ -731,9 +702,8 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             &ConstExpr::ref_null(HeapType::Concrete(entry)));
     }
     if rest_site.is_some() {
-        // The rest seq's constructor, null to match none, its admitted
-        // descriptor and its prototype (#466).
-        for _ in 0..3 {
+        // The rest sequence constructor and admitted descriptor.
+        for _ in 0..2 {
             code_globals.global(
                 GlobalType { val_type: VALUE, mutable: true, shared: false },
                 &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),

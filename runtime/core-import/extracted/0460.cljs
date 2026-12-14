@@ -6,14 +6,4 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype Many [vals]
-  Object
-  (add [this o]
-    (.push vals o)
-    this)
-  (remove [this]
-    (.shift vals))
-  (isEmpty [this]
-    (zero? (.-length vals)))
-  (toString [this]
-    (str_ "Many: " vals)))
+(def ^:private NONE #js {})

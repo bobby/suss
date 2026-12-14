@@ -7,7 +7,7 @@ impl FunctionPlan<'_> {
         operation: &Nominal, arguments: &[ir::ValueId]) {
         let Self { context, ir, locals, offset, field_index_local, method_local, long_locals,
             storage_locals, object_local, view_of, fields_of, descriptors_of, metadata_result_used, .. } = *self;
-        let Context { links, field_sites, length_sites, method_sites, instance_sites, construct_sites,
+        let Context { links, field_sites, length_sites, method_sites, construct_sites,
             native_sites, object_call_sites, keyword_caches, literals, epoch_global, .. } = *context;
         let sentinels = context.sentinels;
         let index = |name: &str| context.index(name);
@@ -34,7 +34,7 @@ impl FunctionPlan<'_> {
                     function.instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels));
                 }
             }
-            Nominal::IsUndefined => {
+            Nominal::IsFastPathMiss => {
                 function.instruction(&LocalGet(arguments[0].0 as u32 + offset))
                     .instruction(&runtime_abi::sentinel_in(runtime_abi::UNDEFINED, sentinels))
                     .instruction(&RefEq);
@@ -923,8 +923,7 @@ impl FunctionPlan<'_> {
                 // Operands are already evaluated SSA locals. A site
                 // holding this constructor builds its object inline
                 // from the fresh arguments, as object-new would
-                // (#443): the descriptor, the fields, a prototype
-                // cell and an unassigned identity UID. Otherwise
+                // Its fields, empty metadata and unassigned identity UID. Otherwise
                 // the site asks construct-site-admit whether to hold
                 // it, then selects the live plan at the original
                 // constructor-selection point: plain descriptors
@@ -946,8 +945,7 @@ impl FunctionPlan<'_> {
                 }
                 function
                     .instruction(&ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: count })
-                    .instruction(&GlobalGet(site + 2))
-                    .instruction(&ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: 1 })
+                    .instruction(&runtime_abi::sentinel_value(runtime_abi::NIL))
                     .instruction(&I32Const(0))
                     .instruction(&RefI31)
                     .instruction(&StructNew(runtime_abi::OBJECT))
@@ -963,9 +961,6 @@ impl FunctionPlan<'_> {
                     .instruction(&RefNull(none))
                     .instruction(&GlobalSet(site))
                     .instruction(&Else)
-                    .instruction(&GlobalGet(site + 1))
-                    .instruction(&Call(index("owned-descriptor-prototype")))
-                    .instruction(&GlobalSet(site + 2))
                     .instruction(&LocalGet(constructor))
                     .instruction(&GlobalSet(site))
                     .instruction(&End)
@@ -1002,72 +997,10 @@ impl FunctionPlan<'_> {
                 function.instruction(&I32Const(i32::from(*kind))).instruction(&Call(index("numeric-class-value")));
             }
             Nominal::Instance => {
-                // The site's cached test (#378). An i31 is no
-                // instance, which is answered inline once the site
-                // holds this constructor, as the test would answer
-                // it (#444); a cold or other site takes the test.
-                let cache = instance_sites[&(ir as *const IrFunction as usize, inst.result.0 as u32)];
-                let (constructor, value) = (arguments[0].0 as u32 + offset, arguments[1].0 as u32 + offset);
                 function
-                    .instruction(&Block(BlockType::Result(ValType::I32)))
-                    .instruction(&LocalGet(value))
-                    .instruction(&RefTestNonNull(HeapType::I31))
-                    .instruction(&If(BlockType::Empty))
-                    .instruction(&GlobalGet(cache))
-                    .instruction(&StructGet { struct_type_index: runtime_abi::NAMED_SITE, field_index: runtime_abi::SITE_DESCRIPTOR })
-                    .instruction(&LocalGet(constructor))
-                    .instruction(&RefEq)
-                    .instruction(&If(BlockType::Empty))
-                    .instruction(&I32Const(0))
-                    .instruction(&Br(2))
-                    .instruction(&End)
-                    .instruction(&End);
-                let site =|field| [GlobalGet(cache), StructGet { struct_type_index: runtime_abi::NAMED_SITE, field_index: field }];
-                let object = || [LocalGet(object_local), StructGet { struct_type_index: 7, field_index: 0 }];
-                // A source object, cast once; anything else takes the test.
-                let object_type = RefType { nullable: false, heap_type: HeapType::Concrete(7) };
-                let mut code = vec![Block(BlockType::Empty), Block(BlockType::Result(ValType::Ref(object_type))), LocalGet(value),
-                    BrOnCast { relative_depth: 0, from_ref_type: RefType::EQREF, to_ref_type: object_type },
-                    Drop, Br(1), End, LocalSet(object_local)];
-                // The site's constructor at its epoch: an object of
-                // its descriptor, other than its prototype, is an
-                // instance (#445); one of the descriptor and
-                // prototype the test found not to be an instance
-                // isn't (#457). Its one-element prototype cell is
-                // read in the args local.
-                let storage = storage_locals + 6;
-                code.extend(site(runtime_abi::SITE_DESCRIPTOR));
-                code.extend([LocalGet(constructor), RefEq]);
-                code.extend(site(runtime_abi::SITE_EPOCH));
-                code.extend([GlobalGet(epoch_global), I32Eq, I32And, If(BlockType::Empty)]);
-                code.extend(object());
-                code.extend(site(runtime_abi::SITE_METHOD));
-                code.extend([RefEq, If(BlockType::Empty), LocalGet(value)]);
-                code.extend(site(runtime_abi::SITE_DESCRIPTOR_2));
-                code.extend([RefEq, I32Eqz, If(BlockType::Empty), I32Const(1), Br(4), End, Else]);
-                code.extend(object());
-                code.extend(site(runtime_abi::SITE_OWNER_VALUE));
-                code.push(RefEq);
-                code.extend(site(runtime_abi::SITE_OWNER_EPOCH));
-                code.extend([GlobalGet(epoch_global), I32Eq, I32And, If(BlockType::Empty)]);
-                let args = RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::ARGS) };
-                code.extend([Block(BlockType::Empty), Block(BlockType::Result(ValType::Ref(args))),
-                    LocalGet(object_local), StructGet { struct_type_index: 7, field_index: 2 },
-                    BrOnCast { relative_depth: 0, from_ref_type: RefType::EQREF, to_ref_type: args },
-                    Drop, Br(1), End,
-                    LocalTee(storage), ArrayLen, I32Const(1), I32Ne, BrIf(0),
-                    LocalGet(storage), I32Const(0), ArrayGet(runtime_abi::ARGS)]);
-                code.extend(site(runtime_abi::SITE_OWNER));
-                code.extend([RefEq, If(BlockType::Empty), I32Const(0), Br(6), End, End, End, End, End, End]);
-                for instruction in &code {
-                    function.instruction(instruction);
-                }
-                function
-                    .instruction(&GlobalGet(cache))
-                    .instruction(&LocalGet(constructor))
-                    .instruction(&LocalGet(value))
-                    .instruction(&Call(index("instance-site-test")))
-                    .instruction(&End);
+                    .instruction(&LocalGet(arguments[0].0 as u32 + offset))
+                    .instruction(&LocalGet(arguments[1].0 as u32 + offset))
+                    .instruction(&Call(index("instance-site-test")));
             }
             Nominal::Set | Nominal::Marker => {
                 function

@@ -6,14 +6,26 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn ^number parse-long
-  "Parse string of decimal digits with optional leading -/+ and return an
-  integer value, or nil if parse fails"
-  [s]
-  (if (string? s)
-    (and (re-matches #"[+-]?\d+" s)
-         (let [i (js/parseInt s)]
-           (when (and (<= i js/Number.MAX_SAFE_INTEGER)
-                      (>= i js/Number.MIN_SAFE_INTEGER))
-             i)))
-    (throw (js/Error. (parsing-err s)))))
+(defn get-in
+  "Returns the value in a nested associative structure,
+  where ks is a sequence of keys. Returns nil if the key is not present,
+  or the not-found value if supplied."
+  {:added "1.2"
+   :static true}
+  ([m ks]
+   (loop [m m
+          ks (seq ks)]
+     (if (nil? ks)
+       m
+       (recur (get m (first ks))
+         (next ks)))))
+  ([m ks not-found]
+     (loop [sentinel lookup-sentinel
+            m m
+            ks (seq ks)]
+       (if-not (nil? ks)
+         (let [m (get m (first ks) sentinel)]
+           (if (identical? sentinel m)
+             not-found
+             (recur sentinel m (next ks))))
+         m))))

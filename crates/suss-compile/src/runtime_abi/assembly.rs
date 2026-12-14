@@ -516,7 +516,6 @@ pub(super) fn build_module() -> Runtime {
     dynamic::namespace_input_owner(&mut b);
     decimals::late_functions(&mut b);
     let coercion_types = coercions::declare(&mut b);
-    let prototype_types = owned_prototypes::declare(&mut b);
     error_constructors::canonical_test_function(&mut b);
     numeric::intrinsics(&mut b, numeric_info, coercion_types);
     let ratio_double = ratios::late_functions(&mut b);
@@ -776,6 +775,7 @@ pub(super) fn build_module() -> Runtime {
     arithmetic_functions.extend(comparisons::functions(&mut b, coercion_types));
     arithmetic_functions.extend(bitwise_functions);
     arithmetic_functions.extend(named_properties::functions(&mut b));
+    named_properties::constructor_guard(&mut b);
     // `named-field-slot(object, name)`: the index of a nominal object's field
     // with this name in its descriptor's schema, or -1 (#361). Call sites
     // cache it per descriptor, as a schema never changes.
@@ -852,34 +852,23 @@ pub(super) fn build_module() -> Runtime {
     let mut error_test = vec![];
     error_constructors::family_test(&b, &mut error_test, 0);
     b.function("language-error-is", &[VALUE], &[ValType::I32], &error_test);
-    native_objects::functions(&mut b);
-    native_object_properties::primitives(&mut b);
-    native_object_properties::functions(&mut b);
-    // After named-property-get, which native_object_properties defines.
     named_site_get(&mut b);
     user_named_site_get(&mut b);
     named_site_set(&mut b);
     string_join(&mut b);
     fn_fixed_arity(&mut b);
-    arithmetic_functions.extend(native_object_methods::functions(&mut b));
-    arithmetic_functions.extend(native_object_factory::functions(&mut b));
+    arithmetic_functions.extend(array_classes::functions(&mut b));
     let async_wake_type = continuation::declare_wake(&mut b);
     continuation::intrinsics(&mut b);
-    arithmetic_functions.extend(primitive_constructors::functions(&mut b));
     let error_callback = error_constructors::callback(&mut b);
     arithmetic_functions.push(error_callback);
     arithmetic_functions.extend(range_errors::functions(&mut b, error_callback));
     error_constructors::functions(&mut b, error_callback);
-    arithmetic_functions.extend(error_properties::functions(&mut b));
-    let (object_descriptor_functions, object_initialize) = object_descriptors::functions(&mut b);
-    arithmetic_functions.extend(object_descriptor_functions);
     type_values::functions(&mut b);
-    let prototype_functions = owned_prototypes::functions(&mut b);
     instance_site_test(&mut b);
     arithmetic_functions.extend(call_site_functions(&mut b));
     arithmetic_functions.extend(apply::functions(&mut b));
     *universal_entries.last_mut().expect("universal spread") = b.names["universal-spread"];
-    arithmetic_functions.extend(prototype_functions);
     let coercion_functions = coercions::functions(&mut b);
     arithmetic_functions.extend(coercion_functions);
     let mut elements = ElementSection::new();
@@ -1024,7 +1013,7 @@ pub(super) fn build_module() -> Runtime {
             sentinel_value(NIL), StructNew(DESCRIPTOR),
         ]),
     );
-    // Appended private Object method tag and portable implicit-this realm.
+    // Private Object method tag.
     globals.global(
         GlobalType {
             val_type: reference(DESCRIPTOR),
@@ -1043,30 +1032,8 @@ pub(super) fn build_module() -> Runtime {
             sentinel_value(NIL), StructNew(DESCRIPTOR),
         ]),
     );
-    globals.global(
-        GlobalType {
-            val_type: reference(7),
-            mutable: false,
-            shared: false,
-        },
-        &ConstExpr::extended([
-            I64Const(0),
-            I32Const(0),
-            ArrayNewDefault(ARGS),
-            I32Const(0),
-            ArrayNewDefault(ARGS),
-            sentinel_value(NIL),
-            I32Const(0), // Identity UID, unassigned.
-            RefI31,
-            sentinel_value(NIL), StructNew(DESCRIPTOR),
-            I32Const(0),
-            ArrayNewDefault(ARGS),
-            sentinel_value(NIL),
-            I32Const(0), // Identity UID, unassigned.
-            RefI31,
-            StructNew(7),
-        ]),
-    );
+    // Reserve the former default receiver slot for ABI stability.
+    arrays::append_retired_globals(&mut globals, 1);
     // Private singleton builtin method root; no owners or per-string registry.
     globals.global(
         GlobalType {
@@ -1077,35 +1044,8 @@ pub(super) fn build_module() -> Runtime {
         // lazy-root absent marker, compared with nil on first use.
         &ConstExpr::extended([sentinel_value(NIL)]),
     );
-    // Original owned dynamic data-property storage tag, appended privately.
-    globals.global(
-        GlobalType {
-            val_type: reference(DESCRIPTOR),
-            mutable: false,
-            shared: false,
-        },
-        &ConstExpr::extended([
-            I64Const(0),
-            I32Const(0),
-            ArrayNewDefault(ARGS),
-            I32Const(0),
-            ArrayNewDefault(ARGS),
-            sentinel_value(NIL),
-            I32Const(0), // Identity UID, unassigned.
-            RefI31,
-            sentinel_value(NIL), StructNew(DESCRIPTOR),
-        ]),
-    );
-    // Lazy shared default Object prototype, owned by the runtime GC root.
-    globals.global(
-        GlobalType {
-            val_type: VALUE,
-            mutable: true,
-            shared: false,
-        },
-        // lazy-root absent marker, compared with nil on first use.
-        &ConstExpr::extended([sentinel_value(NIL)]),
-    );
+    // Preserve the indices of subsequent ABI globals.
+    arrays::append_retired_globals(&mut globals, 2);
     // Shared Array.slice function root; no receiver retained.
     globals.global(
         GlobalType {
@@ -1127,22 +1067,15 @@ pub(super) fn build_module() -> Runtime {
     );
     numeric_classes::append_globals(&mut globals);
     type_values::append_globals(&mut globals);
-    primitive_constructors::append_globals(&mut globals);
+    array_classes::append_globals(&mut globals);
     range_errors::append_globals(&mut globals);
     // The removed JS array methods' slots (#425), kept so later globals and
     // descriptors keep their indices: one own-property root, then below the
-    // join stack and three method roots.
+    // join stack.
     arrays::append_retired_globals(&mut globals, 1);
     coercions::append_globals(&mut globals, coercion_types, coercion_functions);
-    arrays::append_retired_globals(&mut globals, 4);
+    arrays::append_retired_globals(&mut globals, 1);
     string_char_at::append_globals(&mut globals);
-    owned_prototypes::append_globals(
-        &mut globals,
-        prototype_types,
-        prototype_functions,
-        object_initialize,
-        b.names["owned-type-error-implementation"],
-    );
     assert_eq!(globals.len(), object_methods::CURRENT_THIS);
     // Append without relocating any existing runtime global or descriptor ID.
     globals.global(
@@ -1151,7 +1084,7 @@ pub(super) fn build_module() -> Runtime {
             mutable: true,
             shared: false,
         },
-        &ConstExpr::extended([GlobalGet(object_methods::DEFAULT_THIS)]),
+        &ConstExpr::extended([sentinel_value(NIL)]),
     );
     assert_eq!(globals.len(), UNIVERSAL_CODE_GLOBAL);
     let mut code = vec![sentinel_value(NIL)];
@@ -1258,6 +1191,9 @@ pub(super) fn build_module() -> Runtime {
     native_identity::append(&mut globals, native_identity_type);
     native_values::append(&mut globals, native_values_type);
     continuation::append_wake(&mut globals, async_wake_type);
+    assert_eq!(globals.len(), MAP_ENTRY_DESCRIPTOR_GLOBAL + 10);
+    globals.global(GlobalType { val_type: VALUE, mutable: true, shared: false }, &ConstExpr::extended([sentinel_value(NIL)]));
+    b.function("exception-info-install", &[VALUE], &[VALUE], &[LocalGet(0), Call(b.names["constructor-descriptor"]), GlobalSet(MAP_ENTRY_DESCRIPTOR_GLOBAL + 10), sentinel_value(NIL)]);
     b.exports.export("protocol-epoch", ExportKind::Global, PROTOCOL_EPOCH_GLOBAL);
     b.exports
         .export("dynamic-frame", ExportKind::Global, dynamic::CURRENT);

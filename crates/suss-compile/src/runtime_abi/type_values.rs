@@ -31,37 +31,6 @@ pub(super) fn functions(b: &mut Builder) {
     use Instruction::*;
     let mut body = vec![LocalGet(0), Call(b.names["numeric-value-class"]), LocalTee(2),
         I32Const(0), I32GeS, If(BlockType::Empty), LocalGet(2), Call(b.names["numeric-class-value"]), Return, End];
-    for (ty, constructor) in [
-        (NUMBER, "number-constructor"),
-        (STRING, "string-constructor"),
-    ] {
-        body.extend([
-            LocalGet(0),
-            // A long is a number too.
-            if ty == NUMBER {
-                Call(b.names["number-test"])
-            } else {
-                RefTestNonNull(HeapType::Concrete(ty))
-            },
-            If(BlockType::Empty),
-            Call(b.names[constructor]),
-            Return,
-            End,
-        ]);
-    }
-    body.extend([
-        LocalGet(0),
-        sentinel_value(FALSE),
-        RefEq,
-        LocalGet(0),
-        sentinel_value(TRUE),
-        RefEq,
-        I32Or,
-        If(BlockType::Empty),
-        Call(b.names["boolean-constructor"]),
-        Return,
-        End,
-    ]);
     // A packed primitive array's type value, by its storage (#336).
     for (kind, (name, _, _, _)) in packed_arrays::KINDS.iter().enumerate() {
         body.extend([

@@ -111,8 +111,6 @@ pub enum ControlForm {
     Negative,
     Increment,
     Decrement,
-    UncheckedGet,
-    UncheckedSet,
 }
 impl ControlForm {
     fn from_name(name: &str) -> Option<Self> {
@@ -134,8 +132,6 @@ impl ControlForm {
             "neg?" => Self::Negative,
             "inc" => Self::Increment,
             "dec" => Self::Decrement,
-            "unchecked-get" => Self::UncheckedGet,
-            "unchecked-set" => Self::UncheckedSet,
             _ => return None,
         })
     }
@@ -620,7 +616,8 @@ impl Environment {
                 ("nil?", "predicate-nil"),
                 ("false?", "predicate-false"),
                 ("true?", "predicate-true"),
-                ("undefined?", "predicate-undefined"),
+                ("Exception", "error-constructor"),
+                ("Throwable", "error-constructor"),
                 ("number?", "predicate-number"),
                 ("string?", "predicate-string"),
                 ("js-fn?", "predicate-function"),
@@ -726,8 +723,6 @@ impl Environment {
                 "case",
                 "declare",
                 "caching-hash",
-                "unchecked-get",
-                "unchecked-set",
             ] {
                 let global = Global {
                     phase,

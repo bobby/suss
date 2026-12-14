@@ -81,17 +81,17 @@ fn native_chunk_admission_keeps_nil_end_bounds_and_decline_effects() {
         // Privileges expose private adapters; observations are values/effects.
         assert_eq!(printed_in(&mut session, r#"
           (let [c (array-chunk (object-array [0 nil 20]) 1 2)]
-            [(suss.bootstrap/undefined? (suss.bootstrap/chunk-nth c 0))
+            [(suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-nth c 0))
              (nil? (suss.bootstrap/chunk-nth c 0))
              (suss.bootstrap/chunk-nth c 1)
-             (suss.bootstrap/undefined? (suss.bootstrap/chunk-nth c -1))
-             (suss.bootstrap/undefined? (suss.bootstrap/chunk-nth c 0.5))
-             (suss.bootstrap/undefined? (suss.bootstrap/chunk-nth c 99))
-             (suss.bootstrap/undefined? (suss.bootstrap/chunk-nth nil 0))])"#, true),
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-nth c -1))
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-nth c 0.5))
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-nth c 99))
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-nth nil 0))])"#, true),
           "[false true 20 true true true true]");
         assert_eq!(printed_in(&mut session, r#"
           (let [b (chunk-buffer 0)
-                declined (suss.bootstrap/undefined? (suss.bootstrap/chunk-append b :x))
+                declined (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-append b :x))
                 before (count b)
                 threw (try (chunk-append b :x) false (catch :default e true))]
             [declined before threw (count b)])"#, true), "[true 0 true 1]");
@@ -99,7 +99,7 @@ fn native_chunk_admission_keeps_nil_end_bounds_and_decline_effects() {
         // generic path; the native Object[] adapter must decline it.
         assert_eq!(printed_in(&mut session, r#"
           (let [c (array-chunk (long-array [5 6]) 0 2)]
-            [(suss.bootstrap/undefined? (suss.bootstrap/chunk-nth c 0))
+            [(suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-nth c 0))
              (vec (map identity (chunk-cons c nil)))])"#, true), "[true [5 6]]");
     }
 }
@@ -153,12 +153,12 @@ fn chunk_storage_views_decline_unsupported_windows_and_keep_aliases_after_gc() {
           [(identical? (suss.bootstrap/chunk-array view-chunk) view-array)
            (suss.bootstrap/chunk-offset view-chunk)
            (aget (suss.bootstrap/chunk-array view-chunk) 1)
-           (suss.bootstrap/undefined? (suss.bootstrap/chunk-array nil))
-           (suss.bootstrap/undefined? (suss.bootstrap/chunk-array
+           (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-array nil))
+           (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-array
                                        (array-chunk (long-array [1 2]))))
-           (suss.bootstrap/undefined? (suss.bootstrap/chunk-array
+           (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-array
                                        (array-chunk view-array -1 2)))
-           (suss.bootstrap/undefined? (suss.bootstrap/chunk-array
+           (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-array
                                        (array-chunk view-array 1 4)))]"#, true),
           "[true 1 nil true true true true]");
     }
@@ -215,7 +215,7 @@ fn chunk_adapters_are_private_and_registration_is_atomic() {
         session.eval("(ns suss.core)").unwrap();
         session.eval("(def source-namespace-vector (vec (range 40)))").unwrap();
         assert_eq!(printed(&mut session,
-            "(suss.bootstrap/undefined? (suss.bootstrap/chunk-array (chunk-first (seq source-namespace-vector))))"),
+            "(suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-array (chunk-first (seq source-namespace-vector))))"),
             "true");
         assert!(session.eval("(aset (suss.bootstrap/chunk-array
             (chunk-first (seq source-namespace-vector))) 0 99)").is_err());
@@ -266,7 +266,7 @@ fn ordinary_source_core_keeps_generic_chunks_without_native_layout_access() {
         session.eval("(def source-loaded-chunk (array-chunk (object-array [7 8])))").unwrap();
         session.collect().unwrap();
         assert_eq!(printed_in(&mut session,
-            "(suss.bootstrap/undefined? (suss.bootstrap/chunk-array source-loaded-chunk))", true),
+            "(suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-array source-loaded-chunk))", true),
             "true");
     }
 }
@@ -351,13 +351,13 @@ fn private_chunk_sum_declines_without_calls_or_mutation_and_keeps_operand_order(
         assert_eq!(printed_in(&mut session, r#"
           (let [events (atom []) f (fn [a b] (swap! events conj :called) 0)
                 a (object-array [1 2 3])]
-            [(suss.bootstrap/undefined? (suss.bootstrap/chunk-long-sum f + a 0 3 0))
-             (suss.bootstrap/undefined? (suss.bootstrap/chunk-long-sum + + a -1 2 0))
-             (suss.bootstrap/undefined? (suss.bootstrap/chunk-long-sum + + a 0 4 0))
-             (suss.bootstrap/undefined? (suss.bootstrap/chunk-long-sum + + a 0.5 2 0))
-             (suss.bootstrap/undefined? (suss.bootstrap/chunk-long-sum + +
+            [(suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-long-sum f + a 0 3 0))
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-long-sum + + a -1 2 0))
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-long-sum + + a 0 4 0))
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-long-sum + + a 0.5 2 0))
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-long-sum + +
                                           (long-array [1 2]) 0 2 0))
-             (suss.bootstrap/undefined? (suss.bootstrap/chunk-long-sum + +
+             (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-long-sum + +
                                           (object-array [1 nil]) 0 2 0))
              (suss.bootstrap/chunk-long-sum + + a 3 0 :initial)
              @events (vec a)])"#, true),
@@ -365,7 +365,7 @@ fn private_chunk_sum_declines_without_calls_or_mutation_and_keeps_operand_order(
         session.eval("(ns suss.core)").unwrap();
         assert_eq!(printed(&mut session, r#"
           (let [events (atom []) mark (fn [x] (swap! events conj x) x)]
-            [(suss.bootstrap/undefined? (suss.bootstrap/chunk-long-sum
+            [(suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-long-sum
                (mark 0) (mark 1) (mark 2) (mark 3) (mark 4) (mark 5))) @events])"#),
           "[true [0 1 2 3 4 5]]");
     }

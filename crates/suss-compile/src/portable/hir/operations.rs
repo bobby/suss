@@ -87,7 +87,7 @@ pub enum Nominal {
     IsString,
     IsBoolean,
     /// The runtime's undefined, a fast path's "not here" answer (#442).
-    IsUndefined,
+    IsFastPathMiss,
     DisplayLeaf(Phase),
     /// Inline `identical?` (#356): a reference test, with the runtime's test
     /// only for two boxed or string operands that aren't the same reference.
@@ -193,7 +193,6 @@ pub enum Nominal {
     NumericClass(u8),
     /// Reject a numeric Class callee before evaluating its call arguments.
     CheckNumericCallee,
-    /// Dynamically scoped JavaScript receiver for the original `this-as` form.
     CurrentThis,
     ObjectSet,
     ObjectInvoke,
@@ -217,7 +216,7 @@ impl Nominal {
             | Self::IsDecimal | Self::IsMathContext
             | Self::IsString
             | Self::IsBoolean
-            | Self::IsUndefined
+            | Self::IsFastPathMiss
             | Self::Identical
             | Self::SameReference
             | Self::AllSmallIntegers
@@ -256,7 +255,7 @@ impl Nominal {
                 Self::ObjectArrayCopy(_) => count == 5,
                 Self::MapGetOr => count == 3,
                 Self::PackedSet(_) => count == 3,
-                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsString | Self::IsBoolean | Self::IsUndefined | Self::DisplayLeaf(_) | Self::IsClosure | Self::CheckNumericCallee => count == 1,
+                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsString | Self::IsBoolean | Self::IsFastPathMiss | Self::DisplayLeaf(_) | Self::IsClosure | Self::CheckNumericCallee => count == 1,
                 Self::BindingDefined | Self::BindingGetter | Self::BindingSnapshot | Self::ObjectDescriptor => count == 1,
                 Self::BindingRootSet | Self::BindingRootDefine => count == 2,
                 Self::BindCallable | Self::MethodGet | Self::NativeMethodGet | Self::CallableKeyRegister => count == 2,

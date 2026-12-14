@@ -6,7 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype IntegerRange [meta start end step cnt ^:mutable __hash]
+(deftype Range [meta start end step ^:mutable chunk ^:mutable chunk-next ^:mutable __hash]
   Object
   (toString [coll]
     (pr-str* coll))
@@ -20,15 +20,32 @@
     (-lastIndexOf coll x (count coll)))
   (lastIndexOf [coll x start]
     (-lastIndexOf coll x start))
+  (forceChunk [coll]
+    (when (nil? chunk)
+      (let [arr (make-array 32)
+            val (loop [n 0 val start]
+                  (if (< n 32)
+                    (do
+                      (aset arr n val)
+                      (let [n (inc n)
+                            val (+ val step)]
+                        (if (if (pos? step) (< val end) (> val end))
+                          (recur n val)
+                          (set! chunk (array-chunk arr 0 n)))))
+                    val))]
+        (when (nil? chunk)
+          (set! chunk (array-chunk arr 0 32))
+          (when (if (pos? step) (< val end) (> val end))
+            (set! chunk-next (Range. nil val end step nil nil nil)))))))
 
   ICloneable
-  (-clone [_] (IntegerRange. meta start end step cnt __hash))
+  (-clone [_] (Range. meta start end step chunk chunk-next __hash))
 
   IWithMeta
   (-with-meta [rng new-meta]
     (if (identical? new-meta meta)
       rng
-      (IntegerRange. new-meta start end step cnt __hash)))
+      (Range. new-meta start end step chunk chunk-next __hash)))
 
   IMeta
   (-meta [rng] meta)
@@ -52,40 +69,19 @@
   (-next [rng]
     (if (pos? step)
       (when (< (+ start step) end)
-        (IntegerRange. nil (+ start step) end step (range-count (+ start step) end step) nil))
+        (Range. nil (+ start step) end step nil nil nil))
       (when (> (+ start step) end)
-        (IntegerRange. nil (+ start step) end step (range-count (+ start step) end step) nil))))
-
-  IDrop
-  (-drop [rng n]
-    (if (pos? n)
-      (if (< n cnt)
-        (IntegerRange. nil (+ start (* step n)) end step (- cnt n) nil)
-        nil)
-      rng))
+        (Range. nil (+ start step) end step nil nil nil))))
 
   IChunkedSeq
   (-chunked-first [rng]
-    (IntegerRangeChunk. start step (unchecked-min cnt 32)))
+    (.forceChunk rng)
+    chunk)
   (-chunked-rest [rng]
-    (if (<= cnt 32)
+    (.forceChunk rng)
+    (if (nil? chunk-next)
       ()
-      (let [start (+ start (* step 32))]
-        (cond
-          (pos? step)
-          (if (<= end start)
-            ()
-            (IntegerRange. nil start end step (range-count start end step) nil))
-
-          (neg? step)
-          (if (>= end start)
-            ()
-            (IntegerRange. nil start end step (range-count start end step) nil))
-
-          :else
-          (if (== end start)
-            ()
-            (repeat start))))))
+      chunk-next))
 
   IChunkedNext
   (-chunked-next [rng]
@@ -104,26 +100,8 @@
   IHash
   (-hash [rng] (caching-hash rng hash-ordered-coll __hash))
 
-  ICounted
-  (-count [rng]
-    cnt)
-
-  IIndexed
-  (-nth [rng n]
-    (if (and (<= 0 n) (< n (-count rng)))
-      (+ start (* n step))
-      (if (and (<= 0 n) (> start end) (zero? step))
-        start
-        (throw (js/Error. "Index out of bounds")))))
-  (-nth [rng n not-found]
-    (if (and (<= 0 n) (< n (-count rng)))
-      (+ start (* n step))
-      (if (and (<= 0 n) (> start end) (zero? step))
-        start
-        not-found)))
-
   IReduce
-  (-reduce [rng f] (ci-reduce rng f))
+  (-reduce [rng f] (seq-reduce f rng))
   (-reduce [rng f init]
     (loop [i start ret init]
       (if (if (pos? step) (< i end) (> i end))

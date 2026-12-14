@@ -66,7 +66,7 @@ pub(super) fn functions(
     use Instruction::*;
     // Typed numeric/class receivers cannot reuse a general number/object site.
     let mut body = vec![LocalGet(0), Call(b.names["numeric-value-class"]), LocalTee(1),
-        I32Const(0), I32GeS, If(BlockType::Empty), LocalGet(1), I32Const(8), I32Add, Return, End];
+        I32Const(8), I32LtU, If(BlockType::Empty), LocalGet(1), I32Const(8), I32Add, Return, End];
     body.extend([LocalGet(0), RefTestNonNull(HeapType::Concrete(CLOSURE)), If(BlockType::Empty),
         LocalGet(0), Call(b.names["class-value-is"]), LocalGet(0), Call(b.names["class-value-name"]), RefIsNull, I32Eqz, I32Or,
         If(BlockType::Empty), I32Const(15), Return, End, End]);

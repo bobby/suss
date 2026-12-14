@@ -553,7 +553,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     // constructor-cache/private-key lookups on the raw descriptor getter.
     let class_method_get = b.function_with_locals("protocol-class-method-get", &[VALUE, VALUE], &[VALUE], &[(1, VALUE)], &[
         LocalGet(0), LocalGet(1), Call(method_get), LocalTee(2), sentinel_value(NIL), RefEq,
-        LocalGet(2), sentinel_value(UNDEFINED), RefEq, I32Or, If(BlockType::Empty),
+        If(BlockType::Empty),
         LocalGet(0), Call(b.names["numeric-class-index"]), I32Const(6), I32LtU, If(BlockType::Empty),
         GlobalGet(numeric_classes::ROOT + 6), LocalGet(1), Call(method_get), Return, End, End, LocalGet(2),
     ]);
@@ -639,7 +639,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     );
     // Source type values are callable, but ordinary calls do not construct an
     // instance. Dotted/new lowering uses constructor-new separately.
-    let ordinary_type = invoke_body(b, &[sentinel_value(UNDEFINED)]);
+    let ordinary_type = invoke_body(b, &[sentinel_value(NIL)]);
     let mut body = vec![];
     guard(&mut body, 0, DESCRIPTOR);
     body.extend([
@@ -715,7 +715,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     for (kind, (_, _, _, class)) in packed_arrays::KINDS.iter().enumerate() {
         body.extend([
             LocalGet(0),
-            GlobalGet(primitive_constructors::PACKED_ROOT + kind as u32),
+            GlobalGet(array_classes::PACKED_ROOT + kind as u32),
             RefEq,
             LocalGet(0),
             RefIsNull,
@@ -808,7 +808,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         &body,
     );
     // The source constructor follows the pin's JS constructor convention: all
-    // arguments evaluate, extra fields are ignored, missing fields become undefined.
+    // arguments evaluate, extra fields are ignored, missing fields become nil.
     let mut body = vec![];
     get(&mut body, 0, DESCRIPTOR, 1);
     body.extend([
@@ -818,7 +818,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         LocalGet(1),
         ArrayLen,
         LocalSet(3),
-        sentinel_value(UNDEFINED),
+        sentinel_value(NIL),
         LocalGet(2),
         ArrayNew(ARGS),
         LocalSet(4),

@@ -4,14 +4,14 @@ use suss_compile::portable::{
 };
 
 #[test]
-fn default_prototype_adapter_rejects_invalid_public_hir_and_ir() {
+fn receiver_adapter_rejects_invalid_public_hir_and_ir() {
     let make = |count, ty| Hir {
         source: None,
         span: 3..23,
         metadata: vec![],
         ty,
         kind: std::sync::Arc::new(Expression::Nominal {
-            operation: Nominal::NativeObjectDefaultPrototype,
+            operation: Nominal::CurrentThis,
             arguments: (0..count)
                 .map(|_| Hir {
                     source: None,
