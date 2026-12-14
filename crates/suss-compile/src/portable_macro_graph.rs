@@ -3981,7 +3981,7 @@ mod sharing_tests {
         session.eval("(def review-hash-effects 0) (def review-first-hash nil) (def review-original-hash suss.core/hash) (def hash (fn [key] (do (if (== review-hash-effects 0) (set! review-first-hash key) nil) (set! review-hash-effects (+ review-hash-effects 1)) (review-original-hash key))))").unwrap();
         let bridge = FormBridge::new(&mut session).unwrap();
         for (source, calls, first) in [
-            ("^:private #{1 2 3 4 5 6 7 8 9}", 9, 1.0),
+            ("^:private #{1 2 3 4 5 6 7 8 9}", 9, 1),
             (
                 "^{:nested #{101 102 103 104 105 106 107 108 109}} #{1 2 3 4 5 6 7 8 9}",
                 18,
