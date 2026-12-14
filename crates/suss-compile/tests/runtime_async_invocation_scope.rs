@@ -295,3 +295,47 @@ fn owned_completion_created_during_cancelled_finally_remains_owned_until_termina
     h.core.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap().call(&mut h.store, &[], &mut result).unwrap();
     assert_eq!(result[0].unwrap_i64() as u64, 1u64 << 32, "one retained slot, no live lease");
 }
+
+#[test]
+fn reading_a_pending_owned_future_preserves_the_producer_lease() {
+    let mut h = Harness::new();
+    let future = h.value("future-owned-pending-new", &[]);
+    let owner = std::slice::from_ref(&future);
+    h.checked_language_error("future-result", owner);
+    assert_eq!(h.integer("async-owned-result-owned", owner), 1);
+    let pack = h.source("(array 42 (fn [] nil))");
+    let pack = pack.unwrap_anyref().unwrap().as_struct(&h.store).unwrap().unwrap()
+        .field(&mut h.store, 0).unwrap();
+    assert_eq!(h.integer("future-owned-resolve", &[future.clone(), pack]), 1);
+    assert_eq!(h.integer("future-status", owner), 1);
+    h.value("future-result", owner);
+}
+
+#[test]
+fn interrupted_publication_wakes_its_scope_even_when_another_scope_is_ready() {
+    let mut h = Harness::new();
+    h.enter(1);
+    let gate = h.source("(def gate (suss.internal.async/pending)) gate");
+    let waiter = h.source("(suss.async/future* (suss.async/await* gate))");
+    assert!(h.run(1));
+    h.enter(2);
+    let other = h.source("(suss.async/future* 7)");
+    let resolve = h.function("future-resolve");
+    let args = [gate, Val::null_any_ref()];
+    // Retry only until the first budget that commits the outcome. At that
+    // boundary the waiting task still needs a refresh to enter the queue.
+    for budget in 1..=32768 {
+        h.store.set_fuel(budget).unwrap();
+        let error = resolve.call(&mut h.store, &args, &mut [Val::I32(0)]).unwrap_err();
+        assert_eq!(error.downcast_ref::<wasmtime::Trap>(), Some(&wasmtime::Trap::OutOfFuel));
+        if h.integer("future-status", &args[..1]) == 1 {
+            assert_eq!(h.counts(1).1, 0);
+            assert!(h.run(1));
+            assert_eq!(h.integer("future-status", &[waiter]), 1);
+            assert_eq!(h.integer("future-status", &[other]), 0);
+            assert!(h.run(2));
+            return;
+        }
+    }
+    panic!("no interrupted publication");
+}

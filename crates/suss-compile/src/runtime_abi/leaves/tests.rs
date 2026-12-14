@@ -22,7 +22,7 @@ arity-error-0 arity-error-1 arity-error-2 arity-error-3 arity-error-4 arity-erro
 arity-error-7 arity-error-8 arity-throw array-clone array-clone-function array-constructor
 array-function array-get array-get-function array-get-indices array-length-args
 array-length-function array-make-function array-predicate-function array-set array-set-function
-array-set-indices array-storage async-array-append async-snapshot-check async-wake-install
+array-set-indices async-snapshot-check async-wake-install
 async-wake-notify bigint-abs bigint-add bigint-compare bigint-divrem bigint-double bigint-fits-long
 bigint-fits-u64 bigint-from-long bigint-from-u64 bigint-gcd bigint-hash bigint-low-long
 bigint-magnitude-compare bigint-multiply bigint-multiply-gc bigint-multiply-helper bigint-negate

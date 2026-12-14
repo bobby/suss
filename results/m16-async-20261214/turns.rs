@@ -191,6 +191,28 @@ fn profile() {
     assert!(h.run(-1));
     assert!(h.run(0));
     assert!(!h.run(0));
+
+    h.enter(3);
+    println!("stream reader, writer and resumed reader");
+    h.source("(def pair (suss.internal.async/stream-pair 1))
+              (def reader (suss.internal.async/stream-pair-reader pair))
+              (def writer (suss.internal.async/stream-pair-writer pair))
+              (def chunk (suss.internal.async/stream-chunk-new 1))
+              (suss.internal.async/stream-chunk-set chunk 0 17)
+              (suss.async/future* (suss.async/await* (suss.internal.async/stream-operation-future
+                (suss.internal.async/stream-begin-read reader 1))))
+              (suss.async/future* (suss.async/await* (suss.internal.async/stream-operation-future (suss.internal.async/stream-begin-write writer chunk))))");
+    assert!(h.run(3));
+    assert!(h.run(3));
+    h.function("stream-service").call(&mut h.store, &[], &mut []).unwrap();
+    assert!(h.run(3));
+    assert!(h.run(3));
+
+    h.enter(4);
+    println!("loop yield and resume");
+    h.source("(suss.async/future* (loop [n 0] (if (< n 3) (recur (+ n 1)) n)))");
+    assert!(h.run(4));
+    assert!(h.run(4));
 }
 // Append an independent mutable counter to every module. Charge one per
 // executed operator except structured delimiters. Both measurements count

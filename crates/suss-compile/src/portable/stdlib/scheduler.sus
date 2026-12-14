@@ -20,20 +20,19 @@
 (def ^{:private true :wasm-export "future-result"} future-result
   (fn [f]
     (let* [status (future-status f)]
-      (claim-result f)
-      (if (identical? status 1)
-        (.-payload (.-outcome f))
-        (if (identical? status 2)
-          (.-payload (.-outcome f))
-          (throw (suss.bootstrap/error "Future has no result")))))))
+      (if (if (identical? status 1) true (identical? status 2))
+        (let* [payload (.-payload (.-outcome f))]
+          (claim-result f)
+          payload)
+        (throw (suss.bootstrap/error "Future has no result"))))))
 
 (deftype ^:private Continuation [^:mutable snapshot])
 (deftype ^:private Registration [cont dependency resume generation kind invocation task-owner])
 (deftype ^:private Row [token consumed])
 (deftype ^:private Active [token frame caller])
 (deftype ^:private Schedule [registrations ready active current])
-(deftype ^:private Scheduler [^:mutable schedule])
-(def ^:private scheduler (Scheduler. (Schedule. (array) (array) nil 0)))
+(deftype ^:private Scheduler [^:mutable schedule ^:mutable dirty])
+(def ^:private scheduler (Scheduler. (Schedule. (array) (array) nil 0) false))
 
 (def ^:private refresh)
 (def ^:private settle-future
@@ -41,7 +40,10 @@
     (if (instance? SchedulerFuture f)
       (if (.-outcome f)
         false
-        (do (set! (.-outcome f) (FutureOutcome. status value))
+        ;; Mark before publication. A trap can require another scan even
+        ;; when a different invocation has a token in the ready queue.
+        (do (set! (.-dirty scheduler) true)
+            (set! (.-outcome f) (FutureOutcome. status value))
             (let* [s (.-schedule scheduler) rows (.-registrations s)]
               (if (identical? (alength rows) 0) nil
                 ;; Completing the last task leaves no dependents to enqueue.
@@ -49,6 +51,7 @@
                       (identical? f (.-task-owner (.-token (aget rows 0)))) false)
                   (set! (.-schedule scheduler) (Schedule. (array) (array) (.-active s) (.-current s)))
                   (refresh))))
+            (set! (.-dirty scheduler) false)
             (suss.bootstrap/scheduler-wake)
             true))
       (throw (suss.bootstrap/error "Invalid future")))))
@@ -201,22 +204,24 @@
 (deftype ^:private StreamRegistry [^:mutable rows])
 (def ^:private streams (StreamRegistry. (make-array 0)))
 
+(def ^:private append-item
+  (fn [a x]
+    (suss.bootstrap/scheduler-array
+      (suss.bootstrap/scheduler-append (suss.bootstrap/scheduler-storage a) x))))
+
 (def ^:private add-stream-request
   (fn [request]
-    (let* [old (.-rows streams) n (alength old)]
-      (if (< n 256)
-        (let* [rows (make-array (+ n 1))]
-          (copy-range old 0 rows 0 n)
-          (aset rows n request)
-          (set! (.-rows streams) rows))
+    (let* [old (.-rows streams)]
+      (if (< (alength old) 256)
+        (set! (.-rows streams) (append-item old request))
         (invalid-stream)))))
 
 (def ^:private cancel-requested?)
 (def ^:private withdraw?
   (fn [request]
     (let* [owner (.-owner request)]
-      (if (< 0 (future-status owner)) true
-        (if (< 0 (future-status (.-future (.-op request)))) true
+      (if (.-outcome owner) true
+        (if (.-outcome (.-future (.-op request))) true
           (if (.-cleanup request) false (cancel-requested? owner)))))))
 
 (def ^:private service-request
@@ -360,12 +365,22 @@
 (def ^{:private true :wasm-export "async-continuation-snapshot" :wasm-result :args} continuation-snapshot
   (fn [cont] (aclone (continuation-state cont))))
 
+;; Snapshot generations are unsigned i31. Source arithmetic reads the
+;; same bits as signed, so the midpoint crosses from max to min i31.
+(def ^:private generation-number
+  (fn [g] (if (< g 0) (+ g 2147483648) g)))
+
+(def ^:private next-generation
+  (fn [g]
+    (if (identical? g -1) (invalid-task)
+      (if (identical? g 1073741823) -1073741824 (+ g 1)))))
+
 (def ^{:private true :wasm-export "async-continuation-commit"} commit-continuation
   (fn [cont ^:wasm-snapshot snapshot]
     (let* [old (continuation-state cont)
            next (checked-snapshot snapshot)]
       (if (identical? (aget old 4) (aget next 4))
-        (if (<= (aget old 5) (aget next 5))
+        (if (<= (generation-number (aget old 5)) (generation-number (aget next 5)))
           (do (set! (.-snapshot cont) next)
               ;; Recheck deferred cancellation on exit from a cleanup frame.
               (if (identical? (aget old 2) (aget next 2)) nil (refresh))
@@ -392,13 +407,6 @@
            next (Schedule. (.-registrations s) (.-ready s) (.-active s) key)]
       (set! (.-schedule scheduler) next)
       old)))
-
-(def ^:private append-item
-  (fn [a x]
-    (let* [n (alength a) out (make-array (+ n 1))]
-      (copy-range a 0 out 0 n)
-      (aset out n x)
-      out)))
 
 (def ^:private find-token
   (fn [rows token]
@@ -519,10 +527,11 @@
 
 (def ^{:private true :wasm-export "async-registration-enqueue" :wasm-result :boolean} enqueue
   (fn [token ^:wasm-i32 generation]
-    (let* [s (.-schedule scheduler) rows (.-registrations s)
+    (let* [expected (generation-number (registration-generation token))
+           s (.-schedule scheduler) rows (.-registrations s)
            i (token-index rows token) queue (.-ready s)]
       (if (< i 0) false
-        (if (== generation (.-generation token))
+        (if (== generation expected)
           (if (queueable? (aget rows i) queue)
             (do (set! (.-schedule scheduler)
                       (Schedule. rows (append-item queue token) (.-active s) (.-current s)))
@@ -560,7 +569,7 @@
 (def ^{:private true :wasm-export "async-task-cancel-requested" :wasm-result :boolean} cancel-requested?
   (fn [owner] (if (owner-registration owner true) true false)))
 
-(def ^:private cancellation-pending?
+(def ^{:private true :wasm-export "async-owner-cancellation-pending" :wasm-result :boolean} cancellation-pending?
   (fn [owner]
     (let* [row (owner-registration owner true)]
       (if row (if (.-consumed row) false true) false))))
@@ -616,7 +625,7 @@
         false
         (let* [s (.-schedule scheduler) cont (.-cont prev)
                generation (aget (.-snapshot cont) 5)
-               token (Registration. cont owner (.-resume prev) (+ generation 1) 2 (.-invocation prev) owner)
+               token (Registration. cont owner (.-resume prev) (next-generation generation) 2 (.-invocation prev) owner)
                deferred (cleanup-active? cont)
                rows (.-registrations s) ready (.-ready s)
                request (Row. token false)
@@ -647,7 +656,7 @@
            status (if (identical? kind 0) (future-status dependency) 0)
            cancel (identical? kind 2)]
       (if cancel
-        (if (< (aget next 5) (.-generation token)) (aset next 5 (.-generation token)) nil)
+        (if (< (generation-number (aget next 5)) (generation-number (.-generation token))) (aset next 5 (.-generation token)) nil)
         nil)
       (aset next 6 (if cancel 3 (if (identical? status 3) 2 status)))
       (aset next 7 (if (identical? status 0) nil
@@ -711,8 +720,8 @@
                     initial (do (service-producers) (.-schedule scheduler)))]
       (if (identical? (alength (.-registrations before)) 0) false
         ;; An interrupted settlement can publish its outcome before enqueueing.
-        (let* [s (if (identical? (alength (.-ready before)) 0)
-                   (do (refresh) (.-schedule scheduler)) before)
+        (let* [s (if (if (.-dirty scheduler) true (identical? (alength (.-ready before)) 0))
+                   (do (refresh) (set! (.-dirty scheduler) false) (.-schedule scheduler)) before)
                token (choose-token (.-ready s) key)]
           (if token
             (let* [cont (.-cont token) cancel (identical? (.-kind token) 2)
@@ -793,6 +802,7 @@
 
 (def ^{:private true :wasm-export "async-registration-retire" :wasm-result :boolean} retire-registration
   (fn [token]
+    (registration-generation token)
     (if (live-token? token) (invalid-task) (< 0 (prune-scheduler)))))
 
 (def ^{:private true :wasm-export "async-task-cancel-aborts-owned-result" :wasm-result :boolean} abort-result?

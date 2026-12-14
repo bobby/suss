@@ -451,7 +451,7 @@ impl Plan {
                     .instruction(&I32TruncF64S),
                 ExportResult::I31 => body.instruction(&CallRef(signature))
                     .instruction(&RefCastNonNull(HeapType::I31))
-                    .instruction(&I31GetS),
+                    .instruction(&I31GetU),
             };
             body.instruction(&End);
             code.function(&body);

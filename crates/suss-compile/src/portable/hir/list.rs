@@ -366,6 +366,8 @@ impl Analyzer<'_> {
                         "scheduler-save" => Some(Nominal::SchedulerSave),
                         "scheduler-switch" => Some(Nominal::SchedulerSwitch),
                         "scheduler-array" => Some(Nominal::SchedulerArray),
+                        "scheduler-storage" => Some(Nominal::SchedulerStorage),
+                        "scheduler-append" => Some(Nominal::SchedulerAppend),
                         _ => crate::runtime_abi::leaves::Leaf::from_name(name).map(Nominal::Leaf),
                     },
                 name => crate::runtime_abi::leaves::Leaf::from_name(name).map(Nominal::Leaf),

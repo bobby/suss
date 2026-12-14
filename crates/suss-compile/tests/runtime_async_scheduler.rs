@@ -1854,3 +1854,31 @@ fn pending_root_redefinitions_are_global_and_restore_on_return_or_cancellation_a
         assert_eq!(h.counts(), (0, 0));
     }
 }
+
+#[test]
+fn registration_operations_reject_non_tokens_and_preserve_unsigned_generations() {
+    let mut h = Harness::new();
+    let nil = h.value("nil", &[]);
+    h.rejected("async-registration-enqueue", &[nil.clone(), Val::I32(0)]);
+    h.rejected("async-registration-retire", &[nil.clone()]);
+    let resume = h.closure("(fn [c] (t/emit 1))");
+    for generation in [0x3fff_ffff, 0x7fff_ffff] {
+        let owner = h.value("future-pending-new", &[]);
+        let gate = h.value("future-pending-new", &[]);
+        let cont = h.continuation(owner.clone(), nil.clone(), generation);
+        let token = h.value("async-registration-new", &[cont.clone(), gate, resume.clone()]);
+        assert_eq!(h.integer("async-registration-generation", &[token]), generation as i32);
+        if generation == 0x7fff_ffff {
+            h.rejected("async-task-cancel", &[owner.clone()]);
+            assert_eq!(h.integer("async-task-cancel-requested", &[owner]), 0);
+        } else {
+            assert_eq!(h.integer("async-task-cancel", &[owner]), 1);
+            assert_eq!(h.integer("async-scheduler-run-one", &[]), 1);
+            let snapshot = h.value("async-continuation-snapshot", &[cont.clone()]);
+            let array = snapshot.unwrap_anyref().unwrap().as_array(&h.store).unwrap().unwrap();
+            let next = array.get(&mut h.store, 5).unwrap();
+            assert_eq!(next.unwrap_anyref().unwrap().as_i31(&h.store).unwrap().unwrap().get_u32(), generation + 1);
+            h.advance(&cont, generation + 2);
+        }
+    }
+}
