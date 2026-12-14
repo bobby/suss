@@ -1,186 +1,12 @@
 //! Portable stream journals through real ABI2 runtime and compiled source.
 //! Raw runtime/core bindings only: no bootstrap or Session private handles.
-use std::{collections::BTreeSet, sync::OnceLock};
+include!("support/async_harness.rs");
 
-use suss_compile::{
-    portable::{
-        self,
-        resolve::{Environment, Phase},
-    },
-    portable_session::sentinel_tag,
-    runtime_abi,
-};
-use wasmtime::{
-    Config, Engine, Global, GlobalType, Instance, Linker, Module, Mutability, RefType, Store, Val,
-    ValType,
-};
-
-struct Harness {
-    store: Store<()>,
-    runtime: Instance,
-    linker: Linker<()>,
-    environment: Environment,
-    cells: BTreeSet<(String, String)>,
-}
-impl Harness {
-    fn new() -> Self {
-        static ENGINE: OnceLock<Engine> = OnceLock::new();
-        let engine = ENGINE.get_or_init(|| {
-            let mut config = Config::new();
-            config
-                .wasm_gc(true)
-                .wasm_function_references(true)
-                .wasm_tail_call(true)
-                .wasm_exceptions(true)
-                .consume_fuel(true)
-                .cranelift_opt_level(wasmtime::OptLevel::None);
-            Engine::new(&config).unwrap()
-        });
-        let mut store = Store::new(engine, ());
-        store.set_fuel(1_000_000).unwrap();
-        let bytes = runtime_abi::module();
-        runtime_abi::verify_artifact(&bytes, &runtime_abi::Manifest::default()).unwrap();
-        static RUNTIME: OnceLock<Module> = OnceLock::new();
-        let runtime = Instance::new(
-            &mut store,
-            RUNTIME.get_or_init(|| Module::new(engine, bytes).unwrap()),
-            &[],
-        )
-        .unwrap();
-        let mut linker = Linker::new(engine);
-        linker
-            .instance(&mut store, "suss.runtime", runtime)
-            .unwrap();
-        let bindings = portable::core_bindings::compile(Phase::Runtime).unwrap();
-        runtime_abi::verify_artifact(&bindings.wasm, &runtime_abi::Manifest::default()).unwrap();
-        static BINDINGS: OnceLock<Module> = OnceLock::new();
-        let instance = linker
-            .instantiate(
-                &mut store,
-                BINDINGS.get_or_init(|| Module::new(engine, bindings.wasm).unwrap()),
-            )
-            .unwrap();
-        let mut cells = BTreeSet::new();
-        for identity in bindings.cells {
-            let global = instance
-                .get_global(&mut store, &identity.import_name())
-                .unwrap();
-            linker
-                .define(
-                    &store,
-                    identity.import_module(),
-                    &identity.import_name(),
-                    global,
-                )
-                .unwrap();
-            cells.insert((identity.import_module().to_owned(), identity.import_name()));
-        }
-        Self {
-            store,
-            runtime,
-            linker,
-            environment: Environment::default(),
-            cells,
-        }
-    }
-    fn value(&mut self, name: &str, args: &[Val]) -> Val {
-        self.store.set_fuel(1_000_000).unwrap();
-        let mut result = [Val::null_any_ref()];
-        self.runtime
-            .get_func(&mut self.store, name)
-            .unwrap()
-            .call(&mut self.store, args, &mut result)
-            .unwrap();
-        result[0].clone()
-    }
-    fn integer(&mut self, name: &str, args: &[Val]) -> i32 {
-        self.store.set_fuel(1_000_000).unwrap();
-        let mut result = [Val::I32(-1)];
-        self.runtime
-            .get_func(&mut self.store, name)
-            .unwrap()
-            .call(&mut self.store, args, &mut result)
-            .unwrap();
-        result[0].unwrap_i32()
-    }
-    fn enter(&mut self, key: i32) -> i32 {
-        self.integer("async-enter-invocation", &[Val::I32(key)])
-    }
-    fn run(&mut self, key: i32) -> bool {
-        match self.integer("async-run-invocation", &[Val::I32(key)]) {
-            0 => false,
-            1 => true,
-            other => panic!("invalid scheduler result {other}"),
-        }
-    }
-    fn source(&mut self, source: &str) -> Val {
-        self.store.set_fuel(1_000_000).unwrap();
-        let prepared =
-            portable::prepare_fragment(source, &self.environment, Phase::Runtime).unwrap();
-        for identity in &prepared.cells {
-            let key = (identity.import_module().to_owned(), identity.import_name());
-            if self.cells.contains(&key) {
-                continue;
-            }
-            let cell = self.value("binding-unbound", &[]);
-            let ty = cell
-                .unwrap_anyref()
-                .unwrap()
-                .as_struct(&self.store)
-                .unwrap()
-                .unwrap()
-                .ty(&self.store)
-                .unwrap();
-            let global = Global::new(
-                &mut self.store,
-                GlobalType::new(
-                    ValType::Ref(RefType::new(false, ty.into())),
-                    Mutability::Const,
-                ),
-                cell,
-            )
-            .unwrap();
-            self.linker
-                .define(
-                    &self.store,
-                    identity.import_module(),
-                    &identity.import_name(),
-                    global,
-                )
-                .unwrap();
-            self.cells.insert(key);
-        }
-        let module = Module::new(self.store.engine(), prepared.wasm).unwrap();
-        let instance = self.linker.instantiate(&mut self.store, &module).unwrap();
-        let mut result = [Val::null_any_ref()];
-        instance
-            .get_func(&mut self.store, "eval")
-            .unwrap()
-            .call(&mut self.store, &[], &mut result)
-            .unwrap();
-        self.environment = prepared.environment;
-        result[0].clone()
-    }
-    /// A long, as Clojure's integer values are.
-    fn number(&mut self, source: &str) -> i64 {
-        let value = self.source(source);
-        match suss_compile::portable_session::runtime_number(&mut self.store, &value).unwrap() {
-            Some(suss_compile::portable_session::RuntimeNumber::Long(value)) => value,
-            other => panic!("expected a long, observed {other:?}"),
-        }
-    }
-    fn status(&mut self, source: &str) -> i32 {
-        let value = self.source(source);
-        self.integer("future-status", &[value])
-    }
-}
 
 impl Harness {
     fn void(&mut self, name: &str, args: &[Val]) {
         self.store.set_fuel(1_000_000).unwrap();
-        self.runtime
-            .get_func(&mut self.store, name)
-            .unwrap()
+        self.function(name)
             .call(&mut self.store, args, &mut [])
             .unwrap();
     }
@@ -212,7 +38,7 @@ fn stream_trapped_owner_orphan_withdraws_write_without_running_finally_or_accept
     h.store.set_fuel(50_000).unwrap();
     let mut output = [Val::I32(-1)];
     let error = h
-        .runtime
+        .core
         .get_func(&mut h.store, "async-run-invocation")
         .unwrap()
         .call(&mut h.store, &[Val::I32(1)], &mut output)
@@ -347,7 +173,7 @@ fn production_runtime_stream_exports_validate_before_any_source_execution() {
         "stream-pending-count",
     ] {
         assert!(
-            h.runtime.get_func(&mut h.store, export).is_some(),
+            h.core.get_func(&mut h.store, export).is_some(),
             "missing {export}"
         );
     }
@@ -368,7 +194,7 @@ fn stream_service_fuel_sweep_retains_live_owner_and_delivers_eof_once() {
         assert_eq!(h.integer("stream-close", &[writer]), 1);
         h.store.set_fuel(fuel).unwrap();
         let result = h
-            .runtime
+            .core
             .get_func(&mut h.store, "stream-service")
             .unwrap()
             .call(&mut h.store, &[], &mut []);
@@ -424,7 +250,7 @@ fn stream_active_owner_fuel_sweep_recovers_orphan_without_duplicate_acceptance()
         h.store.set_fuel(fuel).unwrap();
         let mut output = [Val::I32(-1)];
         let result = h
-            .runtime
+            .core
             .get_func(&mut h.store, "async-run-invocation")
             .unwrap()
             .call(&mut h.store, &[Val::I32(1)], &mut output);
@@ -445,7 +271,7 @@ fn stream_active_owner_fuel_sweep_recovers_orphan_without_duplicate_acceptance()
         if h.status("task") == 0 {
             h.store.set_fuel(200_000).unwrap();
             let error = h
-                .runtime
+                .core
                 .get_func(&mut h.store, "async-run-invocation")
                 .unwrap()
                 .call(&mut h.store, &[Val::I32(1)], &mut output)
@@ -505,7 +331,7 @@ fn interrupted_read_journal_is_recovered_before_new_close_mutates_snapshot() {
         h.store.set_fuel(fuel).unwrap();
         let mut output = [Val::I32(-1)];
         let result = h
-            .runtime
+            .core
             .get_func(&mut h.store, "async-run-invocation")
             .unwrap()
             .call(&mut h.store, &[Val::I32(1)], &mut output);
@@ -614,7 +440,7 @@ fn later_published_write_receipt_survives_earlier_read_service_or_retirement() {
             h.source("(def write-op nil) (def chunk (suss.internal.async/stream-chunk-new 1)) (suss.internal.async/stream-chunk-set chunk 0 17) (def writing (suss.async/future* (set! write-op (suss.internal.async/stream-begin-write writer chunk)) (suss.async/await* gate)))");
             h.store.set_fuel(fuel).unwrap();
             let result = h
-                .runtime
+                .core
                 .get_func(&mut h.store, "async-run-invocation")
                 .unwrap()
                 .call(&mut h.store, &[Val::I32(1)], &mut [Val::I32(0)]);
@@ -623,104 +449,31 @@ fn later_published_write_receipt_survives_earlier_read_service_or_retirement() {
                 error.downcast_ref::<wasmtime::Trap>(),
                 Some(&wasmtime::Trap::OutOfFuel)
             );
-            // Read the pending endpoint token even if fuel ran out before the
-            // source assignment following begin-write returned.
-            let writer = h.source("writer");
-            let endpoint = writer
-                .unwrap_anyref()
-                .unwrap()
-                .as_struct(&h.store)
-                .unwrap()
-                .unwrap();
-            let endpoint_fields = endpoint
-                .field(&mut h.store, 1)
-                .unwrap()
-                .unwrap_anyref()
-                .unwrap()
-                .as_array(&h.store)
-                .unwrap()
-                .unwrap();
-            let state = endpoint_fields
-                .get(&mut h.store, 0)
-                .unwrap()
-                .unwrap_anyref()
-                .unwrap()
-                .as_struct(&h.store)
-                .unwrap()
-                .unwrap();
-            let state_fields = state
-                .field(&mut h.store, 1)
-                .unwrap()
-                .unwrap_anyref()
-                .unwrap()
-                .as_array(&h.store)
-                .unwrap()
-                .unwrap();
-            let snapshot = state_fields
-                .get(&mut h.store, 0)
-                .unwrap()
-                .unwrap_anyref()
-                .unwrap()
-                .as_array(&h.store)
-                .unwrap()
-                .unwrap();
-            let operation = snapshot.get(&mut h.store, 6).unwrap();
-            // No operation yet is a language sentinel (nil is a null eqref).
-            if sentinel_tag(&mut h.store, &operation).unwrap().is_some() {
+            // The write has already been published when the snapshot contains
+            // a StreamReceipt. Observe it without editing the interrupted store.
+            fn fields(store: &mut Store<()>, value: Val) -> wasmtime::Rooted<wasmtime::ArrayRef> {
+                let object = value.unwrap_anyref().unwrap().as_struct(&*store).unwrap().unwrap();
+                object.field(&mut *store, 1).unwrap().unwrap_anyref().unwrap()
+                    .as_array(&*store).unwrap().unwrap()
+            }
+            let mut endpoint = h.source("writer");
+            // Writer.state -> State.snapshot -> Snapshot.write
+            for index in [0, 0, 6] {
+                endpoint = fields(&mut h.store, endpoint).get(&mut h.store, index).unwrap();
+            }
+            if endpoint.unwrap_anyref().is_none() {
                 continue;
             }
-            let Some(object) = operation
-                .unwrap_anyref()
-                .unwrap()
-                .as_struct(&h.store)
-                .unwrap()
-            else {
-                continue;
-            };
-            let fields = object
-                .field(&mut h.store, 1)
-                .unwrap()
-                .unwrap_anyref()
-                .unwrap()
-                .as_array(&h.store)
-                .unwrap()
-                .unwrap();
-            let phase = fields
-                .get(&mut h.store, 6)
-                .unwrap()
-                .unwrap_anyref()
-                .unwrap()
-                .as_i31(&h.store)
-                .unwrap()
-                .unwrap()
-                .get_u32();
-            if phase != 1 {
-                continue;
+            let receipt = fields(&mut h.store, endpoint);
+            if receipt.len(&h.store).unwrap() != 3 {
+                continue; // Transfer is still an uncommitted request.
             }
-            // Source genuinely exhausted fuel with a registered live owner.
-            // Publish its transfer through the real runtime, then retain a
-            // phase-two receipt as a deterministic interruption fixture. The
-            // pinned engine's fuel sweep did not expose this exact instruction
-            // window; this test proves recovery ordering, not that fuel window.
-            h.void("stream-prepare-op", &[operation.clone()]);
-            h.void("stream-commit-op", &[operation.clone()]);
-            let phase = fields
-                .get(&mut h.store, 6)
-                .unwrap()
-                .unwrap_anyref()
-                .unwrap()
-                .as_i31(&h.store)
-                .unwrap()
-                .unwrap()
-                .get_u32();
-            assert_eq!(phase, 3);
-            let phase_two =
-                wasmtime::AnyRef::from_i31(&mut h.store, wasmtime::I31::new_u32(2).unwrap());
-            fields
-                .set(&mut h.store, 6, Val::AnyRef(Some(phase_two)))
-                .unwrap();
+            let request = receipt.get(&mut h.store, 0).unwrap();
+            let operation = fields(&mut h.store, request).get(&mut h.store, 1).unwrap();
             let completion = h.value("stream-operation-future", &[operation]);
-            assert_eq!(h.integer("future-status", &[completion.clone()]), 0);
+            if h.integer("future-status", &[completion.clone()]) != 0 {
+                continue;
+            }
             witnessed += 1;
             if retire_read {
                 let read = h.source("read-op");

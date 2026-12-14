@@ -73,6 +73,11 @@ pub fn compile_with_cells(
             &mut super::NoExpansion,
             Some(&super::SourceOrigin::privileged(source)),
             &mut ids,
+            if namespace == "suss.internal.scheduler" {
+                private_slots(&forms)?
+            } else {
+                Default::default()
+            },
         )?;
         environment = next;
         Ok::<_, Diagnostic>(hir)
@@ -121,7 +126,7 @@ fn error(message: impl Into<String>) -> Diagnostic {
     }
 }
 
-enum ExportResult { Value, Boolean, I31, I32, Void, Args, Counts(u32) }
+enum ExportResult { Value, Boolean, I31, I32, Void, Args, PackedCounts, Counts(u32) }
 
 enum ExportParam { Value, I32, Snapshot }
 
@@ -130,6 +135,30 @@ struct Export {
     name: String,
     cell: Global,
     params: Vec<ExportParam>,
+}
+
+// All field accesses in the closed scheduler source are on its own
+// private types. Reject ambiguous layouts instead of guessing an offset.
+// User code, including other privileged sources, keeps named access.
+fn private_slots(forms: &[suss_reader::forms::Form]) -> Result<std::collections::BTreeMap<String, usize>, Diagnostic> {
+    use suss_reader::forms::Kind;
+    let mut slots = std::collections::BTreeMap::new();
+    for form in forms {
+        let Kind::List(items) = &form.kind else { continue };
+        if !matches!(items.first().map(|f| &f.kind), Some(Kind::Symbol(s)) if s.name == "deftype") {
+            continue;
+        }
+        let Some(Kind::Vector(fields)) = items.get(2).map(|f| &f.kind) else {
+            return Err(error("Expected scheduler fields"));
+        };
+        for (slot, field) in fields.iter().enumerate() {
+            let Kind::Symbol(name) = &field.kind else { return Err(error("Expected field name")) };
+            if slots.insert(name.name.clone(), slot).is_some_and(|old| old != slot) {
+                return Err(error(format!("Ambiguous scheduler field {}", name.name)));
+            }
+        }
+    }
+    Ok(slots)
 }
 
 // Only compiler-owned, private, fixed-arity functions may introduce Wasm
@@ -190,6 +219,7 @@ fn declared_exports(
             let result = match attr("wasm-result") {
                 None => ExportResult::Value,
                 Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "counts" => ExportResult::Counts(2),
+                Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "packed-counts" => ExportResult::PackedCounts,
                 Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "invocation-counts" => ExportResult::Counts(3),
                 Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "i32" => ExportResult::I32,
                 Some(Kind::Keyword(k)) if k.namespace.is_none() && k.name == "args" => ExportResult::Args,
@@ -245,10 +275,15 @@ pub(super) fn define_cells(
     }
 }
 
+fn scheduler_binding(global: &Global) -> bool {
+    global.phase() == Phase::Runtime && global.namespace() == "suss.internal.async"
+}
+
 impl Plan {
     pub fn imports(&self) -> impl Iterator<Item = &'static str> + '_ {
         self.bindings
             .iter()
+            .filter(|(global, _)| !scheduler_binding(global))
             .map(|(_, name)| *name)
             .chain(["binding-set", "binding-get"])
             .chain(self.exports.iter().any(|e| e.params.iter().any(|p| matches!(p, ExportParam::Snapshot)))
@@ -279,6 +314,7 @@ impl Plan {
         functions.function(next_type);
         let mut start = Function::new([(1, VALUE)]);
         for (public, factory) in &self.bindings {
+            if scheduler_binding(public) { continue; }
             let link = cell(&Environment::bootstrap_link_global(public));
             if self_cell(factory) {
                 start
@@ -299,6 +335,19 @@ impl Plan {
                 .instruction(&Call(import("binding-set")));
         }
         start.instruction(&Call(eval)).instruction(&Drop);
+        for (public, _) in self.bindings.iter().filter(|(global, _)| scheduler_binding(global)) {
+            let name = format!("source-{}", public.name());
+            let source = cells.iter().find(|g| g.namespace() == "suss.internal.scheduler" && g.name() == name)
+                .ok_or_else(|| error(format!("Missing scheduler adapter {name}")))?;
+            start.instruction(&GlobalGet(cell(public)))
+                .instruction(&GlobalGet(cell(source)))
+                .instruction(&Call(import("binding-get")))
+                .instruction(&LocalTee(0))
+                .instruction(&Call(import("binding-set")))
+                .instruction(&GlobalGet(cell(&Environment::bootstrap_link_global(public))))
+                .instruction(&LocalGet(0))
+                .instruction(&Call(import("binding-set")));
+        }
         // Only private, compiler-owned functions can be exported. Capture
         // their fixed entry points once at startup to avoid Var lookup on
         // every call across the host boundary.
@@ -327,6 +376,7 @@ impl Plan {
             let result: &[ValType] = match export.result {
                 ExportResult::Value | ExportResult::Args => &[VALUE],
                 ExportResult::Void => &[],
+                ExportResult::PackedCounts => &[ValType::I64],
                 ExportResult::Counts(n) => &[ValType::I32; 3][..n as usize],
                 ExportResult::Boolean | ExportResult::I31 | ExportResult::I32 => &[ValType::I32],
             };
@@ -337,7 +387,7 @@ impl Plan {
             exports.export(&export.name, ExportKind::Func, eval + functions.len());
             functions.function(next_type);
             let mut body = Function::new_with_locals_types(
-                matches!(export.result, ExportResult::Counts(_)).then_some(VALUE));
+                matches!(export.result, ExportResult::Counts(_) | ExportResult::PackedCounts).then_some(VALUE));
             let closure = first_export + index as u32;
             body.instruction(&GlobalGet(closure)).instruction(&RefAsNonNull);
             for (i, param) in export.params.iter().enumerate() {
@@ -363,7 +413,8 @@ impl Plan {
             let signature = runtime_abi::CALL + export.params.len() as u32;
             match export.result {
                 ExportResult::Value => body.instruction(&ReturnCallRef(signature)),
-                ExportResult::Counts(n) => {
+                ExportResult::Counts(_) | ExportResult::PackedCounts => {
+                    let n = match export.result { ExportResult::Counts(n) => n, _ => 2 };
                     let temp = export.params.len() as u32;
                     body.instruction(&CallRef(signature))
                         .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::PACKED)))
@@ -374,6 +425,14 @@ impl Plan {
                             .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)))
                             .instruction(&I32Const(i as i32)).instruction(&ArrayGet(runtime_abi::ARGS))
                             .instruction(&RefCastNonNull(HeapType::I31)).instruction(&I31GetU);
+                        if matches!(export.result, ExportResult::PackedCounts) {
+                            body.instruction(&I64ExtendI32U);
+                            if i == 0 {
+                                body.instruction(&I64Const(32)).instruction(&I64Shl);
+                            } else {
+                                body.instruction(&I64Or);
+                            }
+                        }
                     }
                     &mut body
                 }

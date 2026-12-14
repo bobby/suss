@@ -691,6 +691,7 @@ struct Analyzer<'a> {
     /// Analyzing compiler-authored source, which may access built-in type
     /// internals (design decision 2026-10-25).
     privileged: bool,
+    private_slots: BTreeMap<String, usize>,
     expander: &'a mut dyn super::ExpansionHost,
     origin: Option<super::SourceOrigin>,
     environment: Environment,
@@ -1157,7 +1158,7 @@ pub(crate) fn prepare_with_origin(
     expander: &mut dyn super::ExpansionHost,
     origin: Option<&super::SourceOrigin>,
 ) -> Result<(Hir, Environment), Diagnostic> {
-    prepare_fragment(forms, span, before, environment, phase, expander, origin, &mut (0, 0))
+    prepare_fragment(forms, span, before, environment, phase, expander, origin, &mut (0, 0), Default::default())
 }
 
 /// Fragments lowered together must share a supply of local and loop IDs.
@@ -1170,11 +1171,13 @@ pub(crate) fn prepare_fragment(
     expander: &mut dyn super::ExpansionHost,
     origin: Option<&super::SourceOrigin>,
     ids: &mut (usize, usize),
+    private_slots: BTreeMap<String, usize>,
 ) -> Result<(Hir, Environment), Diagnostic> {
     let mut analyzer = Analyzer {
         suspendable: false,
         pending_param_hints: None,
         pending_return_hint: None,
+        private_slots,
         privileged: origin.is_some_and(|origin| origin.is_privileged()),
         expander,
         origin: origin.cloned(),
