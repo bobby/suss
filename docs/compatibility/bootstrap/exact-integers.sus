@@ -122,18 +122,6 @@
 
 
 
-;; Original Suss UTF-16 storage helper for keyword's fixed slash split only.
-;; Every empty/trailing part is retained. This is not general JS String.split.
-(def ^:private keyword-name-parts
-  (fn [text]
-    (let [length (count text)]
-      (loop [index 0 start 0 parts []]
-        (if (< index length)
-          (if (== (.charCodeAt text index) 47)
-            (recur (inc index) (inc index) (conj parts (suss.bootstrap/string-slice text start index)))
-            (recur (inc index) start parts))
-          (to-array (conj parts (suss.bootstrap/string-slice text start length))))))))
-
 ;; Original Suss adaptation: read the source closure's owned UTF16 label.
 ;; A function the compiler made, such as a protocol method, has no name and
 ;; prints as Function (#288).

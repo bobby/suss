@@ -8,8 +8,8 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
-  "reviews-sha256": "e1412a623e9d87a74bf7fa69174979ee2e559d2394ea44fc36de592ab99a5c48",
+  "recipe-sha256": "a83bc300c4e622162e8151f1f70afa696b8b24e2e8ca1aeaa5d1e9b1e2eed83e",
+  "reviews-sha256": "4b68af7eae1f37de4b863b1f1f923a2b99fbdcf9d04778edc2c73d22f6cfc30f",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -9175,8 +9175,8 @@
       "extracted": "extracted/0296.cljs",
       "extracted-sha256": "5a10565fa96f3976922a7d3a5668696d9db54e02cae46b84d8a83a21d1f55297",
       "patch": "docs/compatibility/patches/expression-symbol.json",
-      "patch-sha256": "3cbbdc1ecc8f82b5a546c3dc2ae3300ff09fe9c1914ea9deb723c34a879d6845",
-      "adapted-form-sha256": "be18fab40df3226f3ca30370eb69fb4527ff6013517d6cd5d18366409732132f",
+      "patch-sha256": "370c1f9bc16fcf3f17e3ae5694215e31a546c05be9ca315bea142510546eac00",
+      "adapted-form-sha256": "f2add6631663227f56519693eda2f3cafa97d7c03a27bab991e4af0ed546c678",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -10105,14 +10105,13 @@
       "extracted": "extracted/0328.cljs",
       "extracted-sha256": "fd76e6a34098ba019bb4cff86de873f8d5d553c0b931eda47614f2c079989d00",
       "patch": "docs/compatibility/patches/printing-keyword.json",
-      "patch-sha256": "21e391f6bc3e8d0e122aa413053e86dfcb08d581ff79f04744906831306c8a86",
-      "adapted-form-sha256": "b7582960b5d9224bb7b0c46c124529be1766f559dfba66098042e6bfa0b11483",
+      "patch-sha256": "241ccd4a9db6e75b74ab57e9318cfede23c7d1df060139a93c0d4562ae813f76",
+      "adapted-form-sha256": "925e07e74dc58046f798a628b1c838fa23fc56788969acf52c4456cb86b1871d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "Keyword/symbol?/keyword?/string?/name/namespace/str_",
-        "ordered owned UTF-16 keyword-name-parts"
+        "Keyword/symbol?/keyword?/string?/symbol"
       ],
       "semantic-tests": [
         "crates/suss-compile/tests/compiled_printing.rs"
@@ -15858,7 +15857,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "18f1415409ca8d60a334e34c26aecc2f00c09b4bc6d76da472fde34ce549fb00"
+      "sha256": "015366438b073ad5b5d73cd065d9eb92b3907521df9c37cccf7539abe3ec9974"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -15866,7 +15865,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "71c2ee939244c650d7452b2b87b50a06789b68709259e8ca1063a429199ea583"
+      "sha256": "c105ef99336521c4e8ef047964f765c9f1f017fc530799f1b706b66e1157b20f"
     }
   },
   "files": {
@@ -16386,6 +16385,6 @@
     "extracted/0511.cljs": "890438ae6d9d99f307f1c3b602800aef8f87e80b82ae090388b918b999493db5",
     "extracted/0512.cljs": "d8be0e1e76a8e47c53790bb0a8da687723e8d6ca1070bbd067109324ad229811",
     "extracted/0513.cljs": "1a0b90acfd2d9510ccb3667dc69d2bdbcc0e34396628d4ab4282f9c0bef38d6f",
-    "suss/core.sus": "6c145ed278c95029c9c7eab18b0cf78950e78bb19881d43e17fee6d94316202b"
+    "suss/core.sus": "9af79674f738a0f45cf23c6cb840d0cdb3692ad945d17fc2ed05e5b4fa4e8255"
   }
 }

@@ -101,8 +101,6 @@
 ;; are defined in core's appendix (#302).
 (declare ^:private print-method-for)
 
-(declare ^:private keyword-name-parts)
-
 ;; Full parameter map-normalization mutual references. ObjMap is pending, not a stub.
 (declare --destructure-map LITE_MODE to-array ObjMap)
 

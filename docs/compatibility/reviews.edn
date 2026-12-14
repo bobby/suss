@@ -388,9 +388,9 @@
   {:source-sha256 "7d4c72514489330c05547cd64cf5836ad8e37805476cfb4bf8139bde7e2143bf"
    :visibility :public
    :arities {:fixed [1 2] :variadic-min nil}
-   :dependencies ["Keyword/symbol?/keyword?/string?/name/namespace/str_", "ordered owned UTF-16 keyword-name-parts"]
+   :dependencies ["Keyword/symbol?/keyword?/string?/symbol"]
    :classification :adapted
-   :rationale "Retain the complete pinned declaration, docstring, visibility, every arity and branch; expand defn to def/fn for the bounded bootstrap. Replace only the fixed slash separator split storage with an original ordered UTF-16 helper that preserves every part, including empty/trailing/multiple separators. Preserve identity, Symbol conversion, slash special case, parts-count branch, fqn storage and all two-arity namespace/name coercions. This is not general JS split interoperability. Expand the retained multi-argument str_ macro applications to ordered concatenation of single-argument runtime conversions, preserving nil-as-empty per argument and conversion effects before the next argument. The actual first-class runtime str_ nil-first behavior remains unchanged. This does not implement the general analyzer-dependent str_ macro."
+   :rationale "Use symbol for slash splitting and two-argument validation. Copy symbol fields without splitting a literal slash in the name."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/printing-keyword.json"
    :alternative nil
@@ -4536,7 +4536,7 @@
    :arities {:fixed [1 2] :variadic-min nil}
    :dependencies ["symbol?/string?/var?/keyword?" "Var/Symbol/str_" "private UTF-16 index-of and bounded slice" "typed GC Error"]
    :classification :adapted
-   :rationale "Expand defn to def/fn and preserve both public arities, all conversion branches and the pinned documentation. Replace first string search and bounded substring storage with private UTF-16 operations. The source supplies integral ordered in-range offsets, so the private slice does not need public JavaScript substring argument normalization. Keep identity for existing Symbols, Var sym lookup, keyword fqn tail recurrence, namespace/name construction and the exact error message using typed GC Error. Full identifier compatibility and Var special-form lowering remain unfinished."
+   :rationale "Expand defn to def/fn and preserve both public arities, all conversion branches and the pinned documentation. Replace first string search and bounded substring storage with private UTF-16 operations. The source supplies integral ordered in-range offsets, so the private slice does not need public JavaScript substring argument normalization. Keep identity for existing Symbols, Var sym lookup, keyword namespace and name conversion, namespace/name construction and the exact error message using typed GC Error. Full identifier compatibility and Var special-form lowering remain unfinished."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/expression-symbol.json"
    :alternative nil

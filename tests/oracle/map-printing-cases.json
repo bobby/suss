@@ -2,10 +2,6 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "0bcc168226fe4cb4920ae819591909db41396250c1bedfef2af08c8a0b512116",
-  "known-failures": {
-    "keyword-two-names": "#633",
-    "keyword-from-strings-multiple-slashes": "#633"
-  },
   "cases": [
     {
       "id": "map-writer-namespace-and-limit-order",

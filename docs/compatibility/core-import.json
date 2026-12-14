@@ -2578,7 +2578,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "18f1415409ca8d60a334e34c26aecc2f00c09b4bc6d76da472fde34ce549fb00"
+      "sha256": "015366438b073ad5b5d73cd065d9eb92b3907521df9c37cccf7539abe3ec9974"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -2586,7 +2586,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "71c2ee939244c650d7452b2b87b50a06789b68709259e8ca1063a429199ea583"
+      "sha256": "c105ef99336521c4e8ef047964f765c9f1f017fc530799f1b706b66e1157b20f"
     }
   }
 }
