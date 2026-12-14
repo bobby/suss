@@ -189,7 +189,7 @@ and that swapping an `if`'s branches is seen as a difference.
   fragment's analyzed forms while `suss analyze` runs the pipeline.
 - `crates/suss-compile/src/portable/analyzer_edn.rs`: the projection,
   `emit_form` and the comparison.
-- `crates/suss-compile/src/portable_analyze.rs`: the documents and the command.
+- `crates/suss-compile/src/portable/session/analyze.rs`: the documents and the command.
 - Tests: `crates/suss-cli/tests/analyzer_edn.rs` and
   `crates/suss-compile/tests/analyzer_edn_core.rs`.
 

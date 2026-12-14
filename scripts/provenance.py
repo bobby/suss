@@ -868,11 +868,11 @@ def verify_runtime(ids, recipe, patches=None):
 
 
 GUEST_SOURCES = {
-    'defn': {'SOURCE': 'bootstrap/defn'},
-    'when_let': {'SOURCE': 'when-let/adapted'},
-    'record_public': {'SOURCE': 'record-macro-foundations/public',
+    'upstream/defn': {'SOURCE': 'bootstrap/defn'},
+    'upstream/when_let': {'SOURCE': 'when-let/adapted'},
+    'record/public': {'SOURCE': 'record-macro-foundations/public',
                       'MACRO_SOURCE': 'record-macro-foundations/public-macro'},
-    **{f'record_{name}': {'SOURCE': 'record-macro-foundations/' + name.replace('_', '-')}
+    **{f'record/{name}': {'SOURCE': 'record-macro-foundations/' + name.replace('_', '-')}
        for name in ('label', 'emitter', 'factories', 'protocol_facts')},
 }
 
@@ -888,13 +888,13 @@ def check_guest_source(module, rust):
         raise ValueError(f'{module}: missing or duplicate guest source')
     for name, path in includes:
         target = repository_file(ROOT, f'docs/compatibility/{expected[name]}.sus')
-        if (ROOT / 'crates/suss-compile/src' / path).resolve() != target.resolve():
+        if (ROOT / 'crates/suss-compile/src/portable/macros' / Path(module).parent / path).resolve() != target.resolve():
             raise ValueError(f'{module}: wrong guest source for {name}')
 
 
 def verify():
     for module in GUEST_SOURCES:
-        check_guest_source(module, repository_file(ROOT, f'crates/suss-compile/src/portable_{module}.rs').read_text())
+        check_guest_source(module, repository_file(ROOT, f'crates/suss-compile/src/portable/macros/{module}.rs').read_text())
     verify_sequence()
     check_bitwise()
     verify_transducers()
