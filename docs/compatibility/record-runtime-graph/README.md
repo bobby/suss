@@ -17,7 +17,7 @@ log are retained in evidence/. The native host-decoding and sole-host captured
 function GC regressions are authored but UNCOMPILED/UNEXECUTED. Bootstrap remains
 unchanged/stale. Reference success does not establish Suss execution.
 
-`python3 -B scripts/check_record_graph_runtime_provenance.py` checks the complete
+`python3 -B scripts/provenance.py` checks the complete
 ordered ten-form group and exact reconstruction from the pin. The previous four
 helper verifier now anchors its group at its original positions instead of the
 recipe tail, allowing additive selections while rejecting duplicates. Original

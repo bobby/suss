@@ -37,7 +37,7 @@ primary source provenance. Whole-suite outcomes must retain failures, unknowns a
 unexecuted assertions; supplemental cases do not stand in for unexecuted cases.
 Issue acceptance criteria and completion evidence are tracked in GitHub.
 
-`python3 scripts/check_transducer_provenance.py` verifies all fourteen whole
+`python3 scripts/provenance.py` verifies all fourteen whole
 pinned declarations, the three complete dependencies, recipe/patch identities,
 case-fold-safe paths and the public lazy-seq adaptation of its declaration head and `^{:once true} fn*`
 thunk (#660).

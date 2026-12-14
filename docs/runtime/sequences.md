@@ -24,7 +24,7 @@ ranges and hashes without changing compatibility statuses. Original loader
 forward declarations break mutual references and explicitly name pending helpers.
 The two standalone upstream setup forms publish a real EmptyList on List.EMPTY
 and extend nil's ICounted implementation. Their complete source bounds/hashes and
-EPL notice are checked by scripts/sequence_provenance.py and CI. Loader input hashes
+EPL notice are checked by scripts/provenance.py and CI. Loader input hashes
 and order are included in the generated manifest. These are setup statements,
 separate from the68 selected declaration forms.
 

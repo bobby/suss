@@ -1,0 +1,2 @@
+(defmacro ^{:suss/compiler-catalog :record-bindings} defrecord [rsym fields & impls]
+  (suss.internal.record-public/emit-public-record &env rsym fields impls))

@@ -70,7 +70,7 @@ python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_identity_hash --locked -- --test-threads=2
 cargo test -p suss-compile --test runtime_abi --locked -- --test-threads=2
 python3 scripts/core_import.py --check
-python3 scripts/sequence_provenance.py
+python3 scripts/provenance.py
 python3 scripts/cljs_reviews.py
 cargo test --workspace --locked -- --test-threads=2
 ```

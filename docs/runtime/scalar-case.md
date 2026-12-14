@@ -74,7 +74,7 @@ unselected-arm effects, forced-GC result closures, duplicate signed zeros and
 located nine-constant rejection without publication. Compiler41542 terminal0
 executes both phases; Python82/import101/reviews192+873/setup5 pass. A mistaken
 core_setup_provenance.py command failed because no such script exists; corrected
-sequence_provenance.py verifies all5 licensed setup forms. No production defect
+provenance.py verifies all5 licensed setup forms. No production defect
 found. CI timeout35 retains all tests/workers and supplies post-job cleanup margin
 after observed24-minute workspace steps. Independent full/final-head CI pending.
 
