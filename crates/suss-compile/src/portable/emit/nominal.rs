@@ -1104,6 +1104,13 @@ impl FunctionPlan<'_> {
                     .instruction(&Call(index("object-field-set")))
                     .instruction(&LocalGet(arguments[1].0 as u32 + offset));
             }
+            Nominal::PrivateField(field) => {
+                function.instruction(&LocalGet(arguments[0].0 as u32 + offset))
+                    .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::OBJECT)))
+                    .instruction(&StructGet { struct_type_index: runtime_abi::OBJECT, field_index: 1 })
+                    .instruction(&I32Const(*field as i32))
+                    .instruction(&ArrayGet(runtime_abi::ARGS));
+            }
             Nominal::Field(field) => {
                 // Inline (#378): an object's field in range is read
                 // from its fields array; anything else, with its

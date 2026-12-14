@@ -329,7 +329,7 @@ impl Harness {
         }
     }
     fn function(&mut self, name: &str) -> wasmtime::Func {
-        self.core.get_func(&mut self.store, name).or_else(|| self.linker.get(&mut self.store, "suss.runtime", name)?.into_func()).unwrap()
+        self.core.get_func(&mut self.store, name).or_else(|| self.linker.get(&mut self.store, "suss.runtime", name).ok()?.into_func()).unwrap()
     }
     fn value(&mut self, name: &str, args: &[Val]) -> Val {
         let mut result = [Val::null_any_ref()];

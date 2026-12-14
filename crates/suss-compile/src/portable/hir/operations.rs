@@ -161,6 +161,7 @@ pub enum Nominal {
     Protocol,
     Construct,
     PrivateConstruct,
+    PrivateField(usize),
     Instance,
     Field(usize),
     FieldSet(usize),
@@ -278,7 +279,7 @@ impl Nominal {
                     count == 2
                 }
                 Self::Set => count == 3,
-                Self::Field(index) | Self::Key(index) => count == 1 && index <= i32::MAX as usize,
+                Self::Field(index) | Self::PrivateField(index) | Self::Key(index) => count == 1 && index <= i32::MAX as usize,
                 Self::FieldSet(index) => count == 2 && index <= i32::MAX as usize,
                 Self::Class | Self::Protocol | Self::Dispatcher | Self::BuiltinClassGuard | Self::BuiltinConstructGuard => count == 1,
             }

@@ -488,7 +488,7 @@ impl Analyzer<'_> {
             if !self.private_slots.fields.is_empty() {
                 let (slot, _) = self.private_slots.fields.get(&symbol.name[2..])
                     .ok_or_else(|| fail(form.span.clone(), "Unknown private field"))?;
-                return Ok(self.nominal(form, Nominal::Field(*slot), vec![owner]));
+                return Ok(self.nominal(form, Nominal::PrivateField(*slot), vec![owner]));
             }
             let key = self.literal_form(form, Literal::String(key.encode_utf16().collect()));
             return self.callable_named_get(form, owner, key, &symbol.name[2..]);

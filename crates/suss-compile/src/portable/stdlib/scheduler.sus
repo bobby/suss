@@ -42,7 +42,13 @@
       (if (.-outcome f)
         false
         (do (set! (.-outcome f) (FutureOutcome. status value))
-            (if (< 0 (alength (.-registrations (.-schedule scheduler)))) (refresh) nil)
+            (let* [s (.-schedule scheduler) rows (.-registrations s)]
+              (if (identical? (alength rows) 0) nil
+                ;; Completing the last task leaves no dependents to enqueue.
+                (if (if (identical? (alength rows) 1)
+                      (identical? f (.-task-owner (.-token (aget rows 0)))) false)
+                  (set! (.-schedule scheduler) (Schedule. (array) (array) (.-active s) (.-current s)))
+                  (refresh))))
             (suss.bootstrap/scheduler-wake)
             true))
       (throw (suss.bootstrap/error "Invalid future")))))
@@ -672,6 +678,7 @@
            active (Active. token (suss.bootstrap/scheduler-save) (.-current s))]
       (Schedule. next ready active (.-invocation token)))))
 
+(def ^:private leases)
 (def ^:private service-producers)
 (def ^:private restore-turn
   (fn [trapped]
@@ -690,15 +697,17 @@
 (def ^{:private true :wasm-export "async-scheduler-recover" :wasm-result :void} recover-turn
   (fn [] (restore-turn true)))
 
-(def ^:private run-selected
-  (fn [key]
+(def ^{:private true :wasm-export "async-run-invocation" :wasm-result :boolean} run-selected
+  (fn [^:wasm-i32 key]
     (if (.-active (.-schedule scheduler)) (invalid-task) nil)
-    (service-producers)
+    (if (if (identical? 0 (alength (.-rows streams))) (identical? 0 (alength (.-rows leases))) false)
+      nil (service-producers))
     ;; An interrupted settlement can publish its outcome before enqueueing.
-    (let* [s (.-schedule scheduler)]
-      (if (identical? (alength (.-ready s)) 0)
-        (if (< 0 (alength (.-registrations s))) (refresh) nil) nil))
-    (let* [s (.-schedule scheduler) token (choose-token (.-ready s) key)]
+    (let* [before (.-schedule scheduler)
+           s (if (identical? (alength (.-registrations before)) 0) nil
+               (if (identical? (alength (.-ready before)) 0)
+                 (do (refresh) (.-schedule scheduler)) before))
+           token (if s (choose-token (.-ready s) key) nil)]
       (if token
         (let* [cont (.-cont token) cancel (identical? (.-kind token) 2)
                current (aget (.-snapshot cont) 5)]
@@ -724,9 +733,6 @@
 
 (def ^{:private true :wasm-export "async-scheduler-run-one" :wasm-result :boolean} run-one
   (fn [] (run-selected nil)))
-
-(def ^{:private true :wasm-export "async-run-invocation" :wasm-result :boolean} run-invocation
-  (fn [^:wasm-i32 key] (run-selected key)))
 
 (def ^{:private true :wasm-export "async-scheduler-counts" :wasm-result :counts} scheduler-counts
   (fn []

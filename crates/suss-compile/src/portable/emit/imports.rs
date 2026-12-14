@@ -256,6 +256,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         Nominal::Instance => {
                             names.insert("instance-site-test");
                         }
+                        Nominal::PrivateField(_) => {}
                         Nominal::Field(_) => {
                             names.insert("object-field-get");
                         }
