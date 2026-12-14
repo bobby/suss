@@ -110,7 +110,7 @@
 ;; Full juxt and merge/merge-with source graph references, not aliases.
 (declare vector some)
 
-(declare str bootstrap-string-buffer BootstrapStringBuffer)
+(declare str)
 
 ;; Comparator forms are loaded after their mutually referenced bindings.
 (declare compare compare-indexed fn->comparator)

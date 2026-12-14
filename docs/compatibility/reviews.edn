@@ -487,7 +487,7 @@
   {:source-sha256 "7354c4a087662707c0bb86e7e2d173ad380d3df3ecb2cd12e69ccc4a0de4b76a"
    :visibility :public
    :arities {:fixed [1] :variadic-min nil}
-   :dependencies ["StringBufferWriter/BootstrapStringBuffer", "-pr-writer/-flush", "buffer toString"]
+   :dependencies ["StringBufferWriter/BootstrapPrinterStringBuffer", "-pr-writer/-flush", "buffer toString"]
    :classification :adapted
    :rationale "Expand the complete pinned defn declaration to def/fn, preserving documentation, visibility, every signature and branch. Retain empty handling, protocol printing, alternate implementation/fallback options and buffer flush/return order. Replace Closure StringBuffer construction only with the original GC-owned UTF-16 buffer; no host import is introduced. The complete default pr-writer-impl is retained, but its remaining host/storage dependencies are unfinished; calls to unfinished dependencies must fail visibly, never return fabricated output. This is partial source porting, not printing compatibility. Collections print through pr-writer, so str prints metadata under *print-meta* as Clojure's toString does (#302)."
    :status :in-progress
@@ -498,7 +498,7 @@
   {:source-sha256 "d2673c3e67e74bc8ce8dcd3de9da1f404c40ecca601acfa16f33b05e1440e926"
    :visibility :private
    :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["StringBufferWriter/BootstrapStringBuffer", "pr-seq-writer/-flush"]
+   :dependencies ["StringBufferWriter/BootstrapPrinterStringBuffer", "pr-seq-writer/-flush"]
    :classification :adapted
    :rationale "Expand the complete pinned defn declaration to def/fn, preserving documentation, visibility, every signature and branch. Retain empty handling, protocol printing, alternate implementation/fallback options and buffer flush/return order. Replace Closure StringBuffer construction only with the original GC-owned UTF-16 buffer; no host import is introduced. The complete default pr-writer-impl is retained, but its remaining host/storage dependencies are unfinished; calls to unfinished dependencies must fail visibly, never return fabricated output. This is partial source porting, not printing compatibility."
    :status :in-progress

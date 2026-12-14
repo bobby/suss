@@ -13,7 +13,7 @@ const PUBLIC_FIELD_TYPES: &[&str] = &["VarUnbound", "ExceptionInfo"];
 /// MapEntry, LazySeq, Delay and MultiFn constructors are public, and the string writer and its
 /// buffer, the counterparts of Clojure's public java.io.StringWriter.
 const CONSTRUCTIBLE_TYPES: &[&str] = &[
-    "MapEntry", "RecordIter", "LazySeq", "Delay", "MultiFn", "StringBufferWriter", "BootstrapStringBuffer",
+    "MapEntry", "RecordIter", "LazySeq", "Delay", "MultiFn", "StringBufferWriter", "BootstrapPrinterStringBuffer",
 ];
 /// User-facing collection classes whose whitelisted statics (EMPTY, fromArray
 /// and similar) user code may read; their fields and other statics stay

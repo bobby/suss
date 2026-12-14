@@ -8,8 +8,8 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "e641d7dbb57ea5e35a335d2092ed8e2896c9c50c2efbe6999d7fbcfb45a90e09",
-  "reviews-sha256": "67c7321cee1a93a084ca3aca284db1b2fe04f62e1ff719b1936560fc815504e6",
+  "recipe-sha256": "d0e593e610f519f16a7373ccb11580abdb769bba24c8a903c2b3970ec928e1d9",
+  "reviews-sha256": "6a84b372cb4b9e174be4372f7a011b7c5784c993068a0a70b9a90e58fd51bb7b",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -9844,7 +9844,7 @@
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "StringBufferWriter/BootstrapStringBuffer",
+        "StringBufferWriter/BootstrapPrinterStringBuffer",
         "-pr-writer/-flush",
         "buffer toString"
       ],
@@ -9875,7 +9875,7 @@
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "StringBufferWriter/BootstrapStringBuffer",
+        "StringBufferWriter/BootstrapPrinterStringBuffer",
         "pr-seq-writer/-flush"
       ],
       "semantic-tests": [
@@ -15858,7 +15858,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "015366438b073ad5b5d73cd065d9eb92b3907521df9c37cccf7539abe3ec9974"
+      "sha256": "0494d2993c2e6830f2275ab4cc1b4be6142873308890fecac44bac9f67cfceaf"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -15866,7 +15866,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "352a9bd6676ce305c0bd4c4acd0b329e98a3052943c7563af0a4292fc18c4997"
+      "sha256": "5c20a70275e8da0a9312ce71b480b2e218b24fd68937edac5b595028a5720438"
     }
   },
   "files": {
@@ -16386,6 +16386,6 @@
     "extracted/0511.cljs": "890438ae6d9d99f307f1c3b602800aef8f87e80b82ae090388b918b999493db5",
     "extracted/0512.cljs": "d8be0e1e76a8e47c53790bb0a8da687723e8d6ca1070bbd067109324ad229811",
     "extracted/0513.cljs": "1a0b90acfd2d9510ccb3667dc69d2bdbcc0e34396628d4ab4282f9c0bef38d6f",
-    "suss/core.sus": "ee7627a4dc3a9cd35a33f38f958f9c6535382632ee19cea5ae62f067f4c96f43"
+    "suss/core.sus": "976caa8839cdee839e8e9698f894d6d750acc870797d1e18be7d26a242dfbd01"
   }
 }

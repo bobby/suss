@@ -288,7 +288,7 @@ fn string_buffer_writer_preserves_utf16_and_returns_the_buffer() {
         let value = session
             .eval_with_macros(
                 r#"
-          (def buffer (BootstrapStringBuffer. ""))
+          (def buffer (BootstrapPrinterStringBuffer. nil))
           (def writer (StringBufferWriter. buffer))
           (def empty-result (write-all writer))
           (def append-result (-write writer "a\ud800"))
@@ -356,7 +356,7 @@ fn sequential_writer_preserves_limits_and_does_not_print_truncated_items() {
                 r#"
           (def printed (atom []))
           (def render (fn [opts]
-            (let [buffer (BootstrapStringBuffer. "")
+            (let [buffer (BootstrapPrinterStringBuffer. nil)
                   writer (StringBufferWriter. buffer)]
               (pr-sequential-writer writer
                 (fn [item writer opts] (swap! printed conj item) (-write writer item))

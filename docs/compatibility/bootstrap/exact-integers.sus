@@ -161,49 +161,6 @@
 (def ^:private source-object-string
   (fn [value] (object-string value)))
 
-;; Copyright The Closure Library Authors.
-;; SPDX-License-Identifier: Apache-2.0
-;; Adapted from the complete Closure Library stringbuffer.js retained beside this
-;; file. Native owned storage replaces the Closure prototype buffer slot.
-;; All constructor and method branches remain; this is not JS prototype interop.
-(def bootstrap-buffer-to-array to-array)
-;; An argument, or nil past the last (#425): arrays have no missing slots.
-(def ^:private bootstrap-buffer-arg
-  (fn [args i] (if (< i (alength args)) (aget args i) nil)))
-(deftype BootstrapStringBuffer [^:mutable buffer_]
-  Object
-  (set [this & values]
-    (let [args (bootstrap-buffer-to-array values) s (bootstrap-buffer-arg args 0)]
-      (set! buffer_ (suss.bootstrap/value-add "" s))
-      nil))
-  (append [this & values]
-    (let [args (bootstrap-buffer-to-array values)
-          old buffer_
-          first-value (bootstrap-buffer-arg args 0)
-          converted (suss.bootstrap/coerce-string first-value)]
-      (set! buffer_ (suss.bootstrap/value-add old converted))
-      (if (suss.bootstrap/nil? (bootstrap-buffer-arg args 1))
-        nil
-        (loop [i 1]
-          (if (< i (alength args))
-            (let [old buffer_ value (aget args i)]
-              (set! buffer_ (suss.bootstrap/value-add old value))
-              (recur (inc i)))
-            nil)))
-      this))
-  (clear [this & ignored]
-    (set! buffer_ "")
-    nil)
-  (getLength [this & ignored] (.-length buffer_))
-  (toString [this & ignored] buffer_))
-(def bootstrap-string-buffer
-  (fn [& values]
-    (let [args (bootstrap-buffer-to-array values) sb (BootstrapStringBuffer. "")]
-      (if (suss.bootstrap/nil? (bootstrap-buffer-arg args 0))
-        nil
-        (.apply (.-append sb) sb args))
-      sb)))
-
 ;; Original Suss implementation of runtime namespaces (#309), following
 ;; clojure.lang.Namespace and clojure.core's namespace functions. The compiler
 ;; publishes each namespace's scope here: aliases, refers, excluded core names
