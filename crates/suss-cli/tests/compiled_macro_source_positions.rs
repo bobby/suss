@@ -89,3 +89,50 @@ fn compiler_macro_unknown_origin_is_not_reused_or_fabricated_and_invalid_offsets
     assert_eq!(origin.position(6).unwrap().line, 2);
     assert_eq!(origin.position(origin.text().len()).unwrap().line, 3);
 }
+
+#[test]
+fn local_positions_require_a_matching_source_symbol() {
+    let origin = SourceOrigin::new("(generated)", None);
+    let mut generated = suss_reader::forms::read_forms("generated")
+        .unwrap()
+        .remove(0);
+    generated.span = 0..origin.text().len();
+    assert!(origin.symbol_position(&generated).is_none());
+    let origin = SourceOrigin::new("foox", None);
+    generated.kind = Kind::Symbol(suss_reader::Symbol::new("x"));
+    generated.span = 0..4;
+    assert!(origin.symbol_position(&generated).is_none());
+}
+
+#[test]
+fn lexical_positions_track_utf16_columns_and_local_shadowing() {
+    let source = "(let [x 1]\r\n  (let [s \"𝄞\" x 2] (inspect-local x)))";
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let mut host = Positions::default();
+        let value = session.eval_with_macros(source, &mut host).unwrap();
+        let column = source
+            .lines()
+            .nth(1)
+            .unwrap()
+            .split("x 2")
+            .next()
+            .unwrap()
+            .encode_utf16()
+            .count()
+            + 1;
+        assert_eq!(host.calls, [(2, column)]);
+        let bridge = FormBridge::new(&mut session).unwrap();
+        session.collect().unwrap();
+        let Kind::Vector(items) = bridge
+            .read(&mut session, &value, 0..source.len())
+            .unwrap()
+            .into_parts()
+            .2
+        else {
+            panic!("expected source position")
+        };
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].kind, Kind::Number(2.0));
+        assert_eq!(items[1].kind, Kind::Number(column as f64));
+    }
+}

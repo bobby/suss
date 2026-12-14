@@ -215,8 +215,6 @@ fn view(observation: &mut Form, native_identifiers: bool) {
 
 #[test]
 fn reviewed_self_shadow_and_duplicate_parameters_retain_both_passes_and_body_order() {
-    // Actual pinned analyzer output is asserted by the retained development
-    // probe tests/oracle/self-local-method-review-probe.clj.
     const REVIEW_TOOLS: &str = r#"(ns review-tools)
 (def observations [])
 (defmacro inspect-self [label parameter]

@@ -1,9 +1,9 @@
 //! Genuine control source nodes and child edges, independently decoded.
+use super::macro_facts::datum;
 use serde_json::json;
 use suss_cli::{
     portable_macro_data::FormBridge, portable_macros::CompiledMacros, portable_session::Session,
 };
-use super::macro_facts::datum;
 
 #[test]
 fn function_metadata_keeps_wrapper_and_inner_method_edges() {
@@ -43,5 +43,16 @@ fn function_metadata_keeps_wrapper_and_inner_method_edges() {
                 ]
             ])
         );
+    }
+}
+
+#[test]
+fn recur_in_an_operand_is_rejected_and_the_session_recovers() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let error = session
+            .eval("(loop [x 1] (+ 0 (let [] (recur 2))))")
+            .unwrap_err();
+        assert!(format!("{error:?}").contains("tail"));
+        session.eval("(def recovered 42)").unwrap();
     }
 }

@@ -1,5 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
-use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
+use suss_cli::portable_macro_data::FormBridge;
+use suss_cli::portable_session::Session;
 use suss_compile::portable::{
     self,
     hir::{Expression, FunctionScope, LocalBinding, LocalKind},
@@ -64,6 +65,113 @@ impl portable::ExpansionHost for Observe {
                     .collect(),
             ),
         }))
+    }
+}
+#[test]
+fn scopes_preserve_declared_and_shadowed_names() {
+    let source = r#"(def hinted (fn [] (scope "hinted")))
+(def named (fn n [] (scope "named")))
+(def anonymous ((fn [] (scope "anonymous"))))
+(def nested (fn outer [] ((fn inner [] (scope "nested")))))
+(def inherited (fn outer [] ((fn [] (scope "inherited")))))
+(def declared (fn* [] (scope "declared")))
+(def shadowed (let [n 99] (fn n [] (scope "shadowed"))))
+(def multiple (fn m ([] (scope "zero")) ([x] (scope "one"))))
+(def variadic (fn v [& xs] (scope "rest")))
+(scope "outside")
+"#;
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let mut host = Observe::default();
+        session.eval_with_macros(source, &mut host).unwrap();
+        assert_eq!(host.calls.len(), 11);
+        for label in ["hinted", "declared"] {
+            let scope = &host.scopes[label][0];
+            assert!(scope.self_binding.is_none());
+            assert!(!host.locals[label].contains_key(&name(scope)));
+            assert!(scope.parents.is_empty());
+            assert_eq!(scope.origin.as_ref().unwrap().text(), source);
+        }
+        let explicit = &host.scopes["named"][0];
+        let local = explicit.self_binding.as_ref().unwrap();
+        assert_eq!(local.kind, LocalKind::FunctionName);
+        assert_eq!(local.id, host.locals["named"]["n"].id);
+        assert_eq!(&source[explicit.declaration.span.clone()], "n");
+        assert_eq!(explicit.phase, session.phase());
+        assert_eq!(explicit.scope.namespace, explicit.namespace);
+        assert!(!explicit.locals.contains_key("n"));
+        assert!(Arc::ptr_eq(
+            &local.identity,
+            &host.locals["named"]["n"].identity
+        ));
+        assert!(host.scopes["anonymous"].is_empty());
+        assert!(host.scopes["outside"].is_empty());
+        let nested = &host.scopes["nested"];
+        assert_eq!(nested.len(), 2);
+        assert!(Arc::ptr_eq(&nested[1].parents[0], &nested[0]));
+        assert!(!nested[0].locals.contains_key("outer"));
+        assert!(!nested[1].locals.contains_key("inner"));
+        assert!(Arc::ptr_eq(
+            &nested[1].locals["outer"].identity,
+            &host.locals["nested"]["outer"].identity
+        ));
+        assert_eq!(
+            nested[1].self_binding.as_ref().unwrap().id,
+            host.locals["nested"]["inner"].id
+        );
+        let inherited = &host.scopes["inherited"];
+        assert_eq!(inherited.len(), 1);
+        let shadowed = &host.scopes["shadowed"][0];
+        let shadow = shadowed.shadow.as_ref().unwrap();
+        assert_eq!(shadow.kind, LocalKind::Let);
+        assert!(matches!(
+            *shadow.initializer.as_ref().unwrap().kind,
+            Expression::Literal(_)
+        ));
+        assert_ne!(shadow.id, shadowed.self_binding.as_ref().unwrap().id);
+        assert!(Arc::ptr_eq(
+            &shadowed.locals["n"].identity,
+            &shadow.identity
+        ));
+        assert_eq!(
+            shadowed
+                .self_binding
+                .as_ref()
+                .unwrap()
+                .shadow
+                .as_ref()
+                .unwrap()
+                .id,
+            shadow.id
+        );
+        assert_eq!(
+            host.scopes["zero"][0].self_binding.as_ref().unwrap().id,
+            host.scopes["one"][0].self_binding.as_ref().unwrap().id
+        );
+        assert!(matches!(
+            host.locals["one"]["x"].kind,
+            LocalKind::Argument {
+                index: 0,
+                rest: false
+            }
+        ));
+        assert!(matches!(
+            host.locals["rest"]["xs"].kind,
+            LocalKind::Argument {
+                index: 0,
+                rest: true
+            }
+        ));
+        // Failed analysis never publishes its partial scope into a later fragment.
+        assert!(
+            session
+                .eval_with_macros("(def failed (fn doomed [] missing))", &mut host)
+                .is_err()
+        );
+        let mut recovered = Observe::default();
+        session
+            .eval_with_macros("(scope \"recovered\")", &mut recovered)
+            .unwrap();
+        assert!(recovered.scopes["recovered"].is_empty());
     }
 }
 

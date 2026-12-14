@@ -1,7 +1,5 @@
 use suss_cli::{
-    portable_macro_data::FormBridge,
-    portable_macros::CompiledMacros,
-    portable_session::Session,
+    portable_macro_data::FormBridge, portable_macros::CompiledMacros, portable_session::Session,
 };
 use suss_reader::forms::{Form, Kind};
 
@@ -27,14 +25,21 @@ fn compiled_source_macro_environment_retains_lexical_initializer_and_shadow_with
         session.enter_namespace("example.lexical").unwrap();
         macros.enter_namespace("example.lexical").unwrap();
         macros.define(definition).unwrap();
-        let value = session.eval_with_macros(r#"
+        let value = session
+            .eval_with_macros(
+                r#"
           (def effects 0)
           (def result
             (let [x (do (set! effects (+ effects 1)) 7)]
               (let [x 9] (lexical-facts x))))
-          result"#, &mut macros).unwrap();
+          result"#,
+                &mut macros,
+            )
+            .unwrap();
         let result = read(&mut session, &value);
-        let Kind::Vector(items) = result.into_parts().2 else { panic!("executed source environment facts") };
+        let Kind::Vector(items) = result.into_parts().2 else {
+            panic!("executed source environment facts")
+        };
         assert_eq!(items.len(), 7);
         for (index, name) in [(0, "binding"), (1, "let"), (4, "let"), (5, "return")] {
             assert!(matches!(&items[index].kind, Kind::Keyword(keyword) if keyword.name == name));
@@ -49,7 +54,8 @@ fn compiled_source_macro_environment_retains_lexical_initializer_and_shadow_with
 }
 
 #[test]
-fn compiled_source_macro_environment_tracks_function_scopes_and_implicit_arguments_in_all_signatures() {
+fn compiled_source_macro_environment_tracks_function_scopes_and_implicit_arguments_in_all_signatures()
+ {
     let definition = r#"(defmacro scope-facts
       ([] (list 'quote [(get &env :context)
                        (count (get &env :fn-scope))
@@ -64,16 +70,27 @@ fn compiled_source_macro_environment_tracks_function_scopes_and_implicit_argumen
         session.enter_namespace("example.lexical").unwrap();
         macros.enter_namespace("example.lexical").unwrap();
         macros.define(definition).unwrap();
-        let value = session.eval_with_macros("(def function (fn [x] (scope-facts))) (function 17)", &mut macros).unwrap();
+        let value = session
+            .eval_with_macros(
+                "(def function (fn [x] (scope-facts))) (function 17)",
+                &mut macros,
+            )
+            .unwrap();
         let result = read(&mut session, &value);
-        let Kind::Vector(items) = result.into_parts().2 else { panic!("function facts") };
+        let Kind::Vector(items) = result.into_parts().2 else {
+            panic!("function facts")
+        };
         assert_eq!(items.len(), 3);
         assert!(matches!(&items[0].kind, Kind::Keyword(keyword) if keyword.name == "return"));
         assert!(matches!(&items[1].kind, Kind::Long(1)));
         assert!(matches!(&items[2].kind, Kind::Keyword(keyword) if keyword.name == "arg"));
-        let value = session.eval_with_macros("(let [x 7] (scope-facts x a b))", &mut macros).unwrap();
+        let value = session
+            .eval_with_macros("(let [x 7] (scope-facts x a b))", &mut macros)
+            .unwrap();
         let result = read(&mut session, &value);
-        let Kind::Vector(items) = result.into_parts().2 else { panic!("variadic facts") };
+        let Kind::Vector(items) = result.into_parts().2 else {
+            panic!("variadic facts")
+        };
         assert_eq!(items.len(), 4);
         assert!(matches!(&items[0].kind, Kind::Symbol(symbol) if symbol.name == "example.lexical"));
         assert!(matches!(&items[1].kind, Kind::Keyword(keyword) if keyword.name == "let"));
@@ -96,23 +113,37 @@ fn compiled_source_macro_environment_keeps_snapshot_documents_separate_from_stag
         session.enter_namespace("example.lexical").unwrap();
         macros.enter_namespace("example.lexical").unwrap();
         macros.define(definition).unwrap();
-        let first = session.eval_with_macros("(def tracked \"first\" (snapshot-facts)) tracked", &mut macros).unwrap();
-        let second = session.eval_with_macros("(def tracked \"second\" (snapshot-facts)) tracked", &mut macros).unwrap();
-        let after = session.eval_with_macros("(snapshot-facts)", &mut macros).unwrap();
+        let first = session
+            .eval_with_macros(
+                "(def tracked \"first\" (snapshot-facts)) tracked",
+                &mut macros,
+            )
+            .unwrap();
+        let second = session
+            .eval_with_macros(
+                "(def tracked \"second\" (snapshot-facts)) tracked",
+                &mut macros,
+            )
+            .unwrap();
+        let after = session
+            .eval_with_macros("(snapshot-facts)", &mut macros)
+            .unwrap();
         for (index, value) in [&first, &second, &after].into_iter().enumerate() {
-            let Kind::Vector(items) = read(&mut session, value).into_parts().2 else { panic!("snapshot facts") };
+            let Kind::Vector(items) = read(&mut session, value).into_parts().2 else {
+                panic!("snapshot facts")
+            };
             assert_eq!(items.len(), 4);
             assert!(matches!(&items[0].kind, Kind::Bool(present) if *present == (index != 0)));
             if index == 0 {
                 assert!(matches!(&items[1].kind, Kind::Nil));
             } else {
-                let expected: Vec<u16> = if index == 1 { "first" } else { "second" }.encode_utf16().collect();
+                let expected: Vec<u16> = if index == 1 { "first" } else { "second" }
+                    .encode_utf16()
+                    .collect();
                 assert!(matches!(&items[1].kind, Kind::String(units) if units == &expected));
             }
             // Pinned parse-def installs raw symbol metadata provisionally;
             // the explicit docstring is associated only after init analysis.
-            // Independently executed declaration-metadata-review-probe.clj
-            // observes nil during both initializers, then the completed doc.
             if index < 2 {
                 assert!(matches!(&items[2].kind, Kind::Nil));
             } else {

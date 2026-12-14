@@ -85,6 +85,96 @@ impl portable::ExpansionHost for Observe {
         }))
     }
 }
+#[test]
+fn method_roles_preserve_receiver_and_shadow_bindings() {
+    let source = r#"(defprotocol Probe (probe [this x]))
+(deftype Holder [^:mutable x]
+  Probe (probe [this x] (fact "protocol-parameter"))
+  Object (method [this x] (fact "object-parameter")))
+(deftype FieldHolder [^:mutable x]
+  Probe (probe [this arg]
+    (fact "protocol-field")
+    ((fn [this] (fact "nested-this")) this)
+    (fact "protocol-restored"))
+  Object (method [this arg] (fact "object-field")))
+"#;
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let mut host = Observe::default();
+        session.eval_with_macros(source, &mut host).unwrap();
+        assert_eq!(host.calls.len(), 6);
+        for (label, expected_type, protocol) in [
+            ("protocol-parameter", "Holder", true),
+            ("object-parameter", "Holder", false),
+            ("protocol-field", "FieldHolder", true),
+            ("object-field", "FieldHolder", false),
+        ] {
+            let receiver = &host.locals[label]["this"];
+            let SourceRole::MethodThis {
+                type_declaration,
+                argument,
+                access,
+                protocol_receiver,
+                ..
+            } = &receiver.source_role
+            else {
+                panic!("actual this-as role");
+            };
+            assert!(matches!(
+                receiver.kind,
+                LocalKind::Argument {
+                    index: 0,
+                    rest: false
+                }
+            ));
+            assert_eq!(receiver.source_kind(), LocalKind::Let);
+            assert_eq!(&source[type_declaration.span.clone()], expected_type);
+            assert_eq!(receiver.origin.as_ref().unwrap().text(), source);
+            assert!(matches!(*access.kind, Expression::Local(id) if id == receiver.id));
+            assert_eq!(argument.is_some(), protocol);
+            assert_eq!(*protocol_receiver, protocol);
+            if let Some(argument) = argument {
+                assert_eq!(argument.id, receiver.id);
+                assert_eq!(
+                    argument.source_kind(),
+                    LocalKind::Argument {
+                        index: 0,
+                        rest: false
+                    }
+                );
+            }
+        }
+        let object_arg = &host.locals["object-parameter"]["x"];
+        assert_eq!(
+            object_arg.kind,
+            LocalKind::Argument {
+                index: 1,
+                rest: false
+            }
+        );
+        assert_eq!(
+            object_arg.source_kind(),
+            LocalKind::Argument {
+                index: 0,
+                rest: false
+            }
+        );
+        assert!(object_arg.shadow_field.as_ref().unwrap().mutable);
+        let nested = &host.locals["nested-this"]["this"];
+        assert!(matches!(nested.source_role, SourceRole::Plain));
+        let previous = nested.shadow.as_ref().unwrap();
+        assert_eq!(previous.source_kind(), LocalKind::Let);
+        assert_ne!(previous.id, nested.id);
+        assert_eq!(previous.id, host.locals["protocol-restored"]["this"].id);
+        for call in [
+            "(probe (Holder. 1) 2)",
+            "(.method (Holder. 1) 2)",
+            "(probe (FieldHolder. 1) 2)",
+            "(.method (FieldHolder. 1) 2)",
+        ] {
+            session.eval(call).unwrap();
+        }
+    }
+}
 
 #[test]
 fn repeated_receiver_names_keep_this_as_role_and_the_actual_argument_shadow() {

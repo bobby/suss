@@ -1,4 +1,4 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use suss_cli::{
     portable_macro_data::FormBridge, portable_macros::CompiledMacros, portable_session::Session,
 };
@@ -58,22 +58,88 @@ fn compiled_source_invocation_tags_distinguish_global_aggregate_and_local_method
     // direct and local source functions retain individual method tags instead.
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         let mut macros = CompiledMacros::new().unwrap();
-        macros.define(r#"(defmacro invocation-tag [name]
-          (list 'quote (get (get (get (get &env :locals) name) :init) :tag)))"#).unwrap();
-        let value = session.eval_with_macros(r#"
+        macros
+            .define(
+                r#"(defmacro invocation-tag [name]
+          (list 'quote (get (get (get (get &env :locals) name) :init) :tag)))"#,
+            )
+            .unwrap();
+        let value = session
+            .eval_with_macros(
+                r#"
           (def mixed (fn ([] 1) ([x] "s")))
           [(let [observed (mixed)] (invocation-tag observed))
            (let [observed (mixed 2)] (invocation-tag observed))
            (let [f (fn ([] 1) ([x] "s")) observed (f)] (invocation-tag observed))
            (let [f (fn ([] 1) ([x] "s")) observed (f 2)] (invocation-tag observed))
            (let [observed ((fn ([] 1) ([x] "s")))] (invocation-tag observed))
-           (mixed) (mixed 2)]"#, &mut macros).unwrap();
+           (mixed) (mixed 2)]"#,
+                &mut macros,
+            )
+            .unwrap();
         let bridge = FormBridge::new(&mut session).unwrap();
         session.collect().unwrap();
         let value = bridge.read(&mut session, &value, 0..1).unwrap();
-        assert_eq!(data(&value), canonical(json!(["vector", [
-            ["symbol", "any"], ["symbol", "any"], ["symbol", "number"],
-            ["symbol", "string"], ["symbol", "number"], 1, "s"
-        ]])));
+        assert_eq!(
+            data(&value),
+            canonical(json!([
+                "vector",
+                [
+                    ["symbol", "any"],
+                    ["symbol", "any"],
+                    ["symbol", "number"],
+                    ["symbol", "string"],
+                    ["symbol", "number"],
+                    1,
+                    "s"
+                ]
+            ]))
+        );
+    }
+}
+
+#[test]
+fn inferred_tags_preserve_initializer_effects_on_success_and_failure() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let mut macros = CompiledMacros::new().unwrap();
+        let bridge = FormBridge::new(&mut session).unwrap();
+        macros
+            .define(
+                r#"(defmacro effect-tag [name]
+          (let [tag (get (get (get (get &env :locals) name) :init) :tag)]
+            [(list 'quote tag) name 'effects]))"#,
+            )
+            .unwrap();
+        let effect = session
+            .eval_with_macros(
+                r#"(def effects 0)
+          (let [observed (do (set! effects (+ effects 1)) (+ 2 1))]
+            (effect-tag observed))"#,
+                &mut macros,
+            )
+            .unwrap();
+        session.collect().unwrap();
+        let effect = bridge.read(&mut session, &effect, 0..1).unwrap();
+        assert_eq!(
+            data(&effect),
+            canonical(json!(["vector", [["symbol", "number"], 3, 1]])),
+            "inferred number; initializer effects run once"
+        );
+        let thrown = session
+            .eval_with_macros(
+                r#"[(try (let [observed (do (set! effects (+ effects 1)) (+ "a" 1))]
+                   (effect-tag observed))
+                 (catch :default e (ex-message e)))
+               effects]"#,
+                &mut macros,
+            )
+            .unwrap();
+        session.collect().unwrap();
+        let thrown = bridge.read(&mut session, &thrown, 0..1).unwrap();
+        assert_eq!(
+            data(&thrown),
+            canonical(json!(["vector", ["+ requires number operands", 2]])),
+            "a non-number + operand throws after its initializer effects run once"
+        );
     }
 }

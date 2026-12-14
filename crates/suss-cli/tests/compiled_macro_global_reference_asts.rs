@@ -1,9 +1,9 @@
 //! Global-reference AST facts come from retained declaration revisions.
+use super::macro_facts::data;
 use serde_json::json;
 use suss_cli::{
     portable_macro_data::FormBridge, portable_macros::CompiledMacros, portable_session::Session,
 };
-use super::macro_facts::data;
 
 #[test]
 fn resolved_info_copies_identity_fields_and_shares_captured_nested_metadata() {
@@ -75,5 +75,76 @@ fn resolved_info_copies_identity_fields_and_shares_captured_nested_metadata() {
             ]),
             "resolved copies share the final top-fn metadata overlay"
         );
+    }
+}
+
+#[test]
+fn global_revisions_and_calls_preserve_once_only_evaluation() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let mut macros = CompiledMacros::new().unwrap();
+        let bridge = FormBridge::new(&mut session).unwrap();
+        macros
+            .define(
+                r#"(defmacro observe-revision [binding]
+            (let [info (get (get (get (get &env :locals) binding) :init) :info)]
+              (get info :doc)))"#,
+            )
+            .unwrap();
+        let value = session
+            .eval_with_macros(
+                r#"
+          (def effects 0)
+          (def ^{:doc "source declaration"} scalar
+            (do (set! effects (+ effects 1)) 42))
+          (let [copy scalar changed (def ^{:doc "changed declaration"} scalar false)]
+            (observe-revision copy))"#,
+                &mut macros,
+            )
+            .unwrap();
+        assert_eq!(
+            data(&bridge.read(&mut session, &value, 0..1).unwrap()),
+            json!("source declaration")
+        );
+        // Inspection of the old revision cannot replay its definition or read
+        // the new runtime value to fabricate its source type/declaration.
+        let live = session.eval("scalar").unwrap();
+        session.collect().unwrap();
+        assert_eq!(
+            data(&bridge.read(&mut session, &live, 0..1).unwrap()),
+            json!(false)
+        );
+        let effects = session.eval("effects").unwrap();
+        session.collect().unwrap();
+        assert_eq!(
+            data(&bridge.read(&mut session, &effects, 0..1).unwrap()),
+            json!(1.0),
+            "inspection must not replay the captured declaration initializer"
+        );
+        macros
+            .define(
+                r#"(defmacro global-call-shape [binding]
+          (let [ast (get (get (get &env :locals) binding) :init)]
+            (list 'quote [(= (get ast :op) :var)
+                          (contains? ast :val)
+                          (contains? ast :name) (contains? ast :ns)])))"#,
+            )
+            .unwrap();
+        let value = session
+            .eval_with_macros(
+                r#"(def call-effects 0)
+          (def read-global (fn [] (do (set! call-effects (+ call-effects 1)) 42)))
+          (let [copy (read-global)] [(global-call-shape copy) copy call-effects])"#,
+                &mut macros,
+            )
+            .unwrap();
+        session.collect().unwrap();
+        let actual = data(&bridge.read(&mut session, &value, 0..1).unwrap());
+        assert_eq!(
+            actual[0],
+            json!([false, false, false, false]),
+            "an invocation must not inherit the global callee's var identity or a fabricated constant value"
+        );
+        assert_eq!(actual[1], json!(42.0));
+        assert_eq!(actual[2], json!(1.0), "global call executes exactly once");
     }
 }
