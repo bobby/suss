@@ -94,13 +94,16 @@ impl SessionHost<'_> {
     pub fn pending_future(&mut self) -> Result<SessionValue, SessionError> {
         self.pending_future_with_cancel(|| {})
     }
-    /// Root a native pending operation until terminal settlement or reset.
+    /// Root a Runtime-phase native operation until terminal settlement or reset.
     /// Cancellation hooks must be nonblocking and must not execute Suss source.
     /// Reset invokes each hook at most once, including across reset retries.
     pub fn pending_future_with_cancel(
         &mut self,
         cancel: impl FnOnce() + Send + 'static,
     ) -> Result<SessionValue, SessionError> {
+        if self.phase == Phase::Macro {
+            return Err(wasmtime::Error::msg("Native futures require the Runtime phase").into());
+        }
         self.budget()?;
         let mut scope = RootScope::new(&mut self.store);
         let function = self

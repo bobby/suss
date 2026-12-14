@@ -94,11 +94,13 @@ mod tests {
             ).unwrap();
             let cancellations = Arc::new(AtomicUsize::new(0));
             let cancelled = cancellations.clone();
-            let pending = session
-                .pending_future_with_cancel(move || {
-                    cancelled.fetch_add(1, Ordering::SeqCst);
-                })
-                .unwrap();
+            let pending = session.pending_future_with_cancel(move || {
+                cancelled.fetch_add(1, Ordering::SeqCst);
+            });
+            // Both phases run the same reentry, interruption and collection
+            // checks. Only a Runtime store can own a scheduler request.
+            let requests = usize::from(session.phase == Phase::Runtime);
+            assert_eq!(pending.is_ok(), session.phase == Phase::Runtime);
             let input = session.eval("1N").unwrap();
             // This profile belongs to the immediately following Store entry.
             let profile = session.reentry_profile();
@@ -208,7 +210,7 @@ mod tests {
                 0,
                 "dropping a view must not retire owner requests"
             );
-            assert_eq!(session.stats().pending_host_requests, 1);
+            assert_eq!(session.stats().pending_host_requests, requests);
             session.collect().unwrap();
             let observed = bridge.read(&mut session, &value, 0..0).unwrap();
             let expected = suss_reader::forms::read_forms("3/2").unwrap().remove(0);
@@ -268,12 +270,12 @@ mod tests {
             assert!(failure.is_interrupt());
             assert_eq!(session.store.get_fuel().unwrap(), 0);
             assert_eq!(cancellations.load(Ordering::SeqCst), 0);
-            assert_eq!(session.stats().pending_host_requests, 1);
+            assert_eq!(session.stats().pending_host_requests, requests);
             drop(pending);
             drop(session);
             assert_eq!(
                 cancellations.load(Ordering::SeqCst),
-                1,
+                requests,
                 "only owner teardown cancels its request"
             );
         }

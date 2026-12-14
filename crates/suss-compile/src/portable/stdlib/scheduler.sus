@@ -74,7 +74,7 @@
 (def ^:private stream-end (StreamEnd.))
 
 (def ^:private invalid-stream
-  (fn [] (throw (suss.bootstrap/error "Invalid stream operation"))))
+  (fn [] (throw nil)))
 
 (def ^{:private true :wasm-export "stream-eof-is" :wasm-result :boolean} stream-end?
   (fn [x] (identical? x stream-end)))
