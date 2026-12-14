@@ -136,8 +136,9 @@ from `hir/namespaces.rs`, without a host import:
   once and caches them; `suss.core` and `user` are interned when the macro
   session starts, outside any request budget.
 - **Name lists.**
-  - A list of up to 32 names travels as one space-separated string and becomes
-    a set.
+  - A list of up to 32 names travels as one space-separated string. Core pads
+    it with spaces and searches it like a single bucket. Each new batch of
+    declarations joins the front of the list of tables for that namespace.
   - A longer list travels as 61 bucket strings, `" a b c "`, each name placed by
     a hash of its length and its first and last code units. A lookup runs the
     runtime's string search in one bucket. Character-by-character work in Suss
