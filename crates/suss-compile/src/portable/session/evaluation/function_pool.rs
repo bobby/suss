@@ -4,7 +4,7 @@
 //! serialized function representation, or foreign GC reference is accepted.
 use super::*;
 
-pub(in crate::portable_session) fn initializer(
+pub(in crate::portable::session) fn initializer(
     mut store: StoreContextMut<'_, ()>,
     runtime: Instance,
     evaluation: Option<&Arc<Evaluation>>,
