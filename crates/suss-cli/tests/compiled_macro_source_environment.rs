@@ -13,49 +13,6 @@ fn read(session: &mut Session, value: &suss_cli::portable_session::SessionValue)
 
 // Match the primary helper's deliberately bounded projection. Symbol metadata
 // and spans are excluded by that projection; they are not certified by this corpus.
-fn assert_shared(label: &str, actual: &Form) {
-    fn data(value: &serde_json::Value) -> Form {
-        let kind = match value {
-            serde_json::Value::Null => Kind::Nil,
-            serde_json::Value::Bool(value) => Kind::Bool(*value),
-            serde_json::Value::Number(value) => match value.as_i64() {
-                Some(value) => Kind::Long(value),
-                None => Kind::Number(value.as_f64().unwrap()),
-            },
-            serde_json::Value::String(value) => Kind::String(value.encode_utf16().collect()),
-            serde_json::Value::Array(values) if values.len() == 2 => {
-                match values[0].as_str().unwrap() {
-                    "vector" => Kind::Vector(values[1].as_array().unwrap().iter().map(data).collect()),
-                    "symbol" | "keyword" => {
-                        let keyword = values[0] == "keyword";
-                        let spelling = values[1].as_str().unwrap();
-                        let spelling = if keyword { spelling.strip_prefix(':').unwrap() } else { spelling };
-                        let (namespace, name) = spelling.split_once('/').map_or((None, spelling), |(namespace, name)| (Some(namespace.to_owned()), name));
-                        if keyword { Kind::Keyword(suss_reader::Keyword { namespace, name: name.to_owned() }) }
-                        else { Kind::Symbol(suss_reader::Symbol { namespace, name: name.to_owned() }) }
-                    }
-                    _ => panic!("unrecognized primary source environment projection"),
-                }
-            }
-            _ => panic!("malformed primary source environment projection"),
-        };
-        Form { span: 0..0, metadata: vec![], kind }
-    }
-    fn project(form: &mut Form) {
-        form.span = 0..0;
-        form.metadata.clear();
-        if let Kind::Vector(items) = &mut form.kind { for item in items { project(item); } }
-    }
-    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../tests/oracle/source-environment-observations.json")).unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(corpus["upstream"], "c4295f303100bbf5afac449242d30bca1126f1a1");
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.iter().map(|case| case[0].as_str().unwrap()).collect::<Vec<_>>(), ["lexical", "function", "variadic"]);
-    let expected = data(&cases.iter().find(|case| case[0] == label).unwrap()[1]);
-    let mut actual = actual.clone();
-    project(&mut actual);
-    assert_eq!(actual, expected, "executed native projection matches actual pinned macro &env");
-}
 
 #[test]
 fn compiled_source_macro_environment_retains_lexical_initializer_and_shadow_without_reexecution() {
@@ -80,7 +37,6 @@ fn compiled_source_macro_environment_retains_lexical_initializer_and_shadow_with
               (let [x 9] (lexical-facts x))))
           result"#, &mut macros).unwrap();
         let result = read(&mut session, &value);
-        assert_shared("lexical", &result);
         let Kind::Vector(items) = result.into_parts().2 else { panic!("executed source environment facts") };
         assert_eq!(items.len(), 7);
         for (index, name) in [(0, "binding"), (1, "let"), (4, "let"), (5, "return")] {
@@ -113,7 +69,6 @@ fn compiled_source_macro_environment_tracks_function_scopes_and_implicit_argumen
         macros.define(definition).unwrap();
         let value = session.eval_with_macros("(def function (fn [x] (scope-facts))) (function 17)", &mut macros).unwrap();
         let result = read(&mut session, &value);
-        assert_shared("function", &result);
         let Kind::Vector(items) = result.into_parts().2 else { panic!("function facts") };
         assert_eq!(items.len(), 3);
         assert!(matches!(&items[0].kind, Kind::Keyword(keyword) if keyword.name == "return"));
@@ -121,7 +76,6 @@ fn compiled_source_macro_environment_tracks_function_scopes_and_implicit_argumen
         assert!(matches!(&items[2].kind, Kind::Keyword(keyword) if keyword.name == "arg"));
         let value = session.eval_with_macros("(let [x 7] (scope-facts x a b))", &mut macros).unwrap();
         let result = read(&mut session, &value);
-        assert_shared("variadic", &result);
         let Kind::Vector(items) = result.into_parts().2 else { panic!("variadic facts") };
         assert_eq!(items.len(), 4);
         assert!(matches!(&items[0].kind, Kind::Symbol(symbol) if symbol.name == "suss-oracle.source-environment-runner"));

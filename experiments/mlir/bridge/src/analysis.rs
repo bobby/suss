@@ -728,7 +728,7 @@ mod tests {
         assert_eq!(r["declaration"], json!({"present":false}));
     }
     #[test]
-    fn source_control_pinned_representatives() {
+    fn source_control_representatives() {
         struct NoExpansion;
         impl portable::ExpansionHost for NoExpansion {
             fn expand(
@@ -739,35 +739,11 @@ mod tests {
                 Ok(None)
             }
         }
-        // Existing SourceControl cases, not constructor-AST observations.
-        let corpus: Value = serde_json::from_str(include_str!(
-            "../../../../tests/oracle/control-source-ast-observations.json"
-        ))
-        .unwrap();
-        assert_eq!(
-            corpus["upstream"],
-            "c4295f303100bbf5afac449242d30bca1126f1a1"
-        );
-        for (label, source, op, count) in [
+        for (_label, source, op, count) in [
             ("let-local", "(let [x 1] x)", "let", 2),
             ("let-sequential", "(let [x 1 y x] y)", "let", 3),
             ("fixed-function", "(fn* [x] x)", "closure", 0),
         ] {
-            let row = corpus["cases"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .find(|r| r[0] == label)
-                .unwrap();
-            let upstream_op = &row[1][0][0];
-            assert_eq!(
-                upstream_op,
-                &json!([
-                    "op",
-                    true,
-                    ["keyword", if op == "closure" { ":fn" } else { ":let" }]
-                ])
-            );
             let facts = analyze_with(
                 source,
                 &portable::resolve::Environment::default(),

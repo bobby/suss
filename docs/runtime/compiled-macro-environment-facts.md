@@ -22,31 +22,3 @@ metadata, docstrings, `defonce` role and analyzed initializer. Compiler declarat
 are distinct from initialized binding values. Failed compilation does not publish
 partial declarations. A failed runtime initializer preserves the old live binding;
 its new compiler declaration still describes the actual attempted initializer AST.
-
-Eight focused native tests cover lexical facts, shadow restoration, lowered IDs,
-module versus inline origins, phase namespace staging and failure recovery, and
-source positions. Nested definitions of the same global publish each declaration
-with its own initializer rather than mixing inner metadata with an outer AST.
-Fresh pinned ClojureScript observations verify four macro call
-positions (including non-BMP text and mixed newlines) and four local token positions
-(plain, tagged, chained metadata and map metadata). Each resulting position vector
-is independently decoded after forced GC in both Runtime and Macro Stores.
-
-Run the development-only JVM/Node observations and native position suite with:
-
-```sh
-CARGO_BUILD_JOBS=2 scripts/test-environment-origin-oracle.sh
-cargo test -p suss-cli --locked --test compiled_macro_binding_records \
-  --test compiled_macro_source_positions -- --test-threads=2
-```
-
-The oracle uses the pinned local ClojureScript checkout; it adds no shipped Java
-or JavaScript dependency. New compiler and fixture code is original, with no
-upstream core import or license count change.
-
-Next retain genuine function scopes, analysis context and nominal field records,
-then transport the full environment through canonical compiled data and execute
-source macros that inspect it. Syntax quote/unquote/splicing, deterministic gensyms,
-reproducible versioned Java-free bootstrap, complete cache invalidation and legacy
-macro evaluator removal remain open. Full branch baseline, independent review and
-final-head CI are required before publishing this work as a ready PR.

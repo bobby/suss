@@ -26,24 +26,6 @@ documentation through staging/redefinition, including completed analysis without
 an initializer. The affected existing definition/import/reload/REPL macro suites
 pass 21 tests with zero failures or ignores.
 
-`sh scripts/test-source-environment-oracle.sh` forces the pinned ClojureScript
-compiler, observes actual source macro invocation and executes its Node artifact.
-A second fresh run matches three ordered projections and four executed results;
-independently decoded native macro results match the shared projected corpus in
-both caller phases. This projection deliberately excludes symbol metadata and
-spans; it does not certify those fields. The helpers and fixtures are original
-repository code. The development compiler retains its pinned source and EPL
-notices; Java and Node are not shipped dependencies.
-
-Complete portable declaration/function/method metadata, source AST operations
-and inferred tags remain unfinished. Native lowering facts stay under `suss`
-extension keys; they are not fabricated JavaScript ASTs. Full `&form` metadata,
-namespace default/reload/privacy policy, syntax quote/gensyms, reproducible
-versioned Java-free bootstrap, full cache invalidation, legacy evaluator removal
-and scheduler/lifecycle acceptance remain required. No M3 issue or milestone is
-closed by this bounded source-invocation evidence. This continuation still needs
-independent PR review, the required full workspace baseline and final-head CI.
-
 The internal compiled macro calling convention gains one implicit argument;
 macro definitions from the previous convention must be recompiled from source.
 The shared runtime ABI stays at version 2: its universal invocation already takes
