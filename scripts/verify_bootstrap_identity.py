@@ -17,7 +17,14 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "cargo:rustc-env=SUSS_COMPILER_SOURCE_SHA256="
+# Discover external guest inputs independently from the build script.
+GUEST_INPUTS = sorted({
+    path
+    for source in (ROOT / "crates/suss-compile/src").rglob("*.rs")
+    for path in re.findall(r'docs/compatibility/[^"]+?\.sus', source.read_text())
+})
 ASSETS = (
+    *GUEST_INPUTS,
     "crates/suss-compile/src/portable/stdlib/async.sus",
     "crates/suss-compile/src/portable/stdlib/async-macros.sus",
     "runtime/numeric/artifact/numeric.wasm", "runtime/numeric/artifact/manifest.json",
