@@ -3,7 +3,6 @@
   "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
   "license": "EPL-1.0",
   "extraction": "scripts/cljs_inventory.py Scanner; exact source spans, UTF-8, no evaluation",
-  "extraction_tool_sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "sources": [
     {
       "name": "when-let",
@@ -55,12 +54,8 @@
   "adapted_sha256": "df7af19920046f45b38f257cfb35d8b9e61988fd42520b183296330cbb7d8875",
   "patch_sha256": "b0648abff634d85b8f2883c64faf1dd16ae2cffababd2a5c9d767e2f822a8bc5",
   "files": {
-    "crates/suss-compile/src/portable_when_let.rs": "0de7d8f16339b7327b7e133279d6be7e4a7ecb8d554379e196d0a0f1a7a39e09",
-    "crates/suss-compile/src/portable/hir/destructuring.rs": "08c5a88fc311837ff49dced30e9d42e9837fd6a0e3bc0eb96b23fb0336ef9c0c",
     "tests/oracle/when-let-observations.json": "7cb0874f0d1c8506c57232a61c183e60eadd1d692793cacc553f04815cb97529",
-    "tests/oracle/when-let-validation-observations.json": "ca3e470f944c341ce6e966af2daf157e75e88683209648b79a03e23196e54804",
-    "crates/suss-cli/tests/compiled_when_let.rs": "1df467f62d35324d6ec8b5289dd09e16ca7bef83a9aae7dd4e2362e94b4e6369",
-    "crates/suss-cli/tests/compiled_let_destructuring.rs": "56afe352ab6471aafca02b2d85ffd77f456448b3e700084e09a79e5da6b1c9a4"
+    "tests/oracle/when-let-validation-observations.json": "ca3e470f944c341ce6e966af2daf157e75e88683209648b79a03e23196e54804"
   },
   "adaptations": [
     "Register defmacro locally; core/let spelling uses established bootstrap binding resolution.",
@@ -105,7 +100,7 @@
     "oracle/pinned-core.cljc": "780b3f6d2a0cd49fb551c63ee05adcff6c70e3ea2599b1acba3d87ed9b85449c",
     "oracle/pinned-support.cljc": "3d80387ac960fde9f444ca012313e3e2f5be71219e3aaa24485d73d109d676f8",
     "oracle/positive-comparison.json": "9f82a90999f559b93cc3509a13c503bce79e50eeb4d90f8c907d997fccbab217",
-    "oracle/provenance-inputs.json": "67e5d485f4ae99b6183749705a7ebd4dbb4c6449c536ebc5efac4096ecb0bb3d",
+    "oracle/provenance-inputs.json": "d758bedd109844b7778782cece68fab118f9da42b1ac2e6bab301b7c4bac1d53",
     "oracle/run-validation.py": "570db23385e3208ac5a73bbc392a18939267448c6d9cf5771bf850c133cb03ea",
     "oracle/run.py": "56ed1b56fa03d61370272ea731690dc81c7dc323f5801712eda81008338e8081",
     "oracle/run1-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -141,7 +136,7 @@
     "direct-let-oracle/expected.json": "d62c61443cf1c2c9147a779fab510eea9a5aca665b1c6117a06c36d2aa868cc5",
     "direct-let-oracle/guest1.cljs": "0fb42c4699ff523374bd14b8d7ad1103e7e4f33faaae9d8764965d0560b5ed00",
     "direct-let-oracle/guest2.cljs": "c45f2cc0f77a3843420386c4dd10f40c3a2a32e6da5e18b13bc30c326ddb951c",
-    "direct-let-oracle/inputs.json": "86ad30c57c933a2f560e4ad58c3bdcd5afc248a165ad64a22231c6640c840e46",
+    "direct-let-oracle/inputs.json": "fcabb048b9f7fbbfde01d429bba8ca4e6131a7509243350920967e91e7c99272",
     "direct-let-oracle/manifest.json": "959d43cc07a2e68e5b8f3f5d02b2b0b20925340321e7a454b0418d94ddd1bf80",
     "direct-let-oracle/run.py": "b2c96b42ebb5cce087755bee048936b6e10b232049b3422a5542ea87dc34c63a",
     "direct-let-oracle/run1-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -153,19 +148,5 @@
     "direct-let-oracle/run2-observations.json": "d62c61443cf1c2c9147a779fab510eea9a5aca665b1c6117a06c36d2aa868cc5",
     "direct-let-oracle/run2-receipt.json": "17b6600e706a018ceb4833c487760d16bdb9b8ee159da124062448dfa0687a9f",
     "direct-let-oracle/src/suss_oracle/direct_let_probe.cljs": "5443fc4757671d7f2f92e64a7b11eeb65e9f744fd326de30244fc96e2b14cbf1"
-  },
-  "native_fixture_adaptations": {
-    "crates/suss-cli/tests/compiled_when_let.rs": {
-      "original": "native-fixtures/compiled_when_let-captured.rs",
-      "original_sha256": "f85bc8c1591ac6fb51274ec8230deb0880e3c1f4e387ddacf9b66f1fca3e2e02",
-      "patch": "native-fixtures/compiled_when_let-stage-diagnostic.patch",
-      "patch_sha256": "49b1cdbf0dd291f2e7cc88079669c330dcf631ffa52f784dc431f7c36fa1d186"
-    },
-    "crates/suss-cli/tests/compiled_let_destructuring.rs": {
-      "original": "native-fixtures/compiled_let_destructuring-captured.rs",
-      "original_sha256": "808a25b03e75aa7ed60de7b984eab3f52b810a1f89c7dd398631e05622c1364d",
-      "patch": "native-fixtures/compiled_let_destructuring-longs.patch",
-      "patch_sha256": "a65373560b119ec7ce11115545069c026cd5b54ea6d0c2a253957ffa038bb427"
-    }
   }
 }

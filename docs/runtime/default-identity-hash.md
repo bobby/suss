@@ -41,7 +41,7 @@ Required validation:
 python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_default_hash --locked -- --test-threads=2
 python3 scripts/core_import.py --check
-python3 scripts/sequence_provenance.py
+python3 scripts/provenance.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 cargo test --workspace --locked -- --test-threads=2
 ```

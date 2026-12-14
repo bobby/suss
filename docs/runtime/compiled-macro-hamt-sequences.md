@@ -48,7 +48,7 @@ Commands:
 ```sh
 scripts/test-hamt-sequence-oracle.sh
 python3 scripts/core_import.py --check
-python3 scripts/sequence_provenance.py
+python3 scripts/provenance.py
 python3 scripts/cljs_reviews.py
 cargo test -p suss-cli --test compiled_macro_hamt_sequences --locked -- --test-threads=2
 cargo test --workspace --locked -- --test-threads=2

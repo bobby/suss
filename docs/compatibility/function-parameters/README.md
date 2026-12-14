@@ -42,8 +42,8 @@ nil? and the exact canonical `. ary push` spelling to `.push ary`.
   `get`). The earlier ClojureScript runner and its 39 pinned observations are
   deleted.
 - `python3 -B scripts/core_import.py --check`: 360 import files verified.
-- `python3 -B scripts/check_function_parameter_provenance.py`: five whole parents.
-- `python3 -B scripts/check_function_parameter_runtime_provenance.py`: six exact
+- `python3 -B scripts/provenance.py`: five whole parents.
+- `python3 -B scripts/provenance.py`: six exact
   whole runtime adaptations.
 - `python3 -B -m unittest discover -s scripts -p 'test_*.py'`: 269 passed, 21.278s.
 - Rustfmt parsed/formatted the new Rust modules/tests; `git diff --check` passed.

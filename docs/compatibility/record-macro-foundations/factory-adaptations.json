@@ -2,8 +2,7 @@
   "schema": 1,
   "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
   "license": "EPL-1.0",
-  "source": "crates/suss-compile/src/portable_record_factories.rs",
-  "source-file-sha256": "3b9ea000fe9c73f7945d5fb95d25c2c2ab073f44234713bfcbf6813d2670159d",
+  "source": "docs/compatibility/record-macro-foundations/factories.sus",
   "compiled-source-sha256": "4f56ba03a06e8f318f8f8566dfb62974ac4e0b8f18fc093720aa70e271dd6184",
   "forms": [
     {

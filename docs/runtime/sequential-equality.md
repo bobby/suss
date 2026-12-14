@@ -7,7 +7,7 @@ variadic arities; compiled upstream defn and private/runtime Var metadata remain
 unfinished. The forward loader declares the mutual equality dependency. Complete
 unmodified number/default IEquiv extension statements from1475/1866 join the
 existing singleton/nil-count setup; their source bounds/hashes and EPL notice are
-verified by scripts/sequence_provenance.py. The generated artifact selects70
+verified by scripts/provenance.py. The generated artifact selects70
 forms/74 licensed files;159 partial reviews/906 unassessed remain explicit.
 
 Actual retained List, EmptyList, Cons and IndexedSeq methods dispatch through the
@@ -52,7 +52,7 @@ sh scripts/test-sequence-oracle.sh
 cargo test -p suss-cli --test portable_sequences --locked -- --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check
-python3 scripts/sequence_provenance.py
+python3 scripts/provenance.py
 python3 scripts/cljs_reviews.py
 cargo test --workspace --locked -- --test-threads=2
 ```

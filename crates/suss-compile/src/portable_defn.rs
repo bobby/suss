@@ -10,35 +10,4 @@
 // executes in the compiled Macro Store; this is not a Rust macro evaluator.
 // Return tags follow Clojure 1.12.6 core.clj's defn: :rettag belongs on the
 // fn form, not on arbitrary initializers of a var tagged by def.
-pub(crate) const SOURCE: &str = r#"
-(defmacro defn [name & declarations]
-  (if (symbol? name) nil
-    (throw (ex-info "First argument to defn must be a symbol" {})))
-  (let [attributes (if (string? (first declarations)) {:doc (first declarations)} {})
-        declarations (if (string? (first declarations)) (next declarations) declarations)
-        attributes (if (map? (first declarations)) (conj attributes (first declarations)) attributes)
-        declarations (if (map? (first declarations)) (next declarations) declarations)
-        declarations (if (vector? (first declarations)) (list declarations) declarations)
-        parsed (loop [remaining declarations signatures [] attributes attributes]
-                 (if (seq remaining)
-                   (if (map? (first remaining))
-                     (if (next remaining)
-                       (throw (ex-info "defn trailing attributes must follow all signatures" {}))
-                       [signatures (conj attributes (first remaining))])
-                     (recur (next remaining) (conj signatures (first remaining)) attributes))
-                   [signatures attributes]))
-        signatures (nth parsed 0)
-        attributes (nth parsed 1)
-        arglists (loop [remaining (seq signatures) arguments []]
-                   (if remaining
-                     (recur (next remaining) (conj arguments (first (first remaining))))
-                     (apply list arguments)))
-        attributes (conj {:arglists (list 'quote arglists)} attributes)
-        attributes (conj (if (meta name) (meta name) {}) attributes)]
-    (if (seq signatures) nil
-      (throw (ex-info "defn requires at least one signature" {})))
-    (list 'def (with-meta name attributes)
-      (if (:tag attributes)
-        (with-meta (cons 'suss.core/fn (seq signatures)) {:rettag (:tag attributes)})
-        (cons 'suss.core/fn (seq signatures))))))
-"#;
+pub(crate) const SOURCE: &str = include_str!("../../../docs/compatibility/bootstrap/defn.sus");

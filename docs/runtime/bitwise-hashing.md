@@ -29,7 +29,7 @@ ClojureScript's `imul` and the runtime's ToInt32, `coerce-int32`, are not
 public. Shipped core keeps them, with 32-bit forms of the operations above, for
 its hashing ([numeric equality and hashing](numeric-hashing.md)). Their
 provenance stays in [bitwise-primitives.json](../compatibility/bitwise-primitives.json),
-checked by `scripts/bitwise_provenance.py`.
+checked by `scripts/provenance.py`.
 
 ## Casts
 
