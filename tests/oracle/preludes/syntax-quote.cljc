@@ -7,4 +7,3 @@
 (defmacro quoted-data [x] `(quote {:a [~x] :b #{~x}}))
 
 (defmacro quoted-vector [x xs] `(quote [~x ~@xs]))
-

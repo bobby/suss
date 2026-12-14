@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "db68fc02a81cb506eb98b69fc913a6529b8490a5b54b3efb9d615d6218147baf",
+  "cases-sha256": "d1b4358146a886444c7587324dcb174cffc26fec95f34a96dd301a99d3075fa0",
   "cases": [
     {
       "id": "nested",
@@ -20,8 +20,8 @@
     },
     {
       "id": "splice",
-      "source": "[(reduce + (quoted-vector 0 [20 22])) (count (quoted-vector 42 []))]",
-      "expected": "[42 1]"
+      "source": "[(quoted-vector 0 [20 22]) (quoted-vector 42 [])]",
+      "expected": "[[0 20 22] [42]]"
     },
     {
       "id": "metadata",
