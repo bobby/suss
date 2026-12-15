@@ -1112,7 +1112,7 @@ fn review_regression_evaluation_capability_preserves_actual_unary_operand_types(
     let wanted = expected(&suss_reader::forms::read_forms(r#"[
         "+ requires number operands" "+ requires number operands"
         "* requires number operands" "* requires number operands"
-        "+ requires number operands" "+ requires number operands"
+        :accepted :accepted
         "* requires number operands" "* requires number operands"
     ]"#).unwrap()[0]);
     let mut failures = Vec::new();

@@ -1,3430 +1,2711 @@
 {
   "schema": 1,
-  "upstream": "c4295f303100bbf5afac449242d30bca1126f1a1",
+  "clojure": "1.12.6",
+  "cases-sha256": "e9a10812b48d3e8006d2ed3d2a4a655064f0a09ba87196ce638ddc3b3ffca770",
+  "known-failures": {
+    "duplicate-anonymous-arity": "#683",
+    "duplicate-named-arity": "#683",
+    "duplicate-higher-order-arity": "#683",
+    "dynamic-snapshot-before-initializers": "#684",
+    "dynamic-initializer-throw-keeps-effects": "#684",
+    "dynamic-non-dynamic-binding": "#684",
+    "dynamic-set-expression-result": "#684",
+    "nominal-empty-extension-truthiness": "#685",
+    "nominal-protocol-expression": "#685",
+    "nominal-old-arrow-live-type": "#685",
+    "nominal-protocol-redefinition": "#685",
+    "nominal-protocol-value-alias": "#685",
+    "nominal-method-recur-receiver": "#686",
+    "exception-info-message-value": "#689",
+    "exception-info-false-message": "#689",
+    "exception-info-false-cause": "#689",
+    "exception-info-data": "#671",
+    "exception-info-cause": "#671",
+    "exception-info-default-cause": "#671",
+    "exception-info-false-data": "#671",
+    "exception-info-first-class": "#671",
+    "exception-info-redefinition": "#671"
+  },
   "cases": [
     {
       "id": "rounding",
       "source": "(+ 9007199254740992 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4340000000000000"
-      }
+      "expected": "9007199254740993"
     },
     {
       "id": "negative-zero",
       "source": "(- 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "unary-plus-zero",
       "source": "(+ -0.0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "expected": "-0.0"
     },
     {
       "id": "unary-divide",
       "source": "(/ 4)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3fd0000000000000"
-      }
+      "expected": "1/4"
     },
     {
       "id": "sum-empty",
       "source": "(+)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "product-empty",
       "source": "(*)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "subtract-many",
       "source": "(- 10 3 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4014000000000000"
-      }
+      "expected": "5"
     },
     {
       "id": "divide-many",
       "source": "(/ 20 2 5)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "expected": "2"
     },
     {
       "id": "zero-truthy",
       "source": "(if 0 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "string-truthy",
       "source": "(if \"\" 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "nil-falsey",
       "source": "(if nil 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "expected": "2"
     },
     {
       "id": "false-falsey",
       "source": "(if false 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "expected": "2"
     },
     {
       "id": "true-truthy",
       "source": "(if true 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "lexical-shadowing",
       "source": "(let [x 2 x (+ x 3)] (let [x 7] x) (* x 4))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4034000000000000"
-      }
+      "expected": "20"
     },
     {
       "id": "nested-branches",
       "source": "(+ (if false (* 3 4) (/ 8 2)) (if true 2 9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4018000000000000"
-      }
+      "expected": "6"
     },
     {
       "id": "core-qualified",
-      "source": "#?(:jvm 1 :suss (cljs.core/+ 1 (cljs.core/* 2 3)) :cljs (cljs.core/+ 1 (cljs.core/* 2 3)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "source": "#?(:suss (cljs.core/+ 1 (cljs.core/* 2 3)) :clj (clojure.core/+ 1 (clojure.core/* 2 3)))",
+      "expected": "7"
     },
     {
       "id": "empty-let-body",
       "source": "(let [x 1])",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "empty-do",
       "source": "(do)",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "selected-bool",
       "source": "(if nil true false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "selected-surrogate",
       "source": "(if false \"unused\" \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          55296,
-          55357,
-          56832
-        ]
-      }
+      "expected-utf16": [
+        34,
+        55296,
+        55357,
+        56832,
+        34
+      ]
     },
     {
       "id": "qualified-core-let",
-      "source": "(cljs.core/let [x 6] x)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4018000000000000"
-      }
+      "source": "(clojure.core/let [x 6] x)",
+      "expected": "6"
     },
     {
       "id": "fn-rounded-identity",
       "source": "((fn [x] x) 9007199254740993.0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4340000000000000"
-      }
+      "expected": "9.007199254740992E15"
     },
     {
       "id": "fn-old-capture",
       "source": "(let [x 7 f (fn [] x) x 9] (f))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "fn-nested-negative-zero",
       "source": "(((fn [x] (fn [] x)) -0.0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "expected": "-0.0"
     },
     {
       "id": "fn-higher-order",
       "source": "((fn [f] (f 7)) (fn [x] x))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "fn-captured-arithmetic",
       "source": "(let [x 5 f (fn [] (+ x 1))] (f))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4018000000000000"
-      }
+      "expected": "6"
     },
     {
       "id": "fn-conditional-callee",
       "source": "((if false (fn [] 1) (fn [] 2)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "expected": "2"
     },
     {
       "id": "fn-local-shadow",
       "source": "(let [fn (fn [x] x)] (fn 3))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "fn-qualified-core",
-      "source": "((cljs.core/fn [x] x) 6)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4018000000000000"
-      }
+      "source": "((clojure.core/fn [x] x) 6)",
+      "expected": "6"
     },
     {
       "id": "fn-special-form",
       "source": "((fn* [x] x) 8)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4020000000000000"
-      }
+      "expected": "8"
     },
     {
       "id": "fn-duplicate-parameter",
       "source": "((fn [x x] x) 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "expected": "2"
     },
     {
       "id": "fn-dynamic-truthiness",
       "source": "((fn [x] (if x 1 2)) 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "fn-surrogate-identity",
       "source": "((fn [x] x) \"\\uD800\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          55296
-        ]
-      }
+      "expected-utf16": [
+        34,
+        55296,
+        34
+      ]
     },
     {
       "id": "fn-empty-body",
       "source": "((fn []))",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "def-rounded",
       "source": "(do (def portable-rounded 9007199254740993.0) portable-rounded)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4340000000000000"
-      }
+      "expected": "9.007199254740992E15"
     },
     {
       "id": "def-return",
-      "source": "(def portable-return -0.0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "source": "(do (def portable-return -0.0) portable-return)",
+      "expected": "-0.0"
     },
     {
       "id": "def-declaration-preserves",
       "source": "(do (def portable-declared 7) (def portable-declared) portable-declared)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "def-lexical-init",
-      "source": "(let [x 3] (def portable-local x))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "source": "(let [x 3] (def portable-local x) portable-local)",
+      "expected": "3"
     },
     {
       "id": "def-function-live",
       "source": "(do (def portable-live 7) (def portable-function (fn [] portable-live)) (def portable-live 9) (portable-function))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "expected": "9"
     },
     {
       "id": "defonce-skips-effects",
       "source": "(do (def portable-effect 0) (defonce portable-once 7) (defonce portable-once (def portable-effect 9)) portable-effect)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "defonce-nil-bound",
       "source": "(do (defonce portable-nil nil) (defonce portable-nil 9) portable-nil)",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "defonce-false-bound",
       "source": "(do (defonce portable-false false) (defonce portable-false 9) portable-false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "unary-plus-nil",
       "source": "(+ nil)",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "unary-product-false",
       "source": "(* false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast java.lang.Boolean to java.lang.Number"
     },
     {
       "id": "unary-plus-true",
       "source": "(+ true)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast java.lang.Boolean to java.lang.Number"
     },
     {
       "id": "unary-product-surrogate",
       "source": "(* \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          55296,
-          55357,
-          56832
-        ]
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast java.lang.String to java.lang.Number"
     },
     {
       "id": "unary-plus-parameter",
       "source": "((fn [x] (+ x)) \"\\uD800\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          55296
-        ]
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast java.lang.String to java.lang.Number"
     },
     {
       "id": "unary-product-parameter",
       "source": "((fn [x] (* x)) nil)",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "unary-plus-global",
       "source": "(do (def portable-unary-value false) (+ portable-unary-value))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast java.lang.Boolean to java.lang.Number"
     },
     {
       "id": "unary-product-global",
       "source": "(do (def portable-unary-product \"\") (* portable-unary-product))",
-      "expected": {
-        "tag": "string",
-        "units": []
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast java.lang.String to java.lang.Number"
     },
     {
       "id": "unary-plus-closure",
       "source": "((+ (fn [x] x)) 7)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast user$eval329$fn__330 to java.lang.Number"
     },
     {
       "id": "unary-product-closure",
       "source": "((* (fn [] -0.0)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast user$eval333$fn__334 to java.lang.Number"
     },
     {
       "id": "unary-plus-branch",
       "source": "(+ (if false nil \"\"))",
-      "expected": {
-        "tag": "string",
-        "units": []
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast java.lang.String to java.lang.Number"
     },
     {
       "id": "unary-product-nested",
       "source": "(* (+ false))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast java.lang.Boolean to java.lang.Number"
     },
     {
       "id": "primitive-coercion-1",
       "source": "(+ nil 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
+    },
+    {
+      "id": "primitive-coercion-1-internal",
+      "source": "(suss.bootstrap/value-add nil 1)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "1.0"
     },
     {
       "id": "primitive-coercion-2",
       "source": "(+ false 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-coercion-2-internal",
+      "source": "(suss.bootstrap/value-add false 2)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "2.0"
     },
     {
       "id": "primitive-coercion-3",
       "source": "(+ true 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-coercion-3-internal",
+      "source": "(suss.bootstrap/value-add true 2)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "3.0"
     },
     {
       "id": "primitive-coercion-4",
       "source": "(+ \"\" 2)",
-      "expected": {
-        "tag": "string",
-        "units": [
-          50
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-coercion-4-internal",
+      "source": "(suss.bootstrap/value-add \"\" 2)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"2\""
     },
     {
       "id": "primitive-coercion-5",
       "source": "(+ 2 \"x\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          50,
-          120
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-coercion-5-internal",
+      "source": "(suss.bootstrap/value-add 2 \"x\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"2x\""
     },
     {
       "id": "primitive-coercion-6",
       "source": "(- nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
+    },
+    {
+      "id": "primitive-coercion-6-internal",
+      "source": "(- (suss.bootstrap/f64-coerce nil))",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "primitive-coercion-7",
       "source": "(- \" 2 \" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-coercion-7-internal",
+      "source": "(- (suss.bootstrap/f64-coerce \" 2 \") 1)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "1.0"
     },
     {
       "id": "primitive-coercion-8",
       "source": "(* \"2\" 3)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4018000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-coercion-8-internal",
+      "source": "(* (suss.bootstrap/f64-coerce \"2\") 3)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "6.0"
     },
     {
       "id": "primitive-coercion-9",
       "source": "(* false 3)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-coercion-9-internal",
+      "source": "(* (suss.bootstrap/f64-coerce false) 3)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "0.0"
     },
     {
       "id": "primitive-coercion-10",
       "source": "(/ nil)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff0000000000000"
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
+    },
+    {
+      "id": "primitive-coercion-10-internal",
+      "source": "(/ 1.0 (suss.bootstrap/f64-coerce nil))",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##Inf"
     },
     {
       "id": "primitive-coercion-11",
       "source": "(- \"bogus\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-coercion-11-internal",
+      "source": "(- (suss.bootstrap/f64-coerce \"bogus\") 1)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "primitive-coercion-12",
       "source": "((fn [x y] (+ x y)) nil 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
     },
     {
       "id": "primitive-coercion-13",
       "source": "((fn [x y] (* x y)) \"2\" 3)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4018000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "number-to-string-1",
       "source": "(+ 0 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          48
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-1-internal",
+      "source": "(suss.bootstrap/value-add 0 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"0\""
     },
     {
       "id": "number-to-string-2",
       "source": "(+ -0.0 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          48
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-2-internal",
+      "source": "(suss.bootstrap/value-add -0.0 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"-0.0\""
     },
     {
       "id": "number-to-string-3",
       "source": "(+ 1 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          49
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-3-internal",
+      "source": "(suss.bootstrap/value-add 1 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1\""
     },
     {
       "id": "number-to-string-4",
       "source": "(+ 1e-7 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          49,
-          101,
-          45,
-          55
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-4-internal",
+      "source": "(suss.bootstrap/value-add 1e-7 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1.0E-7\""
     },
     {
       "id": "number-to-string-5",
       "source": "(+ 1e-6 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          48,
-          46,
-          48,
-          48,
-          48,
-          48,
-          48,
-          49
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-5-internal",
+      "source": "(suss.bootstrap/value-add 1e-6 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1.0E-6\""
     },
     {
       "id": "number-to-string-6",
       "source": "(+ 1e-5 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          48,
-          46,
-          48,
-          48,
-          48,
-          48,
-          49
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-6-internal",
+      "source": "(suss.bootstrap/value-add 1e-5 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1.0E-5\""
     },
     {
       "id": "number-to-string-7",
       "source": "(+ 1e20 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          49,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-7-internal",
+      "source": "(suss.bootstrap/value-add 1e20 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1.0E20\""
     },
     {
       "id": "number-to-string-8",
       "source": "(+ 1e21 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          49,
-          101,
-          43,
-          50,
-          49
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-8-internal",
+      "source": "(suss.bootstrap/value-add 1e21 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1.0E21\""
     },
     {
       "id": "number-to-string-9",
       "source": "(+ 1e22 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          49,
-          101,
-          43,
-          50,
-          50
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-9-internal",
+      "source": "(suss.bootstrap/value-add 1e22 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1.0E22\""
     },
     {
       "id": "number-to-string-10",
       "source": "(+ 1000000000000000100.0 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          49,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          48,
-          49,
-          48,
-          48
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-10-internal",
+      "source": "(suss.bootstrap/value-add 1000000000000000100.0 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1.0000000000000001E18\""
     },
     {
       "id": "number-to-string-11",
       "source": "(+ 1.2345678901234567e19 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          49,
-          50,
-          51,
-          52,
-          53,
-          54,
-          55,
-          56,
-          57,
-          48,
-          49,
-          50,
-          51,
-          52,
-          53,
-          54,
-          55,
-          48,
-          48,
-          48
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-11-internal",
+      "source": "(suss.bootstrap/value-add 1.2345678901234567e19 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1.2345678901234567E19\""
     },
     {
       "id": "number-to-string-12",
       "source": "(+ 5e-324 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          53,
-          101,
-          45,
-          51,
-          50,
-          52
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-12-internal",
+      "source": "(suss.bootstrap/value-add 5e-324 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"4.9E-324\""
     },
     {
       "id": "number-to-string-13",
       "source": "(+ 1.7976931348623157e308 \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          49,
-          46,
-          55,
-          57,
-          55,
-          54,
-          57,
-          51,
-          49,
-          51,
-          52,
-          56,
-          54,
-          50,
-          51,
-          49,
-          53,
-          55,
-          101,
-          43,
-          51,
-          48,
-          56
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "number-to-string-13-internal",
+      "source": "(suss.bootstrap/value-add 1.7976931348623157e308 \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"1.7976931348623157E308\""
     },
     {
       "id": "string-to-number-1",
       "source": "(* \"\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-1-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "0.0"
     },
     {
       "id": "string-to-number-2",
       "source": "(* \" \\t\\n\\r\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-2-internal",
+      "source": "(suss.bootstrap/f64-coerce \" \\t\\n\\r\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "0.0"
     },
     {
       "id": "string-to-number-3",
       "source": "(* \"\\ufeff\\u00a0 1.25 \\u3000\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff4000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-3-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\ufeff\\u00a0 1.25 \\u3000\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "1.25"
     },
     {
       "id": "string-to-number-4",
       "source": "(* \"+.5\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3fe0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-4-internal",
+      "source": "(suss.bootstrap/f64-coerce \"+.5\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "0.5"
     },
     {
       "id": "string-to-number-5",
       "source": "(* \"1.\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-5-internal",
+      "source": "(suss.bootstrap/f64-coerce \"1.\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "1.0"
     },
     {
       "id": "string-to-number-6",
       "source": "(* \"-0\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-6-internal",
+      "source": "(suss.bootstrap/f64-coerce \"-0\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-7",
       "source": "(* \"-0.0\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-7-internal",
+      "source": "(suss.bootstrap/f64-coerce \"-0.0\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-8",
       "source": "(* \"-1e-9999\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-8-internal",
+      "source": "(suss.bootstrap/f64-coerce \"-1e-9999\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-9",
       "source": "(* \"1e309\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-9-internal",
+      "source": "(suss.bootstrap/f64-coerce \"1e309\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##Inf"
     },
     {
       "id": "string-to-number-10",
       "source": "(* \"-1e309\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "fff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-10-internal",
+      "source": "(suss.bootstrap/f64-coerce \"-1e309\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##-Inf"
     },
     {
       "id": "string-to-number-11",
       "source": "(* \"2.4703282292062327e-324\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-11-internal",
+      "source": "(suss.bootstrap/f64-coerce \"2.4703282292062327e-324\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "0.0"
     },
     {
       "id": "string-to-number-12",
       "source": "(* \"2.4703282292062328e-324\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000001"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-12-internal",
+      "source": "(suss.bootstrap/f64-coerce \"2.4703282292062328e-324\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "5e-324"
     },
     {
       "id": "string-to-number-13",
       "source": "(* \"9007199254740993\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4340000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-13-internal",
+      "source": "(suss.bootstrap/f64-coerce \"9007199254740993\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "9007199254740992.0"
     },
     {
       "id": "string-to-number-14",
       "source": "(* \"9007199254740995\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4340000000000002"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-14-internal",
+      "source": "(suss.bootstrap/f64-coerce \"9007199254740995\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "9007199254740996.0"
     },
     {
       "id": "string-to-number-15",
       "source": "(* \"0x20000000000001\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4340000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-15-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0x20000000000001\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "9007199254740992.0"
     },
     {
       "id": "string-to-number-16",
       "source": "(* \"0x20000000000003\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4340000000000002"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-16-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0x20000000000003\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "9007199254740996.0"
     },
     {
       "id": "string-to-number-17",
       "source": "(* \"0XFF\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "406fe00000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-17-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0XFF\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "255.0"
     },
     {
       "id": "string-to-number-18",
       "source": "(* \"0o777\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "407ff00000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-18-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0o777\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "511.0"
     },
     {
       "id": "string-to-number-19",
       "source": "(* \"0b1010\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4024000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-19-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0b1010\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "10.0"
     },
     {
       "id": "string-to-number-20",
       "source": "(* \"0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-20-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##Inf"
     },
     {
       "id": "string-to-number-21",
       "source": "(* \"0x10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-21-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0x10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##Inf"
     },
     {
       "id": "string-to-number-22",
       "source": "(* \"inf\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-22-internal",
+      "source": "(suss.bootstrap/f64-coerce \"inf\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-23",
       "source": "(* \"infinity\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-23-internal",
+      "source": "(suss.bootstrap/f64-coerce \"infinity\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-24",
       "source": "(* \"NaN\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-24-internal",
+      "source": "(suss.bootstrap/f64-coerce \"NaN\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-25",
       "source": "(* \"-NaN\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-25-internal",
+      "source": "(suss.bootstrap/f64-coerce \"-NaN\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-26",
       "source": "(* \"0x\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-26-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0x\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-27",
       "source": "(* \"0b2\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-27-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0b2\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-28",
       "source": "(* \"0o8\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-28-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0o8\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-29",
       "source": "(* \"+0x1\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-29-internal",
+      "source": "(suss.bootstrap/f64-coerce \"+0x1\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-30",
       "source": "(* \"-0x1\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-30-internal",
+      "source": "(suss.bootstrap/f64-coerce \"-0x1\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-31",
       "source": "(* \"1_0\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-31-internal",
+      "source": "(suss.bootstrap/f64-coerce \"1_0\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-32",
       "source": "(* \"1e\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-32-internal",
+      "source": "(suss.bootstrap/f64-coerce \"1e\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-33",
       "source": "(* \".\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-33-internal",
+      "source": "(suss.bootstrap/f64-coerce \".\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-34",
       "source": "(* \"+\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-34-internal",
+      "source": "(suss.bootstrap/f64-coerce \"+\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-35",
       "source": "(* \"1f\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-35-internal",
+      "source": "(suss.bootstrap/f64-coerce \"1f\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-36",
       "source": "(* \"123abc\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-36-internal",
+      "source": "(suss.bootstrap/f64-coerce \"123abc\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-37",
       "source": "(* \"0x1p2\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-37-internal",
+      "source": "(suss.bootstrap/f64-coerce \"0x1p2\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-38",
       "source": "(* \"\\u00851\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-38-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u00851\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-39",
       "source": "(* \"\\u180e1\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-39-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u180e1\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-40",
       "source": "(* \"\\u200b1\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-40-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u200b1\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-41",
       "source": "(* \"\\ud800\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-41-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\ud800\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-42",
       "source": "(* \"\\ud8001\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-42-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\ud8001\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-43",
       "source": "(* \"\\uffff\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-43-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\uffff\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "string-to-number-44",
       "source": "(* \"\\t-0\\t\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-44-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\t-0\\t\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-45",
       "source": "(* \"\\n-0\\n\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-45-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\n-0\\n\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-46",
       "source": "(* \"\\u000b-0\\u000b\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-46-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u000b-0\\u000b\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-47",
       "source": "(* \"\\f-0\\f\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-47-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\f-0\\f\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-48",
       "source": "(* \"\\r-0\\r\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-48-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\r-0\\r\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-49",
       "source": "(* \" -0 \" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-49-internal",
+      "source": "(suss.bootstrap/f64-coerce \" -0 \")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-50",
       "source": "(* \"\\u00a0-0\\u00a0\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-50-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u00a0-0\\u00a0\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-51",
       "source": "(* \"\\u1680-0\\u1680\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-51-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u1680-0\\u1680\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-52",
       "source": "(* \"\\u2000-0\\u2000\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-52-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2000-0\\u2000\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-53",
       "source": "(* \"\\u2001-0\\u2001\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-53-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2001-0\\u2001\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-54",
       "source": "(* \"\\u2002-0\\u2002\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-54-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2002-0\\u2002\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-55",
       "source": "(* \"\\u2003-0\\u2003\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-55-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2003-0\\u2003\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-56",
       "source": "(* \"\\u2004-0\\u2004\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-56-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2004-0\\u2004\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-57",
       "source": "(* \"\\u2005-0\\u2005\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-57-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2005-0\\u2005\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-58",
       "source": "(* \"\\u2006-0\\u2006\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-58-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2006-0\\u2006\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-59",
       "source": "(* \"\\u2007-0\\u2007\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-59-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2007-0\\u2007\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-60",
       "source": "(* \"\\u2008-0\\u2008\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-60-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2008-0\\u2008\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-61",
       "source": "(* \"\\u2009-0\\u2009\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-61-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2009-0\\u2009\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-62",
       "source": "(* \"\\u200a-0\\u200a\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-62-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u200a-0\\u200a\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-63",
       "source": "(* \"\\u2028-0\\u2028\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-63-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2028-0\\u2028\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-64",
       "source": "(* \"\\u2029-0\\u2029\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-64-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u2029-0\\u2029\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-65",
       "source": "(* \"\\u202f-0\\u202f\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-65-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u202f-0\\u202f\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-66",
       "source": "(* \"\\u205f-0\\u205f\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-66-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u205f-0\\u205f\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-67",
       "source": "(* \"\\u3000-0\\u3000\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-67-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\u3000-0\\u3000\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "string-to-number-68",
       "source": "(* \"\\ufeff-0\\ufeff\" 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "string-to-number-68-internal",
+      "source": "(suss.bootstrap/f64-coerce \"\\ufeff-0\\ufeff\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "-0.0"
     },
     {
       "id": "primitive-concat-surrogates",
       "source": "(+ \"\\uD800\" \"\ud83d\ude00\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          55296,
-          55357,
-          56832
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-concat-surrogates-internal",
+      "source": "(suss.bootstrap/value-add \"\\uD800\" \"\ud83d\ude00\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected-utf16": [
+        34,
+        55296,
+        55357,
+        56832,
+        34
+      ]
     },
     {
       "id": "primitive-concat-null",
       "source": "(+ nil \"x\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          110,
-          117,
-          108,
-          108,
-          120
-        ]
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
+    },
+    {
+      "id": "primitive-concat-null-internal",
+      "source": "(suss.bootstrap/value-add nil \"x\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"nullx\""
     },
     {
       "id": "primitive-concat-bools",
       "source": "(+ \"\" false true)",
-      "expected": {
-        "tag": "string",
-        "units": [
-          102,
-          97,
-          108,
-          115,
-          101,
-          116,
-          114,
-          117,
-          101
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-concat-bools-internal",
+      "source": "(suss.bootstrap/value-add (suss.bootstrap/value-add \"\" false) true)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"falsetrue\""
     },
     {
       "id": "primitive-concat-left-fold",
       "source": "(+ 1 2 \"s\" 4)",
-      "expected": {
-        "tag": "string",
-        "units": [
-          51,
-          115,
-          52
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-concat-left-fold-internal",
+      "source": "(suss.bootstrap/value-add (suss.bootstrap/value-add (suss.bootstrap/value-add 1 2) \"s\") 4)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"3s4\""
     },
     {
       "id": "primitive-concat-dynamic-fold",
       "source": "((fn [x y z] (+ x y z)) 1 2 \"x\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          51,
-          120
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "primitive-concat-branch",
       "source": "(+ (if true \"x\" 1) 2)",
-      "expected": {
-        "tag": "string",
-        "units": [
-          120,
-          50
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "primitive-concat-branch-internal",
+      "source": "(suss.bootstrap/value-add (if true \"x\" 1) 2)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"x2\""
     },
     {
       "id": "primitive-arithmetic-branch",
       "source": "(+ (if false 1 nil) 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
+    },
+    {
+      "id": "primitive-arithmetic-branch-internal",
+      "source": "(suss.bootstrap/value-add (if false 1 nil) 2)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "2.0"
     },
     {
       "id": "primitive-format-infinity",
       "source": "(+ (/ 1 0) \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          73,
-          110,
-          102,
-          105,
-          110,
-          105,
-          116,
-          121
-        ]
-      }
+      "threw": "java.lang.ArithmeticException: Divide by zero"
+    },
+    {
+      "id": "primitive-format-infinity-internal",
+      "source": "(suss.bootstrap/value-add (/ 1.0 0) \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"Infinity\""
     },
     {
       "id": "primitive-format-neg-infinity",
       "source": "(+ (/ -1 0) \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          45,
-          73,
-          110,
-          102,
-          105,
-          110,
-          105,
-          116,
-          121
-        ]
-      }
+      "threw": "java.lang.ArithmeticException: Divide by zero"
+    },
+    {
+      "id": "primitive-format-neg-infinity-internal",
+      "source": "(suss.bootstrap/value-add (/ -1.0 0) \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"-Infinity\""
     },
     {
       "id": "primitive-format-nan",
       "source": "(+ (/ 0 0) \"\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          78,
-          97,
-          78
-        ]
-      }
+      "threw": "java.lang.ArithmeticException: Divide by zero"
+    },
+    {
+      "id": "primitive-format-nan-internal",
+      "source": "(suss.bootstrap/value-add (/ 0.0 0) \"\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"NaN\""
     },
     {
       "id": "function-add-zero",
       "source": "(let [f +] (f))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "function-multiply-zero",
       "source": "(let [f *] (f))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "function-add-identity-nil",
       "source": "(let [f +] (f nil))",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "function-multiply-identity-string",
       "source": "(let [f *] (f \"\\uD800\"))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          55296
-        ]
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast java.lang.String to java.lang.Number"
     },
     {
       "id": "function-subtract-negative-zero",
       "source": "(let [f -] (f nil))",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
     },
     {
       "id": "function-divide-unary",
       "source": "(let [f /] (f \"4\"))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3fd0000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-add-coercion",
       "source": "(let [f +] (f true 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-add-string-fold",
       "source": "(let [f +] (f 1 2 \"3\" 4))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          51,
-          51,
-          52
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-multiply-fold",
       "source": "(let [f *] (f \"2\" 3 4))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4038000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-subtract-fold",
       "source": "(let [f -] (f \"10\" true \"2\"))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-divide-fold",
       "source": "(let [f /] (f \"24\" 3 \"2\"))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4010000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-qualified-alias",
-      "source": "(let [f cljs.core/+] (f \"x\" nil))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          120,
-          110,
-          117,
-          108,
-          108
-        ]
-      }
+      "source": "(let [f clojure.core/+] (f \"x\" nil))",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
     },
     {
       "id": "function-higher-order",
       "source": "((fn [f x] (f x 3)) + \"2\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          50,
-          51
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-computed-callee",
       "source": "((if false + *) \"2\" 3)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4018000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-returned-callee",
       "source": "(((fn [] +)) \"x\" false)",
-      "expected": {
-        "tag": "string",
-        "units": [
-          120,
-          102,
-          97,
-          108,
-          115,
-          101
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-closure-identity",
       "source": "((let [f +] (f (fn [] 42))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "threw": "java.lang.ClassCastException: Cannot cast user$eval589$fn__590 to java.lang.Number"
     },
     {
       "id": "function-invalid-numeric-string",
       "source": "(let [f *] (f \"junk\" 1))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "function-negative-zero-string",
       "source": "(let [f *] (f \"-0\" 1))",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "loop-value",
       "source": "(loop [x 42] x)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "expected": "42"
     },
     {
       "id": "loop-empty-bindings",
       "source": "(loop [] 42)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "expected": "42"
     },
     {
       "id": "loop-empty-body",
       "source": "(loop [x 1])",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "loop-sequential-initializers",
       "source": "(loop [x 1 y (+ x 2)] y)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "loop-shadow-initializer",
       "source": "(let [x 10] (loop [x (+ x 1)] x))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4026000000000000"
-      }
+      "expected": "11"
     },
     {
       "id": "loop-parallel-swap",
       "source": "(loop [flag true x 1 y 2] (if flag (recur false y x) (- x y)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "loop-changing-value-type",
       "source": "(loop [flag true x nil] (if flag (recur false 9) x))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "expected": "9"
     },
     {
       "id": "loop-nil-remains-value",
       "source": "(loop [flag true x 1] (if flag (recur false nil) x))",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "loop-truthy-zero",
       "source": "(loop [flag 0 x 1] (if flag (recur false (+ x 1)) x))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "expected": "2"
     },
     {
       "id": "loop-nested-target",
       "source": "(loop [flag true x 1] (if flag (recur false (loop [inner true y x] (if inner (recur false (+ y 2)) y))) x))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "fn-recur-parallel-swap",
       "source": "((fn [flag x y] (if flag (recur false y x) (- x y))) true 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "fn-recur-changing-value",
       "source": "((fn [flag x] (if flag (recur false \"42\") x)) true nil)",
-      "expected": {
-        "tag": "string",
-        "units": [
-          52,
-          50
-        ]
-      }
+      "expected": "\"42\""
     },
     {
       "id": "loop-recur-tail-let",
       "source": "(loop [flag true x 1] (let [next (+ x 1)] (if flag (recur false next) x)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "expected": "2"
     },
     {
       "id": "loop-recur-ordered-effects",
       "source": "(do (def loop-effect-counter 0) (loop [flag true x 1 y 2] (if flag (recur false (do (def loop-effect-counter (+ loop-effect-counter 1)) y) (do (def loop-effect-counter (+ loop-effect-counter 1)) x)) (+ (* loop-effect-counter 10) (- x y)))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4035000000000000"
-      }
+      "expected": "21"
     },
     {
       "id": "loop-closure-retains-old-parameter",
       "source": "((loop [flag true x 1 f (fn [] 0)] (if flag (recur false 2 (fn [] x)) f)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "function-recur-retains-outer-capture",
       "source": "(let [outside 10] ((fn [flag x] (if flag (recur false (+ x outside)) x)) true 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4028000000000000"
-      }
+      "expected": "12"
     },
     {
       "id": "nested-function-recur-targets",
       "source": "((fn [flag x] (if flag (recur false ((fn [inner y] (if inner (recur false (+ y 1)) y)) true x)) x)) true 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "loop-changing-type-arithmetic",
       "source": "(loop [flag true x 100] (if flag (recur false \"2\") (+ x 1)))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          50,
-          49
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "multi-zero",
       "source": "((fn ([] 42) ([x] x)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "expected": "42"
     },
     {
       "id": "multi-one",
       "source": "((fn ([] 42) ([x] x)) 7)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "multi-two",
       "source": "((fn ([x] x) ([x y] (- x y))) 9 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "multi-outer-capture",
       "source": "(let [outer 10] ((fn ([] outer) ([x] (+ outer x))) 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4028000000000000"
-      }
+      "expected": "12"
     },
     {
       "id": "multi-recur-own-arity",
       "source": "((fn ([flag x] (if flag (recur false (+ x 1)) x)) ([x] x)) true 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "multi-nested-capture",
       "source": "(((fn ([] (fn [] 7)) ([x] (fn [] x))) 9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "expected": "9"
     },
     {
       "id": "named-simple",
       "source": "((fn identity-local [x] x) 7)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "named-tail-recur",
       "source": "((fn local-loop [flag x] (if flag (recur false (+ x 1)) x)) true 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "named-recursive-call",
       "source": "((fn again [flag x] (if flag (again false (+ x 1)) x)) true 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "named-self-higher-order",
       "source": "((fn self [flag] (if flag ((fn [f] (f false)) self) 42)) true)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "expected": "42"
     },
     {
       "id": "named-multi-call",
       "source": "((fn again ([x] x) ([flag x] (if flag (again (+ x 1)) x))) true 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "duplicate-anonymous-arity",
       "source": "((fn ([x] 1) ([x] 2)) 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "threw": "java.lang.RuntimeException: Can't have 2 overloads with same arity"
     },
     {
       "id": "duplicate-named-arity",
       "source": "((fn local ([x] 1) ([x] 2)) 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "threw": "java.lang.RuntimeException: Can't have 2 overloads with same arity"
     },
     {
       "id": "duplicate-higher-order-arity",
       "source": "(let [f (fn ([x] 1) ([x] 2))] (f 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "threw": "java.lang.RuntimeException: Can't have 2 overloads with same arity"
     },
     {
       "id": "named-parameter-shadows-self",
       "source": "((fn self [self] self) 7)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "multiple-empty-body",
       "source": "((fn ([]) ([x] x)))",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "nominal-own-identity",
       "source": "(do (deftype OracleOwn [value]) (instance? OracleOwn (OracleOwn. 7)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "nominal-same-layout-distinct",
       "source": "(do (deftype OracleSameA [value]) (deftype OracleSameB [value]) (instance? OracleSameA (OracleSameB. 7)))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "nominal-nil-instance",
       "source": "(do (deftype OracleNil []) (instance? OracleNil nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "nominal-constructor-alias",
-      "source": "(do (deftype OracleAlias [value]) (let [klass OracleAlias] (instance? klass (new klass 7))))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "false"
     },
     {
       "id": "nominal-arrow-construction",
       "source": "(do (deftype OracleArrow [value]) (instance? OracleArrow (->OracleArrow 7)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "nominal-type-expression",
       "source": "(if (deftype OracleExpression []) 7 9)",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
-    },
-    {
-      "id": "nominal-ordinary-call",
-      "source": "(do (deftype OracleOrdinary [value]) (OracleOrdinary 7))",
-      "expected": {
-        "tag": "nil"
-      }
-    },
-    {
-      "id": "nominal-ordinary-zero-call",
-      "source": "(do (deftype OracleOrdinaryZero [value]) (OracleOrdinaryZero))",
-      "expected": {
-        "tag": "nil"
-      }
-    },
-    {
-      "id": "nominal-ordinary-extra-call",
-      "source": "(do (deftype OracleOrdinaryExtra [value]) (OracleOrdinaryExtra 7 9))",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "7"
     },
     {
       "id": "nominal-single-method",
       "source": "(do (defprotocol OracleSingleP (oracle-single [this])) (deftype OracleSingle [value] OracleSingleP (oracle-single [this] value)) (oracle-single (OracleSingle. 7)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "nominal-multiple-method-arity",
       "source": "(do (defprotocol OracleMultiP (oracle-multi [this] [this x])) (deftype OracleMulti [value] OracleMultiP (oracle-multi [this] value) (oracle-multi [this x] (+ value x))) (oracle-multi (OracleMulti. 7) 11))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4032000000000000"
-      }
+      "expected": "18"
     },
     {
       "id": "nominal-parameter-shadows-field",
       "source": "(do (defprotocol OracleShadowP (oracle-shadow [this value])) (deftype OracleShadow [value] OracleShadowP (oracle-shadow [this value] value)) (oracle-shadow (OracleShadow. 7) 11))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4026000000000000"
-      }
+      "expected": "11"
     },
     {
       "id": "nominal-field-closure-capture",
       "source": "(do (defprotocol OracleCaptureP (oracle-capture [this])) (deftype OracleCapture [value] OracleCaptureP (oracle-capture [this] (fn [] value))) ((oracle-capture (OracleCapture. 7))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "nominal-callable-field",
       "source": "(do (defprotocol OracleCallableP (oracle-callable [this x])) (deftype OracleCallable [f] OracleCallableP (oracle-callable [this x] (f x))) (oracle-callable (OracleCallable. (fn [x] (+ x 7))) 11))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4032000000000000"
-      }
+      "expected": "18"
     },
     {
       "id": "nominal-empty-membership",
       "source": "(do (defprotocol OracleEmptyP) (deftype OracleEmpty [] OracleEmptyP) (satisfies? OracleEmptyP (OracleEmpty.)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "nominal-partial-membership",
       "source": "(do (defprotocol OraclePartialP (oracle-partial [this]) (oracle-missing [this])) (deftype OraclePartial [] OraclePartialP (oracle-partial [this] 7)) (satisfies? OraclePartialP (OraclePartial.)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "nominal-before-extension",
       "source": "(do (defprotocol OracleBeforeP (oracle-before [this])) (deftype OracleBefore []) (satisfies? OracleBeforeP (OracleBefore.)))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "nominal-existing-object-extension",
       "source": "(do (defprotocol OracleExtendP (oracle-extend [this])) (deftype OracleExtend []) (def oracle-extended-object (OracleExtend.)) (extend-type OracleExtend OracleExtendP (oracle-extend [this] 42)) (oracle-extend oracle-extended-object))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "expected": "42"
     },
     {
       "id": "nominal-empty-extension-truthiness",
       "source": "(do (defprotocol OracleMarkerP) (deftype OracleMarker []) (if (extend-type OracleMarker OracleMarkerP) 7 9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "9"
     },
     {
       "id": "nominal-protocol-expression",
       "source": "(if (defprotocol OracleProtocolExpression) 7 9)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "expected": "7"
     },
     {
-      "id": "nominal-missing-field",
-      "source": "(do (defprotocol OracleMissingP (oracle-missing-field [this])) (deftype OracleMissing [value] OracleMissingP (oracle-missing-field [this] value)) (oracle-missing-field (OracleMissing.)))",
-      "expected": {
-        "tag": "nil"
-      }
+      "id": "nominal-undefined-number-internal",
+      "source": "(do (defprotocol OracleUndefinedP (oracle-undefined [this])) (deftype OracleUndefined [value] OracleUndefinedP (oracle-undefined [this] value)) (suss.bootstrap/value-add (oracle-undefined (OracleUndefined.)) 1))",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
-      "id": "nominal-extra-field",
-      "source": "(do (defprotocol OracleExtraP (oracle-extra-field [this])) (deftype OracleExtra [value] OracleExtraP (oracle-extra-field [this] value)) (oracle-extra-field (OracleExtra. 11 12)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4026000000000000"
-      }
+      "id": "nominal-ordinary-undefined-number-internal",
+      "source": "(do (deftype OracleUndefinedCall [value]) (suss.bootstrap/value-add (OracleUndefinedCall 7) 1))",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
-      "id": "nominal-undefined-number",
-      "source": "(do (defprotocol OracleUndefinedP (oracle-undefined [this])) (deftype OracleUndefined [value] OracleUndefinedP (oracle-undefined [this] value)) (+ (oracle-undefined (OracleUndefined.)) 1))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
-    },
-    {
-      "id": "nominal-ordinary-undefined-number",
-      "source": "(do (deftype OracleUndefinedCall [value]) (+ (OracleUndefinedCall 7) 1))",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
-    },
-    {
-      "id": "nominal-undefined-string",
-      "source": "(do (defprotocol OracleStringP (oracle-string [this])) (deftype OracleString [value] OracleStringP (oracle-string [this] value)) (+ (oracle-string (OracleString.)) \"x\"))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          117,
-          110,
-          100,
-          101,
-          102,
-          105,
-          110,
-          101,
-          100,
-          120
-        ]
-      }
-    },
-    {
-      "id": "nominal-undefined-truthiness",
-      "source": "(do (defprotocol OracleTruthyP (oracle-truthy [this])) (deftype OracleTruthy [value] OracleTruthyP (oracle-truthy [this] value)) (if (oracle-truthy (OracleTruthy.)) 7 9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "id": "nominal-undefined-string-internal",
+      "source": "(do (defprotocol OracleStringP (oracle-string [this])) (deftype OracleString [value] OracleStringP (oracle-string [this] value)) (suss.bootstrap/value-add (oracle-string (OracleString.)) \"x\"))",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"undefinedx\""
     },
     {
       "id": "nominal-type-redefinition",
       "source": "(do (deftype OracleRedef [value]) (def oracle-old-instance (OracleRedef. 7)) (deftype OracleRedef [value]) (instance? OracleRedef oracle-old-instance))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "nominal-old-type-alias",
       "source": "(do (deftype OracleOldAlias [value]) (def oracle-old-class OracleOldAlias) (def oracle-alias-instance (OracleOldAlias. 7)) (deftype OracleOldAlias [value]) (instance? oracle-old-class oracle-alias-instance))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "nominal-old-arrow-live-type",
       "source": "(do (deftype OracleOldArrow [value]) (def oracle-old-arrow ->OracleOldArrow) (deftype OracleOldArrow [value]) (instance? OracleOldArrow (oracle-old-arrow 7)))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "false"
     },
     {
       "id": "nominal-protocol-redefinition",
       "source": "(do (defprotocol OracleRedefP (oracle-redef-method [this])) (deftype OracleRedefType [value] OracleRedefP (oracle-redef-method [this] value)) (def oracle-redef-instance (OracleRedefType. 7)) (defprotocol OracleRedefP (oracle-redef-method [this])) (oracle-redef-method oracle-redef-instance))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "threw": "java.lang.IllegalArgumentException: No implementation of method: :oracle-redef-method of protocol: #'user/OracleRedefP found for class: user.OracleRedefType"
     },
     {
       "id": "nominal-protocol-value-alias",
       "source": "(do (defprotocol OracleAliasP) (deftype OracleAliasType [] OracleAliasP) (def oracle-protocol-alias OracleAliasP) (satisfies? oracle-protocol-alias (OracleAliasType.)))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "true"
     },
     {
       "id": "nominal-method-recur-receiver",
       "source": "(do (defprotocol OracleRecurP (oracle-recur [this again])) (deftype OracleRecur [a] OracleRecurP (oracle-recur [this again] (if again (recur nil false) (+ a (if (instance? OracleRecur this) 100 200))))) (oracle-recur (OracleRecur. 1) true))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4059400000000000"
-      }
+      "threw": "java.lang.IllegalArgumentException: Mismatched argument count to recur, expected: 1 args, got: 2"
     },
     {
       "id": "nominal-defprotocol-number-coercion",
       "source": "(+ (defprotocol ReviewNumberProtocol) 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class clojure.lang.Symbol cannot be cast to class java.lang.Number (clojure.lang.Symbol is in unnamed module of loader 'app'; java.lang.Number is in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "nominal-defprotocol-number-coercion-internal",
+      "source": "(suss.bootstrap/value-add (defprotocol ReviewNumberProtocol) 1)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "nominal-defprotocol-string-coercion",
       "source": "(+ (defprotocol ReviewStringProtocol) \"x\")",
-      "expected": {
-        "tag": "string",
-        "units": [
-          117,
-          110,
-          100,
-          101,
-          102,
-          105,
-          110,
-          101,
-          100,
-          120
-        ]
-      }
+      "threw": "java.lang.ClassCastException: class clojure.lang.Symbol cannot be cast to class java.lang.Number (clojure.lang.Symbol is in unnamed module of loader 'app'; java.lang.Number is in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "nominal-defprotocol-string-coercion-internal",
+      "source": "(suss.bootstrap/value-add (defprotocol ReviewStringProtocol) \"x\")",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "\"undefinedx\""
     },
     {
       "id": "nominal-grouped-extend-type-signatures",
       "source": "(do (defprotocol ReviewGroupedProtocol (review-grouped [this] [this x])) (deftype ReviewGrouped []) (extend-type ReviewGrouped ReviewGroupedProtocol (review-grouped ([this] 7) ([this x] (+ x 7)))) (review-grouped (ReviewGrouped.) 11))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4032000000000000"
-      }
+      "expected": "18"
     },
     {
       "id": "exception-body-finally-value",
       "source": "(try 42 (finally 7))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "expected": "42"
     },
     {
       "id": "exception-throw-nil",
       "source": "(try (throw nil) (catch :default error error))",
-      "expected": {
-        "tag": "nil"
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "nil"
     },
     {
       "id": "exception-throw-false",
       "source": "(try (throw false) (catch :default error error))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "false"
     },
     {
       "id": "exception-throw-string",
       "source": "(try (throw \"payload\") (catch :default error error))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          112,
-          97,
-          121,
-          108,
-          111,
-          97,
-          100
-        ]
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "\"payload\""
     },
     {
       "id": "exception-throw-negative-zero",
       "source": "(try (throw -0.0) (catch :default error error))",
-      "expected": {
-        "tag": "f64",
-        "bits": "8000000000000000"
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "-0.0"
     },
     {
       "id": "exception-throw-surrogate",
       "source": "(try (throw \"\\uD800\") (catch :default error error))",
-      "expected": {
-        "tag": "string",
-        "units": [
-          55296
-        ]
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected-utf16": [
+        34,
+        55296,
+        34
+      ]
     },
     {
       "id": "exception-catch-finally-value",
       "source": "(try (throw 7) (catch :default error (+ error 35)) (finally 9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "42"
     },
     {
       "id": "exception-catch-rethrow-finally",
       "source": "(try (try (throw 7) (catch :default error (throw (+ error 2))) (finally 11)) (catch :default error error))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "9"
     },
     {
       "id": "exception-finally-supersedes-body",
       "source": "(try (try (throw 7) (finally (throw 42))) (catch :default error error))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "42"
     },
     {
       "id": "exception-finally-supersedes-catch",
       "source": "(try (try (throw 7) (catch :default error (throw 9)) (finally (throw 42))) (catch :default error error))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "42"
     },
     {
       "id": "exception-typed-catch-identity",
       "source": "(do (deftype ExceptionA []) (deftype ExceptionB []) (try (throw (ExceptionB.)) (catch ExceptionA error 7) (catch ExceptionB error 42) (catch :default error 9)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "42"
     },
     {
       "id": "exception-nested-finally-order",
       "source": "(do (def exception-counter 0) (try (try (do (def exception-counter (+ (* exception-counter 10) 1)) (throw 7)) (catch :default error (def exception-counter (+ (* exception-counter 10) 2)) (throw error)) (finally (def exception-counter (+ (* exception-counter 10) 3)))) (catch :default error (def exception-counter (+ (* exception-counter 10) 4)))) exception-counter)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4093480000000000"
-      }
+      "expected": "1234"
     },
     {
       "id": "exception-empty-try",
       "source": "(try)",
-      "expected": {
-        "tag": "nil"
-      }
+      "expected": "nil"
     },
     {
       "id": "exception-try-local-capture",
       "source": "(let [outside 35] ((fn [] (try (throw 7) (catch :default error (+ outside error))))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "42"
     },
     {
       "id": "dynamic-parallel-initializers",
       "source": "(do (def ^:dynamic *parallel-x* 1) (def ^:dynamic *parallel-y* 2) (binding [*parallel-x* 7 *parallel-y* *parallel-x*] (+ (* *parallel-x* 10) *parallel-y*)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4051c00000000000"
-      }
+      "expected": "71"
     },
     {
       "id": "dynamic-nested-restoration",
       "source": "(do (def ^:dynamic *nested* 1) (binding [*nested* 2] (+ (* (binding [*nested* 7] *nested*) 10) *nested*)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4052000000000000"
-      }
+      "expected": "72"
     },
     {
       "id": "dynamic-root-restoration",
       "source": "(do (def ^:dynamic *root* 1) (binding [*root* 7] *root*) *root*)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "dynamic-called-function",
       "source": "(do (def ^:dynamic *called* 1) (def read-called (fn [] *called*)) (binding [*called* 7] (read-called)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "dynamic-escaped-reader",
       "source": "(do (def ^:dynamic *escaped* 1) (def escaped-reader (binding [*escaped* 7] (fn [] *escaped*))) (escaped-reader))",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "dynamic-captured-local",
       "source": "(do (def ^:dynamic *local* 1) ((binding [*local* 7] (let [saved *local*] (fn [] saved)))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "expected": "7"
     },
     {
       "id": "dynamic-nil-false-values",
       "source": "(do (def ^:dynamic *nil* 7) (def ^:dynamic *false* 9) (binding [*nil* nil *false* false] (+ (if *nil* 1 10) (if *false* 2 20))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "403e000000000000"
-      }
+      "expected": "30"
     },
     {
       "id": "dynamic-exception-restoration",
       "source": "(do (def ^:dynamic *exception* 1) (try (binding [*exception* 7] (throw *exception*)) (catch :default error (+ (* error 10) *exception*))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4051c00000000000"
-      }
+      "oracle": "suss",
+      "why": "The Suss Wasm exception tag carries an arbitrary language value, including non-Throwable payloads.",
+      "expected": "71"
     },
     {
       "id": "dynamic-cleanup-order",
       "source": "(do (def ^:dynamic *cleanup* 1) (def cleanup-seen 0) (try (binding [*cleanup* 7] (try (throw 42) (finally (def cleanup-seen *cleanup*)))) (catch :default error (+ cleanup-seen *cleanup*))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4020000000000000"
-      }
+      "expected": "8"
     },
     {
       "id": "dynamic-snapshot-before-initializers",
       "source": "(do (def ^:dynamic *snapshot* 1) (binding [*snapshot* (do (set! *snapshot* 2) 7)] *snapshot*) *snapshot*)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "threw": "java.lang.IllegalStateException: Can't change/establish root binding of: *snapshot* with set"
     },
     {
       "id": "dynamic-initializer-throw-keeps-effects",
       "source": "(do (def ^:dynamic *initial-error* 1) (try (binding [*initial-error* (do (set! *initial-error* 2) (throw 7))] 42) (catch :default error *initial-error*)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4000000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "dynamic-duplicate-target",
       "source": "(do (def ^:dynamic *duplicate* 1) (binding [*duplicate* 7 *duplicate* 9] *duplicate*))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "expected": "9"
     },
     {
       "id": "dynamic-assignment-inside-binding",
       "source": "(do (def ^:dynamic *assigned* 1) (binding [*assigned* 7] (set! *assigned* 9)) *assigned*)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "1"
     },
     {
       "id": "dynamic-definition-inside-binding",
       "source": "(do (def ^:dynamic *defined* 1) (binding [*defined* 7] (def *defined* 9)) *defined*)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "expected": "9"
     },
     {
       "id": "dynamic-non-dynamic-binding",
       "source": "(do (def plain-binding 1) (binding [plain-binding 7] plain-binding))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "threw": "java.lang.IllegalStateException: Can't dynamically bind non-dynamic var: user/plain-binding"
     },
     {
       "id": "dynamic-with-redefs-function",
       "source": "(do (def original-function (fn [] 1)) (with-redefs [original-function (fn [] 42)] (original-function)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "expected": "42"
     },
     {
       "id": "dynamic-set-expression-result",
       "source": "(do (def assignment-result 1) (set! assignment-result 42))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "threw": "java.lang.IllegalStateException: Can't change/establish root binding of: assignment-result with set"
     },
     {
       "id": "dynamic-arithmetic-macro-preserved",
       "source": "(with-redefs [+ (fn [x y] 42)] (+ 1 2))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4008000000000000"
-      }
+      "expected": "3"
     },
     {
       "id": "dynamic-arithmetic-value-overridden",
       "source": "((with-redefs [+ (fn [x y] 42)] +) 1 2)",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "expected": "42"
     },
     {
       "id": "exception-info-data",
       "source": "(ex-data (ex-info \"message\" 7))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Long cannot be cast to class clojure.lang.IPersistentMap (java.lang.Long is in module java.base of loader 'bootstrap'; clojure.lang.IPersistentMap is in unnamed module of loader 'app')"
     },
     {
       "id": "exception-info-cause",
       "source": "(ex-cause (ex-info \"message\" 7 9))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Long cannot be cast to class clojure.lang.IPersistentMap (java.lang.Long is in module java.base of loader 'bootstrap'; clojure.lang.IPersistentMap is in unnamed module of loader 'app')"
     },
     {
       "id": "exception-info-message-value",
       "source": "(ex-message (ex-info 42 nil))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Long cannot be cast to class java.lang.String (java.lang.Long and java.lang.String are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "exception-info-default-cause",
       "source": "(if (ex-cause (ex-info \"message\" 7)) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Long cannot be cast to class clojure.lang.IPersistentMap (java.lang.Long is in module java.base of loader 'bootstrap'; clojure.lang.IPersistentMap is in unnamed module of loader 'app')"
     },
     {
       "id": "exception-info-false-data",
       "source": "(ex-data (ex-info \"message\" false))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class clojure.lang.IPersistentMap (java.lang.Boolean is in module java.base of loader 'bootstrap'; clojure.lang.IPersistentMap is in unnamed module of loader 'app')"
     },
     {
       "id": "exception-info-false-message",
       "source": "(ex-message (ex-info false nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.String (java.lang.Boolean and java.lang.String are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "exception-info-false-cause",
       "source": "(ex-cause (ex-info \"message\" nil false))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Throwable (java.lang.Boolean and java.lang.Throwable are in module java.base of loader 'bootstrap')"
     },
     {
       "id": "exception-info-non-info-data",
       "source": "(if (ex-data 7) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "exception-info-non-error-message",
       "source": "(if (ex-message \"message\") 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "exception-info-identity",
       "source": "(if (instance? ExceptionInfo (ex-info \"message\" 7)) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
+      "oracle": "suss",
+      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
+      "expected": "1"
     },
     {
       "id": "exception-info-typed-catch",
       "source": "(try (throw (ex-info \"message\" 7)) (catch ExceptionInfo error (ex-data error)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "oracle": "suss",
+      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
+      "expected": "7"
     },
     {
       "id": "exception-info-first-class",
       "source": "((let [getter ex-data] getter) (ex-info \"message\" 7))",
-      "expected": {
-        "tag": "f64",
-        "bits": "401c000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Long cannot be cast to class clojure.lang.IPersistentMap (java.lang.Long is in module java.base of loader 'bootstrap'; clojure.lang.IPersistentMap is in unnamed module of loader 'app')"
     },
     {
       "id": "exception-info-redefinition",
       "source": "(with-redefs [ex-data (fn [x] 42)] (ex-data (ex-info \"message\" 7)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.Long cannot be cast to class clojure.lang.IPersistentMap (java.lang.Long is in module java.base of loader 'bootstrap'; clojure.lang.IPersistentMap is in unnamed module of loader 'app')"
     },
     {
-      "id": "exception-info-missing-constructor-cause",
-      "source": "(+ (ex-cause (ExceptionInfo. \"message\" 7)) 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "id": "exception-info-missing-constructor-cause-internal",
+      "source": "(suss.bootstrap/value-add (ex-cause (ExceptionInfo. \"message\" 7)) 1)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
-      "id": "exception-info-missing-constructor-data",
-      "source": "(+ (ex-data (ExceptionInfo. \"message\")) 1)",
-      "expected": {
-        "tag": "f64",
-        "bits": "7ff8000000000000"
-      }
+      "id": "exception-info-missing-constructor-data-internal",
+      "source": "(suss.bootstrap/value-add (ex-data (ExceptionInfo. \"message\")) 1)",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "##NaN"
     },
     {
       "id": "exception-info-fake-instance",
       "source": "(do (deftype Fake [message data cause]) (if (instance? ExceptionInfo (Fake. 1 2 3)) 1 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
+      "expected": "0"
     },
     {
       "id": "exception-info-fake-message",
       "source": "(do (deftype FakeMessage [message data cause]) (if (ex-message (FakeMessage. 1 2 3)) 1 0))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "expected": "0"
     },
     {
       "id": "exception-info-constructor-extra-fields",
       "source": "(ex-cause (ExceptionInfo. \"message\" 7 9 42))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4022000000000000"
-      }
+      "oracle": "suss",
+      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
+      "expected": "9"
     },
     {
       "id": "exception-info-reordered-fields",
       "source": "(do (deftype ReorderedInfo [data message cause]) (with-redefs [ExceptionInfo ReorderedInfo] (ex-data (ReorderedInfo. 42 \"message\" 9))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
+      "oracle": "suss",
+      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
+      "expected": "42"
     },
     {
       "id": "exception-info-missing-field",
       "source": "(do (deftype MissingInfo [message data]) (with-redefs [ExceptionInfo MissingInfo] (if (ex-cause (MissingInfo. \"message\" 7)) 1 0)))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
+      "expected": "0"
     },
     {
       "id": "exception-info-class-predicate-live",
       "source": "(do (deftype AlternateInfo [message data cause]) (let [original (ex-info \"message\" 7)] (with-redefs [ExceptionInfo AlternateInfo] (if (ex-data original) 1 0))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
+      "expected": "0"
     },
     {
       "id": "exception-info-constructor-class-live",
       "source": "(do (deftype AlternateConstructorInfo [message data cause]) (with-redefs [ExceptionInfo AlternateConstructorInfo] (ex-data (ex-info \"message\" 42 9))))",
-      "expected": {
-        "tag": "f64",
-        "bits": "4045000000000000"
-      }
-    },
-    {
-      "id": "exception-info-ordinary-truthiness",
-      "source": "(if (ExceptionInfo \"message\" 7 nil) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "3ff0000000000000"
-      }
-    },
-    {
-      "id": "exception-info-ordinary-membership",
-      "source": "(if (instance? ExceptionInfo (ExceptionInfo \"message\" 7 nil)) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
-    },
-    {
-      "id": "exception-info-ordinary-data",
-      "source": "(if (ex-data (ExceptionInfo \"message\" 7 nil)) 1 0)",
-      "expected": {
-        "tag": "f64",
-        "bits": "0000000000000000"
-      }
+      "oracle": "suss",
+      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
+      "expected": "42"
     },
     {
       "id": "predicate-nil-nil",
       "source": "(nil? nil)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-nil-false",
       "source": "(nil? false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-nil-true",
       "source": "(nil? true)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-nil-zero",
       "source": "(nil? 0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-nil-negative-zero",
       "source": "(nil? -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-nil-nan",
       "source": "(nil? ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-nil-infinity",
       "source": "(nil? ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-nil-empty",
       "source": "(nil? \"\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-nil-utf16",
       "source": "(nil? \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-nil-function",
       "source": "(nil? (fn [] 7))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-nil-object",
-      "source": "(nil? (new ExceptionInfo \"m\" 7 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-nil-undefined",
-      "source": "(nil? (ex-data (new ExceptionInfo \"m\")))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(do (deftype PredicateObject []) (nil? (PredicateObject.)))",
+      "expected": "false"
     },
     {
       "id": "predicate-false-nil",
       "source": "(false? nil)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-false-false",
       "source": "(false? false)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-false-true",
       "source": "(false? true)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-false-zero",
       "source": "(false? 0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-false-negative-zero",
       "source": "(false? -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-false-nan",
       "source": "(false? ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-false-infinity",
       "source": "(false? ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-false-empty",
       "source": "(false? \"\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-false-utf16",
       "source": "(false? \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-false-function",
       "source": "(false? (fn [] 7))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-false-object",
-      "source": "(false? (new ExceptionInfo \"m\" 7 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-false-undefined",
-      "source": "(false? (ex-data (new ExceptionInfo \"m\")))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "source": "(do (deftype PredicateObject []) (false? (PredicateObject.)))",
+      "expected": "false"
     },
     {
       "id": "predicate-true-nil",
       "source": "(true? nil)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-true-false",
       "source": "(true? false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-true-true",
       "source": "(true? true)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-true-zero",
       "source": "(true? 0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-true-negative-zero",
       "source": "(true? -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-true-nan",
       "source": "(true? ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-true-infinity",
       "source": "(true? ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-true-empty",
       "source": "(true? \"\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-true-utf16",
       "source": "(true? \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-true-function",
       "source": "(true? (fn [] 7))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-true-object",
-      "source": "(true? (new ExceptionInfo \"m\" 7 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-true-undefined",
-      "source": "(true? (ex-data (new ExceptionInfo \"m\")))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-nil",
-      "source": "(undefined? nil)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-false",
-      "source": "(undefined? false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-true",
-      "source": "(undefined? true)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-zero",
-      "source": "(undefined? 0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-negative-zero",
-      "source": "(undefined? -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-nan",
-      "source": "(undefined? ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-infinity",
-      "source": "(undefined? ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-empty",
-      "source": "(undefined? \"\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-utf16",
-      "source": "(undefined? \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-function",
-      "source": "(undefined? (fn [] 7))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-object",
-      "source": "(undefined? (new ExceptionInfo \"m\" 7 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-undefined-undefined",
-      "source": "(undefined? (ex-data (new ExceptionInfo \"m\")))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(do (deftype PredicateObject []) (true? (PredicateObject.)))",
+      "expected": "false"
     },
     {
       "id": "predicate-number-nil",
       "source": "(number? nil)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-number-false",
       "source": "(number? false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-number-true",
       "source": "(number? true)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-number-zero",
       "source": "(number? 0)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-number-negative-zero",
       "source": "(number? -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-number-nan",
       "source": "(number? ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-number-infinity",
       "source": "(number? ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-number-empty",
       "source": "(number? \"\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-number-utf16",
       "source": "(number? \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-number-function",
       "source": "(number? (fn [] 7))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-number-object",
-      "source": "(number? (new ExceptionInfo \"m\" 7 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-number-undefined",
-      "source": "(number? (ex-data (new ExceptionInfo \"m\")))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "source": "(do (deftype PredicateObject []) (number? (PredicateObject.)))",
+      "expected": "false"
     },
     {
       "id": "predicate-string-nil",
       "source": "(string? nil)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-string-false",
       "source": "(string? false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-string-true",
       "source": "(string? true)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-string-zero",
       "source": "(string? 0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-string-negative-zero",
       "source": "(string? -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-string-nan",
       "source": "(string? ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-string-infinity",
       "source": "(string? ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-string-empty",
       "source": "(string? \"\")",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-string-utf16",
       "source": "(string? \"\\uD800\ud83d\ude00\")",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-string-function",
       "source": "(string? (fn [] 7))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-string-object",
-      "source": "(string? (new ExceptionInfo \"m\" 7 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-string-undefined",
-      "source": "(string? (ex-data (new ExceptionInfo \"m\")))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "source": "(do (deftype PredicateObject []) (string? (PredicateObject.)))",
+      "expected": "false"
     },
     {
       "id": "predicate-identical-numbers",
       "source": "(identical? 7 7)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-identical-different-numbers",
       "source": "(identical? 7 8)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-identical-signed-zero",
       "source": "(identical? 0 -0.0)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-identical-nan",
       "source": "(identical? ##NaN ##NaN)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-identical-same-nan",
       "source": "(let [n ##NaN] (identical? n n))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-identical-infinity",
       "source": "(identical? ##Inf ##Inf)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-identical-boolean-number",
       "source": "(identical? 0 false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-identical-nil-false",
       "source": "(identical? nil false)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-identical-false",
       "source": "(identical? false false)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-identical-strings",
       "source": "(identical? \"same\" (+ \"sa\" \"me\"))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "predicate-identical-strings-internal",
+      "source": "(identical? \"same\" (suss.bootstrap/value-add \"sa\" \"me\"))",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "true"
     },
     {
       "id": "predicate-identical-utf16",
       "source": "(identical? \"\\uD800\ud83d\ude00\" (+ \"\\uD800\" \"\ud83d\ude00\"))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "predicate-identical-utf16-internal",
+      "source": "(identical? \"\\uD800\ud83d\ude00\" (suss.bootstrap/value-add \"\\uD800\" \"\ud83d\ude00\"))",
+      "oracle": "suss",
+      "why": "Direct Suss bootstrap coercion intrinsic, outside public Clojure arithmetic.",
+      "expected": "true"
     },
     {
       "id": "predicate-identical-string-length",
       "source": "(identical? \"ab\" \"a\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-identical-string-unit",
       "source": "(identical? \"ab\" \"ac\")",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-identical-string-number",
       "source": "(identical? \"7\" 7)",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-identical-same-function",
       "source": "(let [f (fn [] 7)] (identical? f f))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-identical-different-functions",
       "source": "(identical? (fn [] 7) (fn [] 7))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "expected": "false"
     },
     {
       "id": "predicate-identical-same-object",
-      "source": "(let [o (new ExceptionInfo \"m\" 7 nil)] (identical? o o))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(do (deftype PredicateObject []) (let [o (PredicateObject.)] (identical? o o)))",
+      "expected": "true"
     },
     {
       "id": "predicate-identical-different-objects",
-      "source": "(identical? (new ExceptionInfo \"m\" 7 nil) (new ExceptionInfo \"m\" 7 nil))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
-    },
-    {
-      "id": "predicate-identical-nil-undefined",
-      "source": "(identical? nil (ex-data (new ExceptionInfo \"m\")))",
-      "expected": {
-        "tag": "bool",
-        "value": false
-      }
+      "source": "(do (deftype PredicateObject []) (identical? (PredicateObject.) (PredicateObject.)))",
+      "expected": "false"
     },
     {
       "id": "predicate-identical-first-class",
       "source": "(let [f identical?] (f 7 7))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
     },
     {
       "id": "predicate-identical-alias",
-      "source": "(cljs.core/identical? 7 7)",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "source": "(clojure.core/identical? 7 7)",
+      "expected": "true"
     },
     {
       "id": "predicate-identical-first-class-nil",
       "source": "(let [f nil?] (f nil))",
-      "expected": {
-        "tag": "bool",
-        "value": true
-      }
+      "expected": "true"
+    },
+    {
+      "id": "dynamic-bound-snapshot",
+      "source": "(do (def ^:dynamic *snapshot* 1) (binding [*snapshot* 1] (binding [*snapshot* (do (set! *snapshot* 2) 7)] *snapshot*) *snapshot*))",
+      "expected": "2"
+    },
+    {
+      "id": "identity-product-nil",
+      "source": "(* nil)",
+      "expected": "nil"
+    },
+    {
+      "id": "identity-sum-parameter",
+      "source": "((fn [x] (+ x)) nil)",
+      "expected": "nil"
+    },
+    {
+      "id": "identity-product-first-class",
+      "source": "(let [f *] (f nil))",
+      "expected": "nil"
+    },
+    {
+      "id": "nullable-sum-binary",
+      "source": "(+ (+ nil) 1)",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
+    },
+    {
+      "id": "nullable-product-binary",
+      "source": "((fn [x] (* (* x) 2)) nil)",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
     }
   ]
 }

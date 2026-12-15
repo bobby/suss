@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "986128d20173eb7b65d36b1564bd7c0ab05430e24b9b6380da8a06cc3b662530",
-  "reviews-sha256": "f01e65d7c479ad4c868b7f55179d949a8d240ebe5c4f625ec2636b62dbb40a29",
+  "reviews-sha256": "f06396462b56b665499c78860e4f8f200c9bedbd5488a076000c0012605b1ee8",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -2952,12 +2952,13 @@
       "extracted": "extracted/0089.cljs",
       "extracted-sha256": "00cdcccf5f2dca594dd13fe47d07b49676cd4b9da348d7d7a67f4cb90045765f",
       "patch": "docs/compatibility/patches/identity-with-meta.json",
-      "patch-sha256": "a0f16abc872421b9d47b969d63b7ce54ffcbef3e9ce1de011ba7ff13a41293cc",
-      "adapted-form-sha256": "b05d11a4cab0583b60aa73ed66880eaf5200f1d96e52f6baf90616aa2ae4396c",
+      "patch-sha256": "0de903a231137c58618be9eb2a0f9277e7c61248588bc4482ba72f88e62d06d9",
+      "adapted-form-sha256": "f420f3b45eff7de082236217e597b3d125f25fba903310e858dfa8d34286fb21",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
+        "runtime:map?:2258",
         "runtime:IMeta:728",
         "runtime:IWithMeta:733",
         "IFn and MetaFn complete source",
@@ -16385,6 +16386,6 @@
     "extracted/0511.cljs": "890438ae6d9d99f307f1c3b602800aef8f87e80b82ae090388b918b999493db5",
     "extracted/0512.cljs": "d8be0e1e76a8e47c53790bb0a8da687723e8d6ca1070bbd067109324ad229811",
     "extracted/0513.cljs": "1a0b90acfd2d9510ccb3667dc69d2bdbcc0e34396628d4ab4282f9c0bef38d6f",
-    "suss/core.sus": "d54cacd78d545c3ad4d528bc6a2a5f0c17f11abefabea77a0def17eb91f056de"
+    "suss/core.sus": "b77adcfeff84e82e65bb916abae1cdf71bf5deb25aa85d70200610ddfbbc4fe2"
   }
 }

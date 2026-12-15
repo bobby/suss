@@ -103,85 +103,10 @@ fn runtime_abi_object_constructor_accepts_reserved_closure_property_slots() {
         .expect("Object constructor result must be a reference");
 }
 
-/// Java's `Double.toString` (JDK 19+): the shortest digits that round-trip,
-/// at least two, in plain notation for
-/// magnitudes in [1e-3, 1e7) and computerized scientific notation otherwise.
-fn java_double_string(value: f64) -> String {
-    if value.is_nan() {
-        return "NaN".into();
-    }
-    if value.is_infinite() {
-        return if value > 0.0 { "Infinity" } else { "-Infinity" }.into();
-    }
-    let sign = if value.is_sign_negative() { "-" } else { "" };
-    if value == 0.0 {
-        return format!("{sign}0.0");
-    }
-    let magnitude = value.abs();
-    let split = |text: String| {
-        let (mantissa, exponent) = text.split_once('e').unwrap();
-        (mantissa.replace('.', ""), exponent.parse::<i32>().unwrap())
-    };
-    // Of the decimals with the shortest length (at least two digits) that
-    // round-trip, Java picks the closest, ties to an even digit: exactly
-    // Rust's correctly rounded fixed-precision formatting at that length.
-    let shortest = split(format!("{magnitude:e}")).0.len().max(2);
-    let (digits, exponent) = split(format!("{magnitude:.*e}", shortest - 1));
-    let digits = match digits.trim_end_matches('0') {
-        "" => "0".to_owned(),
-        trimmed => trimmed.to_owned(),
-    };
-    if (1e-3..1e7).contains(&magnitude) {
-        let point = exponent + 1;
-        if point <= 0 {
-            format!("{sign}0.{}{digits}", "0".repeat((-point) as usize))
-        } else if point as usize >= digits.len() {
-            format!("{sign}{digits}{}.0", "0".repeat(point as usize - digits.len()))
-        } else {
-            let (whole, fraction) = digits.split_at(point as usize);
-            format!("{sign}{whole}.{fraction}")
-        }
-    } else {
-        let (first, rest) = digits.split_at(1);
-        let rest = if rest.is_empty() { "0" } else { rest };
-        format!("{sign}{first}.{rest}E{exponent}")
-    }
-}
-
 #[test]
-fn java_double_string_matches_reviewed_jvm_samples() {
-    for (value, text) in [
-        (1.0, "1.0"),
-        (-0.0, "-0.0"),
-        (0.5, "0.5"),
-        (0.001, "0.001"),
-        (1234567.0, "1234567.0"),
-        (1e7, "1.0E7"),
-        (1e21, "1.0E21"),
-        (1e-7, "1.0E-7"),
-        (1.5e300, "1.5E300"),
-        (f64::MIN_POSITIVE * f64::EPSILON, "4.9E-324"),
-        (2.0 * f64::MIN_POSITIVE * f64::EPSILON, "9.9E-324"),
-        (3e-323, "3.0E-323"),
-        (1.25e-322, "1.24E-322"),
-        (f64::MAX, "1.7976931348623157E308"),
-        (0.1 + 0.2, "0.30000000000000004"),
-        (f64::from_bits(0x42df575484f5b3e8), "1.3783976246241562E14"),
-        (f64::from_bits(0x43119d557fc60531), "1.2395162863865082E15"),
-    ] {
-        assert_eq!(java_double_string(value), text, "{value:e}");
-    }
-}
-
-#[test]
-fn runtime_abi_numeric_samples_match_pinned_formatting_and_parsing() {
+fn runtime_abi_numeric_samples_match_jvm_formatting_and_round_trip() {
     let corpus: serde_json::Value =
         serde_json::from_str(include_str!("../../../tests/oracle/numeric-cases.json")).unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
     let runtime = Instance::new(&mut store, support::runtime_module(), &[])
@@ -196,8 +121,7 @@ fn runtime_abi_numeric_samples_match_pinned_formatting_and_parsing() {
     let mut mismatches = Vec::new();
     let mut capacity = 0;
     for (index, case) in corpus["cases"].as_array().unwrap().iter().enumerate() {
-        let input = case["bits"].as_str().unwrap();
-        assert_eq!(case["id"], input);
+        let input = case["id"].as_str().unwrap();
         assert!(identities.insert(input));
         {
             let mut scope = wasmtime::RootScope::new(&mut store);
@@ -229,9 +153,10 @@ fn runtime_abi_numeric_samples_match_pinned_formatting_and_parsing() {
                 .unwrap()
                 .map(|unit| unit.unwrap_i32() as u16)
                 .collect::<Vec<_>>();
-            // The corpus pins ClojureScript's formatting; Clojure prints a
-            // double as Java's Double.toString does.
-            let expected = java_double_string(f64::from_bits(bits));
+            assert_eq!(case["source"], format!(
+                "(Double/toString (Double/longBitsToDouble {}))", bits as i64
+            ));
+            let expected: String = serde_json::from_str(case["expected"].as_str().unwrap()).unwrap();
             let found = String::from_utf16(&units).unwrap();
             if found != expected {
                 mismatches.push(format!("{input}: {found} vs Java {expected}"));
@@ -253,7 +178,7 @@ fn runtime_abi_numeric_samples_match_pinned_formatting_and_parsing() {
             store.gc(None).unwrap();
         }
     }
-    assert_eq!(identities.len(), 1024);
+    assert_eq!(identities.len(), 1034);
     assert!(mismatches.is_empty(), "{} formatting mismatches: {mismatches:#?}", mismatches.len());
 }
 
