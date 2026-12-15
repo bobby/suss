@@ -147,6 +147,22 @@ class ShardTests(unittest.TestCase):
                 "suss-cli:small": 6,
                 "suss-compile:big": {"seconds": 2100, "tests": {"m::slow": 1200.0, "m::other": 900.0}}})
 
+    def test_concurrent_slow_tests_share_elapsed_time_by_duration(self):
+        log = """\
+2026-12-05T00:00:00.0000000Z      Running tests/big.rs (target/debug/deps/suss-compile/big-0b)
+2026-12-05T00:01:00.0000000Z test one has been running for over 60 seconds
+2026-12-05T00:01:00.0000000Z test two has been running for over 60 seconds
+2026-12-05T00:20:00.0000000Z test one ... ok
+2026-12-05T00:30:00.0000000Z test two ... ok
+2026-12-05T00:30:01.0000000Z test tiny ... ok
+2026-12-05T00:30:01.0000000Z test result: ok. 3 passed; 0 failed; finished in 1801.00s
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "shard.log"
+            path.write_text(log)
+            self.assertEqual(record([path])["suss-compile:big"],
+                             {"seconds": 1801, "tests": {"one": 720.2, "two": 1080.2}})
+
     def test_record_keeps_output_with_its_target_when_running_overtakes_it(self):
         log = """\
 2026-12-05T00:00:00.0000000Z      Running tests/first.rs (target/debug/build/suss-compile/0a/out/first-0a)

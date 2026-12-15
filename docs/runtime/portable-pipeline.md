@@ -34,19 +34,15 @@ unique lexical binding identities, including binding-name metadata. Supported
 forms are nil/booleans, ordinary binary64 numbers, lossless UTF-16 strings,
 lexical `let`, `do`, `if`, fixed anonymous `fn`/`fn*`, universal calls and
 primitive arithmetic `+`, `-`, `*`, `/` calls. One-argument `+` and `*`
-are identity for every supported value, including dynamic globals/parameters and
-closures; they retain the operand's inferred type and perform no numeric cast.
+preserve numbers and nil. Other operands throw. Only statically proven
+numbers select unchecked numeric intrinsics. Shipped core also uses private
+coercing operators for primitive conversions. Their unary identity behavior
+does not define public arithmetic. See [arithmetic values](arithmetic-values.md)
+for live cells and first-class calls.
+
 Numeric zero and empty strings are truthy. Missing `if` alternatives and empty
 bodies yield nil. Known wrong arities, unsupported forms and unresolved names
-return located diagnostics. Dynamic call failures raise language exceptions;
-source call-site annotation remains open. Dynamic numbers, nil, booleans and
-UTF-16 strings now use checked primitive coercions. Addition concatenates when
-one operand is a string; other arithmetic uses primitive Number conversion.
-Invalid numeric strings become NaN, nil becomes zero, and booleans become zero/one.
-Only statically proven Number operands select unchecked number intrinsics.
-Known closures requiring object conversion produce located unsupported diagnostics;
-dynamic objects raise an explicit language exception. Full object conversion and
-complete source macro/core import remains unfinished. Arithmetic function values now read live cells; see [arithmetic values](arithmetic-values.md). No complete upstream arithmetic inventory item is claimed.
+return located diagnostics. Dynamic call failures raise language exceptions.
 
 IR contains typed value IDs, ordered instructions, explicit blocks, branch/jump
 terminators and edge parameters. Every operand is evaluated to a value before
@@ -78,35 +74,23 @@ backend dispatches explicit blocks through a program-counter local. It is not an
 optimizing backend. GC locals/host roots retain values across independently
 compiled fragments in one Store; this is not a persistent compiled session.
 
-Fourteen focused tests validate/link/execute actual artifacts and independently
-inspect the heap after forced GC. The original 14 scalar reader cases now also
-execute through compiled source fragments. A separate original 259-case source
-corpus matches freshly compiled pinned ClojureScript/Node observations exactly,
-covering numeric bits/arities, conditional values, lexical shadowing, strings and
-unary sum/product identity over nil/booleans/UTF-16/dynamic values/closures,
-primitive coercions, ECMAScript whitespace/decimal/radix grammar, rounding,
-subnormals, overflow and shortest number formatting boundaries.
-A separate 1,024-sample binary64 matrix checks actual runtime formatting and
-StringToNumber round trips against fresh pinned observations; see the
-[private numeric build input](../../runtime/numeric/README.md).
+The portable compiler suite validates, links and executes actual artifacts.
+It compares raw heap observations with JVM Clojure scalar values, including
+double bits, ratios and UTF-16 units. Unary `+` and `*` preserve nil and
+numeric values. Other non-numbers throw. A nullable result still needs a
+number check when consumed by binary arithmetic. The corpus marks private
+coercion primitives and Wasm payload checks separately with their rationale.
+See the [private numeric build input](../../runtime/numeric/README.md) for
+the binary64 formatting and round-trip matrix.
+
 A wrapping runtime import records once-only ordered calls through unary identities
 and proves unselected arithmetic does not execute. Adversarial IR tests reject malformed definitions,
 dominance, types and edge/call arities before an artifact can be emitted.
 
-Run `scripts/test-portable-pipeline-oracle.sh` for fresh reference observations
-and Rust execution. The generated reference fixture is `.cljc` because the
-pinned compiler rejects reader conditionals in `.cljs`; the initial wrong fixture
-failed and was corrected, not skipped. Strict transport gates reject wrong pins,
-missing/duplicate/changed results, boolean/integer confusion and extra/trailing
-data. JVM/Node are development-only. The implementation and cases are original;
-no upstream core code was copied. Semantics were checked against pinned
-ClojureScript `c4295f303100bbf5afac449242d30bca1126f1a1`, including its EPL-1.0
-core macro source for optional `let` bodies and unary `+`/`*` identity
-(`core.cljs` lines 2724–2744; `core.cljc` arithmetic macros). The pinned compiler
-warns about non-number operands while executing these identity cases; warnings
-are retained in the oracle log, and the resulting values match exactly.
-Future imported core forms still
-require extraction/patch hashes and retained licenses.
+Run `python3 scripts/oracle.py record portable` to refresh the JVM cases.
+Run `python3 scripts/oracle.py --check` to verify recorded inputs without a JVM
+and `cargo test --locked -p suss-compile --test pipeline -- portable_pipeline:: --test-threads=2`
+to execute the compiled fragments.
 
 These bounded observations do not replace the existing 16-case legacy compiler
 corpus: it remains **9 differential passes, 7 exact failures, 0 skips**. No

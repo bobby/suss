@@ -8,9 +8,8 @@ it is not a replacement for public core definitions or object conversion.
 Decimal parsing uses Rust core's correctly rounded binary64 parser after an
 original ECMAScript grammar and whitespace gate. Unsigned hexadecimal/octal/binary
 parsing rounds the significant bits once, using guard/sticky bits and ties to even.
-Formatting uses pinned ryu-js 1.0.3. See [NOTICE](NOTICE) and the retained licenses.
-The semantic reference is ClojureScript c4295f303100bbf5afac449242d30bca1126f1a1;
-no upstream core forms are ported here.
+Formatting adapts the digits from pinned ryu-js 1.0.3 to Java decimal notation.
+See [NOTICE](NOTICE) and the retained licenses.
 
 The Rust toolchain, dependency checksum, source/license hashes and Wasm hash are
 pinned in artifact/manifest.json. From the repository root:
@@ -37,9 +36,10 @@ traps. Allocation failure throws a typed language exception. This memory is not
 the canonical component allocator; memory ownership/free/post-return are still
 M5 work. Native session reset replaces the memory together with the Store.
 
-The 210-case source corpus and 1,024-sample formatting/round-trip matrix execute
-against fresh pinned ClojureScript observations and independently decoded GC
-results. These bounded tests do not certify all binary64 inputs or public core
+The runtime ABI suite compares 1,034 binary64 patterns with recorded JVM
+Double.toString results and independently decodes round trips through the GC
+runtime. Refresh with `python3 scripts/oracle.py record numeric`.
+These bounded tests do not certify all binary64 inputs or public core
 compatibility. Objects/closures requiring primitive conversion remain unsupported.
 
 Canonical Decimal and BigInteger text also has a direct binary32 parser for

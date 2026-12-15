@@ -101,7 +101,7 @@ clears each captured object local at its last use outside a loop (#660).
 
 ```sh
 python3 scripts/oracle.py --check
-cargo test -p suss-cli --test portable_lazy_transformations --locked -- --test-threads=2
+cargo test --locked -p suss-cli --test cli_portable_lang -- portable_lazy_transformations:: --test-threads=2
 scripts/verify-core-import.sh
 scripts/verify-bootstrap.sh
 cargo test --workspace --locked -- --test-threads=2

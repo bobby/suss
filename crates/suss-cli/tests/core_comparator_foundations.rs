@@ -202,7 +202,7 @@ fn staged_type_returns_retained_nominal_constructors_in_both_phases() {
             .eval_privileged(patch["replacement"].as_str().unwrap())
             .unwrap();
         session.enter_namespace("user").unwrap();
-        session.eval("(deftype ComparatorTypeProbe [value m] cljs.core/IMeta (-meta [this] m) cljs.core/IWithMeta (-with-meta [this metadata] (ComparatorTypeProbe. value metadata)) cljs.core/IComparable (-compare [this other] value)) (deftype OtherComparatorTypeProbe [value m]) (def retained-class ComparatorTypeProbe) (def retained-instance (ComparatorTypeProbe. 17 nil)) (def retained-metadata-instance (with-meta retained-instance 29)) (def retained-type cljs.core/type) (def type-trace 0)").unwrap();
+        session.eval("(deftype ComparatorTypeProbe [value m] cljs.core/IMeta (-meta [this] m) cljs.core/IWithMeta (-with-meta [this metadata] (ComparatorTypeProbe. value metadata)) cljs.core/IComparable (-compare [this other] value)) (deftype OtherComparatorTypeProbe [value m]) (def retained-class ComparatorTypeProbe) (def retained-instance (ComparatorTypeProbe. 17 nil)) (def retained-metadata-instance (with-meta retained-instance {:m 29})) (def retained-type cljs.core/type) (def type-trace 0)").unwrap();
         session.collect().unwrap();
         let original_class = session.eval("retained-class").unwrap();
         let constructor_root = session
@@ -351,7 +351,7 @@ fn staged_type_returns_retained_nominal_constructors_in_both_phases() {
             );
         }
         for (source, expected) in [
-            ("(cljs.core/-meta retained-metadata-instance)", 29.0),
+            ("(:m (cljs.core/-meta retained-metadata-instance))", 29.0),
             ("(cljs.core/-compare retained-instance nil)", 17.0),
             ("(cljs.core/-compare retained-metadata-instance nil)", 17.0),
         ] {

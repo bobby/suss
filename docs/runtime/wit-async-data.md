@@ -110,7 +110,7 @@ call them. Their roots are protected until initialization finishes, just like
 async import roots. The executing root-function fixture calls a synchronous tuple
 function during initialization and before/after two pending async functions,
 including both completion orders, exact u64/Unicode values and live GC. Run it
-with `cargo +stable test -p suss-compile --locked --test compiled_wit_mixed_imports -- --test-threads=2`.
+with `cargo +stable test --locked -p suss-compile --test aot_wit -- compiled_wit_mixed_imports:: --test-threads=2`.
 Mixed root functions, members of one selected interface, mixed root/interface
 calls, canonical versioned providers and repeated aliases have executing native
 coverage. Map synchronous members in `imports` and asynchronous members in
@@ -265,19 +265,19 @@ Run the complete mixed-export controls (including both 10,000-scope original/
 observed data and source-cancellation corpora) with:
 
 ```sh
-cargo test -p suss-compile --locked --test compiled_wit_export_groups -- --test-threads=2
+cargo test --locked -p suss-compile --test aot_wit -- compiled_wit_export_groups:: --test-threads=2
 ```
 
 Run the executing Rust-host controls with:
 
 ```sh
-cargo +stable test -p suss-compile --locked --test compiled_async_wit_data -- --test-threads=2
+cargo +stable test --locked -p suss-compile --test async_runtime -- compiled_async_wit_data:: --test-threads=2
 ```
 
 Run the selected-interface native Rust fixtures with:
 
 ```sh
-cargo +stable test -p suss-compile --locked --test compiled_async_wit_interfaces -- --test-threads=2
+cargo +stable test --locked -p suss-compile --test async_runtime -- compiled_async_wit_interfaces:: --test-threads=2
 ```
 
 Source-qualified commands, original failures and actual executing artifacts live
@@ -326,7 +326,7 @@ optimized bridge does not schedule returned source futures. The focused controls
 generated Rust and long-running memory behavior require their own execution.
 
 ```sh
-cargo test -p suss-compile --locked --test compiled_async_wit_standalone -- --test-threads=2
+cargo test --locked -p suss-compile --test async_runtime -- compiled_async_wit_standalone:: --test-threads=2
 ```
 
 The [checked-GC six-test control](../../results/m5-wit-adapters/ordinary-restacked-checked-gc-current-six/README.md)
