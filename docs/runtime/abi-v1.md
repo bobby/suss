@@ -69,7 +69,7 @@ linear scratch memory, separate from future canonical component memory.
 Validation command:
 
 ```sh
-cargo test -p suss-compile --test runtime_abi --locked -- --test-threads=2
+cargo test --locked -p suss-compile --test runtime_abi_tests -- runtime_abi:: --test-threads=2
 ```
 
 Ten executing tests independently inspect heap fields/units and verify signed

@@ -50,7 +50,7 @@ collection the reader built. The stand-in types are not shipped persistent
 collections or protocol/equality acceptance.
 
 ```sh
-cargo test -p suss-cli --test portable_collection_literals --locked -- --test-threads=2
+cargo test --locked -p suss-cli --test cli_portable_data -- portable_collection_literals:: --test-threads=2
 python3 scripts/oracle.py --check
 ```
 

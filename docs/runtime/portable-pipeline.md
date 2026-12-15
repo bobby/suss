@@ -89,7 +89,7 @@ dominance, types and edge/call arities before an artifact can be emitted.
 
 Run `python3 scripts/oracle.py record portable` to refresh the JVM cases.
 Run `python3 scripts/oracle.py --check` to verify recorded inputs without a JVM
-and `cargo test --locked -p suss-compile --test portable_pipeline -- --test-threads=2`
+and `cargo test --locked -p suss-compile --test pipeline -- portable_pipeline:: --test-threads=2`
 to execute the compiled fragments.
 
 These bounded observations do not replace the existing 16-case legacy compiler

@@ -105,7 +105,7 @@ still use their EDN reader. See [portable forms](../../docs/runtime/reader-forms
 ## Portable compiler bootstrap
 
 Run `python3 scripts/oracle.py record portable` for JVM Clojure observations
-and `cargo test --locked -p suss-compile --test portable_pipeline -- --test-threads=2`
+and `cargo test --locked -p suss-compile --test pipeline -- portable_pipeline:: --test-threads=2`
 to execute the compiled fragments. Each case gets an independent runtime
 instance. Bootstrap-only cases include an explicit Suss expectation and reason.
 See the [compiler contract](../../docs/runtime/portable-pipeline.md).

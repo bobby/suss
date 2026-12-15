@@ -85,7 +85,7 @@ its var in the REPL, or nil when the multimethod already exists, as in Clojure
 
 ## Evidence
 
-- `cargo test -p suss-compile --test core_state multimethod defmulti` covers
+- `cargo test -p suss-compile --test portable -- core_state::multimethod core_state::defmulti` covers
   dispatch through hierarchies, vectors and defaults, variadic dispatch, named
   methods, the cache after hierarchy and method changes, inherited and nil or
   false preferences, a `:hierarchy` atom, the global hierarchy after `derive`,

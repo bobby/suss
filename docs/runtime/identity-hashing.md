@@ -67,8 +67,8 @@ Commands use shared target/build2/--locked/--test-threads=2, no RUSTFLAGS:
 
 ```
 python3 scripts/oracle.py --check
-cargo test -p suss-cli --test portable_identity_hash --locked -- --test-threads=2
-cargo test -p suss-compile --test runtime_abi --locked -- --test-threads=2
+cargo test -p suss-cli --locked --test cli_portable_data -- portable_identity_hash:: --test-threads=2
+cargo test -p suss-compile --locked --test runtime_abi_tests -- runtime_abi:: --test-threads=2
 python3 scripts/core_import.py --check
 python3 scripts/sequence_provenance.py
 python3 scripts/cljs_reviews.py

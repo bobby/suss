@@ -162,8 +162,7 @@ against pinned `cljs/core.cljc` and `cljs/analyzer.cljc` at
 `c4295f303100bbf5afac449242d30bca1126f1a1`; future core ports still need EPL
 notices and reproducible extraction/patch provenance.
 
-Run `cargo test -p suss-compile --test portable_closures --test portable_pipeline
---test portable_resolution --test runtime_abi --locked -- --test-threads=2` and
+Run `cargo test --locked -p suss-compile --test portable --test pipeline --test runtime_abi_tests -- portable_closures:: portable_pipeline:: portable_resolution:: runtime_abi:: --test-threads=2` and
 `python3 scripts/oracle.py --check`. Full baseline/review/final-CI evidence
 is in [archived execution notes][execution-archive] and PR. The original legacy source corpus remains 9 differential
 passes / 7 exact failures / 0 skips; four arithmetic declarations have in-progress
