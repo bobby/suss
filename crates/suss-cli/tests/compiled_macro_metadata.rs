@@ -48,10 +48,11 @@ fn compiled_macro_metadata_keeps_maps_on_returned_sequence_kinds_and_rejects_inv
         assert_eq!(form.metadata.len(), 1, "{source}");
         assert!(matches!(&form.metadata[0].kind, Kind::Map(_)));
     }
+    // Bypass the public metadata check to exercise malformed bridge inputs.
     for source in [
-        "(with-meta '(x) 1)",
-        "(with-meta [1] (reify))",
-        "(cons 1 (with-meta '(x) 1))",
+        "(-with-meta '(x) 1)",
+        "(-with-meta [1] (reify))",
+        "(cons 1 (-with-meta '(x) 1))",
     ] {
         let value = session.eval(source).unwrap();
         session.collect().unwrap();

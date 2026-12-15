@@ -5,7 +5,6 @@
   "known-failures": {
     "symbol-reader-elision": "#673",
     "vector-reader-elision": "#673",
-    "nil-with-meta": "#651",
     "empty-list-metadata-expression-data": "#674",
     "callable-noncallable-effects": "#675"
   },
