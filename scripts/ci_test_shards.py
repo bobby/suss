@@ -19,7 +19,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 WEIGHTS = Path(__file__).with_name("ci_test_weights.json")
@@ -150,7 +150,11 @@ def record(paths):
         tests = {}
         for name in sorted({name for _, times in found for name in times}):
             times = [times[name] for _, times in found if name in times]
-            tests[name] = round(sum(times) / len(times), 1)
+            # Keep short tests in the remainder. Listing all of them would
+            # mostly lengthen the checked-in weights and --skip arguments.
+            seconds = round(sum(times) / len(times), 1)
+            if seconds >= 10:
+                tests[name] = seconds
         weights[target] = {"seconds": total, "tests": tests}
     return weights
 
@@ -161,6 +165,7 @@ def measure(paths):
     running = re.compile(r"Running tests/(\S+)\.rs \(target/\S*?/(suss-[a-z-]+)/")
     finished = re.compile(r"test result: \w+\..*finished in ([\d.]+)s")
     test = re.compile(r" test (\S+) \.\.\. \w+$")
+    slow = re.compile(r" test (\S+) has been running for over (\d+) seconds")
     seconds, per_test = {}, {}
     for path in paths:
         # Cargo prints "Running" on stderr, which can overtake the previous
@@ -174,19 +179,27 @@ def measure(paths):
                 stamp = None
             if match := running.search(line):
                 pending.append({"name": f"{match.group(2)}:{match.group(1)}",
-                                "previous": stamp, "tests": {}})
+                                "previous": stamp, "tests": {}, "starts": {}})
+            elif pending and stamp and (match := slow.search(line)):
+                pending[0]["starts"][match[1]] = stamp - timedelta(seconds=int(match[2]))
             elif pending and (match := test.search(line)) and stamp and pending[0]["previous"]:
-                # With two test threads this is the gap between completions,
-                # which still sums to the target's time.
+                # Two slow tests can finish seconds apart. Recover their
+                # starts from libtest and use completion gaps for short tests.
                 current = pending[0]
-                current["tests"][match.group(1)] = round((stamp - current["previous"]).total_seconds(), 1)
+                start = current["starts"].get(match[1], current["previous"])
+                current["tests"][match[1]] = (stamp - start).total_seconds()
                 current["previous"] = stamp
             elif pending and (match := finished.search(line)):
                 # A split target runs in several parts; add them up.
                 current = pending.pop(0)
                 name = current["name"]
-                seconds[name] = seconds.get(name, 0) + float(match.group(1))
-                per_test.setdefault(name, {}).update(current["tests"])
+                elapsed = float(match[1])
+                seconds[name] = seconds.get(name, 0) + elapsed
+                # Overlapping tests share the measured wall time of this part.
+                times = current["tests"]
+                scale = elapsed / max(elapsed, sum(times.values())) if elapsed else 0
+                per_test.setdefault(name, {}).update(
+                    {test_name: round(duration * scale, 1) for test_name, duration in times.items()})
                 if pending and stamp:
                     pending[0]["previous"] = stamp
     return seconds, per_test
