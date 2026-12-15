@@ -1190,9 +1190,12 @@ impl<'a> Lowerer<'a> {
                     )?));
                 }
                 let mut result = values[0];
-                if values.len() == 1 && !coercing && self.function.values[result.0].ty != Type::Number {
-                    if matches!(operator, Arithmetic::Add | Arithmetic::Multiply) {
-                        // Unary + and * return their operand once it is checked.
+                if values.len() == 1 {
+                    if !coercing && matches!(operator, Arithmetic::Add | Arithmetic::Multiply) {
+                        let operand = self.function.values[result.0].ty;
+                        if matches!(operand, Type::Number | Type::Nil) {
+                            return Ok(Some(result));
+                        }
                         return Ok(Some(self.emit(
                             Operation::Arithmetic {
                                 operator: *operator,
@@ -1200,12 +1203,10 @@ impl<'a> Lowerer<'a> {
                                 coercing: false,
                                 primitive_overload: false,
                             },
-                            Type::Number,
+                            arithmetic_type(*operator, &[operand], false).unwrap(),
                             hir.span.clone(),
                         )?));
                     }
-                }
-                if values.len() == 1 {
                     if matches!(operator, Arithmetic::Subtract | Arithmetic::Negate) {
                         return Ok(Some(self.emit(
                             Operation::Arithmetic {

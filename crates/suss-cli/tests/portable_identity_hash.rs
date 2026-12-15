@@ -159,7 +159,7 @@ fn explicit_ifn_receiver_preserves_operand_effects_and_unrelated_protocols() {
         .unwrap();
     session.enter_namespace("user").unwrap();
     session
-        .eval("(def invoke-effects 0) (def invoke-owner (with-meta (fn [target a] a) false))")
+        .eval("(def invoke-effects 0) (def invoke-owner (with-meta (fn [target a] a) {:m false}))")
         .unwrap();
     let saved = eval_number(&mut session, "(suss.bootstrap/identity-uid invoke-owner)");
     assert_eq!(eval_number(&mut session, "(-invoke (do (set! invoke-effects 1) invoke-owner) (do (set! invoke-effects (+ invoke-effects 10)) 17))"), 17);
