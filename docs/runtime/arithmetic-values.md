@@ -25,7 +25,8 @@ they escape ([unboxed locals](unboxed-locals.md)).
   Integer division by zero throws "Divide by zero".
 - `quot` and `rem` truncate toward zero and `mod` takes the divisor's sign, so
   `(rem -7 2)` is -1 and `(mod -7 2)` is 1.
-- With no arguments `+` gives 0 and `*` gives 1; unary `-` negates and unary `/`
+- Unary `+` and `*` return the original number or nil. Other operands throw.
+  With no arguments `+` gives 0 and `*` gives 1. A unary `-` negates and unary `/`
   takes the generic reciprocal, including its zero check. Inlined variadic
   division is a nested left fold: a division error prevents evaluation of a
   later operand. Both operands of each binary operation evaluate once in order.

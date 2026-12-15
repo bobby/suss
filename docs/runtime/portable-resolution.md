@@ -87,7 +87,7 @@ require the provenance/EPL process.
 
 Commands: `cargo test -p suss-compile --test portable_resolution --test portable_pipeline
 --test runtime_abi --locked -- --test-threads=2` and
-`scripts/test-portable-pipeline-oracle.sh`. Full baseline and review evidence are
+`python3 scripts/oracle.py --check`. Full baseline and review evidence are
 recorded in [archived execution notes][execution-archive]/PR. The legacy source corpus remains 9 differential
 passes, 7 exact failures, 0 skips; all 1,065 inventory declarations remain
 unassessed. M2 remains incomplete. Next, connect source namespace loading/definitions, extended signatures, portable
