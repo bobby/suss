@@ -9,8 +9,7 @@ use suss_compile::{
     runtime_abi,
 };
 use wasmtime::{
-    Config, Engine, Global, GlobalType, Instance, Linker, Memory, MemoryType, Module, Mutability,
-    RefType, Store, Val, ValType,
+    Config, Engine, Instance, Linker, Memory, MemoryType, Module, Store, Val,
 };
 #[derive(Default)]
 struct Operations {
@@ -44,12 +43,9 @@ impl Harness {
             },
         );
         store.set_fuel(2_000_000).unwrap();
-        let runtime = Instance::new(
-            &mut store,
-            &Module::new(&engine, runtime_abi::module()).unwrap(),
-            &[],
-        )
-        .unwrap();
+        static RUNTIME: std::sync::OnceLock<Module> = std::sync::OnceLock::new();
+        let module = RUNTIME.get_or_init(|| Module::new(&engine, runtime_abi::module()).unwrap());
+        let runtime = Instance::new(&mut store, module, &[]).unwrap();
         let mut linker = Linker::new(&engine);
         linker
             .instance(&mut store, "suss.runtime", runtime)
@@ -129,39 +125,14 @@ impl Harness {
             .unwrap();
         let prepared =
             portable::prepare_fragment("(host/increment 7)", &env, Phase::Runtime).unwrap();
-        for identity in &prepared.cells {
-            let mut result = [Val::null_any_ref()];
-            runtime
-                .get_func(&mut store, "binding-unbound")
-                .unwrap()
-                .call(&mut store, &[], &mut result)
+        static CORE: std::sync::OnceLock<Module> = std::sync::OnceLock::new();
+        let core = CORE.get_or_init(|| {
+            let bindings = portable::core_bindings::compile_with_cells(Phase::Runtime, &prepared.cells)
                 .unwrap();
-            let ty = result[0]
-                .unwrap_anyref()
-                .unwrap()
-                .as_struct(&store)
-                .unwrap()
-                .unwrap()
-                .ty(&store)
-                .unwrap();
-            let global = Global::new(
-                &mut store,
-                GlobalType::new(
-                    ValType::Ref(RefType::new(false, ty.into())),
-                    Mutability::Const,
-                ),
-                result[0].clone(),
-            )
-            .unwrap();
-            linker
-                .define(
-                    &store,
-                    identity.import_module(),
-                    &identity.import_name(),
-                    global,
-                )
-                .unwrap();
-        }
+            Module::new(&engine, bindings.wasm).unwrap()
+        });
+        let bindings = linker.instantiate(&mut store, core).unwrap();
+        linker.instance(&mut store, "suss.bindings.runtime", bindings).unwrap();
         let mut resolve = wit_parser::Resolve::new();
         let package = resolve.push_str("journal.wit", "package test:journal; world api { import increment: async func(value: u32) -> u32; }").unwrap();
         let world = resolve.select_world(&[package], Some("api")).unwrap();
