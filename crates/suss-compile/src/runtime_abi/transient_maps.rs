@@ -149,12 +149,12 @@ struct EditLocals {
     parent_index: u32,
 }
 
-fn increment_map_count(code: &mut Vec<Instruction<'static>>, l: &EditLocals) {
+fn increment_map_count(code: &mut Vec<Instruction<'static>>, slots: &EditLocals) {
     code.extend([
-        LocalGet(l.map_fields),
+        LocalGet(slots.map_fields),
         RefCastNonNull(HeapType::Concrete(ARGS)),
         I32Const(MAP_COUNT),
-        LocalGet(l.map_count),
+        LocalGet(slots.map_count),
         I32Const(1),
         I32Add,
         RefI31,
@@ -191,7 +191,7 @@ pub(super) fn functions(b: &mut Builder) {
 fn assoc(b: &mut Builder, leaf: u32, split: u32, promote: u32) -> u32 {
     let params = [VALUE; 3];
     let mut locals = Locals::new(&params);
-    let l = EditLocals {
+    let slots = EditLocals {
         map_fields: locals.alloc(nullable(ARGS)),
         node_fields: locals.alloc(nullable(ARGS)),
         node_storage: locals.alloc(nullable(ARGS)),
@@ -215,17 +215,18 @@ fn assoc(b: &mut Builder, leaf: u32, split: u32, promote: u32) -> u32 {
         parent_index: locals.alloc(ValType::I32),
     };
     let mut code = Vec::new();
-    eligibility::map(&mut code, &l);
+    eligibility::map(&mut code, &slots);
     code.extend([
-        LocalSet(l.hash),
+        LocalSet(slots.hash),
         I32Const(0),
-        LocalSet(l.shift),
+        LocalSet(slots.shift),
         Loop(BlockType::Empty),
     ]);
 
-    eligibility::node(&mut code, &l);
-    bitmap::edit(&mut code, &l, b, split, promote);
-    array_node::edit(&mut code, &l, leaf);
+    eligibility::node(&mut code, &slots);
+    bitmap::edit(&mut code, &slots, b, split, promote);
+    array_node::edit(&mut code, &slots, leaf);
+    code.extend([
         Br(0),
         End,
         Unreachable,
@@ -241,7 +242,6 @@ fn assoc(b: &mut Builder, leaf: u32, split: u32, promote: u32) -> u32 {
         &code,
     )
 }
-
 
 fn conj(b: &mut Builder, assoc: u32) {
     // Canonical two-element vector entry. Its fields/storage remain private;
