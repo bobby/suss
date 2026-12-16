@@ -64,9 +64,10 @@ impl Registry<'_> {
                 }
             } else {
                 match &node.shape {
-                    Shape::Scalar(_) | Shape::String | Shape::Resource { .. } => {
-                        ("(fn [v] v)".into(), "(fn [v] v)".into())
-                    }
+                    Shape::Scalar(_)
+                    | Shape::String
+                    | Shape::Resource { .. }
+                    | Shape::ErrorContext => ("(fn [v] v)".into(), "(fn [v] v)".into()),
                     Shape::Product {
                         fields,
                         record: true,

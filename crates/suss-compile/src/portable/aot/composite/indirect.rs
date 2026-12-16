@@ -11,10 +11,19 @@ impl Registry<'_> {
         sentinels: u32,
         locals: &Locals,
         resource: Option<&aot::resources::Codec<'_>>,
+        context: Option<&aot::error_contexts::Codec>,
     ) {
         use Instruction::*;
         let node = &self.nodes[id];
         match &node.shape {
+            Shape::ErrorContext => {
+                let codec = context.expect("installed error-context carrier");
+                emit(
+                    body,
+                    &[LocalGet(0), I32Load(memory(0, 2)), Call(codec.make)],
+                );
+                return;
+            }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
                     codec.copy(body, *id, *owned);
@@ -145,10 +154,23 @@ impl Registry<'_> {
         sentinels: u32,
         locals: &Locals,
         resource: Option<&aot::resources::Codec<'_>>,
+        context: Option<&aot::error_contexts::Codec>,
     ) {
         use Instruction::*;
         let node = &self.nodes[id];
         match &node.shape {
+            Shape::ErrorContext => {
+                let codec = context.expect("installed error-context carrier");
+                emit(
+                    body,
+                    &[
+                        LocalGet(1),
+                        LocalGet(0),
+                        Call(codec.handle),
+                        I32Store(memory(0, 2)),
+                    ],
+                );
+            }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
                     codec.write(body, *id, *owned);

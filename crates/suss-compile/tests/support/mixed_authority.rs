@@ -234,11 +234,6 @@ pub fn schemas_and_mapping_authority_precede_macros() {
             "type unused = stream<string>;",
             "stream boundary adapters remain unimplemented",
         ),
-        (
-            "unused error context",
-            "type unused = error-context;",
-            "Unsupported WIT value ErrorContext",
-        ),
     ] {
         cases.push((
             name,
@@ -252,6 +247,10 @@ pub fn schemas_and_mapping_authority_precede_macros() {
             expected,
         ));
     }
+    let contexts = WIT.replace("interface operations {", "interface operations { type unused = error-context;");
+    let witness = reject(&contexts, SYNC, ASYNC, THROWING, false);
+    assert!(witness.contains("Compiled macro expansion failed"),
+        "supported mixed error-context declaration must reach Macro: {witness}");
     let type_only_resource = WIT.replace("interface operations {", "interface operations { resource item;");
     let witness = reject(&type_only_resource, SYNC, ASYNC, THROWING, false);
     assert!(witness.contains("Compiled macro expansion failed"),

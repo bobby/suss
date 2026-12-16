@@ -1,0 +1,1 @@
+package test:error-context-scalar-probe@1.0.0;world probe {export make:func()->error-context;}

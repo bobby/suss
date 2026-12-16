@@ -1,3 +1,10 @@
+[WIT error contexts](../runtime/wit-error-contexts.md) use opaque, copyable
+references with explicit local close. The
+[public AOT suite](../../crates/suss-compile/tests/portable_aot_wit_error_context.rs)
+covers direct and nested values, phase authority, cancellation and SDK
+interoperability. The pinned Rust SDK and the patched lifetime control have
+separate qualifications. These bindings apply at the WIT boundary.
+
 [Explicit Source close after local suspension](../../results/m5-wit-adapters/async-local-resource-explicit-close-focused/README.md)
 executes32focused normal/typed/caught pairs at unchanged compiler a46ca886.
 Source finally explicitly closes transferred owners:64real Source destructors and

@@ -1,4 +1,7 @@
 use super::*;
+mod export_body;
+mod scalars;
+pub(super) use scalars::*;
 
 /// Canonical callback entrypoints for non-suspending source functions. They
 /// complete the task exactly once, then report EXIT. No continuation exists:
@@ -200,6 +203,7 @@ pub(super) fn adapter(
     import_globals: &[super::super::resolve::Global],
     resource_plan: Option<&resources::Plan>,
     resource_bindings: &[super::super::resolve::Global],
+    error_context_bindings: &[super::super::resolve::Global],
     initialization: AdapterInitialization,
 ) -> Result<Vec<u8>, Diagnostic> {
     let resolve = registry.resolve;
@@ -207,7 +211,7 @@ pub(super) fn adapter(
     let fragment_count = initializers.len();
     // Resource-only providers still need lifetime closures and canonical drop
     // functions, even when no provider function is mapped into source.
-    let has_host_adapter = !host_imports.is_empty() || resource_plan.is_some();
+    let has_host_adapter = !host_imports.is_empty() || resource_plan.is_some() || registry.has_error_contexts();
     let has_memory = has_host_adapter || exports.iter().any(Export::uses_memory);
     let helpers = if has_memory { HELPERS + 4 } else { HELPERS }
         + if generic_schema {
@@ -342,6 +346,11 @@ pub(super) fn adapter(
     let resource_wiring =
         resource_plan.map(|plan| resources::wire(&mut types, &mut imports, resource_first, plan));
     let resource_types = resource_plan.map(|_| resources::Types::declare(&mut types));
+    let context_wiring=registry.has_error_contexts().then(||error_contexts::wire(&mut types,&mut imports,
+        resource_first+resource_wiring.as_ref().map_or(0,|w|w.import_count),
+        resource_wiring.as_ref().map(|w|(w.descriptor_new,w.object_new))));
+    let context_state=context_wiring.map(|_|error_contexts::Carrier::state_type(&mut types));
+
     // Components forbid duplicate module/name imports. Multiple WIT exports
     // may intentionally map to one live source var, so share only its import.
     let mut global_indices = std::collections::BTreeMap::new();
@@ -350,6 +359,7 @@ pub(super) fn adapter(
         .map(|export| &export.global)
         .chain(import_globals)
         .chain(resource_bindings)
+        .chain(error_context_bindings)
     {
         if !global_indices.contains_key(global) {
             let index = global_indices.len() as u32;
@@ -389,7 +399,8 @@ pub(super) fn adapter(
         }
         + resource_wiring
             .as_ref()
-            .map_or(0, |wiring| wiring.import_count);
+            .map_or(0, |wiring| wiring.import_count)
+        + context_wiring.map_or(0,|w|w.import_count);
     let initialization_guard = matches!(initialization, AdapterInitialization::Bindings).then(|| {
         let ty = types.len() + runtime_abi::TYPE_COUNT - 1;
         types.ty().function([VALUE, ValType::I32], []);
@@ -401,7 +412,8 @@ pub(super) fn adapter(
         .iter()
         .filter(|export| export.result.is_some_and(|ty| ty.needs_post(resolve)))
         .count() as u32;
-    let generic_base = imported + exports.len() as u32 + 1 + posts;
+    let context_base=imported+exports.len() as u32+1+posts;
+    let generic_base=context_base+error_contexts::FUNCTIONS*u32::from(context_wiring.is_some());
     let resource_base =
         composite::function(generic_base, registry.nodes.len(), 0) + host_imports.len() as u32;
     let resource_descriptor = generic_root + u32::from(generic_schema);
@@ -437,6 +449,10 @@ pub(super) fn adapter(
             .and_then(|w| w.local.as_ref())
             .map(|_| local_base),
     });
+    let context_carrier=context_wiring.map(|wiring|error_contexts::Carrier {
+        state:context_state.unwrap(),descriptor:resource_descriptor+3*u32::from(resource_plan.is_some()),base:context_base,wiring,
+    });
+    let context_codec=context_carrier.map(|c|c.codec());
     let mut functions = FunctionSection::new();
     let mut public = ExportSection::new();
     let mut code = CodeSection::new();
@@ -448,509 +464,11 @@ pub(super) fn adapter(
         );
         functions.function(ty);
         public.export(&export.name, ExportKind::Func, imported + index as u32);
-        let parameter_base = u32::from(export.indirect_params.is_some());
-        let result = parameter_base + export.flat_params(resolve).len() as u32;
-        let integer = result + 1;
-        // integer + 1 is an unused f64 local.
-        let pointer = integer + 2;
-        let length = pointer + 1;
-        let position = length + 1;
-        let unit = position + 1;
-        let flat_locals = if export.indirect_params.is_some() {
-            export
-                .flat_params(resolve)
-                .into_iter()
-                .map(|ty| (1, ty))
-                .collect::<Vec<_>>()
-        } else {
-            vec![]
-        };
-        let mut locals = flat_locals;
-        locals.extend([
-            (1, VALUE),
-            (1, ValType::I32),
-            (1, ValType::F64),
-            (4, ValType::I32),
-            (2, VALUE),
-            (4, ValType::I32),
-            (1, ValType::I64),
-            (1, VALUE),
-        ]);
-        if generic_schema {
-            locals.push((export.params.len() as u32, ValType::I32));
-        }
-        let context_base = unit
-            + 9
-            + if generic_schema {
-                export.params.len() as u32
-            } else {
-                0
-            };
-        let result_moves = resource_plan
-            .filter(|plan| plan.owned_result(resolve, &export.wit))
-            .map(|_| {
-                locals.push((1, VALUE));
-                context_base
-            });
-        let borrow_context = resource_plan
-            .filter(|plan| plan.borrowed_parameters(resolve, &export.wit))
-            .map(|_| {
-                let first = context_base + u32::from(result_moves.is_some());
-                locals.push((5, VALUE));
-                let returned = export
-                    .result
-                    .and_then(|ty| ty.core_result(resolve))
-                    .map(|ty| {
-                        locals.push((1, ty));
-                        first + 5
-                    });
-                resources::BorrowContext {
-                    previous: first,
-                    token: first + 1,
-                    error: first + 2,
-                    cursor: first + 3,
-                    state: first + 4,
-                    returned,
-                }
-            });
-        let mut body = Function::new(locals);
-        if let Some(context) = &borrow_context {
-            resource_carrier
-                .as_ref()
-                .unwrap()
-                .begin_borrow(&mut body, context);
-        }
-        if let Some(layout) = &export.indirect_params {
-            layout.read(&mut body, &export.params, resolve);
-        }
-        let wide = unit + 7;
-        let scratch = unit + 8;
-        let generic_inputs = scratch + 1;
-        let string_locals = strings::Locals {
-            value: result,
-            pointer,
-            length,
-            index: position,
-            unit,
-        };
-        let string_helpers = strings::Helpers {
-            new: 4,
-            length: HELPERS,
-            unit: HELPERS + 1,
-            set_unit: 5,
-            realloc: HELPERS + 2,
-        };
-        let list_locals = lists::Locals {
-            value: result,
-            container: unit + 1,
-            array: unit + 2,
-            pointer: unit + 3,
-            length: unit + 4,
-            index: unit + 5,
-            output: unit + 6,
-            integer,
-            sentinels,
-            wide,
-            scratch,
-        };
-        let list_root = schema_base + u32::from(option_schema);
-        body.instruction(&Instruction::GlobalGet(global_indices[&export.global]))
-            .instruction(&Instruction::Call(0));
-        let mut parameter = parameter_base;
-        for (ordinal, (_, ty)) in export.params.iter().enumerate() {
-            match ty {
-                Boundary::Generic(id) => {
-                    let node = registry.index(Type::Id(*id));
-                    if let Some(layout) = &export.indirect_params {
-                        body.instruction(&Instruction::LocalGet(0))
-                            .instruction(&Instruction::I32Const(layout.offset(ordinal) as i32))
-                            .instruction(&Instruction::I32Add);
-                    } else {
-                        let local = generic_inputs + ordinal as u32;
-                        body.instruction(&Instruction::I32Const(0))
-                            .instruction(&Instruction::I32Const(0))
-                            .instruction(&Instruction::I32Const(registry.nodes[node].align as i32))
-                            .instruction(&Instruction::I32Const(registry.nodes[node].size as i32))
-                            .instruction(&Instruction::Call(HELPERS + 2))
-                            .instruction(&Instruction::LocalSet(local));
-                        for field in 0..ty.flat(resolve).len() {
-                            body.instruction(&Instruction::LocalGet(parameter + field as u32));
-                        }
-                        body.instruction(&Instruction::LocalGet(local))
-                            .instruction(&Instruction::Call(composite::function(
-                                generic_base,
-                                node,
-                                composite::STORE_FLAT,
-                            )))
-                            .instruction(&Instruction::LocalGet(local));
-                    }
-                    body.instruction(&Instruction::Call(composite::function(
-                        generic_base,
-                        node,
-                        composite::COPY,
-                    )));
-                    parameter += ty.flat(resolve).len() as u32;
-                }
-                Boundary::List(element) => {
-                    lists::copy_in(
-                        &mut body,
-                        *element,
-                        parameter,
-                        &list_locals,
-                        &string_locals,
-                        &string_helpers,
-                        list_root,
-                        &export.name,
-                    );
-                    parameter += 2;
-                }
-                Boundary::String => {
-                    body.instruction(&Instruction::LocalGet(parameter))
-                        .instruction(&Instruction::LocalSet(pointer))
-                        .instruction(&Instruction::LocalGet(parameter + 1))
-                        .instruction(&Instruction::LocalSet(length));
-                    strings::copy_in(&mut body, &string_locals, &string_helpers);
-                    body.instruction(&Instruction::LocalGet(result));
-                    parameter += 2;
-                }
-                Boundary::Scalar(ty) => {
-                    body.instruction(&Instruction::LocalGet(parameter));
-                    lift_scalar(&mut body, ty, sentinels, wide);
-                    parameter += 1;
-                }
-                Boundary::StringOption => {
-                    body.instruction(&Instruction::LocalGet(parameter))
-                        .instruction(&Instruction::If(BlockType::Result(VALUE)))
-                        .instruction(&Instruction::LocalGet(parameter + 1))
-                        .instruction(&Instruction::LocalSet(pointer))
-                        .instruction(&Instruction::LocalGet(parameter + 2))
-                        .instruction(&Instruction::LocalSet(length));
-                    strings::copy_in(&mut body, &string_locals, &string_helpers);
-                    body.instruction(&Instruction::LocalGet(result))
-                        .instruction(&Instruction::Else)
-                        .instruction(&runtime_abi::sentinel_value(runtime_abi::NIL))
-                        .instruction(&Instruction::End)
-                        .instruction(&Instruction::LocalSet(result))
-                        .instruction(&Instruction::GlobalGet(schema_base))
-                        .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels))
-                        .instruction(&Instruction::LocalGet(result))
-                        .instruction(&Instruction::ArrayNewFixed {
-                            array_type_index: runtime_abi::ARGS,
-                            array_size: 2,
-                        })
-                        .instruction(&Instruction::Call(2));
-                    parameter += 3;
-                }
-                Boundary::Option(ty) => {
-                    body.instruction(&Instruction::LocalGet(parameter))
-                        .instruction(&Instruction::If(BlockType::Result(VALUE)))
-                        .instruction(&Instruction::LocalGet(parameter + 1));
-                    lift_scalar(&mut body, ty, sentinels, wide);
-                    body.instruction(&Instruction::Else)
-                        .instruction(&runtime_abi::sentinel_value(runtime_abi::NIL))
-                        .instruction(&Instruction::End);
-                    // Consume the lifted scalar exactly once, then form its
-                    // [:none]/[:some value] source representation.
-                    body.instruction(&Instruction::LocalSet(result))
-                        .instruction(&Instruction::GlobalGet(schema_base))
-                        .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels))
-                        .instruction(&Instruction::LocalGet(result))
-                        .instruction(&Instruction::ArrayNewFixed {
-                            array_type_index: runtime_abi::ARGS,
-                            array_size: 2,
-                        })
-                        .instruction(&Instruction::Call(2));
-                    parameter += 2;
-                }
-            }
-        }
-        body.instruction(&Instruction::ArrayNewFixed {
-            array_type_index: runtime_abi::ARGS,
-            array_size: export.params.len() as u32,
-        });
-        // Every source argument now owns its GC value; release canonical input
-        // buffers before invoking code that can throw a language exception.
-        let mut parameter = parameter_base;
-        for (ordinal, (_, ty)) in export.params.iter().enumerate() {
-            if let Boundary::Generic(id) = ty {
-                let node = registry.index(Type::Id(*id));
-                if let Some(layout) = &export.indirect_params {
-                    body.instruction(&Instruction::LocalGet(0))
-                        .instruction(&Instruction::I32Const(layout.offset(ordinal) as i32))
-                        .instruction(&Instruction::I32Add)
-                        .instruction(&Instruction::Call(composite::function(
-                            generic_base,
-                            node,
-                            composite::FREE,
-                        )));
-                } else {
-                    let local = generic_inputs + ordinal as u32;
-                    body.instruction(&Instruction::LocalGet(local))
-                        .instruction(&Instruction::Call(composite::function(
-                            generic_base,
-                            node,
-                            composite::FREE,
-                        )))
-                        .instruction(&Instruction::LocalGet(local))
-                        .instruction(&Instruction::I32Const(registry.nodes[node].size as i32))
-                        .instruction(&Instruction::Call(HELPERS + 3));
-                }
-            }
-            if let Some(element) = ty.list() {
-                lists::release_input(&mut body, element, parameter, &list_locals);
-            }
-            if ty.string() {
-                body.instruction(&Instruction::LocalGet(parameter))
-                    .instruction(&Instruction::LocalGet(parameter + 1))
-                    .instruction(&Instruction::I32Const(2))
-                    .instruction(&Instruction::I32Mul)
-                    .instruction(&Instruction::Call(HELPERS + 3));
-            }
-            if ty.string_option() {
-                body.instruction(&Instruction::LocalGet(parameter))
-                    .instruction(&Instruction::If(BlockType::Empty))
-                    .instruction(&Instruction::LocalGet(parameter + 1))
-                    .instruction(&Instruction::LocalGet(parameter + 2))
-                    .instruction(&Instruction::I32Const(2))
-                    .instruction(&Instruction::I32Mul)
-                    .instruction(&Instruction::Call(HELPERS + 3))
-                    .instruction(&Instruction::End);
-            }
-            parameter += ty.flat(resolve).len() as u32;
-        }
-        if let Some(layout) = &export.indirect_params {
-            body.instruction(&Instruction::LocalGet(0))
-                .instruction(&Instruction::I32Const(layout.size as i32))
-                .instruction(&Instruction::Call(HELPERS + 3));
-        }
-        body.instruction(&Instruction::Call(2))
-            .instruction(&Instruction::LocalSet(result));
-        match export.result {
-            None => {}
-            Some(Boundary::Generic(id)) => {
-                let node = registry.index(Type::Id(id));
-                composite::schema_call(&mut body, generic_root, node, true, result);
-                body.instruction(&Instruction::LocalSet(result))
-                    .instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::Call(composite::function(
-                        generic_base,
-                        node,
-                        composite::VALIDATE,
-                    )));
-                if let Some(queue) = result_moves {
-                    body.instruction(&Instruction::LocalGet(result))
-                        .instruction(&Instruction::RefNull(HeapType::Abstract {
-                            shared: false,
-                            ty: AbstractHeapType::Eq,
-                        }))
-                        .instruction(&Instruction::Call(resource_base + 10 + node as u32))
-                        .instruction(&Instruction::LocalSet(queue));
-                }
-                body.instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::I32Const(registry.nodes[node].align as i32))
-                    .instruction(&Instruction::I32Const(registry.nodes[node].size as i32))
-                    .instruction(&Instruction::Call(HELPERS + 2))
-                    .instruction(&Instruction::LocalSet(pointer))
-                    .instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::LocalGet(pointer))
-                    .instruction(&Instruction::Call(composite::function(
-                        generic_base,
-                        node,
-                        composite::WRITE,
-                    )))
-                    .instruction(&Instruction::LocalGet(pointer));
-                if Boundary::Generic(id).flat(resolve).len() <= 1 {
-                    body.instruction(&Instruction::Call(composite::function(
-                        generic_base,
-                        node,
-                        composite::LOAD_FLAT,
-                    )))
-                    .instruction(&Instruction::LocalGet(pointer))
-                    .instruction(&Instruction::Call(composite::function(
-                        generic_base,
-                        node,
-                        composite::FREE,
-                    )))
-                    .instruction(&Instruction::LocalGet(pointer))
-                    .instruction(&Instruction::I32Const(registry.nodes[node].size as i32))
-                    .instruction(&Instruction::Call(HELPERS + 3));
-                }
-            }
-            Some(Boundary::List(element)) => {
-                lists::copy_out(
-                    &mut body,
-                    element,
-                    &list_locals,
-                    &string_locals,
-                    &string_helpers,
-                    list_root,
-                    &export.name,
-                );
-            }
-            Some(Boundary::String) => {
-                strings::validate(&mut body, &string_locals, &string_helpers, |body| {
-                    boundary_error_message(
-                        body,
-                        result,
-                        &format!(
-                            "WIT export {} returned an incompatible Unicode string",
-                            export.name
-                        ),
-                    );
-                });
-                strings::copy_out(&mut body, &string_locals, &string_helpers);
-                body.instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::LocalGet(pointer))
-                    .instruction(&Instruction::I32Store(MemArg {
-                        offset: 0,
-                        align: 2,
-                        memory_index: 0,
-                    }))
-                    .instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::LocalGet(length))
-                    .instruction(&Instruction::I32Store(MemArg {
-                        offset: 4,
-                        align: 2,
-                        memory_index: 0,
-                    }))
-                    .instruction(&Instruction::I32Const(0));
-            }
-            Some(Boundary::StringOption) => {
-                body.instruction(&Instruction::GlobalGet(schema_base))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::FALSE, sentinels))
-                    .instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::ArrayNewFixed {
-                        array_type_index: runtime_abi::ARGS,
-                        array_size: 2,
-                    })
-                    .instruction(&Instruction::Call(2))
-                    .instruction(&Instruction::LocalSet(result));
-                // A nil result is WIT option none.
-                body.instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::RefIsNull)
-                    .instruction(&Instruction::If(BlockType::Empty));
-                for (offset, align) in [(0, 0), (4, 2), (8, 2)] {
-                    body.instruction(&Instruction::I32Const(0))
-                        .instruction(&Instruction::I32Const(0));
-                    if offset == 0 {
-                        body.instruction(&Instruction::I32Store8(MemArg {
-                            offset,
-                            align,
-                            memory_index: 0,
-                        }));
-                    } else {
-                        body.instruction(&Instruction::I32Store(MemArg {
-                            offset,
-                            align,
-                            memory_index: 0,
-                        }));
-                    }
-                }
-                body.instruction(&Instruction::Else);
-                strings::validate(&mut body, &string_locals, &string_helpers, |body| {
-                    boundary_error_message(
-                        body,
-                        result,
-                        &format!(
-                            "WIT export {} returned an incompatible Unicode string option payload",
-                            export.name
-                        ),
-                    );
-                });
-                strings::copy_out(&mut body, &string_locals, &string_helpers);
-                body.instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::I32Const(1))
-                    .instruction(&Instruction::I32Store8(MemArg {
-                        offset: 0,
-                        align: 0,
-                        memory_index: 0,
-                    }))
-                    .instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::LocalGet(pointer))
-                    .instruction(&Instruction::I32Store(MemArg {
-                        offset: 4,
-                        align: 2,
-                        memory_index: 0,
-                    }))
-                    .instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::LocalGet(length))
-                    .instruction(&Instruction::I32Store(MemArg {
-                        offset: 8,
-                        align: 2,
-                        memory_index: 0,
-                    }))
-                    .instruction(&Instruction::End)
-                    .instruction(&Instruction::I32Const(0));
-            }
-            Some(Boundary::Scalar(ty)) => lower_scalar(
-                &mut body,
-                ty,
-                result,
-                integer,
-                wide,
-                &export.name,
-                sentinels,
-            ),
-            Some(Boundary::Option(ty)) => {
-                debug_assert!(option_schema);
-                body.instruction(&Instruction::GlobalGet(schema_base))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::FALSE, sentinels))
-                    .instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::ArrayNewFixed {
-                        array_type_index: runtime_abi::ARGS,
-                        array_size: 2,
-                    })
-                    .instruction(&Instruction::Call(2))
-                    .instruction(&Instruction::LocalSet(result));
-                // Scalar option returns use a fixed canonical return area. No
-                // allocation, ownership transfer or post-return free is needed.
-                // A nil result is WIT option none.
-                body.instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::RefIsNull)
-                    .instruction(&Instruction::If(BlockType::Empty))
-                    .instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::I32Store8(MemArg {
-                        offset: 0,
-                        align: 0,
-                        memory_index: 0,
-                    }))
-                    .instruction(&Instruction::Else)
-                    .instruction(&Instruction::I32Const(0))
-                    .instruction(&Instruction::I32Const(1))
-                    .instruction(&Instruction::I32Store8(MemArg {
-                        offset: 0,
-                        align: 0,
-                        memory_index: 0,
-                    }))
-                    .instruction(&Instruction::I32Const(0));
-                lower_scalar(
-                    &mut body,
-                    ty,
-                    result,
-                    integer,
-                    wide,
-                    &export.name,
-                    sentinels,
-                );
-                let store = ty.payload_store();
-                body.instruction(&store)
-                    .instruction(&Instruction::End)
-                    .instruction(&Instruction::I32Const(0));
-            }
-        }
-        if let Some(context) = &borrow_context {
-            resource_carrier
-                .as_ref()
-                .unwrap()
-                .finish_borrow(&mut body, context);
-        }
-        if let Some(queue) = result_moves {
-            body.instruction(&Instruction::LocalGet(queue))
-                .instruction(&Instruction::Call(resource_base + 5));
-        }
-        body.instruction(&Instruction::End);
+        let body = export_body::emit(
+            export, global_indices[&export.global], registry,
+            export_body::Indices { sentinels, schema_base, generic_root, generic_base, resource_base, option_schema },
+            resource_plan, resource_carrier.as_ref(),
+        );
         code.function(&body);
     }
     let start_type = types.len() + runtime_abi::TYPE_COUNT - 1;
@@ -960,6 +478,12 @@ pub(super) fn adapter(
     let schema_count =
         usize::from(option_schema) + usize::from(list_schema) + usize::from(generic_schema);
     let initialize_resources = |start: &mut Function| {
+        if let Some(carrier)=context_carrier {
+            carrier.initialize(start);
+            for (binding,offset) in error_context_bindings.iter().zip([6,7,8]) {
+                resources::install_operation(start,global_indices[binding],carrier.base+offset,1,host_wiring.as_ref().expect("context closure wiring"));
+            }
+        }
         if let Some(carrier) = &resource_carrier {
             resources::initialize_descriptor(
                 start,
@@ -995,7 +519,7 @@ pub(super) fn adapter(
         }
         // Synchronous closures become available after Runtime core initialization;
         // seal them immediately, before any user initializer can run.
-        for global in import_globals.iter().chain(resource_bindings) {
+        for global in import_globals.iter().chain(resource_bindings).chain(error_context_bindings) {
             start.instruction(&Instruction::GlobalGet(global_indices[global]))
                 .instruction(&Instruction::I32Const(1))
                 .instruction(&Instruction::Call(initialization_guard.unwrap()));
@@ -1061,7 +585,7 @@ pub(super) fn adapter(
         public.export(&format!("post.{}", export.name), ExportKind::Func, index);
         let mut post = Function::new([(3, ValType::I32)]);
         if let Some(Boundary::Generic(id)) = export.result {
-            let node = registry.index(Type::Id(id));
+            let node = registry.index(id);
             post.instruction(&Instruction::LocalGet(0))
                 .instruction(&Instruction::Call(composite::function(
                     generic_base,
@@ -1112,6 +636,10 @@ pub(super) fn adapter(
         post.instruction(&Instruction::End);
         code.function(&post);
     }
+    if let Some(carrier)=context_carrier {
+        debug_assert_eq!(imported+functions.len(),carrier.base);
+        carrier.emit(&mut types,&mut functions,&mut code,&mut public);
+    }
     if generic_schema {
         debug_assert_eq!(imported + functions.len(), generic_base);
         registry.emit(
@@ -1122,10 +650,11 @@ pub(super) fn adapter(
             generic_root,
             sentinels,
             resource_codec.as_ref(),
+            context_codec.as_ref(),
         );
         for export in exports {
             if let Some(Boundary::Generic(id)) = export.result {
-                let node = registry.index(Type::Id(id));
+                let node = registry.index(id);
                 public.export(
                     &format!("flat.{}", export.name),
                     ExportKind::Func,
@@ -1220,7 +749,7 @@ pub(super) fn adapter(
         functions.function(start_type);
         public.export("finish-initialization", ExportKind::Func, index);
         let mut body = Function::new([]);
-        for global in import_globals.iter().chain(resource_bindings) {
+        for global in import_globals.iter().chain(resource_bindings).chain(error_context_bindings) {
             body.instruction(&Instruction::GlobalGet(global_indices[global]))
                 .instruction(&Instruction::I32Const(0))
                 .instruction(&Instruction::Call(guard));
@@ -1269,6 +798,10 @@ pub(super) fn adapter(
                 &ConstExpr::extended([runtime_abi::sentinel_value(runtime_abi::NIL)]),
             );
         }
+        if context_carrier.is_some() {
+            globals.global(GlobalType {val_type:VALUE,mutable:true,shared:false},&ConstExpr::extended([runtime_abi::sentinel_value(runtime_abi::NIL)]));
+            for _ in 0..3 {globals.global(GlobalType {val_type:ValType::I64,mutable:true,shared:false},&ConstExpr::i64_const(0));}
+        }
         module.section(&globals);
     }
     if matches!(initialization, AdapterInitialization::Bindings) {
@@ -1284,6 +817,7 @@ pub(super) fn adapter(
         let mut refs = (0..host_imports.len())
             .map(|i| first + i as u32)
             .collect::<Vec<_>>();
+        if let Some(carrier)=context_carrier {refs.extend([carrier.base+6,carrier.base+7,carrier.base+8]);}
         if let Some(wiring) = &resource_wiring {
             refs.extend(wiring.drop_calls.iter().copied());
             refs.extend([resource_base + 3, resource_base + 7, resource_base + 8, await_borrows_function + 1]);
@@ -1296,218 +830,4 @@ pub(super) fn adapter(
     }
     module.section(&code);
     Ok(module.finish())
-}
-/// `wide` is an `i64` scratch local for boxing a long.
-pub(super) fn lift_scalar(body: &mut Function, ty: &Scalar, sentinels: u32, wide: u32) {
-    match ty {
-        Scalar::Char => characters::lift(body, wide),
-        Scalar::Bool => {
-            for instruction in runtime_abi::boolean_in(sentinels) {
-                body.instruction(&instruction);
-            }
-        }
-        Scalar::F32 => {
-            body.instruction(&Instruction::F64PromoteF32)
-                .instruction(&Instruction::Call(1));
-        }
-        Scalar::F64 => {
-            body.instruction(&Instruction::Call(1));
-        }
-        Scalar::U64 => {
-            // Preserve unsigned canonical bits as a positive exact magnitude.
-            body.instruction(&Instruction::LocalTee(wide))
-                .instruction(&Instruction::I64Const(0))
-                .instruction(&Instruction::I64LtS)
-                .instruction(&Instruction::If(BlockType::Result(VALUE)))
-                .instruction(&Instruction::LocalGet(wide))
-                .instruction(&Instruction::Call(BIGINT_FROM_U64))
-                .instruction(&Instruction::Else)
-                .instruction(&Instruction::LocalGet(wide));
-            for instruction in runtime_abi::long_box_in(wide) {
-                body.instruction(&instruction);
-            }
-            body.instruction(&Instruction::End);
-        }
-        Scalar::S64 => {
-            for instruction in runtime_abi::long_box_in(wide) {
-                body.instruction(&instruction);
-            }
-        }
-        Scalar::U8 | Scalar::S8 | Scalar::U16 | Scalar::S16 | Scalar::U32 | Scalar::S32 => {
-            // Normalize canonical subword bits before widening to a long;
-            // u32 must stay unsigned.
-            match ty {
-                Scalar::U8 => {
-                    body.instruction(&Instruction::I32Const(255))
-                        .instruction(&Instruction::I32And);
-                }
-                Scalar::S8 => {
-                    body.instruction(&Instruction::I32Extend8S);
-                }
-                Scalar::U16 => {
-                    body.instruction(&Instruction::I32Const(65535))
-                        .instruction(&Instruction::I32And);
-                }
-                Scalar::S16 => {
-                    body.instruction(&Instruction::I32Extend16S);
-                }
-                _ => {}
-            }
-            body.instruction(&if matches!(ty, Scalar::U8 | Scalar::U16 | Scalar::U32) {
-                Instruction::I64ExtendI32U
-            } else {
-                Instruction::I64ExtendI32S
-            });
-            for instruction in runtime_abi::long_box_in(wide) {
-                body.instruction(&instruction);
-            }
-        }
-    }
-}
-
-/// `integer` is an `i32` scratch local and `wide` an `i64` one.
-pub(super) fn lower_scalar(
-    body: &mut Function,
-    scalar: Scalar,
-    result: u32,
-    integer: u32,
-    wide: u32,
-    name: &str,
-    sentinels: u32,
-) {
-    match scalar {
-        Scalar::Char => characters::lower(body, result, integer, name),
-        Scalar::Bool => {
-            // A WIT bool must be false or true.
-            body.instruction(&Instruction::LocalGet(result))
-                .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels))
-                .instruction(&Instruction::RefEq)
-                .instruction(&Instruction::LocalTee(integer))
-                .instruction(&Instruction::LocalGet(result))
-                .instruction(&runtime_abi::sentinel_in(runtime_abi::FALSE, sentinels))
-                .instruction(&Instruction::RefEq)
-                .instruction(&Instruction::I32Or)
-                .instruction(&Instruction::I32Eqz)
-                .instruction(&Instruction::If(BlockType::Empty));
-            boundary_error(body, result, name);
-            body.instruction(&Instruction::End)
-                .instruction(&Instruction::LocalGet(integer));
-        }
-        Scalar::F32 | Scalar::F64 => {
-            // Any number, as a double; f32 rounds.
-            for instruction in runtime_abi::number_test(result) {
-                body.instruction(&instruction);
-            }
-            body.instruction(&Instruction::I32Eqz)
-                .instruction(&Instruction::If(BlockType::Empty));
-            boundary_error(body, result, name);
-            body.instruction(&Instruction::End);
-            if matches!(scalar, Scalar::F32) {
-                // A long rounds once, as Clojure's float does, not through
-                // a double first.
-                for instruction in runtime_abi::long_test(result) {
-                    body.instruction(&instruction);
-                }
-                body.instruction(&Instruction::If(BlockType::Result(ValType::F32)));
-                for instruction in runtime_abi::long_to_i64(result) {
-                    body.instruction(&instruction);
-                }
-                body.instruction(&Instruction::F32ConvertI64S)
-                    .instruction(&Instruction::Else);
-                body.instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::Call(NUMBER_UNBOX));
-                body.instruction(&Instruction::F32DemoteF64)
-                    .instruction(&Instruction::End);
-            } else {
-                body.instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::Call(NUMBER_UNBOX));
-            }
-        }
-        Scalar::U64 => {
-            for instruction in runtime_abi::long_test(result) {
-                body.instruction(&instruction);
-            }
-            body.instruction(&Instruction::If(BlockType::Result(ValType::I64)));
-            for instruction in runtime_abi::long_to_i64(result) {
-                body.instruction(&instruction);
-            }
-            body.instruction(&Instruction::LocalTee(wide))
-                .instruction(&Instruction::I64Const(0))
-                .instruction(&Instruction::I64LtS)
-                .instruction(&Instruction::If(BlockType::Empty));
-            boundary_error(body, result, name);
-            body.instruction(&Instruction::End)
-                .instruction(&Instruction::LocalGet(wide))
-                .instruction(&Instruction::Else)
-                .instruction(&Instruction::LocalGet(result))
-                .instruction(&Instruction::RefTestNonNull(HeapType::Concrete(
-                    runtime_abi::BIGINT,
-                )))
-                .instruction(&Instruction::I32Eqz)
-                .instruction(&Instruction::If(BlockType::Empty));
-            boundary_error(body, result, name);
-            body.instruction(&Instruction::End)
-                .instruction(&Instruction::LocalGet(result))
-                .instruction(&Instruction::Call(BIGINT_FITS_U64))
-                .instruction(&Instruction::I32Eqz)
-                .instruction(&Instruction::If(BlockType::Empty));
-            boundary_error(body, result, name);
-            body.instruction(&Instruction::End)
-                .instruction(&Instruction::LocalGet(result))
-                .instruction(&Instruction::Call(BIGINT_LOW_LONG))
-                .instruction(&Instruction::End);
-        }
-        scalar => {
-            // A long within the type's range; a double is not converted.
-            let (min, max) = scalar.integer_bounds().unwrap();
-            for instruction in runtime_abi::long_test(result) {
-                body.instruction(&instruction);
-            }
-            body.instruction(&Instruction::I32Eqz)
-                .instruction(&Instruction::If(BlockType::Empty));
-            boundary_error(body, result, name);
-            body.instruction(&Instruction::End);
-            for instruction in runtime_abi::long_to_i64(result) {
-                body.instruction(&instruction);
-            }
-            body.instruction(&Instruction::LocalTee(wide))
-                .instruction(&Instruction::I64Const(min))
-                .instruction(&Instruction::I64LtS)
-                .instruction(&Instruction::LocalGet(wide))
-                .instruction(&Instruction::I64Const(max))
-                .instruction(&Instruction::I64GtS)
-                .instruction(&Instruction::I32Or)
-                .instruction(&Instruction::If(BlockType::Empty));
-            boundary_error(body, result, name);
-            body.instruction(&Instruction::End)
-                .instruction(&Instruction::LocalGet(wide));
-            if !matches!(scalar, Scalar::U64 | Scalar::S64) {
-                body.instruction(&Instruction::I32WrapI64);
-            }
-        }
-    }
-}
-
-pub(super) fn boundary_error(body: &mut Function, local: u32, name: &str) {
-    boundary_error_message(
-        body,
-        local,
-        &format!("WIT export {name} returned an incompatible scalar value"),
-    );
-}
-pub(super) fn boundary_error_message(body: &mut Function, local: u32, message: &str) {
-    let message = message.encode_utf16().collect::<Vec<_>>();
-    body.instruction(&Instruction::I32Const(message.len() as i32))
-        .instruction(&Instruction::Call(4))
-        .instruction(&Instruction::LocalSet(local));
-    for (index, unit) in message.into_iter().enumerate() {
-        body.instruction(&Instruction::LocalGet(local))
-            .instruction(&Instruction::I32Const(index as i32))
-            .instruction(&Instruction::I32Const(unit as i32))
-            .instruction(&Instruction::Call(5))
-            .instruction(&Instruction::Drop);
-    }
-    body.instruction(&Instruction::LocalGet(local))
-        .instruction(&Instruction::Call(3))
-        .instruction(&Instruction::Throw(0));
 }

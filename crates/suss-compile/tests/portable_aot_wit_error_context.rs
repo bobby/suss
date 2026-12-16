@@ -1,9 +1,19 @@
 //! Public selected-world AOT baseline for opaque error-context values.
 //! Original Suss fixture, MIT OR Apache-2.0. AOT coverage; runtime evidence is separate.
-#![cfg(not(target_family = "wasm"))]
 use sha2::{Digest, Sha256};
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
+// Explicit override is for focused runs; acceptance defaults remain 10,000.
+fn context_scopes() -> u32 {
+    let scopes = std::env::var("SUSS_ERROR_CONTEXT_SCOPES").map_or(10_000, |v| {
+        v.parse::<u32>().expect("invalid context scope override")
+    });
+    assert!(
+        (1..(1 << 24)).contains(&scopes),
+        "context scopes must fit the SDK profile field"
+    );
+    scopes
+}
 fn contains(resolve: &wit_parser::Resolve, ty: wit_parser::Type, kind: &str) -> bool {
     use wit_parser::{Type, TypeDefKind};
     match ty {
@@ -202,3 +212,54 @@ fn public_error_context_validates_complete_selected_world_aot_boundaries() {
     );
     // This baseline establishes only AOT support. Runtime semantics require separate fixtures.
 }
+
+#[path = "support/error_context_sdk_control.rs"]
+mod sdk_control;
+
+#[path = "support/error_context_source_runtime.rs"]
+mod source_runtime;
+
+#[path = "support/error_context_source_sdk.rs"]
+mod source_sdk;
+
+#[path = "support/error_context_authority.rs"]
+mod authority;
+
+#[path = "support/error_context_composites.rs"]
+mod composites;
+
+#[path = "support/error_context_sdk_inputs.rs"]
+mod sdk_inputs;
+
+#[path = "support/error_context_source_composites.rs"]
+mod source_composites;
+
+#[path = "support/error_context_sdk_profile_inputs.rs"]
+mod sdk_profile_inputs;
+
+#[path = "support/error_context_type_value.rs"]
+mod type_value;
+
+#[path = "support/error_context_pending.rs"]
+mod pending;
+
+#[path = "support/error_context_canonical_cancel.rs"]
+mod canonical_cancel;
+
+#[path = "support/error_context_native_fault.rs"]
+mod native_fault;
+
+#[path = "support/error_context_arguments.rs"]
+mod arguments;
+
+#[path = "support/error_context_returned.rs"]
+mod returned;
+
+#[path = "support/error_context_result_graph.rs"]
+mod result_graph;
+
+#[path = "support/error_context_retained_input_controls.rs"]
+mod retained_input_controls;
+
+#[path = "support/error_context_retained_composites.rs"]
+mod retained_composites;

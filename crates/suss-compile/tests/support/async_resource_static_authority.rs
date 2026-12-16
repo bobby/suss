@@ -203,16 +203,10 @@ pub(super) fn check_authority(static_exports: bool) {
         false,
         "Portable AOT stream boundary adapters remain unimplemented",
     ));
-    cases.push((
-        "unused error context declaration",
-        schema.replace(
-            "interface factory {",
-            "interface factory { type unused = error-context;",
-        ),
-        options(false, static_exports),
-        false,
-        "Unsupported WIT value ErrorContext",
-    ));
+    let contexts = schema.replace("interface factory {", "interface factory { type unused = error-context;");
+    let witness = reject(&contexts, &options(false, static_exports), EFFECT, false);
+    assert!(witness.contains("Compiled macro expansion failed"),
+        "supported static context declaration must reach Macro: {witness}");
     if static_exports {
         let mut o = options(false, true); o.exports.pop();
         cases.push(("missing export static", schema.into(), o, false, "must name every selected callable"));
@@ -237,7 +231,7 @@ pub(super) fn check_authority(static_exports: bool) {
     println!(
         "{profile} invalid-cases={} positive-Macro-witnesses={} before-user-effects=true compiler-source-sha256={}",
         cases.len(),
-        if static_exports { 4 } else { 6 },
+        if static_exports { 5 } else { 7 },
         suss_compile::compiler_source_sha256()
     );
 }

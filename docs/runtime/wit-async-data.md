@@ -244,8 +244,9 @@ zero-copy guarantee. Broader bidirectional Rust lifetime/memory obligations
 retain separate acceptance criteria. Worlds whose exports are all synchronous also initialize
 once and retain selected pending imports; a direct pending-import call from a
 synchronous export rejects before provider effects. The executing capture is
-`export-sync-only-initial/`. Resource ownership, typed future/stream/error-context
-transport and optimization need further adapters. Source pending cancellation has executing retirement
+`export-sync-only-initial/`. See [resource handles](wit-resources.md) and
+[error contexts](wit-error-contexts.md) for their distinct lifetime rules.
+Typed future and stream transport and optimization need further adapters. Source pending cancellation has executing retirement
 coverage. A controlled Returned-receipt race invokes compiled source cancellation
 before the production callback: the source completion stays cancelled while the
 returned dynamic payload is freed. Its normal-callback control returns the data.
@@ -257,9 +258,9 @@ retirement; they are not catchable source errors and must not trigger replay of
 uncertain calls or frees. An executing fault-injection control traps immediately
 after recursive returned-data cleanup, verifies the VM fault in the generated
 codec, and consumes the Store without entering source catch/finally or retrying
-cleanup. Its original and observation-only controls complete normally. Unused
-future/stream/error-context declarations are also rejected before source macros
-run; ordinary function signatures do not make those declarations supported.
+cleanup. Its original and observation-only controls complete normally. A selected
+`error-context` declaration enables its runtime bindings even when unused.
+Unsupported future and stream declarations fail before source macros run.
 
 Run the complete mixed-export controls (including both 10,000-scope original/
 observed data and source-cancellation corpora) with:
