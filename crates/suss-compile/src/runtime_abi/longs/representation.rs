@@ -75,7 +75,7 @@ pub(in crate::runtime_abi) fn intrinsics(b: &mut Builder) {
         "long-unbox",
         &[VALUE],
         &[ValType::I64],
-        &unbox(0),
+        &long_to_i64(0),
     );
     // Any number as a double; traps unless the value is a number.
     b.function(
@@ -165,7 +165,7 @@ pub(super) fn boxed_i64(local: u32) -> [Instruction<'static>; 3] {
 }
 
 /// Decode a long inline, trapping on any other value.
-pub(super) fn unbox(local: u32) -> Vec<Instruction<'static>> {
+pub fn long_to_i64(local: u32) -> Vec<Instruction<'static>> {
     use Instruction::*;
     let mut code = vec![LocalGet(local), RefTestNonNull(i31()), If(BlockType::Result(ValType::I64))];
     code.extend(small_i64(local));
@@ -205,5 +205,57 @@ pub(super) fn box_hash(local: u32) -> Vec<Instruction<'static>> {
     // For an i32, the shifted value fits if the wrapping sum is nonnegative.
     let mut code = vec![I32Const((-I31_MIN) as i32), I32Add, I32Const(0), I32GeS];
     code.extend(box_i32(local));
+    code
+}
+
+/// `[] -> [f64]`: the number in `local` as a double; traps unless it is one.
+pub fn number_to_f64(local: u32) -> Vec<Instruction<'static>> {
+    use Instruction::*;
+    vec![
+        LocalGet(local),
+        RefTestNonNull(HeapType::Concrete(NUMBER)),
+        If(BlockType::Result(ValType::F64)),
+        LocalGet(local),
+        RefCastNonNull(HeapType::Concrete(NUMBER)),
+        StructGet {
+            struct_type_index: NUMBER,
+            field_index: 0,
+        },
+        Else,
+        LocalGet(local),
+        RefTestNonNull(i31()),
+        If(BlockType::Result(ValType::F64)),
+        LocalGet(local),
+        RefCastNonNull(HeapType::I31),
+        I31GetS,
+        F64ConvertI32S,
+        Else,
+        LocalGet(local),
+        RefCastNonNull(HeapType::Concrete(LONG)),
+        StructGet {
+            struct_type_index: LONG,
+            field_index: 0,
+        },
+        F64ConvertI64S,
+        End,
+        End,
+    ]
+}
+/// `[] -> [i32]`: whether a local holds a long.
+pub fn long_test(local: u32) -> [Instruction<'static>; 5] {
+    use Instruction::*;
+    [
+        LocalGet(local),
+        RefTestNonNull(i31()),
+        LocalGet(local),
+        RefTestNonNull(long()),
+        I32Or,
+    ]
+}
+/// `[i64] -> [eqref]`: box a long using a scratch i64 local.
+pub fn long_box_in(scratch: u32) -> Vec<Instruction<'static>> {
+    let mut code = vec![Instruction::LocalTee(scratch)];
+    code.extend(fits_i31());
+    code.extend(box_i64(scratch));
     code
 }

@@ -180,7 +180,7 @@ pub(in crate::runtime_abi) fn hash(b: &mut Builder) {
         I32Or,
         If(BlockType::Result(ValType::I32)),
     ];
-    code.extend(unbox(0));
+    code.extend(long_to_i64(0));
     code.extend([
         LocalTee(1),
         I64Eqz,

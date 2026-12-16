@@ -21,3 +21,4 @@ pub(crate) use hash::hash_long_in;
 pub(super) use hash::{hash, hash_unencoded_chars, string_hash};
 pub(super) use representation::{both_integers, both_longs, fits_i31, intrinsics, number_test};
 pub(super) use text::{append, parse, string};
+pub use representation::{long_box_in, long_test, long_to_i64, number_to_f64};
