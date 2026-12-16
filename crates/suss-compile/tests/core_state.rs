@@ -309,11 +309,11 @@ fn derive_builds_clojure_hierarchies() {
     check(&mut session, "h",
         "{:parents {:user/rect #{:user/shape}, :user/square #{:user/rect}}, \
          :ancestors {:user/rect #{:user/shape}, :user/square #{:user/rect :user/shape}}, \
-         :descendants {:user/shape #{:user/rect :user/square}, :user/rect #{:user/square}}}");
+         :descendants {:user/shape #{:user/square :user/rect}, :user/rect #{:user/square}}}");
     check(&mut session, "[(isa? h ::square ::shape) (isa? h ::shape ::square) (isa? h [::square ::rect] [::shape ::shape])
                           (isa? h [::square] [::shape ::shape])]", "[true false true false]");
     check(&mut session, "[(parents h ::square) (ancestors h ::square) (descendants h ::shape) (parents h ::shape)]",
-        "[#{:user/rect} #{:user/rect :user/shape} #{:user/rect :user/square} nil]");
+        "[#{:user/rect} #{:user/rect :user/shape} #{:user/square :user/rect} nil]");
     // Deriving an existing relationship returns the same hierarchy.
     check(&mut session, "(identical? h (derive h ::rect ::shape))", "true");
     check(&mut session, "(= (underive diamond ::d ::b)
