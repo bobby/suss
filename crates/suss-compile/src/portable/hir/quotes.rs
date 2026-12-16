@@ -197,7 +197,7 @@ impl Analyzer<'_> {
                     .iter()
                     .map(|item| self.quote_data_impl(item, depth + 1, reader_data))
                     .collect::<Result<Vec<_>, _>>()?;
-                self.set_values(form, items, entries)
+                self.set_values(form, entries)
             }
             Kind::List(items) => {
                 let symbol = suss_reader::Symbol {

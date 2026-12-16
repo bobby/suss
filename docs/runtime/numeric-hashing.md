@@ -48,10 +48,9 @@ through the private `suss.bootstrap/hash-number`:
 | `##NaN` | 2146959360 |
 
 A long and the equal double hash differently, as in Clojure, so hash maps and
-sets keep them apart. Hash maps, and sets of more than eight elements, iterate
-in the JVM's order because their hashes, and core's hash tries, match
-Clojure's. A set of eight or fewer elements still iterates in insertion order,
-as ClojureScript's array-backed small sets do; JVM Clojure orders it by hash.
+sets keep them apart. Hash sets of every size use persistent hash maps.
+They iterate in hash-trie order, as in JVM Clojure. This also applies to
+sets built by the compiler for macro arguments.
 
 ## Core's 32-bit hashing
 

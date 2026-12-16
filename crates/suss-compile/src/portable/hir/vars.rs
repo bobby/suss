@@ -116,7 +116,7 @@ impl Analyzer<'_> {
             let result = match &form.kind {
                 Kind::Vector(_) => self.vector_values(form, values),
                 Kind::Map(_) => self.map_values(form, items, values),
-                Kind::Set(_) => self.set_values(form, items, values),
+                Kind::Set(_) => self.set_values(form, values),
                 _ => unreachable!(),
             };
             self.constant_definitions = constants;

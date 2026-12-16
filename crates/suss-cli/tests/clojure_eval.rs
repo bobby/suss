@@ -1218,6 +1218,17 @@ fn eval_function_constant_materialization_preserves_primary_identity_and_errors(
 }
 
 #[test]
+fn eval_function_constants_can_be_hashed_and_used_as_set_keys() {
+    promotion_review_controls(
+        "function-constant-hash",
+        "(let [f (fn [x] x) _ (hash f) g (eval (list 'quote f))]
+           [(integer? (hash g)) (contains? #{g} g) (= (hash g) (hash g))])",
+        "[true true true]",
+        3,
+    );
+}
+
+#[test]
 fn evaluated_macro_language_exceptions_preserve_primary_message_and_data() {
     promotion_review_controls("macro-exception-data",
         include_str!("../../../results/m12-eval/promotion-review-findings/macro-exception-data/expression.sus"),

@@ -3981,16 +3981,16 @@ mod sharing_tests {
         session.eval("(def review-hash-effects 0) (def review-first-hash nil) (def review-original-hash suss.core/hash) (def hash (fn [key] (do (if (== review-hash-effects 0) (set! review-first-hash key) nil) (set! review-hash-effects (+ review-hash-effects 1)) (review-original-hash key))))").unwrap();
         let bridge = FormBridge::new(&mut session).unwrap();
         for (source, calls, first) in [
-            ("^:private #{1 2 3 4 5 6 7 8 9}", 9.0, 1.0),
+            ("^:private #{1 2 3 4 5 6 7 8 9}", 9, 1),
             (
                 "^{:nested #{101 102 103 104 105 106 107 108 109}} #{1 2 3 4 5 6 7 8 9}",
-                18.0,
-                101.0,
+                18,
+                101,
             ),
             (
                 "^{:nested #{101 102 103 104 105 106 107 108 109}} #{{201 1 202 2 203 3 204 4 205 5 206 6 207 7 208 8 209 9}}",
-                18.0,
-                201.0,
+                19, // Nine map keys, nine metadata set elements and the map itself.
+                201,
             ),
         ] {
             session.eval("(set! review-hash-effects 0)").unwrap();
@@ -3999,12 +3999,12 @@ mod sharing_tests {
             let count = session.eval("review-hash-effects").unwrap();
             assert_eq!(
                 bridge.read(&mut session, &count, 0..1).unwrap().kind,
-                Kind::Long(calls as i64)
+                Kind::Long(calls)
             );
             let first_key = session.eval("review-first-hash").unwrap();
             assert_eq!(
                 bridge.read(&mut session, &first_key, 0..1).unwrap().kind,
-                Kind::Long(first as i64)
+                Kind::Long(first)
             );
             session.eval("(set! review-hash-effects 0)").unwrap();
             let actual = {
@@ -4016,12 +4016,12 @@ mod sharing_tests {
             let count = session.eval("review-hash-effects").unwrap();
             assert_eq!(
                 bridge.read(&mut session, &count, 0..1).unwrap().kind,
-                Kind::Long(calls as i64)
+                Kind::Long(calls)
             );
             let first_key = session.eval("review-first-hash").unwrap();
             assert_eq!(
                 bridge.read(&mut session, &first_key, 0..1).unwrap().kind,
-                Kind::Long(first as i64)
+                Kind::Long(first)
             );
             assert_eq!(
                 form_key(&bridge.read(&mut session, &actual, 0..1).unwrap()).unwrap(),

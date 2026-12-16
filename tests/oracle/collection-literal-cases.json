@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "cc8e275ef0935f40b7f8c8f3d7d03d1b298e1c52ebdee4603b58e4ffe64a89de",
+  "cases-sha256": "89176a3dc87764cab0e8a259677dbdf8d1fde1717e530a8b2fe5ff971b8e524d",
   "cases": [
     {
       "id": "empty-vector",
@@ -82,7 +82,7 @@
     },
     {
       "id": "constant-set",
-      "source": "(with-redefs [suss.core/PersistentVector LiteralVector suss.core/PersistentArrayMap LiteralMap suss.core/PersistentHashMap LiteralHashMap suss.core/PersistentHashSet LiteralSet] (let [s #{1 2}] (and (nil? (.-meta s)) (= (.-cnt (.-hash_map s)) 2) (nil? (aget (.-arr (.-hash_map s)) 1)) (= (aget (.-arr (.-hash_map s)) 2) 2))))",
+      "source": "(with-redefs [suss.core/PersistentVector LiteralVector suss.core/PersistentArrayMap LiteralMap suss.core/PersistentHashMap LiteralHashMap suss.core/PersistentHashSet LiteralSet] (let [s #{1 2}] (and (= (.-meta s) 1) (= (aget (.-hash_map s) 0) 1) (= (aget (.-hash_map s) 1) 2))))",
       "oracle": "suss",
       "why": "Checks how the compiler lowers a literal onto the constructor interface of the core collection classes (EMPTY, fromArray, createAsIfByAssoc, fromArrays), through stand-in classes; JVM Clojure's reader builds literal collections itself.",
       "expected": "true"

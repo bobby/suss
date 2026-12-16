@@ -1,10 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "1f6f99dbff3d35b328c9c22fb6f7e00dff077f5c9bfa01cfda0b6ea30afbdb3f",
-  "known-failures": {
-    "public-small-set-iteration-order": "#648"
-  },
+  "cases-sha256": "6f87634ade375c239a41bdd9e94c69f6345861d0285d5cbaa38e839473733b7d",
   "cases": [
     {
       "id": "public-reduce-kv-arraymap-and-hamt-normal",
@@ -65,6 +62,41 @@
       "id": "public-reduce-kv-array-map-fn-init-coll",
       "source": "(let [trace (atom []) result (reduce-kv (do (swap! trace conj :fn) (fn [acc k v] (swap! trace conj [:call acc k v]) (+ acc v))) (do (swap! trace conj :init) 10) (do (swap! trace conj :coll) (array-map :only 3)))] [result @trace])",
       "expected": "[13 [:fn :init :coll [:call 10 :only 3]]]"
+    },
+    {
+      "id": "hash-set-literal",
+      "source": "(let [s #{1 2 3 4}] [(seq s) (reduce conj [] s) (pr-str s)])",
+      "expected": "[(1 4 3 2) [1 4 3 2] \"#{1 4 3 2}\"]"
+    },
+    {
+      "id": "hash-set-quote",
+      "source": "(let [s '#{1 2 3 4}] [(seq s) (reduce conj [] s) (pr-str s)])",
+      "expected": "[(1 4 3 2) [1 4 3 2] \"#{1 4 3 2}\"]"
+    },
+    {
+      "id": "hash-set-conj",
+      "source": "(let [s (conj #{} 1 2 3 4)] [(seq s) (reduce conj [] s) (pr-str s)])",
+      "expected": "[(1 4 3 2) [1 4 3 2] \"#{1 4 3 2}\"]"
+    },
+    {
+      "id": "hash-set-variadic",
+      "source": "(let [s (hash-set 1 2 3 4 1)] [(seq s) (reduce conj [] s) (pr-str s)])",
+      "expected": "[(1 4 3 2) [1 4 3 2] \"#{1 4 3 2}\"]"
+    },
+    {
+      "id": "hash-set-keywords",
+      "source": "(let [s (set [:a :b :c :d :e])] [(seq s) (reduce conj [] s) (pr-str s)])",
+      "expected": "[(:e :c :b :d :a) [:e :c :b :d :a] \"#{:e :c :b :d :a}\"]"
+    },
+    {
+      "id": "hash-set-nil",
+      "source": "(let [s (set [1 nil 2 3 4 nil])] [(seq s) (reduce conj [] s) (pr-str s)])",
+      "expected": "[(nil 1 4 3 2) [nil 1 4 3 2] \"#{nil 1 4 3 2}\"]"
+    },
+    {
+      "id": "hash-set-large",
+      "source": "(let [s (into #{} (range 20))] [(seq s) (reduce conj [] s) (pr-str s)])",
+      "expected": "[(0 7 1 4 15 13 6 17 3 12 2 19 11 9 5 14 16 10 18 8) [0 7 1 4 15 13 6 17 3 12 2 19 11 9 5 14 16 10 18 8] \"#{0 7 1 4 15 13 6 17 3 12 2 19 11 9 5 14 16 10 18 8}\"]"
     }
   ]
 }

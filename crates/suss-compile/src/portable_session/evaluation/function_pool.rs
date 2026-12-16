@@ -168,7 +168,11 @@ impl SessionHost<'_> {
             .into());
         }
         fields[runtime_abi::CLOSURE_PROPERTIES as usize] = Val::null_any_ref();
-        fields[runtime_abi::CLOSURE_UID as usize] = Val::null_any_ref();
+        // Fresh closures use the same unassigned UID marker as closure-new.
+        fields[runtime_abi::CLOSURE_UID as usize] = Val::AnyRef(Some(wasmtime::AnyRef::from_i31(
+            &mut scope,
+            wasmtime::I31::wrapping_u32(0),
+        )));
         let allocator = wasmtime::StructRefPre::new(&mut scope, ty);
         let fresh = wasmtime::StructRef::new(&mut scope, &allocator, &fields)?;
         own(

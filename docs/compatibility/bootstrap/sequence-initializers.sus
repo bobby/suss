@@ -140,25 +140,13 @@
       (-persistent! ret))))
 
 ;; Pinned core.cljs PersistentHashSet static initializers, EPL-1.0.
-;; Explicit dotimes/Error/threshold adapters; all branches retained.
+;; Use the same hash map backing at every size, as JVM Clojure does.
 (set! (.-EMPTY PersistentHashSet)
-  (PersistentHashSet. nil (.-EMPTY PersistentArrayMap) empty-unordered-hash))
+  (PersistentHashSet. nil (.-EMPTY PersistentHashMap) empty-unordered-hash))
 
 (set! (.-fromArray PersistentHashSet)
-  (fn [items ^boolean no-clone]
-    (let [len (alength items)]
-      (if (<= len (.-HASHMAP_THRESHOLD PersistentArrayMap))
-        (let [arr (if no-clone items (aclone items))]
-          (loop [i 0
-                 out (transient (.-EMPTY PersistentArrayMap))]
-            (if (< i len)
-              (recur (inc i) (-assoc! out (aget items i) nil))
-              (PersistentHashSet. nil (-persistent! out) nil))))
-       (loop [i 0
-              out (transient (.-EMPTY PersistentHashSet))]
-         (if (< i len)
-           (recur (inc i) (-conj! out (aget items i)))
-           (-persistent! out)))))))
+  (fn [items _no-clone]
+    (.createAsIfByAssoc PersistentHashSet items)))
 
 (set! (.-createWithCheck PersistentHashSet)
       (fn [items]
