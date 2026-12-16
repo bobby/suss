@@ -34,7 +34,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         I32GeU, // Also rejects negative indices.
         If(BlockType::Empty),
     ]);
-    nominal::message_error(&mut body, "String index out of bounds");
+    throw_error(&mut body, "String index out of bounds");
     body.extend([
         End,
         LocalGet(0),
