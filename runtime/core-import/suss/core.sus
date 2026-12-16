@@ -112,8 +112,6 @@
 ;; are defined in core's appendix (#302).
 (declare ^:private print-method-for)
 
-(declare ^:private keyword-name-parts)
-
 ;; Full parameter map-normalization mutual references. ObjMap is pending, not a stub.
 (declare --destructure-map LITE_MODE to-array ObjMap)
 
@@ -831,7 +829,7 @@
       (string? coll)
       ^number (.-length coll)
 
-      (implements? ISeqable coll)
+      (implements? ICollection coll)
       (accumulating-seq-count coll)
 
       :else (-count coll))
@@ -2587,8 +2585,7 @@
           (aget o (int k)))
 
         (string? o)
-        (when (and (some? k) (< -1 k (.-length o)))
-          (.charAt o (int k)))
+        (get o k nil)
 
         (native-satisfies? ILookup o)
         (-lookup o k)
@@ -2611,8 +2608,9 @@
           not-found)
 
         (string? o)
-        (if (and (some? k) (< -1 k (.-length o)))
-          (.charAt o (int k))
+        (if (number? k)
+          (let [i (suss.bootstrap/int-value k)]
+            (if (< -1 i (.-length o)) (.charAt o i) not-found))
           not-found)
 
         (native-satisfies? ILookup o)
@@ -5544,12 +5542,12 @@
     ([name]
      (cond (symbol? name) name
            (string? name) (let [idx (suss.bootstrap/string-index-of name "/")]
-                            (if (< idx 1)
+                            (if (or (< idx 0) (= (.-length name) 1))
                               (symbol nil name)
                               (symbol (suss.bootstrap/string-slice name 0 idx)
                                       (suss.bootstrap/string-slice name (inc idx) (.-length name)))))
            (var? name) (let [sym (.-sym name)] (symbol (.-ns sym) (.-name sym)))
-           (keyword? name) (recur (.-fqn name))
+           (keyword? name) (symbol (.-ns name) (.-name name))
            :else (throw (suss.bootstrap/error "no conversion to symbol"))))
     ([ns name]
      (if (or (nil? ns) (string? ns)) nil
@@ -5915,26 +5913,15 @@
 (def keyword
   "Returns a Keyword with the given namespace and name.  Do not use :
   in the keyword strings, it will be added automatically."
-  (fn ([name] (cond
-            (keyword? name) name
-            (symbol? name) (Keyword.
-                             (cljs.core/namespace name)
-                             (cljs.core/name name) (.-str name) nil)
-            (= "/" name) (Keyword. nil name name nil)
-            (string? name) (let [parts (keyword-name-parts name)]
-                             (if (== (alength parts) 2)
-                               (Keyword. (aget parts 0) (aget parts 1) name nil)
-                               (Keyword. nil (aget parts 0) name nil)))))
-  ([ns name]
-   (let [ns   (cond
-                (keyword? ns) (cljs.core/name ns)
-                (symbol? ns)  (cljs.core/name ns)
-                :else ns)
-         name (cond
-                (keyword? name) (cljs.core/name name)
-                (symbol? name) (cljs.core/name name)
-                :else name)]
-     (Keyword. ns name (suss.bootstrap/concat-string (str_ (when ns (suss.bootstrap/concat-string (str_ ns) (str_ "/")))) (str_ name)) nil)))))
+  (fn
+    ([name]
+     (cond
+       (keyword? name) name
+       (symbol? name) (if (nil? (.-name name))
+                        (throw (suss.bootstrap/error "keyword name must be a string"))
+                        (Keyword. (.-ns name) (.-name name) (.-str name) nil))
+       (string? name) (recur (symbol name))))
+    ([ns name] (keyword (symbol ns name)))))
 
 (def ident?
   "Return true if x is a symbol or keyword"
@@ -6353,7 +6340,7 @@
         (set! i (inc i))
         (MapEntry. k (-lookup record k) nil))
       (.next ext-map-iter)))
-  (remove [_] (suss.bootstrap/error "Unsupported operation")))
+  (remove [_] (throw (suss.bootstrap/error "Unsupported operation"))))
 
 (def vary-meta
   "Returns an object of the same type and value as obj, with
@@ -10314,18 +10301,6 @@ reduces them without incurring seq initialization"
 ;; END checked immutable Pattern literals
 
 
-
-;; Original Suss UTF-16 storage helper for keyword's fixed slash split only.
-;; Every empty/trailing part is retained. This is not general JS String.split.
-(def ^:private keyword-name-parts
-  (fn [text]
-    (let [length (count text)]
-      (loop [index 0 start 0 parts []]
-        (if (< index length)
-          (if (== (.charCodeAt text index) 47)
-            (recur (inc index) (inc index) (conj parts (suss.bootstrap/string-slice text start index)))
-            (recur (inc index) start parts))
-          (to-array (conj parts (suss.bootstrap/string-slice text start length))))))))
 
 ;; Original Suss adaptation: read the source closure's owned UTF16 label.
 ;; A function the compiler made, such as a protocol method, has no name and

@@ -388,9 +388,9 @@
   {:source-sha256 "7d4c72514489330c05547cd64cf5836ad8e37805476cfb4bf8139bde7e2143bf"
    :visibility :public
    :arities {:fixed [1 2] :variadic-min nil}
-   :dependencies ["Keyword/symbol?/keyword?/string?/name/namespace/str_", "ordered owned UTF-16 keyword-name-parts"]
+   :dependencies ["Keyword/symbol?/keyword?/string?/symbol"]
    :classification :adapted
-   :rationale "Retain the complete pinned declaration, docstring, visibility, every arity and branch; expand defn to def/fn for the bounded bootstrap. Replace only the fixed slash separator split storage with an original ordered UTF-16 helper that preserves every part, including empty/trailing/multiple separators. Preserve identity, Symbol conversion, slash special case, parts-count branch, fqn storage and all two-arity namespace/name coercions. This is not general JS split interoperability. Expand the retained multi-argument str_ macro applications to ordered concatenation of single-argument runtime conversions, preserving nil-as-empty per argument and conversion effects before the next argument. The actual first-class runtime str_ nil-first behavior remains unchanged. This does not implement the general analyzer-dependent str_ macro."
+   :rationale "Use symbol for slash splitting and two-argument validation. Copy symbol fields without splitting a literal slash in the name."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/printing-keyword.json"
    :alternative nil
@@ -3297,11 +3297,11 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:ISeq:650" "runtime:ISeqable:763" "runtime:INext:660" "runtime:ICounted:619" "runtime:ICollection:630" "runtime:IMeta:728" "runtime:IWithMeta:733" "Canonical source nominal storage and List.EMPTY lookup" "Explicit pending source dependencies in loader prelude; complete methods/core not certified"]
    :classification :adapted
-   :rationale "Explicit defn-to-def/fn bootstrap retains original metadata/docstring, fixed/multiple arities and algorithm; compiled upstream defn remains unfinished."
+   :rationale "Count uncounted collections through their seq. Reject bare seqables such as Eduction without realizing them."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/sequence-count.json"
    :alternative nil
-   :tests ["crates/suss-cli/tests/portable_sequences.rs" "crates/suss-cli/tests/core_sequence_interfaces.rs" "tests/oracle/sequence-cases.json"]}
+   :tests ["crates/suss-cli/tests/portable_sequences.rs" "tests/oracle/transducer-cases.json" "crates/suss-cli/tests/core_sequence_interfaces.rs" "tests/oracle/sequence-cases.json"]}
   "runtime:empty-ordered-hash:1417"
   {:source-sha256 "87d00de6df295586f185d473351e38db9dd4af1337ccdc3ddc7c376e9e172007" :visibility :private
    :arities nil
@@ -4536,7 +4536,7 @@
    :arities {:fixed [1 2] :variadic-min nil}
    :dependencies ["symbol?/string?/var?/keyword?" "Var/Symbol/str_" "private UTF-16 index-of and bounded slice" "typed GC Error"]
    :classification :adapted
-   :rationale "Expand defn to def/fn and preserve both public arities, all conversion branches and the pinned documentation. Replace first string search and bounded substring storage with private UTF-16 operations. The source supplies integral ordered in-range offsets, so the private slice does not need public JavaScript substring argument normalization. Keep identity for existing Symbols, Var sym lookup, keyword fqn tail recurrence, namespace/name construction and the exact error message using typed GC Error. Full identifier compatibility and Var special-form lowering remain unfinished."
+   :rationale "Expand defn to def/fn and preserve both public arities, all conversion branches and the pinned documentation. Replace first string search and bounded substring storage with private UTF-16 operations. The source supplies integral ordered in-range offsets, so the private slice does not need public JavaScript substring argument normalization. Keep identity for existing Symbols, Var sym lookup, keyword namespace and name conversion, namespace/name construction and the exact error message using typed GC Error. Full identifier compatibility and Var special-form lowering remain unfinished."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/expression-symbol.json"
    :alternative nil
@@ -4573,7 +4573,7 @@
   {:source-sha256 "8b33856b0d64f795b67f2d545cdd49fcdc822dc38e5bc636a4184e922a89f494" :visibility :public :arities nil
    :dependencies ["macro:deftype" "runtime:nth" "runtime:inc:1505" "macro:inc:1192" "MapEntry/-lookup" "Object iterator methods"]
    :classification :adapted
-   :rationale "Complete pinned form retained; bootstrap declaration or Error allocation adaptation only. The native record-iteration regression executes and passes at the integrated head; the complete record contract remains unproven."
+   :rationale "Keep the five fields and iteration order. As in JVM Clojure, remove throws an unsupported operation error."
    :status :in-progress :adaptation-path "docs/compatibility/patches/record-iteration-RecordIter.json" :alternative nil
    :tests ["crates/suss-cli/tests/portable_record_iteration.rs" "tests/oracle/record-iteration-cases.json"]}
 
