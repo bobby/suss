@@ -923,7 +923,8 @@ BOOTSTRAP_EVIDENCE = {
         *(f'results/m12-assert/{name}' for name in
           'upstream-assert.clj assert-adapted.sus assert.patch cases.json command.json oracle.clj'.split()),
     },
-    'case-hash': set(),
+    'case-hash': {f'results/m12-case-dispatch/{name}' for name in
+                  ('clojure-case-primary-source.json', 'numeric-hash-cases.json', 'composite-hash-cases.json')},
     'char': {
         'docs/compatibility/character/NOTICE',
         'results/m12-character-coercion/upstream-char.clj',
