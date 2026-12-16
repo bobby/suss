@@ -4,6 +4,13 @@ Read [the accepted design](docs/design/suss-0.3.1.md), [ROADMAP](ROADMAP.md),
 [GitHub milestones](https://github.com/bobby/suss/milestones),
 [compatibility inventory](docs/compatibility/README.md) before changing architecture.
 
+Follow [ADR-0006](docs/adr/0006-implementation-boundaries.md) when choosing
+where behavior belongs. Keep language behavior in Suss, compiler logic in
+Rust and direct Wasm emission limited to low-level primitives and ABI glue.
+Obtain explicit repository-owner approval before implementing a new or wider
+exception. Link the decision on the issue or PR. During independent review,
+verify the approved scope, fallback or failure path, evidence and removal trigger.
+
 * Suss is a well-behaved Clojure. Clojure semantics and the vendored jank
   clojure-test-suite are the behavior oracle. Pinned ClojureScript is an
   implementation reference for porting core and for the design's platform

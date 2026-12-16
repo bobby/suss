@@ -2,6 +2,15 @@
 
 Describe the problem and resulting behavior.
 
+## Implementation boundaries
+
+For compiler or runtime changes, identify where Suss behavior, Rust lowering
+and direct Wasm operations live. For a new or wider exception under
+[ADR-0006](https://github.com/bobby/suss/blob/main/docs/adr/0006-implementation-boundaries.md),
+link the owner's explicit approval obtained before implementation. Describe
+the approved scope, fallback or failure tests, evidence and removal trigger.
+Omit this section for unrelated changes.
+
 ## Issues
 
 Use `Closes #N` for each issue whose full acceptance criteria this PR fulfills.

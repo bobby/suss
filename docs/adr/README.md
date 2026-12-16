@@ -12,6 +12,7 @@ roadmap, compatibility contracts, and executing evidence.
 | ADR-0003 | [Clojure's numeric tower](0003-clojure-numeric-tower.md) | Accepted 2026-11-06 |
 | ADR-0004 | [Calling convention](0004-calling-convention.md) | Accepted 2026-11-10 |
 | ADR-0005 | [Whole-component Binaryen optimization of AOT builds](0005-binaryen.md) | Accepted |
+| ADR-0006 | [Where Suss behavior belongs](0006-implementation-boundaries.md) | Accepted 2026-12-16 |
 
 ## ADR-0001 work tracking
 
