@@ -9,8 +9,8 @@ and standalone fragments use the same initializer.
 `ex-info` accepts a message, data and an optional cause that defaults to nil.
 It retains the supplied values, including false and closures, across throws,
 garbage collection and later fragments. The getters use nominal identity.
-`ex-message` can also read a runtime error's message. Other unrelated values
-return nil. Core links its own class and the three-argument implementation
+For runtime errors, `ex-message` reads the message and `ex-cause` returns
+the wrapped exception or nil. Unrelated values return nil. Core links its own class and the three-argument implementation
 directly. Replacing the public Var changes user references while existing core
 functions still recognize the original class.
 

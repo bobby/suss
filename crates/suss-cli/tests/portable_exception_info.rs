@@ -85,6 +85,15 @@ fn exception_info_payload_and_closure_fields_survive_throw_frame_exit_and_gc() {
     assert_eq!(number(&mut s, &current), num(1.0));
 }
 #[test]
+fn a_runtime_error_without_a_cause_returns_nil() {
+    let mut s = Session::new().unwrap();
+    s.eval("(def arity (fn [a] a))").unwrap();
+    assert_eq!(
+        eval(&mut s, "(try (arity 1 2) (catch :default e (if (nil? (ex-cause e)) 42 0)))"),
+        num(42.0)
+    );
+}
+#[test]
 fn ordinary_values_and_user_objects_do_not_impersonate_exception_info() {
     let mut s = Session::new().unwrap();
     s.eval("(deftype Fake [message data cause])").unwrap();

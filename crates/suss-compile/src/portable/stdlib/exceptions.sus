@@ -23,4 +23,10 @@
       (if (suss.bootstrap/error? error) (.-message error) nil))))
 
 (def ex-cause
-  (fn [error] (if (instance? ExceptionInfo error) (.-cause error) nil)))
+  (fn [error]
+    (if (instance? ExceptionInfo error)
+      (.-cause error)
+      (if (suss.bootstrap/error? error)
+        (let [cause (.-cause error)]
+          (if (suss.bootstrap/error? cause) cause nil))
+        nil))))
