@@ -37,6 +37,9 @@ oracles may use Java (JVM Clojure and the ClojureScript compiler) and Node.
 The core compiler and Rust source use the repository license. The ClojureScript
 reference and any future imported forms retain their upstream EPL notices.
 Contributors and coding agents should read [AGENTS.md](AGENTS.md).
+[ADR-0006](docs/adr/0006-implementation-boundaries.md) explains how Suss,
+Rust and Wasm share a feature and when to obtain explicit owner approval
+before implementing an exception.
 
 The [bootstrap core import](docs/compatibility/CORE-IMPORT.md) packages its
 ClojureScript-derived source and byte-preserved EPL notices/licenses separately.
