@@ -21,6 +21,8 @@ mod portable_aot_wit_composites;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_error_context;
 #[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_future_values;
+#[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_imports;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_indirect;
