@@ -71,13 +71,11 @@ fn session_lifecycle_reset_interrupt_after_host_hook_preserves_pending_root_and_
             let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
             let storage = object.field(&mut store, 1)?;
             let storage = storage.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-            let state = storage.get(&mut store, 0)?;
-            let state = state.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-            let status = state.get(&mut store, 0)?;
-            let status = status.unwrap_anyref().unwrap().as_i31(&store)?.unwrap();
+            // SchedulerFuture publishes a single outcome. Nil means pending.
+            let outcome = storage.get(&mut store, 0)?;
             assert_eq!(
-                status.get_u32(),
-                0,
+                suss_compile::portable_session::sentinel_tag(&mut store, &outcome)?,
+                Some(0),
                 "interrupted settlement leaves future Pending"
             );
             Ok(())
