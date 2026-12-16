@@ -216,7 +216,7 @@ class RecordAbiProvenance(unittest.TestCase):
         source = (ROOT / self.data['source']).read_bytes()
         mutated = source.replace(b'I32Const(128),', b'I32Const(256),', 1)
         start = mutated.index(b'    // Named instance access must not mistake')
-        end = mutated.index(b'    // Stride one is a field schema')
+        end = mutated.index(b'    field_supported\n')
         changed = copy.deepcopy(self.data)
         changed['guard-sha256'] = hashlib.sha256(mutated[start:end]).hexdigest()
         with self.assertRaisesRegex(ValueError, 'guard identity mismatch'):
