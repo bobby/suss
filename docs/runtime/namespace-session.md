@@ -15,6 +15,12 @@ binding cells. Global reads see new definitions, while captured old function
 values retain their behavior and GC roots. `defonce` continues to skip already
 initialized bindings during an explicit reload.
 
+A reference to another user namespace's private Var fails during compilation,
+before the call's arguments run. Qualified and unqualified reads within the
+defining namespace remain valid. A new declaration with `^{:private false}`
+makes subsequent reads public. The shipped core keeps its separate access
+rules for helpers used by compiler-generated forms and macro expansions.
+
 Graph preparation snapshots all sources, compiles every module and validates/links
 every artifact before initialization. A compilation/link failure preserves the
 previous loaded identities and bindings. Once reload execution begins, selected

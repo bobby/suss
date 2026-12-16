@@ -95,6 +95,14 @@ fn syntax_quote_old_closure_observes_later_core_sequence_definition() {
 #[test]
 fn reader_fallback_stays_private_and_does_not_replay_after_definition() {
     for mut session in fallback_sessions() {
+        // The generated namespace frame can publish without exposing the
+        // fallback core's private helper to source in the same fragment.
+        let Err(suss_cli::portable_session::SessionError::Compile(error)) =
+            session.eval("suss.core/publish-namespace!")
+        else {
+            panic!("source must not gain access to the namespace publisher");
+        };
+        assert_eq!(error.message, "var: #'suss.core/publish-namespace! is not public");
         session.eval("(def make-quoted (fn [] `(+ 1 2)))").unwrap();
         assert!(session.eval("(cljs.core/sequence (list 1))").is_err());
         session

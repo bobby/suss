@@ -78,14 +78,24 @@ fn retained_bounded_count_keeps_counted_fast_path_and_limits_seq_effects() {
 }
 
 #[test]
-fn private_definitions_retain_callable_qualified_access() {
+fn private_definitions_are_callable_only_inside_their_namespace() {
     let mut session = session();
     session.enter_namespace("apply.private").unwrap();
     session.eval("(def ^:private hidden (fn [x] (+ x 1)))").unwrap();
     assert_eq!(eval_number(&mut session, "(hidden 41)"), num(42.0));
+    assert_eq!(eval_number(&mut session, "(apply.private/hidden 41)"), num(42.0));
     session.enter_namespace("user").unwrap();
     session.collect().unwrap();
-    assert_eq!(eval_number(&mut session, "(apply.private/hidden 42)"), num(43.0));
+    for source in ["apply.private/hidden", "(apply.private/hidden 42)"] {
+        let Err(suss_cli::portable_session::SessionError::Compile(error)) = session.eval(source) else {
+            panic!("{source} should be rejected at compile time");
+        };
+        assert_eq!(error.message, "var: #'apply.private/hidden is not public");
+    }
+    session.enter_namespace("apply.private").unwrap();
+    session.eval("(def ^{:private false} hidden (fn [x] (+ x 2)))").unwrap();
+    session.enter_namespace("user").unwrap();
+    assert_eq!(eval_number(&mut session, "(apply.private/hidden 40)"), num(42.0));
 }
 
 #[test]
@@ -93,7 +103,7 @@ fn list_star_and_bounded_count_match_jvm_clojure_and_spread_keeps_its_pinned_val
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         jvm_oracle::assert_matches_jvm(
             include_str!("../../../tests/oracle/apply-sequences-cases.json"),
-            None,
+            Some(include_str!("../../../tests/oracle/preludes/apply-sequences.cljc")),
             &mut session,
         );
     }

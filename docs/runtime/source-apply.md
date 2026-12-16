@@ -51,8 +51,9 @@ alone overflowed the native test stack and was rejected.
 
 Original source apply regressions:0passed/3failed. Helper regressions also failed
 before retention; preserving private next* initially exposed unsupported attribute
-handling. Qualified private access is callable in the pin, with a warning. Suss
-retains declaration metadata; warning emission/namespace filtering remain open.
+handling. Suss rejects qualified references to another user namespace's
+private Var during compilation, as JVM Clojure does. See
+[namespace visibility](namespace-session.md).
 
 Fresh primary source apply:22 observations. Each isolated native Runtime/Macro
 Store matches20 and separately asserts two accepted strict-arity boundaries: the

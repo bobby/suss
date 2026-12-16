@@ -2,9 +2,6 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "ea7206fb8a8bcbbca1d938425c6e157ce07590bbc6aad8e6d271e47c690ce31e",
-  "known-failures": {
-    "private-qualified": "#656"
-  },
   "cases": [
     {
       "id": "sequence-0",

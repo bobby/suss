@@ -516,6 +516,12 @@ impl SessionHost<'_> {
             .ok_or_else(|| wasmtime::Error::msg("Missing native namespace authority"))?;
         namespace.read(self)
     }
+    pub(crate) fn check_macro_access(
+        &self, global: &CellIdentity, caller: &str, span: std::ops::Range<usize>,
+    ) -> Result<(), crate::portable::Diagnostic> {
+        registry_lock(&self.compiler).environment.check_var_access(global, caller, span)
+    }
+
     /// A snapshot is useful for resolution, but authorization follows the real
     /// Var at each use: an earlier transformer can recursively replace its root.
     pub(crate) fn native_macro_enabled(&mut self, global: &CellIdentity) -> Result<Option<bool>, SessionError> {

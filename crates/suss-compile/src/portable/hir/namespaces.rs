@@ -116,9 +116,9 @@ impl Analyzer<'_> {
         // whose IR records that span, so it takes the fragment's extent.
         body.span = span.clone();
         let publish = Symbol::namespaced("suss.core", "publish-namespace!");
-        if self.environment.resolve(self.phase, &publish, span.clone()).is_err() {
+        let Ok(publisher) = self.environment.resolve(self.phase, &publish, span.clone()) else {
             return Ok(body);
-        }
+        };
         let namespace = self.environment.current_namespace(self.phase).to_owned();
         let (cell, fresh) = self.environment.namespace_cell(self.phase, &namespace);
         let scope = Scope::of(self.environment.namespace_scope(self.phase));
@@ -181,12 +181,23 @@ impl Analyzer<'_> {
             }
             synthetic(&span, Kind::List(items))
         };
-        let call = |scope: Form, declared: Form| {
-            synthetic(&span, Kind::List(vec![symbol(&span, publish.clone()), name.clone(), scope, declared]))
+        // Namespace publication is a compiler-generated call to a private
+        // helper. Resolve its cell directly, leaving source references subject
+        // to the normal Var visibility check.
+        let call = |analyzer: &mut Self, scope: &Form, declared: Form| -> Result<Hir, Diagnostic> {
+            let global = publisher.global();
+            let callee = Hir {
+                source: None, span: span.clone(), metadata: vec![], ty: Type::Value,
+                kind: std::sync::Arc::new(Expression::Global(
+                    analyzer.core_reference_link(global).unwrap_or_else(|| global.clone()),
+                )),
+            };
+            let arguments = vec![analyzer.form(&name)?, analyzer.form(scope)?, analyzer.form(&declared)?];
+            Ok(Hir {
+                source: None, span: span.clone(), metadata: vec![], ty: Type::Value,
+                kind: std::sync::Arc::new(Expression::Call { callee: Box::new(callee), arguments }),
+            })
         };
-        // A published scope comes with the full list of relevant declarations,
-        // which replaces what the runtime had.
-        let full_call = call(scope_form, list(full));
         let definition = |initializer: Hir| Hir {
             source: None,
             span: span.clone(),
@@ -208,6 +219,9 @@ impl Analyzer<'_> {
             // Core's own name lists are large and only syntax-quote resolution
             // reads them, so core defers building them until its first
             // resolution instead of paying at every startup.
+            let full_call = synthetic(&span, Kind::List(vec![
+                symbol(&span, publish), name.clone(), scope_form, list(full),
+            ]));
             let deferred = synthetic(
                 &span,
                 Kind::List(vec![
@@ -235,7 +249,7 @@ impl Analyzer<'_> {
             );
             effects.push(definition(self.form(&deferred)?));
         } else if changed {
-            effects.push(definition(self.form(&full_call)?));
+            effects.push(definition(call(self, &scope_form, list(full))?));
         } else if core || self.environment.ordered_namespace_initialization {
             // Core's bootstrap always publishes core first, so a later core
             // fragment only adds to it. Its full lists would otherwise be
@@ -245,13 +259,13 @@ impl Analyzer<'_> {
             // publishes in full, so later fragments need only their additions.
             // Keep the recovery branch below for independently run fragments.
             if !added.is_empty() {
-                effects.push(definition(self.form(&call(nil(), list(added)))?));
+                effects.push(definition(call(self, &nil(), list(added))?));
             }
         } else {
             // Whether the runtime has this namespace is decided when the
             // fragment runs: an earlier fragment may have been compiled but
             // never run, for example when a dependency failed to load.
-            let full = definition(self.form(&full_call)?);
+            let full = definition(call(self, &scope_form, list(full))?);
             let target = symbol(&span, Symbol::namespaced("suss.core", "*ns*"));
             let bound = self.nominal(
                 &target,
@@ -267,7 +281,7 @@ impl Analyzer<'_> {
             let additions = if added.is_empty() {
                 self.form(&nil())?
             } else {
-                definition(self.form(&call(nil(), list(added)))?)
+                definition(call(self, &nil(), list(added))?)
             };
             effects.push(Hir {
                 source: None,

@@ -39,9 +39,9 @@ fn observe(
 }
 
 fn factory_tools(macros: &mut CompiledMacros) {
-    macros.define("(defmacro record-positional [name fields] (suss.internal.record-factories/build-positional-factory (with-meta name {:internal-ctor true}) (symbol (str (get (get &env :ns) :name)) (str name)) fields))").unwrap();
-    macros.define("(defmacro record-map [name fields] (suss.internal.record-factories/build-map-factory name (symbol (str (get (get &env :ns) :name)) (str name)) fields))").unwrap();
-    macros.define("(defmacro plain-positional [name fields] (suss.internal.record-factories/build-positional-factory name (symbol (str (get (get &env :ns) :name)) (str name)) fields))").unwrap();
+    macros.define("(defmacro record-positional [name fields] (#'suss.internal.record-factories/build-positional-factory (with-meta name {:internal-ctor true}) (symbol (str (get (get &env :ns) :name)) (str name)) fields))").unwrap();
+    macros.define("(defmacro record-map [name fields] (#'suss.internal.record-factories/build-map-factory name (symbol (str (get (get &env :ns) :name)) (str name)) fields))").unwrap();
+    macros.define("(defmacro plain-positional [name fields] (#'suss.internal.record-factories/build-positional-factory name (symbol (str (get (get &env :ns) :name)) (str name)) fields))").unwrap();
     macros.define("(defmacro factory-metadata [name] (let [info (get (get (get &env :suss/catalog) :defs) name)] (list 'quote [(get (get info :meta) :factory) (get info :doc)])))").unwrap();
 }
 
