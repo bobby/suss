@@ -583,9 +583,15 @@ fn public_component_host_abandoned_pending_call_retains_quarantine() {
     let mut host = async_component::ScalarHost::new(store, instance, "run").unwrap();
     {
         let mut call = pin!(host.call(7));
-        let waker = Waker::from(Arc::new(WakeThread(std::thread::current())));
-        let mut cx = Context::from_waker(&waker);
-        assert!(call.as_mut().poll(&mut cx).is_pending());
+        // The guest can yield before it reaches the pending host import.
+        drive(std::future::poll_fn(|cx| {
+            assert!(call.as_mut().poll(cx).is_pending());
+            if calls.load(Ordering::SeqCst) == 0 {
+                Poll::Pending
+            } else {
+                Poll::Ready(())
+            }
+        }));
         // Drop the Rust call future while the guest and host I/O are pending.
     }
     assert!(host.is_quarantined());
