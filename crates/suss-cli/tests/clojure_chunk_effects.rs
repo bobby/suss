@@ -161,6 +161,11 @@ fn chunk_storage_views_decline_unsupported_windows_and_keep_aliases_after_gc() {
            (suss.bootstrap/fast-path-miss? (suss.bootstrap/chunk-array
                                        (array-chunk view-array 1 4)))]"#, true),
           "[true 1 nil true true true true]");
+        assert_eq!(printed_in(&mut session, r#"
+          (let [miss (suss.bootstrap/chunk-array nil)]
+            [(try (suss.bootstrap/value-add "" miss) false (catch :default _ true))
+             (try (suss.bootstrap/value-add 1 miss) false (catch :default _ true))])"#, true),
+          "[true true]");
     }
 }
 
