@@ -46,8 +46,9 @@ fn try_execute_fragment(
     runtime_abi::verify_artifact(&bytes, &runtime_abi::Manifest::default()).unwrap();
     let engine = support::engine();
     let mut store = Store::new(&engine, ());
-    let runtime = Instance::new(&mut store, support::runtime_module(), &[])
-    .unwrap();
+    // Share compiled code across cases but instantiate fresh runtime and
+    // binding cells for every store. Keep this in sync with native startup.
+    let runtime = Instance::new(&mut store, support::runtime_module(), &[])?;
     let mut linker = Linker::new(&engine);
     linker.instance(&mut store, "suss.runtime", runtime)?;
     let phase = portable::resolve::Phase::Runtime;
@@ -59,20 +60,11 @@ fn try_execute_fragment(
     });
     let core = linker.instantiate(&mut store, module)?;
     linker.instance(&mut store, "suss.bindings.runtime", core)?;
-    // Source Vars start unbound. Allocate only their cells in the fresh
-    // store instead of compiling a new core for each set of definitions.
     let unbound = runtime.get_func(&mut store, "binding-unbound").unwrap();
     for cell in cells.iter().filter(|cell| !known.contains(cell)) {
-        use wasmtime::{Global, GlobalType, Mutability, RefType, ValType};
         let mut value = [Val::null_any_ref()];
         unbound.call(&mut store, &[], &mut value)?;
-        let ty = value[0].unwrap_anyref().unwrap().as_struct(&store)?.unwrap().ty(&store)?;
-        let global = Global::new(
-            &mut store,
-            GlobalType::new(ValType::Ref(RefType::new(false, ty.into())), Mutability::Const),
-            value[0].clone(),
-        )?;
-        linker.define(&store, cell.import_module(), &cell.import_name(), global)?;
+        support::link_cell(&mut store, &mut linker, cell, value[0].clone())?;
     }
     let fragment = linker
         .instantiate(&mut store, &Module::new(&engine, bytes).unwrap())

@@ -70,3 +70,21 @@ pub fn runtime_module() -> &'static wasmtime::Module {
         wasmtime::Module::new(&engine(), suss_compile::runtime_abi::module()).unwrap()
     })
 }
+
+/// Link a source cell using the runtime's concrete binding type.
+pub fn link_cell(
+    store: &mut wasmtime::Store<()>,
+    linker: &mut wasmtime::Linker<()>,
+    identity: &suss_compile::portable::resolve::Global,
+    cell: wasmtime::Val,
+) -> wasmtime::Result<()> {
+    use wasmtime::{Global, GlobalType, Mutability, RefType, ValType};
+    let ty = cell.unwrap_anyref().unwrap().as_struct(&*store)?.unwrap().ty(&*store)?;
+    let global = Global::new(
+        &mut *store,
+        GlobalType::new(ValType::Ref(RefType::new(false, ty.into())), Mutability::Const),
+        cell,
+    )?;
+    linker.define(&*store, identity.import_module(), &identity.import_name(), global)?;
+    Ok(())
+}

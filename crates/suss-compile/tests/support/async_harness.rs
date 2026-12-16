@@ -8,8 +8,7 @@ use suss_compile::{
     runtime_abi,
 };
 use wasmtime::{
-    Config, Engine, Global, GlobalType, Instance, Linker, Module, Mutability, RefType, Store, Val,
-    ValType,
+    Config, Engine, Instance, Linker, Module, Store, Val,
 };
 
 #[allow(dead_code)]
@@ -189,31 +188,7 @@ impl Harness {
         self.link_cell(&identity, cell);
     }
     fn link_cell(&mut self, identity: &portable::resolve::Global, cell: Val) {
-        let ty = cell
-            .unwrap_anyref()
-            .unwrap()
-            .as_struct(&self.store)
-            .unwrap()
-            .unwrap()
-            .ty(&self.store)
-            .unwrap();
-        let global = Global::new(
-            &mut self.store,
-            GlobalType::new(
-                ValType::Ref(RefType::new(false, ty.into())),
-                Mutability::Const,
-            ),
-            cell,
-        )
-        .unwrap();
-        self.linker
-            .define(
-                &self.store,
-                identity.import_module(),
-                &identity.import_name(),
-                global,
-            )
-            .unwrap();
+        suss_test_support::link_cell(&mut self.store, &mut self.linker, identity, cell).unwrap();
         self.cells
             .insert((identity.import_module().to_owned(), identity.import_name()));
     }
