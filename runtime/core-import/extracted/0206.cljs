@@ -6,11 +6,9 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn spread
-  [arglist]
-  (when-not (nil? arglist)
-    (let [n (next arglist)]
-      (if (nil? n)
-        (seq (first arglist))
-        (cons (first arglist)
-              (spread n))))))
+(defn- ^seq next*
+  "Internal. DO NOT USE! Next without the nil? check."
+  [coll]
+  (if (implements? INext coll)
+    (-next ^not-native coll)
+    (seq (rest coll))))

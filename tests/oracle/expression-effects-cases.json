@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "bd561b5022acc3713ef772abec4bcdaf40e1177b9556aec962febfc58115c052",
+  "cases": [
+    {
+      "id": "condition-once",
+      "source": "(let [trace (atom [])] [(let [n (atom 0)] (if (do (swap! trace conj :condition) (swap! n inc)) (deref n) 0)) @trace])",
+      "expected": "[1 [:condition]]"
+    },
+    {
+      "id": "argument-order",
+      "source": "(let [trace (atom [])] [(+ (do (swap! trace conj :left) 1) (do (swap! trace conj :right) 2)) @trace])",
+      "expected": "[3 [:left :right]]"
+    },
+    {
+      "id": "binary64-rounding",
+      "source": "(+ 9007199254740992 1)",
+      "expected": "9007199254740993"
+    },
+    {
+      "id": "negative-zero",
+      "source": "(- 0)",
+      "expected": "0"
+    },
+    {
+      "id": "integer-division-by-zero",
+      "source": "(/ 1 0)",
+      "threw": "java.lang.ArithmeticException: Divide by zero"
+    },
+    {
+      "id": "zero-over-zero",
+      "source": "(/ 0 0)",
+      "threw": "java.lang.ArithmeticException: Divide by zero"
+    },
+    {
+      "id": "utf16-surrogate",
+      "source": "\"\\ud800\"",
+      "expected-utf16": [
+        34,
+        55296,
+        34
+      ]
+    },
+    {
+      "id": "utf16-pair",
+      "source": "\"\\ud83d\\ude00\"",
+      "expected": "\"\ud83d\ude00\""
+    },
+    {
+      "id": "nested-values",
+      "source": "(let [m {:a [nil false 42] :b #{1 2} :c '(3 4)}] [(:a m) (= (:b m) #{1 2}) (:c m)])",
+      "expected": "[[nil false 42] true (3 4)]"
+    },
+    {
+      "id": "reduce-empty",
+      "source": "(reduce + [])",
+      "expected": "0"
+    },
+    {
+      "id": "variadic-arity",
+      "source": "((fn [a & rest] [a rest]) 1 2 3)",
+      "expected": "[1 (2 3)]"
+    },
+    {
+      "id": "exception-effect",
+      "source": "(let [trace (atom [])] [(try (do (swap! trace conj :before-throw) (throw (ex-info \"probe\" {:reason :expected}))) (catch :default e [(ex-message e) (ex-data e) (ex-cause e)])) @trace])",
+      "expected": "[[\"probe\" {:reason :expected} nil] [:before-throw]]"
+    }
+  ]
+}

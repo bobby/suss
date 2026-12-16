@@ -6,10 +6,12 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn pr-seq-writer [objs writer opts]
-  (pr-writer (first objs) writer opts)
-  (loop [objs (next objs)]
-    (when-not (nil? objs)
-      (-write writer " ")
-      (pr-writer (first objs) writer opts)
-      (recur (next objs)))))
+(defn pr-str*
+  "Support so that collections can implement toString without
+   loading all the printing machinery."
+  [^not-native obj]
+  (let [sb (StringBuffer.)
+        writer (StringBufferWriter. sb)]
+    (-pr-writer obj writer nil)
+    (-flush writer)
+    (.toString sb)))

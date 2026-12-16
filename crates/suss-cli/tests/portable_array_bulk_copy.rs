@@ -38,12 +38,12 @@ fn native_copy_admits_valid_ranges_and_declines_without_writing() {
             assert_eq!(printed(&mut session, &format!(r#"
                 (let [from (object-array [1 2]) to (object-array 2)
                       result (suss.bootstrap/object-array-copy-{direction} from 0 to 0 2)]
-                  [(suss.bootstrap/undefined? result) (identical? result to) (vec to)])"#)),
+                  [(suss.bootstrap/fast-path-miss? result) (identical? result to) (vec to)])"#)),
                 "[false true [1 2]]");
             assert_eq!(printed(&mut session, &format!(r#"
                 (let [from (object-array [1 2]) to (object-array [9 9])
                       result (suss.bootstrap/object-array-copy-{direction} from 1 to 0 2)]
-                  [(suss.bootstrap/undefined? result) (vec to)])"#)), "[true [9 9]]");
+                  [(suss.bootstrap/fast-path-miss? result) (vec to)])"#)), "[true [9 9]]");
             assert_eq!(printed(&mut session, &format!(
                 "(suss.bootstrap/object-array-copy-{direction} nil -1 :owner -1 0)")), ":owner");
         }
@@ -51,7 +51,7 @@ fn native_copy_admits_valid_ranges_and_declines_without_writing() {
             assert_eq!(printed(&mut session, &format!(r#"
                 (let [a (object-array [0 1 2])
                       result (suss.bootstrap/object-array-copy-{direction} a {i} a {j} 2)]
-                  [(suss.bootstrap/undefined? result) (vec a)])"#)), "[true [0 1 2]]");
+                  [(suss.bootstrap/fast-path-miss? result) (vec a)])"#)), "[true [0 1 2]]");
         }
     }
 }

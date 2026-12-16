@@ -18,13 +18,10 @@ shortcut, nil handling and variadic loop follow the pin, including shared NaN
 collection identity and non-Boolean user -equiv results. No new runtime equality
 algorithm or ABI layout is introduced.
 
-The sequence corpus preserves all75 previously certified source/expectation
-objects and adds56 equality observations. Fresh131 pinned ClojureScript/Node
-observations match independently decoded validated Wasm results; GC runs after
-each observation. New cases cover scalars/UTF-16, NaN/signed zero, nested and
+The sequence corpus (see Oracle below) covers scalars/UTF-16, NaN/signed zero, nested and
 cross-type sequences, array/function identity, metadata, primitive/default and
 live user protocol dispatch, operand effects, counted fast rejection, comparison
-short circuiting, core-cell replacement and user namespace shadowing. Six native
+short circuiting and user namespace shadowing. Six native
 tests additionally check wrong arity, arbitrary typed throws from equality,
 operand effects, saved closures and GC recovery. Python80, source setup4 and
 import/review checks pass. The required full workspace baseline also passes. Independent PR review/
@@ -48,7 +45,7 @@ closes an issue nor completes M4/M7.
 Commands use the shared target, build jobs2 and test threads2, without RUSTFLAGS:
 
 ```
-sh scripts/test-sequence-oracle.sh
+python3 scripts/oracle.py --check
 cargo test --locked -p suss-cli --test cli_portable_data -- portable_sequences:: --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check
@@ -80,3 +77,20 @@ gaps unchanged. Review logs and commands are in [archived execution notes][execu
 CI remains a separate readiness gate; PR102 review makes no M4/M7 completion claim.
 
 [execution-archive]: https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md
+
+## Oracle
+
+`tests/oracle/sequence-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
+(#597), and `portable_sequences` checks it in both phases.
+The corpus includes 103 JVM observations and 26 Suss-specific cases.
+The JVM prelude `tests/oracle/preludes/object-arrays.cljc` builds object
+arrays for public array operations.
+
+The JVM cases exercise `seq`, `first`, `rest`, `next`, variadic arguments,
+operand effects and equality across sequence types. They include signed zero,
+NaN, metadata and nested sequences. String elements use the single UTF-16
+unit representation described in the design, section 4.
+
+The Suss cases exercise `array-seq`, `IndexedSeq`, the private array of variadic
+arguments, list internals, protocol implementations and direct linking (#278).
+Two cases require core access to construct types or read their fields.

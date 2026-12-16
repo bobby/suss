@@ -6,12 +6,9 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn dissoc!
-  "Returns a transient map that doesn't contain a mapping for key(s)."
-  ([tcoll key]
-    (-dissoc! tcoll key))
-  ([tcoll key & ks]
-    (let [ntcoll (-dissoc! tcoll key)]
-      (if ks
-        (recur ntcoll (first ks) (next ks))
-        ntcoll))))
+(deftype NeverEquiv []
+  Object
+  (equiv [this other]
+    (-equiv this other))
+  IEquiv
+  (-equiv [o other] false))

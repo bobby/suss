@@ -6,9 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn- ^seq next*
-  "Internal. DO NOT USE! Next without the nil? check."
-  [coll]
-  (if (implements? INext coll)
-    (-next ^not-native coll)
-    (seq (rest coll))))
+(defprotocol ITransientMap
+  "Protocol for adding mapping functionality to transient collections."
+  (^clj -dissoc! [tcoll key]
+    "Returns a new transient collection of tcoll without the mapping for key."))

@@ -29,6 +29,26 @@ class OracleTest(unittest.TestCase):
     def fake_run(self, root, clojure, prelude, cases):
         return 'one\tV\t3\ntwo\tE\tjava.lang.ArithmeticException: Divide by zero\n'
 
+    def test_rejects_ambiguous_or_malformed_observations(self):
+        oracle.record(self.entry, '1.12.6', self.root, self.fake_run)
+        path = self.root / self.entry['corpus']
+        original = path.read_text()
+        for extra in [{'threw': 'also throws'}, {'extra': 1}, {'expected': True},
+                      {'expected-utf16': [False]}, {'expected-utf16': [65536]}]:
+            corpus = json.loads(original)
+            case = corpus['cases'][0]
+            if 'expected-utf16' in extra:
+                del case['expected']
+            case.update(extra)
+            corpus['cases-sha256'] = oracle.digest(self.root, '1.12.6', self.entry, corpus['cases'])
+            path.write_text(json.dumps(corpus))
+            self.assertTrue(oracle.check_entry(self.entry, '1.12.6', self.root), extra)
+        path.write_text(original.replace('"schema": 1', '"schema": true'))
+        self.assertTrue(oracle.check_entry(self.entry, '1.12.6', self.root))
+        path.write_text(original.replace('"schema": 1', '"schema": 1, "schema": 1'))
+        with self.assertRaisesRegex(ValueError, 'duplicate JSON key'):
+            oracle.check_entry(self.entry, '1.12.6', self.root)
+
     def test_record_fills_expected_and_check_accepts_it(self):
         self.assertEqual(oracle.record(self.entry, '1.12.6', self.root, self.fake_run), 2)
         cases = self.corpus()['cases']

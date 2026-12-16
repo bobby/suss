@@ -6,8 +6,10 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn even?
-  "Returns true if n is even, throws an exception if n is not an integer"
-   [n] (if (integer? n)
-         (zero? (bit-and n 1))
-         (throw (js/Error. (str_ "Argument must be an integer: " n)))))
+(defn pop
+  "For a list or queue, returns a new list/queue without the first
+  item, for a vector, returns a new vector without the last item.
+  Note - not the same as next/butlast."
+  [coll]
+  (when-not (nil? coll)
+    (-pop coll)))

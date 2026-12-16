@@ -8,7 +8,8 @@
 
 (def
   ^{:dynamic true
-    :doc "When set to true, output will be flushed whenever a newline is printed.
+    :doc "When set to logical true, objects will be printed in a way that preserves
+  their type when read in later.
 
-  Defaults to true."}
-  *flush-on-newline* true)
+  Defaults to false."}
+  *print-dup* false)

@@ -1554,7 +1554,7 @@ fn loop_safe(operation: &Operation) -> bool {
                 operation,
                 N::IsMathContext | N::CheckNumericCallee | N::ScalarVectorGuard | N::ScalarMapEntryGuard | N::IsNumber | N::IsLongValue | N::PackedGet(_) | N::PackedSet(_)
                     | N::ArrayMapGet | N::MapContains | N::MapGetOr | N::LongCast | N::DoubleCast | N::UncheckedLongCast
-                    | N::NumCheck | N::BoxDoubleObject | N::IsString | N::IsBoolean | N::IsUndefined | N::Identical | N::AllSmallIntegers | N::NumberHash
+                    | N::NumCheck | N::BoxDoubleObject | N::IsString | N::IsBoolean | N::IsFastPathMiss | N::Identical | N::AllSmallIntegers | N::NumberHash
                     | N::IsObject | N::SameReference | N::IsDescriptor | N::IsClosure | N::Array
                     | N::Instance | N::Field(_) | N::FieldSet(_)
             )

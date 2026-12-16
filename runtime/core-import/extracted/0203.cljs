@@ -6,8 +6,14 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn chunked-seq
-  ([vec i off] (ChunkedSeq. vec (array-for vec i) i off nil nil))
-  ([vec node i off] (ChunkedSeq. vec node i off nil nil))
-  ([vec node i off meta]
-     (ChunkedSeq. vec node i off meta nil)))
+(defn bounded-count
+  "If coll is counted? returns its count, else will count at most the first n
+   elements of coll using its seq"
+  {:added "1.9"}
+  [n coll]
+  (if (counted? coll)
+    (count coll)
+    (loop [i 0 s (seq coll)]
+      (if (and (not (nil? s)) (< i n))
+        (recur (inc i) (next s))
+        i))))

@@ -6,21 +6,18 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype Single [^:mutable val]
+(deftype MultiIterator [iters]
   Object
-  (add [this o]
-    (if (identical? val NONE)
-      (do
-        (set! val o)
-        this)
-      (Many. #js [val o])))
-  (remove [this]
-    (if (identical? val NONE)
-      (throw (js/Error. (str_ "Removing object from empty buffer")))
-      (let [ret val]
-        (set! val NONE)
-        ret)))
-  (isEmpty [this]
-    (identical? val NONE))
-  (toString [this]
-    (str_ "Single: " val)))
+  (hasNext [_]
+    (loop [iters (seq iters)]
+      (if-not (nil? iters)
+        (let [iter (first iters)]
+          (if-not ^boolean (.hasNext iter)
+            false
+            (recur (next iters))))
+        true)))
+  (next [_]
+    (let [nexts (array)]
+      (dotimes [i (alength iters)]
+        (aset nexts i (.next (aget iters i))))
+      (prim-seq nexts 0))))

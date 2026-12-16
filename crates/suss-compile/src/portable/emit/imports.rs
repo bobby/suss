@@ -77,7 +77,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         if let Some(factory) = &body.rest_class {
                             globals.insert(factory.clone());
                             names.extend(["binding-get", "invoke", "object-array-new", "constructor-descriptor", "source-constructor-plan", "source-construct-from-plan",
-                                "construct-site-admit", "owned-descriptor-prototype"]);
+                                "construct-site-admit"]);
                             rest_site_used = true;
                         }
                     }
@@ -150,7 +150,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                             names.insert("packed-array-set-3");
                             names.insert("language-error-new");
                         }
-                        Nominal::IsBoolean | Nominal::IsUndefined => {}
+                        Nominal::IsBoolean | Nominal::IsFastPathMiss => {}
                         Nominal::DisplayLeaf(phase) => {
                             if *phase == crate::portable::resolve::Phase::Runtime { names.insert("value-display-text"); }
                         }
@@ -249,7 +249,6 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                             names.insert("source-constructor-plan");
                             names.insert("source-construct-from-plan");
                             names.insert("construct-site-admit");
-                            names.insert("owned-descriptor-prototype");
                         }
                         Nominal::Instance => {
                             names.insert("instance-site-test");

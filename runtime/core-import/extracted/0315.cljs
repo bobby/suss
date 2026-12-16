@@ -6,7 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn print-meta? [opts obj]
-  (and (boolean (pr-opts-meta opts))
-       (implements? IMeta obj)
-       (not (nil? (meta obj)))))
+(defn- pr-writer
+  "Prefer this to pr-seq, because it makes the printing function
+   configurable, allowing efficient implementations such as appending
+   to a StringBuffer."
+  [obj writer opts]
+  (if-let [alt-impl (:alt-impl opts)]
+    (alt-impl obj writer (-assoc opts :fallback-impl pr-writer-impl))
+    (pr-writer-impl obj writer opts)))

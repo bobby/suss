@@ -3,7 +3,7 @@ mod jvm_oracle;
 use suss_cli::portable_session::Session;
 
 #[test]
-fn compiled_macro_transient_hash_map_omitted_lookup_preserves_undefined() {
+fn compiled_macro_transient_hash_map_omitted_lookup_returns_nil() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         session.eval_privileged("(def lookup-map (transient (assoc (PersistentHashMap. nil 0 nil false nil nil) 1 101)))").unwrap();
@@ -24,7 +24,7 @@ fn compiled_macro_transient_hash_map_omitted_lookup_preserves_undefined() {
                     suss_cli::portable_session::sentinel_tag(&mut store, &value)
                         .unwrap()
                         .unwrap(),
-                    6
+                    0
                 );
                 Ok(())
             })

@@ -57,7 +57,6 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
     for (name, value) in [
         ("predicate-false", FALSE),
         ("predicate-true", TRUE),
-        ("predicate-undefined", UNDEFINED),
     ] {
         let mut body = vec![];
         argument(&mut body, 0);
@@ -70,9 +69,6 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
     argument(&mut body, 0);
     sentinel(&mut body, NIL);
     body.push(RefEq);
-    argument(&mut body, 0);
-    sentinel(&mut body, UNDEFINED);
-    body.extend([RefEq, I32Or]);
     boolean(&mut body);
     declared.push(factory(b, "predicate-nil", 1, &[], &body));
     let mut body = vec![];
@@ -80,16 +76,11 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
     body.push(Call(b.names["number-test"]));
     boolean(&mut body);
     declared.push(factory(b, "predicate-number", 1, &[], &body));
-    for (name, ty) in [
-        ("predicate-string", STRING),
-        ("predicate-function", 4),
-    ] {
-        let mut body = vec![];
-        argument(&mut body, 0);
-        body.push(RefTestNonNull(HeapType::Concrete(ty)));
-        boolean(&mut body);
-        declared.push(factory(b, name, 1, &[], &body));
-    }
+    let mut body = vec![];
+    argument(&mut body, 0);
+    body.push(RefTestNonNull(HeapType::Concrete(STRING)));
+    boolean(&mut body);
+    declared.push(factory(b, "predicate-string", 1, &[], &body));
 
     // Scalar integral/UTF-16 identity follows their platform representation.
     // Floating Objects retain their actual references; source primitive boxing

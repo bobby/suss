@@ -33,8 +33,7 @@ fn instance_sites_answer_as_before() {
             // and values that aren't source objects.
             ("(mapv b? [(A.) (B.) (A.) (C.) (B.) (A.) nil 1 :k \"s\" [] (ex-info \"e\" {})])",
              "[false true false false true false false false false false false false]"),
-            // ExceptionInfo, whose prototype has a parent, at a site that sees
-            // other types before and after (#457).
+            // ExceptionInfo at a site that sees other types before and after.
             ("(let [info? (fn [x] (instance? ExceptionInfo x))] (mapv info? [(A.) (ex-info \"a\" {}) (B.) (ex-info \"b\" {}) (A.)]))",
              "[false true false true false]"),
             // reduced? compiles inline (#457): its answers, a local or user
@@ -52,13 +51,8 @@ fn instance_sites_answer_as_before() {
         ] {
             assert_eq!(printed(&mut session, source), expected, "{source}");
         }
-        // A prototype change reaches a site that cached A as not a B.
-        let fresh = |session: &mut Session| printed(session, "[(b? (A.)) (instance? B (A.))]");
-        assert_eq!(fresh(&mut session), "[false false]");
-        session.eval("(set! (.-__proto__ (.-prototype A)) (.-prototype B))").unwrap();
-        let after = fresh(&mut session);
-        let (cached, uncached) = after.trim_matches(['[', ']']).split_once(' ').unwrap();
-        assert_eq!(cached, uncached, "a cached site answers as a new one: {after}");
+        assert!(session.eval("(set! (.-__proto__ (.-prototype A)) (.-prototype B))").is_err());
+        assert_eq!(printed(&mut session, "(b? (A.))"), "false");
         // A redefined type: the site's constructor changes.
         session.eval("(deftype B [])").unwrap();
         assert_eq!(printed(&mut session, "[(b? (B.)) (b? (C.))]"), "[true false]");

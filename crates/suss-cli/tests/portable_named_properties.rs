@@ -10,120 +10,17 @@ fn long(store: &mut StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Result<i6
     }
 }
 
-/// The observation of a runtime number, distinguishing a long from a double.
-fn number_json(number: RuntimeNumber) -> serde_json::Value {
-    match number {
-        RuntimeNumber::Long(value) => serde_json::json!({"tag":"long", "value":value}),
-        RuntimeNumber::Double(value) => {
-            serde_json::json!({"tag":"f64", "bits":format!("{:016x}", value.to_bits())})
-        }
-    }
-}
-/// The ClojureScript oracle encodes every number as a double; JVM Clojure,
-/// Suss's oracle, gives a long for these integral results.
-fn clojure_number(expected: &serde_json::Value) -> serde_json::Value {
-    if expected["tag"] == "f64" {
-        let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-        let value = f64::from_bits(bits);
-        if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-            return serde_json::json!({"tag":"long", "value":value as i64});
-        }
-    }
-    expected.clone()
-}
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
 
 #[test]
-fn named_properties_match_independently_decoded_primary_observations_after_gc() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/named-property-cases.json"
-    ))
-    .unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 63);
-    let mut session = Session::new().unwrap();
-    // Ported core reads other types' private fields, so it runs as core (#278).
-    session
-        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session
-        .enter_namespace("suss-oracle.named-property-cases")
-        .unwrap();
-    let mut ids = std::collections::BTreeSet::new();
-    for case in cases {
-        let id = case["id"].as_str().unwrap();
-        assert!(ids.insert(id));
-        // Clojure throws for a long divided by zero; a double divisor still
-        // gives the NaN marker this case probes.
-        let source = case["source"].as_str().unwrap().replace("(/ 0 0)", "(/ 0.0 0)");
-        // The original JS fixture uses a declared global as its undefined
-        // placeholder. Clojure's declared Vars now hold genuine Unbound
-        // values, which are truthy callable objects. Keep these JS property
-        // and native-slot controls about actual undefined: the first case
-        // created PropertyProbe, whose missing static is genuinely undefined.
-        // Preserve the original corpus and all 63 expected observations.
-        // Genuine Unbound behavior is checked against JVM Clojure separately
-        // in clojure_eval, including its real Var, identity and call failure.
-        let source = if id == "dynamic-undefined-property-is-catchable" {
-            assert!(source.contains("(def property-uninitialized)"));
-            source.replace("(def property-uninitialized)",
-                "(def property-uninitialized (.-EMPTY PropertyProbe))")
-        } else { source };
-        let source = &source;
-        let value = session
-            .eval(source)
-            .unwrap_or_else(|error| panic!("{id}: {source}: {error:?}"));
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "f64" => {
-                number_json(
-                    session
-                        .inspect(&value, |store, value| {
-                            Ok(suss_cli::portable_session::runtime_number(store, &value)?
-                                .unwrap_or_else(|| panic!("{id}: {source}: Number layout")))
-                        })
-                        .unwrap(),
-                )
-            }
-            "nil" => {
-                session
-                    .inspect(&value, |mut store, value| {
-                        assert_eq!(
-                            sentinel_tag(&mut store, &value)?.unwrap(),
-                            0
-                        );
-                        Ok(())
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"nil"})
-            }
-            "bool" => {
-                let boolean = session
-                    .inspect(&value, |mut store, value| {
-                        let sentinel = sentinel_tag(&mut store, &value)?.unwrap();
-                        match sentinel {
-                            2 => Ok(false),
-                            4 => Ok(true),
-                            n => panic!("Boolean {n}"),
-                        }
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"bool", "value":boolean})
-            }
-            "string" => {
-                let units = session
-                    .inspect(&value, |mut store, value| {
-                        let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-                        Ok(array
-                            .elems(&mut store)?
-                            .map(|v| v.unwrap_i32() as u16)
-                            .collect::<Vec<_>>())
-                    })
-                    .unwrap();
-                serde_json::json!({"tag":"string", "units":units})
-            }
-            tag => panic!("unsupported control observation {tag}"),
-        };
-        assert_eq!(actual, clojure_number(&case["expected"]), "{id}: {source}");
-        session.collect().unwrap();
+fn named_propertys_match_clojure_after_gc() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/named-property-cases.json"),
+            Some(include_str!("../../../tests/oracle/preludes/named-property.cljc")),
+            &mut session,
+        );
     }
 }
 
@@ -155,7 +52,7 @@ fn malformed_or_unsupported_named_forms_preserve_session_and_recover() {
         Err(SessionError::Compile(_))
     ));
     // Canonical munging makes hyphenated spellings legitimate host names;
-    // an absent closure property reads as canonical undefined, not an error.
+    // an absent closure property reads as nil, not an error.
     let absent = session
         .eval("(.-bad-name named-owner)")
         .unwrap();
@@ -163,9 +60,9 @@ fn malformed_or_unsupported_named_forms_preserve_session_and_recover() {
     session
         .inspect(&absent, |mut store, value| {
             assert_eq!(
-                sentinel_tag(&mut store, &value)?.expect("undefined ABI"),
-                6,
-                "absent hyphenated property must be canonical undefined after GC"
+                sentinel_tag(&mut store, &value)?.expect("nil ABI"),
+                0,
+                "absent hyphenated property must be nil after GC"
             );
             Ok(())
         })
@@ -212,8 +109,8 @@ fn named_access_uses_canonical_storage_without_changing_raw_lexical_names() {
     let missing = session.eval("(.-null named-review-reserved)").unwrap();
     session.collect().unwrap();
     session.inspect(&missing, |mut store, value| {
-        assert_eq!(sentinel_tag(&mut store, &value)?.expect("undefined ABI"), 6,
-            "raw absent property must be canonical undefined after GC");
+        assert_eq!(sentinel_tag(&mut store, &value)?.expect("nil ABI"), 0,
+            "raw absent property must be nil after GC");
         Ok(())
     }).unwrap();
     for (source, expected) in [
@@ -243,25 +140,13 @@ fn named_access_uses_canonical_storage_without_changing_raw_lexical_names() {
 }
 
 #[test]
-fn constructor_prototype_is_stable_and_callable_attributes_remain_explicit_errors() {
+fn prototype_and_callable_attributes_are_rejected() {
     use suss_cli::portable_session::SessionError;
     let mut session = Session::new().unwrap();
     session.eval("(deftype NamedHostBoundary [value]) (def named-host-object (NamedHostBoundary. 7)) (def named-host-function (fn [x] x))").unwrap();
-    let stable_prototype = session
-        .eval("(identical? (.-prototype NamedHostBoundary) (.-prototype NamedHostBoundary))")
-        .unwrap();
-    session.inspect(&stable_prototype, |mut store, value| {
-        assert_eq!(sentinel_tag(&mut store, &value)?.unwrap(), 4);
-        Ok(())
-    }).unwrap();
-    let constructor = session
-        .eval("(identical? (.-constructor named-host-object) NamedHostBoundary)")
-        .unwrap();
-    session.inspect(&constructor, |mut store, value| {
-        assert_eq!(sentinel_tag(&mut store, &value)?.unwrap(), 4);
-        Ok(())
-    }).unwrap();
     for source in [
+        "(.-prototype NamedHostBoundary)",
+        "(.-constructor named-host-object)",
         "(.-length named-host-function)",
         "(.-name named-host-function)",
         "(.-__proto__ named-host-object)",

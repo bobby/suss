@@ -98,10 +98,9 @@ Source namespace directives and definitions now use this environment in
 supplied; recursive file loading and source macro imports remain unfinished.
 
 
-Source GlobalRead now checks binding-bound before binding-get and yields internal
-undefined for an uninitialized, already resolved source variable. This does not
-initialize its cell; defonce remains able to run. Unresolved names still fail
-compilation, and direct internal ABI binding-get still raises its unbound error.
+Reading an uninitialized declared Var yields its cached `VarUnbound` value.
+The read leaves the cell unbound so `defonce` can initialize it. Unresolved
+names still fail compilation and direct ABI `binding-get` raises an error.
 
 The cell's i32 field holds flags: `CELL_BOUND` (1) and `CELL_DYNAMIC` (2).
 `dynamic-push` sets `CELL_DYNAMIC` on every cell of a frame it publishes, and
@@ -110,7 +109,7 @@ keeps it, since a saved context may still hold a frame with the cell. Every
 frame comes from `dynamic-push` or `dynamic-fork`'s copy of one, so a cell
 without the flag has no frame entry. A source read whose flags are exactly
 `CELL_BOUND` reads the root inline, a `struct.get`; otherwise an unbound cell
-reads as undefined, and a dynamic one calls `binding-get`, which searches the
+yields the unbound Var marker, and a dynamic one calls `binding-get`, which searches the
 frames. `binding-get` skips the search for a cell that isn't dynamic. So a
 var's reads cost the same however many `binding`s enclose them, unless the
 var itself has been bound (#354). Suss doesn't require `^:dynamic` to bind a

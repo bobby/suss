@@ -8,8 +8,8 @@
 
 (def
   ^{:dynamic true
-    :doc "When set to logical false, strings and characters will be printed with
-  non-alphanumeric characters converted to the appropriate escape sequences.
+    :doc "*print-namespace-maps* controls whether the printer will print
+  namespace map literal syntax.
 
-  Defaults to true"}
-  *print-readably* true)
+  Defaults to false, but the REPL binds it to true."}
+  *print-namespace-maps* false)

@@ -6,28 +6,26 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn ^number compare
-  "Comparator. Returns a negative number, zero, or a positive number
-  when x is logically 'less than', 'equal to', or 'greater than'
-  y. Uses IComparable if available and google.array.defaultCompare for objects
- of the same type and special-cases nil to be less than any other object."
-  [x y]
-  (cond
-   (identical? x y) 0
-
-   (nil? x) -1
-
-   (nil? y) 1
-
-   (number? x) (if (number? y)
-                 (garray/defaultCompare x y)
-                 (throw (js/Error. (str_ "Cannot compare " x " to " y))))
-
-   (satisfies? IComparable x)
-   (-compare x y)
-
-   :else
-   (if (and (or (string? x) (array? x) (true? x) (false? x))
-            (identical? (type x) (type y)))
-     (garray/defaultCompare x y)
-     (throw (js/Error. (str_ "Cannot compare " x " to " y))))))
+(defn- ci-reduce
+  "Accepts any collection which satisfies the ICount and IIndexed protocols and
+reduces them without incurring seq initialization"
+  ([^not-native cicoll f]
+     (let [cnt (-count cicoll)]
+       (if (zero? cnt)
+         (f)
+         (loop [val (-nth cicoll 0), n 1]
+           (if (< n cnt)
+             (let [nval (f val (-nth cicoll n))]
+               (if (reduced? nval)
+                 @nval
+                 (recur nval (inc n))))
+             val)))))
+  ([^not-native cicoll f val]
+     (let [cnt (-count cicoll)]
+       (loop [val val, n 0]
+         (if (< n cnt)
+           (let [nval (f val (-nth cicoll n))]
+             (if (reduced? nval)
+               @nval
+               (recur nval (inc n))))
+           val)))))

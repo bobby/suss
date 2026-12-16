@@ -6,7 +6,8 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn- pr-opts-meta [opts]
-  (if-not (nil? opts)
-    (:meta opts)
-    *print-meta*))
+(defn write-all [writer & ss]
+  (loop [ss (seq ss)]
+    (when-not (nil? ss)
+      (-write writer (first ss))
+      (recur (next ss)))))

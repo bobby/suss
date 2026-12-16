@@ -200,12 +200,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         RefCastNonNull(HeapType::Concrete(DESCRIPTOR)),
         LocalGet(3),
         RefCastNonNull(HeapType::Concrete(ARGS)),
-        LocalGet(0),
-        Call(b.names["owned-descriptor-prototype"]),
-        ArrayNewFixed {
-            array_type_index: ARGS,
-            array_size: 1,
-        },
+        sentinel_value(NIL),
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(OBJECT),
@@ -228,49 +223,6 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     ]);
     super::error_constructors::family_test(b, &mut body, 1);
     body.extend([Return, End]);
-    body.extend([
-        LocalGet(0),
-        Call(b.names["owned-descriptor-prototype"]),
-        LocalSet(2),
-    ]);
-    // An object whose own descriptor is the class's is an instance, unless it
-    // is the class's prototype object, which carries the descriptor but isn't
-    // one (as `Foo.prototype instanceof Foo` is false): answer before the
-    // prototype-chain walk (#361).
-    body.extend([LocalGet(1), RefTestNonNull(HeapType::Concrete(OBJECT)), If(BlockType::Empty)]);
-    get(&mut body, 1, OBJECT, 0);
-    body.extend([
-        LocalGet(0),
-        RefEq,
-        LocalGet(1),
-        LocalGet(2),
-        RefEq,
-        I32Eqz,
-        I32And,
-        If(BlockType::Empty),
-        I32Const(1),
-        Return,
-        End,
-        End,
-    ]);
-    body.extend([
-        LocalGet(2),
-        sentinel_value(NIL),
-        RefEq,
-        I32Eqz,
-        If(BlockType::Empty),
-        LocalGet(1),
-        LocalGet(2),
-        // Validate the prototype carrier even on a nominal miss. Only open
-        // types can acquire membership by inheriting a prototype.
-        Call(b.names["owned-prototype-instance"]),
-    ]);
-    get(&mut body, 0, DESCRIPTOR, 0);
-    body.extend([
-        I64Const(CORE_CLOSED_BIT), I64And, I64Eqz, I32And,
-        Return,
-        End,
-    ]);
     body.extend([
         LocalGet(1),
         RefTestNonNull(HeapType::Concrete(OBJECT)),
@@ -553,7 +505,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     // constructor-cache/private-key lookups on the raw descriptor getter.
     let class_method_get = b.function_with_locals("protocol-class-method-get", &[VALUE, VALUE], &[VALUE], &[(1, VALUE)], &[
         LocalGet(0), LocalGet(1), Call(method_get), LocalTee(2), sentinel_value(NIL), RefEq,
-        LocalGet(2), sentinel_value(UNDEFINED), RefEq, I32Or, If(BlockType::Empty),
+        If(BlockType::Empty),
         LocalGet(0), Call(b.names["numeric-class-index"]), I32Const(6), I32LtU, If(BlockType::Empty),
         GlobalGet(numeric_classes::ROOT + 6), LocalGet(1), Call(method_get), Return, End, End, LocalGet(2),
     ]);
@@ -639,7 +591,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     );
     // Source type values are callable, but ordinary calls do not construct an
     // instance. Dotted/new lowering uses constructor-new separately.
-    let ordinary_type = invoke_body(b, &[sentinel_value(UNDEFINED)]);
+    let ordinary_type = invoke_body(b, &[sentinel_value(NIL)]);
     let mut body = vec![];
     guard(&mut body, 0, DESCRIPTOR);
     body.extend([
@@ -715,7 +667,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     for (kind, (_, _, _, class)) in packed_arrays::KINDS.iter().enumerate() {
         body.extend([
             LocalGet(0),
-            GlobalGet(primitive_constructors::PACKED_ROOT + kind as u32),
+            GlobalGet(array_classes::PACKED_ROOT + kind as u32),
             RefEq,
             LocalGet(0),
             RefIsNull,
@@ -808,7 +760,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         &body,
     );
     // The source constructor follows the pin's JS constructor convention: all
-    // arguments evaluate, extra fields are ignored, missing fields become undefined.
+    // arguments evaluate, extra fields are ignored, missing fields become nil.
     let mut body = vec![];
     get(&mut body, 0, DESCRIPTOR, 1);
     body.extend([
@@ -818,7 +770,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         LocalGet(1),
         ArrayLen,
         LocalSet(3),
-        sentinel_value(UNDEFINED),
+        sentinel_value(NIL),
         LocalGet(2),
         ArrayNew(ARGS),
         LocalSet(4),

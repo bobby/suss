@@ -6,30 +6,16 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn range
-  "Returns a lazy seq of nums from start (inclusive) to end
-   (exclusive), by step, where start defaults to 0, step to 1,
-   and end to infinity."
-  ([] (range 0 (.-MAX_VALUE js/Number) 1))
-  ([end] (range 0 end 1))
-  ([start end] (range start end 1))
-  ([start end step]
-   (cond
-     (pos? step)
-     (if (<= end start)
-       ()
-       (if (and (integer? start) (integer? end) (integer? step))
-         (IntegerRange. nil start end step (range-count start end step) nil)
-         (Range. nil start end step nil nil nil)))
-
-     (neg? step)
-     (if (>= end start)
-       ()
-       (if (and (integer? start) (integer? end) (integer? step))
-         (IntegerRange. nil start end step (range-count start end step) nil)
-         (Range. nil start end step nil nil nil)))
-
-     :else
-     (if (== end start)
-       ()
-       (repeat start)))))
+(defn doall
+  "When lazy sequences are produced via functions that have side
+  effects, any effects other than those needed to produce the first
+  element in the seq do not occur until the seq is consumed. doall can
+  be used to force any effects. Walks through the successive nexts of
+  the seq, retains the head and returns it, thus causing the entire
+  seq to reside in memory at one time."
+  ([coll]
+   (dorun coll)
+   coll)
+  ([n coll]
+   (dorun n coll)
+   coll))

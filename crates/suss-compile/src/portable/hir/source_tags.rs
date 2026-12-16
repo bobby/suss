@@ -621,7 +621,6 @@ fn resolved_tag(
     meter: &mut WorkMeter<'_>,
 ) -> Result<Option<Form>, Diagnostic> {
     match binding {
-        Some(SourceBinding::JavaScript { .. }) => Ok(Some(named("js"))),
         Some(SourceBinding::Local(binding)) => local_tag_metered(binding, meter),
         Some(SourceBinding::Field(binding)) => hint(&binding.declaration, meter),
         Some(SourceBinding::Global {
@@ -884,7 +883,6 @@ pub(super) fn source_tags_metered(
                     // initializer's individual methods (analyzer def parse).
                     // Local/direct functions retain per-method information.
                     let global_tag = match resolved {
-                        Some(SourceBinding::JavaScript { .. }) => Some(named("js")),
                         Some(SourceBinding::Global {
                             declaration: Some(info),
                             ..
@@ -906,13 +904,8 @@ pub(super) fn source_tags_metered(
                         .first()
                         .and_then(|class| class.source.as_ref())
                         .filter(|class| matches!(class.form.kind, Kind::Symbol(_)));
-                    let class_tag = class
-                        .map(|class| resolved_tag(class.resolved.as_ref(), meter))
-                        .transpose()?
-                        .flatten();
                     let name = match class.and_then(|class| class.resolved.as_ref()) {
-                        Some(SourceBinding::JavaScript { global })
-                        | Some(SourceBinding::Global { global, .. }) => {
+                        Some(SourceBinding::Global { global, .. }) => {
                             charge(
                                 meter,
                                 global.namespace().len().saturating_add(global.name().len()),
@@ -928,40 +921,11 @@ pub(super) fn source_tags_metered(
                         ),
                         _ => None,
                     };
-                    let primitive = |tag: &Form| {
-                        if let Kind::Symbol(symbol) = &tag.kind
-                            && symbol.namespace.as_deref() == Some("js")
-                        {
-                            match symbol.name.as_str() {
-                                "Object" => Some("object"),
-                                "String" => Some("string"),
-                                "Array" => Some("array"),
-                                "Number" => Some("number"),
-                                "Function" => Some("function"),
-                                "Boolean" => Some("boolean"),
-                                _ => None,
-                            }
-                        } else {
-                            None
-                        }
-                    };
-                    let js_tag = class_tag.as_ref().is_some_and(|tag| {
-                        matches!(&tag.kind,
-                        Kind::Symbol(symbol) if symbol.namespace.as_deref() == Some("js")
-                            || (symbol.namespace.is_none() && symbol.name == "js"))
-                    });
-                    if js_tag && class_tag.as_ref().and_then(primitive).is_none() {
-                        Some(named("js"))
-                    } else {
-                        Some(
-                            name.and_then(|name| primitive(&name).map(named).or(Some(name)))
-                                .unwrap_or(Form {
-                                    kind: Kind::Nil,
-                                    span: 0..0,
-                                    metadata: vec![],
-                                }),
-                        )
-                    }
+                    Some(name.unwrap_or(Form {
+                        kind: Kind::Nil,
+                        span: 0..0,
+                        metadata: vec![],
+                    }))
                 }
                 _ => None,
             },

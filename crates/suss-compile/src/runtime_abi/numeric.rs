@@ -465,7 +465,7 @@ pub(super) fn intrinsics(
         Return,
         End,
     ];
-    for (sentinel, value) in [(NIL, 0.0), (FALSE, 0.0), (TRUE, 1.0), (UNDEFINED, f64::NAN)] {
+    for (sentinel, value) in [(NIL, 0.0_f64), (FALSE, 0.0), (TRUE, 1.0)] {
         convert.extend([
             LocalGet(0),
             sentinel_value(sentinel),
@@ -598,7 +598,6 @@ pub(super) fn intrinsics(
         (NIL, "null"),
         (FALSE, "false"),
         (TRUE, "true"),
-        (UNDEFINED, "undefined"),
     ] {
         to_string.extend([
             LocalGet(0),

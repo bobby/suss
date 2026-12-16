@@ -6,39 +6,30 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype TransformerIterator [^:mutable buffer ^:mutable _next ^:mutable completed ^:mutable xf sourceIter multi]
+(deftype Eduction [xform coll]
   Object
-  (step [this]
-    (if-not (identical? _next NONE)
-      true
-      (loop []
-        (if (identical? _next NONE)
-          (if ^boolean (.isEmpty buffer)
-            (if ^boolean completed
-              false
-              (if ^boolean (.hasNext sourceIter)
-                (let [iter (if ^boolean multi
-                             (apply xf (cons nil (.next sourceIter)))
-                             (xf nil (.next sourceIter)))]
-                  (when (reduced? iter)
-                    (xf nil)
-                    (set! completed true))
-                  (recur))
-                (do
-                  (xf nil)
-                  (set! completed true)
-                  (recur))))
-            (do
-              (set! _next (.remove buffer))
-              (recur)))
-          true))))
-  (hasNext [this]
-    (.step this))
-  (next [this]
-    (if ^boolean (.hasNext this)
-      (let [ret _next]
-        (set! _next NONE)
-        ret)
-      (throw (js/Error. "No such element"))))
-  (remove [_]
-    (js/Error. "Unsupported operation")))
+  (indexOf [coll x]
+    (-indexOf coll x 0))
+  (indexOf [coll x start]
+    (-indexOf coll x start))
+  (lastIndexOf [coll x]
+    (-lastIndexOf coll x (count coll)))
+  (lastIndexOf [coll x start]
+    (-lastIndexOf coll x start))
+
+  ISequential
+
+  IIterable
+  (-iterator [_]
+    (.create TransformerIterator xform (iter coll)))
+
+  ISeqable
+  (-seq [_] (seq (sequence xform coll)))
+
+  IReduce
+  (-reduce [_ f] (transduce xform (completing f) coll))
+  (-reduce [_ f init] (transduce xform (completing f) init coll))
+
+  IPrintWithWriter
+  (-pr-writer [coll writer opts]
+    (pr-sequential-writer writer pr-writer "(" " " ")" opts coll)))

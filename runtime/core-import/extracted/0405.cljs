@@ -6,21 +6,9 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn- tree-map-add [comp tree k v found]
-  (if (nil? tree)
-    (RedNode. k v nil nil nil)
-    (let [c (comp k (.-key tree))]
-      (cond
-        (zero? c)
-        (do (aset found 0 tree)
-            nil)
-
-        (neg? c)
-        (let [ins (tree-map-add comp (.-left tree) k v found)]
-          (if-not (nil? ins)
-            (.add-left tree ins)))
-
-        :else
-        (let [ins (tree-map-add comp (.-right tree) k v found)]
-          (if-not (nil? ins)
-            (.add-right tree ins)))))))
+(defn- tree-map-replace [comp tree k v]
+  (let [tk (.-key tree)
+        c  (comp k tk)]
+    (cond (zero? c) (.replace tree tk v (.-left tree) (.-right tree))
+          (neg? c)  (.replace tree tk (.-val tree) (tree-map-replace comp (.-left tree) k v) (.-right tree))
+          :else     (.replace tree tk (.-val tree) (.-left tree) (tree-map-replace comp (.-right tree) k v)))))

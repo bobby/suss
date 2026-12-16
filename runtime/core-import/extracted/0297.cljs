@@ -6,9 +6,10 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defprotocol IWriter
-  "Protocol for writing. Currently only implemented by StringBufferWriter."
-  (-write [writer s]
-    "Writes s with writer and returns the result.")
-  (-flush [writer]
-    "Flush writer."))
+(def
+  ^{:dynamic true
+    :doc "If set to logical true, when printing an object, its metadata will also
+  be printed in a form that can be read back by the reader.
+
+  Defaults to false."}
+  *print-meta* false)

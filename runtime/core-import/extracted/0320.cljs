@@ -6,9 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn- pr-sb-with-opts [objs opts]
-  (let [sb (StringBuffer.)
-        writer (StringBufferWriter. sb)]
-    (pr-seq-writer objs writer opts)
-    (-flush writer)
-    sb))
+(defn prn-str-with-opts
+  "Same as pr-str-with-opts followed by (newline)"
+  [objs opts]
+  (if (empty? objs)
+    "\n"
+    (let [sb (pr-sb-with-opts objs opts)]
+      (.append sb \newline)
+      (str_ sb))))

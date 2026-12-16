@@ -6,16 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn sort
-  "Returns a sorted sequence of the items in coll. Comp can be
-   boolean-valued comparison function, or a -/0/+ valued comparator.
-   Comp defaults to compare."
-  ([coll]
-   (sort compare coll))
-  ([comp coll]
-   (if (seq coll)
-     (let [a (to-array coll)]
-       ;; matching Clojure's stable sort, though docs don't promise it
-       (garray/stableSort a (fn->comparator comp))
-       (with-meta (seq a) (meta coll)))
-     ())))
+(defn assoc-in
+  "Associates a value in a nested associative structure, where ks is a
+  sequence of keys and v is the new value and returns a new nested structure.
+  If any levels do not exist, hash-maps will be created."
+  [m [k & ks] v]
+  (if ks
+    (assoc m k (assoc-in (get m k) ks v))
+    (assoc m k v)))

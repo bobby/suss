@@ -47,10 +47,14 @@ class BootstrapLedgerTests(unittest.TestCase):
 
 
     def test_cannot_drop_evidence_or_restore_old_implementation_hashes(self):
-        ledger = deepcopy(self.ledger)
-        del ledger['files']['docs/compatibility/bootstrap/assert.sus']
-        with self.assertRaisesRegex(ValueError, 'unexpected evidence paths'):
-            provenance.verify_bootstrap_ledger('assert', ledger, self.hashes)
+        for group, file in (
+            ('assert', 'docs/compatibility/bootstrap/assert.sus'),
+            ('case-hash', 'results/m12-case-dispatch/clojure-case-primary-source.json'),
+        ):
+            ledger = provenance.read(f'docs/compatibility/bootstrap/clojure-{group}.json')
+            del ledger['files'][file]
+            with self.assertRaisesRegex(ValueError, 'unexpected evidence paths'):
+                provenance.verify_bootstrap_ledger(group, ledger, self.hashes)
         ledger = provenance.read('docs/compatibility/bootstrap/clojure-num.json')
         ledger['inline_implementation'] = {'crates/suss-compile/src/portable/hir.rs': '0' * 64}
         with self.assertRaisesRegex(ValueError, 'unexpected development file'):
@@ -377,8 +381,8 @@ class WhenLetProvenance(unittest.TestCase):
         real = Path.read_text
         def changed(path, *args, **kwargs):
             source = real(path, *args, **kwargs)
-            if path.name == 'compiled_when_let.rs':
-                return source.replace('r#"', 'r#"nil ')
+            if path.name == 'when-let-cases.json':
+                return source.replace('(do ', '(do nil ')
             return source
         with patch.object(Path, 'read_text', changed):
             with self.assertRaisesRegex(ValueError, 'changed when-let guest source'):

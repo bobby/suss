@@ -5,7 +5,7 @@
   "sources": [
     {
       "path": "docs/compatibility/record-macro-foundations/protocol-facts.sus",
-      "sha256": "8f1e6524d90404cd02b264f585b1c588a39292533acd9cffc312873fe64e2873"
+      "sha256": "45ece35db4e23f56eef5b13d556823c614b2931821da167d0ae7efaa43be69b2"
     },
     {
       "path": "docs/compatibility/record-macro-foundations/emitter.sus",

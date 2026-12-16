@@ -20,14 +20,8 @@ Clojure behavior oracle.
 
 ## Earlier implementation and evidence
 
-M3 prerequisite: complete pinned `bounded-count`, `spread`, `list*`, private `next*`,
-`apply-to-simple` and `apply` retain all signatures and branches. The bounded v1
-bootstrap reproduces `gen-apply-to`/`gen-apply-to-simple`, including the 20-argument
-ladder, language error above its apply-to bound, and larger source-array fallback.
-Complete source generators, their `cs` dependency and EPL notice are extracted in
-`docs/compatibility/bootstrap/apply-generators.cljc`; exact pin/hash checks and
-`python3 scripts/apply_bootstrap.py --check` run in CI. This does not certify the
-full compiled macro or Java-free bootstrap milestone.
+The public apply function uses fixed and variadic dispatch directly. It no longer
+needs a generated call ladder or JavaScript receiver adapters.
 
 Original compiler adaptation attaches actual callable signatures to general
 closures. Compiled `applyTo` extracts the fixed prefix using live source first/next/

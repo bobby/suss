@@ -6,9 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype NeverEquiv []
-  Object
-  (equiv [this other]
-    (-equiv this other))
-  IEquiv
-  (-equiv [o other] false))
+(defn- ^number fix [q]
+  (if (>= q 0)
+    (Math/floor q)
+    (Math/ceil q)))

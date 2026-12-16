@@ -41,7 +41,7 @@ fn str_and_fields_match_jvm_clojure_and_keep_their_pinned_suss_values_in_both_ph
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         jvm_oracle::assert_matches_jvm(
             include_str!("../../../tests/oracle/string-field-cases.json"),
-            Some(include_str!("../../../tests/oracle/preludes/string-field.cljc")),
+            None,
             &mut session,
         );
     }
@@ -53,7 +53,7 @@ fn sole_host_callable_retains_buffer_and_captured_values_across_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         let bridge = FormBridge::new(&mut session).unwrap();
-        let callable = session.eval("(let [captured [17 23] b (bootstrap-string-buffer)] (fn [x] (.append b (get captured 1) x) (.toString b)))").unwrap();
+        let callable = session.eval("(let [captured [17 23] b (BootstrapPrinterStringBuffer. nil)] (fn [x] (.append b (str (get captured 1))) (.append b x) (.toString b)))").unwrap();
         session.collect().unwrap();
         for expected in ["23!", "23!23!", "23!23!23!"] {
             let input = session.eval("\"!\"").unwrap();

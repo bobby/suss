@@ -224,7 +224,7 @@ fn current_type_metadata_replaces_an_older_declared_definition() {
 }
 
 #[test]
-fn nonprimitive_js_hints_are_source_tag_data_not_fabricated_constructor_names() {
+fn constructor_tags_use_the_resolved_type_regardless_of_hints() {
     for phase in [Phase::Runtime, Phase::Macro] {
         for hint in ["js", "js/Foreign", "js/Number"] {
             let source = format!(
@@ -244,14 +244,7 @@ fn nonprimitive_js_hints_are_source_tag_data_not_fabricated_constructor_names() 
             let Kind::Symbol(tag) = &tag.kind else {
                 panic!("source result tag required")
             };
-            assert_eq!(
-                tag.to_string(),
-                if hint == "js/Number" {
-                    "user/SourceConstructorPair"
-                } else {
-                    "js"
-                }
-            );
+            assert_eq!(tag.to_string(), "user/SourceConstructorPair");
         }
     }
 }

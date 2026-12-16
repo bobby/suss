@@ -8,8 +8,6 @@
 
 (def
   ^{:dynamic true
-    :doc "*print-namespace-maps* controls whether the printer will print
-  namespace map literal syntax.
-
-  Defaults to false, but the REPL binds it to true."}
-  *print-namespace-maps* false)
+    :doc "*print-fns-bodies* controls whether functions print their source or
+    only their names."}
+  *print-fn-bodies* false)

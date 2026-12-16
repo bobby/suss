@@ -6,10 +6,13 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn ^array into-array
-  "Returns an array with components set to the values in aseq. Optional type
-  argument accepted for compatibility with Clojure."
-  ([aseq]
-     (into-array nil aseq))
-  ([type aseq]
-     (reduce (fn [a x] (.push a x) a) (array) aseq)))
+(defn array-map
+  "keyval => key val
+  Returns a new array map with supplied mappings."
+  [& keyvals]
+  (let [arr (if (and (instance? IndexedSeq keyvals) (zero? (.-i keyvals)))
+              (.-arr keyvals)
+              (into-array keyvals))]
+    (if (odd? (alength arr))
+      (throw (js/Error. (str_ "No value supplied for key: " (last arr))))
+      (.createAsIfByAssoc PersistentArrayMap arr))))

@@ -6,14 +6,13 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype Many [vals]
+(deftype Empty []
   Object
   (add [this o]
-    (.push vals o)
-    this)
+    (Single. o))
   (remove [this]
-    (.shift vals))
+    (throw (js/Error. (str_ "Removing object from empty buffer"))))
   (isEmpty [this]
-    (zero? (.-length vals)))
+    true)
   (toString [this]
-    (str_ "Many: " vals)))
+    "Empty"))

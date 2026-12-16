@@ -392,7 +392,7 @@ fn staged_type_returns_retained_nominal_constructors_in_both_phases() {
 }
 
 #[test]
-fn scalar_types_are_canonical_rooted_and_numeric_classes_are_not_callable() {
+fn scalar_classes_are_canonical_rooted_and_not_callable() {
     let patch: serde_json::Value = serde_json::from_str(include_str!(
         "../../../docs/compatibility/patches/sorted-type.json"
     ))
@@ -407,7 +407,7 @@ fn scalar_types_are_canonical_rooted_and_numeric_classes_are_not_callable() {
             .eval_privileged(patch["replacement"].as_str().unwrap())
             .unwrap();
         session.enter_namespace("user").unwrap();
-        session.eval("(def retained-type cljs.core/type) (def scalar-number-class (retained-type 7)) (def scalar-double-class (retained-type ##NaN)) (def scalar-string-constructor (retained-type \"x\")) (def scalar-boolean-constructor (retained-type false)) (deftype ScalarTypeUndefinedProbe []) (def primitive-constructor-trace 0)").unwrap();
+        session.eval("(def retained-type cljs.core/type) (def scalar-number-class (retained-type 7)) (def scalar-double-class (retained-type ##NaN)) (def scalar-string-class (retained-type \"x\")) (def scalar-boolean-class (retained-type false))").unwrap();
         for (original, aliases) in [
             (
                 "scalar-number-class",
@@ -418,11 +418,11 @@ fn scalar_types_are_canonical_rooted_and_numeric_classes_are_not_callable() {
                 ["(retained-type ##NaN)", "(retained-type 0.5)"],
             ),
             (
-                "scalar-string-constructor",
+                "scalar-string-class",
                 ["(retained-type \"\")", "(retained-type \"y\")"],
             ),
             (
-                "scalar-boolean-constructor",
+                "scalar-boolean-class",
                 ["(retained-type true)", "(retained-type false)"],
             ),
         ] {
@@ -443,23 +443,23 @@ fn scalar_types_are_canonical_rooted_and_numeric_classes_are_not_callable() {
                             value.unwrap_anyref().unwrap()
                         ))
                         .unwrap(),
-                    "canonical primitive constructor: {source}"
+                    "canonical scalar class: {source}"
                 );
             }
         }
         boolean(
             &mut session,
-            "(identical? scalar-number-class scalar-string-constructor)",
+            "(identical? scalar-number-class scalar-string-class)",
             false,
         );
         boolean(
             &mut session,
-            "(identical? scalar-boolean-constructor scalar-number-class)",
+            "(identical? scalar-boolean-class scalar-number-class)",
             false,
         );
         boolean(
             &mut session,
-            "(identical? scalar-boolean-constructor scalar-string-constructor)",
+            "(identical? scalar-boolean-class scalar-string-class)",
             false,
         );
         session.enter_namespace("suss.core").unwrap();
@@ -477,69 +477,14 @@ fn scalar_types_are_canonical_rooted_and_numeric_classes_are_not_callable() {
         );
         boolean(
             &mut session,
-            "(identical? (retained-type \"x\") scalar-string-constructor)",
+            "(identical? (retained-type \"x\") scalar-string-class)",
             true,
         );
         // Clojure numeric Class values are rooted identities, not conversions.
         boolean(&mut session, "(identical? scalar-number-class scalar-double-class)", false);
-        for class in ["scalar-number-class", "scalar-double-class"] {
+        for class in ["scalar-number-class", "scalar-double-class", "scalar-string-class", "scalar-boolean-class"] {
             boolean(&mut session, &format!("(ifn? {class})"), false);
             boolean(&mut session, &format!("(try ({class}) false (catch :default _ true))"), true);
-        }
-        for (source, expected) in [
-            ("(scalar-string-constructor)", ""),
-            ("(scalar-string-constructor nil)", "null"),
-            (
-                "(scalar-string-constructor (ScalarTypeUndefinedProbe))",
-                "undefined",
-            ),
-            ("(scalar-string-constructor false)", "false"),
-            // Numbers convert as Clojure str prints them.
-            ("(scalar-string-constructor -0.0)", "-0.0"),
-            ("(scalar-string-constructor 1.0)", "1.0"),
-            (
-                "(scalar-string-constructor \"\\ud800\\udc00\")",
-                "\u{10000}",
-            ),
-        ] {
-            let value = session.eval(source).unwrap();
-            session.collect().unwrap();
-            let units = session
-                .inspect(&value, |mut store, value| {
-                    let text = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-                    Ok(text
-                        .elems(&mut store)?
-                        .map(|unit| unit.unwrap_i32() as u16)
-                        .collect::<Vec<_>>())
-                })
-                .unwrap();
-            assert_eq!(
-                units,
-                expected.encode_utf16().collect::<Vec<_>>(),
-                "{source}"
-            );
-        }
-        for (source, expected) in [
-            ("(scalar-boolean-constructor)", false),
-            ("(scalar-boolean-constructor nil)", false),
-            ("(scalar-boolean-constructor false)", false),
-            (
-                "(scalar-boolean-constructor (ScalarTypeUndefinedProbe))",
-                false,
-            ),
-            ("(scalar-boolean-constructor 0)", false),
-            ("(scalar-boolean-constructor -0.0)", false),
-            ("(scalar-boolean-constructor ##NaN)", false),
-            ("(scalar-boolean-constructor \"\")", false),
-            ("(scalar-boolean-constructor \"0\")", true),
-            ("(scalar-boolean-constructor ##Inf)", true),
-            ("(scalar-boolean-constructor (array))", true),
-            (
-                "(scalar-boolean-constructor (ScalarTypeUndefinedProbe.))",
-                true,
-            ),
-        ] {
-            boolean(&mut session, source, expected);
         }
         boolean(&mut session, "(identical? (retained-type 1) scalar-number-class)", true);
     }

@@ -163,7 +163,7 @@ impl SessionHost<'_> {
         self.check(constructor)?;
         let name = self.data_scalar(&portable::hir::Literal::String(name.encode_utf16().collect()))?;
         let mut roots = RootScope::new(&mut self.store);
-        let get = self.runtime.get_func(&mut roots, "fixed-named-property-get").unwrap();
+        let get = self.runtime.get_func(&mut roots, "named-property-get").unwrap();
         let args = [constructor.val(&mut roots.as_context_mut()), name.val(&mut roots.as_context_mut())];
         call(&mut roots, self.runtime, get, &args, self.identity, &self.handles)
     }

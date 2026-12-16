@@ -6,6 +6,7 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn methods
-  "Given a multimethod, returns a map of dispatch values -> dispatch fns"
-  [multifn] (-methods multifn))
+(defn char?
+  "Returns true if x is a JavaScript string of length one."
+  [x]
+  (and (string? x) (== 1 (.-length x))))

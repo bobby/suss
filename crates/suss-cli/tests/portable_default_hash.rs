@@ -54,6 +54,7 @@ fn default_hash_errors_preserve_effects_and_private_adapter_is_checked() {
         ));
     }
     for source in [
+        "(suss.bootstrap/object-default-prototype)",
         "(suss.bootstrap/object-default-prototype nil)",
         "suss.bootstrap/object-default-prototype",
     ] {
@@ -68,64 +69,12 @@ fn default_hash_errors_preserve_effects_and_private_adapter_is_checked() {
             Err(SessionError::Compile(_))
         ));
     }
-    use suss_compile::portable::{
-        prepare_fragment,
-        resolve::{Environment, Phase},
-    };
-    for phase in [Phase::Runtime, Phase::Macro] {
-        let fragment = prepare_fragment(
-            "(suss.bootstrap/object-default-prototype)",
-            &Environment::default(),
-            phase,
-        )
-        .unwrap();
-        suss_compile::runtime_abi::verify_artifact(
-            &fragment.wasm,
-            &suss_compile::runtime_abi::Manifest::default(),
-        )
-        .unwrap();
-        assert!(prepare_fragment(
-            "(suss.bootstrap/object-default-prototype nil)",
-            &Environment::default(),
-            phase
-        )
-        .is_err());
-    }
 }
 
 #[test]
-fn captured_default_dispatch_observes_root_redefinition_across_gc_fragments() {
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    session.eval("(def review-root-provider suss.core/root-obj) (def review-root (review-root-provider)) (def review-hash -hash) (def review-owner (reify)) (def review-owner-id (review-hash review-owner))").unwrap();
+fn captured_default_dispatch_preserves_identity_across_gc() {
+    let mut session = Session::new_repl().unwrap();
+    session.eval("(def review-hash -hash) (def review-owner (reify)) (def review-owner-id (review-hash review-owner))").unwrap();
     session.collect().unwrap();
-    session
-        .eval("(set! suss.core/root-obj (fn [] review-owner))")
-        .unwrap();
-    session.collect().unwrap();
-    assert!(eval_bool(&mut session, "(= (review-hash review-owner) 0)"));
-    assert!(eval_bool(
-        &mut session,
-        "(= (suss.bootstrap/identity-uid review-owner) review-owner-id)"
-    ));
-    session
-        .eval("(set! suss.core/root-obj review-root-provider)")
-        .unwrap();
-    session.collect().unwrap();
-    assert!(eval_bool(
-        &mut session,
-        "(and (= (review-hash review-root) 0) (= (review-hash review-owner) review-owner-id))"
-    ));
-    session.eval("(def review-root-effect false)").unwrap();
-    use suss_cli::portable_session::SessionError;
-    assert!(matches!(session.eval("(with-redefs [suss.core/root-obj (fn [] (set! review-root-effect true) review-root)] (review-hash (throw (suss.bootstrap/error \"argument\"))))"), Err(SessionError::Language(_))));
-    session.collect().unwrap();
-    assert!(!eval_bool(&mut session, "review-root-effect"));
-    assert!(eval_bool(
-        &mut session,
-        "(= (review-hash review-owner) review-owner-id)"
-    ));
+    assert!(eval_bool(&mut session, "(= (review-hash review-owner) review-owner-id)"));
 }

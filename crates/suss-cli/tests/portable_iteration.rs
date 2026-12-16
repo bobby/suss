@@ -1,5 +1,8 @@
 use suss_cli::portable_session::{RuntimeNumber, Session, SessionValue};
 
+#[path = "support/jvm_oracle.rs"]
+mod jvm_oracle;
+
 fn number(session: &mut Session, value: &SessionValue) -> RuntimeNumber {
     session
         .inspect(value, |store, value| {
@@ -12,68 +15,10 @@ fn eval_number(session: &mut Session, source: &str) -> RuntimeNumber {
     number(session, &value)
 }
 
-/// The observation of a runtime number, distinguishing a long from a double.
-fn number_json(number: RuntimeNumber) -> serde_json::Value {
-    match number {
-        RuntimeNumber::Long(value) => serde_json::json!({"tag":"long", "value":value}),
-        RuntimeNumber::Double(value) => {
-            serde_json::json!({"tag":"f64", "bits":format!("{:016x}", value.to_bits())})
-        }
-    }
-}
-/// The ClojureScript oracle encodes every number as a double; JVM Clojure,
-/// Suss's oracle, gives a long for these integral results.
-fn clojure_number(expected: &serde_json::Value) -> serde_json::Value {
-    if expected["tag"] == "f64" {
-        let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-        let value = f64::from_bits(bits);
-        if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-            return serde_json::json!({"tag":"long", "value":value as i64});
-        }
-    }
-    expected.clone()
-}
-fn boolean(session: &mut Session, value: &SessionValue) -> bool {
-    session
-        .inspect(value, |mut store, value| {
-            match suss_cli::portable_session::sentinel_tag(&mut store, &value)?.unwrap()
-            {
-                2 => Ok(false),
-                4 => Ok(true),
-                other => panic!("Boolean {other}"),
-            }
-        })
-        .unwrap()
-}
-
 #[test]
-fn iteration_contract_match_independently_encoded_primary_observations() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/iteration-cases.json")).unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 56);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    let mut identities = std::collections::BTreeSet::new();
-    for case in cases {
-        let id = case["id"].as_str().unwrap();
-        assert!(identities.insert(id));
-        let source = case["source"].as_str().unwrap();
-        let value = session
-            .eval(source)
-            .unwrap_or_else(|error| panic!("{id}: {source}: {error:?}"));
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "bool" => serde_json::json!({"tag":"bool", "value":boolean(&mut session, &value)}),
-            "f64" => {
-                number_json(number(&mut session, &value))
-            }
-            tag => panic!("unexpected iteration observation tag {tag}"),
-        };
-        assert_eq!(actual, clojure_number(&case["expected"]), "{id}: {source}");
-        session.collect().unwrap();
+fn iteration_matches_jvm_clojure_and_keeps_its_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/iteration-cases.json"), None, &mut session);
     }
 }
 
@@ -119,6 +64,10 @@ fn retained_iterators_and_reverse_views_survive_gc_and_explicit_adapter_errors()
         .eval("(aset iteration-array 1 23)")
         .unwrap();
     session.collect().unwrap();
+    assert_eq!(
+        eval_number(&mut session, "(let [a (array 1 2 3) t (rest (rseq (seq a)))] (aset a 1 9) (first t))"),
+        RuntimeNumber::Long(9)
+    );
     assert_eq!(
         eval_number(&mut session, "(first retained-reverse)"),
         RuntimeNumber::Long(23)

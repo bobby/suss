@@ -263,11 +263,6 @@ impl<'o> Projector<'o> {
                     node.set("local", kw("field"));
                     return Ok(node);
                 }
-                Some(hir::SourceBinding::JavaScript { global }) => {
-                    let mut node = Node::new("js-var");
-                    node.set("var", sym(Some("js"), global.name()));
-                    return Ok(node);
-                }
                 Some(hir::SourceBinding::Global { global, .. }) => {
                     let mut node = Node::new("var");
                     node.set("var", global_symbol(global));

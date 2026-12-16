@@ -245,7 +245,7 @@ fn analyze(
             let mut conditions = HashSet::new();
             for other in function.blocks.iter().flat_map(|b| &b.instructions) {
                 if let Operation::Nominal {
-                    operation: Nominal::IsUndefined,
+                    operation: Nominal::IsFastPathMiss,
                     arguments: args,
                 } = &other.operation
                 {
@@ -279,7 +279,7 @@ fn analyze(
                             && !matches!(
                                 &other.operation,
                                 Operation::Nominal {
-                                    operation: Nominal::IsUndefined,
+                                    operation: Nominal::IsFastPathMiss,
                                     ..
                                 }
                             )
@@ -542,7 +542,7 @@ fn transform(
             result,
             span: span.clone(),
             operation: Operation::Nominal {
-                operation: Nominal::IsUndefined,
+                operation: Nominal::IsFastPathMiss,
                 arguments: vec![element],
             },
         });

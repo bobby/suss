@@ -108,6 +108,13 @@
       ]
     },
     {
+      "name": "core-import",
+      "corpus": "tests/oracle/core-import-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/core_import.rs"
+      ]
+    },
+    {
       "name": "core-interface",
       "corpus": "tests/oracle/core-interface-cases.json",
       "readers": [
@@ -120,6 +127,27 @@
       "prelude": "tests/oracle/preludes/default-hash.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_default_hash.rs"
+      ]
+    },
+    {
+      "name": "error-constructor",
+      "corpus": "tests/oracle/error-constructor-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_error_constructors.rs"
+      ]
+    },
+    {
+      "name": "expression-core",
+      "corpus": "tests/oracle/expression-core-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/core_import.rs"
+      ]
+    },
+    {
+      "name": "expression-effects",
+      "corpus": "tests/oracle/expression-effects-cases.json",
+      "readers": [
+        "crates/suss-compile/tests/oracle.rs"
       ]
     },
     {
@@ -182,12 +210,42 @@
       ]
     },
     {
+      "name": "implements",
+      "corpus": "tests/oracle/implements-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_implements.rs"
+      ]
+    },
+    {
+      "name": "indexing",
+      "corpus": "tests/oracle/indexing-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_indexing.rs"
+      ],
+      "prelude": "tests/oracle/preludes/object-arrays.cljc"
+    },
+    {
+      "name": "iteration",
+      "corpus": "tests/oracle/iteration-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_iteration.rs"
+      ],
+      "prelude": "tests/oracle/preludes/object-arrays.cljc"
+    },
+    {
       "name": "jvm-array",
       "corpus": "tests/oracle/jvm-array-cases.json",
       "prelude": "tests/oracle/preludes/jvm-array.clj",
       "issue": 425,
       "readers": [
         "crates/suss-cli/tests/portable_arrays.rs"
+      ]
+    },
+    {
+      "name": "lazy-execution",
+      "corpus": "tests/oracle/lazy-execution-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_lazy_sequences.rs"
       ]
     },
     {
@@ -203,6 +261,21 @@
       "corpus": "tests/oracle/macro-map-cases.json",
       "readers": [
         "crates/suss-cli/tests/compiled_macro_maps.rs"
+      ]
+    },
+    {
+      "name": "macro-metadata",
+      "corpus": "tests/oracle/macro-metadata-cases.json",
+      "prelude": "tests/oracle/preludes/macro-metadata.cljc",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_metadata.rs"
+      ]
+    },
+    {
+      "name": "macro-remainder",
+      "corpus": "tests/oracle/macro-remainder-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_metadata.rs"
       ]
     },
     {
@@ -228,6 +301,29 @@
       ]
     },
     {
+      "name": "mutable-field",
+      "corpus": "tests/oracle/mutable-field-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_mutable_fields.rs"
+      ]
+    },
+    {
+      "name": "named-property",
+      "corpus": "tests/oracle/named-property-cases.json",
+      "prelude": "tests/oracle/preludes/named-property.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_named_properties.rs"
+      ]
+    },
+    {
+      "name": "native-protocol",
+      "corpus": "tests/oracle/native-protocol-cases.json",
+      "prelude": "tests/oracle/preludes/native-protocol.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_native_protocols.rs"
+      ]
+    },
+    {
       "name": "numeric",
       "corpus": "tests/oracle/numeric-cases.json",
       "readers": [
@@ -239,6 +335,14 @@
       "corpus": "tests/oracle/numeric-hash-cases.json",
       "readers": [
         "crates/suss-cli/tests/portable_numeric_hash.rs"
+      ]
+    },
+    {
+      "name": "object-method",
+      "corpus": "tests/oracle/object-method-cases.json",
+      "prelude": "tests/oracle/preludes/object-method.cljc",
+      "readers": [
+        "crates/suss-cli/tests/portable_object_methods.rs"
       ]
     },
     {
@@ -283,6 +387,13 @@
       "corpus": "tests/oracle/reader-cases.json",
       "readers": [
         "crates/suss-compile/tests/reader_runtime.rs"
+      ]
+    },
+    {
+      "name": "realization",
+      "corpus": "tests/oracle/realization-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_realized.rs"
       ]
     },
     {
@@ -331,6 +442,14 @@
       ]
     },
     {
+      "name": "reduction",
+      "corpus": "tests/oracle/reduction-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_reduction.rs"
+      ],
+      "prelude": "tests/oracle/preludes/object-arrays.cljc"
+    },
+    {
       "name": "reduction-boundary",
       "corpus": "tests/oracle/reduction-boundary-cases.json",
       "prelude": "tests/oracle/preludes/reduction-boundary.cljc",
@@ -353,6 +472,14 @@
       "readers": [
         "crates/suss-cli/tests/portable_reify.rs"
       ]
+    },
+    {
+      "name": "sequence",
+      "corpus": "tests/oracle/sequence-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/portable_sequences.rs"
+      ],
+      "prelude": "tests/oracle/preludes/object-arrays.cljc"
     },
     {
       "name": "set-data",
@@ -396,7 +523,6 @@
     {
       "name": "string-field",
       "corpus": "tests/oracle/string-field-cases.json",
-      "prelude": "tests/oracle/preludes/string-field.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_string_fields.rs"
       ]
@@ -432,6 +558,14 @@
       ]
     },
     {
+      "name": "syntax-quote",
+      "corpus": "tests/oracle/syntax-quote-cases.json",
+      "prelude": "tests/oracle/preludes/syntax-quote.cljc",
+      "readers": [
+        "crates/suss-cli/tests/compiled_macro_syntax_quote.rs"
+      ]
+    },
+    {
       "name": "transducer",
       "corpus": "tests/oracle/transducer-cases.json",
       "readers": [
@@ -458,6 +592,13 @@
       "prelude": "tests/oracle/preludes/vector-trie.cljc",
       "readers": [
         "crates/suss-cli/tests/portable_vector_trie.rs"
+      ]
+    },
+    {
+      "name": "when-let",
+      "corpus": "tests/oracle/when-let-cases.json",
+      "readers": [
+        "crates/suss-cli/tests/compiled_when_let.rs"
       ]
     }
   ]

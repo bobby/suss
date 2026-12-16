@@ -22,7 +22,6 @@ import subprocess
 import tarfile
 from pathlib import Path
 
-import oracle_compare
 
 ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / 'vendor/clojure-test-suite'
@@ -409,8 +408,22 @@ def decide(expected, actual):
     return None, judged
 
 
+def unordered(left, right, equal):
+    if len(left) != len(right):
+        return False
+    used = set()
+    for item in left:
+        for index, candidate in enumerate(right):
+            if index not in used and equal(item, candidate):
+                used.add(index)
+                break
+        else:
+            return False
+    return True
+
+
 def suite_matches(oracle, suss):
-    """oracle_compare.matches, with the JVM oracle's numbers. Since #335 a
+    """Compare the independently decoded values with the JVM observations. Since #335 a
     long matches only a Suss long with the same value. BigInt, Ratio and
     Decimal observations retain their exact fields decoded independently from
     immutable GC storage. Decimal scale is compared without normalization."""
@@ -428,14 +441,19 @@ def suite_matches(oracle, suss):
     if tag == 'exception-info':
         return all(suite_matches(oracle[key], suss[key]) for key in ('data', 'message', 'cause'))
     if tag == 'map':
-        return oracle_compare.unordered(oracle['entries'], suss['entries'],
+        return unordered(oracle['entries'], suss['entries'],
                                         lambda a, b: suite_matches(a[0], b[0]) and suite_matches(a[1], b[1]))
     if tag == 'set':
-        return oracle_compare.unordered(oracle['items'], suss['items'], suite_matches)
+        return unordered(oracle['items'], suss['items'], suite_matches)
     if tag in ('seq', 'vector'):
         return len(oracle['items']) == len(suss['items']) and \
             all(suite_matches(a, b) for a, b in zip(oracle['items'], suss['items']))
-    return oracle_compare.matches(oracle, suss)
+    if tag == 'f64':
+        # Wasm canonical NaNs may differ in sign. Preserve all other bits.
+        a, b = int(oracle['bits'], 16), int(suss['bits'], 16)
+        mask = 0x7fffffffffffffff
+        return a == b or (a & mask == b & mask == 0x7ff8000000000000)
+    return oracle == suss
 
 
 def compare(reference, observed):

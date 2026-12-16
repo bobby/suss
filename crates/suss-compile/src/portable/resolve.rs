@@ -111,8 +111,6 @@ pub enum ControlForm {
     Negative,
     Increment,
     Decrement,
-    UncheckedGet,
-    UncheckedSet,
 }
 impl ControlForm {
     fn from_name(name: &str) -> Option<Self> {
@@ -134,8 +132,6 @@ impl ControlForm {
             "neg?" => Self::Negative,
             "inc" => Self::Increment,
             "dec" => Self::Decrement,
-            "unchecked-get" => Self::UncheckedGet,
-            "unchecked-set" => Self::UncheckedSet,
             _ => return None,
         })
     }
@@ -614,16 +610,15 @@ impl Environment {
                 ("aclone", "array-clone-function"),
                 ("aget", "array-get-function"),
                 ("aset", "array-set-function"),
-                ("js-delete", "js-delete-function"),
                 ("alength", "array-length-function"),
                 ("native-satisfies?", "native-satisfies-function"),
                 ("nil?", "predicate-nil"),
                 ("false?", "predicate-false"),
                 ("true?", "predicate-true"),
-                ("undefined?", "predicate-undefined"),
+                ("Exception", "error-constructor"),
+                ("Throwable", "error-constructor"),
                 ("number?", "predicate-number"),
                 ("string?", "predicate-string"),
-                ("js-fn?", "predicate-function"),
                 ("identical?", "predicate-identical"),
             ] {
                 let global = Global {
@@ -636,22 +631,6 @@ impl Environment {
             for name in ["ExceptionInfo", "ex-info", "ex-data", "ex-message", "ex-cause"] {
                 let global = Global { phase, namespace: "suss.core".into(), name: name.into() };
                 env.bind(global.clone(), Binding::Core { global, export: None });
-            }
-            // Explicit owned host bindings, not declarations of a loaded JS namespace.
-            for (name, export) in [
-                ("Error", "error-constructor"),
-                ("RangeError", "range-error-constructor"),
-                ("undefined", "undefined-value"),
-                ("TypeError", "type-error-constructor"),
-                ("Object", "object-constructor"),
-                ("NaN", "nan-value"),
-            ] {
-                let global = Global {
-                    phase,
-                    namespace: "js".into(),
-                    name: name.into(),
-                };
-                env.bind(global.clone(), Binding::Core { global, export: Some(export) });
             }
             // Private callable adapters used by the bundled compiled async library.
             for (name, export) in [
@@ -742,8 +721,6 @@ impl Environment {
                 "case",
                 "declare",
                 "caching-hash",
-                "unchecked-get",
-                "unchecked-set",
             ] {
                 let global = Global {
                     phase,
@@ -1601,9 +1578,7 @@ impl Environment {
     ) -> Result<Binding, Diagnostic> {
         let scope = self.scope(phase);
         let global = if let Some(namespace) = &symbol.namespace {
-            let namespace = if namespace == "js" {
-                "js"
-            } else if matches!(namespace.as_str(), "suss.core" | "cljs.core") {
+            let namespace = if matches!(namespace.as_str(), "suss.core" | "cljs.core") {
                 canonical(namespace)
             } else {
                 symbol_namespace(scope.aliases.get(namespace), namespace)

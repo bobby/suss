@@ -6,8 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn vals
-  "Returns a sequence of the map's values, in the same order as (seq map)."
-  [map]
-  (when-let [mseq (seq map)]
-    (ValSeq. mseq nil)))
+(defn sorted-map
+  "keyval => key val
+  Returns a new sorted map with supplied mappings."
+  ([& keyvals]
+     (loop [in (seq keyvals) out (.-EMPTY PersistentTreeMap)]
+       (if in
+         (recur (nnext in) (assoc out (first in) (second in)))
+         out))))

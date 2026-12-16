@@ -1,18 +1,12 @@
-# Native protocol dispatch in progress
+# Native protocol dispatch
 
 The portable bootstrap extends declared protocols to nil, Boolean, Number,
-UTF-16 String, function and ordinary object receiver kinds, with default fallback.
-This is a prerequisite for sequence and collection core forms; it does not port
-persistent collections or complete M2-04/M4 acceptance. Source arrays, JS Symbol,
-bigint and arbitrary host class/property interoperability remain unfinished.
-The private array kind can classify existing internal argument arrays; those
-arrays are not public persistent collections or a claim of JS array source support.
+UTF-16 string, function and ordinary object receivers, with default fallback.
 
 Dispatch evaluates receiver/arguments once before inspecting values. A direct
 UserObject descriptor method has priority, followed by the current method var's
 specific native implementation and then its default implementation. Missing methods
-and wrong arities produce typed language errors, not Wasm traps. Nil and internal
-undefined select the same native kind, while false selects Boolean.
+and wrong arities produce typed language errors, not Wasm traps. Nil and false have distinct receiver kinds.
 
 Native implementations replace an entire function for one receiver kind, including
 its fixed arities. Since runtime ABI 4 ([ADR-0004](../adr/0004-calling-convention.md)),
@@ -22,7 +16,7 @@ ClojureScript's convention of filling missing parameters with undefined and
 ignoring surplus operands is gone. Multiple-signature implementations retain
 their exact signature dispatch. Their first argument is an ordinary function
 parameter: recur may replace it. Nominal methods continue to anchor their implicit
-receiver and store independent prototype method slots.
+receiver and store independent descriptor method slots.
 
 Captured protocol method functions consult the current method cell for native
 fallback tables. Replacing that var with an ordinary function removes its former
@@ -63,23 +57,8 @@ and core.cljs322 native-satisfies?. Original generated runtime/macro bootstrap
 code is Rust, with no copied upstream form or new shipped JVM/JS dependency.
 The pinned submodule retains upstream copyright and EPL notices/licenses.
 
-Development-only tests/oracle/native-protocol-cases.json and its runner encode
-primary results independently. Initial22 fresh observations prove fallback order,
-redefinition/redeclaration and native Boolean extension results; the expanded
-29-case corpus adds whole-function replacement, receiver-changing recur,
-missing/surplus native parameters, a public first-class native-satisfies? function
-and its live macro fallback.
-Fresh29 observations match exactly; the full locked workspace baseline passes. Seven missing-feature native regressions initially failed; native11
-now passes against actual Wasm execution, including the corpus decoder. The
-surrounding session/core/dynamic/exception/predicate/compiler suites pass.
-Low-level ABI16 passes, including ownership/foreign-environment checks.
-
-Complete compiled macros, source warnings/options, protocol implementations via
-metadata, arbitrary UserObject native property tables, full Error surfaces and
-collection/production frontend migration remain unfinished. Review/provenance
-statuses stay in progress. No issue closure or merge follows from these foundations.
-
-The [implements? bootstrap](implements.md) now exposes direct nominal markers
-without native/default fallback, with29 separate fresh primary observations.
-It supplies source seq/first/rest/next dispatch prerequisites; complete collection
-and compiled core/macro acceptance remains unfinished.
+The [comparison prelude](../../tests/oracle/preludes/native-protocol.cljc)
+uses platform-specific type names for equivalent dispatch targets. Run
+`python3 scripts/oracle.py record native-protocol` to record dispatch
+and membership with JVM Clojure. Rust tests also exercise Suss-specific
+extension table replacement, error handling and captured dispatchers.

@@ -6,7 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn js-mod
-  "Modulus of num and div with original javascript behavior. i.e. bug for negative numbers"
-  [n d]
-  (cljs.core/js-mod n d))
+(defn spread
+  [arglist]
+  (when-not (nil? arglist)
+    (let [n (next arglist)]
+      (if (nil? n)
+        (seq (first arglist))
+        (cons (first arglist)
+              (spread n))))))

@@ -9,16 +9,14 @@ numeric min/max expansions bind their operands once. Bounded original neg? macro
 lowering follows pinned core.cljc1201 less-than-zero comparison. No new runtime
 ABI/type/bootstrap-cell or fake indexing implementation.
 
-Import92/artifacts96/reviews185 partial+880 unassessed. Fresh pinned primary
-execution certifies62 observations, all independently decoded native Wasm matches;
-native3 and Python80 pass. Independent review full baseline remains pending. Unsupported-value str_/type/type->str formatting remains explicitly
+Unsupported-value str_/type/type->str formatting remains explicitly
 uninitialized; other persistent types, full compiled macros and surrounding
 collection/release gates remain unfinished. No completed issue/milestone claim.
 
 Commands use shared target/build2, --locked/--test-threads=2, no RUSTFLAGS:
 
 ```
-sh scripts/test-indexing-oracle.sh
+python3 scripts/oracle.py --check
 cargo test -p suss-cli --test portable_indexing --locked -- --test-threads=2
 python3 scripts/core_import.py --check
 python3 scripts/provenance.py
@@ -73,3 +71,20 @@ corrections are recorded in [archived execution notes][execution-archive]. Exact
 readiness gate; no merges or acceptance claim for unfinished collection/macros.
 
 [execution-archive]: https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md
+
+## Oracle
+
+`tests/oracle/indexing-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
+(#597), and `portable_indexing` checks it in both phases.
+The corpus includes 45 JVM observations and 16 Suss-specific cases.
+The JVM prelude `tests/oracle/preludes/object-arrays.cljc` builds object
+arrays for public array operations.
+
+The JVM cases cover `nth`, `indexed?`, `neg?`, search, operand order and
+macro shadowing. Bootstrap runs the same corpus. Three array sequence
+differences are tracked in #704. A fractional list index with a default
+also differs because JVM Clojure truncates the index (#669).
+
+The Suss cases cover direct calls to `linear-traversal-nth` and `-indexOf`,
+protocol implementations, search with a start index and direct linking
+when callers rebind `inc`, `dec` or `neg?` (#278).

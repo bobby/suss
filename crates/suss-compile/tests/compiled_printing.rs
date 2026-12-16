@@ -48,88 +48,6 @@ fn function_names_munge_the_namespace_and_survive_redefinition_and_gc() {
 }
 
 #[test]
-fn printer_native_object_guard_uses_descriptor_identity_and_evaluates_once() {
-    for macro_phase in [false, true] {
-        let mut session = if macro_phase {
-            Session::new_macro().unwrap()
-        } else {
-            Session::new_repl().unwrap()
-        };
-        let mut decoder = Decoder::capture(&mut session, 100_000).unwrap();
-        let mut macros = CompiledMacros::new().unwrap();
-        let value = session
-            .eval_with_macros(
-                r#"
-            (def factory (suss.bootstrap/object-factory))
-            (def plain (factory))
-            (deftype PrinterLookalike [contents])
-            (def seen (atom 0))
-            [(suss.bootstrap/native-object? plain)
-             (suss.bootstrap/native-object? (suss.bootstrap/object-default-prototype))
-             (suss.bootstrap/native-object? (do (swap! seen inc) plain))
-             @seen
-             (suss.bootstrap/native-object? nil)
-             (suss.bootstrap/native-object? false)
-             (suss.bootstrap/native-object? true)
-             (suss.bootstrap/native-object? 42)
-             (suss.bootstrap/native-object? "\ud800")
-             (suss.bootstrap/native-object? (fn [] nil))
-             (suss.bootstrap/native-object? (array 1))
-             (suss.bootstrap/native-object? (PrinterLookalike. nil))
-             (suss.bootstrap/native-object? [1])]
-            "#,
-                &mut macros,
-            )
-            .unwrap_or_else(|error| panic!("phase {macro_phase}: {error}"));
-        session.collect().unwrap();
-        let mut expected = (0..3).map(|_| Observation::Bool(true)).collect::<Vec<_>>();
-        expected.push(Observation::Long(1));
-        expected.extend((0..9).map(|_| Observation::Bool(false)));
-        assert_eq!(
-            decoder.decode_session(&mut session, &value).unwrap(),
-            Observation::Vector(expected),
-            "phase {macro_phase}"
-        );
-        let retained = session
-            .eval_with_macros("(suss.bootstrap/native-object? plain)", &mut macros)
-            .unwrap();
-        session.collect().unwrap();
-        assert_eq!(
-            decoder.decode_session(&mut session, &retained).unwrap(),
-            Observation::Bool(true)
-        );
-        // This is a storage guard, not the public constructor-based object?.
-        // Shadowing a property must not change the native descriptor identity.
-        let shadowed = session.eval_with_macros(
-            "(suss.bootstrap/object-set plain \"constructor\" nil) (suss.bootstrap/native-object? plain)",
-            &mut macros).unwrap();
-        session.collect().unwrap();
-        assert_eq!(
-            decoder.decode_session(&mut session, &shadowed).unwrap(),
-            Observation::Bool(true)
-        );
-        for source in [
-            "(suss.bootstrap/native-object?)",
-            "(suss.bootstrap/native-object? (swap! seen inc) nil)",
-        ] {
-            let error = session.eval_with_macros(source, &mut macros).unwrap_err();
-            assert!(
-                error
-                    .to_string()
-                    .contains("Invalid private native object adapter arity"),
-                "phase {macro_phase}: {error}"
-            );
-        }
-        let count = session.eval_with_macros("@seen", &mut macros).unwrap();
-        session.collect().unwrap();
-        assert_eq!(
-            decoder.decode_session(&mut session, &count).unwrap(),
-            Observation::Long(1)
-        );
-    }
-}
-
-#[test]
 fn printer_constructor_guard_tracks_owned_type_values_across_redefinition() {
     for macro_phase in [false, true] {
         let mut session = if macro_phase {
@@ -288,7 +206,7 @@ fn string_buffer_writer_preserves_utf16_and_returns_the_buffer() {
         let value = session
             .eval_with_macros(
                 r#"
-          (def buffer (BootstrapStringBuffer. ""))
+          (def buffer (BootstrapPrinterStringBuffer. nil))
           (def writer (StringBufferWriter. buffer))
           (def empty-result (write-all writer))
           (def append-result (-write writer "a\ud800"))
@@ -356,7 +274,7 @@ fn sequential_writer_preserves_limits_and_does_not_print_truncated_items() {
                 r#"
           (def printed (atom []))
           (def render (fn [opts]
-            (let [buffer (BootstrapStringBuffer. "")
+            (let [buffer (BootstrapPrinterStringBuffer. nil)
                   writer (StringBufferWriter. buffer)]
               (pr-sequential-writer writer
                 (fn [item writer opts] (swap! printed conj item) (-write writer item))
@@ -451,7 +369,7 @@ fn retained_printer_source_facts_fit_the_bounded_macro_environment() {
                 r#"
           (defn first-print [] (pr-str))
           (defn second-print [] (pr-str nil true false))
-          [(js-fn? first-print) (js-fn? second-print)]
+          [(fn? first-print) (fn? second-print)]
         "#,
                 &mut macros,
             )

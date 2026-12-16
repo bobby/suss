@@ -20,9 +20,10 @@
   array-reduce IndexedSeqIterator RSeq to-array indexed? neg? linear-traversal-nth nth str_ type type->str MetaFn apply with-meta meta Symbol Keyword hash-symbol hash-keyword get -write)
 
 
-;; Original portable numeric-Date storage, not copied upstream source.
-;; Internal bootstrap construction accepts numeric milliseconds only; calendar,
-;; timezone/string parsing, reader instants and full Inst semantics remain pending.
+;; Original Suss. Object is a nominal class tag for hierarchy operations.
+;; Only core can construct this built-in. It has no JavaScript prototype or inherited properties.
+(deftype Object [])
+
 ;; Original Suss (#425): a fresh Unique is identical only to itself. Edit
 ;; tokens and sentinels are Uniques, where the JVM uses a new Object.
 (deftype Unique [])
@@ -41,7 +42,7 @@
   (fn [milliseconds]
     (BootstrapDate. (suss.bootstrap/f64-time-clip milliseconds))))
 
-(declare PersistentVector MapEntry TransientVector tv-editable-root tv-editable-tail chunked-seq integer? js-mod)
+(declare PersistentVector MapEntry TransientVector tv-editable-root tv-editable-tail chunked-seq integer?)
 
 (declare array-copy tv-ensure-editable tv-push-tail tv-pop-tail unchecked-editable-array-for transient persistent! conj!)
 
@@ -55,10 +56,6 @@
 
 ;; seq-reduce reduces a chunked seq a chunk at a time (#446).
 (declare chunked-seq? chunk-first chunk-rest)
-
-;; BEGIN pinned apply bootstrap v1
-(declare apply-to)
-;; END pinned apply bootstrap v1
 
 ;; Original declarations for complete retained HAMT mutual references.
 (declare Box BitmapIndexedNode ArrayNode HashCollisionNode NodeIterator ArrayNodeIterator
@@ -121,7 +118,7 @@
 ;; Full juxt and merge/merge-with source graph references, not aliases.
 (declare vector some)
 
-(declare str bootstrap-string-buffer BootstrapStringBuffer)
+(declare str)
 
 ;; Comparator forms are loaded after their mutually referenced bindings.
 (declare compare compare-indexed fn->comparator)
@@ -298,7 +295,7 @@
 (defprotocol Fn
   "Marker protocol")
 
-(def fn? "Return true if f is a JavaScript function or satisfies the Fn protocol." (fn [f] (or (js-fn? f) (satisfies? Fn f))))
+(def fn? "Return true if f is a function or satisfies the Fn protocol." (fn [f] (or (suss.bootstrap/closure? f) (satisfies? Fn f))))
 
 (def ^number int-rotate-left (fn [x n]
   (bit-or
@@ -1012,14 +1009,14 @@
           (let [c (chunk-first coll)
                 n (suss.bootstrap/long-cast (-count c))
                 ^objects input-array (suss.bootstrap/chunk-array c)
-                input-offset (if (suss.bootstrap/undefined? input-array)
+                input-offset (if (suss.bootstrap/fast-path-miss? input-array)
                                      0
                                      (suss.bootstrap/long-cast (suss.bootstrap/chunk-offset c)))
                 summed (suss.bootstrap/chunk-long-sum f + input-array input-offset n val)
-                nval (if (suss.bootstrap/undefined? summed)
+                nval (if (suss.bootstrap/fast-path-miss? summed)
                        (loop [i 0 val val]
                        (if (suss.bootstrap/long-less i n)
-                         (let [nval (f val (if (suss.bootstrap/undefined? input-array)
+                         (let [nval (f val (if (suss.bootstrap/fast-path-miss? input-array)
                                               (-nth c i)
                                               (aget input-array (suss.bootstrap/long-add input-offset i))))]
                            (if (reduced? nval)
@@ -1401,7 +1398,7 @@
   (fn [o meta]
     (when-not (or (nil? meta) (map? meta))
       (throw (suss.bootstrap/error "Metadata must be a map or nil")))
-    (if (js-fn? o)
+    (if (suss.bootstrap/closure? o)
       (MetaFn. o meta)
       (-with-meta o meta))))
 
@@ -1411,8 +1408,6 @@
   (when (and (not (nil? o))
              (satisfies? IMeta o))
     (-meta o))))
-
-(def root-obj (fn [] (suss.bootstrap/object-default-prototype)))
 
 (def hash (fn [o]
   (cond
@@ -2045,7 +2040,7 @@
 (def ranged-iterator
   (fn [v start end]
 (let [i start]
-    (RangedIterator. i (- i (js-mod i 32))
+    (RangedIterator. i (- i (suss.bootstrap/rem i 32))
       (when (< start (count v))
         (unchecked-array-for v i))
       v start end))))
@@ -2172,7 +2167,7 @@
   IDrop
   (-drop [coll n]
     (if (< n cnt)
-      (let [offset (js-mod n 32)]
+      (let [offset (suss.bootstrap/rem n 32)]
         (chunked-seq coll (unchecked-array-for coll n) (- n offset) offset))
       nil))
 
@@ -2309,7 +2304,7 @@
 (def array-copy
   (fn ([from i to j len]
     (let [copied (suss.bootstrap/object-array-copy-forward from i to j len)]
-       (if (suss.bootstrap/undefined? copied)
+       (if (suss.bootstrap/fast-path-miss? copied)
          (loop [i i j j len len]
        (if (zero? len)
          to
@@ -2523,9 +2518,9 @@
 ([tcoll] tcoll)
 ([tcoll val]
     (let [appended (suss.bootstrap/transient-vector-append tcoll val)]
-      (if (suss.bootstrap/undefined? appended)
+      (if (suss.bootstrap/fast-path-miss? appended)
         (let [associated (suss.bootstrap/transient-map-conj tcoll val)]
-          (if (suss.bootstrap/undefined? associated) (-conj! tcoll val) associated))
+          (if (suss.bootstrap/fast-path-miss? associated) (-conj! tcoll val) associated))
         appended)))
 ([tcoll val & vals]
     (let [ntcoll (-conj! tcoll val)]
@@ -2573,7 +2568,7 @@
     (if-not (suss.bootstrap/nil? x)
       x
     (let [x (suss.bootstrap/map-get o k)]
-    (if-not (suss.bootstrap/undefined? x)
+    (if-not (suss.bootstrap/fast-path-miss? x)
       x
     (when-not (nil? o)
       (cond
@@ -2595,7 +2590,7 @@
     ;; A map's value for a keyword or small long key, read directly, or
     ;; not-found when absent (#442); anything else takes the general path.
     (let [x (suss.bootstrap/map-get-or o k not-found)]
-    (if-not (suss.bootstrap/undefined? x)
+    (if-not (suss.bootstrap/fast-path-miss? x)
       x
     (if-not (nil? o)
       (cond
@@ -2624,7 +2619,7 @@
   ;; A map or set's answer for a keyword or small long key, read directly
   ;; (#442); undefined for anything else, which takes the general path.
   (let [x (suss.bootstrap/map-contains coll v)]
-  (if-not (suss.bootstrap/undefined? x)
+  (if-not (suss.bootstrap/fast-path-miss? x)
     x
 (cond
     (implements? IAssociative coll)
@@ -3093,11 +3088,11 @@
   ;; anything else, which takes -lookup.
   (-invoke [coll k]
     (let [x (suss.bootstrap/map-get coll k)]
-      (if-not (suss.bootstrap/undefined? x) x (-lookup coll k))))
+      (if-not (suss.bootstrap/fast-path-miss? x) x (-lookup coll k))))
 
   (-invoke [coll k not-found]
     (let [x (suss.bootstrap/map-get-or coll k not-found)]
-      (if-not (suss.bootstrap/undefined? x) x (-lookup coll k not-found))))
+      (if-not (suss.bootstrap/fast-path-miss? x) x (-lookup coll k not-found))))
 
   IEditableCollection
   (-as-transient [coll]
@@ -3259,7 +3254,7 @@
         (chunked-seq vec node i o)
         (let [i (+ i o)]
           (if (< i (-count vec))
-            (let [new-offset (js-mod i 32)]
+            (let [new-offset (suss.bootstrap/rem i 32)]
               (chunked-seq vec (unchecked-array-for vec i) (- i new-offset) new-offset))
             nil)))))
 
@@ -3306,10 +3301,6 @@
 ([vec node i off meta]
      (ChunkedSeq. vec node i off meta nil))))
 
-(def js-mod
-  "Modulus of num and div with original javascript behavior. i.e. bug for negative numbers"
-  (fn [n d] (suss.bootstrap/f64-remainder n d)))
-
 (def ^{:added "1.9"} bounded-count
  "If coll is counted? returns its count, else will count at most the first n
    elements of coll using its seq"
@@ -3347,42 +3338,6 @@
  (if (implements? INext coll)
     (-next ^not-native coll)
     (seq (rest coll)))))
-
-(def ^:private apply-to-simple
-  "Internal. DO NOT USE!
-  Assumes args was already called with seq beforehand!"
-  (do (def apply-to (fn [f argc args] (let [args (seq args)] (if (zero? argc) (f) (let [a0 (-first args) args (-rest args)] (if (== argc 1) (f a0) (let [a1 (-first args) args (-rest args)] (if (== argc 2) (f a0 a1) (let [a2 (-first args) args (-rest args)] (if (== argc 3) (f a0 a1 a2) (let [a3 (-first args) args (-rest args)] (if (== argc 4) (f a0 a1 a2 a3) (let [a4 (-first args) args (-rest args)] (if (== argc 5) (f a0 a1 a2 a3 a4) (let [a5 (-first args) args (-rest args)] (if (== argc 6) (f a0 a1 a2 a3 a4 a5) (let [a6 (-first args) args (-rest args)] (if (== argc 7) (f a0 a1 a2 a3 a4 a5 a6) (let [a7 (-first args) args (-rest args)] (if (== argc 8) (f a0 a1 a2 a3 a4 a5 a6 a7) (let [a8 (-first args) args (-rest args)] (if (== argc 9) (f a0 a1 a2 a3 a4 a5 a6 a7 a8) (let [a9 (-first args) args (-rest args)] (if (== argc 10) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9) (let [a10 (-first args) args (-rest args)] (if (== argc 11) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10) (let [a11 (-first args) args (-rest args)] (if (== argc 12) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11) (let [a12 (-first args) args (-rest args)] (if (== argc 13) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12) (let [a13 (-first args) args (-rest args)] (if (== argc 14) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13) (let [a14 (-first args) args (-rest args)] (if (== argc 15) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14) (let [a15 (-first args) args (-rest args)] (if (== argc 16) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15) (let [a16 (-first args) args (-rest args)] (if (== argc 17) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16) (let [a17 (-first args) args (-rest args)] (if (== argc 18) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17) (let [a18 (-first args) args (-rest args)] (if (== argc 19) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18) (let [a19 (-first args) args (-rest args)] (if (== argc 20) (f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19) (throw (suss.bootstrap/error "Only up to 20 arguments supported on functions"))))))))))))))))))))))))))))))))))))))))))))))
- (fn
-  ([f ^seq args]
-   (if (nil? args)
-     (if (.-cljs$core$IFn$_invoke$arity$0 f)
-       (.cljs$core$IFn$_invoke$arity$0 f)
-       (.call f f))
-     (apply-to-simple f (-first args) (next* args))))
-  ([f a0 ^seq args]
-   (if (nil? args)
-     (if (.-cljs$core$IFn$_invoke$arity$1 f)
-       (.cljs$core$IFn$_invoke$arity$1 f a0)
-       (.call f f a0))
-     (apply-to-simple f a0 (-first args) (next* args))))
-  ([f a0 a1 ^seq args]
-   (if (nil? args)
-     (if (.-cljs$core$IFn$_invoke$arity$2 f)
-       (.cljs$core$IFn$_invoke$arity$2 f a0 a1)
-       (.call f f a0 a1))
-     (apply-to-simple f a0 a1 (-first args) (next* args))))
-  ([f a0 a1 a2 ^seq args]
-   (if (nil? args)
-     (if (.-cljs$core$IFn$_invoke$arity$3 f)
-       (.cljs$core$IFn$_invoke$arity$3 f a0 a1 a2)
-       (.call f f a0 a1 a2))
-     (apply-to-simple f a0 a1 a2 (-first args) (next* args))))
-  ([f a0 a1 a2 a3 ^seq args]
-   (if (nil? args)
-     (if (.-cljs$core$IFn$_invoke$arity$4 f)
-       (.cljs$core$IFn$_invoke$arity$4 f a0 a1 a2 a3)
-       (.call f f a0 a1 a2 a3))
-     (let [a4 (cljs.core/-first args) next_4 (cljs.core/next args)] (if (nil? next_4) (if (.-cljs$core$IFn$_invoke$arity$5 f) (.cljs$core$IFn$_invoke$arity$5 f a0 a1 a2 a3 a4) (.call f f a0 a1 a2 a3 a4)) (let [a5 (cljs.core/-first next_4) next_5 (cljs.core/next next_4)] (if (nil? next_5) (if (.-cljs$core$IFn$_invoke$arity$6 f) (.cljs$core$IFn$_invoke$arity$6 f a0 a1 a2 a3 a4 a5) (.call f f a0 a1 a2 a3 a4 a5)) (let [a6 (cljs.core/-first next_5) next_6 (cljs.core/next next_5)] (if (nil? next_6) (if (.-cljs$core$IFn$_invoke$arity$7 f) (.cljs$core$IFn$_invoke$arity$7 f a0 a1 a2 a3 a4 a5 a6) (.call f f a0 a1 a2 a3 a4 a5 a6)) (let [a7 (cljs.core/-first next_6) next_7 (cljs.core/next next_6)] (if (nil? next_7) (if (.-cljs$core$IFn$_invoke$arity$8 f) (.cljs$core$IFn$_invoke$arity$8 f a0 a1 a2 a3 a4 a5 a6 a7) (.call f f a0 a1 a2 a3 a4 a5 a6 a7)) (let [a8 (cljs.core/-first next_7) next_8 (cljs.core/next next_7)] (if (nil? next_8) (if (.-cljs$core$IFn$_invoke$arity$9 f) (.cljs$core$IFn$_invoke$arity$9 f a0 a1 a2 a3 a4 a5 a6 a7 a8) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8)) (let [a9 (cljs.core/-first next_8) next_9 (cljs.core/next next_8)] (if (nil? next_9) (if (.-cljs$core$IFn$_invoke$arity$10 f) (.cljs$core$IFn$_invoke$arity$10 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9)) (let [a10 (cljs.core/-first next_9) next_10 (cljs.core/next next_9)] (if (nil? next_10) (if (.-cljs$core$IFn$_invoke$arity$11 f) (.cljs$core$IFn$_invoke$arity$11 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10)) (let [a11 (cljs.core/-first next_10) next_11 (cljs.core/next next_10)] (if (nil? next_11) (if (.-cljs$core$IFn$_invoke$arity$12 f) (.cljs$core$IFn$_invoke$arity$12 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11)) (let [a12 (cljs.core/-first next_11) next_12 (cljs.core/next next_11)] (if (nil? next_12) (if (.-cljs$core$IFn$_invoke$arity$13 f) (.cljs$core$IFn$_invoke$arity$13 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12)) (let [a13 (cljs.core/-first next_12) next_13 (cljs.core/next next_12)] (if (nil? next_13) (if (.-cljs$core$IFn$_invoke$arity$14 f) (.cljs$core$IFn$_invoke$arity$14 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13)) (let [a14 (cljs.core/-first next_13) next_14 (cljs.core/next next_13)] (if (nil? next_14) (if (.-cljs$core$IFn$_invoke$arity$15 f) (.cljs$core$IFn$_invoke$arity$15 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14)) (let [a15 (cljs.core/-first next_14) next_15 (cljs.core/next next_14)] (if (nil? next_15) (if (.-cljs$core$IFn$_invoke$arity$16 f) (.cljs$core$IFn$_invoke$arity$16 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15)) (let [a16 (cljs.core/-first next_15) next_16 (cljs.core/next next_15)] (if (nil? next_16) (if (.-cljs$core$IFn$_invoke$arity$17 f) (.cljs$core$IFn$_invoke$arity$17 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16)) (let [a17 (cljs.core/-first next_16) next_17 (cljs.core/next next_16)] (if (nil? next_17) (if (.-cljs$core$IFn$_invoke$arity$18 f) (.cljs$core$IFn$_invoke$arity$18 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17)) (let [a18 (cljs.core/-first next_17) next_18 (cljs.core/next next_17)] (if (nil? next_18) (if (.-cljs$core$IFn$_invoke$arity$19 f) (.cljs$core$IFn$_invoke$arity$19 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18)) (let [a19 (cljs.core/-first next_18) next_19 (cljs.core/next next_18)] (if (nil? next_19) (if (.-cljs$core$IFn$_invoke$arity$20 f) (.cljs$core$IFn$_invoke$arity$20 f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19) (.call f f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19)) (.apply f f (to-array (cons a0 (cons a1 (cons a2 (cons a3 args)))))))))))))))))))))))))))))))))))))))))))
 
 (def ^{:arglists '([f args] [f x args] [f x y args] [f x y z args] [f a b c d & args])} apply
   "Applies fn f to the argument list formed by prepending intervening arguments to args."
@@ -3482,7 +3437,7 @@
  (fn
  ([tcoll key val]
     (let [associated (suss.bootstrap/transient-map-assoc tcoll key val)]
-      (if (suss.bootstrap/undefined? associated) (-assoc! tcoll key val) associated)))
+      (if (suss.bootstrap/fast-path-miss? associated) (-assoc! tcoll key val) associated)))
   ([tcoll key val & kvs]
     (let [ntcoll (-assoc! tcoll key val)]
       (if kvs
@@ -3566,7 +3521,7 @@
 (def ^:private array-copy-downward (fn
   ([from i to j len]
      (let [copied (suss.bootstrap/object-array-copy-backward from i to j len)]
-       (if (suss.bootstrap/undefined? copied)
+       (if (suss.bootstrap/fast-path-miss? copied)
          (loop [i (+ i (dec len)) j (+ j (dec len)) len len]
        (if (zero? len)
          to
@@ -4492,11 +4447,11 @@
   ;; anything else, which takes -lookup.
   (-invoke [coll k]
     (let [x (suss.bootstrap/map-get coll k)]
-      (if-not (suss.bootstrap/undefined? x) x (-lookup coll k))))
+      (if-not (suss.bootstrap/fast-path-miss? x) x (-lookup coll k))))
 
   (-invoke [coll k not-found]
     (let [x (suss.bootstrap/map-get-or coll k not-found)]
-      (if-not (suss.bootstrap/undefined? x) x (-lookup coll k not-found))))
+      (if-not (suss.bootstrap/fast-path-miss? x) x (-lookup coll k not-found))))
 
   IEditableCollection
   (-as-transient [coll]
@@ -4872,10 +4827,10 @@
   ;; is then the key itself. Anything else takes -lookup.
   (-invoke [coll k]
     (let [x (suss.bootstrap/map-contains coll k)]
-      (if (suss.bootstrap/undefined? x) (-lookup coll k) (if x k nil))))
+      (if (suss.bootstrap/fast-path-miss? x) (-lookup coll k) (if x k nil))))
   (-invoke [coll k not-found]
     (let [x (suss.bootstrap/map-contains coll k)]
-      (if (suss.bootstrap/undefined? x) (-lookup coll k not-found) (if x k not-found))))
+      (if (suss.bootstrap/fast-path-miss? x) (-lookup coll k not-found) (if x k not-found))))
 
   IEditableCollection
   (-as-transient [coll] (TransientHashSet. (-as-transient hash-map))))
@@ -5885,7 +5840,7 @@
           (-write writer (quote-string obj))
           (-write writer obj))
 
-        (js-fn? obj)
+        (suss.bootstrap/closure? obj)
         (let [name (pr-function-name obj)
               name (if (or (nil? name) (= "" name))
                      "Function"
@@ -6187,7 +6142,7 @@
 
 (def chunk-buffer (fn [capacity] (ChunkBuffer. (make-array capacity) 0)))
 
-(def chunk-append (fn [b x] (let [result (suss.bootstrap/chunk-append b x)] (if (suss.bootstrap/undefined? result) (.add b x) result))))
+(def chunk-append (fn [b x] (let [result (suss.bootstrap/chunk-append b x)] (if (suss.bootstrap/fast-path-miss? result) (.add b x) result))))
 
 (def chunk (fn [b] (.chunk b)))
 
@@ -6209,11 +6164,11 @@
         (let [c (chunk-first s)
               size (suss.bootstrap/long-cast (count c))
               ^objects input-array (suss.bootstrap/chunk-array c)
-              input-offset (if (suss.bootstrap/undefined? input-array)
+              input-offset (if (suss.bootstrap/fast-path-miss? input-array)
                                    0
                                    (suss.bootstrap/long-cast (suss.bootstrap/chunk-offset c)))
               ^objects b (suss.bootstrap/packed-array 6 size)]
-          (if (suss.bootstrap/undefined? input-array)
+          (if (suss.bootstrap/fast-path-miss? input-array)
               (loop [i 0]
             (when (suss.bootstrap/long-less i size)
               (let [v (-nth c i)]
@@ -6255,11 +6210,11 @@
         (let [c (chunk-first s)
               size (suss.bootstrap/long-cast (count c))
               ^objects input-array (suss.bootstrap/chunk-array c)
-              input-offset (if (suss.bootstrap/undefined? input-array)
+              input-offset (if (suss.bootstrap/fast-path-miss? input-array)
                                    0
                                    (suss.bootstrap/long-cast (suss.bootstrap/chunk-offset c)))
               ^objects b (suss.bootstrap/packed-array 6 size)
-              kept (if (suss.bootstrap/undefined? input-array)
+              kept (if (suss.bootstrap/fast-path-miss? input-array)
               (loop [i 0 j 0]
                      (if (suss.bootstrap/long-less i size)
                        (let [v (-nth c i)]
@@ -6686,10 +6641,10 @@
      (loop [^objects a a n 1 ys ys]
        (if ys
          (let [c (suss.bootstrap/chunk-seq ys)
-               ^objects input-array (if (suss.bootstrap/undefined? c)
+               ^objects input-array (if (suss.bootstrap/fast-path-miss? c)
                                       c
                                       (suss.bootstrap/chunk-array c))]
-           (if (and (not (suss.bootstrap/undefined? input-array))
+           (if (and (not (suss.bootstrap/fast-path-miss? input-array))
                     (> (count c) 0))
              (let [size (suss.bootstrap/long-cast (count c))
                    off (suss.bootstrap/long-cast (suss.bootstrap/chunk-offset c))
@@ -7973,7 +7928,7 @@ reduces them without incurring seq initialization"
     ;; Original Suss: numeric Class values have no constructor properties.
     ;; nth names their simple class, as Clojure does, before inspecting closures.
     (let [name (suss.bootstrap/type-name ty)]
-      (if (and name (not (js-fn? ty)))
+      (if (and name (not (suss.bootstrap/closure? ty)))
         (loop [i (dec (count name))]
           (if (or (neg? i) (= "." (suss.bootstrap/string-slice name i (inc i))))
             (suss.bootstrap/string-slice name (inc i) (count name))
@@ -9839,10 +9794,7 @@ reduces them without incurring seq initialization"
 
 (extend-type default
   IHash
-  (-hash [o]
-    (if (identical? o (root-obj))
-      0
-      (suss.bootstrap/identity-uid o))))
+  (-hash [o] (suss.bootstrap/identity-uid o)))
 
 (set! (.-EMPTY_NODE PersistentVector) (VectorNode. nil (suss.bootstrap/packed-array 6 32)))
 
@@ -10328,49 +10280,6 @@ reduces them without incurring seq initialization"
 ;; core, as java.lang.Object's (#304, #425).
 (def ^:private source-object-string
   (fn [value] (object-string value)))
-
-;; Copyright The Closure Library Authors.
-;; SPDX-License-Identifier: Apache-2.0
-;; Adapted from the complete Closure Library stringbuffer.js retained beside this
-;; file. Native owned storage replaces the Closure prototype buffer slot.
-;; All constructor and method branches remain; this is not JS prototype interop.
-(def bootstrap-buffer-to-array to-array)
-;; An argument, or nil past the last (#425): arrays have no missing slots.
-(def ^:private bootstrap-buffer-arg
-  (fn [args i] (if (< i (alength args)) (aget args i) nil)))
-(deftype BootstrapStringBuffer [^:mutable buffer_]
-  Object
-  (set [this & values]
-    (let [args (bootstrap-buffer-to-array values) s (bootstrap-buffer-arg args 0)]
-      (set! buffer_ (suss.bootstrap/value-add "" s))
-      nil))
-  (append [this & values]
-    (let [args (bootstrap-buffer-to-array values)
-          old buffer_
-          first-value (bootstrap-buffer-arg args 0)
-          converted (suss.bootstrap/coerce-string first-value)]
-      (set! buffer_ (suss.bootstrap/value-add old converted))
-      (if (suss.bootstrap/nil? (bootstrap-buffer-arg args 1))
-        nil
-        (loop [i 1]
-          (if (< i (alength args))
-            (let [old buffer_ value (aget args i)]
-              (set! buffer_ (suss.bootstrap/value-add old value))
-              (recur (inc i)))
-            nil)))
-      this))
-  (clear [this & ignored]
-    (set! buffer_ "")
-    nil)
-  (getLength [this & ignored] (.-length buffer_))
-  (toString [this & ignored] buffer_))
-(def bootstrap-string-buffer
-  (fn [& values]
-    (let [args (bootstrap-buffer-to-array values) sb (BootstrapStringBuffer. "")]
-      (if (suss.bootstrap/nil? (bootstrap-buffer-arg args 0))
-        nil
-        (.apply (.-append sb) sb args))
-      sb)))
 
 ;; Original Suss implementation of runtime namespaces (#309), following
 ;; clojure.lang.Namespace and clojure.core's namespace functions. The compiler
@@ -11912,7 +11821,7 @@ reduces them without incurring seq initialization"
 ;; Suss can't take the type of a function, a type, a future or a stream yet
 ;; (docs/runtime/type-names.md), so they dispatch to :default.
 (def ^:private untyped-printable?
-  (fn [x] (or (js-fn? x) (suss.bootstrap/type-constructor? x)
+  (fn [x] (or (suss.bootstrap/closure? x) (suss.bootstrap/type-constructor? x)
               (some? (suss.bootstrap/display-leaf x)))))
 (def print-simple
   (fn [o w]
@@ -12403,11 +12312,6 @@ reduces them without incurring seq initialization"
 ;; their protocol path. Register witnesses after all core definitions exist.
 (suss.bootstrap/chunk-types! (ArrayChunk. (make-array 0) 0 0) (chunk-buffer 0)
                              (ChunkedCons. nil nil nil nil))
-
-;; Original Suss (#425): ExceptionInfo is an error, as Clojure's is an
-;; Exception, so suss.bootstrap/error? and the error printer take it. Its
-;; prototype's parent is the runtime error type's prototype.
-(set! (.-__proto__ (.-prototype ExceptionInfo)) (.-prototype (type (suss.bootstrap/error ""))))
 
 ;; Original promoting Clojure arithmetic (#338). Inputs are evaluated before
 ;; these functions run; only the long-overflow decision changes their result

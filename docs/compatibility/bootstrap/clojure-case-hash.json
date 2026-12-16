@@ -32,8 +32,11 @@
   "upstream_license": "EPL-1.0",
   "license_path": "runtime/core-import/LICENSE",
   "implementation": "Original Suss hashCode adapters, written from fresh primary controls and pinned method bytecode; existing signed-magnitude and Ratio helpers are reused without changes. No upstream Java implementation is shipped.",
-  "files": {},
-  "primary_evidence": "results/m12-case-dispatch",
+  "files": {
+    "results/m12-case-dispatch/clojure-case-primary-source.json": "dc9b8e8db171e0fd4cd9ea5881f113c340bde62ac1a297df8935de57e0d14666",
+    "results/m12-case-dispatch/numeric-hash-cases.json": "c7f8bf6a14fa10d2ea92ae6f3c6d9f283418fd2a155b0781f6021b6871db0e1b",
+    "results/m12-case-dispatch/composite-hash-cases.json": "1c2a8a8df5d6e5fce59ccb6d79ca608d4c42298adc81e779c00f8c996918a8ba"
+  },
   "limits": "Private hashing and core-equivalence adapters only. Compiler case dispatch/quotation/duplicate/default behavior remains unchanged; the original93-control before run still establishes its failures. Identity fallback is not certification of arbitrary Java-object hashCode interop.",
   "bootstrap_forms": {
     "case-string-hash-code": "38aadb8dd1ae43e27ffb1bc67ff85cf714cde5b6a6704bf58c2ffbcbd028831d",

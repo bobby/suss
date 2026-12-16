@@ -6,18 +6,16 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn pos-int?
-  "Return true if x satisfies int? and is positive."
-  [x]
-  (cond
-    (integer? x) (pos? x)
-
-    (instance? goog.math.Integer x)
-    (and (not (.isNegative x))
-         (not (.isZero x)))
-
-    (instance? goog.math.Long x)
-    (and (not (.isNegative x))
-         (not (.isZero x)))
-
-    :else false))
+(defn sort
+  "Returns a sorted sequence of the items in coll. Comp can be
+   boolean-valued comparison function, or a -/0/+ valued comparator.
+   Comp defaults to compare."
+  ([coll]
+   (sort compare coll))
+  ([comp coll]
+   (if (seq coll)
+     (let [a (to-array coll)]
+       ;; matching Clojure's stable sort, though docs don't promise it
+       (garray/stableSort a (fn->comparator comp))
+       (with-meta (seq a) (meta coll)))
+     ())))

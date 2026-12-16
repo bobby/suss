@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "75057d6d11bb7c70002a8b59c98092511cc93ccc38f8b2a2caf5125fc954a332",
+  "cases": [
+    {
+      "id": "remainder-negative",
+      "source": "(rem -7 3)",
+      "expected": "-1"
+    },
+    {
+      "id": "remainder-negative-divisor",
+      "source": "(rem 7 -3)",
+      "expected": "1"
+    },
+    {
+      "id": "remainder-fraction",
+      "source": "(rem 7.5 2)",
+      "expected": "1.5"
+    },
+    {
+      "id": "remainder-negative-zero",
+      "source": "(rem -4 2)",
+      "expected": "0"
+    },
+    {
+      "id": "remainder-zero",
+      "source": "(rem 0 2)",
+      "expected": "0"
+    },
+    {
+      "id": "remainder-huge",
+      "source": "(rem 1e300 3)",
+      "expected": "0.0"
+    },
+    {
+      "id": "remainder-max",
+      "source": "(rem 1.7976931348623157e308 3)",
+      "expected": "##-Inf"
+    },
+    {
+      "id": "remainder-subnormal-divisor",
+      "source": "(rem 1 5e-324)",
+      "threw": "java.lang.NumberFormatException: Infinite or NaN"
+    },
+    {
+      "id": "remainder-subnormal-value",
+      "source": "(rem 1.5e-323 1e-323)",
+      "expected": "4.9E-324"
+    },
+    {
+      "id": "remainder-infinite-divisor",
+      "source": "(rem -7 ##Inf)",
+      "expected": "##NaN"
+    },
+    {
+      "id": "remainder-nil",
+      "source": "(rem nil 3)",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
+    },
+    {
+      "id": "remainder-boolean",
+      "source": "(rem true 3)",
+      "threw": "java.lang.ClassCastException: class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "remainder-string",
+      "source": "(rem \"7.5\" 2)",
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "remainder-zero-divisor",
+      "source": "(let [value (rem 1 0)] (not (== value value)))",
+      "threw": "java.lang.ArithmeticException: / by zero"
+    },
+    {
+      "id": "remainder-infinity",
+      "source": "(let [value (rem ##Inf 3)] (not (== value value)))",
+      "threw": "java.lang.NumberFormatException: Infinite or NaN"
+    },
+    {
+      "id": "remainder-nan",
+      "source": "(let [value (rem ##NaN 3)] (not (== value value)))",
+      "threw": "java.lang.NumberFormatException: Infinite or NaN"
+    },
+    {
+      "id": "remainder-divisor-nan",
+      "source": "(let [value (rem 3 ##NaN)] (not (== value value)))",
+      "threw": "java.lang.NumberFormatException: Infinite or NaN"
+    }
+  ]
+}

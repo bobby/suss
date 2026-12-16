@@ -1,14 +1,7 @@
 use suss_cli::portable_session::{RuntimeNumber, Session, SessionValue};
 
-#[path = "support/clojure_corrections.rs"]
-mod clojure_corrections;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
-
-/// Recorded observations that coerced a non-number operand; Clojure rejects them.
-const CORRECTIONS: &[clojure_corrections::Correction] = &[
-    ("reduce-string-units", "", "+ requires number operands"),
-];
 
 fn number(session: &mut Session, value: &SessionValue) -> RuntimeNumber {
     session
@@ -22,27 +15,6 @@ fn eval_number(session: &mut Session, source: &str) -> RuntimeNumber {
     number(session, &value)
 }
 
-/// The observation of a runtime number, distinguishing a long from a double.
-fn number_json(number: RuntimeNumber) -> serde_json::Value {
-    match number {
-        RuntimeNumber::Long(value) => serde_json::json!({"tag":"long", "value":value}),
-        RuntimeNumber::Double(value) => {
-            serde_json::json!({"tag":"f64", "bits":format!("{:016x}", value.to_bits())})
-        }
-    }
-}
-/// The ClojureScript oracle encodes every number as a double; JVM Clojure,
-/// Suss's oracle, gives a long for these integral results.
-fn clojure_number(expected: &serde_json::Value) -> serde_json::Value {
-    if expected["tag"] == "f64" {
-        let bits = u64::from_str_radix(expected["bits"].as_str().unwrap(), 16).unwrap();
-        let value = f64::from_bits(bits);
-        if value.is_finite() && value.fract() == 0.0 && bits != (-0.0f64).to_bits() {
-            return serde_json::json!({"tag":"long", "value":value as i64});
-        }
-    }
-    expected.clone()
-}
 fn eval_bool(session: &mut Session, source: &str) -> bool {
     let value = session.eval(source).unwrap_or_else(|error| panic!("{source}: {error}"));
     boolean(session, &value)
@@ -61,34 +33,10 @@ fn boolean(session: &mut Session, value: &SessionValue) -> bool {
 }
 
 #[test]
-fn reduction_contract_match_independently_encoded_primary_observations() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/oracle/reduction-cases.json")).unwrap();
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 61);
-    let mut session = Session::new().unwrap();
-    session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
-        .unwrap();
-    session.enter_namespace("user").unwrap();
-    let mut identities = std::collections::BTreeSet::new();
-    let mut corrected = 0;
-    for case in cases {
-        let case = &clojure_corrections::corrected(case, CORRECTIONS, &mut corrected);
-        let id = case["id"].as_str().unwrap();
-        assert!(identities.insert(id.to_owned()));
-        let source = case["source"].as_str().unwrap();
-        let actual = match case["expected"]["tag"].as_str().unwrap() {
-            "bool" => serde_json::json!({"tag":"bool", "value":eval_bool(&mut session, source)}),
-            "f64" => {
-                number_json(eval_number(&mut session, source))
-            }
-            tag => panic!("unexpected reduction observation tag {tag}"),
-        };
-        assert_eq!(actual, clojure_number(&case["expected"]), "{id}: {source}");
-        session.collect().unwrap();
+fn reduction_matches_jvm_clojure_and_keeps_its_pinned_suss_values_in_both_phases() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/reduction-cases.json"), None, &mut session);
     }
-    assert_eq!(corrected, CORRECTIONS.len());
 }
 
 #[test]

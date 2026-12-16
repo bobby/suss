@@ -6,19 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn --destructure-map [gmap]
-  (if ^boolean LITE_MODE
-    (if (implements? ISeq gmap)
-      (if (next gmap)
-        (.createAsIfByAssoc ObjMap (to-array gmap))
-        (if (seq gmap)
-          (first gmap)
-          (.-EMPTY ObjMap)))
-      gmap)
-    (if (implements? ISeq gmap)
-      (if (next gmap)
-        (.createAsIfByAssoc PersistentArrayMap (to-array gmap))
-        (if (seq gmap)
-          (first gmap)
-          (.-EMPTY PersistentArrayMap)))
-      gmap)))
+(defn some
+  "Returns the first logical true value of (pred x) for any x in coll,
+  else nil.  One common idiom is to use a set as pred, for example
+  this will return :fred if :fred is in the sequence, otherwise nil:
+  (some #{:fred} coll)"
+  [pred coll]
+  (when-let [s (seq coll)]
+    (or (pred (first s)) (recur pred (next s)))))

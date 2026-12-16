@@ -112,8 +112,6 @@ leaves! {
     StringFromUnit: "string-from-unit" => "string-from-unit" (1) -> String, true;
     LanguageError: "error" => "language-error-new" (1) -> Value, true;
     IsLanguageError: "error?" => "language-error-is" (1) -> Bool, true;
-    NativeObjectFactory: "object-factory" => "native-object-factory-function" (0) -> Value, false;
-    IsNativeObject: "native-object?" => "native-object?" (1) -> Bool, true;
     /// `suss.bootstrap/fixed-arity-fn?` (#466): a fn whose arities are all
     /// fixed, as its code struct's maximum arity says.
     FixedArityFn: "fixed-arity-fn?" => "fn-fixed-arity?" (1) -> Bool, false;
@@ -123,16 +121,13 @@ leaves! {
     ApplyCallee: "apply-callee" => "apply-callee" (1) -> Value, false;
     ApplyToSeq: "apply-to-seq" => "apply-to-seq" (2) -> Value, false;
     ApplyFixed: "apply-fixed" => "apply-fixed" (2) -> Value, false;
+    ExceptionInfoInstall: => "exception-info-install" (1) -> Value, false;
     IsTypeConstructor: "type-constructor?" => "class-value-is" (1) -> Bool, true;
     ValueConstructor: "value-constructor" => "value-constructor" (1) -> Value, false;
     /// Type value -> its name string, or nil (#304).
     TypeName: "type-name" => "class-value-name" (1) -> Value, false;
     /// Future or stream -> its display text, or nil (#288).
     SourceFunctionName: "function-name" => "closure-source-name" (1) -> Value, false;
-    NativeObjectDefaultPrototype: "object-default-prototype" => "native-object-default-prototype" (0) -> Value, false;
-    NativeObjectGet: "object-get" => "native-object-property-get" (2) -> Value, false;
-    NativeObjectSet: "object-set" => "native-object-property-set" (3) -> Value, false;
-    NativeObjectStrictSet: "object-set-strict" => "native-object-property-set-strict" (3) -> Value, false;
 }
 
 impl Leaf {

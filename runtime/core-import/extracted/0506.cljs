@@ -6,6 +6,17 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn sorted?
-  "Returns true if coll satisfies ISorted"
-  [x] (satisfies? ISorted x))
+(defn nat-int?
+  "Return true if x satisfies int? and is a natural integer value."
+  [x]
+  (cond
+    (integer? x)
+    (not (neg? x))
+
+    (instance? goog.math.Integer x)
+    (not (.isNegative x))
+
+    (instance? goog.math.Long x)
+    (not (.isNegative x))
+
+    :else false))

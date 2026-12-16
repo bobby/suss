@@ -6,29 +6,31 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn update-in
-  "'Updates' a value in a nested associative structure, where ks is a
-  sequence of keys and f is a function that will take the old value
-  and any supplied args and return the new value, and returns a new
-  nested structure.  If any levels do not exist, hash-maps will be
-  created."
-  ([m [k & ks] f]
-   (if ks
-     (assoc m k (update-in (get m k) ks f))
-     (assoc m k (f (get m k)))))
-  ([m [k & ks] f a]
-   (if ks
-     (assoc m k (update-in (get m k) ks f a))
-     (assoc m k (f (get m k) a))))
-  ([m [k & ks] f a b]
-   (if ks
-     (assoc m k (update-in (get m k) ks f a b))
-     (assoc m k (f (get m k) a b))))
-  ([m [k & ks] f a b c]
-   (if ks
-     (assoc m k (update-in (get m k) ks f a b c))
-     (assoc m k (f (get m k) a b c))))
-  ([m [k & ks] f a b c & args]
-   (if ks
-     (assoc m k (apply update-in (get m k) ks f a b c args))
-     (assoc m k (apply f (get m k) a b c args)))))
+(defn partial
+  "Takes a function f and fewer than the normal arguments to f, and
+  returns a fn that takes a variable number of additional args. When
+  called, the returned function calls f with args + additional args."
+  ([f] f)
+  ([f arg1]
+   (fn
+     ([] (f arg1))
+     ([x] (f arg1 x))
+     ([x y] (f arg1 x y))
+     ([x y z] (f arg1 x y z))
+     ([x y z & args] (apply f arg1 x y z args))))
+  ([f arg1 arg2]
+   (fn
+     ([] (f arg1 arg2))
+     ([x] (f arg1 arg2 x))
+     ([x y] (f arg1 arg2 x y))
+     ([x y z] (f arg1 arg2 x y z))
+     ([x y z & args] (apply f arg1 arg2 x y z args))))
+  ([f arg1 arg2 arg3]
+   (fn
+     ([] (f arg1 arg2 arg3))
+     ([x] (f arg1 arg2 arg3 x))
+     ([x y] (f arg1 arg2 arg3 x y))
+     ([x y z] (f arg1 arg2 arg3 x y z))
+     ([x y z & args] (apply f arg1 arg2 arg3 x y z args))))
+  ([f arg1 arg2 arg3 & more]
+   (fn [& args] (apply f arg1 arg2 arg3 (concat more args)))))

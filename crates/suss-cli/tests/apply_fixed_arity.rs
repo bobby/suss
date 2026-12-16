@@ -35,8 +35,6 @@ fn apply_over_seqs_answers_as_before() {
             ("(apply f20 0 1 2 3 (range 4 20))", "[0 19]"),
             // Wrong arities and too many arguments throw, finite or not.
             ("[(outcome #(apply f2 (list 1))) (outcome #(apply f2 (list 1 2 3))) (outcome #(apply f2 (range 30)))]", "[:threw :threw :threw]"),
-            // More than twenty take apply-to-simple, which reaches fns of more
-            // fixed parameters (portable_source_apply.rs).
             // Callables that aren't fns, and variadic fns, as before.
             ("[(apply :a (list {:a 1})) (apply {:a 1} (list :a)) (apply #{3} (list 3)) (apply str (list 1 2 3))]", "[1 1 3 \"123\"]"),
             ("(apply fv (list 1))", "[1 nil]"),

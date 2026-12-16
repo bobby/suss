@@ -46,8 +46,18 @@ PRELUDES = 'tests/oracle/preludes'
 TIMEOUT = 1800
 
 
+def read_json(path):
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError(f'{path}: duplicate JSON key')
+        return result
+
+    return json.loads(path.read_text(), object_pairs_hook=unique)
+
+
 def load_manifest(path=MANIFEST):
-    return json.loads(path.read_text())
+    return read_json(path)
 
 
 def digest(root, clojure, entry, cases):
@@ -118,7 +128,7 @@ def suss_only(case):
 
 def record(entry, clojure, root=ROOT, run=run_clojure, allow_unrunnable=False):
     path = root / entry['corpus']
-    corpus = json.loads(path.read_text())
+    corpus = read_json(path)
     cases = corpus['cases']
     problems = validate_cases(cases)
     if problems:
@@ -183,12 +193,27 @@ def check_entry(entry, clojure, root=ROOT):
     path = root / entry['corpus']
     if not path.exists():
         return [f'missing corpus {entry["corpus"]}']
-    corpus = json.loads(path.read_text())
+    corpus = read_json(path)
     cases = corpus.get('cases', [])
     problems = validate_cases(cases)
-    problems += [f'{case.get("id")}: not recorded' for case in cases
-                 if not isinstance(case.get('expected'), str) and not isinstance(case.get('expected-utf16'), list)
-                 and not isinstance(case.get('threw'), str)]
+    if type(corpus.get('schema')) is not int or corpus['schema'] != 1:
+        problems.append('expected corpus schema 1')
+    results = {'expected', 'expected-utf16', 'threw'}
+    allowed = results | {'id', 'source', 'oracle', 'why', 'privileged'}
+    for case in cases:
+        identifier = case.get('id')
+        if case.keys() - allowed:
+            problems.append(f'{identifier}: unknown case fields')
+        if not results.intersection(case):
+            problems.append(f'{identifier}: not recorded')
+        elif len(results.intersection(case)) != 1:
+            problems.append(f'{identifier}: multiple observations')
+        elif 'expected-utf16' in case:
+            units = case['expected-utf16']
+            if not isinstance(units, list) or any(type(u) is not int or not 0 <= u <= 65535 for u in units):
+                problems.append(f'{identifier}: invalid UTF-16 units')
+        elif not isinstance(case.get('expected', case.get('threw')), str):
+            problems.append(f'{identifier}: invalid observation')
     ids = {case.get('id') for case in cases}
     problems += [f'known failure {i} is not a case' for i in corpus.get('known-failures', {}) if i not in ids]
     if corpus.get('clojure') != clojure:
@@ -210,17 +235,22 @@ def main(argv):
     entries = {entry['name']: entry for entry in manifest['corpora']}
     if argv == ['--check']:
         failed = False
-        total = 0
+        if len(entries) != len(manifest['corpora']):
+            raise ValueError('duplicate manifest name')
+        jvm = probes = 0
         for entry in manifest['corpora']:
             problems = check_entry(entry, clojure)
             if problems:
                 failed = True
                 print(f'{entry["name"]}: ' + '; '.join(problems) + '; run python3 scripts/oracle.py record ' + entry['name'])
             else:
-                total += len(json.loads((ROOT / entry['corpus']).read_text())['cases'])
+                cases = read_json(ROOT / entry['corpus'])['cases']
+                local = sum(map(suss_only, cases))
+                probes += local
+                jvm += len(cases) - local
         if failed:
             return 1
-        print(f'{len(entries)} corpora, {total} JVM Clojure {clojure} cases current')
+        print(f'{len(entries)} corpora, {jvm} JVM Clojure {clojure} cases and {probes} Suss probes current')
         return 0
     if argv[:1] == ['record']:
         names = argv[1:] or list(entries)

@@ -6,22 +6,14 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn interpose
-  "Returns a lazy seq of the elements of coll separated by sep.
-  Returns a stateful transducer when no collection is provided."
-  ([sep]
-    (fn [rf]
-      (let [started (volatile! false)]
-        (fn
-          ([] (rf))
-          ([result] (rf result))
-          ([result input]
-            (if @started
-              (let [sepr (rf result sep)]
-                (if (reduced? sepr)
-                  sepr
-                  (rf sepr input)))
-              (do
-                (vreset! started true)
-                (rf result input))))))))
-  ([sep coll] (drop 1 (interleave (repeat sep) coll))))
+(defn nthrest
+  "Returns the nth rest of coll, coll when n is 0."
+  [coll n]
+    (if (implements? IDrop coll)
+      (if (pos? n)
+        (or (-drop coll (Math/ceil n)) ())
+        coll)
+      (loop [n n xs coll]
+        (if-let [xs (and (pos? n) (seq xs))]
+          (recur (dec n) (rest xs))
+          xs))))

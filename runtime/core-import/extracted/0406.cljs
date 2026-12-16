@@ -6,59 +6,68 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn- tree-map-append [left right]
-  (cond
-    (nil? left)
-    right
+(deftype ValSeq [^not-native mseq _meta]
+  Object
+  (toString [coll]
+    (pr-str* coll))
+  (equiv [this other]
+    (-equiv this other))
+  (indexOf [coll x]
+    (-indexOf coll x 0))
+  (indexOf [coll x start]
+    (-indexOf coll x start))
+  (lastIndexOf [coll x]
+    (-lastIndexOf coll x (count coll)))
+  (lastIndexOf [coll x start]
+    (-lastIndexOf coll x start))
 
-    (nil? right)
-    left
+  IMeta
+  (-meta [coll] _meta)
 
-    (instance? RedNode left)
-    (if (instance? RedNode right)
-      (let [app (tree-map-append (.-right left) (.-left right))]
-        (if (instance? RedNode app)
-          (RedNode. (.-key app) (.-val app)
-                    (RedNode. (.-key left) (.-val left)
-                              (.-left left)
-                              (.-left app)
-                              nil)
-                    (RedNode. (.-key right) (.-val right)
-                              (.-right app)
-                              (.-right right)
-                              nil)
-                    nil)
-          (RedNode. (.-key left) (.-val left)
-                    (.-left left)
-                    (RedNode. (.-key right) (.-val right) app (.-right right) nil)
-                    nil)))
-      (RedNode. (.-key left) (.-val left)
-                (.-left left)
-                (tree-map-append (.-right left) right)
-                nil))
+  IWithMeta
+  (-with-meta [coll new-meta]
+    (if (identical? new-meta _meta)
+      coll
+      (ValSeq. mseq new-meta)))
 
-    (instance? RedNode right)
-    (RedNode. (.-key right) (.-val right)
-              (tree-map-append left (.-left right))
-              (.-right right)
-              nil)
+  ISeqable
+  (-seq [coll] coll)
 
-    :else
-    (let [app (tree-map-append (.-right left) (.-left right))]
-      (if (instance? RedNode app)
-        (RedNode. (.-key app) (.-val app)
-                  (BlackNode. (.-key left) (.-val left)
-                              (.-left left)
-                              (.-left app)
-                              nil)
-                  (BlackNode. (.-key right) (.-val right)
-                              (.-right app)
-                              (.-right right)
-                              nil)
-                  nil)
-        (balance-left-del (.-key left) (.-val left)
-                          (.-left left)
-                          (BlackNode. (.-key right) (.-val right)
-                                      app
-                                      (.-right right)
-                                      nil))))))
+  ISequential
+  IEquiv
+  (-equiv [coll other] (equiv-sequential coll other))
+
+  ICollection
+  (-conj [coll o]
+    (cons o coll))
+
+  IEmptyableCollection
+  (-empty [coll] (.-EMPTY List))
+
+  IHash
+  (-hash [coll] (hash-ordered-coll coll))
+
+  ISeq
+  (-first [coll]
+    (let [^not-native me (-first mseq)]
+      (-val me)))
+
+  (-rest [coll]
+    (let [nseq (if (satisfies? INext mseq)
+                 (-next mseq)
+                 (next mseq))]
+      (if-not (nil? nseq)
+        (ValSeq. nseq nil)
+        ())))
+
+  INext
+  (-next [coll]
+    (let [nseq (if (satisfies? INext mseq)
+                 (-next mseq)
+                 (next mseq))]
+      (when-not (nil? nseq)
+        (ValSeq. nseq nil))))
+
+  IReduce
+  (-reduce [coll f] (seq-reduce f coll))
+  (-reduce [coll f start] (seq-reduce f start coll)))

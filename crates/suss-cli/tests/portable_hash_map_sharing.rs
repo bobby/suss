@@ -101,7 +101,6 @@ fn source_array(
     store: &mut wasmtime::StoreContextMut<'_, ()>,
     value: &Val,
     _source_array_class: &Canonical,
-    _undefined: &OwnedRooted<AnyRef>,
 ) -> wasmtime::Result<Vec<Val>> {
     let owner = value.unwrap_anyref().unwrap().as_struct(&*store)?
         .ok_or_else(|| wasmtime::Error::msg("expected object array"))?;
@@ -138,7 +137,6 @@ fn node_child(
     bit: u32,
     bitmap_class: &Canonical,
     source_array_class: &Canonical,
-    undefined: &OwnedRooted<AnyRef>,
 ) -> OwnedRooted<AnyRef> {
     session.inspect(anchor, |mut store, _| {
         let value = Val::AnyRef(Some(node.to_rooted(&mut store)));
@@ -148,7 +146,7 @@ fn node_child(
             return Err(wasmtime::Error::msg("expected HAMT branch absent"));
         }
         let index = (bitmap & ((1 << bit) - 1)).count_ones() as usize;
-        let slots = source_array(&mut store, &fields[2], source_array_class, undefined)?;
+        let slots = source_array(&mut store, &fields[2], source_array_class)?;
         let key = &slots[index * 2];
         if !is_nil(&mut store, key)? {
             return Err(wasmtime::Error::msg("expected nested HAMT child slot"));
@@ -166,14 +164,13 @@ fn collision_child(
     bitmap_class: &Canonical,
     collision_class: &Canonical,
     source_array_class: &Canonical,
-    undefined: &OwnedRooted<AnyRef>,
 ) -> OwnedRooted<AnyRef> {
     session.inspect(anchor, |mut store, _| {
         let node = Val::AnyRef(Some(branch0.to_rooted(&mut store)));
         let fields = checked_fields(&mut store, &node, bitmap_class)?;
         let bitmap = uint32_number(&mut store, &fields[1])?;
         if bitmap & 1 == 0 { return Err(wasmtime::Error::msg("expected collision branch")); }
-        let slots = source_array(&mut store, &fields[2], source_array_class, undefined)?;
+        let slots = source_array(&mut store, &fields[2], source_array_class)?;
         let index = (bitmap & 0).count_ones() as usize;
         if !is_nil(&mut store, &slots[index * 2])? {
             return Err(wasmtime::Error::msg("expected nested collision slot"));
@@ -200,16 +197,7 @@ fn persistent_hamt_update_copies_selected_path_and_retains_unrelated_child_after
         let map_class = canonical(&mut session, "share-old", &["meta", "cnt", "root", "has_nil_QMARK_", "nil_val", "__hash"]);
         let bitmap_class = canonical(&mut session, "(new suss.core/BitmapIndexedNode nil 0 (array))", &["edit", "bitmap", "arr"]);
         let collision_class = canonical(&mut session, "(new suss.core/HashCollisionNode nil 0 0 (array))", &["edit", "collision_hash", "cnt", "arr"]);
-        // ABI v3 undefined is the runtime's singleton sentinel struct; capture
-        // the canonical one so source-array holes decode exactly as undefined.
-        let undefined_anchor = session.eval("js/undefined").unwrap();
-        let undefined = session
-            .inspect(&undefined_anchor, |mut store, value| {
-                assert_eq!(sentinel_tag(&mut store, &value)?, Some(6), "undefined ABI");
-                Ok(value.unwrap_anyref().unwrap().to_owned_rooted(&mut store)?)
-            })
-            .unwrap();
-        let _anchors = (&undefined_anchor, &source_array_class.anchor, &map_class.anchor, &bitmap_class.anchor, &collision_class.anchor);
+        let _anchors = (&source_array_class.anchor, &map_class.anchor, &bitmap_class.anchor, &collision_class.anchor);
 
         let old = session.eval("share-old").unwrap();
         let changed = session.eval("share-changed").unwrap();
@@ -222,15 +210,15 @@ fn persistent_hamt_update_copies_selected_path_and_retains_unrelated_child_after
         assert!(!same(&mut session, &old, &old_root, &changed_root), "changed map root is copied");
         assert!(!same(&mut session, &old, &old_root, &other_root), "negative-control map root is copied");
 
-        let old_b0 = node_child(&mut session, &old, &old_root, 0, &bitmap_class, &source_array_class, &undefined);
-        let old_b1 = node_child(&mut session, &old, &old_root, 1, &bitmap_class, &source_array_class, &undefined);
-        let changed_b0 = node_child(&mut session, &changed, &changed_root, 0, &bitmap_class, &source_array_class, &undefined);
-        let changed_b1 = node_child(&mut session, &changed, &changed_root, 1, &bitmap_class, &source_array_class, &undefined);
-        let other_b0 = node_child(&mut session, &other, &other_root, 0, &bitmap_class, &source_array_class, &undefined);
-        let other_b1 = node_child(&mut session, &other, &other_root, 1, &bitmap_class, &source_array_class, &undefined);
-        let old_collision = collision_child(&mut session, &old, &old_b0, &bitmap_class, &collision_class, &source_array_class, &undefined);
-        let changed_collision = collision_child(&mut session, &changed, &changed_b0, &bitmap_class, &collision_class, &source_array_class, &undefined);
-        let other_collision = collision_child(&mut session, &other, &other_b0, &bitmap_class, &collision_class, &source_array_class, &undefined);
+        let old_b0 = node_child(&mut session, &old, &old_root, 0, &bitmap_class, &source_array_class);
+        let old_b1 = node_child(&mut session, &old, &old_root, 1, &bitmap_class, &source_array_class);
+        let changed_b0 = node_child(&mut session, &changed, &changed_root, 0, &bitmap_class, &source_array_class);
+        let changed_b1 = node_child(&mut session, &changed, &changed_root, 1, &bitmap_class, &source_array_class);
+        let other_b0 = node_child(&mut session, &other, &other_root, 0, &bitmap_class, &source_array_class);
+        let other_b1 = node_child(&mut session, &other, &other_root, 1, &bitmap_class, &source_array_class);
+        let old_collision = collision_child(&mut session, &old, &old_b0, &bitmap_class, &collision_class, &source_array_class);
+        let changed_collision = collision_child(&mut session, &changed, &changed_b0, &bitmap_class, &collision_class, &source_array_class);
+        let other_collision = collision_child(&mut session, &other, &other_b0, &bitmap_class, &collision_class, &source_array_class);
 
         assert!(!same(&mut session, &old, &old_b0, &changed_b0), "selected branch 0 copied");
         assert!(same(&mut session, &old, &old_b1, &changed_b1), "untouched branch 1 shared");

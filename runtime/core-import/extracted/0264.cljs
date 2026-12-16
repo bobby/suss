@@ -6,8 +6,8 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn hash-set
-  "Returns a new hash set with supplied keys.  Any equal keys are
-  handled as if by repeated uses of conj."
-  ([] #{})
-  ([& keys] (set keys)))
+(defprotocol IPending
+  "Protocol for types which can have a deferred realization. Currently only
+  implemented by Delay and LazySeq."
+  (^boolean -realized? [x]
+    "Returns true if a value for x has been produced, false otherwise."))

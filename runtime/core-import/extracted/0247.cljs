@@ -6,14 +6,9 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(deftype HashMapIter [nil-val root-iter ^:mutable seen]
-  Object
-  (hasNext [_]
-    (or (not ^boolean seen) ^boolean (.hasNext root-iter)))
-  (next [_]
-    (if-not ^boolean seen
-      (do
-        (set! seen true)
-        (MapEntry. nil nil-val nil))
-      (.next root-iter)))
-  (remove [_] (js/Error. "Unsupported operation")))
+(defn ^boolean not=
+  "Same as (not (= obj1 obj2))"
+  ([x] false)
+  ([x y] (not (= x y)))
+  ([x y & more]
+   (not (apply = x y more))))

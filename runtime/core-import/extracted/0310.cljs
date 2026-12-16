@@ -6,8 +6,9 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn write-all [writer & ss]
-  (loop [ss (seq ss)]
-    (when-not (nil? ss)
-      (-write writer (first ss))
-      (recur (next ss)))))
+(defn ^:private quote-string
+  [s]
+  (str_ \"
+       (.replace s (js/RegExp "[\\\\\"\b\f\n\r\t]" "g")
+         (fn [match] (unchecked-get char-escapes match)))
+       \"))

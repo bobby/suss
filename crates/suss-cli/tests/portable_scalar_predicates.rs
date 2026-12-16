@@ -45,10 +45,7 @@ fn primitive_predicates_preserve_nil_boolean_numeric_and_utf16_distinctions() {
         ("(string? \"\\uD800😀\")", true),
         ("(string? 7)", false),
         ("(string? (fn [] 7))", false),
-        ("(undefined? nil)", false),
         ("(nil? (ex-data (new ExceptionInfo \"m\")))", true),
-        ("(undefined? (ex-data (new ExceptionInfo \"m\")))", true),
-        ("(undefined? (ex-cause (ex-info \"m\" 7)))", false),
     ] {
         check(&mut s, source, expected);
     }
@@ -83,7 +80,7 @@ fn identical_preserves_scalar_representations_and_object_references() {
         ("(identical? f (fn [] 7))", false),
         (
             "(identical? nil (ex-data (new ExceptionInfo \"m\")))",
-            false,
+            true,
         ),
     ] {
         check(&mut s, source, expected);
@@ -162,7 +159,6 @@ fn every_predicate_factory_is_first_class_and_retained_across_collection() {
         ("nil?", "nil", true),
         ("false?", "false", true),
         ("true?", "true", true),
-        ("undefined?", "(ex-data (new ExceptionInfo \"m\"))", true),
         ("number?", "##NaN", true),
         ("string?", "\"\\uD800😀\"", true),
     ] {

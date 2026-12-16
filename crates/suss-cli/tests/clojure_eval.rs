@@ -816,8 +816,7 @@ fn evaluated_macro_declarations_publish_real_vars_functions_and_one_expansion() 
                 .as_str()
                 .unwrap()
                 .replace("(catch Exception ", "(catch :default ")
-                .replace("(catch Throwable ", "(catch :default ")
-                .replace("(Exception. ", "(js/Error. ");
+                .replace("(catch Throwable ", "(catch :default ");
             let value = session
                 .eval_with_macros(&source, &mut macros)
                 .unwrap_or_else(|error| {
@@ -1058,7 +1057,7 @@ fn failed_macro_replacement_preserves_live_metadata_and_successful_nested_effect
         let mut macros = CompiledMacros::new().unwrap();
         let mut decoder = Decoder::capture(&mut session, 40_000).unwrap();
         for row in &rows {
-            let source = row["expression"].as_str().unwrap().replace("(Exception. ", "(js/Error. ").replace("(catch Throwable ", "(catch :default ");
+            let source = row["expression"].as_str().unwrap().replace("(catch Throwable ", "(catch :default ");
             let value = session.eval_with_macros(&source, &mut macros).unwrap_or_else(|error| {
                 panic!("{}: {}", row["name"], suss_compile::portable_repl::error_display(&mut session, &error))
             });

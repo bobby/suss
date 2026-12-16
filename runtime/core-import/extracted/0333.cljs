@@ -6,6 +6,8 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn qualified-symbol?
-  "Return true if x is a symbol with a namespace"
-  [x] (boolean (and (symbol? x) (namespace x) true)))
+(defn- strip-ns
+  [named]
+  (if (symbol? named)
+    (symbol nil (name named))
+    (keyword nil (name named))))

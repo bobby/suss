@@ -6,5 +6,9 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn seq-iter [coll]
-  (SeqIter. INIT coll))
+(defn- tree-map-seq-push [node stack ^boolean ascending?]
+  (loop [t node stack stack]
+    (if-not (nil? t)
+      (recur (if ascending? (.-left t) (.-right t))
+             (conj stack t))
+      stack)))

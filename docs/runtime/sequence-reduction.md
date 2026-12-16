@@ -32,8 +32,7 @@ non-vector or non-pair bindings, qualified/& bindings and non-tail recur produce
 located compile-atomic diagnostics. Destructuring is an explicit pending boundary,
 matching existing let lowering; full upstream compiled if-let is still required.
 
-A separate65-case corpus matches fresh pinned ClojureScript/Node and independently
-decoded native Wasm. It covers empty/singleton/start/no-start cases; lists/Cons/
+The reduction corpus (see Oracle below) covers empty/singleton/start/no-start cases; lists/Cons/
 IndexedSeq/arrays/strings; UTF-16 units, live array values/captured length; direct/
 native/iterator dispatch; reducer and call operand order; Reduced identity and
 single-layer unwrapping; early termination before later effects, including a
@@ -66,7 +65,6 @@ No issue/milestone closure follows from this source dependency closure.
 Commands use shared target/build jobs2, --locked/--test-threads=2, no RUSTFLAGS:
 
 ```
-sh scripts/test-reduction-oracle.sh
 python3 scripts/oracle.py --check
 cargo test --locked -p suss-cli --test cli_portable_lang -- portable_reduction:: portable_control_flow:: --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
@@ -88,3 +86,17 @@ Reduced iterator unwrapping, and nested/captured if-let scope. A focused compile
 regression checks exact source spans, reader metadata and distinct scoped binding
 identities. No significant production defect was identified in this bounded slice;
 full compiled macros and surrounding acceptance obligations remain unfinished.
+
+## Oracle
+
+`tests/oracle/reduction-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
+(#597), and `portable_reduction` checks it in both phases.
+The corpus includes 47 JVM observations and 14 Suss-specific cases.
+The JVM prelude `tests/oracle/preludes/object-arrays.cljc` builds object
+arrays for public array operations.
+
+The JVM cases exercise `reduce` with and without initial values, zero-arity
+reducers, `reduced`, early termination and observable operand and reducer effects.
+
+The Suss cases exercise `array-reduce`, `seq-reduce`, protocol implementations
+and iterators with `hasNext` and `next`.

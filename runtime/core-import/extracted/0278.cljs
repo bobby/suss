@@ -6,13 +6,14 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn array-map
-  "keyval => key val
-  Returns a new array map with supplied mappings."
-  [& keyvals]
-  (let [arr (if (and (instance? IndexedSeq keyvals) (zero? (.-i keyvals)))
-              (.-arr keyvals)
-              (into-array keyvals))]
-    (if (odd? (alength arr))
-      (throw (js/Error. (str_ "No value supplied for key: " (last arr))))
-      (.createAsIfByAssoc PersistentArrayMap arr))))
+(defn- build-subvec [meta v start end __hash]
+  (if (instance? Subvec v)
+    (recur meta (.-v v) (+ (.-start v) start) (+ (.-start v) end) __hash)
+    (do
+      (when-not (vector? v)
+        (throw (js/Error. "v must satisfy IVector")))
+      (when (or (neg? start)
+                (< end start)
+                (> end (count v)))
+        (throw (js/Error. "Index out of bounds")))
+      (Subvec. meta v start end __hash))))

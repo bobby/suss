@@ -1,5 +1,4 @@
-//! Anonymous publication's genuine cell-state kernel; UNCOMPILED/UNEXECUTED.
-//! This is not the whole exists? macro, owned path resolution, reify or records.
+//! Unbound cells and dynamic bindings during anonymous publication.
 use suss_cli::{
     portable_macro_data::FormBridge,
     portable_session::{Session, SessionValue},
@@ -14,7 +13,7 @@ fn boolean(session: &mut Session, value: &SessionValue, expected: bool) {
 }
 
 #[test]
-fn publication_cell_distinguishes_unbound_undefined_nil_and_false_after_gc() {
+fn publication_cell_distinguishes_unbound_nil_and_false_after_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         let probe = session
@@ -28,10 +27,6 @@ fn publication_cell_distinguishes_unbound_undefined_nil_and_false_after_gc() {
             ("(def publication-value 0)", true),
             // make-array fills with nil, a present value (#425).
             ("(def publication-value (aget (make-array 1) 0))", true),
-            (
-                "(def publication-value js/undefined)",
-                false,
-            ),
             ("(def publication-value (reify))", true),
         ] {
             session.eval(source).unwrap();
@@ -39,12 +34,6 @@ fn publication_cell_distinguishes_unbound_undefined_nil_and_false_after_gc() {
             let result = session.invoke(&probe, &[]).unwrap();
             boolean(&mut session, &result, expected);
         }
-        let result = session
-            .eval("(binding [publication-value js/undefined] (suss.compiler/cell-defined? user/publication-value))");
-        // Preserve the existing binding kernel's selected dynamic value.
-        boolean(&mut session, &result.unwrap(), false);
-        let result = session.invoke(&probe, &[]).unwrap();
-        boolean(&mut session, &result, true);
     }
 }
 
@@ -63,8 +52,8 @@ fn publication_probe_sees_later_class_and_dynamic_overrides_without_replaying() 
         session
             .eval("(def ^:dynamic publication-dynamic nil)")
             .unwrap();
-        let result = session.eval("(binding [publication-dynamic js/undefined] (suss.compiler/cell-defined? user/publication-dynamic))").unwrap();
-        boolean(&mut session, &result, false);
+        let result = session.eval("(binding [publication-dynamic false] (suss.compiler/cell-defined? user/publication-dynamic))").unwrap();
+        boolean(&mut session, &result, true);
         let result = session
             .eval("(suss.compiler/cell-defined? user/publication-dynamic)")
             .unwrap();

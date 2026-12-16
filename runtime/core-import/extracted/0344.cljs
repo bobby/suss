@@ -6,7 +6,5 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn clone
-  "Clone the supplied value which must implement ICloneable."
-  [value]
-  (-clone value))
+(defn chunk-buffer [capacity]
+  (ChunkBuffer. (make-array capacity) 0))

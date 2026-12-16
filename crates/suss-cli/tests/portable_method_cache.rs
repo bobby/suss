@@ -61,23 +61,21 @@ fn cached_methods_match_the_full_lookup() {
     }
 }
 
-/// `(.m o …)` calls an Object method's function directly when it takes the
-/// call's operands and this (#378), and otherwise as JavaScript would:
-/// missing operands are undefined and surplus ones dropped. this is the
-/// receiver inside the method and is restored after it, including after a
-/// throw. The expected values are `ebda997f`'s, before the direct call.
+/// Missing arguments are nil and surplus ones are dropped. Nested calls and
+/// throws restore the previous receiver, including nil outside any method.
 #[test]
-fn method_calls_keep_javascript_conventions() {
+fn method_calls_preserve_receivers_and_unwind_on_throw() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         for definition in [
-            "(deftype M [x] Object (two [this a b] [x a (undefined? b)]) (none [this] x) (eight [this a b c d e f g h] [a h]) (boom [this] (throw (ex-info \"boom\" {}))) (self [this] (this-as t (identical? t this))) (nested [this other] [(.self other) (this-as t (identical? t this))]))",
+            "(deftype M [x] Object (two [this a b] [x a (nil? b)]) (none [this] x) (eight [this a b c d e f g h] [a h]) (boom [this] (throw (ex-info \"boom\" {}))) (self [this] (this-as t (identical? t this))) (nested [this other] [(.self other) (this-as t (identical? t this))]))",
             "(def o (M. 7))",
             "(def p (M. 8))",
         ] {
             session.eval(definition).unwrap_or_else(|error| panic!("{definition}: {error}"));
         }
         for (source, expected) in [
+            ("(this-as t (nil? t))", "true"),
             ("(.two o 1)", "[7 1 true]"),
             ("(.two o 1 2 3)", "[7 1 false]"),
             ("(.none o)", "7"),
@@ -85,8 +83,8 @@ fn method_calls_keep_javascript_conventions() {
             ("(.self o)", "true"),
             ("(.nested o p)", "[true true]"),
             ("(try (.boom o) (catch :default e (ex-message e)))", r#""boom""#),
-            ("(do (try (.boom o) (catch :default e nil)) (this-as t (undefined? t)))", "false"),
-            ("(this-as t (undefined? t))", "false"),
+            ("(do (try (.boom o) (catch :default e nil)) (this-as t (nil? t)))", "true"),
+            ("(this-as t (nil? t))", "true"),
             ("(.nope o)", r#"[:error "Invalid nominal operation"]"#),
             ("(reduce + (map #(.none (M. %)) (range 100)))", "4950"),
         ] {
@@ -103,8 +101,8 @@ fn instance_checks_keep_their_answers() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         for (source, expected) in [
-            ("[(instance? js/Object 1) (instance? Reduced 1) (instance? js/Object 1.5) (instance? js/Object 3000000000) (instance? js/Object \"a\") (instance? js/Object nil)]", "[false false false false false false]"),
-            ("[(instance? js/Object [1]) (instance? Reduced (reduced 1)) (instance? js/Error 1) (instance? js/Error (js/Error. \"x\"))]", "[true true false true]"),
+            ("[(instance? Reduced false) (instance? Reduced 1) (instance? Reduced 1.5) (instance? Reduced 3000000000) (instance? Reduced \"a\") (instance? Reduced nil)]", "[false false false false false false]"),
+            ("[(instance? Reduced [1]) (instance? Reduced (reduced 1)) (instance? Exception 1) (instance? Exception (Exception. \"x\"))]", "[false true false true]"),
             ("[(reduced? 5) (reduced? (reduced 5)) (reduce (fn [a x] (if (> x 5) (reduced a) (+ a x))) 0 (range 100))]", "[false true 15]"),
             ("(instance? 5 1)", r#"[:error "Invalid nominal operation"]"#),
             ("(instance? (fn [] 1) 1)", r#"[:error "Invalid nominal operation"]"#),

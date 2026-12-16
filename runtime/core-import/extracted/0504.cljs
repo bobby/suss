@@ -6,7 +6,18 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn char?
-  "Returns true if x is a JavaScript string of length one."
+(defn pos-int?
+  "Return true if x satisfies int? and is positive."
   [x]
-  (and (string? x) (== 1 (.-length x))))
+  (cond
+    (integer? x) (pos? x)
+
+    (instance? goog.math.Integer x)
+    (and (not (.isNegative x))
+         (not (.isZero x)))
+
+    (instance? goog.math.Long x)
+    (and (not (.isNegative x))
+         (not (.isZero x)))
+
+    :else false))

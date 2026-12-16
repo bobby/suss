@@ -6,23 +6,61 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn take-nth
-  "Returns a lazy seq of every nth item in coll.  Returns a stateful
-  transducer when no collection is provided."
-  ([n]
-   {:pre [(number? n)]}
-     (fn [rf]
-       (let [ia (volatile! -1)]
-         (fn
-           ([] (rf))
-           ([result] (rf result))
-           ([result input]
-              (let [i (vswap! ia inc)]
-                (if (zero? (rem i n))
-                  (rf result input)
-                  result)))))))
-  ([n coll]
-   {:pre [(number? n)]}
-     (lazy-seq
-       (when-let [s (seq coll)]
-         (cons (first s) (take-nth n (drop n s)))))))
+(deftype Iterate [meta f prev-seed ^:mutable seed ^:mutable next]
+  Object
+  (toString [coll]
+    (pr-str* coll))
+
+  IPending
+  (-realized? [coll]
+    (not (identical? seed UNREALIZED-SEED)))
+
+  IWithMeta
+  (-with-meta [coll new-meta]
+    (if (identical? new-meta meta)
+      coll
+      (Iterate. new-meta f prev-seed seed next)))
+
+  IMeta
+  (-meta [coll] meta)
+
+  ISeq
+  (-first [coll]
+    (when (identical? UNREALIZED-SEED seed)
+      (set! seed (f prev-seed)))
+    seed)
+  (-rest [coll]
+    (when (nil? next)
+      (set! next (Iterate. nil f (-first coll) UNREALIZED-SEED nil)))
+    next)
+
+  INext
+  (-next [coll]
+    (-rest coll))
+
+  ICollection
+  (-conj [coll o] (cons o coll))
+
+  IEmptyableCollection
+  (-empty [coll] (.-EMPTY List))
+
+  ISequential
+  ISeqable
+  (-seq [coll] coll)
+
+  IReduce
+  (-reduce [coll rf]
+    (let [first (-first coll)
+          v     (f first)]
+      (loop [ret (rf first v) v v]
+        (if (reduced? ret)
+          @ret
+          (let [v (f v)]
+            (recur (rf ret v) v))))))
+  (-reduce [coll rf start]
+    (let [v (-first coll)]
+      (loop [ret (rf start v) v v]
+        (if (reduced? ret)
+          @ret
+          (let [v (f v)]
+            (recur (rf ret v) v)))))))

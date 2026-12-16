@@ -127,14 +127,12 @@ Date/regex/JS-symbol, generic object and collection formatting paths have explic
 unfinished dependencies. The source type-constructor guard reads the actual owned
 descriptor through the unwrapped closure environment. A two-phase regression
 preserves captured constructors through GC and class redefinition, while rejecting
-ordinary functions, protocol values, instances and scalar/array/native objects.
+ordinary functions, protocol values, instances and scalars and arrays.
 It does not implement mutable foreign constructor flags or constructor names.
 
-The public object predicate compares actual inherited or shadowed constructor
-properties with the canonical default Object constructor. A shared fixture's17
-observations exactly match a fresh pinned compiler/Node run and execute identically
-in both Suss phases after GC, including null prototypes and inherited shadowing.
-This does not certify foreign JavaScript object/boxing interoperability.
+Field reads use the type descriptor's declared fields. Static members such
+as `EMPTY` and `fromArray` belong to the type itself. There is no prototype
+chain or JavaScript constructor lookup.
 
 Current provenance verifies318 packaged files and415 reviewed/650 unassessed
 inventory declarations. Both newly retained declarations remain in-progress.

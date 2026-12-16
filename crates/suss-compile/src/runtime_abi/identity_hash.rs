@@ -6,7 +6,15 @@ const MAX_UID: i64 = 9_007_199_254_740_991;
 
 pub(super) fn intrinsics(b: &mut Builder) {
     use Instruction::*;
-    let mut body = vec![];
+    // A GC shape alone cannot authenticate a native endpoint.
+    let mut body = vec![
+        LocalGet(0), Call(b.names["native-identity-capability"]), RefIsNull, I32Eqz,
+        If(BlockType::Empty),
+        LocalGet(0), LocalGet(0), Call(b.names["native-identical-test"]), I32Eqz,
+        If(BlockType::Empty),
+    ];
+    nominal::error(&mut body);
+    body.extend([End, End]);
     for (ty, slot) in [(CLOSURE, CLOSURE_UID), (DESCRIPTOR, 4), (7, 3), (8, 4), (PACKED, 1)] {
         body.extend([
             LocalGet(0),

@@ -6,9 +6,11 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn- array->transient-hash-map [len arr]
-  (loop [out (transient (.-EMPTY PersistentHashMap))
-         i   0]
-    (if (< i len)
-      (recur (assoc! out (aget arr i) (aget arr (inc i))) (+ i 2))
-      out)))
+(defn- clone-and-set
+  ([arr i a]
+     (doto (aclone arr)
+       (aset i a)))
+  ([arr i a j b]
+     (doto (aclone arr)
+       (aset i a)
+       (aset j b))))

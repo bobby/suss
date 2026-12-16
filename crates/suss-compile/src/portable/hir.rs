@@ -318,10 +318,6 @@ impl SourceNamespace {
 }
 #[derive(Debug, Clone)]
 pub enum SourceBinding {
-    /// Actual bounded owned JS host reference, not a source namespace var.
-    JavaScript {
-        global: Global,
-    },
     Local(std::sync::Arc<LocalBinding>),
     Field(std::sync::Arc<FieldBinding>),
     Global {

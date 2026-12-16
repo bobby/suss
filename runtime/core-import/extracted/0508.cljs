@@ -6,16 +6,14 @@
 ;   the terms of this license.
 ;   You must not remove this notice, or any other, from this software.
 
-(defn ^boolean neg-int?
-  "Return true if x satisfies int? and is negative."
-  [x]
-  (cond
-    (integer? x) (neg? x)
-
-    (instance? goog.math.Integer x)
-    (.isNegative x)
-
-    (instance? goog.math.Long x)
-    (.isNegative x)
-
-    :else false))
+(defn ^number parse-long
+  "Parse string of decimal digits with optional leading -/+ and return an
+  integer value, or nil if parse fails"
+  [s]
+  (if (string? s)
+    (and (re-matches #"[+-]?\d+" s)
+         (let [i (js/parseInt s)]
+           (when (and (<= i js/Number.MAX_SAFE_INTEGER)
+                      (>= i js/Number.MIN_SAFE_INTEGER))
+             i)))
+    (throw (js/Error. (parsing-err s)))))

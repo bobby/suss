@@ -1,6 +1,7 @@
 ;; Original Suss implementation of the Clojure exception API. This source
 ;; runs before the sequence and map libraries in both compiler phases.
 (deftype ExceptionInfo [message data cause])
+(suss.bootstrap/exception-info-install ExceptionInfo)
 
 (def ^{:private true :wasm-export "core-exception-info-class"} exception-info-class
   (fn [] ExceptionInfo))

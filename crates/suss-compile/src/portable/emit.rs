@@ -272,7 +272,6 @@ struct Context<'a> {
     /// Cached closure call sites: their first global (#378).
     call_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     /// Cached `instance?` sites: their first global (#378).
-    instance_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     construct_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     native_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     /// Cached method call sites: their first global (#462).
@@ -587,7 +586,7 @@ fn emit_rest(function: &mut Function, definition: &Definition, surplus: u32, con
     code.extend([GlobalGet(site), RefEq, GlobalGet(site), RefIsNull, I32Eqz, I32And, If(BlockType::Result(VALUE)),
         GlobalGet(site + 1), RefCastNonNull(HeapType::Concrete(runtime_abi::DESCRIPTOR))]);
     code.extend(fields.clone());
-    code.extend([GlobalGet(site + 2), ArrayNewFixed { array_type_index: runtime_abi::ARGS, array_size: 1 },
+    code.extend([runtime_abi::sentinel_value(runtime_abi::NIL),
         I32Const(0), RefI31, StructNew(runtime_abi::OBJECT), Else]);
     // Only a closure, a type's constructor, is admitted; anything else the
     // var holds takes the plan's path and its error, as before.
@@ -597,8 +596,7 @@ fn emit_rest(function: &mut Function, definition: &Definition, surplus: u32, con
     code.extend([Call(import("constructor-descriptor")), I32Const(3), Call(import("construct-site-admit")),
         Else, RefNull(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }), End,
         GlobalSet(site + 1), GlobalGet(site + 1), RefIsNull, If(BlockType::Empty),
-        RefNull(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }), GlobalSet(site), Else,
-        GlobalGet(site + 1), Call(import("owned-descriptor-prototype")), GlobalSet(site + 2)]);
+        RefNull(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }), GlobalSet(site), Else]);
     code.extend(constructor.clone());
     code.extend([GlobalSet(site), End]);
     code.extend(constructor);
@@ -1249,7 +1247,7 @@ fn emit_function(
             }
             // Physical raw numbers/flags cannot be undefined. Guarded numeric
             // calls retain their boxed replacement slot when the raw flag misses.
-            if let Operation::Nominal { operation: Nominal::IsUndefined, arguments } = &inst.operation
+            if let Operation::Nominal { operation: Nominal::IsFastPathMiss, arguments } = &inst.operation
                 && locals.of(arguments[0]) != unboxed::Repr::Boxed
             {
                 let argument = arguments[0];

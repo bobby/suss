@@ -40,12 +40,12 @@ fn declaration_errors_are_atomic_and_unknown_names_still_fail_resolution() {
     session
         .eval("(ns declaration.alias (:require [cljs.core :as c])) (c/declare aliased)")
         .unwrap();
-    let value = session.eval("(undefined? aliased)").unwrap();
+    let value = session.eval("(suss.compiler/cell-defined? declaration.alias/aliased)").unwrap();
     session
         .inspect(&value, |mut store, value| {
             assert_eq!(
                 sentinel_tag(&mut store, &value)?.unwrap(),
-                4
+                2
             );
             Ok(())
         })
