@@ -1,5 +1,5 @@
 //! Execute the UTF-16 digit table against the complete pinned JVM char domain.
-mod support;
+use suss_test_support as support;
 use wasmtime::{Instance, Module, Store};
 
 #[test]

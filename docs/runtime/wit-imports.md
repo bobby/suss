@@ -69,7 +69,7 @@ traces verify canonical failures escape a source catch before its continuation;
 a source-language exception has its own caught-error control. The corpus checks
 actual decoded values and exact fault causes, validates the composed artifacts,
 and retires each failed Store. Run it with
-`cargo +stable test -p suss-compile --locked --test wit_interop_malformed_responses -- --test-threads=2`.
+`cargo +stable test --locked -p suss-compile --test aot_wit -- wit_interop_malformed_responses:: --test-threads=2`.
 
 `portable_aot_wit_imports` and `compiled_aot_host_imports` retain executing
 controls for numeric/Unicode fidelity, nested and nominal values, ownership,

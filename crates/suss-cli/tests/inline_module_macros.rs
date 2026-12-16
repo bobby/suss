@@ -1,8 +1,7 @@
 //! Source namespaces must prepare local transformers in the compiled Macro phase.
 use suss_cli::{portable_macros::CompiledMacros, portable_session::{Session, SessionOptions}};
 use suss_compile::portable::resolve::Phase;
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation};
 
 fn value(session: &mut Session, macros: &mut CompiledMacros, source: &str) -> String {

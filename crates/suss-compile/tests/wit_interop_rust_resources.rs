@@ -1,5 +1,4 @@
 //! Independent generated Rust resources across actual canonical component calls.
-#![cfg(not(target_family = "wasm"))]
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
 use wasm_encoder::{

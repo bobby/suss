@@ -1,7 +1,5 @@
 //! Executing foundations for migrating the complete expression corpus to ABI2.
-#![cfg(not(target_family = "wasm"))]
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation, ProbeEval};
 use suss_compile::portable_session::Session;
 use wasmtime::{AnyRef, I31, Val};

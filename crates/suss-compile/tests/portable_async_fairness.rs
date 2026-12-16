@@ -1,6 +1,6 @@
 //! Execute cooperative compiler backedges alongside genuinely pending I/O.
 //! Fuel bounds failures; normal FIFO yields, not fuel traps, provide fairness.
-mod support;
+use suss_test_support as support;
 use std::collections::BTreeSet;
 use suss_compile::{
     portable::{

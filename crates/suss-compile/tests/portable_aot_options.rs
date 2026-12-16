@@ -1,5 +1,4 @@
 //! Execute optional canonical values through the compiled source pipeline.
-#![cfg(not(target_family = "wasm"))]
 
 use std::sync::OnceLock;
 use suss_compile::Compiler;

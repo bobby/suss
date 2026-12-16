@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "suss-cli"
 version.workspace = true
 edition.workspace = true
@@ -26,6 +27,7 @@ tokio = { version = "=1.53.1", features = ["rt", "time", "net"] }
 nix = { version = "0.28", default-features = false, features = ["signal"] }
 
 [dev-dependencies]
+suss-test-support = { path = "../suss-test-support" }
 suss-usermanager-host = { path = "../../examples/usermanager/host" }
 tempfile = { workspace = true }
 wasmparser = { workspace = true }
@@ -33,3 +35,31 @@ wasm-encoder = { workspace = true }
 
 [features]
 default = []
+
+[[test]]
+name = "cli_aot"
+path = "tests/cli_aot.rs"
+
+[[test]]
+name = "cli_clojure"
+path = "tests/cli_clojure.rs"
+
+[[test]]
+name = "cli_compiled"
+path = "tests/cli_compiled.rs"
+
+[[test]]
+name = "cli_macro"
+path = "tests/cli_macro.rs"
+
+[[test]]
+name = "cli_misc"
+path = "tests/cli_misc.rs"
+
+[[test]]
+name = "cli_portable_data"
+path = "tests/cli_portable_data.rs"
+
+[[test]]
+name = "cli_portable_lang"
+path = "tests/cli_portable_lang.rs"

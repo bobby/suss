@@ -1,5 +1,4 @@
 //! Execute Unicode WIT strings through owned UTF-16 source values.
-#![cfg(not(target_family = "wasm"))]
 
 use std::sync::OnceLock;
 use suss_compile::Compiler;

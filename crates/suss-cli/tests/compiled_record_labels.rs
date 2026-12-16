@@ -1,7 +1,6 @@
 //! Compiled type-label helper used by the pinned record hash seed.
 //! Executing helper regressions; public record acceptance is separate.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation};
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
 

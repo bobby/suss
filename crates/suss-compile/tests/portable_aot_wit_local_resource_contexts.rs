@@ -1,10 +1,10 @@
 //! Distinct local defining instances share a schema, not a resource identity.
-#![cfg(not(target_family = "wasm"))]
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
+use suss_test_support::resource_engine as engine;
 use wasmtime::{
-    Config, Engine, Store, StoreContextMut,
+    Store, StoreContextMut,
     component::{Component, Linker, ResourceAny},
 };
 
@@ -74,23 +74,6 @@ const SOURCE: &str = r#"(ns contexts.impl)
       (if (= error "scope-body") [:err "scope-body"] (throw error)))))
 "#;
 
-fn engine() -> &'static Engine {
-    static ENGINE: OnceLock<Engine> = OnceLock::new();
-    ENGINE.get_or_init(|| {
-        let mut config = Config::new();
-        config
-            .wasm_gc(true)
-            .gc_heap_initial_size(8 * 1024 * 1024)
-            .wasm_tail_call(true)
-            .wasm_exceptions(true)
-            .wasm_function_references(true)
-            .wasm_component_model(true)
-            .wasm_component_model_implements(true)
-            .consume_fuel(true)
-            .cranelift_opt_level(wasmtime::OptLevel::None);
-        Engine::new(&config).unwrap()
-    })
-}
 fn options() -> AotOptions {
     AotOptions {
         imports: vec![("observe".into(), Symbol::namespaced("probe", "observe"))],

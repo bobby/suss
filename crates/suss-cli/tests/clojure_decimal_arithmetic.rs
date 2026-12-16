@@ -93,8 +93,7 @@ fn subtraction_boundaries_preserve_checked_promoting_and_unchecked_dispatch() {
     ));
 }
 
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 #[test]
 fn decimal_fields_are_independently_decoded_after_gc() {

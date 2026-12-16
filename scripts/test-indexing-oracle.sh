@@ -10,4 +10,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/indexing.j
 node out/indexing.js > out/indexing-observations.json
 python3 "$indexing_root/scripts/indexing_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$indexing_root/Cargo.toml" -p suss-cli --test portable_indexing --locked -- --test-threads=2
+cargo test --manifest-path "$indexing_root/Cargo.toml" -p suss-cli --test cli_portable_lang portable_indexing:: --locked -- --test-threads=2

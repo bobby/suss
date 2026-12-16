@@ -16,11 +16,10 @@ CI runs, one directory per run; times are averaged over the runs:
 """
 import argparse
 import json
-import math
 import re
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 WEIGHTS = Path(__file__).with_name("ci_test_weights.json")
@@ -64,22 +63,14 @@ def units(targets, weights, count):
         if not tests or len(tests) < 2 or weight <= limit:
             result.append((weight, tuple(group), None, (), ()))
             continue
-        # An earlier part with no names would run the whole target again.
-        parts = min(math.ceil(weight / limit), len(tests))
-        bins = [[0, []] for _ in range(parts)]
-        for test, cost in sorted(tests.items(), key=lambda item: (-item[1], item[0])):
-            lightest = min(bins, key=lambda b: b[0])
-            lightest[0] += cost
-            lightest[1].append(test)
-        # The last part runs everything the others don't name, including tests
-        # added since the weights were recorded.
-        bins = [b for b in bins[:-1] if b[1]] + bins[-1:]
-        bins[-1][0] = max(weight - sum(b[0] for b in bins[:-1]), 1)
-        named = sorted(test for b in bins[:-1] for test in b[1])
-        package = group[0][0]
-        for cost, names in bins[:-1]:
-            result.append((cost, tuple(group), package, tuple(sorted(names)), ()))
-        result.append((bins[-1][0], tuple(group), package, (), tuple(named)))
+        # Schedule individual slow tests directly. One piece includes the
+        # remainder, so new names run even before the weights are refreshed.
+        names = sorted(tests, key=lambda name: (tests[name], name))
+        named = tuple(names[1:])
+        for test in named:
+            result.append((tests[test], tuple(group), group[0][0], (test,), ()))
+        remainder = max(1, weight - sum(tests[name] for name in named))
+        result.append((remainder, tuple(group), group[0][0], (), named))
     return result
 
 
@@ -93,7 +84,25 @@ def partitions(metadata, count, weights=None):
         lightest = min(shards, key=lambda s: s[0])
         lightest[0] += piece[0]
         lightest[1].append(piece)
-    return [sorted(units, key=lambda p: (p[1], p[3], p[4])) for _, units in shards]
+    return [combine(parts) for _, parts in shards]
+
+
+def combine(parts):
+    """Run all pieces of a target on this shard in one two-worker harness."""
+    by_target = {}
+    for part in parts:
+        by_target.setdefault(part[1], []).append(part)
+    result = []
+    for group, selected in sorted(by_target.items()):
+        weight = sum(part[0] for part in selected)
+        names = {name for part in selected for name in part[3]}
+        skip = {name for part in selected for name in part[4]}
+        if skip:
+            skip.difference_update(names)
+            names.clear()
+        package = group[0][0] if names or skip else None
+        result.append((weight, group, package, tuple(sorted(names)), tuple(sorted(skip))))
+    return result
 
 
 def commands(units):
@@ -141,7 +150,11 @@ def record(paths):
         tests = {}
         for name in sorted({name for _, times in found for name in times}):
             times = [times[name] for _, times in found if name in times]
-            tests[name] = round(sum(times) / len(times), 1)
+            # Keep short tests in the remainder. Listing all of them would
+            # mostly lengthen the checked-in weights and --skip arguments.
+            seconds = round(sum(times) / len(times), 1)
+            if seconds >= 10:
+                tests[name] = seconds
         weights[target] = {"seconds": total, "tests": tests}
     return weights
 
@@ -152,6 +165,7 @@ def measure(paths):
     running = re.compile(r"Running tests/(\S+)\.rs \(target/\S*?/(suss-[a-z-]+)/")
     finished = re.compile(r"test result: \w+\..*finished in ([\d.]+)s")
     test = re.compile(r" test (\S+) \.\.\. \w+$")
+    slow = re.compile(r" test (\S+) has been running for over (\d+) seconds")
     seconds, per_test = {}, {}
     for path in paths:
         # Cargo prints "Running" on stderr, which can overtake the previous
@@ -165,19 +179,27 @@ def measure(paths):
                 stamp = None
             if match := running.search(line):
                 pending.append({"name": f"{match.group(2)}:{match.group(1)}",
-                                "previous": stamp, "tests": {}})
+                                "previous": stamp, "tests": {}, "starts": {}})
+            elif pending and stamp and (match := slow.search(line)):
+                pending[0]["starts"][match[1]] = stamp - timedelta(seconds=int(match[2]))
             elif pending and (match := test.search(line)) and stamp and pending[0]["previous"]:
-                # With two test threads this is the gap between completions,
-                # which still sums to the target's time.
+                # Two slow tests can finish seconds apart. Recover their
+                # starts from libtest and use completion gaps for short tests.
                 current = pending[0]
-                current["tests"][match.group(1)] = round((stamp - current["previous"]).total_seconds(), 1)
+                start = current["starts"].get(match[1], current["previous"])
+                current["tests"][match[1]] = (stamp - start).total_seconds()
                 current["previous"] = stamp
             elif pending and (match := finished.search(line)):
                 # A split target runs in several parts; add them up.
                 current = pending.pop(0)
                 name = current["name"]
-                seconds[name] = seconds.get(name, 0) + float(match.group(1))
-                per_test.setdefault(name, {}).update(current["tests"])
+                elapsed = float(match[1])
+                seconds[name] = seconds.get(name, 0) + elapsed
+                # Overlapping tests share the measured wall time of this part.
+                times = current["tests"]
+                scale = elapsed / max(elapsed, sum(times.values())) if elapsed else 0
+                per_test.setdefault(name, {}).update(
+                    {test_name: round(duration * scale, 1) for test_name, duration in times.items()})
                 if pending and stamp:
                     pending[0]["previous"] = stamp
     return seconds, per_test

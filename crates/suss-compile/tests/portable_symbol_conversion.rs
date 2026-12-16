@@ -1,9 +1,7 @@
 //! Retained pinned identifier conversion and its complete Var dependency.
-#![cfg(not(target_family = "wasm"))]
 #[path = "../../suss-cli/tests/support/jvm_oracle.rs"]
 mod jvm_oracle;
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation, ProbeEval};
 use suss_compile::portable_session::Session;
 use suss_reader::forms::{Form, Kind, read_forms};

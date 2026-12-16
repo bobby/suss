@@ -10,4 +10,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/sequences.
 node out/sequences.js > out/sequence-observations.json
 python3 "$sequence_root/scripts/sequence_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$sequence_root/Cargo.toml" -p suss-cli --test portable_sequences --locked -- --test-threads=2
+cargo test --manifest-path "$sequence_root/Cargo.toml" -p suss-cli --test cli_portable_data portable_sequences:: --locked -- --test-threads=2

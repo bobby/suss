@@ -68,7 +68,7 @@ Commands use shared target/build jobs2, --locked/--test-threads=2, no RUSTFLAGS:
 ```
 sh scripts/test-reduction-oracle.sh
 python3 scripts/oracle.py --check
-cargo test -p suss-cli --test portable_reduction --test portable_control_flow --locked -- --test-threads=2
+cargo test --locked -p suss-cli --test cli_portable_lang -- portable_reduction:: portable_control_flow:: --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check
 python3 scripts/sequence_provenance.py

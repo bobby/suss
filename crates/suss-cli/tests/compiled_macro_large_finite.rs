@@ -1,6 +1,5 @@
 //! Compile and execute large/deep macro inputs and generated results in full.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 use suss_cli::{
     portable_macro_data::FormBridge, portable_macros::CompiledMacros, portable_session::Session,
 };

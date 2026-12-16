@@ -3,8 +3,7 @@
 //! compiler or host reader. Clojure and `clojure.edn` are the oracle; the
 //! compiler's reader is the oracle for lexical rules, messages and positions,
 //! through the corpus shared with suss-reader's conformance test.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 
 use std::io::Write;
 use std::process::{Command, Stdio};

@@ -109,12 +109,12 @@ the unfiltered workspace baseline and final reviewed-head CI before readiness.
 Focused commands:
 
 ```sh
-cargo test -p suss-compile --locked --test public_compiled_pipeline -- --test-threads=2
-cargo test -p suss-compile --locked --test toolchain_profile -- --test-threads=2
-cargo test -p suss-compile --locked --test portable_command -- --test-threads=2
-cargo test -p suss-cli --locked --test public_compiled_command -- --test-threads=2
-cargo test -p suss-cli --locked --test compiled_official_command -- --test-threads=2
-cargo test -p suss-compile --locked --test public_compiled_files -- --test-threads=2
+cargo test --locked -p suss-compile --test pipeline -- public_compiled_pipeline:: --test-threads=2
+cargo test --locked -p suss-compile --test portable -- toolchain_profile:: --test-threads=2
+cargo test --locked -p suss-compile --test portable -- portable_command:: --test-threads=2
+cargo test --locked -p suss-cli --test cli_misc -- public_compiled_command:: --test-threads=2
+cargo test --locked -p suss-cli --test cli_compiled -- compiled_official_command:: --test-threads=2
+cargo test --locked -p suss-compile --test pipeline -- public_compiled_files:: --test-threads=2
 sh scripts/verify-bootstrap.sh
 ```
 

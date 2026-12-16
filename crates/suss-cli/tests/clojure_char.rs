@@ -1,7 +1,6 @@
 //! Checked character coercion follows source-selected Clojure numeric overloads.
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation};
 
 fn cases() -> Vec<serde_json::Value> {

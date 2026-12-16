@@ -1,5 +1,4 @@
 //! Public compiler entry points execute the shared compiled macro/AOT pipeline.
-#![cfg(not(target_family = "wasm"))]
 
 use std::{
     future::Future,
@@ -11,8 +10,7 @@ use suss_compile::{CompileError, Compiler};
 use wasmtime::component::{Component, Linker};
 use wasmtime::{AsContextMut, Config, Engine, Store};
 
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 use compilation_fuel::COMPILATION_FUEL;
 
 fn engine() -> Engine {

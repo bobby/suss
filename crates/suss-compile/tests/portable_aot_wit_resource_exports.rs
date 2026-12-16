@@ -1,5 +1,4 @@
 //! Source implementations of resource interface members preserve imported identity.
-#![cfg(not(target_family = "wasm"))]
 use sha2::{Digest, Sha256};
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;

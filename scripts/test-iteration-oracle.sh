@@ -10,4 +10,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/iterations
 node out/iterations.js > out/iteration-observations.json
 python3 "$iteration_root/scripts/iteration_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$iteration_root/Cargo.toml" -p suss-cli --test portable_iteration --locked -- --test-threads=2
+cargo test --manifest-path "$iteration_root/Cargo.toml" -p suss-cli --test cli_portable_lang portable_iteration:: --locked -- --test-threads=2

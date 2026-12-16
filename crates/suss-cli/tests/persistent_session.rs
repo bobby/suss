@@ -1,5 +1,4 @@
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod exact_observations;
+use suss_test_support::portable_decode as exact_observations;
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
 use suss_compile::portable_session::sentinel_tag;
 

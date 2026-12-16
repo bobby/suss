@@ -59,6 +59,19 @@ class ShardTests(unittest.TestCase):
         whole = [unit for shard in shards for unit in shard if unit[2] is None]
         self.assertNotIn(("first", "0"), [t for unit in whole for t in unit[1]])
 
+    def test_pieces_share_one_harness_per_target_and_shard(self):
+        weights = {f"first:{i}": 1 for i in range(1, 17)}
+        weights["first:0"] = {"seconds": 500, "tests": {str(i): 10 for i in range(50)}}
+        shards = partitions(self.metadata(), 3, weights)
+        seen = []
+        for shard in shards:
+            selected = [part for part in shard if part[1] == (("first", "0"),)]
+            self.assertEqual(len(selected), 1)
+            _, _, _, names, skipped = selected[0]
+            seen.extend(names or (name for name in [*weights["first:0"]["tests"], "new"]
+                                  if name not in skipped))
+        self.assertCountEqual(seen, [*weights["first:0"]["tests"], "new"])
+
     def test_no_split_part_runs_without_names(self):
         weights = {f"first:{i}": 10 for i in range(1, 17)}
         for tests in ({"m::a": 100}, {"m::a": 0.0, "m::b": 0.0, "m::c": 0.0}):
@@ -134,6 +147,22 @@ class ShardTests(unittest.TestCase):
                 "suss-cli:small": 6,
                 "suss-compile:big": {"seconds": 2100, "tests": {"m::slow": 1200.0, "m::other": 900.0}}})
 
+    def test_concurrent_slow_tests_share_elapsed_time_by_duration(self):
+        log = """\
+2026-12-05T00:00:00.0000000Z      Running tests/big.rs (target/debug/deps/suss-compile/big-0b)
+2026-12-05T00:01:00.0000000Z test one has been running for over 60 seconds
+2026-12-05T00:01:00.0000000Z test two has been running for over 60 seconds
+2026-12-05T00:20:00.0000000Z test one ... ok
+2026-12-05T00:30:00.0000000Z test two ... ok
+2026-12-05T00:30:01.0000000Z test tiny ... ok
+2026-12-05T00:30:01.0000000Z test result: ok. 3 passed; 0 failed; finished in 1801.00s
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "shard.log"
+            path.write_text(log)
+            self.assertEqual(record([path])["suss-compile:big"],
+                             {"seconds": 1801, "tests": {"one": 720.2, "two": 1080.2}})
+
     def test_record_keeps_output_with_its_target_when_running_overtakes_it(self):
         log = """\
 2026-12-05T00:00:00.0000000Z      Running tests/first.rs (target/debug/build/suss-compile/0a/out/first-0a)
@@ -198,7 +227,28 @@ class ShardTests(unittest.TestCase):
     def test_checked_in_weights_are_well_formed(self):
         import json
         weights = json.loads(WEIGHTS.read_text())
-        self.assertGreater(len(weights), 100)
+        import re
+        import tomllib
+
+        # Cargo auto-discovery is off for these suites. Every integration
+        # source must be a target or included by exactly one suite.
+        targets = set()
+        for manifest in WEIGHTS.parents[1].glob("crates/*/Cargo.toml"):
+            package = tomllib.loads(manifest.read_text())
+            if package["package"].get("autotests", True):
+                continue
+            tests = manifest.parent / "tests"
+            included = []
+            for target in package["test"]:
+                targets.add(f'{package["package"]["name"]}:{target["name"]}')
+                source = manifest.parent / target["path"]
+                included.append(source)
+                for name in re.findall(r"^mod (\w+);$", source.read_text(), re.M):
+                    module = tests / (name + ".rs")
+                    if module.is_file():
+                        included.append(module)
+            self.assertCountEqual(included, tests.glob("*.rs"))
+        self.assertEqual(set(weights), targets)
         for name, weight in weights.items():
             self.assertRegex(name, r"^suss-[a-z-]+:\w+$")
             seconds = weight["seconds"] if isinstance(weight, dict) else weight

@@ -1,5 +1,4 @@
 //! Execute canonical signatures whose arguments exceed sixteen flat fields.
-#![cfg(not(target_family = "wasm"))]
 
 use std::sync::OnceLock;
 use suss_compile::Compiler;

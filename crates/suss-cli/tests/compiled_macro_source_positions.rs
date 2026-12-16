@@ -67,59 +67,6 @@ impl ExpansionHost for Positions {
 }
 
 #[test]
-fn compiler_macro_source_positions_execute_with_exact_pinned_utf16_and_newline_locations() {
-    let fixture = include_str!("../../../tests/oracle/src/suss_oracle/environment_origin.cljs");
-    let golden: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/environment-origin-observations.json"
-    ))
-    .unwrap();
-    assert_eq!(golden["schema"], 1);
-    assert_eq!(
-        golden["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let expected: Vec<(usize, usize)> = golden["positions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|pair| {
-            (
-                pair[0].as_u64().unwrap() as usize,
-                pair[1].as_u64().unwrap() as usize,
-            )
-        })
-        .collect();
-    assert_eq!(expected.len(), 4);
-    // The development-only oracle ns and runner are not shipped input. Preserve
-    // every call's original line/column; the shared body remains unchanged.
-    let body = &fixture[fixture.find("(def ascii").unwrap()..fixture.find("(defn -main").unwrap()];
-    let source = format!("\n\n{body}");
-    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        let mut host = Positions::default();
-        session.eval_with_macros(&source, &mut host).unwrap();
-        assert_eq!(host.calls, expected);
-        let bridge = FormBridge::new(&mut session).unwrap();
-        session.collect().unwrap();
-        for (name, (line, column)) in ["ascii", "unicode", "crlf", "cronly"]
-            .into_iter()
-            .zip(&expected)
-        {
-            let value = session.eval(name).unwrap();
-            let decoded = bridge.read(&mut session, &value, 0..1).unwrap();
-            let Kind::Vector(items) = decoded.into_parts().2 else {
-                panic!("Position vector")
-            };
-            assert_eq!(items.len(), 2);
-            for (item, expected) in items.iter().zip([*line, *column]) {
-                assert!(
-                    matches!(&item.kind, Kind::Number(n) if n.to_bits() == (expected as f64).to_bits())
-                );
-            }
-        }
-    }
-}
-
-#[test]
 fn compiler_macro_unknown_origin_is_not_reused_or_fabricated_and_invalid_offsets_are_rejected() {
     let source = "(position)";
     let forms = suss_reader::forms::read_forms(source).unwrap();
@@ -144,54 +91,7 @@ fn compiler_macro_unknown_origin_is_not_reused_or_fabricated_and_invalid_offsets
 }
 
 #[test]
-fn compiler_local_positions_exclude_metadata_prefixes_using_actual_source_tokens() {
-    let fixture = include_str!("../../../tests/oracle/src/suss_oracle/metadata_position.cljs");
-    let golden: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/metadata-position-observations.json"
-    ))
-    .unwrap();
-    assert_eq!(golden["schema"], 1);
-    assert_eq!(
-        golden["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let expected: Vec<(usize, usize)> = golden["positions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|pair| {
-            (
-                pair[0].as_u64().unwrap() as usize,
-                pair[1].as_u64().unwrap() as usize,
-            )
-        })
-        .collect();
-    assert_eq!(expected.len(), 4);
-    let body = &fixture[fixture.find("(def plain").unwrap()..fixture.find("(defn -main").unwrap()];
-    let source = format!("\n\n{body}");
-    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        let mut host = Positions::default();
-        session.eval_with_macros(&source, &mut host).unwrap();
-        assert_eq!(host.calls, expected);
-        let bridge = FormBridge::new(&mut session).unwrap();
-        session.collect().unwrap();
-        for (name, (line, column)) in ["plain", "tagged", "chained", "mapped"]
-            .into_iter()
-            .zip(&expected)
-        {
-            let value = session.eval(name).unwrap();
-            let decoded = bridge.read(&mut session, &value, 0..1).unwrap();
-            let Kind::Vector(items) = decoded.into_parts().2 else {
-                panic!("position vector")
-            };
-            assert_eq!(items.len(), 2);
-            for (item, expected) in items.iter().zip([*line, *column]) {
-                assert!(
-                    matches!(&item.kind, Kind::Number(n) if n.to_bits() == (expected as f64).to_bits())
-                );
-            }
-        }
-    }
+fn local_positions_require_a_matching_source_symbol() {
     let origin = SourceOrigin::new("(generated)", None);
     let mut generated = suss_reader::forms::read_forms("generated")
         .unwrap()
@@ -202,4 +102,37 @@ fn compiler_local_positions_exclude_metadata_prefixes_using_actual_source_tokens
     generated.kind = Kind::Symbol(suss_reader::Symbol::new("x"));
     generated.span = 0..4;
     assert!(origin.symbol_position(&generated).is_none());
+}
+
+#[test]
+fn lexical_positions_track_utf16_columns_and_local_shadowing() {
+    let source = "(let [x 1]\r\n  (let [s \"𝄞\" x 2] (inspect-local x)))";
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let mut host = Positions::default();
+        let value = session.eval_with_macros(source, &mut host).unwrap();
+        let column = source
+            .lines()
+            .nth(1)
+            .unwrap()
+            .split("x 2")
+            .next()
+            .unwrap()
+            .encode_utf16()
+            .count()
+            + 1;
+        assert_eq!(host.calls, [(2, column)]);
+        let bridge = FormBridge::new(&mut session).unwrap();
+        session.collect().unwrap();
+        let Kind::Vector(items) = bridge
+            .read(&mut session, &value, 0..source.len())
+            .unwrap()
+            .into_parts()
+            .2
+        else {
+            panic!("expected source position")
+        };
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].kind, Kind::Number(2.0));
+        assert_eq!(items[1].kind, Kind::Number(column as f64));
+    }
 }

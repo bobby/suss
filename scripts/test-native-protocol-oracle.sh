@@ -10,4 +10,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/native-pro
 node out/native-protocols.js > out/native-protocol-observations.json
 python3 "$native_protocol_root/scripts/native_protocol_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$native_protocol_root/Cargo.toml" -p suss-cli --test portable_native_protocols --locked -- --test-threads=2
+cargo test --manifest-path "$native_protocol_root/Cargo.toml" -p suss-cli --test cli_portable_lang portable_native_protocols:: --locked -- --test-threads=2

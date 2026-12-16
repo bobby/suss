@@ -282,8 +282,7 @@ fn keyword_case_groups_follow_pinned_dispatch_and_preserve_selector_effects() {
     }
 }
 
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 
 #[test]
 fn generic_case_many_mixed_constants_keep_order_selector_once_and_duplicate_guards() {

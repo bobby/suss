@@ -1,7 +1,6 @@
 //! Execute the pinned no_std formatter and the actual immutable GC Decimal.
-mod support;
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support as support;
+use suss_test_support::portable_decode;
 use wasmtime::{Instance, Linker, Module, Store, Val};
 
 #[test]

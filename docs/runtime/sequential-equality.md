@@ -49,7 +49,7 @@ Commands use the shared target, build jobs2 and test threads2, without RUSTFLAGS
 
 ```
 sh scripts/test-sequence-oracle.sh
-cargo test -p suss-cli --test portable_sequences --locked -- --test-threads=2
+cargo test --locked -p suss-cli --test cli_portable_data -- portable_sequences:: --test-threads=2
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/core_import.py --check
 python3 scripts/sequence_provenance.py

@@ -84,7 +84,7 @@ double the expansion for each binding.
 
 ## Evidence
 
-- `cargo test -p suss-compile --test core_state` covers auto-resolved keywords,
+- `cargo test -p suss-compile --test portable core_state::` covers auto-resolved keywords,
   hierarchies built with `derive` and `underive`, Clojure's error messages, the
   global hierarchy, type tags, the sequence helpers, the ident predicates,
   `doseq` (bindings, modifiers, destructuring, chunked realization order) and

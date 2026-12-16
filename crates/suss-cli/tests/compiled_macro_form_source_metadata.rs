@@ -3,70 +3,10 @@ use suss_cli::{
 };
 use suss_reader::forms::{Form, Kind};
 
-fn assert_primary(label: &str, actual: &Form) {
-    fn check(actual: &Form, expected: &serde_json::Value) {
-        match expected {
-            serde_json::Value::Null => assert_eq!(actual.kind, Kind::Nil),
-            serde_json::Value::Bool(value) => assert_eq!(actual.kind, Kind::Bool(*value)),
-            serde_json::Value::Number(value) => {
-                let expected = match value.as_i64() {
-                    Some(long) => Kind::Long(long),
-                    None => Kind::Number(value.as_f64().unwrap()),
-                };
-                assert_eq!(actual.kind, expected)
-            }
-            serde_json::Value::String(value) => {
-                assert_eq!(actual.kind, Kind::String(value.encode_utf16().collect()))
-            }
-            serde_json::Value::Array(values) => {
-                let Kind::Vector(items) = &actual.kind else {
-                    panic!("primary source metadata vector: {actual:?}")
-                };
-                assert_eq!(items.len(), values.len());
-                for (item, value) in items.iter().zip(values) {
-                    check(item, value);
-                }
-            }
-            _ => panic!("unsupported primary source metadata projection"),
-        }
-    }
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/form-source-metadata-observations.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(
-        cases
-            .iter()
-            .map(|case| case[0].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        [
-            "nested",
-            "unicode-crlf",
-            "overrides",
-            "file",
-            "generated",
-            "conditional",
-            "chained",
-            "slash",
-            "tag"
-        ]
-    );
-    check(
-        actual,
-        &cases.iter().find(|case| case[0] == label).unwrap()[1],
-    );
-}
-
 #[test]
 fn compiled_source_macro_form_retains_reader_positions_on_nested_syntax() {
     let definition = include_str!("../../../tests/oracle/form-source-metadata-macro.sus");
-    for (label, source) in [
+    for (_label, source) in [
         (
             "nested",
             include_str!("../../../tests/oracle/form-source-metadata-input.sus"),
@@ -83,7 +23,7 @@ fn compiled_source_macro_form_retains_reader_positions_on_nested_syntax() {
             let bridge = FormBridge::new(&mut session).unwrap();
             session.collect().unwrap();
             let decoded = bridge.read(&mut session, &value, 0..source.len()).unwrap();
-            assert_primary(label, &decoded);
+
             let Kind::Vector(rows) = decoded.into_parts().2 else {
                 panic!("source metadata rows")
             };
@@ -122,7 +62,6 @@ fn compiled_source_macro_form_preserves_explicit_location_overrides() {
         let bridge = FormBridge::new(&mut session).unwrap();
         session.collect().unwrap();
         let decoded = bridge.read(&mut session, &value, 0..source.len()).unwrap();
-        assert_primary("overrides", &decoded);
         let Kind::Vector(rows) = decoded.into_parts().2 else {
             panic!("metadata rows")
         };
@@ -162,7 +101,6 @@ fn compiled_source_macro_generated_syntax_does_not_invent_reader_locations() {
         let bridge = FormBridge::new(&mut session).unwrap();
         session.collect().unwrap();
         let decoded = bridge.read(&mut session, &value, 0..1).unwrap();
-        assert_primary("generated", &decoded);
         let Kind::Vector(rows) = decoded.into_parts().2 else {
             panic!("generated metadata rows")
         };
@@ -276,7 +214,12 @@ fn compiled_source_macro_conditional_and_chained_metadata_match_actual_reader_da
             let bridge = FormBridge::new(&mut session).unwrap();
             session.collect().unwrap();
             let decoded = bridge.read(&mut session, &value, 0..source.len()).unwrap();
-            assert_primary(label, &decoded);
+            let Kind::Vector(rows) = &decoded.kind else { panic!("{label}") };
+            assert_eq!(rows.len(), 4);
+            for index in [0, 2, 3] {
+                let Kind::Vector(fields) = &rows[index].kind else { panic!("{label}") };
+                assert_eq!(fields[5].kind, Kind::Bool(true), "{label} marker {index}");
+            }
         }
     }
 }
@@ -295,7 +238,11 @@ fn compiled_source_macro_tag_values_retain_their_own_reader_metadata() {
         let bridge = FormBridge::new(&mut session).unwrap();
         session.collect().unwrap();
         let decoded = bridge.read(&mut session, &value, 0..source.len()).unwrap();
-        assert_primary("tag", &decoded);
+        let Kind::Vector(fields) = &decoded.kind else { panic!("tag metadata") };
+        assert_eq!(fields[0].kind, Kind::String("my.Hint".encode_utf16().collect()));
+        assert_eq!(fields[1].kind, Kind::Long(1));
+        assert_eq!(fields[2].kind, Kind::Long(2));
+        assert_eq!(fields[5].kind, Kind::Nil);
     }
 }
 

@@ -664,7 +664,7 @@ API above does not extend through a returned future.
 Run the Native Rust and independent generated Rust-provider controls with:
 
 ```sh
-cargo test -p suss-compile --locked --test compiled_wit_mixed_resources -- --test-threads=2
+cargo test --locked -p suss-compile --test aot_wit -- compiled_wit_mixed_resources:: --test-threads=2
 ```
 
 The initial executing corpus preserves exact wide values and physical identity
@@ -853,7 +853,7 @@ are diagnosed before source macros.
 Run the executing independent Rust-host member fixture with:
 
 ```sh
-cargo +stable test -p suss-compile --locked --test portable_aot_wit_resource_exports -- --test-threads=2
+cargo +stable test --locked -p suss-compile --test aot_wit -- portable_aot_wit_resource_exports:: --test-threads=2
 ```
 
 An imported interface may declare only resource types, with no mapped host
@@ -881,7 +881,7 @@ imports without function mappings.
 Run the independent Rust provider-context fixture with:
 
 ```sh
-cargo +stable test -p suss-compile --locked --test portable_aot_wit_resource_contexts -- --test-threads=2
+cargo +stable test --locked -p suss-compile --test aot_wit -- portable_aot_wit_resource_contexts:: --test-threads=2
 ```
 
 The pinned WIT resolver rejects borrowed results. Generalized async/cancellation
@@ -957,7 +957,7 @@ Caught source errors and WIT `result::err` values remain normal returns.
 Run the independent Rust-host controls with:
 
 ```sh
-cargo +stable test -p suss-compile --locked --test portable_aot_wit_local_resources -- --test-threads=2
+cargo +stable test --locked -p suss-compile --test aot_wit -- portable_aot_wit_local_resources:: --test-threads=2
 ```
 
 The test-only backing-pool and canonical-memory observers preserve the original
@@ -969,7 +969,7 @@ qualifications and actual artifact identities are retained under
 Run the independent local export-context controls with:
 
 ```sh
-cargo +stable test -p suss-compile --locked --test portable_aot_wit_local_resource_contexts -- --test-threads=2
+cargo +stable test --locked -p suss-compile --test aot_wit -- portable_aot_wit_local_resource_contexts:: --test-threads=2
 ```
 
 The fixture checks distinct exported types/state, canonical dependencies,
@@ -1007,7 +1007,7 @@ host call or hidden import is introduced. Results belong to the caller; returnin
 an owner invalidates old source aliases. Source `close!` rejects moved/closed
 aliases and retires a live owner through its declared canonical destructor.
 
-Run `cargo test -p suss-compile --locked --test compiled_wit_async_owned_standalone -- --test-threads=2`.
+Run `cargo test --locked -p suss-compile --test async_runtime -- compiled_wit_async_owned_standalone:: --test-threads=2`.
 `SUSS_STANDALONE_OWNED_SCOPES=16` selects a small relay control; its default is
 10,000 per original/observed variant. The independent Rust fixture uses
 `SUSS_STANDALONE_OWNED_RUST_SCOPES` with the same bounds/default. Its caller

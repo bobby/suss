@@ -101,8 +101,7 @@ fn all_uuid_runtime_parser_inputs_and_lossless_errors_follow_primary() {
         }
     }
 }
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 fn runtime_syntax_quote_cases() -> Vec<serde_json::Value> {
     serde_json::from_str(include_str!(

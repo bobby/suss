@@ -1,5 +1,4 @@
 //! Executing regressions from the independent #524 acceptance review.
-#![cfg(not(target_family = "wasm"))]
 use std::sync::OnceLock;
 use suss_compile::Compiler;
 use wasmtime::{

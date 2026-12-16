@@ -35,7 +35,7 @@ and CARGO_BUILD_JOBS=2; RUSTFLAGS is not set.
 ```sh
 cargo test -p suss-compile --lib provenance_index --locked -- --test-threads=2
 cargo run --profile test -p suss-cli --bin suss-bootstrap --locked -- runtime/bootstrap
-cargo test -p suss-cli --locked --test compiled_macro_declaration_metadata --test compiled_macro_form_source_metadata -- --test-threads=2
+cargo test --locked -p suss-cli --test cli_macro -- compiled_macro_declaration_metadata:: compiled_macro_form_source_metadata:: --test-threads=2
 sh scripts/verify-bootstrap.sh
 ```
 

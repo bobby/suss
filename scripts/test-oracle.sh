@@ -13,4 +13,4 @@ node out/oracle.js > out/observations.json
 python3 "$oracle_root/scripts/oracle_transport.py" out/observations.json
 SUSS_ORACLE_REFERENCE="$oracle_root/tests/oracle/out/observations.json" \
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$oracle_root/Cargo.toml" -p suss-compile --test oracle --locked -- --test-threads=2
+cargo test --manifest-path "$oracle_root/Cargo.toml" -p suss-compile --test portable oracle:: --locked -- --test-threads=2

@@ -1,10 +1,8 @@
 //! Complete compiled factory helper regressions, not public defrecord acceptance.
 //! Public defrecord acceptance is checked separately from these helper cases.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 use compilation_fuel::COMPILATION_FUEL;
 use portable_decode::{Decoder, Observation};
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};

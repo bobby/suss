@@ -1,5 +1,5 @@
 //! Source graph preparation and actual cross-module initialization, never replay.
-mod support;
+use suss_test_support as support;
 use suss_compile::portable::{
     self,
     resolve::{Environment, Phase},

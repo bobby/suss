@@ -4,10 +4,8 @@
 //! functions. MapEntry's constructor is public, as in Clojure, but its hash
 //! cache cannot be preset, and core's generated `->Type` factories of types
 //! with private internals are closed to user code.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::compilation_fuel;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};

@@ -122,8 +122,7 @@ fn aot_executes_exact_decimal_conversion_paths() {
     );
 }
 
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 #[test]
 fn direct_float_rounding_matches_primary_bits_and_preserves_decimal_storage_after_gc() {

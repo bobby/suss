@@ -24,6 +24,12 @@ cargo test --workspace --locked -- --test-threads=2
 python3 scripts/cljs_inventory.py --check
 ```
 
+Integration tests run in suites. To run one module, use its name as a
+filter, for example `cargo test --locked -p suss-compile --test pipeline
+portable_pipeline:: -- --test-threads=2`. The `[[test]]` entries in each
+crate's Cargo.toml identify suite roots. Add new modules to a suite root.
+The shard tests check that each integration source belongs to one suite.
+
 The native CLI embeds Wasmtime. External `wasmtime` and `wasm-tools` are useful
 for artifact inspection. A JVM is not required to build or run Suss. Development-only
 oracles may use Java (JVM Clojure and the ClojureScript compiler) and Node.

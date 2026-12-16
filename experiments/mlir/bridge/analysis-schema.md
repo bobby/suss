@@ -170,14 +170,10 @@ rather than disappear. Form strings/arrays are constrained by source size for
 reader entry points; selected_facts on arbitrary HIR is not a hardened byte-limit
 service. JSON parser default recursion limit also applies.
 
-Unexecuted Rust tests include a metadata/closure/shadow/vector/invoke fixture,
-complete JSON equality plus altered type/extra field rejection, lossless scalar
-bits/UTF-16/presence and unsupported control rejection. SourceControl representative
-cases reference the existing pinned control-source-ast-observations.json and
-runner: let-local, let-sequential, fixed-function. They pin op correspondence
-(:let/:fn) and source child counts, and perform full transport equality. This is
-partial upstream observation coverage, not equality with the full SourceControl
-corpus. Existing native provenance: portable_control_source_analysis.rs (genuine
+The Rust tests exercise metadata, closures, lexical shadowing, vectors,
+invocations, JSON equality and rejection of altered field types and unexpected
+fields. They check scalar bits, UTF-16 strings, field presence and control
+transport using native compiler facts. Existing native provenance: portable_control_source_analysis.rs (genuine
 binding declarations/body scopes), portable_collection_source_analysis.rs
 (collection children), plus the pinned control-source-ast runner/oracle scripts.
 Pre-repair native results and the new pending repair are distinguished below.

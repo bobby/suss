@@ -1,5 +1,4 @@
 //! Execute public WIT aliases through their original resolved type identities.
-#![cfg(not(target_family = "wasm"))]
 
 use std::sync::OnceLock;
 use suss_compile::portable::{

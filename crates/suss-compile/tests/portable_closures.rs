@@ -1,4 +1,4 @@
-mod support;
+use suss_test_support as support;
 /// First type index a fragment appends after the shared ABI v3 prelude.
 /// Fragment types follow the shared group.
 const APPENDED: u32 = suss_compile::runtime_abi::TYPE_COUNT;

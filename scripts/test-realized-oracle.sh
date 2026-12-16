@@ -10,4 +10,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/realized.j
 node out/realized.js > out/realized-observations.json
 python3 "$realized_root/scripts/realized_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$realized_root/Cargo.toml" -p suss-cli --locked --test portable_realized -- --test-threads=2
+cargo test --manifest-path "$realized_root/Cargo.toml" -p suss-cli --locked --test cli_portable_lang portable_realized:: -- --test-threads=2

@@ -1,10 +1,10 @@
 //! Repeated imports have independent resource types even with one WIT schema.
-#![cfg(not(target_family = "wasm"))]
-use std::{marker::PhantomData, sync::OnceLock};
+use std::marker::PhantomData;
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
 use suss_reader::Symbol;
+use suss_test_support::resource_engine as engine;
 use wasmtime::{
-    Config, Engine, Store, StoreContextMut,
+    Store, StoreContextMut,
     component::{Component, Linker, Resource, ResourceTable, ResourceType},
 };
 
@@ -96,23 +96,6 @@ fn compile(source: &str, wit: &str, options: &AotOptions) -> Result<Vec<u8>, Str
     std::fs::write(&source_path, source).unwrap();
     std::fs::write(&wit_path, wit).unwrap();
     compile_file_with_options(&source_path, &wit_path, Some("api"), &[], options)
-}
-fn engine() -> &'static Engine {
-    static ENGINE: OnceLock<Engine> = OnceLock::new();
-    ENGINE.get_or_init(|| {
-        let mut config = Config::new();
-        config
-            .wasm_gc(true)
-            .gc_heap_initial_size(8 * 1024 * 1024)
-            .wasm_tail_call(true)
-            .wasm_exceptions(true)
-            .wasm_function_references(true)
-            .wasm_component_model(true)
-            .wasm_component_model_implements(true)
-            .consume_fuel(true)
-            .cranelift_opt_level(wasmtime::OptLevel::None);
-        Engine::new(&config).unwrap()
-    })
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Stats {

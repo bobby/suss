@@ -2,8 +2,7 @@
 //! Clojure's interfaces on its built-in classes are (design decision
 //! 2026-10-25, #275). User protocols still extend built-ins, user types still
 //! implement core protocols, and built-in hashing and equality stay native.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_cli::portable_session::Session;

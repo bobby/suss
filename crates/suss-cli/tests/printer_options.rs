@@ -4,8 +4,7 @@
 //! every string printer and `str`, in both compiled phases and in components,
 //! and the `print-method` and `print-dup` extension points.
 //! Expected text is Clojure's (`clojure/core_print.clj`).
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 
 use std::process::Command;
 use suss_cli::{

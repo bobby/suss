@@ -10,4 +10,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/arrays.js"
 node out/arrays.js > out/array-observations.json
 python3 "$array_root/scripts/array_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$array_root/Cargo.toml" -p suss-cli --test portable_arrays --locked -- --test-threads=2
+cargo test --manifest-path "$array_root/Cargo.toml" -p suss-cli --test cli_portable_data portable_arrays:: --locked -- --test-threads=2

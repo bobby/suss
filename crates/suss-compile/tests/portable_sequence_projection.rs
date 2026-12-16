@@ -1,6 +1,5 @@
 //! Independent sequence observations must not traverse unobserved entry values.
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation, ProbeEval};
 use suss_compile::portable_session::Session;
 

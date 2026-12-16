@@ -1,7 +1,6 @@
 //! Actual public record source -> component -> execution with calibrated compilation fuel.
 //! Fixture includes separate MPL-2.0 Jank excerpts; see its retained provenance.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 use std::process::Command;
@@ -78,8 +77,7 @@ fn public_records_execute_jank_and_authored_contracts_with_two_nominal_classes()
     }
 }
 
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 #[test]
 fn public_record_field_and_metadata_values_decode_independently_after_gc() {
     use portable_decode::{Decoder, Observation};

@@ -6,9 +6,8 @@ use suss_compile::{Compiler, portable_session::Session};
 
 use wasmtime::{Engine, Store};
 
-mod support;
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support as support;
+use suss_test_support::portable_decode;
 #[path = "../../suss-cli/tests/support/jvm_oracle.rs"]
 mod jvm_oracle;
 use portable_decode::{Decoder, Observation};

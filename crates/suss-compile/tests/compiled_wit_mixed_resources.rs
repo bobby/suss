@@ -1,5 +1,4 @@
 //! Imported synchronous resource owners remain live across ordinary pending I/O.
-#![cfg(not(target_family = "wasm"))]
 use std::{
     future::Future,
     pin::pin,

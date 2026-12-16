@@ -28,4 +28,4 @@ for bootstrap_phase in runtime macro; do
     done
 done
 python3 scripts/verify_bootstrap_identity.py "$bootstrap_tmp/first/runtime.edn"
-CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo test -p suss-cli --locked --test compiled_bootstrap -- --test-threads=2
+CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo test -p suss-cli --locked --test cli_compiled compiled_bootstrap:: -- --test-threads=2

@@ -2,8 +2,7 @@
 //! An interrupt traps only the requesting session's current operation. Effects
 //! before the trap are not rolled back, the session accepts the next input, and
 //! other sessions sharing the engine keep running.
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

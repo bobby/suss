@@ -3,8 +3,7 @@
 //! built-in instances, read built-in prototypes, or write built-in class
 //! properties. Methods and static reads stay public, and user deftype/defrecord
 //! fields keep ordinary Clojure access (mutable ones private to their type, #278).
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_cli::portable_session::Session;

@@ -85,8 +85,7 @@ checked against pinned `cljs/analyzer.cljc` (`resolve-var`/`get-expander*`) at
 `c4295f303100bbf5afac449242d30bca1126f1a1`; imported upstream implementations still
 require the provenance/EPL process.
 
-Commands: `cargo test -p suss-compile --test portable_resolution --test portable_pipeline
---test runtime_abi --locked -- --test-threads=2` and
+Commands: `cargo test --locked -p suss-compile --test portable --test pipeline --test runtime_abi_tests -- portable_resolution:: portable_pipeline:: runtime_abi:: --test-threads=2` and
 `python3 scripts/oracle.py --check`. Full baseline and review evidence are
 recorded in [archived execution notes][execution-archive]/PR. The legacy source corpus remains 9 differential
 passes, 7 exact failures, 0 skips; all 1,065 inventory declarations remain

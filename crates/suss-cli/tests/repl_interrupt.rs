@@ -1,6 +1,5 @@
 //! Ctrl-C (SIGINT) interrupts the running REPL evaluation and returns to the
 //! prompt; the session keeps accepting input (design section 7; #15).
-#![cfg(unix)]
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;

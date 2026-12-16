@@ -3,8 +3,7 @@
 //! wrappers its defprotocol created, never on whatever the public vars hold
 //! now, so aliasing a core method or protocol var into a user protocol cannot
 //! change core dispatch or core `satisfies?`.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_cli::portable_session::Session;

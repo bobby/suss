@@ -1,5 +1,5 @@
 //! Execute the selected WIT randomness capability through real AOT artifacts.
-mod support;
+use suss_test_support as support;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},

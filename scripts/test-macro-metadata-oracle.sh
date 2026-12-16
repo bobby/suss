@@ -10,4 +10,4 @@ clojure -Srepro -M -m cljs.main -co '{:target :nodejs :output-to "out/macro-meta
 node out/macro-metadata.js > out/macro-metadata-observations.json
 python3 "$macro_metadata_root/scripts/macro_metadata_oracle.py" compare
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
-cargo test --manifest-path "$macro_metadata_root/Cargo.toml" -p suss-cli --test compiled_macro_metadata --locked -- --test-threads=2
+cargo test --manifest-path "$macro_metadata_root/Cargo.toml" -p suss-cli --test cli_macro compiled_macro_metadata:: --locked -- --test-threads=2

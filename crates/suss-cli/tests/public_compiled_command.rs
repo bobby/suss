@@ -1,13 +1,11 @@
 //! Execute command artifacts produced by the public compiler library API.
-#![cfg(not(target_family = "wasm"))]
 
 use std::{
     path::Path,
     process::{Command, Output},
     sync::OnceLock,
 };
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 use compilation_fuel::COMPILATION_FUEL;
 use suss_compile::{CompileError, Compiler};
 use wasmtime::{

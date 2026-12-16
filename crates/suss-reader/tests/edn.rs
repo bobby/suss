@@ -191,10 +191,11 @@ fn printing_is_byte_stable_across_processes() {
     let mut texts = BTreeSet::new();
     for _ in 0..2 {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["printing_is_byte_stable_across_processes", "--exact", "--nocapture"])
+            .args(["edn::printing_is_byte_stable_across_processes", "--exact", "--nocapture"])
             .env("SUSS_EDN_STABILITY_CHILD", "1")
             .output()
             .unwrap();
+        assert!(output.status.success(), "{output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
         let start = stdout.find("<<").unwrap() + 2;
         let end = stdout.find(">>").unwrap();

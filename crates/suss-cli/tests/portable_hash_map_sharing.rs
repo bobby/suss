@@ -1,6 +1,5 @@
 //! Execute physical HAMT path sharing with canonical roots in both phases.
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_cli::portable_session::{Session, SessionValue};

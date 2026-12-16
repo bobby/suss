@@ -1,6 +1,6 @@
 //! Execute compiled resumes, cancellation and rooted GC queues.
 //! These focused tests do not certify the complete async lifecycle.
-mod support;
+use suss_test_support as support;
 use std::collections::BTreeMap;
 use suss_compile::{
     portable::{

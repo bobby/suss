@@ -2,10 +2,8 @@
 //! final unless declared mutable, and mutable fields are private to their type.
 //! Only the type's own inline method bodies, including closures created in
 //! them, may read or `set!` a mutable field by name.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
-#[path = "../../suss-compile/tests/support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::compilation_fuel;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};

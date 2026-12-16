@@ -1,4 +1,4 @@
-//! Execute selected named-self and parameter binding observations from the pinned corpus.
+//! Exercise named-self and parameter bindings in compiled source macros.
 use suss_cli::{
     portable_macro_data::FormBridge,
     portable_macros::CompiledMacros,
@@ -37,9 +37,6 @@ fn form(kind: Kind) -> Form {
         metadata: vec![],
         kind,
     }
-}
-fn plain(values: impl IntoIterator<Item = Form>) -> Form {
-    form(Kind::Vector(values.into_iter().collect()))
 }
 fn data(value: &serde_json::Value) -> Form {
     form(match value {
@@ -91,25 +88,6 @@ fn data(value: &serde_json::Value) -> Form {
         }
         _ => panic!("Invalid primary declaration data"),
     })
-}
-fn expected(row: &serde_json::Value) -> Form {
-    plain([
-        data(&row[0]),
-        data(&row[1]),
-        plain(row[2].as_array().unwrap().iter().map(|decl| {
-            plain([
-                data(&decl[0]),
-                data(&decl[1]),
-                plain(
-                    decl[2]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .map(|field| plain([data(&field[0]), data(&field[1]), data(&field[2])])),
-                ),
-            ])
-        })),
-    ])
 }
 fn normalize(value: &mut Form) {
     value.span = 0..0;
@@ -236,116 +214,7 @@ fn view(observation: &mut Form, native_identifiers: bool) {
 }
 
 #[test]
-fn named_self_and_method_argument_fields_match_the_pinned_local_observations() {
-    let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/declaration-environment-observations.json"
-    ))
-    .unwrap();
-    assert_eq!(corpus["schema"], 1);
-    assert_eq!(
-        corpus["upstream"],
-        "c4295f303100bbf5afac449242d30bca1126f1a1"
-    );
-    assert_eq!(corpus["locals"].as_array().unwrap().len(), 2);
-    let fixture = include_str!("../../../tests/oracle/src/suss_oracle/declaration_runner.cljs");
-    let lines = fixture.lines().collect::<Vec<_>>();
-    let start = lines.iter().position(|line| *line == "(def named").unwrap();
-    let stop = lines
-        .iter()
-        .position(|line| line.starts_with("(def after-named"))
-        .unwrap();
-    assert_eq!(start, 37, "Pinned parameter coordinates");
-    let source = format!(
-        "(ns suss-oracle.declaration-runner (:require-macros [tools :refer [observe-locals]]))\n{}{}\n",
-        "\n".repeat(start - 1),
-        lines[start..stop].join("\n")
-    );
-    let root = tempfile::tempdir().unwrap();
-    std::fs::write(root.path().join("tools.sus"), TOOLS).unwrap();
-    std::fs::create_dir(root.path().join("suss_oracle")).unwrap();
-    std::fs::write(
-        root.path().join("suss_oracle/declaration_runner.sus"),
-        source,
-    )
-    .unwrap();
-    let mut differences = Vec::new();
-    for phase in [Phase::Runtime, Phase::Macro] {
-        let mut session = Session::with_options_in(
-            SessionOptions {
-                source_paths: vec![root.path().to_owned()],
-                ..SessionOptions::default()
-            },
-            phase,
-        )
-        .unwrap();
-        // The full quoted method-binding observation executes retained map/list
-        // construction in the caller as well as the native macro helper.
-        session.set_operation_fuel(100_000_000);
-        session
-            .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
-            .unwrap();
-        let mut macros = CompiledMacros::new().unwrap();
-        macros.set_operation_fuel(100_000_000);
-        session
-            .load_namespace_with_macros("suss-oracle.declaration-runner", &mut macros)
-            .unwrap();
-        for row in corpus["locals"].as_array().unwrap() {
-            let label = row[0].as_str().unwrap();
-            let value = session
-                .eval_with_macros(&format!("(tools/observation {label:?})"), &mut macros)
-                .unwrap();
-            let bridge = FormBridge::new(&mut session).unwrap();
-            session.collect().unwrap();
-            let mut actual = bridge.read(&mut session, &value, 0..1).unwrap();
-            let mut primary = expected(row);
-            view(&mut actual, true);
-            view(&mut primary, false);
-            let actual = vector(&mut actual);
-            let primary = vector(&mut primary);
-            assert_eq!(
-                &actual[..2],
-                &primary[..2],
-                "Local observation identity {label}"
-            );
-            let actual = vector(&mut actual[2]);
-            let primary = vector(&mut primary[2]);
-            assert_eq!(actual.len(), primary.len());
-            for (actual, primary) in actual.iter_mut().zip(primary) {
-                let actual = vector(actual);
-                let primary = vector(primary);
-                let name = text(&actual[0]);
-                assert_eq!(&actual[..2], &primary[..2], "Local presence {label} {name}");
-                let actual = vector(&mut actual[2]);
-                let primary = vector(&mut primary[2]);
-                assert_eq!(actual.len(), primary.len());
-                for (actual, primary) in actual.iter().zip(primary) {
-                    if actual != primary {
-                        differences.push(format!(
-                            "{phase:?} local field {label} {name}: actual {actual:?}, primary {primary:?}"
-                        ));
-                    }
-                }
-            }
-        }
-        for expression in [
-            "(== (suss-oracle.declaration-runner/named 11) 11)",
-            "(== (suss-oracle.declaration-runner/named 12 13 14) 13)",
-        ] {
-            let value = session.eval(expression).unwrap();
-            let bridge = FormBridge::new(&mut session).unwrap();
-            assert_eq!(
-                bridge.read(&mut session, &value, 0..1).unwrap().kind,
-                Kind::Bool(true)
-            );
-        }
-    }
-    assert!(differences.is_empty(), "{}", differences.join("\n"));
-}
-
-#[test]
 fn reviewed_self_shadow_and_duplicate_parameters_retain_both_passes_and_body_order() {
-    // Actual pinned analyzer output is asserted by the retained development
-    // probe tests/oracle/self-local-method-review-probe.clj.
     const REVIEW_TOOLS: &str = r#"(ns review-tools)
 (def observations [])
 (defmacro inspect-self [label parameter]

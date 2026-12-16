@@ -1,7 +1,6 @@
 //! WIT integers cross as longs or high-u64 BigInts and floats as doubles, checked when
 //! leaving Suss; numeric lists also leave from packed arrays (ADR-0003 "WIT
 //! boundary", #336).
-#![cfg(not(target_family = "wasm"))]
 
 use std::{
     collections::HashMap,

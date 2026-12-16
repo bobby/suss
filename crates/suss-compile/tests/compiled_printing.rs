@@ -1,9 +1,7 @@
 //! Printing dependencies required by the public compiled-expression caller.
-#![cfg(not(target_family = "wasm"))]
 #[path = "../../suss-cli/tests/support/jvm_oracle.rs"]
 mod jvm_oracle;
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
 use suss_compile::{portable_macros::CompiledMacros, portable_session::Session};

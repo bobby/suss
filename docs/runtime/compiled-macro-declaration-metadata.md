@@ -56,22 +56,3 @@ ClojureScript analyzer, under EPL-1.0; the source hash and adapted line ranges
 are recorded beside the implementation. The development helper and native
 comparison are original test code. No additional dependency or runtime image
 change is required for this CLI projection.
-
-An independent review regression covers raw name/provisional metadata, false
-hints, dynamic functions, test omission, core file markers and top-fn merge
-precedence in both native caller phases after GC. Its separate development-only
-[primary probe](../../tests/oracle/declaration-metadata-review-probe.clj) executes
-the pinned analyzer directly, including three snapshot/catalog document
-observations plus scalar/provisional/raw function metadata and fresh forward
-declaration argument-list projections. The older staging regression now asserts the observed absence of
-explicit docstrings during initializer analysis while retaining completed and
-snapshot document checks. The original 29-case corpus stays unchanged.
-
-Terminal commands and results are recorded in [archived execution notes][execution-archive]. Independent review,
-the full workspace baseline and exact final-head CI are required before the PR
-is ready. This remains partial issue #14 progress: arbitrary declaration/AST
-schema fields, self-local method records, source and macro dependency cache
-invalidation, temporary evaluator retirement and original M3 lifecycle
-acceptance remain open. No inventory declaration is promoted to complete.
-
-[execution-archive]: https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md

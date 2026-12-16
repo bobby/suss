@@ -1,0 +1,11 @@
+[package]
+name = "suss-test-support"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+suss-core.workspace = true
+suss-compile = { path = "../suss-compile" }
+wasmtime.workspace = true

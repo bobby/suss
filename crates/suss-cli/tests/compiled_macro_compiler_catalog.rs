@@ -1,7 +1,6 @@
 //! Genuine compiler-catalog transport authoring gate. UNCOMPILED/UNEXECUTED.
 //! This exercises compiled source macros, not a host macro evaluator or reify.
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 use suss_cli::{
     portable_macro_data::FormBridge,
     portable_macros::CompiledMacros,

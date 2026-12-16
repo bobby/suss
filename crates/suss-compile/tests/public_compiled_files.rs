@@ -1,7 +1,5 @@
 //! Execute public file, namespace and project APIs through their actual artifacts.
-#![cfg(not(target_family = "wasm"))]
-#[path = "support/compilation_fuel.rs"]
-mod compilation_fuel;
+use suss_test_support::compilation_fuel;
 use compilation_fuel::COMPILATION_FUEL;
 
 use std::{path::Path, sync::OnceLock};

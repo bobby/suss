@@ -1,9 +1,6 @@
 //! Retained core prerequisites for the unchanged compiled expression corpus.
-#![cfg(not(target_family = "wasm"))]
-#[path = "support/portable_compare.rs"]
-mod portable_compare;
-#[path = "support/portable_decode.rs"]
-mod portable_decode;
+use suss_test_support::portable_compare;
+use suss_test_support::portable_decode;
 use portable_decode::Decoder;
 use suss_compile::portable_session::Session;
 use suss_reader::{ParserState, parse_all};

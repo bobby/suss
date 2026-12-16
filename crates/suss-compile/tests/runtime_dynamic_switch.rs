@@ -1,6 +1,6 @@
 //! Execute generated runtime switches and compiled source against the same cells.
 //! These are context-storage gates, not continuation/scheduler acceptance.
-mod support;
+use suss_test_support as support;
 use std::collections::BTreeMap;
 use suss_compile::{
     portable::{
