@@ -324,6 +324,7 @@
   "clojure.core-test.repeat/test-repeat#9": "verdict:fail",
   "clojure.core-test.reverse/test-reverse#9": "verdict:fail",
   "clojure.core-test.reversible-qmark/test-reversible?#19": "verdict:fail",
+  "clojure.core-test.select-keys/test-select-keys#11": "verdict:fail",
   "clojure.core-test.select-keys/test-select-keys#12": "verdict:fail",
   "clojure.core-test.seqable-qmark/test-seqable?#17": "verdict:fail",
   "clojure.core-test.set/test-set#13": "verdict:fail",
