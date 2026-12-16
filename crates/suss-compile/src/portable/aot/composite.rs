@@ -4,8 +4,8 @@
 //! projection and validation precede the argument ownership walk and allocation.
 //! Releasing transfer buffers is independent of retiring unclaimed handles.
 use super::{self as aot, Scalar};
+use layout::tag_scalar;
 use wasm_encoder::*;
-use wit_parser::Int;
 
 mod buffers;
 mod flat;
@@ -69,15 +69,6 @@ fn store(scalar: Scalar) -> Instruction<'static> {
         Scalar::F64 => F64Store(memory(0, 3)),
     }
 }
-fn tag_scalar(tag: Int) -> Scalar {
-    match tag {
-        Int::U8 => Scalar::U8,
-        Int::U16 => Scalar::U16,
-        Int::U32 => Scalar::U32,
-        Int::U64 => Scalar::U64,
-    }
-}
-
 struct Locals {
     value: u32,
     tree: u32,

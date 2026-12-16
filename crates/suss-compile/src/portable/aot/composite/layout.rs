@@ -51,6 +51,15 @@ pub struct Registry<'a> {
     pub nodes: Vec<Node>,
 }
 
+pub(super) fn tag_scalar(tag: Int) -> Scalar {
+    match tag {
+        Int::U8 => Scalar::U8,
+        Int::U16 => Scalar::U16,
+        Int::U32 => Scalar::U32,
+        Int::U64 => Scalar::U64,
+    }
+}
+
 fn normalized(resolve: &Resolve, mut ty: Type) -> Type {
     while let Type::Id(id) = ty {
         if let TypeDefKind::Type(next) = resolve.types[id].kind {
