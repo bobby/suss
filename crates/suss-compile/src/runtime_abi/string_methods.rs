@@ -140,94 +140,37 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
 /// JavaScript receiver coercion or the public substring argument normalization.
 fn storage_functions(b: &mut Builder) {
     use Instruction::*;
+    let params = [VALUE, VALUE];
+    let mut locals = Locals::new(&params);
+    let [length, width, start, matched] = std::array::from_fn(|_| locals.alloc(ValType::I32));
     let mut body = vec![];
-    for parameter in [0, 1] {
-        body.extend([
-            LocalGet(parameter),
-            RefTestNonNull(HeapType::Concrete(STRING)),
-            I32Eqz,
-            If(BlockType::Empty),
-        ]);
-        nominal::error(&mut body);
-        body.push(End);
-        body.extend([
-            LocalGet(parameter),
-            RefCastNonNull(HeapType::Concrete(STRING)),
-            ArrayLen,
-            LocalSet(parameter + 2),
-        ]);
+    for (parameter, size) in [(0, length), (1, width)] {
+        body.extend([LocalGet(parameter), RefTestNonNull(HeapType::Concrete(STRING)), I32Eqz]);
+        body.if_(nominal::error);
+        body.extend([LocalGet(parameter), RefCastNonNull(HeapType::Concrete(STRING)), ArrayLen, LocalSet(size)]);
     }
-    body.extend([
-        LocalGet(3),
-        LocalGet(2),
-        I32GtU,
-        If(BlockType::Empty),
-        I32Const(-1),
-        RefI31,
-        Return,
-        End,
-        I32Const(0),
-        LocalSet(4),
-        Block(BlockType::Empty),
-        Loop(BlockType::Empty),
-        LocalGet(4),
-        LocalGet(2),
-        LocalGet(3),
-        I32Sub,
-        I32GtU,
-        BrIf(1),
-        I32Const(0),
-        LocalSet(5),
-        Block(BlockType::Empty),
-        Loop(BlockType::Empty),
-        LocalGet(5),
-        LocalGet(3),
-        I32Eq,
-        BrIf(1),
-        LocalGet(0),
-        RefCastNonNull(HeapType::Concrete(STRING)),
-        LocalGet(4),
-        LocalGet(5),
-        I32Add,
-        ArrayGetU(STRING),
-        LocalGet(1),
-        RefCastNonNull(HeapType::Concrete(STRING)),
-        LocalGet(5),
-        ArrayGetU(STRING),
-        I32Ne,
-        BrIf(1),
-        LocalGet(5),
-        I32Const(1),
-        I32Add,
-        LocalSet(5),
-        Br(0),
-        End,
-        End,
-        LocalGet(5),
-        LocalGet(3),
-        I32Eq,
-        If(BlockType::Empty),
-        LocalGet(4),
-        Call(b.names["long-box-u32"]),
-        Return,
-        End,
-        LocalGet(4),
-        I32Const(1),
-        I32Add,
-        LocalSet(4),
-        Br(0),
-        End,
-        End,
-        I32Const(-1),
-        RefI31,
-    ]);
-    b.function_with_locals(
-        "string-index-of",
-        &[VALUE, VALUE],
-        &[VALUE],
-        &[(4, ValType::I32)],
-        &body,
-    );
+    body.extend([LocalGet(width), LocalGet(length), I32GtU]);
+    body.if_(|code| code.extend([I32Const(-1), RefI31, Return]));
+    body.extend([I32Const(0), LocalSet(start)]);
+    body.block(|code| code.loop_(|code| {
+        code.extend([
+            LocalGet(start), LocalGet(length), LocalGet(width), I32Sub, I32GtU, BrIf(1),
+            I32Const(0), LocalSet(matched),
+        ]);
+        code.block(|code| code.loop_(|code| code.extend([
+            LocalGet(matched), LocalGet(width), I32Eq, BrIf(1),
+            LocalGet(0), RefCastNonNull(HeapType::Concrete(STRING)),
+            LocalGet(start), LocalGet(matched), I32Add, ArrayGetU(STRING),
+            LocalGet(1), RefCastNonNull(HeapType::Concrete(STRING)),
+            LocalGet(matched), ArrayGetU(STRING), I32Ne, BrIf(1),
+            LocalGet(matched), I32Const(1), I32Add, LocalSet(matched), Br(0),
+        ])));
+        code.extend([LocalGet(matched), LocalGet(width), I32Eq]);
+        code.if_(|code| code.extend([LocalGet(start), Call(b.names["long-box-u32"]), Return]));
+        code.extend([LocalGet(start), I32Const(1), I32Add, LocalSet(start), Br(0)]);
+    }));
+    body.extend([I32Const(-1), RefI31]);
+    b.function_with_locals("string-index-of", &params, &[VALUE], &locals.groups, &body);
 
     let mut body = vec![
         LocalGet(0),
@@ -331,7 +274,7 @@ fn storage_functions(b: &mut Builder) {
         End,
         End,
     ];
-    nominal::message_error(&mut body, "Expected a UTF-16 code unit");
+    throw_error(&mut body, "Expected a UTF-16 code unit");
     body.push(Unreachable);
     b.function_with_locals(
         "string-from-unit",

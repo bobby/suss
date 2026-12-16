@@ -6,7 +6,7 @@ resolution/type parsing, compiler name munging, protocol-mask tables, gensym and
 `nil-iter`. The 12 original record macro declarations remain separately retained
 under `record-macro-foundations`. Both directories retain upstream EPL notices.
 
-Run `python3 -B scripts/check_record_analyzer_provenance.py` to check the closed,
+Run `python3 -B scripts/provenance.py` to check the closed,
 ordered dependency inventory, exact source ranges, reader contexts, complete
 source bytes, hashes and notice against the actual clean pin. This verifies
 retention only. These forms have not been imported or executed by this change.

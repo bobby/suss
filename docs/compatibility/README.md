@@ -2210,7 +2210,7 @@ two licensed forms:30 selected forms/34 artifacts. Captured JavaScript off-arity
 behavior remains an explicit divergence under the accepted error contract; no full
 public/core/collection acceptance is claimed. The conditional imul provenance
 record is checked against the pin and exact complete form bounds in CI by
-`scripts/bitwise_provenance.py`. Four pinned public-wrapper errors and five separate
+`scripts/provenance.py`. Four pinned public-wrapper errors and five separate
 internal-body diagnostics preserve the captured variadic/live reducer boundary;
 these are outside the70 equal public observations. See [bitwise hashing](../runtime/bitwise-hashing.md).
 

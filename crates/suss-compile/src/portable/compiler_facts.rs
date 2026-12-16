@@ -37,7 +37,7 @@ fn native_interface_facts(
 ) -> Vec<NativeInterfaceFact> {
     let symbol = Symbol { namespace: Some("js".into()), name: "Object".into() };
     match environment.resolve(phase, &symbol, 0..0) {
-        Ok(resolve::Binding::Core { global, export: "object-constructor" })
+        Ok(resolve::Binding::Core { global, export: Some("object-constructor") })
             if global.phase() == phase && global.namespace() == "js" && global.name() == "Object" =>
         {
             vec![NativeInterfaceFact {

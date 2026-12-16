@@ -10,7 +10,7 @@ opens the compilation Macro Session's operation scope. Nested expansion requests
 recursive macro calls, transport helpers and result decoding consume the same
 remaining Store fuel. They do not replenish it. Only a new outer operation starts
 its configured allowance; RAII guards retire scopes on success, failure and unwind.
-See [`Session::budget` and operation scopes](../../crates/suss-compile/src/portable_session.rs).
+See [`Session::budget` and operation scopes](../../crates/suss-compile/src/portable/session/mod.rs).
 
 `Session::eval_with_macros` opens a request before its metered reader, source
 handling and preparation of the supplied fragment. Multiple macro calls within
@@ -18,14 +18,14 @@ that fragment share its compilation allowance. Evaluation of the prepared result
 uses the caller Session's own operation budget.
 
 AOT has a different initial boundary. Its
-[`read_script_forms`](../../crates/suss-compile/src/portable_repl.rs) native parse
+[`read_script_forms`](../../crates/suss-compile/src/portable/session/repl.rs) native parse
 and conditional selection occur before the staged compilation budget.
 `prepare_script_compiled_batch` then prepares top-level forms through logical
 requests, including source macro definitions. There is **no whole-file aggregate
 fuel guarantee** across those requests. Separate selected project worlds retain
 separate compilation Sessions. Formatting/display can also have its own scope.
 
-[`CompiledMacros::define` and `load_source_namespace`](../../crates/suss-compile/src/portable_macros.rs)
+[`CompiledMacros::define` and `load_source_namespace`](../../crates/suss-compile/src/portable/macros/host.rs)
 establish their own outer guards and charge their metered source/reader work.
 When called inside an already active request, their nested guards do not refill.
 
@@ -47,9 +47,9 @@ analysis/lowering and artifact generation, together with:
   copies, allocation work, comparisons and validation. Charges are work units,
   not measured nanoseconds, and do not imply every Rust operation is metered.
 
-See [`CompiledMacros::expand`](../../crates/suss-compile/src/portable_macros.rs),
-[`FormBridge` decoding](../../crates/suss-compile/src/portable_macro_data.rs) and
-[`consume_host_work`](../../crates/suss-compile/src/portable_session.rs).
+See [`CompiledMacros::expand`](../../crates/suss-compile/src/portable/macros/host.rs),
+[`FormBridge` decoding](../../crates/suss-compile/src/portable/macros/data.rs) and
+[`consume_host_work`](../../crates/suss-compile/src/portable/session/mod.rs).
 
 ## Exhaustion, cancellation and publication
 
@@ -64,8 +64,8 @@ publication of the pending caller fragment; AOT writes output only after success
 compilation. Staged macro bindings have explicit restoration paths. Already executed
 Macro effects are retained, not rolled back. A later operation can recover with the
 same configured allowance. These are not atomic-filesystem or general effect-rollback
-promises. See [staging](../../crates/suss-compile/src/portable_repl.rs) and
-[AOT preparation](../../crates/suss-compile/src/portable_aot.rs).
+promises. See [staging](../../crates/suss-compile/src/portable/session/repl.rs) and
+[AOT preparation](../../crates/suss-compile/src/portable/aot/driver.rs).
 
 ## Defaults, configuration and limits
 

@@ -2,6 +2,9 @@
 //! shared-ABI fragments, plus the shipped core bootstrap (`bootstrap`) and
 //! component assembly (`aot`, `command`). Native sessions, expression bundles
 //! and AOT components all compile through it.
+pub mod macros;
+#[cfg(suss_host)]
+pub mod session;
 mod emit;
 mod function_names;
 pub mod analysis_record;
@@ -30,7 +33,7 @@ pub(crate) use origin::clone_form_metered;
 use std::ops::Range;
 use suss_reader::forms::{read_forms, resolve_conditionals};
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Clone, Debug, thiserror::Error)]
 #[error("{message} at bytes {span:?}")]
 pub struct Diagnostic {
     pub span: Range<usize>,

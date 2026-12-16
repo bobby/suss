@@ -6,7 +6,7 @@ use crate::portable::resolve::{NominalForm, ProtocolMethod};
 /// the actual Var reference, not storage arrays, capabilities or hash caches.
 /// Their descriptors remain closed to extension, and ordinary final-field
 /// guards reject writes (#278).
-const PUBLIC_FIELD_TYPES: &[&str] = &["VarUnbound"];
+const PUBLIC_FIELD_TYPES: &[&str] = &["VarUnbound", "ExceptionInfo"];
 /// Core types whose constructors user code may call, while their fields stay
 /// private (#279): those core macro expansions construct in user code
 /// (defrecord's seq and iterator, lazy-seq, delay, defmulti), as Clojure's
@@ -555,7 +555,7 @@ impl Analyzer<'_> {
     }
     // Pinned analyzer retains these three field flags; type hints do not impose
     // a runtime guard. Other field attributes remain outside this bounded port.
-    pub(super) fn field_mutable(field: &Form) -> Result<bool, Diagnostic> {
+    pub(in crate::portable) fn field_mutable(field: &Form) -> Result<bool, Diagnostic> {
         let mut flags = [false; 3];
         for metadata in field.metadata.iter().rev() {
             let mut apply = |key: &Form, value: bool| -> Result<(), Diagnostic> {

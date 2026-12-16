@@ -1,194 +1,6 @@
 //! Invocation-scoped scheduler isolation using real portable source fragments.
 //! Raw runtime/core bindings only: no bootstrap or Session private handles.
-use std::{collections::BTreeSet, sync::OnceLock};
-
-use suss_compile::{
-    portable::{
-        self,
-        resolve::{Environment, Phase},
-    },
-    runtime_abi,
-};
-use wasmtime::{
-    Config, Engine, Global, GlobalType, Instance, Linker, Module, Mutability, RefType, Store, Val,
-    ValType,
-};
-
-struct Harness {
-    store: Store<()>,
-    runtime: Instance,
-    linker: Linker<()>,
-    environment: Environment,
-    cells: BTreeSet<(String, String)>,
-}
-impl Harness {
-    fn new() -> Self { Self::with_artifact(None) }
-    fn with_artifact(artifact: Option<&str>) -> Self {
-        static ENGINE: OnceLock<Engine> = OnceLock::new();
-        let engine = ENGINE.get_or_init(|| {
-            let mut config = Config::new();
-            config
-                .wasm_gc(true)
-                .wasm_function_references(true)
-                .wasm_tail_call(true)
-                .wasm_exceptions(true)
-                .consume_fuel(true)
-                .cranelift_opt_level(wasmtime::OptLevel::None);
-            Engine::new(&config).unwrap()
-        });
-        let mut store = Store::new(engine, ());
-        store.set_fuel(1_000_000).unwrap();
-        let bytes = runtime_abi::module();
-        if let Some(name) = artifact {
-            use sha2::{Digest, Sha256};
-            println!("artifact={name} bytes={} sha256={:x}", bytes.len(), Sha256::digest(&bytes));
-            if let Some(path) = std::env::var_os("SUSS_RUNTIME_OWNED_ARTIFACT_DIR") {
-                std::fs::create_dir_all(&path).unwrap();
-                std::fs::write(std::path::PathBuf::from(path).join(format!("{name}.wasm")), &bytes).unwrap();
-            }
-        }
-        runtime_abi::verify_artifact(&bytes, &runtime_abi::Manifest::default()).unwrap();
-        let runtime = Instance::new(&mut store, &Module::new(engine, bytes).unwrap(), &[]).unwrap();
-        let mut linker = Linker::new(engine);
-        linker
-            .instance(&mut store, "suss.runtime", runtime)
-            .unwrap();
-        let bindings = portable::core_bindings::compile(Phase::Runtime).unwrap();
-        runtime_abi::verify_artifact(&bindings.wasm, &runtime_abi::Manifest::default()).unwrap();
-        let instance = linker
-            .instantiate(&mut store, &Module::new(engine, bindings.wasm).unwrap())
-            .unwrap();
-        let mut cells = BTreeSet::new();
-        for identity in bindings.cells {
-            let global = instance
-                .get_global(&mut store, &identity.import_name())
-                .unwrap();
-            linker
-                .define(
-                    &store,
-                    identity.import_module(),
-                    &identity.import_name(),
-                    global,
-                )
-                .unwrap();
-            cells.insert((identity.import_module().to_owned(), identity.import_name()));
-        }
-        Self {
-            store,
-            runtime,
-            linker,
-            environment: Environment::default(),
-            cells,
-        }
-    }
-    fn value(&mut self, name: &str, args: &[Val]) -> Val {
-        self.store.set_fuel(1_000_000).unwrap();
-        let mut result = [Val::null_any_ref()];
-        self.runtime
-            .get_func(&mut self.store, name)
-            .unwrap()
-            .call(&mut self.store, args, &mut result)
-            .unwrap();
-        result[0].clone()
-    }
-    fn integer(&mut self, name: &str, args: &[Val]) -> i32 {
-        self.store.set_fuel(1_000_000).unwrap();
-        let mut result = [Val::I32(-1)];
-        self.runtime
-            .get_func(&mut self.store, name)
-            .unwrap()
-            .call(&mut self.store, args, &mut result)
-            .unwrap();
-        result[0].unwrap_i32()
-    }
-    fn enter(&mut self, key: i32) -> i32 {
-        self.integer("async-enter-invocation", &[Val::I32(key)])
-    }
-    fn run(&mut self, key: i32) -> bool {
-        match self.integer("async-run-invocation", &[Val::I32(key)]) {
-            0 => false,
-            1 => true,
-            other => panic!("invalid scheduler result {other}"),
-        }
-    }
-    fn cancel(&mut self, key: i32) -> i32 {
-        self.integer("async-cancel-invocation", &[Val::I32(key)])
-    }
-    fn counts(&mut self, key: i32) -> (i32, i32, i32) {
-        self.store.set_fuel(1_000_000).unwrap();
-        let mut result = [Val::I32(-1), Val::I32(-1), Val::I32(-1)];
-        self.runtime
-            .get_func(&mut self.store, "async-invocation-counts")
-            .unwrap()
-            .call(&mut self.store, &[Val::I32(key)], &mut result)
-            .unwrap();
-        (
-            result[0].unwrap_i32(),
-            result[1].unwrap_i32(),
-            result[2].unwrap_i32(),
-        )
-    }
-    fn source(&mut self, source: &str) -> Val {
-        self.store.set_fuel(1_000_000).unwrap();
-        let prepared =
-            portable::prepare_fragment(source, &self.environment, Phase::Runtime).unwrap();
-        for identity in &prepared.cells {
-            let key = (identity.import_module().to_owned(), identity.import_name());
-            if self.cells.contains(&key) {
-                continue;
-            }
-            let cell = self.value("binding-unbound", &[]);
-            let ty = cell
-                .unwrap_anyref()
-                .unwrap()
-                .as_struct(&self.store)
-                .unwrap()
-                .unwrap()
-                .ty(&self.store)
-                .unwrap();
-            let global = Global::new(
-                &mut self.store,
-                GlobalType::new(
-                    ValType::Ref(RefType::new(false, ty.into())),
-                    Mutability::Const,
-                ),
-                cell,
-            )
-            .unwrap();
-            self.linker
-                .define(
-                    &self.store,
-                    identity.import_module(),
-                    &identity.import_name(),
-                    global,
-                )
-                .unwrap();
-            self.cells.insert(key);
-        }
-        let module = Module::new(self.store.engine(), prepared.wasm).unwrap();
-        let instance = self.linker.instantiate(&mut self.store, &module).unwrap();
-        let mut result = [Val::null_any_ref()];
-        instance
-            .get_func(&mut self.store, "eval")
-            .unwrap()
-            .call(&mut self.store, &[], &mut result)
-            .unwrap();
-        self.environment = prepared.environment;
-        result[0].clone()
-    }
-    /// A long, as Clojure's integer values are.
-    fn number(&mut self, source: &str) -> i64 {
-        let value = self.source(source);
-        match suss_compile::portable_session::runtime_number(&mut self.store, &value).unwrap() {
-            Some(suss_compile::portable_session::RuntimeNumber::Long(value)) => value,
-            other => panic!("expected a long, observed {other:?}"),
-        }
-    }
-    fn status(&mut self, source: &str) -> i32 {
-        let value = self.source(source);
-        self.integer("future-status", &[value])
-    }
-}
+include!("support/async_harness.rs");
 
 #[test]
 fn invocation_scope_zero_initializer_is_untouched_by_pump_and_cancel_of_one_and_two() {
@@ -332,7 +144,7 @@ fn invocation_scope_descendants_cleanup_and_trap_recovery_restore_caller_without
     assert_eq!(h.enter(2), i32::MIN);
     h.store.set_fuel(50_000).unwrap();
     let error = h
-        .runtime
+        .core
         .get_func(&mut h.store, "async-run-invocation")
         .unwrap()
         .call(&mut h.store, &[Val::I32(i32::MIN)], &mut [Val::I32(-1)])
@@ -349,7 +161,7 @@ fn invocation_scope_descendants_cleanup_and_trap_recovery_restore_caller_without
         "trapped invocation remains rooted until real host recovery"
     );
     h.store.set_fuel(1_000_000).unwrap();
-    h.runtime
+    h.core
         .get_func(&mut h.store, "async-scheduler-recover")
         .unwrap()
         .call(&mut h.store, &[], &mut [])
@@ -394,7 +206,7 @@ fn owned_result_leases_preserve_all_invocation_bits_without_aliasing() {
         }
     }
     let mut observed = [Val::I64(-1)];
-    h.runtime.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap()
+    h.core.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap()
         .call(&mut h.store, &[], &mut observed).unwrap();
     assert_eq!(observed[0].unwrap_i64() as u64, (keys.len() as u64) << 32);
     // Vacant slots are reused even when the key carries its high bit.
@@ -404,7 +216,7 @@ fn owned_result_leases_preserve_all_invocation_bits_without_aliasing() {
         assert_eq!(h.integer("async-owned-result-cancel-invocation", &[Val::I32(i32::MIN + 1)]), 1);
         assert_eq!(h.integer("future-status", &[future]), 3);
     }
-    h.runtime.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap()
+    h.core.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap()
         .call(&mut h.store, &[], &mut observed).unwrap();
     assert_eq!(observed[0].unwrap_i64() as u64, (keys.len() as u64) << 32);
     assert_eq!(h.enter(0), i32::MIN + 1);
@@ -420,7 +232,7 @@ fn owned_pending_factory() -> Vec<u8> {
         heap_type: e::HeapType::Concrete(3 /* Runtime INVOKE in the shared prelude */) }), e::ValType::I32, e::ValType::I32], [value]);
     types.ty().function([], [value]);
     let mut imports = e::ImportSection::new();
-    imports.import("suss.runtime", "future-owned-pending-new", e::EntityType::Function(runtime_abi::TYPE_COUNT));
+    imports.import("suss.bindings.runtime", "future-owned-pending-new", e::EntityType::Function(runtime_abi::TYPE_COUNT));
     imports.import("suss.runtime", "closure-new", e::EntityType::Function(runtime_abi::TYPE_COUNT + 1));
     let mut functions = e::FunctionSection::new();
     functions.function(3 /* Runtime INVOKE in the shared prelude */).function(runtime_abi::TYPE_COUNT + 2);
@@ -460,7 +272,7 @@ fn owned_completion_created_during_cancelled_finally_remains_owned_until_termina
     factory.get_func(&mut h.store, "make").unwrap().call(&mut h.store, &[], &mut maker).unwrap();
     let global = h.environment.resolve(Phase::Runtime, &suss_reader::Symbol::parse("owned-maker"), 0..0).unwrap().global().clone();
     let cell = h.linker.get(&mut h.store, global.import_module(), &global.import_name()).unwrap().into_global().unwrap().get(&mut h.store);
-    h.runtime.get_func(&mut h.store, "binding-set").unwrap().call(&mut h.store, &[cell, maker[0].clone()], &mut []).unwrap();
+    h.linker.get(&mut h.store, "suss.runtime", "binding-set").unwrap().into_func().unwrap().call(&mut h.store, &[cell, maker[0].clone()], &mut []).unwrap();
     h.enter(7);
     h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (set! held (owned-maker)) (suss.async/await* cleanup-input)))))");
     h.enter(17);
@@ -480,6 +292,50 @@ fn owned_completion_created_during_cancelled_finally_remains_owned_until_termina
     assert_eq!(h.integer("future-status", &[held]), 3,
         "unclaimed cleanup work is cancelled when its source owner becomes terminal");
     let mut result = [Val::I64(-1)];
-    h.runtime.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap().call(&mut h.store, &[], &mut result).unwrap();
+    h.core.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap().call(&mut h.store, &[], &mut result).unwrap();
     assert_eq!(result[0].unwrap_i64() as u64, 1u64 << 32, "one retained slot, no live lease");
+}
+
+#[test]
+fn reading_a_pending_owned_future_preserves_the_producer_lease() {
+    let mut h = Harness::new();
+    let future = h.value("future-owned-pending-new", &[]);
+    let owner = std::slice::from_ref(&future);
+    h.checked_language_error("future-result", owner);
+    assert_eq!(h.integer("async-owned-result-owned", owner), 1);
+    let pack = h.source("(array 42 (fn [] nil))");
+    let pack = pack.unwrap_anyref().unwrap().as_struct(&h.store).unwrap().unwrap()
+        .field(&mut h.store, 0).unwrap();
+    assert_eq!(h.integer("future-owned-resolve", &[future.clone(), pack]), 1);
+    assert_eq!(h.integer("future-status", owner), 1);
+    h.value("future-result", owner);
+}
+
+#[test]
+fn interrupted_publication_wakes_its_scope_even_when_another_scope_is_ready() {
+    let mut h = Harness::new();
+    h.enter(1);
+    let gate = h.source("(def gate (suss.internal.async/pending)) gate");
+    let waiter = h.source("(suss.async/future* (suss.async/await* gate))");
+    assert!(h.run(1));
+    h.enter(2);
+    let other = h.source("(suss.async/future* 7)");
+    let resolve = h.function("future-resolve");
+    let args = [gate, Val::null_any_ref()];
+    // Retry only until the first budget that commits the outcome. At that
+    // boundary the waiting task still needs a refresh to enter the queue.
+    for budget in 1..=32768 {
+        h.store.set_fuel(budget).unwrap();
+        let error = resolve.call(&mut h.store, &args, &mut [Val::I32(0)]).unwrap_err();
+        assert_eq!(error.downcast_ref::<wasmtime::Trap>(), Some(&wasmtime::Trap::OutOfFuel));
+        if h.integer("future-status", &args[..1]) == 1 {
+            assert_eq!(h.counts(1).1, 0);
+            assert!(h.run(1));
+            assert_eq!(h.integer("future-status", &[waiter]), 1);
+            assert_eq!(h.integer("future-status", &[other]), 0);
+            assert!(h.run(2));
+            return;
+        }
+    }
+    panic!("no interrupted publication");
 }

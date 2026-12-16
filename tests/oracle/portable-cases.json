@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "e9a10812b48d3e8006d2ed3d2a4a655064f0a09ba87196ce638ddc3b3ffca770",
+  "cases-sha256": "72d89d901142ed29071edb1e10907db32914b0717c589e72428efdda3e866c2f",
   "known-failures": {
     "duplicate-anonymous-arity": "#683",
     "duplicate-named-arity": "#683",
@@ -2259,8 +2259,8 @@
       "id": "exception-info-reordered-fields",
       "source": "(do (deftype ReorderedInfo [data message cause]) (with-redefs [ExceptionInfo ReorderedInfo] (ex-data (ReorderedInfo. 42 \"message\" 9))))",
       "oracle": "suss",
-      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
-      "expected": "42"
+      "why": "Compiled core links its original ExceptionInfo class directly. Rebinding its public Var is specific to Suss.",
+      "expected": "nil"
     },
     {
       "id": "exception-info-missing-field",
@@ -2273,8 +2273,8 @@
       "id": "exception-info-class-predicate-live",
       "source": "(do (deftype AlternateInfo [message data cause]) (let [original (ex-info \"message\" 7)] (with-redefs [ExceptionInfo AlternateInfo] (if (ex-data original) 1 0))))",
       "oracle": "suss",
-      "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
-      "expected": "0"
+      "why": "Compiled core links its original ExceptionInfo class directly. Rebinding its public Var is specific to Suss.",
+      "expected": "1"
     },
     {
       "id": "exception-info-constructor-class-live",

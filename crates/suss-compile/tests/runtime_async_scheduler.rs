@@ -12,7 +12,7 @@ use suss_compile::{
 };
 use wasm_encoder as w;
 use wasmtime::{
-    AsContextMut, Engine, Global, GlobalType, Instance, Linker, Module, Mutability, RefType,
+    Engine, Global, GlobalType, Instance, Linker, Module, Mutability, RefType,
     RootScope, Rooted, Store, StructRef, StructRefPre, Val, ValType,
 };
 
@@ -88,7 +88,7 @@ fn adapters() -> Vec<u8> {
         ("async-scheduler-cancel-all", base + 5),
         ("number-unbox", base + 9),
     ] {
-        imports.import("suss.runtime", name, w::EntityType::Function(ty));
+        imports.import(if name.starts_with("future-") || (name.starts_with("async-") && name != "async-array-append") { "suss.bindings.runtime" } else { "suss.runtime" }, name, w::EntityType::Function(ty));
     }
     let imported = 12;
     let mut functions = w::FunctionSection::new();
@@ -235,6 +235,7 @@ fn adapters() -> Vec<u8> {
 struct Harness {
     store: Store<()>,
     runtime: Instance,
+    core: Instance,
     adapter: Instance,
     linker: Linker<()>,
     environment: Environment,
@@ -249,13 +250,28 @@ impl Harness {
         if fuel {
             store.set_fuel(1_000_000).unwrap();
         }
-        let bytes = runtime_abi::module();
-        runtime_abi::verify_artifact(&bytes, &runtime_abi::Manifest::default()).unwrap();
-        let runtime = Instance::new(&mut store, &Module::new(engine, bytes).unwrap(), &[]).unwrap();
+        static SHARED: std::sync::OnceLock<(Module, Module)> = std::sync::OnceLock::new();
+        let compile = || {
+            let bytes = runtime_abi::module();
+            runtime_abi::verify_artifact(&bytes, &runtime_abi::Manifest::default()).unwrap();
+            let core = portable::core_bindings::compile(Phase::Runtime).unwrap();
+            (Module::new(engine, bytes).unwrap(), Module::new(engine, core.wasm).unwrap())
+        };
+        let metered;
+        let (runtime_module, core_module) = if fuel {
+            metered = compile();
+            &metered
+        } else {
+            SHARED.get_or_init(compile)
+        };
+        let runtime = Instance::new(&mut store, runtime_module, &[]).unwrap();
         let mut linker = Linker::new(engine);
         linker
             .instance(&mut store, "suss.runtime", runtime)
             .unwrap();
+        let core = linker.instantiate(&mut store, core_module).unwrap();
+        linker.allow_shadowing(true);
+        linker.instance(&mut store, "suss.bindings.runtime", core).unwrap();
         let adapter = linker
             .instantiate(&mut store, &Module::new(engine, adapters()).unwrap())
             .unwrap();
@@ -305,34 +321,33 @@ impl Harness {
         Self {
             store,
             runtime,
+            core,
             adapter,
             linker,
             environment,
             cells,
         }
     }
+    fn function(&mut self, name: &str) -> wasmtime::Func {
+        self.core.get_func(&mut self.store, name).or_else(|| self.linker.get(&mut self.store, "suss.runtime", name).ok()?.into_func()).unwrap()
+    }
     fn value(&mut self, name: &str, args: &[Val]) -> Val {
         let mut result = [Val::null_any_ref()];
-        self.runtime
-            .get_func(&mut self.store, name)
-            .unwrap()
+        self.function(name)
             .call(&mut self.store, args, &mut result)
             .unwrap();
         result[0].clone()
     }
     fn integer(&mut self, name: &str, args: &[Val]) -> i32 {
         let mut result = [Val::I32(-1)];
-        self.runtime
-            .get_func(&mut self.store, name)
-            .unwrap()
+        self.function(name)
             .call(&mut self.store, args, &mut result)
             .unwrap();
         result[0].unwrap_i32()
     }
     fn counts(&mut self) -> (i32, i32) {
         let mut result = [Val::I32(-1), Val::I32(-1)];
-        self.runtime
-            .get_func(&mut self.store, "async-scheduler-counts")
+        self.core.get_func(&mut self.store, "async-scheduler-counts")
             .unwrap()
             .call(&mut self.store, &[], &mut result)
             .unwrap();
@@ -512,10 +527,7 @@ impl Harness {
         values.iter().map(|value| self.decode(value)).collect()
     }
     fn rejected(&mut self, name: &str, args: &[Val]) {
-        let error = self
-            .runtime
-            .get_func(&mut self.store, name)
-            .unwrap()
+        let error = self.function(name)
             .call(&mut self.store, args, &mut [Val::null_any_ref()])
             .unwrap_err();
         assert!(
@@ -700,11 +712,10 @@ fn pending_producer_live_slots_and_captured_closure_survive_without_external_han
     let module = h.module("(let [captured 41] (fn [c] (do (t/observe (t/producer c)) (t/resolve (t/producer c) (+ captured (t/read-slot c))))))");
     {
         let mut scope = RootScope::new(&mut h.store);
-        let runtime = h.runtime;
+        let linker = &h.linker;
         let call = |scope: &mut RootScope<&mut Store<()>>, name: &str, args: &[Val]| {
             let mut value = [Val::null_any_ref()];
-            runtime
-                .get_func(&mut *scope, name)
+            linker.get(&mut *scope, if name.starts_with("future-") || name.starts_with("async-") { "suss.bindings.runtime" } else { "suss.runtime" }, name).unwrap().into_func()
                 .unwrap()
                 .call(&mut *scope, args, &mut value)
                 .unwrap();
@@ -1052,9 +1063,7 @@ fn check_trapped_resume(unreachable: bool) {
     });
     let token = h.value("async-registration-new", &[cont, dependency, resume]);
     h.store.set_fuel(50_000).unwrap();
-    let error = h
-        .runtime
-        .get_func(&mut h.store, "async-scheduler-run-one")
+    let error = h.core.get_func(&mut h.store, "async-scheduler-run-one")
         .unwrap()
         .call(&mut h.store, &[], &mut [Val::I32(-1)])
         .unwrap_err();
@@ -1075,8 +1084,7 @@ fn check_trapped_resume(unreachable: bool) {
         [17],
         "must enter the compiled resume before trapping"
     );
-    h.runtime
-        .get_func(&mut h.store, "async-scheduler-recover")
+    h.core.get_func(&mut h.store, "async-scheduler-recover")
         .unwrap()
         .call(&mut h.store, &[], &mut [])
         .unwrap();
@@ -1139,9 +1147,7 @@ fn interrupted_trap_recovery_retries_root_retirement_without_replay() {
         let owner = h.value("future-pending-new", &[]);
         let cont = h.continuation(owner.clone(), task.clone(), 0);
         let token = h.value("async-task-start", &[cont, resume.clone()]);
-        let error = h
-            .runtime
-            .get_func(&mut h.store, "async-scheduler-run-one")
+        let error = h.core.get_func(&mut h.store, "async-scheduler-run-one")
             .unwrap()
             .call(&mut h.store, &[], &mut [Val::I32(-1)])
             .unwrap_err();
@@ -1150,9 +1156,7 @@ fn interrupted_trap_recovery_retries_root_retirement_without_replay() {
             Some(&wasmtime::Trap::UnreachableCodeReached)
         );
         h.store.set_fuel(budget).unwrap();
-        let recovery = h
-            .runtime
-            .get_func(&mut h.store, "async-scheduler-recover")
+        let recovery = h.core.get_func(&mut h.store, "async-scheduler-recover")
             .unwrap();
         match recovery.call(&mut h.store, &[], &mut []) {
             Ok(()) => finished += 1,
@@ -1194,7 +1198,7 @@ fn interrupted_trap_recovery_retries_root_retirement_without_replay() {
         let nil = h.value("nil", &[]);
         h.store.set_fuel(budget).unwrap();
         let outcome = h
-            .runtime
+            .core
             .get_func(&mut h.store, "future-reject")
             .unwrap()
             .call(
@@ -1216,8 +1220,7 @@ fn interrupted_trap_recovery_retries_root_retirement_without_replay() {
         if !terminal {
             h.integer("future-reject", &[owner, nil]);
         }
-        h.runtime
-            .get_func(&mut h.store, "async-scheduler-recover")
+        h.core.get_func(&mut h.store, "async-scheduler-recover")
             .unwrap()
             .call(&mut h.store, &[], &mut [])
             .unwrap();
@@ -1397,7 +1400,7 @@ fn cancellation_publication_fuel_sweep_keeps_old_waiter_or_complete_request() {
     let resume = h.closure("(fn [c] (do (t/emit (t/event-kind c)) (t/complete c 3 nil)))");
     let mut trapped = 0;
     let mut published = 0;
-    for budget in (0..=2048).step_by(16) {
+    for budget in (0..=8192).step_by(16) {
         h.store.set_fuel(1_000_000).unwrap();
         let owner = h.value("future-pending-new", &[]);
         let dependency = h.value("future-pending-new", &[]);
@@ -1408,9 +1411,7 @@ fn cancellation_publication_fuel_sweep_keeps_old_waiter_or_complete_request() {
             &[cont, dependency.clone(), resume.clone()],
         );
         h.store.set_fuel(budget).unwrap();
-        let outcome = h
-            .runtime
-            .get_func(&mut h.store, "async-task-cancel")
+        let outcome = h.core.get_func(&mut h.store, "async-task-cancel")
             .unwrap()
             .call(&mut h.store, &[owner.clone()], &mut [Val::I32(-1)]);
         if let Err(error) = outcome {
@@ -1449,7 +1450,7 @@ fn cancellation_publication_fuel_sweep_keeps_old_waiter_or_complete_request() {
         "sweep must cover both publication sides"
     );
     assert!(h.trace().iter().all(|event| *event == 3));
-    assert_eq!(h.trace().len(), (0..=2048).step_by(16).count());
+    assert_eq!(h.trace().len(), (0..=8192).step_by(16).count());
 }
 
 #[test]
@@ -1851,5 +1852,33 @@ fn pending_root_redefinitions_are_global_and_restore_on_return_or_cancellation_a
         let value = h.value("binding-get", &[cell]);
         assert_eq!(h.decode(&value), 1, "owning return/cancellation restores the original root");
         assert_eq!(h.counts(), (0, 0));
+    }
+}
+
+#[test]
+fn registration_operations_reject_non_tokens_and_preserve_unsigned_generations() {
+    let mut h = Harness::new();
+    let nil = h.value("nil", &[]);
+    h.rejected("async-registration-enqueue", &[nil.clone(), Val::I32(0)]);
+    h.rejected("async-registration-retire", &[nil.clone()]);
+    let resume = h.closure("(fn [c] (t/emit 1))");
+    for generation in [0x3fff_ffff, 0x7fff_ffff] {
+        let owner = h.value("future-pending-new", &[]);
+        let gate = h.value("future-pending-new", &[]);
+        let cont = h.continuation(owner.clone(), nil.clone(), generation);
+        let token = h.value("async-registration-new", &[cont.clone(), gate, resume.clone()]);
+        assert_eq!(h.integer("async-registration-generation", &[token]), generation as i32);
+        if generation == 0x7fff_ffff {
+            h.rejected("async-task-cancel", &[owner.clone()]);
+            assert_eq!(h.integer("async-task-cancel-requested", &[owner]), 0);
+        } else {
+            assert_eq!(h.integer("async-task-cancel", &[owner]), 1);
+            assert_eq!(h.integer("async-scheduler-run-one", &[]), 1);
+            let snapshot = h.value("async-continuation-snapshot", &[cont.clone()]);
+            let array = snapshot.unwrap_anyref().unwrap().as_array(&h.store).unwrap().unwrap();
+            let next = array.get(&mut h.store, 5).unwrap();
+            assert_eq!(next.unwrap_anyref().unwrap().as_i31(&h.store).unwrap().unwrap().get_u32(), generation + 1);
+            h.advance(&cont, generation + 2);
+        }
     }
 }

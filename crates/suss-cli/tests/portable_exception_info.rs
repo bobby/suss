@@ -85,6 +85,15 @@ fn exception_info_payload_and_closure_fields_survive_throw_frame_exit_and_gc() {
     assert_eq!(number(&mut s, &current), num(1.0));
 }
 #[test]
+fn a_runtime_error_without_a_cause_returns_nil() {
+    let mut s = Session::new().unwrap();
+    s.eval("(def arity (fn [a] a))").unwrap();
+    assert_eq!(
+        eval(&mut s, "(try (arity 1 2) (catch :default e (if (nil? (ex-cause e)) 42 0)))"),
+        num(42.0)
+    );
+}
+#[test]
 fn ordinary_values_and_user_objects_do_not_impersonate_exception_info() {
     let mut s = Session::new().unwrap();
     s.eval("(deftype Fake [message data cause])").unwrap();
@@ -202,37 +211,27 @@ fn exception_info_getters_ignore_user_types_when_the_class_var_is_redefined() {
 }
 
 #[test]
-fn ordinary_exception_info_calls_return_a_truthy_non_exception_realm_value() {
+fn exception_info_rejects_inherited_fields_without_class_identity() {
     let mut s = Session::new().unwrap();
-    assert_eq!(
-        eval(&mut s, "(if (ExceptionInfo \"message\" 7 nil) 1 0)"),
-        num(1.0)
-    );
-    assert_eq!(
-        eval(
-            &mut s,
-            "(if (instance? ExceptionInfo (ExceptionInfo \"message\" 7 nil)) 1 0)"
-        ),
-        num(0.0)
-    );
-    assert_eq!(
-        eval(
-            &mut s,
-            "(if (ex-data (ExceptionInfo \"message\" 7 nil)) 1 0)"
-        ),
-        num(0.0)
-    );
-    let value = s.eval("(ExceptionInfo \"saved\" (fn [] 42) nil)").unwrap();
+    s.eval("(deftype Fake [data]) (def fake (Fake. 42))").unwrap();
+    s.eval("(set! (.-__proto__ (.-prototype Fake)) (.-prototype ExceptionInfo))").unwrap();
+    assert_eq!(eval(&mut s, "(if (instance? ExceptionInfo fake) 1 0)"), num(0.0));
+    assert_eq!(eval(&mut s, "(if (ex-data fake) 1 0)"), num(0.0));
+}
+
+#[test]
+fn ordinary_exception_info_calls_follow_deftype_semantics() {
+    let mut s = Session::new().unwrap();
+    s.eval("(deftype Other [message data cause]) (def ordinary (ExceptionInfo 1 2 nil))").unwrap();
     s.collect().unwrap();
-    assert_eq!(
-        s.inspect(&value, |store, value| Ok(value
-            .unwrap_anyref()
-            .unwrap()
-            .as_struct(&store)?
-            .is_some()))
-            .unwrap(),
-        true
-    );
+    for source in [
+        "(if ordinary 1 0)",
+        "(if (instance? ExceptionInfo ordinary) 1 0)",
+        "(if (ex-data ordinary) 1 0)",
+        "(if (identical? ordinary (Other 1 2 nil)) 0 1)",
+    ] {
+        assert_eq!(eval(&mut s, source), num(0.0), "{source}");
+    }
 }
 
 #[test]

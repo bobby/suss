@@ -14,17 +14,6 @@
     "ADR-0003 returns a Double from float. A first-class rounded input retains its widened Double value in range text, rather than inventing a boxed Float; one fresh control records this difference."
   ],
   "files": {
-    "crates/suss-cli/tests/clojure_char.rs": "8a8a4291ff48acadfd9a496ecd8430c41fea6e5c66d617618a9a44d3e1459390",
-    "crates/suss-compile/src/portable/hir.rs": "cf2913b54c95d239ea30e756739f3d48d4656cef2d3d48e534a22c34f4bd869e",
-    "crates/suss-compile/src/portable/hir/local_hints.rs": "9b72a55c018e1fc96efc27c28fa59d07c48942e3e74b73a3711a37e576f3757b",
-    "crates/suss-compile/src/portable/emit/unboxed.rs": "9f90f38d46473857714580ddd0db8914bbb23f4c5eacf95349af914484bb7d60",
-    "crates/suss-compile/src/portable/emit/unboxed/numeric_casts.rs": "8ae8eec83a26ca1f50754e38f2752b386fa7986267c9c6d94eba8a771a9e8411",
-    "crates/suss-compile/src/runtime_abi/bitwise.rs": "eb1a51b52ed9bdd6de245a2761c596ec1618aca85a2b877b227008301d04d9ad",
-    "crates/suss-compile/src/runtime_abi/numeric.rs": "94e1a6e1683265a4973de62046844b075b4701bcb2babf5ef6b522815b436da0",
-    "docs/compatibility/bootstrap/exact-integers.sus": "a4cfd726d19c4c6da4eae2bd118ec009f96394b1a2c172ffbd2bfa77c4e75977",
-    "runtime/numeric/src/lib.rs": "33cdfa128995f1d40e7bcbd295607fd80286c1dcdc8352b8ae83bf42988dcfce",
-    "runtime/numeric/artifact/manifest.json": "3bf856201e249ea82f2a7d4cdccf147697bb1c7462823fa15f270b370df3b4b3",
-    "runtime/numeric/artifact/numeric.wasm": "3b73ca99259700f5ab1231b474ec0675090879ec25957f4f5ed7ea0a2c080b9f",
     "docs/compatibility/character/NOTICE": "6d0e9c1bfe1a90453e40b83c99a5caba391a2a9df9bf2e998fc5eca11770ab58",
     "results/m12-character-coercion/upstream-char.clj": "e9bd421c4c5405005918b3546cfd7eb23f2c9bade16a816c3dcc3222d074c5ad",
     "results/m12-character-coercion/primary/cases.json": "88566be353e22fbec0c90b18d0545e64253eb10dceba5cb813aea8dfcb66746c",
@@ -32,5 +21,8 @@
     "results/m12-character-coercion/object-float-probe/cases.json": "11c780aa9937a5670309430fac578bbf22635178404bb3f625b009a84b54136d",
     "results/m12-character-coercion/exact-number-primary/cases.json": "55ab718520fc1c18d0fcefd4f86716ba6bae43b36439f773ca386a1889d437b3",
     "results/m12-character-coercion/effects/cases.json": "4e84e840c429663fc1c1984fd56789eecb04c000400d3cf66bf054895839bda0"
+  },
+  "bootstrap_forms": {
+    "char": "5b08c55ddccfdcbc1f4976966d25b8918af27f619b6638ac4ff7a741a3627991"
   }
 }

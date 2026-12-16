@@ -47,41 +47,40 @@ pub mod portable;
 pub mod runtime_abi;
 pub mod worlds;
 
-// Native compiled phase/session host for compiler embedding and CLI paths.
-// Wasm target assembly remains in portable; these modules require Wasmtime.
+// Preserve the public paths used by embedders.
 #[cfg(suss_host)]
-pub mod portable_analyze;
+pub use portable::session::analyze as portable_analyze;
 #[cfg(suss_host)]
-pub mod portable_aot;
+pub use portable::aot::driver as portable_aot;
 #[cfg(suss_host)]
-mod portable_defn;
-mod portable_lazy_seq;
-mod portable_core_macros;
-mod portable_state_macros;
-mod portable_when_let;
+pub(crate) use portable::macros::upstream::defn as portable_defn;
+pub(crate) use portable::macros::upstream::lazy_seq as portable_lazy_seq;
+pub(crate) use portable::macros::upstream::core_macros as portable_core_macros;
+pub(crate) use portable::macros::upstream::state_macros as portable_state_macros;
+pub(crate) use portable::macros::upstream::when_let as portable_when_let;
 #[cfg(suss_host)]
-pub mod portable_expression;
+pub use portable::session::expression as portable_expression;
 #[cfg(suss_host)]
-pub mod portable_macro_data;
+pub use portable::macros::data as portable_macro_data;
 #[cfg(suss_host)]
-pub mod portable_macro_graph;
+pub use portable::macros::graph as portable_macro_graph;
 #[cfg(suss_host)]
-pub mod portable_macros;
+pub use portable::macros::host as portable_macros;
 #[cfg(suss_host)]
-mod portable_module_cache;
+pub(crate) use portable::session::module_cache as portable_module_cache;
 #[cfg(suss_host)]
-pub mod portable_project;
-mod portable_record_emitter;
+pub use portable::session::project as portable_project;
+pub(crate) use portable::macros::record::emitter as portable_record_emitter;
 #[cfg(suss_host)]
-mod portable_record_factories;
+pub(crate) use portable::macros::record::factories as portable_record_factories;
 #[cfg(suss_host)]
-mod portable_record_label;
-mod portable_record_protocol_facts;
-mod portable_record_public;
+pub(crate) use portable::macros::record::label as portable_record_label;
+pub(crate) use portable::macros::record::protocol_facts as portable_record_protocol_facts;
+pub(crate) use portable::macros::record::public as portable_record_public;
 #[cfg(suss_host)]
-pub mod portable_repl;
+pub use portable::session::repl as portable_repl;
 #[cfg(suss_host)]
-pub mod portable_session;
+pub use portable::session as portable_session;
 
 pub use config::{SussConfig, WorldConfig};
 pub use error::{CompileError, CompileResult};

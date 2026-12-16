@@ -19,30 +19,12 @@ pub(super) const CORE_CLOSED_BIT: i64 = 1 << 60;
 /// With CORE_PRIVATE_BIT: core types whose constructor user code may call, as
 /// Clojure's MapEntry and LazySeq constructors are public (#279).
 pub(super) const CORE_CONSTRUCTIBLE_BIT: i64 = 1 << 59;
-/// Runtime-built descriptors (errors, ExceptionInfo, ...) have fixed identities
+/// Runtime-built descriptors (errors, ...) have fixed identities
 /// below the first counter-assigned one; they are closed to extension too.
 pub(super) const FIRST_COUNTED_IDENTITY: i64 = numeric::ERROR_GLOBALS as i64 + 5;
 
 pub(super) fn error(body: &mut Vec<Instruction<'static>>) {
-    message_error(body, "Invalid nominal operation");
-}
-pub(super) fn message_error(body: &mut Vec<Instruction<'static>>, text: &str) {
-    use Instruction::*;
-    let message: Vec<_> = text.encode_utf16().collect();
-    body.push(GlobalGet(ERROR_GLOBAL));
-    body.extend(message.iter().map(|unit| I32Const(*unit as i32)));
-    body.extend([
-        ArrayNewFixed {
-            array_type_index: STRING,
-            array_size: message.len() as u32,
-        },
-        sentinel_value(NIL),
-        sentinel_value(NIL),
-        I32Const(0), // Identity UID, unassigned.
-        RefI31,
-        StructNew(8),
-        Throw(0),
-    ]);
+    throw_error(body, "Invalid nominal operation");
 }
 fn guard(body: &mut Vec<Instruction<'static>>, local: u32, ty: u32) {
     use Instruction::*;
@@ -102,8 +84,8 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     get(&mut body, 0, OBJECT, 0);
     body.extend([RefCastNonNull(HeapType::Concrete(DESCRIPTOR)),
         StructGet { struct_type_index: DESCRIPTOR, field_index: 0 },
-        I64Const(CORE_PRIVATE_BIT), I64And, I64Eqz, I32Eqz]);
-    // Runtime-owned descriptors, including ExceptionInfo, predate the first
+        I64Const(CORE_PRIVATE_BIT | CORE_CLOSED_BIT), I64And, I64Eqz, I32Eqz]);
+    // Runtime-owned descriptors, including errors, predate the first
     // counter-assigned identity and do not carry the source-core privacy flag.
     get(&mut body, 0, OBJECT, 0);
     body.extend([RefCastNonNull(HeapType::Concrete(DESCRIPTOR)),
@@ -279,7 +261,13 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
         If(BlockType::Empty),
         LocalGet(1),
         LocalGet(2),
+        // Validate the prototype carrier even on a nominal miss. Only open
+        // types can acquire membership by inheriting a prototype.
         Call(b.names["owned-prototype-instance"]),
+    ]);
+    get(&mut body, 0, DESCRIPTOR, 0);
+    body.extend([
+        I64Const(CORE_CLOSED_BIT), I64And, I64Eqz, I32And,
         Return,
         End,
     ]);

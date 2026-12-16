@@ -2109,7 +2109,7 @@
    :arities {:fixed [3] :variadic-min nil}
    :dependencies ["runtime:pr-writer-ex-info:11756" "runtime:IPrintWithWriter:806" "shared ABI descriptor/UserObject"]
    :classification :adapted
-   :rationale "Original descriptor-backed core closures preserve constructor/getter payloads, live class/cell identity, field-name lookup and source order on the shared GC runtime. Fixed arities, false/nil/undefined, typed catches and retained closures execute. Printing follows Clojure's print-throwable without stack frames (#304). Full core import, persistent map data, stack traces and full ordinary-object coercion/field adaptation remain unfinished. No upstream form is copied."
+   :rationale "Compiled core defines ExceptionInfo as a deftype with public final fields. Its functions link the core class directly, preserve argument order and payload identity, and recognize runtime error messages. JavaScript receiver and prototype behavior is excluded."
    :status :in-progress
    :adaptation-path "docs/runtime/exception-info.md"
    :alternative nil
@@ -2119,7 +2119,7 @@
    :arities {:fixed [2 3] :variadic-min nil}
    :dependencies ["runtime:ExceptionInfo:11767"]
    :classification :adapted
-   :rationale "Original descriptor-backed core closures preserve constructor/getter payloads, live class/cell identity, field-name lookup and source order on the shared GC runtime. Fixed arities, false/nil/undefined, typed catches and retained closures execute. Printing follows Clojure's print-throwable without stack frames (#304). Full core import, persistent map data, stack traces and full ordinary-object coercion/field adaptation remain unfinished. No upstream form is copied."
+   :rationale "Compiled core defines ExceptionInfo as a deftype with public final fields. Its functions link the core class directly, preserve argument order and payload identity, and recognize runtime error messages. JavaScript receiver and prototype behavior is excluded."
    :status :in-progress
    :adaptation-path "docs/runtime/exception-info.md"
    :alternative nil
@@ -2129,7 +2129,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:ExceptionInfo:11767" "macro:instance?:1025"]
    :classification :adapted
-   :rationale "Original descriptor-backed core closures preserve constructor/getter payloads, live class/cell identity, field-name lookup and source order on the shared GC runtime. Fixed arities, false/nil/undefined, typed catches and retained closures execute. Printing follows Clojure's print-throwable without stack frames (#304). Full core import, persistent map data, stack traces and full ordinary-object coercion/field adaptation remain unfinished. No upstream form is copied."
+   :rationale "Compiled core defines ExceptionInfo as a deftype with public final fields. Its functions link the core class directly, preserve argument order and payload identity, and recognize runtime error messages. JavaScript receiver and prototype behavior is excluded."
    :status :in-progress
    :adaptation-path "docs/runtime/exception-info.md"
    :alternative nil
@@ -2139,7 +2139,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:ExceptionInfo:11767" "shared ABI Error adaptation"]
    :classification :adapted
-   :rationale "Original descriptor-backed core closures preserve constructor/getter payloads, live class/cell identity, field-name lookup and source order on the shared GC runtime. Fixed arities, false/nil/undefined, typed catches and retained closures execute. Printing follows Clojure's print-throwable without stack frames (#304). Full core import, persistent map data, stack traces and full ordinary-object coercion/field adaptation remain unfinished. No upstream form is copied."
+   :rationale "Compiled core defines ExceptionInfo as a deftype with public final fields. Its functions link the core class directly, preserve argument order and payload identity, and recognize runtime error messages. JavaScript receiver and prototype behavior is excluded."
    :status :in-progress
    :adaptation-path "docs/runtime/exception-info.md"
    :alternative nil
@@ -2149,7 +2149,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:ExceptionInfo:11767" "macro:instance?:1025"]
    :classification :adapted
-   :rationale "Original descriptor-backed core closures preserve constructor/getter payloads, live class/cell identity, field-name lookup and source order on the shared GC runtime. Fixed arities, false/nil/undefined, typed catches and retained closures execute. Printing follows Clojure's print-throwable without stack frames (#304). Full core import, persistent map data, stack traces and full ordinary-object coercion/field adaptation remain unfinished. No upstream form is copied."
+   :rationale "Compiled core defines ExceptionInfo as a deftype with public final fields. Its functions link the core class directly, preserve argument order and payload identity, and recognize runtime error messages. JavaScript receiver and prototype behavior is excluded."
    :status :in-progress
    :adaptation-path "docs/runtime/exception-info.md"
    :alternative nil

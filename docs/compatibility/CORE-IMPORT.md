@@ -42,7 +42,7 @@ scripts/test-core-import-oracle.sh
 
 The verifier recomputes artifacts from a clean pinned source and the validated
 review overlay, and checks the complete licensed standalone sequence setup forms
-with `sequence_provenance.py`. Independent loader stages are separated by a newline
+with `provenance.py`. Independent loader stages are separated by a newline
 so trailing comments cannot consume subsequent declarations. It rejects stale inventory/reviews/source hashes, unreviewed or
 excluded selections, duplicate IDs/JSON keys, phase mismatch, unsupported declaration context, missing notices,
 changed upstream license bytes, extra generated files and modified/missing outputs.

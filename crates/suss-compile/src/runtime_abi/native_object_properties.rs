@@ -561,7 +561,7 @@ pub(super) fn functions(b: &mut Builder) {
     identity(&mut code, nominal::CORE_PRIVATE_BIT);
     identity(&mut code, nominal::CORE_CONSTRUCTIBLE_BIT);
     code.extend([I32Eqz, I32And, If(BlockType::Empty)]);
-    nominal::message_error(&mut code, "Built-in type internals are private to suss.core");
+    throw_error(&mut code, "Built-in type internals are private to suss.core");
     code.push(End);
     identity(&mut code, nominal::CORE_CLOSED_BIT);
     code.extend([If(BlockType::Empty), LocalGet(0)]);
@@ -576,7 +576,7 @@ pub(super) fn functions(b: &mut Builder) {
         code.extend([LocalGet(1), sentinel_value(sentinel), RefEq]);
     }
     code.extend([I32Or, I32Eqz, If(BlockType::Empty)]);
-    nominal::message_error(&mut code, "Built-in hash caches are private to suss.core");
+    throw_error(&mut code, "Built-in hash caches are private to suss.core");
     code.extend([End, End, End, End, LocalGet(0)]);
     b.function_with_locals("builtin-construct-guard", &[VALUE], &[VALUE], &[(1, VALUE)], &code);
 }

@@ -6,7 +6,6 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 use suss_compile::portable_session::{Session, SessionError, SessionValue};
-use suss_compile::runtime_abi;
 
 /// A long, as Clojure's integer values are.
 fn long_value(store: impl wasmtime::AsContextMut, value: &wasmtime::Val) -> wasmtime::Result<i64> {
@@ -27,7 +26,9 @@ fn state(session: &mut Session, future: &SessionValue) -> u32 {
             let storage = object.field(&mut store, 1)?;
             let storage = storage.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
             let outcome = storage.get(&mut store, 0)?;
-            let outcome = outcome.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let Some(outcome) = outcome.unwrap_anyref() else { return Ok(0) };
+            let outcome = outcome.as_struct(&store)?.unwrap().field(&mut store, 1)?
+                .unwrap_anyref().unwrap().as_array(&store)?.unwrap();
             let status = outcome.get(&mut store, 0)?;
             let status = status
                 .unwrap_anyref()
@@ -55,21 +56,17 @@ fn number(session: &mut Session, reader: &SessionValue) -> i64 {
 
 #[test]
 fn native_terminal_publication_fuel_trap_keeps_producer_disarmed_and_wakes_waiter_once() {
-    // Resolve the real export index, rather than assuming generated function
-    // numbering or relying on optional function names in the runtime artifact.
-    let mut refresh_index = None;
-    for payload in wasmparser::Parser::new(0).parse_all(&runtime_abi::module()) {
-        if let wasmparser::Payload::ExportSection(exports) = payload.unwrap() {
-            for export in exports {
-                let export = export.unwrap();
-                if export.name == "async-scheduler-refresh" {
-                    assert_eq!(export.kind, wasmparser::ExternalKind::Func);
-                    refresh_index = Some(export.index);
-                }
-            }
-        }
+    // Compiled functions use fixed-entry calls. A trap is in the private
+    // body, not the public export adapter. Request profiler names only in
+    // this test process so other artifact and byte-size tests are unaffected.
+    if std::env::var("SUSS_FUNCTION_NAMES").as_deref() != Ok("1") {
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .env("SUSS_FUNCTION_NAMES", "1")
+            .args(["native_terminal_publication_fuel_trap_keeps_producer_disarmed_and_wakes_waiter_once", "--nocapture"])
+            .status().unwrap();
+        assert!(status.success());
+        return;
     }
-    let refresh_index = refresh_index.expect("real runtime refresh export");
     for reject in [false, true] {
         let mut session = Session::new().unwrap();
         drop(session.eval("(def starts 0) (def finishes 0)").unwrap());
@@ -125,7 +122,7 @@ fn native_terminal_publication_fuel_trap_keeps_producer_disarmed_and_wakes_waite
                         if trace
                             .frames()
                             .iter()
-                            .any(|frame| frame.func_index() == refresh_index)
+                            .any(|frame| frame.func_name() == Some("suss.internal.scheduler/refresh/0"))
                         {
                             refresh_errors.push(fuel);
                         }

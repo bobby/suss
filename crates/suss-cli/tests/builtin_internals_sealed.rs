@@ -29,7 +29,6 @@ const SEALED: &[(&str, &str)] = &[
     ("sorted map node read", "(.-left (first (sorted-map 1 2)))"),
     ("sorted set storage read", "(.-tree-map (sorted-set 1))"),
     ("queue storage read", "(.-front (conj (.-EMPTY PersistentQueue) 1))"),
-    ("exception info field write", "(set! (.-data (ex-info \"x\" 7)) 8)"),
     ("lazy seq function read", "(.-fn (map inc [1]))"),
     ("class prototype read", "(.-prototype PersistentVector)"),
     ("class property write", "(set! (.-EMPTY PersistentVector) nil)"),
@@ -92,6 +91,10 @@ fn user_code_cannot_reach_builtin_internals_in_either_phase() {
         // ExceptionInfo fields are public reads but not writable, like
         // Clojure's public final exception fields.
         assert_eq!(observe(&mut session, "(.-data (ex-info \"x\" 7))"), Observation::Long(7));
+        assert_eq!(
+            caught(&mut session, "(set! (.-data (ex-info \"x\" 7)) 8)"),
+            text("Cannot assign an immutable field"),
+        );
     }
 }
 

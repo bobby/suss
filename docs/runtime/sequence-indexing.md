@@ -21,7 +21,7 @@ Commands use shared target/build2, --locked/--test-threads=2, no RUSTFLAGS:
 sh scripts/test-indexing-oracle.sh
 cargo test -p suss-cli --test portable_indexing --locked -- --test-threads=2
 python3 scripts/core_import.py --check
-python3 scripts/sequence_provenance.py
+python3 scripts/provenance.py
 python3 scripts/cljs_reviews.py
 cargo test --workspace --locked -- --test-threads=2
 ```

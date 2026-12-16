@@ -56,3 +56,55 @@ fn preclaim_fuel_trap_does_not_forge_a_recovery_receipt() {
     assert!(!session.last_async_turn_recovered());
     assert!(session.last_async_turn_recovered_owner().is_none());
 }
+
+#[test]
+fn recovery_receipt_tracks_claim_until_terminal_publication_at_every_fuel_offset() {
+    let mut session = Session::new().unwrap();
+    let spawn = session.eval("(fn [] (suss.async/future* 42))").unwrap();
+    let mut before_claim = 0;
+    let mut recovered = 0;
+    for budget in 0..=32768 {
+        let owner = session.invoke(&spawn, &[]).unwrap();
+        session.set_operation_fuel(budget);
+        let turn = session.run_async_turn();
+        session.set_operation_fuel(1_000_000);
+        let receipt = session.last_async_turn_recovered_owner();
+        assert_eq!(session.last_async_turn_recovered(), receipt.is_some());
+        let state = session.future_state(&owner).unwrap().unwrap();
+        if matches!(turn, Ok(true)) {
+            assert!(matches!(state, FutureState::Ready(_)));
+            assert!(receipt.is_none());
+            assert!(before_claim > 0 && recovered > 0);
+            return;
+        }
+        assert!(
+            matches!(turn, Err(SessionError::Trap(ref error))
+            if error.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel)),
+            "unexpected turn at fuel {budget}: {turn:?}"
+        );
+        match state {
+            FutureState::Pending => {
+                before_claim += 1;
+                assert!(receipt.is_none());
+                assert!(session.run_async_turn().unwrap(), "lost owner at {budget}");
+                assert!(matches!(
+                    session.future_state(&owner).unwrap(),
+                    Some(FutureState::Ready(_))
+                ));
+            }
+            FutureState::Failed(payload) => {
+                recovered += 1;
+                assert!(session.is_async_runtime_trap(&payload).unwrap());
+                assert!(session.values_identical(&receipt.unwrap(), &owner).unwrap());
+            }
+            FutureState::Ready(_) => assert!(receipt.is_none()),
+            FutureState::Cancelled => panic!("unexpected cancellation at {budget}"),
+        }
+        assert!(
+            !session.run_async_turn().unwrap(),
+            "replayed owner at {budget}"
+        );
+        assert!(session.last_async_turn_recovered_owner().is_none());
+    }
+    panic!("no successful turn within sweep");
+}

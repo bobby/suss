@@ -8,8 +8,8 @@
     3434
   ],
   "upstream-range-sha256": "fa3aeae65314942683a95b0f692b2bed4d437723e83edd8048a2fdfafa918cc8",
-  "adapted-source": "crates/suss-compile/src/portable_defn.rs",
-  "adapted-file-sha256": "82f4e0bfb8d388d81c116dc6937ae1c70e407b3d1e7f5377023397000e1bb36e",
+  "adapted-source": "docs/compatibility/bootstrap/defn.sus",
+  "adapted-file-sha256": "e68c94fcf3f693bf820c04862fc636189dcbd186ec461f48af0c4c4253e76a93",
   "license": "EPL-1.0",
   "adaptations": [
     "Execute macro as compiled Suss in the isolated native Macro Store.",
