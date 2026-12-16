@@ -31,7 +31,8 @@ pub(super) fn build_module() -> Runtime {
     let (decimal_double_type, decimal_context_type) = decimals::declare(&mut b);
     longs::intrinsics(&mut b);
     numeric::reserve_scratch(&mut b, numeric_info);
-    bigints::arithmetic(&mut b, numeric_info);
+    bigints::arithmetic(&mut b);
+    bigints::multiplication(&mut b, numeric_info);
     bigints::integer_functions(&mut b);
     bigints::division(&mut b);
     bigints::string(&mut b);
@@ -43,6 +44,7 @@ pub(super) fn build_module() -> Runtime {
     longs::string_hash(&mut b);
     longs::hash_unencoded_chars(&mut b);
     longs::functions(&mut b);
+    longs::hash(&mut b);
     case_hash::intrinsics(&mut b);
     longs::boxed_subtractions(&mut b);
     longs::parse(&mut b);
