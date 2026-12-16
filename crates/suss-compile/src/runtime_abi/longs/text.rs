@@ -1,5 +1,5 @@
 //! Decimal rendering, string append and exact long parsing.
-use super::{representation::{small_i32, unbox}, *};
+use super::{representation::{long_to_i64, small_i32}, *};
 
 /// `long-string`: a long's decimal digits as a new string.
 pub(in crate::runtime_abi) fn string(b: &mut Builder) {
@@ -95,7 +95,7 @@ pub(in crate::runtime_abi) fn append(b: &mut Builder) {
     // index, then 9.. the digits as code units, least significant first.
     let digit = |k: u32| 9 + k;
     let string_ref = ValType::Ref(RefType { nullable: true, heap_type: HeapType::Concrete(STRING) });
-    let mut code = unbox(1);
+    let mut code = long_to_i64(1);
     code.extend([
         LocalTee(3), I64Const(0), I64LtS, LocalTee(2),
         If(BlockType::Empty), I64Const(0), LocalGet(3), I64Sub, LocalSet(3), End,

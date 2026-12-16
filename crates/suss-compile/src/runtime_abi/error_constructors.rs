@@ -255,3 +255,30 @@ pub(super) fn functions(b: &mut Builder, callback: u32) {
     }
 
 }
+
+pub(super) fn language_error_adapters(b: &mut Builder) {
+    use Instruction::*;
+    // Original source error adapter: retain the ABI Error descriptor/message
+    // rather than substituting nil, an opaque object or a Wasm trap.
+    b.function(
+        "language-error-new",
+        &[VALUE],
+        &[VALUE],
+        &[
+            GlobalGet(nominal::ERROR_GLOBAL),
+            LocalGet(0),
+            Call(b.names["coerce-string"]),
+            RefCastNonNull(HeapType::Concrete(STRING)),
+            sentinel_value(NIL),
+            sentinel_value(NIL),
+            I32Const(0), // Identity UID, unassigned.
+            RefI31,
+            StructNew(8),
+        ],
+    );
+    // Native Error adapters use rooted descriptor identity. A structurally
+    // identical payload with another descriptor is not a language Error.
+    let mut error_test = vec![];
+    family_test(b, &mut error_test, 0);
+    b.function("language-error-is", &[VALUE], &[ValType::I32], &error_test);
+}

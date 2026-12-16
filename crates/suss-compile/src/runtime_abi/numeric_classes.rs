@@ -252,3 +252,18 @@ pub(super) fn protocol_descriptor_function(b: &mut Builder) {
         &body,
     );
 }
+
+/// Native scalar classes decide first. Source classes compare descriptors.
+pub(super) fn instance_site_test(b: &mut Builder) {
+    use Instruction::*;
+    b.function_with_locals(
+        "instance-site-test", &[VALUE, VALUE], &[ValType::I32], &[(1, ValType::I32)],
+        &[
+            LocalGet(0), LocalGet(1), Call(b.names["numeric-class-instance"]),
+            LocalTee(2), I32Const(0), I32GeS, If(BlockType::Result(ValType::I32)),
+            LocalGet(2), Else,
+            LocalGet(0), Call(b.names["constructor-descriptor"]),
+            LocalGet(1), Call(b.names["object-instance"]), End,
+        ],
+    );
+}
