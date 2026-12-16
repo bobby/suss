@@ -346,13 +346,15 @@ pub(super) fn field_supported(b: &mut Builder) -> u32 {
         body.extend([I32Const(1), Return, End]);
     }
     body.push(I32Const(1));
-    b.function_with_locals(
+    let field_supported = b.function_with_locals(
         "property-field-name-supported",
         &[VALUE],
         &[ValType::I32],
         &[(3, ValType::I32)],
         &body,
-    )
+    );
+
+    field_supported
 }
 
 pub(super) fn find(b: &mut Builder, equal: u32, field_supported: u32) -> u32 {

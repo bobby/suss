@@ -341,7 +341,7 @@ def verify_named_property_abi_adaptation(provenance=None, source_bytes=None):
     path = 'docs/compatibility/record-macro-foundations/abi-adaptations.json'
     if provenance is None:
         provenance = json.loads((ROOT / path).read_text())
-    expected_path = 'crates/suss-compile/src/runtime_abi/named_properties.rs'
+    expected_path = 'crates/suss-compile/src/runtime_abi/named_properties/names.rs'
     if (provenance.get('schema'), provenance.get('source'), provenance.get('license')) != (
             1, expected_path, 'MIT OR Apache-2.0'):
         raise ValueError('named-property ABI adaptation identity/license mismatch')
@@ -353,7 +353,7 @@ def verify_named_property_abi_adaptation(provenance=None, source_bytes=None):
     if provenance.get('algorithm') != 'ascii-masks-lowercase-fastpath-reserved-dispatch':
         raise ValueError('named-property ABI algorithm mismatch')
     anchor = '    // Named instance access must not mistake raw source names for munged fields.\n'
-    boundary = '    // Stride one is a field schema, stride two a mixed native/name table.\n'
+    boundary = '    field_supported\n'
     if provenance.get('guard-location') != anchor.strip()[3:]:
         raise ValueError('named-property ABI guard location mismatch')
     # Check the guard in isolation, including setup,
