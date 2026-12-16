@@ -13,6 +13,11 @@ implementation alive for the lifetime of the function. Internal dispatch
 capabilities are checked by identity. They are inaccessible through string
 property names. There is no fallback to a prototype chain.
 
+The bootstrap exposes `Object` as a nominal class tag for hierarchy operations.
+For example, `(descendants Object)` rejects the class argument. Direct
+construction of this built-in is restricted to core. Suss does not model
+the JVM's universal superclass or JavaScript's inherited `valueOf`.
+
 The runtime reserves a private sentinel for unbound cells and failed fast
 paths. A fast path falls back to the source implementation on a miss.
 Omitted fields and missing lookup values return nil. There is no source

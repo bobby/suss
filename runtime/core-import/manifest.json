@@ -8,7 +8,7 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "87f03cd469fa9d5f10680e0a65157c5bcf926ae1fc340e9312a8974d0f3eb534",
+  "recipe-sha256": "2888709a7d799b08f5bbc0148cd5803071ae6f313bc7bbaeec2c40833a1e5758",
   "reviews-sha256": "6735eece883461a5b3e734920377ed49667894492adaff688edaa30419dd58e5",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
@@ -2953,8 +2953,8 @@
       "extracted": "extracted/0089.cljs",
       "extracted-sha256": "00cdcccf5f2dca594dd13fe47d07b49676cd4b9da348d7d7a67f4cb90045765f",
       "patch": "docs/compatibility/patches/identity-with-meta.json",
-      "patch-sha256": "a9c8045da6e2d8579e1da0865ba33b150cea71c1040a447b5678e08677362aa6",
-      "adapted-form-sha256": "cf8f580775413079b39197566456fad3f5d989e8f96e2feb30b49d18e6b0aa47",
+      "patch-sha256": "687ea001f42985b4da2ec2a50ab910db0d6d6997728a33321e93fce1e63323df",
+      "adapted-form-sha256": "8f28a2abad934e6c07505124ee58ee314456620d20959cd14a0af784b38bd764",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -15767,7 +15767,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "78c7231ade2150fefea9627db1c19440979aa630ed4ccc10b981c664e56ab0b7"
+      "sha256": "3e1ee17dec1dbe7edc51d860b92a5d0e95977e155d4951e548d48fad823d42c6"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -16292,6 +16292,6 @@
     "extracted/0508.cljs": "890438ae6d9d99f307f1c3b602800aef8f87e80b82ae090388b918b999493db5",
     "extracted/0509.cljs": "d8be0e1e76a8e47c53790bb0a8da687723e8d6ca1070bbd067109324ad229811",
     "extracted/0510.cljs": "1a0b90acfd2d9510ccb3667dc69d2bdbcc0e34396628d4ab4282f9c0bef38d6f",
-    "suss/core.sus": "a5b90eee52376765a4ac223eebb8fe066adae7c615db7addbf50992cb96f11eb"
+    "suss/core.sus": "47f421afbf3d3885a095ffffdc7d04c25dde3cb434584b016ba6af540d7336ac"
   }
 }

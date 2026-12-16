@@ -2563,7 +2563,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "78c7231ade2150fefea9627db1c19440979aa630ed4ccc10b981c664e56ab0b7"
+      "sha256": "3e1ee17dec1dbe7edc51d860b92a5d0e95977e155d4951e548d48fad823d42c6"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",

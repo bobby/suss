@@ -92,7 +92,7 @@
   },
   "clojure.core-test.parents": {
    "stage": "namespace",
-   "diagnostic": "clojure.core-test.parents (Some(\"<root>/clojure/core_test/parents.cljc\")): Unresolved Runtime name String at bytes 244..8534"
+   "diagnostic": "clojure.core-test.parents (Some(\"<root>/clojure/core_test/parents.cljc\")): Unresolved Runtime name clojure.core_test.parents.TestParentsProtocol at bytes 244..8534"
   },
   "clojure.core-test.parse-boolean": {
    "stage": "namespace",
@@ -324,7 +324,6 @@
   "clojure.core-test.repeat/test-repeat#9": "verdict:fail",
   "clojure.core-test.reverse/test-reverse#9": "verdict:fail",
   "clojure.core-test.reversible-qmark/test-reversible?#19": "verdict:fail",
-  "clojure.core-test.select-keys/test-select-keys#11": "verdict:fail",
   "clojure.core-test.select-keys/test-select-keys#12": "verdict:fail",
   "clojure.core-test.seqable-qmark/test-seqable?#17": "verdict:fail",
   "clojure.core-test.set/test-set#13": "verdict:fail",
@@ -332,10 +331,7 @@
   "clojure.core-test.string-qmark/test-string?#43": "verdict:fail",
   "clojure.core-test.string-qmark/test-string?#44": "verdict:fail",
   "clojure.core-test.string-qmark/test-string?#45": "verdict:fail",
-  "clojure.core-test.subvec/test-subvec#28": "verdict:fail",
-  "clojure.core-test.subvec/test-subvec#30": "verdict:fail",
   "clojure.core-test.subvec/test-subvec#31": "verdict:fail",
-  "clojure.core-test.subvec/test-subvec#32": "verdict:fail",
   "clojure.core-test.subvec/test-subvec#33": "verdict:fail",
   "clojure.core-test.subvec/test-subvec#34": "verdict:fail",
   "clojure.edn-test.read-string/test-read-string#188": "kind:error",

@@ -20,9 +20,10 @@
   array-reduce IndexedSeqIterator RSeq to-array indexed? neg? linear-traversal-nth nth str_ type type->str MetaFn apply with-meta meta Symbol Keyword hash-symbol hash-keyword get -write)
 
 
-;; Original portable numeric-Date storage, not copied upstream source.
-;; Internal bootstrap construction accepts numeric milliseconds only; calendar,
-;; timezone/string parsing, reader instants and full Inst semantics remain pending.
+;; Original Suss. Object is a nominal class tag for hierarchy operations.
+;; Only core can construct this built-in. It has no JavaScript prototype or inherited properties.
+(deftype Object [])
+
 ;; Original Suss (#425): a fresh Unique is identical only to itself. Edit
 ;; tokens and sentinels are Uniques, where the JVM uses a new Object.
 (deftype Unique [])
@@ -1395,10 +1396,11 @@
   "Returns an object of the same type and value as obj, with
   map m as its metadata."
   (fn [o meta]
-  (if (suss.bootstrap/closure? o)
-    (MetaFn. o meta)
-    (when-not (nil? o)
-      (-with-meta o meta)))))
+    (when-not (or (nil? meta) (map? meta))
+      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
+    (if (suss.bootstrap/closure? o)
+      (MetaFn. o meta)
+      (-with-meta o meta))))
 
 (def meta
   "Returns the metadata of obj, returns nil if there is no metadata."

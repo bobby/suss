@@ -2,7 +2,7 @@
 use suss_cli::portable_session::Session;
 
 #[test]
-fn repeat_counts_use_nominal_conversion_hooks_and_preserve_source_effects() {
+fn repeat_rejects_nominal_counts_without_running_conversion_hooks() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         for source in [
             // Clojure governs (#286): test-repeat's :default branch throws for a
@@ -11,9 +11,8 @@ fn repeat_counts_use_nominal_conversion_hooks_and_preserve_source_effects() {
             "(try (repeat 'not-a-count 7) false (catch :default e true))",
             "(try (repeat [1] 7) false (catch :default e true))",
             "(try (repeat nil nil) false (catch :default e true))",
-            // The inherited Object.prototype valueOf returns the exact
-            // nominal receiver, and a declared own field still shadows it.
-            "(do (deftype RepeatInheritedValue [] Object (toString [this] \"not-a-count\")) (let [instance (RepeatInheritedValue.)] (identical? instance (.valueOf instance))))",
+            // A nominal value has no inherited JavaScript conversion method.
+            "(do (deftype RepeatInheritedValue []) (try (.valueOf (RepeatInheritedValue.)) false (catch :default e true)))",
             // Object counts are rejected without running conversion hooks.
             "(do (def repeat-coercion-trace []) (deftype RepeatStringCount [] Object (toString [this] (set! repeat-coercion-trace (conj repeat-coercion-trace :string)) \"not-a-count\")) (and (try (repeat (RepeatStringCount.) 7) false (catch :default e true)) (= repeat-coercion-trace [])))",
             "(do (set! repeat-coercion-trace []) (deftype RepeatNumberCount [] Object (valueOf [this] (set! repeat-coercion-trace (conj repeat-coercion-trace :number)) 0) (toString [this] (throw 99))) (and (try (repeat (RepeatNumberCount.) 7) false (catch :default e (not= e 99))) (= repeat-coercion-trace [])))",

@@ -948,7 +948,7 @@ fn nominal_bool(session: &mut Session, source: &str) -> u32 {
 }
 
 #[test]
-fn nominal_constructor_aliases_arrows_redefinitions_and_missing_fields_follow_the_pin() {
+fn nominal_constructor_aliases_arrows_redefinitions_and_nil_missing_fields() {
     let mut session = Session::new().unwrap();
     session.eval("(defprotocol FieldReader (read-field [this])) (deftype Changing [value] FieldReader (read-field [this] value)) (def old-type Changing) (def old-arrow ->Changing) (def old-object (->Changing 7))").unwrap();
     let old_constructor = session.eval("Changing").unwrap();
@@ -957,7 +957,7 @@ fn nominal_constructor_aliases_arrows_redefinitions_and_missing_fields_follow_th
         .inspect(&ordinary, |mut store, value| {
             assert_eq!(
                 sentinel_tag(&mut store, &value)?.unwrap(),
-                6
+                0
             );
             Ok(())
         })
@@ -996,7 +996,7 @@ fn nominal_constructor_aliases_arrows_redefinitions_and_missing_fields_follow_th
         .inspect(&missing, |mut store, value| {
             assert_eq!(
                 sentinel_tag(&mut store, &value)?.unwrap(),
-                6
+                0
             );
             Ok(())
         })
