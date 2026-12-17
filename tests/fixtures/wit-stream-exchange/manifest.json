@@ -1,0 +1,23 @@
+{
+  "generator": "unmodified wit-bindgen=0.61.1; locked standard wit-component",
+  "source_hashes": {
+    "Cargo.lock": "bfad175453eea8f36014e36d1b592a85a006a983735a2f1d1ff9bd7ad2c5840a",
+    "Cargo.toml": "a6a3f880c355baab0c162dbea8ed3b77b6eb255ed4bfd2ec383e84d7679b33be",
+    "README.md": "22f7edda89ad68168f293ca23043cbcb0165028e52f9b8185f0b90cef94f4599",
+    "api.wit": "e803e98685ef36e310fef6e3c07f728317072ce3a0b3937c7937f0cd235c2bcd",
+    "caller/Cargo.toml": "7632b5372134c4e6b52023855a9772efa07af7aaba2ffbdbe36f9385735fc559",
+    "caller/src/lib.rs": "c2a45a1dd3e634b602b20ec7f83c0352bf33a32641bfefe1c9006b2e51a5241e",
+    "license-provenance.json": "65b8fea0ae91216f4114590b5361474adf040449edf6c0bffe95998c7a1e2eeb",
+    "licenses/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+    "licenses/LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "licenses/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  "artifacts": {
+    "caller": {
+      "core_bytes": 235779,
+      "core_sha256": "c4f11a81c795c384765b6c4d2d7acefcb25bd2719ae422cbd059b03e459ece03",
+      "component_bytes": 237559,
+      "component_sha256": "261892439cd0c5704688a56d24447fd07871d14d8e807820eb436d9559368ec9"
+    }
+  }
+}
