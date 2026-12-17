@@ -48,8 +48,11 @@ Given `export read: async func(reader: future<u64>) -> u64;`, use the compiled
   On task exit, even after a successful return, cleanup releases any
   unclaimed owners. A late await cannot restore their ownership.
   A read started before the export creates a task belongs to that invocation.
-  Returning the read directly claims its result before the invocation releases
-  any remaining unclaimed reads. An ordinary retained import is independent.
+  When an export returns the read directly, its result stays live while
+  unfinished child tasks unwind. A successful return claims that result
+  before releasing other unclaimed reads. External cancellation releases
+  all unclaimed results. An ordinary retained import can outlive a successful
+  invocation.
 
 ## Creating and writing
 

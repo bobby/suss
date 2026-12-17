@@ -1,7 +1,14 @@
-(def ^{:private true :wasm-export "async-cancel-invocation" :wasm-result :i31} cancel-invocation
+;; A completed export can still own its unclaimed root result while
+;; its remaining tasks unwind. Only full cancellation abandons that result.
+(def ^{:private true :wasm-export "async-cancel-descendants" :wasm-result :i31} cancel-descendants
   (fn [^:wasm-i32 key]
     (let* [accepted (cancel-owners key)]
       (service-producers)
+      accepted)))
+
+(def ^{:private true :wasm-export "async-cancel-invocation" :wasm-result :i31} cancel-invocation
+  (fn [^:wasm-i32 key]
+    (let* [accepted (cancel-descendants key)]
       (if (< 0 (alength (.-rows leases))) (cancel-results key) nil)
       accepted)))
 

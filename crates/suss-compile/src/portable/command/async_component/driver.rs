@@ -80,9 +80,9 @@ pub(super) fn driver_with_data_initialization(
         vec![ValType::I32],
         vec![ValType::I32],
     );
-    let cancel_scope = add(
+    let cancel_descendants = add(
         "suss.bindings.runtime",
-        "async-cancel-invocation",
+        "async-cancel-descendants",
         vec![ValType::I32],
         vec![ValType::I32],
     );
@@ -381,7 +381,7 @@ pub(super) fn driver_with_data_initialization(
         I32And,
         If(BlockType::Empty),
         GlobalGet(3),
-        Call(cancel_scope),
+        Call(cancel_descendants),
         Drop,
         End,
         GlobalGet(3),
@@ -441,7 +441,7 @@ pub(super) fn driver_with_data_initialization(
         I32And,
         If(BlockType::Empty),
         GlobalGet(3),
-        Call(cancel_scope),
+        Call(cancel_descendants),
         Drop,
         End,
         GlobalGet(3),
@@ -469,10 +469,8 @@ pub(super) fn driver_with_data_initialization(
         I32Or,
         Return,
         End,
-        // Source cleanup is now terminal. External cancellation must also
-        // retire unclaimed owned results created outside source tasks: no
-        // pending descendant means the ordinary task-cancellation waves did
-        // not visit their invocation. Keep normal retained futures unchanged.
+        // Descendant cancellation leaves the root available for a normal
+        // return. External cancellation abandons all remaining results.
         GlobalGet(8),
         If(BlockType::Empty),
         GlobalGet(3),

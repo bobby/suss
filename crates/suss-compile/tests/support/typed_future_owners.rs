@@ -13,11 +13,11 @@ world api {
   export relay:async func(incoming:future<packet>, fallback:own<item>, abandon:bool)->result<future<packet>,string>;
   export ready-state:func()->u32;
   export discard:async func(ready:future<packet>,crossing:future<packet>,gate:future<u64>,sibling:future<u64>,outside:bool)->tuple<u64,u64,bool,bool,bool,bool>;
-  export receive:async func(reader:future<packet>,direct:bool)->packet;
+  export receive:async func(reader:future<packet>,direct:bool,child:bool)->packet;
 }";
 const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(defn receive [reader direct]
-  (if direct (do (future (await (suss.async/completion)))
+(defn receive [reader direct child]
+  (if direct (do (when child (future (await (suss.async/completion))))
                  (suss.wit.future/read reader))
              (future (await (suss.wit.future/read reader)))))
 (def held (atom nil))
@@ -115,8 +115,8 @@ fn run(
             &mut *store,
             "relay",
         )?;
-    let receive =
-        peer.get_typed_func::<(FutureReader<Packet>, bool), (Packet,)>(&mut *store, "receive")?;
+    let receive = peer
+        .get_typed_func::<(FutureReader<Packet>, bool, bool), (Packet,)>(&mut *store, "receive")?;
     let other = observed
         .then(|| typed_futures::Counters::get(store, peer, 3))
         .transpose()?;
@@ -159,25 +159,27 @@ fn run(
             let result = match result {
                 Ok(reader) => {
                     store.gc(None)?;
-                    let (packet,) =
-                        drive(store.run_concurrent(async |a| {
-                            let direct = scope % 2 == 0;
-                            let packet = receive.call_concurrent(a, (reader, direct)).await?;
-                            // A direct reader can return before the sender's
-                            // delivery callback. Keep driving the Store until
-                            // the sender disposes its unused fallback.
-                            if direct {
-                                poll_fn(|cx| {
-                                    if drops.lock().unwrap().is_empty() {
-                                        cx.waker().wake_by_ref();
-                                        Poll::Pending
-                                    } else {
-                                        Poll::Ready(())
-                                    }
-                                }).await;
-                            }
-                            Ok::<_, wasmtime::Error>(packet)
-                        }))??;
+                    let (packet,) = drive(store.run_concurrent(async |a| {
+                        let direct = scope % 2 == 0;
+                        let packet = receive
+                            .call_concurrent(a, (reader, direct, scope % 4 == 0))
+                            .await?;
+                        // A direct reader can return before the sender's
+                        // delivery callback. Keep driving the Store until
+                        // the sender disposes its unused fallback.
+                        if direct {
+                            poll_fn(|cx| {
+                                if drops.lock().unwrap().is_empty() {
+                                    cx.waker().wake_by_ref();
+                                    Poll::Pending
+                                } else {
+                                    Poll::Ready(())
+                                }
+                            })
+                            .await;
+                        }
+                        Ok::<_, wasmtime::Error>(packet)
+                    }))??;
                     Ok(packet)
                 }
                 Err(reason) => Err(reason),
