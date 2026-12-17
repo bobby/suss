@@ -1,3 +1,10 @@
+[Task-scoped resource cleanup](../runtime/wit-resources.md#task-scoped-cleanup)
+uses the current task's continuation and awaited cleanup. The
+[scope tests](../../crates/suss-compile/tests/support/async_task_scopes.rs)
+check synchronous expiry, nested ownership and destructor order.
+The [independent Rust peers](../../crates/suss-compile/tests/support/async_borrowed_generated.rs)
+exercise pending receiver loans and late result claims.
+
 [Typed WIT streams](../runtime/wit-streams.md) consume one reader per read.
 The [stream tests](../../crates/suss-compile/tests/portable_aot_wit_streams.rs)
 cover bounded chunks, partial delivery, EOF, cancellation and ownership.
