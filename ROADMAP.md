@@ -8,11 +8,10 @@ and [issues](https://github.com/bobby/suss/issues) are the single source of
 completion state; progress and evidence are recorded as issue comments and linked
 PRs. This file holds the plan, not status; do not add per-package progress here.
 
-[ADR-0001](docs/adr/0001-result-option-and-panic.md) proposes separate tactical and
-strategic adoption of Result/Option/panic semantics. Its
-[dedicated milestone and work packages](docs/adr/README.md#adr-0001-work-tracking)
-track decisions, design, implementation, and acceptance separately from M0–M9.
-The proposal has not changed this roadmap's accepted semantics or release gates.
+[ADR-0001](docs/adr/0001-result-option-and-panic.md) was **rejected on
+2026-12-17** ([#731](https://github.com/bobby/suss/issues/731)); Suss retains
+Clojure's `nil` and exception semantics, and the ADR-0001 milestone and tracking
+issues (`#50`–`#57`) are closed as not planned.
 
 | Milestone | Depends on | Exit gate |
 | --- | --- | --- |
@@ -30,6 +29,7 @@ The proposal has not changed this roadmap's accepted semantics or release gates.
 | [M11: Compile cost and code size](https://github.com/bobby/suss/milestone/13) | M4 | All M11 acceptance criteria pass |
 | [M12: Clojure numeric tower](https://github.com/bobby/suss/milestone/14) | M4 | All M12 acceptance criteria pass |
 | [M15: Performance](https://github.com/bobby/suss/milestone/15) | M4, M12 | All M15 acceptance criteria pass |
+| [M17: Release Preparation](https://github.com/bobby/suss/milestone/17) | M5, M6 | All M17 acceptance criteria pass |
 
 M4 and M5 can overlap after their foundations; M8 feasibility happens in M0,
 with browser product delivery after the WASI alpha. CSP is deliberately last.
@@ -66,6 +66,13 @@ reading a function reference out of a GC struct. Direct linking, protocol
 dispatch, core fast paths and Binaryen follow it. [M12-05]'s primitive entry
 points become typed slots on the new convention; its unboxed locals don't wait.
 It can proceed alongside M5–M7.
+
+M17 prepares Suss for its public Developer Preview / WASI 0.3.1 Alpha launch:
+locking in Suss's Clojure identity ([M17-01], unblocked immediately), building
+a flagship end-to-end WIT library and WASI 0.3.1 HTTP demo, packaging prebuilt
+release binaries, publishing a standalone user-facing docsite and updated
+`README.md`, publishing the reproducible M15/WasmGC benchmark write-up, and
+opening community channels for early adopters.
 
 ## Work packages
 

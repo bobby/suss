@@ -1,7 +1,36 @@
+---
+id: ADR-0001
+title: Nominal results and options, explicit absence, and panic
+status: rejected
+date: 2026-09-29
+decided: 2026-12-17
+issue: 731
+milestone: 11
+tracking_issues: [50, 51, 52, 53, 54, 55, 56, 57]
+---
+
 # ADR-0001: Nominal results and options, explicit absence, and panic
 
-Status: **Proposed**. Neither stage is accepted or implemented by this ADR.
-Date: 2026-09-29.
+Status: **Rejected / Closed** on 2026-12-17 ([#731](https://github.com/bobby/suss/issues/731)).
+Date: 2026-09-29 (proposed); 2026-12-17 (rejected).
+
+## Disposition (2026-12-17)
+
+Suss commits to being a well-behaved Clojure, retaining Clojure's `nil`,
+nil-punning, truthiness, and `try`/`catch`/`throw` exception semantics. Neither
+the tactical core adoption nor the strategic migration away from `nil` and
+exceptions proposed below will be pursued in Suss. Exploring a closely related
+language without nil-punning belongs in a separate fork rather than diverging
+Suss's language contract.
+
+Using dedicated nominal `deftype`s rather than tagged vectors specifically for
+WIT `option`/`result` boundary values remains a bounded WIT-boundary option
+that may be considered separately without changing Clojure semantics inside
+Suss.
+
+[Milestone 11](https://github.com/bobby/suss/milestone/11) and its tracking
+issues (`#50`–`#57`) are closed as not planned. The original proposal text is
+retained below for historical reference.
 
 ## Context
 
