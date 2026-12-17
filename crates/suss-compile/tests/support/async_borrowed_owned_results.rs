@@ -17,7 +17,7 @@ world api {
  export release:func(ticket:u32)->tuple<bool,u32,u32>;
 }"#;
 const MAIN: &str = "test:borrowed-results/storage@1.0.0";
-const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await call-with-task-scope]]))
 (def requests (atom {})) (def children (atom {})) (def gates (atom {}))
 (def cancelled (atom #{})) (def finished (atom 0))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
@@ -29,7 +29,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
  (let [before @finished accepted (if-let [gate (get @gates ticket)] (suss.async/resolve! gate nil) false)]
   [accepted before @finished]))
 (defn work [receiver-value donor-value ticket delayed]
- (future
+ (future SCOPE-START
   (let [owner (host/open receiver-value) donor (host/open donor-value)
         id (host/identity donor) request (host/read-owned owner donor ticket)]
    (swap! requests assoc ticket request)
@@ -45,14 +45,14 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
                     (rejected (fn [] (host/read donor))))
        (throw "borrowed method changed returned physical donor or receiver"))
       donor-value
-      (finally (suss.resource/close! returned))))
+      (finally FINISH-RETURNED)))
     (finally
      (when-not (== (status ticket) 1) (throw "cleanup requires the already Ready import"))
      (when (suss.async/cancel! request) (throw "cancelling Ready changed its outcome"))
      (await (suss.resource/await-borrows owner))
-     (suss.resource/close! owner)
+     FINISH-OWNER
      (swap! gates dissoc ticket)
-     (swap! finished inc))))))
+     (swap! finished inc)))) SCOPE-END))
 (defn invoke [receiver donor ticket delayed]
  (when (== ticket 1) (reset! finished 0) (reset! cancelled #{}))
  (let [child (work receiver donor ticket delayed)]
@@ -69,11 +69,43 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
    (let [returned (await (get @requests ticket))]
     (rejected (fn [] (host/read returned))))
    (catch :default error true))))"#;
-fn compile() -> Vec<u8> {
+fn compile(scoped: bool) -> Vec<u8> {
+    // Keep the explicit-close control, exercising the same guest and native
+    // interleavings with task cleanup as the only owner retirement path.
+    let program = SOURCE
+        .replace(
+            "SCOPE-START",
+            if scoped {
+                "(call-with-task-scope (fn []"
+            } else {
+                ""
+            },
+        )
+        .replace("SCOPE-END", if scoped { "))" } else { "" })
+        .replace(
+            "FINISH-RETURNED",
+            if scoped {
+                "nil"
+            } else {
+                "(suss.resource/close! returned)"
+            },
+        )
+        .replace(
+            "FINISH-OWNER",
+            if scoped {
+                "nil"
+            } else {
+                "(suss.resource/close! owner)"
+            },
+        );
+    if scoped {
+        super::task_scopes::save_inputs("task-ready", &program, API);
+    }
+
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
-    std::fs::write(&source, SOURCE).unwrap();
+    std::fs::write(&source, program).unwrap();
     std::fs::write(&wit, API).unwrap();
     let options = AotOptions {
         exports: [
@@ -248,16 +280,34 @@ async fn yield_once() {
 }
 #[test]
 fn ready_owned_results_from_borrowed_methods_retire_on_claim_and_child_cancellation() {
-    let original = compile();
-    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+    run_ready(false);
+}
+
+#[test]
+fn task_scope_retires_ready_unclaimed_results_on_child_cancellation() {
+    run_ready(true);
+}
+
+fn run_ready(scoped: bool) {
+    let original = compile(scoped);
+    let observed = async_owned_result_stats::with_scopes(&async_ownership_stats::instrument(
         &canonical_stats::instrument(&original),
     ));
     assert!(observed.starts_with(&original));
-    let scopes =
-        std::env::var("SUSS_ASYNC_BORROWED_SCOPES").map_or(10_000usize, |s| s.parse().unwrap());
+    let scopes = std::env::var(if scoped {
+        "SUSS_TASK_SCOPE_SCOPES"
+    } else {
+        "SUSS_ASYNC_BORROWED_SCOPES"
+    })
+    .map_or(10_000usize, |s| s.parse().unwrap());
     assert!(scopes >= 16);
     for (observe, bytes) in [(false, original), (true, observed)] {
-        artifact(&format!("borrowed-own-result-observed-{observe}"), &bytes);
+        let label = if scoped {
+            "task-ready"
+        } else {
+            "borrowed-own-result"
+        };
+        artifact(&format!("{label}-observed-{observe}"), &bytes);
         let component = Component::new(engine(), &bytes).unwrap();
         let trace = Arc::new(Mutex::new(Trace::default()));
         let mut store = Store::new(
@@ -512,6 +562,7 @@ fn ready_owned_results_from_borrowed_methods_retire_on_claim_and_child_cancellat
                     ("canonical-stats", 0),
                     ("async-ownership-stats", 64),
                     ("owned-result-stats", 2),
+                    ("task-scope-stats", 0),
                 ] {
                     let f = instance
                         .get_typed_func::<(), (u64,)>(&mut store, name)
@@ -538,7 +589,7 @@ fn ready_owned_results_from_borrowed_methods_retire_on_claim_and_child_cancellat
             assert!(store.data().peak_rep <= 3);
         }
         println!(
-            "borrowed-own-result observed={observe} scopes={scopes} pairs={scopes} native-operations={} backing-drops={} owning-results-ready-before-control=true claim-and-cancel-alternate=true sibling-Pending-through-target-retirement=true late-claim-rejected-before-native=true checked-Pending-GC={} checked-return-GC={scopes} live=0 native-slots<=4",
+            "{label} observed={observe} scopes={scopes} pairs={scopes} native-operations={} backing-drops={} owning-results-ready-before-control=true claim-and-cancel-alternate=true sibling-Pending-through-target-retirement=true late-claim-rejected-before-native=true checked-Pending-GC={} checked-return-GC={scopes} live=0 native-slots<=4",
             2 * scopes,
             4 * scopes,
             2 * scopes

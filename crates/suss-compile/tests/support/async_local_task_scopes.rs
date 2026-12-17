@@ -80,7 +80,9 @@ fn task_scope_requires_a_zero_argument_function_literal() {
         let program = SOURCE.replace("(fn [] (host/read-probe 999) (make 999))", invalid);
         let err = compile_source(&program).unwrap_err();
         assert!(
-            err.contains("call-with-task-scope expects"),
+            // The compiled Macro host reports the failure stage and span,
+            // without exposing the thrown guest string.
+            err.contains("compiled macro invocation: Uncaught language exception at bytes"),
             "{invalid}: {err}"
         );
     }
