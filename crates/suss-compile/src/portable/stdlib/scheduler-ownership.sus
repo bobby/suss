@@ -22,12 +22,12 @@
       (set! (.-rows leases) next))))
 
 (def ^:private claim-result
-  (fn [future]
+  (fn [future task]
     (let* [i (lease-index future)]
       (if (< i 0) nil
         (let* [row (aget (.-rows leases) i)]
           (publish-lease i nil)
-          (claim-owners (.-captured row)))))))
+          (claim-owners task (.-captured row)))))))
 
 (def ^{:private true :wasm-export "async-owned-result-owned" :wasm-result :boolean} result-owned?
   (fn [future]

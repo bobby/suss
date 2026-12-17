@@ -21,14 +21,18 @@
       (throw (suss.bootstrap/error "Invalid future")))))
 
 (def ^:private claim-result)
-(def ^{:private true :wasm-export "future-result"} future-result
-  (fn [f]
+(def ^:private current-owner)
+(def ^:private result-for
+  (fn [f task]
     (let* [status (future-status f)]
       (if (if (identical? status 1) true (identical? status 2))
         (let* [payload (.-payload (.-outcome f))]
-          (claim-result f)
+          (claim-result f task)
           payload)
         (throw (suss.bootstrap/error "Future has no result"))))))
+
+(def ^{:private true :wasm-export "future-result"} future-result
+  (fn [f] (result-for f (current-owner))))
 
 (deftype ^:private Continuation [^:mutable snapshot])
 (deftype ^:private Registration [cont dependency resume generation kind invocation task-owner])
@@ -663,8 +667,11 @@
         (if (< (generation-number (aget next 5)) (generation-number (.-generation token))) (aset next 5 (.-generation token)) nil)
         nil)
       (aset next 6 (if cancel 3 (if (identical? status 3) 2 status)))
+      ;; Build the resume snapshot before publishing its turn. At this point
+      ;; the registration identifies the claimant, even with no active task.
       (aset next 7 (if (identical? status 0) nil
-                     (if (identical? status 3) dependency-cancelled (future-result dependency))))
+                     (if (identical? status 3) dependency-cancelled
+                       (result-for dependency (.-task-owner token)))))
       next)))
 
 (def ^:private choose-token

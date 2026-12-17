@@ -73,8 +73,8 @@
             nil))))))
 
 (def ^:private claim-owners
-  (fn [batch]
-    (let* [frame (active-scope)]
+  (fn [task batch]
+    (let* [frame (if task (.-resources task) nil)]
       (if (if frame (if batch (.-oldest batch) nil) nil)
         (do
           (set! (.-member-count scopes) (+ (.-member-count scopes) (.-captured-count batch)))
