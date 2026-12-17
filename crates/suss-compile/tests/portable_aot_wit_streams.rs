@@ -139,14 +139,22 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
         (throw "invalid writer")))))
 (defn units [n]
   (future
-    (let [pair (suss.wit.stream/write "void" n)
+    (let [oversize (try (suss.wit.stream/write "void" 17) false (catch :default e true))
+          abandoned (suss.wit.stream/write "void" 1)
+          alias (nth abandoned 0)
+          _ (suss.resource/close! alias)
+          closed (try (suss.wit.stream/read alias 1) false (catch :default e true))
+          twice (try (suss.resource/close! alias) false (catch :default e true))
+          abandoned-result (await (nth abandoned 1))
+          pair (suss.wit.stream/write "void" n)
           total (loop [reader (nth pair 0) seen 0]
                   (let [chunk (await (suss.wit.stream/read reader 2))
                         more (nth chunk 1)
                         size (+ seen (nth chunk 0))]
                     (if (= more [:none]) size (recur (nth more 1) size))))
           outcome (await (nth pair 1))]
-      [total (and guarded (= outcome [:sent n]))])))"#;
+      [total (and guarded oversize closed twice (= abandoned-result [:closed 0])
+                  (= outcome [:sent n]))])))"#;
 
 #[test]
 fn public_wit_stream_reads_external_and_cross_instance_composite_chunks() {
