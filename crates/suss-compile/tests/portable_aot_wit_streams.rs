@@ -237,3 +237,6 @@ fn run(
     }
     Ok(())
 }
+
+#[path = "support/typed_stream_pending.rs"]
+mod pending;
