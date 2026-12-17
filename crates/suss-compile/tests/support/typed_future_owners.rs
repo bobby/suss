@@ -11,25 +11,29 @@ world api {
   use handles.{item};
   type packet = tuple<own<item>,u64,string>;
   export relay:async func(incoming:future<packet>, fallback:own<item>, abandon:bool)->result<future<packet>,string>;
-  export discard:async func(ready:future<packet>,crossing:future<packet>,gate:future<u64>,sibling:future<u64>)->tuple<u64,u64,bool>;
+  export ready-state:func()->u32;
+  export discard:async func(ready:future<packet>,crossing:future<packet>,gate:future<u64>,sibling:future<u64>)->tuple<u64,u64,bool,bool,bool,bool>;
   export receive:async func(reader:future<packet>)->packet;
 }";
 const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (defn receive [reader] (future (await (suss.wit.future/read reader))))
+(def held (atom nil))
+(defn ready-state [] (suss.internal.async/status @held))
 (defn discard [ready crossing gate sibling]
   (future
     (let [a (suss.wit.future/read ready)
           b (suss.wit.future/read crossing)
           gated (suss.wit.future/read gate)
           last (suss.wit.future/read sibling)
+          _ (reset! held a)
           ticket (await gated)
-          completed (= 1 (suss.internal.async/status a))
           late (suss.async/cancel! a)
           first (suss.async/cancel! b)
           again (suss.async/cancel! b)
           caught (try (await b) false (catch :default e true))
           value (await last)]
-      [ticket value (and completed (not late) first (not again) caught)])))
+      (reset! held nil)
+      [ticket value late first again caught])))
 (defn relay [incoming fallback abandon]
   (future
     (let [schema "tuple<own<test:future-owner/handles@1.0.0#item>,u64,string>"
@@ -54,7 +58,7 @@ fn public_typed_future_owns_nested_payloads_and_retires_every_unconsumed_owner()
         "typed-owner",
         PROGRAM,
         API,
-        &["relay", "receive", "discard"],
+        &["relay", "receive", "discard", "ready-state"],
         &[],
     ) {
         let component = Component::new(engine(), &bytes).unwrap();
@@ -115,12 +119,16 @@ fn run(
     let stats = observed
         .then(|| typed_futures::Counters::get(store, instance, 3))
         .transpose()?;
+    let status = instance.get_typed_func::<(), (u32,)>(&mut *store, "ready-state")?;
+    let leases = observed
+        .then(|| instance.get_typed_func::<(), (u64,)>(&mut *store, "owned-result-stats"))
+        .transpose()?;
     let discard = instance.get_typed_func::<(
         FutureReader<Packet>,
         FutureReader<Packet>,
         FutureReader<u64>,
         FutureReader<u64>,
-    ), ((u64, u64, bool),)>(&mut *store, "discard")?;
+    ), ((u64, u64, bool, bool, bool, bool),)>(&mut *store, "discard")?;
     for scope in 0..scopes {
         for abandon in [false, true] {
             store.set_fuel(200_000_000)?;
@@ -177,7 +185,7 @@ fn run(
             }
             store.gc(None)?;
             if let Some(stats) = &stats {
-                stats.retired(store, 4, 1)?;
+                stats.retired(store, 4, 2)?;
                 other.as_ref().unwrap().retired(store, 4, 1)?;
             }
         }
@@ -207,6 +215,36 @@ fn run(
             ready.release()?;
             wait_until(call.as_mut(), || ready.0.lock().unwrap().delivered).await?;
             a.with(|mut s| s.as_context_mut().gc(None))?;
+            // The native producer may have returned before the guest has
+            // processed its callback. Observe Source readiness independently.
+            let mut settled = false;
+            for _ in 0..1000 {
+                if status.call_concurrent(a, ()).await? == (1,) {
+                    settled = true;
+                    break;
+                }
+                let mut yielded = false;
+                poll_fn(|cx| {
+                    if yielded {
+                        return Poll::Ready(());
+                    }
+                    yielded = true;
+                    cx.waker().wake_by_ref();
+                    Poll::Pending
+                })
+                .await;
+            }
+            wasmtime::ensure!(
+                settled && drops.lock().unwrap().is_empty(),
+                "expected a live unclaimed owner"
+            );
+            if let Some(leases) = leases {
+                let (rows,) = leases.call_concurrent(a, ()).await?;
+                wasmtime::ensure!(
+                    rows as u32 == 2,
+                    "expected Ready and Pending leases, got {rows:#x}"
+                );
+            }
             gate.release()?;
             wait_until(call.as_mut(), || crossing.cancelled() && sibling.pending()).await?;
             a.with(|mut s| s.as_context_mut().gc(None))?;
@@ -216,14 +254,14 @@ fn run(
         let mut actual = std::mem::take(&mut *drops.lock().unwrap());
         actual.sort_unstable();
         wasmtime::ensure!(
-            result == (u64::from(scope), wide, true)
+            result == (u64::from(scope), wide, false, true, false, true)
                 && crossing.0.lock().unwrap().delivered
                 && actual == [id, id + 1],
             "unclaimed and cancelled results: {result:?} drops={actual:?}"
         );
         store.gc(None)?;
         if let Some(stats) = &stats {
-            stats.retired(store, 4, 1)?;
+            stats.retired(store, 4, 2)?;
         }
         if (scope + 1) % 1000 == 0 {
             println!(
