@@ -843,7 +843,7 @@ fn component_impl(
     }
     // Canonical resource drops precede these driver aliases in the core
     // function space. Derive the base from the emitted canonical section.
-    let first_export_core = first_wake_core + 6;
+    let first_export_core = canonical_core_base + canonical.len();
     let mut next_core = first_export_core + 2 * m;
     let mut sync_cores = Vec::new();
     for (index, binding) in sync_export_bindings.iter().enumerate() {
