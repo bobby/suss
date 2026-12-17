@@ -171,7 +171,11 @@ pub(super) fn append(
     if let Some(accept) = stream {
         body.push(LocalSet(2));
         field(&mut body, 0, 4);
-        body.extend([LocalGet(2), Call(accept)]);
+        body.push(LocalGet(2));
+        if transfer.unwrap().writer {
+            body.push(I32Const(0));
+        }
+        body.push(Call(accept));
     } else if transfer.is_some() {
         receipt::cancellation(&mut body, fallback.is_some());
     }

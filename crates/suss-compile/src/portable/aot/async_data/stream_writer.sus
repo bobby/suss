@@ -1,0 +1,13 @@
+;; Private Suss helpers for a producer and its one transferable reader.
+;; Validate the complete chunk before creating either canonical handle.
+(fn [schema] (if __MATCH__ 0 __MISS__))
+(fn [values]
+  (let [n __COUNT__]
+    (if (suss.core/> n __LIMIT__)
+      (throw "WIT stream write exceeds the chunk limit")
+      __PROJECT__)))
+(fn [reader notification] [reader notification])
+(fn [code accepted]
+  (if (eq code 0) [:sent accepted]
+    (if (eq code 1) [:closed accepted]
+      (throw "Unexpected WIT stream write result"))))

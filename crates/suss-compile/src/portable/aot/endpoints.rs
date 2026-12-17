@@ -164,6 +164,10 @@ impl Schemas {
     }
 }
 
+pub(crate) fn stream_write_symbol() -> suss_reader::Symbol {
+    suss_reader::Symbol::namespaced("suss.wit.stream", "write")
+}
+
 pub(crate) fn stream_read_symbol() -> suss_reader::Symbol {
     suss_reader::Symbol::namespaced("suss.wit.stream", "read")
 }

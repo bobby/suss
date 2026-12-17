@@ -282,9 +282,9 @@ fn build(
         )
     });
     let stream = transfer.filter(|t| t.stream).map(|_| {
-        add_import("suss.codecs", "stream-receipt", vec![ValType::I32;2], vec![ValType::I32])
+        add_import("suss.codecs", "stream-receipt", vec![ValType::I32;2 + usize::from(writing)], vec![ValType::I32])
     });
-    let writer = writing.then(|| writer::imports(&mut add_import));
+    let writer = writing.then(|| writer::imports(&mut add_import, stream.is_some()));
     drop(add_import);
     let previous = transfer.filter(|r| r.previous).map(|_| {
         imports.import(
@@ -525,11 +525,15 @@ fn build(
     // No handle exists for immediate RETURNED. Journal before allocating payload.
     field_set(&mut body, 8, 7, &[I32Const(1)]);
     field_set(&mut body, 8, 9, &[I32Const(2)]);
-    body.extend([LocalGet(9)]);
-    if let Some(read) = read {
-        body.extend([LocalGet(4), Call(read)]);
+    if let Some(writer) = &writer {
+        writer.empty(&mut body, drop_task);
     } else {
-        body.extend(u32_long(&[LocalGet(4), I32Load(mem())]));
+        body.push(LocalGet(9));
+        if let Some(read) = read {
+            body.extend([LocalGet(4), Call(read)]);
+        } else {
+            body.extend(u32_long(&[LocalGet(4), I32Load(mem())]));
+        }
     }
     body.extend([
         Call(resolve_future),
@@ -544,7 +548,7 @@ fn build(
     fail(&mut body);
     body.push(End);
     body.extend([LocalGet(6), I32Const(3), I32GeU, If(BlockType::Empty)]);
-    field_set(&mut body, 8, 7, &[I32Const(i32::from(stream.is_some()))]);
+    field_set(&mut body, 8, 7, &[I32Const(i32::from(stream.is_some() && !writing))]);
     field_set(&mut body, 8, 3, &receipt::handle(transfer));
     field_set(&mut body, 8, 9, &[LocalGet(6)]);
     body.extend([
@@ -556,7 +560,7 @@ fn build(
         Call(teardown),
         Else,
     ]);
-    field_set(&mut body, 8, 7, &[I32Const(i32::from(stream.is_some()))]);
+    field_set(&mut body, 8, 7, &[I32Const(i32::from(stream.is_some() && !writing))]);
     field_set(&mut body, 8, 3, &receipt::handle(transfer));
     field_set(&mut body, 8, 5, &[I32Const(1)]);
     body.extend([LocalGet(8), RefCastNonNull(HeapType::Concrete(RECORD))]);
@@ -652,7 +656,7 @@ fn build(
         If(BlockType::Empty),
     ]);
     if let Some(accept) = stream {
-        streams::complete(&mut body, accept, join);
+        streams::complete(&mut body, accept, join, set, status, writing);
     }
     body.extend([
         LocalGet(2),
@@ -708,7 +712,7 @@ fn build(
     body.extend([Call(status), I32Eqz, If(BlockType::Empty)]);
     field(&mut body, 5, 2);
     if let Some(writer) = &writer {
-        body.extend([LocalGet(2), Call(writer.outcome)]);
+        writer.outcome(&mut body);
     } else if let Some(read) = read {
         field(&mut body, 5, 4);
         body.push(Call(read));
@@ -806,7 +810,7 @@ fn build(
             release,
             release_borrows: release_borrows.or_else(|| writer.as_ref().map(|w| w.release)),
             stream,
-            fallback: writer.as_ref().map(|w| w.fallback),
+            fallback: writer.as_ref().and_then(|w| w.fallback),
         },
         data,
         transfer,

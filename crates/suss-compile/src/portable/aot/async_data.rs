@@ -2,6 +2,7 @@
 //! The source projection and recursive codecs are shared with synchronous AOT.
 mod module;
 mod streams;
+mod stream_writes;
 mod writers;
 use super::{
     Diagnostic, HELPERS, Resolve, VALUE, composite, error, error_contexts, parameters, resources,

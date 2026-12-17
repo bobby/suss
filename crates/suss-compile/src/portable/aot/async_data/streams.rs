@@ -4,7 +4,7 @@
 use super::*;
 use Instruction::*;
 
-const LIMIT: u32 = 16;
+pub(super) const LIMIT: u32 = 16;
 const WORD: MemArg = MemArg {
     offset: 0,
     align: 2,
@@ -42,7 +42,7 @@ impl Plan<'_> {
         Ok(())
     }
 
-    fn stream_element(&self) -> (u32, u32) {
+    pub(super) fn stream_element(&self) -> (u32, u32) {
         let Some(ty) = self.transfer.unwrap().payload(self.registry.resolve) else {
             return (0, 1);
         };

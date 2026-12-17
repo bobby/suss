@@ -35,6 +35,7 @@ impl Transfers {
             (endpoints::read_symbol(), futures, false, false),
             (endpoints::stream_read_symbol(), streams, true, false),
             (endpoints::write_symbol(), futures, false, true),
+            (endpoints::stream_write_symbol(), streams, true, true),
         ] {
             if ids.is_empty() {
                 continue;
@@ -56,7 +57,14 @@ impl Transfers {
                     install: i + 1 == ids.len(),
                 };
                 let payload = op.payload(types);
-                let (name, params, result) = if stream {
+                let (name, params, result) = if stream && writer {
+                    let items = chunk(types.to_mut(), id, payload);
+                    (
+                        "write",
+                        vec![param("selector", Type::U32), param("items", items)],
+                        Some(Type::Id(id)),
+                    )
+                } else if stream {
                     let result = read_result(types.to_mut(), id, payload);
                     (
                         "read",
@@ -132,7 +140,20 @@ impl Transfers {
             .map(|(op, _)| {
                 let ty = types.named(op.id)?;
                 let start = base + functions.len();
-                if op.stream {
+                if op.stream && op.writer {
+                    functions
+                        .stream_write(
+                            ty,
+                            [
+                                CanonicalOption::Async,
+                                CanonicalOption::Memory(0),
+                                CanonicalOption::UTF16,
+                            ],
+                        )
+                        .stream_drop_writable(ty)
+                        .stream_cancel_write(ty, true)
+                        .stream_new(ty);
+                } else if op.stream {
                     functions
                         .stream_read(
                             ty,
@@ -235,17 +256,28 @@ pub(super) fn aliases(
 
 // Only the private codec sees this result. Its list and optional continuation
 // use the same recursive cleanup as data returned by an ordinary async import.
+fn private_type(resolve: &mut Resolve, id: TypeId, kind: TypeDefKind) -> Type {
+    let mut ty = resolve.types[id].clone();
+    ty.kind = kind;
+    ty.name = None;
+    ty.owner = wit_parser::TypeOwner::None;
+    Type::Id(resolve.types.alloc(ty))
+}
+
+fn chunk(resolve: &mut Resolve, id: TypeId, payload: Option<Type>) -> Type {
+    payload.map_or(Type::U32, |ty| {
+        private_type(resolve, id, TypeDefKind::List(ty))
+    })
+}
+
 fn read_result(resolve: &mut Resolve, id: TypeId, payload: Option<Type>) -> Type {
-    let mut private = |kind| {
-        let mut ty = resolve.types[id].clone();
-        ty.kind = kind;
-        ty.name = None;
-        ty.owner = wit_parser::TypeOwner::None;
-        Type::Id(resolve.types.alloc(ty))
-    };
-    let values = payload.map_or(Type::U32, |ty| private(TypeDefKind::List(ty)));
-    let next = private(TypeDefKind::Option(Type::Id(id)));
-    private(TypeDefKind::Tuple(wit_parser::Tuple {
-        types: vec![values, next],
-    }))
+    let values = chunk(resolve, id, payload);
+    let next = private_type(resolve, id, TypeDefKind::Option(Type::Id(id)));
+    private_type(
+        resolve,
+        id,
+        TypeDefKind::Tuple(wit_parser::Tuple {
+            types: vec![values, next],
+        }),
+    )
 }

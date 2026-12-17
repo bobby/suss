@@ -148,7 +148,7 @@ fn component_impl(
     let transfers = transfers::Transfers::new(
         &mut codec_types, environment, endpoints, reference_export, imported,
     )?;
-    let ids = endpoints.map_or(&[][..], |plan| plan.futures());
+    let writers = endpoints.map_or(0, |plan| plan.types.len() as u32);
     let transfer_mappings = transfers.mappings();
     let async_imports = async_indices
         .iter()
@@ -220,7 +220,7 @@ fn component_impl(
         .zip(&data)
         .map(|(import, codec)| {
             async_bridge::data_module_with_observer(
-                resolve,
+                &codec_types,
                 import.function,
                 import.global,
                 if grouped {
@@ -256,7 +256,7 @@ fn component_impl(
                     vec![]
                 },
                 allow_plain_result,
-                !ids.is_empty(),
+                writers != 0,
             )
         })
         .collect::<Vec<_>>();
@@ -434,7 +434,7 @@ fn component_impl(
     modules.extend(data.iter().map(|plan| plan.module()));
     modules.extend(schemas.iter().map(|schema| schema.wasm.clone()));
     if grouped {
-        modules.push(async_import_group::module(n, synchronous,ids.len() as u32));
+        modules.push(async_import_group::module(n, synchronous, writers));
     }
     if let Some(sync) = &sync {
         modules.push(sync.module()?);

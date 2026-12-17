@@ -8,11 +8,14 @@ pub(super) struct Hooks {
     pub pair: u32,
     pub release: u32,
     pub outcome: u32,
-    pub fallback: u32,
+    pub fallback: Option<u32>,
     pub close_local: u32,
 }
 
-pub(super) fn imports(mut add: impl FnMut(&str, &str, Vec<ValType>, Vec<ValType>) -> u32) -> Hooks {
+pub(super) fn imports(
+    mut add: impl FnMut(&str, &str, Vec<ValType>, Vec<ValType>) -> u32,
+    stream: bool,
+) -> Hooks {
     let i = ValType::I32;
     Hooks {
         pair: add(
@@ -22,19 +25,25 @@ pub(super) fn imports(mut add: impl FnMut(&str, &str, Vec<ValType>, Vec<ValType>
             vec![VALUE, VALUE],
         ),
         release: add("suss.codecs", "release-arguments", vec![VALUE], vec![]),
-        outcome: add("suss.codecs", "write-outcome", vec![i], vec![VALUE]),
-        fallback: add("suss.codecs", "write-terminal", vec![i], vec![i]),
+        outcome: add(
+            "suss.codecs",
+            "write-outcome",
+            vec![i; 1 + usize::from(stream)],
+            vec![VALUE],
+        ),
+        fallback: (!stream).then(|| add("suss.codecs", "write-terminal", vec![i], vec![i])),
         close_local: add("suss.codecs", "retire-local-reader", vec![VALUE], vec![]),
     }
 }
 
 impl Hooks {
     pub fn publish(&self, body: &mut Vec<Instruction<'static>>) {
-        // No peer has seen this reader yet. A first write must block.
+        // No peer has seen this reader yet. A nonempty first write blocks.
+        body.extend([LocalGet(5), I32Const(-1), I32Ne]);
+        if self.fallback.is_none() {
+            body.extend([LocalGet(5), I32Eqz, I32Eqz, I32And]);
+        }
         body.extend([
-            LocalGet(5),
-            I32Const(-1),
-            I32Ne,
             If(BlockType::Empty),
             Unreachable,
             End,
@@ -49,9 +58,28 @@ impl Hooks {
                 struct_type_index: RECORD,
                 field_index: 11,
             },
-            I32Const(1),
+            LocalGet(5),
+            I32Const(2),
+            I32Add,
             LocalSet(6),
         ]);
+    }
+
+    pub fn empty(&self, body: &mut Vec<Instruction<'static>>, drop_task: u32) {
+        if self.fallback.is_some() {
+            body.push(Unreachable);
+        } else {
+            body.extend([LocalGet(4), I32Load(mem()), Call(drop_task)]);
+            field(body, 8, 2);
+            body.extend([LocalGet(4), I32Const(2), Call(self.outcome)]);
+        }
+    }
+
+    pub fn outcome(&self, body: &mut Vec<Instruction<'static>>) {
+        if self.fallback.is_none() {
+            field(body, 5, 4);
+        }
+        body.extend([LocalGet(2), Call(self.outcome)]);
     }
 
     pub fn drain(&self) -> Vec<Instruction<'static>> {

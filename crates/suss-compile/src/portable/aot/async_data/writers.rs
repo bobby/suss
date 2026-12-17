@@ -87,10 +87,17 @@ impl Plan<'_> {
             });
         let mismatch = if op.previous {
             "nil"
+        } else if op.stream {
+            "(throw \"Unknown WIT stream payload schema\")"
         } else {
             "(throw \"Unknown WIT future payload schema\")"
         };
-        let hooks = include_str!("future_writer.sus")
+        let source = if op.stream {
+            self.stream_writer_source()
+        } else {
+            include_str!("future_writer.sus").to_owned()
+        };
+        let hooks = source
             .replace("__MATCH__", &condition)
             .replace("__MISS__", mismatch);
         self.registry.source_with(&hooks)
@@ -112,6 +119,8 @@ impl Plan<'_> {
                     LocalGet(local),
                 ],
             );
+        } else if self.writing_stream() {
+            composite::schema_call(f, ROOT, hook, true, local);
         } else if self
             .transfer
             .unwrap()
@@ -146,8 +155,12 @@ impl Plan<'_> {
                 I32Load(MEM),
             ],
         );
-        pointer(&mut f, 0, frame.parameters.offset(1));
-        emit(&mut f, &[Call(HOST), End]);
+        if self.writing_stream() {
+            self.first_chunk(&mut f);
+        } else {
+            pointer(&mut f, 0, frame.parameters.offset(1));
+            emit(&mut f, &[Call(HOST), End]);
+        }
         code.function(&f);
     }
 
@@ -178,7 +191,7 @@ impl Plan<'_> {
     }
 
     pub(super) fn visit_arguments(&self, f: &mut Function, args: u32, action: u32) {
-        for i in [1, 2] {
+        for i in 1..self.import_params.len() {
             emit(
                 f,
                 &[
@@ -288,6 +301,10 @@ impl Plan<'_> {
             ],
         );
         code.function(&f);
+        if self.writing_stream() {
+            self.write_receipt(types, functions, code, exports, first);
+            return;
+        }
         declare("write-terminal", vec![ValType::I32], vec![ValType::I32]);
         let mut f = Function::new([]);
         pointer(&mut f, 0, frame.copied_offset.unwrap());

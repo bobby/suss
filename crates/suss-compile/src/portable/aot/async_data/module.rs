@@ -79,7 +79,7 @@ impl Plan<'_> {
                 &mut imports,
                 "suss.canonical",
                 "call",
-                if self.reading_stream() {
+                if self.transfer.is_some_and(|op| op.stream) {
                     vec![ValType::I32; 3]
                 } else if self.transfer.is_some() {
                     vec![ValType::I32; 2]
@@ -499,8 +499,10 @@ impl Plan<'_> {
             f.instruction(&End);
             code.function(&f);
 
-            let mut f = Function::new([]);
-            if self.writer() {
+            let mut f = Function::new([(u32::from(self.writing_stream()), ValType::I32)]);
+            if self.writing_stream() {
+                self.release_chunk(&mut f, raw_cleanup);
+            } else if self.writer() {
                 self.release_write(&mut f, raw_cleanup);
             } else if let Some(node) = self.import_result {
                 emit(
