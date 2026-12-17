@@ -31,6 +31,8 @@ mod portable_aot_wit_future_sdk_control;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_future_values;
 #[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_future_writes;
+#[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_imports;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_indirect;
