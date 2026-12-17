@@ -115,3 +115,109 @@ fn independent_sdk_moves_equivalent_schema_readers_through_source_and_closes_aba
         );
     }
 }
+
+#[test]
+fn public_typed_future_read_waits_for_the_native_producer_across_gc() {
+    use std::{
+        future::{Future, poll_fn},
+        pin::pin,
+        sync::{Arc, Mutex},
+        task::{Poll, Waker},
+    };
+    use wasmtime::{AsContextMut, component::FutureReader};
+    const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]])) (defn read [reader] (future (await (suss.wit.future/read reader))))"#;
+    const WIT: &str = "package test:source-future-read@1.0.0; world api { export read:async func(reader:future<u64>)->u64; }";
+    let tmp = tempfile::tempdir().unwrap();
+    let out = std::env::var_os("SUSS_TYPED_VALUE_ARTIFACT_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| tmp.path().to_owned());
+    std::fs::create_dir_all(&out).unwrap();
+    let source = out.join("typed-future-source-read.sus");
+    let wit = out.join("typed-future-source-read.wit");
+    std::fs::write(&source, SOURCE).unwrap();
+    std::fs::write(&wit, WIT).unwrap();
+    let mut resolve = wit_parser::Resolve::default();
+    let package = resolve.push_str("api.wit", WIT).unwrap();
+    let world = resolve.select_world(&[package], Some("api")).unwrap();
+    let api = &resolve.worlds[world];
+    assert!(api.imports.is_empty());
+    assert_eq!(api.exports.len(), 1);
+    let wit_parser::WorldItem::Function(export) = api.exports.values().next().unwrap() else {
+        panic!("expected a root function")
+    };
+    assert!(export.kind.is_async());
+    assert_eq!(export.name, "read");
+    let wit_parser::Type::Id(id) = export.params[0].ty else {
+        panic!("expected future")
+    };
+    assert!(matches!(
+        resolve.types[id].kind,
+        wit_parser::TypeDefKind::Future(Some(wit_parser::Type::U64))
+    ));
+    let bytes = compile_file_with_options(
+        &source,
+        &wit,
+        Some("api"),
+        &[],
+        &AotOptions {
+            exports: vec![("read".to_owned(), Symbol::namespaced("app", "read"))],
+            ..Default::default()
+        },
+    )
+    .expect("public typed future read");
+    std::fs::write(out.join("typed-future-source-read.wasm"), &bytes).unwrap();
+    let component = Component::new(engine(), &bytes).unwrap();
+    let mut store = Store::new(engine(), ());
+    store.set_fuel(200_000_000).unwrap();
+    let result = (|| -> wasmtime::Result<()> {
+        let instance = drive(Linker::new(engine()).instantiate_async(&mut store, &component))?;
+        let read = instance.get_typed_func::<(FutureReader<u64>,), (u64,)>(&mut store, "read")?;
+        // A producer may complete only after its consumer has actually suspended.
+        // Keep the high bits set so a lossy numeric conversion cannot pass.
+        let payload = u64::MAX - 42;
+        let gate = Arc::new(Mutex::new((false, None::<Waker>)));
+        let producer = gate.clone();
+        let input = FutureReader::new(&mut store, async move {
+            poll_fn(|cx| {
+                let mut state = producer.lock().unwrap();
+                if state.0 {
+                    Poll::Ready(wasmtime::error::Ok(payload))
+                } else {
+                    state.1 = Some(cx.waker().clone());
+                    Poll::Pending
+                }
+            })
+            .await
+        })?;
+        drive(store.run_concurrent(async |accessor| {
+            let mut call = pin!(read.call_concurrent(accessor, (input,)));
+            poll_fn(|cx| {
+                if let Poll::Ready(returned) = call.as_mut().poll(cx) {
+                    return Poll::Ready(
+                        returned.and_then(|_| {
+                            Err(wasmtime::Error::msg("read finished before release"))
+                        }),
+                    );
+                }
+                if gate.lock().unwrap().1.is_some() {
+                    return Poll::Ready(Ok(()));
+                }
+                cx.waker().wake_by_ref();
+                Poll::Pending
+            })
+            .await?;
+            accessor.with(|mut a| a.as_context_mut().gc(None))?;
+            let waker = {
+                let mut state = gate.lock().unwrap();
+                state.0 = true;
+                state.1.take().unwrap()
+            };
+            waker.wake();
+            wasmtime::ensure!(call.await? == (payload,), "wide future payload changed");
+            Ok::<_, wasmtime::Error>(())
+        }))??;
+        Ok(())
+    })();
+    drop(store);
+    result.expect("typed read execution");
+}
