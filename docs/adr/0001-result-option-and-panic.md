@@ -1,3 +1,14 @@
+---
+id: ADR-0001
+title: Nominal results and options, explicit absence, and panic
+status: rejected
+date: 2026-09-29
+decided: 2026-12-17
+issue: 731
+milestone: 11
+tracking_issues: [50, 51, 52, 53, 54, 55, 56, 57]
+---
+
 # ADR-0001: Nominal results and options, explicit absence, and panic
 
 Status: **Rejected / Closed** on 2026-12-17 ([#731](https://github.com/bobby/suss/issues/731)).

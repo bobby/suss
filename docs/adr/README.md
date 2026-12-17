@@ -3,7 +3,9 @@
 Proposals do not change the [accepted design](../design/suss-0.3.1.md) or certify
 implementation. Accepted ADRs record scoped decisions and their evidence;
 changes to the language contract require a dated design decision and aligned
-roadmap, compatibility contracts, and executing evidence.
+roadmap, compatibility contracts, and executing evidence. Machine-readable
+metadata for each ADR lives in its Markdown YAML frontmatter; issue and
+milestone state lives in GitHub.
 
 | ID | Proposal | Status |
 | --- | --- | --- |
@@ -19,9 +21,8 @@ roadmap, compatibility contracts, and executing evidence.
 [ADR-0001](0001-result-option-and-panic.md) was **rejected on 2026-12-17**
 ([#731](https://github.com/bobby/suss/issues/731)); Suss retains Clojure's
 `nil` and exception semantics. Its [dedicated milestone](https://github.com/bobby/suss/milestone/11)
-and the `ADR1-*` tracking issues below (`#50`–`#57`) are closed as not planned
-and retained in [0001-tracking.json](0001-tracking.json) for historical
-reference only.
+and the `ADR1-*` tracking issues (`#50`–`#57`) are closed as not planned
+and retained below for historical reference only.
 
 | ID | Work package | Dependencies |
 | --- | --- | --- |

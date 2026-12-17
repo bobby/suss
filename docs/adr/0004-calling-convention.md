@@ -1,3 +1,12 @@
+---
+id: ADR-0004
+title: Calling convention
+status: accepted
+date: 2026-11-10
+issue: 359
+milestone: 15
+---
+
 # ADR-0004: Calling convention
 
 Status: **Accepted** 2026-11-10.

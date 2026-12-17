@@ -1,3 +1,12 @@
+---
+id: ADR-0005
+title: Whole-component Binaryen optimization of AOT builds
+status: accepted
+date: 2026-11-11
+issue: 357
+milestone: 15
+---
+
 # ADR-0005: Whole-component Binaryen optimization of AOT builds
 
 Status: **Accepted** 2026-11-11.

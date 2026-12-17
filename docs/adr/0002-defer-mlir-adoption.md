@@ -1,3 +1,11 @@
+---
+id: ADR-0002
+title: Defer MLIR compiler adoption after the bounded evaluation
+status: accepted
+date: 2026-10-10
+issue: 188
+---
+
 # ADR-0002: Defer MLIR compiler adoption after the bounded evaluation
 
 Status: **Accepted — defer adoption**.

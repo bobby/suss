@@ -12,25 +12,121 @@ env:
   CARGO_BUILD_JOBS: 2
 
 jobs:
-  foundation:
+  # Classify changed paths so docs-only and website-only changes run fast
+  # checks without spinning up the full Rust/Wasm test matrix. Any path outside
+  # the explicit docs/website allowlists defaults to `code=true`.
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+      docs: ${{ steps.classify.outputs.docs }}
+      website: ${{ steps.classify.outputs.website }}
+      base: ${{ steps.classify.outputs.base }}
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: true
-          fetch-depth: 2
+          fetch-depth: 0
+      - id: classify
+        name: Classify changed paths
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+
+          event = os.environ["EVENT_NAME"]
+          base = None
+          diff_args = None
+          if event == "pull_request" and os.environ.get("PR_BASE_SHA"):
+              candidate = os.environ["PR_BASE_SHA"]
+              if subprocess.run(["git", "cat-file", "-e", f"{candidate}^{{commit}}"], capture_output=True).returncode == 0:
+                  base = candidate
+                  diff_args = ["git", "diff", "-z", "--name-only", f"{base}...HEAD"]
+          else:
+              before = os.environ.get("PUSH_BEFORE_SHA", "")
+              if before and set(before) != {"0"}:
+                  if subprocess.run(["git", "cat-file", "-e", f"{before}^{{commit}}"], capture_output=True).returncode == 0:
+                      base = before
+              if not base:
+                  rev = subprocess.run(["git", "rev-parse", "--verify", "HEAD^1"], capture_output=True, text=True)
+                  if rev.returncode == 0:
+                      base = rev.stdout.strip()
+              if base:
+                  diff_args = ["git", "diff", "-z", "--name-only", f"{base}..HEAD"]
+
+          files = []
+          if diff_args:
+              res = subprocess.run(diff_args, capture_output=True)
+              if res.returncode == 0:
+                  files = [p.decode("utf-8", "surrogateescape") for p in res.stdout.split(b"\0") if p]
+              else:
+                  base = None
+
+          def is_website(p: str) -> bool:
+              return p.startswith(("website/", "site/"))
+
+          def is_docs(p: str) -> bool:
+              if p.startswith("vendor/"):
+                  return False
+              return p.endswith(".md") or p.startswith(("docs/adr/", ".github/ISSUE_TEMPLATE/"))
+
+          if not files:
+              code, docs, website = True, True, False
+          else:
+              website = any(is_website(p) for p in files)
+              docs = any(is_docs(p) for p in files)
+              code = any(not is_website(p) and not is_docs(p) for p in files)
+
+          print(f"Changed files ({len(files)}): code={code} docs={docs} website={website}")
+          for p in files[:50]:
+              print(f"  {p}")
+          if len(files) > 50:
+              print(f"  ... ({len(files) - 50} more)")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"code={'true' if code else 'false'}\n")
+              out.write(f"docs={'true' if docs else 'false'}\n")
+              out.write(f"website={'true' if website else 'false'}\n")
+              out.write(f"base={base or ''}\n")
+          PY
+
+  # Fast repository-wide checks that run on every PR and push (including
+  # docs-only and website-only changes).
+  guardrails:
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       # Raw captures and archives belong in PR or issue comments, or CI
       # artifacts, not in history (#595).
       - name: Reject archives, logs and large added files
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.base }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           archives=$(git ls-files -- ':(icase)*.gz' ':(icase)*.tgz' ':(icase)*.tar' \
             ':(icase)*.zip' ':(icase)*.xz' ':(icase)*.zst' ':(icase)*.bz2' ':(icase)*.7z' ':(icase)*.lz4')
           if [ -n "$archives" ]; then
             echo "::error::Tracked archives:"; echo "$archives"; exit 1
           fi
+          range="HEAD^1..HEAD"
+          if [ -n "$BASE_SHA" ]; then
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              range="${BASE_SHA}...HEAD"
+            else
+              range="${BASE_SHA}..HEAD"
+            fi
+          fi
+          set -o pipefail
           # Renames count as additions, and -z keeps non-ASCII names unquoted.
-          bad=$(git diff -z --no-renames --name-only --diff-filter=A HEAD^1 HEAD | while IFS= read -r -d '' f; do
+          bad=$(git diff -z --no-renames --name-only --diff-filter=A "$range" | while IFS= read -r -d '' f; do
+            [ -e "$f" ] || continue
             size=$(stat -c %s -- "$f")
             case "$f" in *.[lL][oO][gG]) log=1 ;; *) log= ;; esac
             if [ -n "$log" ] || [ "$size" -gt 1000000 ]; then echo "$f ($size bytes)"; fi
@@ -38,6 +134,57 @@ jobs:
           if [ -n "$bad" ]; then
             echo "::error::Added files that are logs or larger than 1 MB:"; echo "$bad"; exit 1
           fi
+      - name: Check diff whitespace and ADR frontmatter
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.base }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              git diff --check "${BASE_SHA}...HEAD"
+            else
+              git diff --check "${BASE_SHA}..HEAD"
+            fi
+          fi
+          python3 - <<'PY'
+          import glob, pathlib, re, sys
+
+          errors = []
+          for p in sorted(glob.glob("docs/adr/*.json")):
+              errors.append(f"Unexpected JSON tracking file in docs/adr: {p}")
+
+          required = {"id", "title", "status", "date"}
+          for path_str in sorted(glob.glob("docs/adr/[0-9][0-9][0-9][0-9]-*.md")):
+              text = pathlib.Path(path_str).read_text(encoding="utf-8")
+              m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+              if not m:
+                  errors.append(f"{path_str}: missing YAML frontmatter")
+                  continue
+              keys = set()
+              for line in m.group(1).splitlines():
+                  if ":" in line:
+                      keys.add(line.split(":", 1)[0].strip())
+              missing = sorted(required - keys)
+              if missing:
+                  errors.append(f"{path_str}: frontmatter missing keys {missing}")
+
+          if errors:
+              for e in errors:
+                  print(f"::error::{e}")
+              sys.exit(1)
+          print("ADR frontmatter check passed.")
+          PY
+
+  foundation:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 2
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -86,6 +233,8 @@ jobs:
           key: suss-native-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-foundation-${{ github.run_id }}
 
   integration:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
@@ -127,17 +276,36 @@ jobs:
           path: target/suss/cache/v1/native-module
           key: suss-native-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-shard${{ matrix.shard }}-${{ github.run_id }}
 
-  # Preserve the required check name; skipped/cancelled partitions cannot pass it.
+  # Future M17-04 website/docsite build job plugs in here with:
+  #   needs: changes
+  #   if: needs.changes.outputs.website == 'true'
+
+  # Preserve the required check name; skipped/cancelled partitions cannot pass
+  # when `code=true`, while docs-only and website-only changes pass once
+  # `guardrails` (and any applicable area job) succeeds.
   test:
     if: always()
-    needs: [foundation, integration]
+    needs: [changes, guardrails, foundation, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Require every verification job to succeed
+      - name: Require every applicable verification job to succeed
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          GUARDRAILS_RESULT: ${{ needs.guardrails.result }}
+          RUN_CODE: ${{ needs.changes.outputs.code }}
           FOUNDATION_RESULT: ${{ needs.foundation.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
         run: |
-          test "$FOUNDATION_RESULT" = success
-          test "$INTEGRATION_RESULT" = success
+          test "$CHANGES_RESULT" = success
+          test "$GUARDRAILS_RESULT" = success
+          if [ "$RUN_CODE" = "true" ]; then
+            test "$FOUNDATION_RESULT" = success
+            test "$INTEGRATION_RESULT" = success
+          elif [ "$RUN_CODE" = "false" ]; then
+            test "$FOUNDATION_RESULT" = skipped
+            test "$INTEGRATION_RESULT" = skipped
+          else
+            echo "::error::Unexpected RUN_CODE value: $RUN_CODE"
+            exit 1
+          fi

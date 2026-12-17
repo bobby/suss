@@ -1,3 +1,12 @@
+---
+id: ADR-0003
+title: Clojure's numeric tower
+status: accepted
+date: 2026-11-06
+issue: 295
+milestone: 14
+---
+
 # ADR-0003: Clojure's numeric tower
 
 Status: **Accepted** on 2026-11-06, with the answers in

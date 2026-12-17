@@ -1,3 +1,12 @@
+---
+id: ADR-0006
+title: Where Suss behavior belongs
+status: accepted
+date: 2026-12-16
+issue: 725
+milestone: 16
+---
+
 # ADR-0006 — Where Suss behavior belongs
 
 **Accepted 2026-12-16.** The repository owner approved these boundaries and
