@@ -23,6 +23,8 @@ mod portable_aot_wit_error_context;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_future_authority;
 #[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_future_pending;
+#[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_future_readers;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_future_sdk_control;

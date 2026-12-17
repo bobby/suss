@@ -10,7 +10,7 @@ use wasmtime::{
     component::{Component, Linker},
 };
 #[path = "support/canonical_stats.rs"]
-mod canonical_stats;
+pub(super) mod canonical_stats;
 #[test]
 fn independent_sdk_moves_equivalent_schema_readers_through_source_and_closes_abandoned_readers() {
     let scopes = std::env::var("SUSS_TYPED_FUTURE_SCOPES").map_or(10_000, |value| {
