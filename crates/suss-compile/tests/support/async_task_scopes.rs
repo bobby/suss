@@ -113,3 +113,224 @@ pub(super) fn save_inputs(label: &str, source: &str, wit: &str) {
         std::fs::write(out.join(format!("{label}.wit")), wit).unwrap();
     }
 }
+
+const NESTED: &str = r#"(ns app (:require [host] [suss.async])
+  (:require-macros [suss.async :refer [future await call-with-task-scope]]))
+(def ^:dynamic *ticket* 0)
+(defn rejected [f] (try (do (f) false) (catch :default e true)))
+(defn owners [packet] (mapv :owner (nth packet 1)))
+(defn snapshot [values] (mapv (fn [owner] [(host/identity owner) (host/read owner)]) values))
+(defn run [packet ticket fail]
+  (future
+    (binding [*ticket* ticket]
+      (call-with-task-scope
+        (fn []
+          (let [outer (host/open ticket)
+                result
+                (try
+                  (call-with-task-scope
+                    (fn []
+                      (let [inner (host/open ticket)
+                            before (snapshot (owners packet))
+                            item (nth (nth packet 1) 0)]
+                        (when-not (and (rejected (fn [] (host/nested [:some [item item]] ticket false)))
+                                       (rejected (fn [] (host/nested packet -1 false))))
+                          (throw "invalid input reached native code"))
+                        (let [reply (await (host/nested packet ticket fail))]
+                          (loop [n 2]
+                            (when (> n 0)
+                              (when-not (== *ticket* ticket) (throw "dynamic binding lost"))
+                              (recur (- n 1))))
+                          (suss.resource/close! (host/open ticket))
+                          (if (= (nth reply 0) :err) reply
+                            (do
+                              (when-not (= before (snapshot (owners (nth reply 1))))
+                                (throw "owner identity changed"))
+                              (if (== 1 (mod ticket 4)) (throw :caught)
+                                [:ok (host/read inner)])))))))
+                  (catch :default e (if (= e :caught) [:err "caught"] (throw e))))]
+            (when-not (== (host/read outer) ticket) (throw "outer owner lost"))
+            (host/open ticket)
+            result))))))"#;
+
+#[test]
+fn task_scope_nested_owned_results_close_in_reverse_order_through_yields_and_errors() {
+    let world = async_owned_nested::WORLD.replace(
+        "->result<option<list<parcel>>,string>",
+        "->result<u64,string>",
+    );
+    let original = async_owned_nested::compile_source(NESTED, &world, &["run"]);
+    save_inputs("task-nested", NESTED, &world);
+    let observed = async_owned_result_stats::with_scopes(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
+    assert!(observed.starts_with(&original));
+    let n = std::env::var("SUSS_TASK_SCOPE_SCOPES").map_or(10_000, |s| s.parse::<u32>().unwrap());
+    assert!(n >= 16);
+    for (observe, bytes) in [(false, original), (true, observed)] {
+        artifact(&format!("task-nested-{observe}"), &bytes);
+        let component = Component::new(engine(), bytes).unwrap();
+        for fault in [Some(true), Some(false), None] {
+            let trace = Arc::new(Mutex::new(Trace::default()));
+            let mut store = Store::new(
+                engine(),
+                State {
+                    table: ResourceTable::new(),
+                    trace: trace.clone(),
+                    next: 1,
+                    peak_rep: 0,
+                },
+            );
+            let result = run_nested(&mut store, &component, observe, n, fault);
+            drop(store);
+            if let Some(native) = fault {
+                let error = format!("{:#}", result.unwrap_err());
+                assert!(
+                    error.contains(if native {
+                        "nested-owned-native-operation-fault"
+                    } else {
+                        "fuel"
+                    }),
+                    "{error}"
+                );
+                let t = trace.lock().unwrap();
+                assert_eq!(t.starts.len(), 2);
+                assert!(t.canonical_drops.is_empty());
+                assert!(t.live.is_empty());
+            } else {
+                result.expect("nested task scope");
+                println!(
+                    "task-scope nested observed={observe} scopes={n} exact-canonical-drops={} physical-drops={} reverse-order=true",
+                    6 * n - 2 * (n / 4),
+                    6 * n
+                );
+            }
+        }
+    }
+}
+
+fn run_nested(
+    store: &mut Store<State>,
+    component: &Component,
+    observed: bool,
+    scopes: u32,
+    fault: Option<bool>,
+) -> wasmtime::Result<()> {
+    use async_owned_nested::{Packet, native_linker_with_failure, packet, require_pending};
+    store.set_fuel(200_000_000)?;
+    let instance = drive(
+        native_linker_with_failure(fault.filter(|x| *x).map(|_| 1))
+            .instantiate_async(&mut *store, component),
+    )?;
+    let run = instance
+        .get_typed_func::<(Packet, u32, bool), (Result<u64, String>,)>(&mut *store, "run")?;
+    let trace = store.data().trace.clone();
+    let mut counters = vec![];
+    if observed {
+        for (name, bound) in [
+            ("canonical-stats", 0),
+            ("async-ownership-stats", 384),
+            ("owned-result-stats", 1),
+            ("task-scope-stats", 0),
+        ] {
+            counters.push((
+                instance.get_typed_func::<(), (u64,)>(&mut *store, name)?,
+                bound,
+            ));
+        }
+    }
+    let driver = observed
+        .then(|| instance.get_typed_func::<(), (u32,)>(&mut *store, "async-retirement-stats"))
+        .transpose()?;
+    for scope in 0..scopes {
+        store.set_fuel(200_000_000)?;
+        *trace.lock().unwrap() = Trace {
+            mode: scope,
+            ..Default::default()
+        };
+        let ticket = scope + 1;
+        let fail = ticket % 4 == 0;
+        let base = store.data().next;
+        let packet = packet(store, ticket, scope, 0);
+        let (result,) = drive(store.run_concurrent(async |a| {
+            let mut call = pin!(run.call_concurrent(a, (packet, ticket, fail)));
+            std::future::poll_fn(|cx| {
+                require_pending(call.as_mut(), cx)?;
+                let mut t = trace.lock().unwrap();
+                if t.polled.contains(&ticket) {
+                    Poll::Ready(Ok::<_, wasmtime::Error>(()))
+                } else {
+                    t.wakers.push(cx.waker().clone());
+                    Poll::Pending
+                }
+            })
+            .await?;
+            a.with(|mut s| s.as_context_mut().gc(None))?;
+            if fault == Some(false) {
+                a.with(|mut s| s.as_context_mut().set_fuel(0))?;
+            }
+            {
+                let mut t = trace.lock().unwrap();
+                wasmtime::ensure!(
+                    t.live.len() == 4 && t.starts.len() == 2 && t.canonical_drops.is_empty(),
+                    "wrong pending ownership"
+                );
+                t.released.insert(ticket);
+                for w in t.wakers.drain(..) {
+                    w.wake();
+                }
+            }
+            call.await
+        }))??;
+        wasmtime::ensure!(fault.is_none(), "fault failed to fire");
+        let expected = match ticket % 4 {
+            0 => Err(format!("nested-error-λ𝄞-{ticket}")),
+            1 => Err("caught".to_owned()),
+            _ => Ok(u64::from(ticket)),
+        };
+        wasmtime::ensure!(result == expected, "wrong Source outcome {result:?}");
+        store.gc(None)?;
+        {
+            let t = trace.lock().unwrap();
+            let mut order = vec![base + 4];
+            if !fail {
+                order.extend([base + 1, base]);
+            }
+            order.extend([base + 3, base + 5, base + 2]);
+            wasmtime::ensure!(
+                t.canonical_drops == order,
+                "wrong canonical order {:?}, expected {order:?}",
+                t.canonical_drops
+            );
+            let mut backing = t.backing_drops.clone();
+            backing.sort_unstable();
+            wasmtime::ensure!(
+                backing == (base..base + 6).collect::<Vec<_>>()
+                    && t.live.is_empty()
+                    && t.io_drops == [ticket],
+                "leaked native ownership"
+            );
+        }
+        wasmtime::ensure!(
+            store.data().table.is_empty() && store.data().peak_rep < 6,
+            "resource table did not retire"
+        );
+        for (f, bound) in &counters {
+            let (n,) = drive(f.call_async(&mut *store, ()))?;
+            wasmtime::ensure!(
+                n as u32 == 0 && n >> 32 <= *bound,
+                "counter {n:#x}, bound {bound}"
+            );
+        }
+        if let Some(f) = &driver {
+            wasmtime::ensure!(
+                drive(f.call_async(&mut *store, ()))? == (0,),
+                "driver still active"
+            );
+        }
+        if ticket % 1000 == 0 {
+            println!("task-scope nested observed={observed} completed={ticket}");
+        }
+    }
+    Ok(())
+}
