@@ -866,8 +866,11 @@
     (let* [owner (.-task row)]
       (if (identical? (future-status (.-future row)) 3) true
         (if owner
-          (if (<= 2 (future-status owner)) true
-            (if (.-cleanup row) false (abort-result? owner)))
+          ;; An await removes its lease. Any remaining result belongs to
+          ;; the task until it exits, including a successful return.
+          (if (identical? (future-status owner) 0)
+            (if (.-cleanup row) false (abort-result? owner))
+            true)
           false)))))
 
 (def ^:private service-results

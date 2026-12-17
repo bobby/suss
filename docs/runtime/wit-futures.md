@@ -39,6 +39,9 @@ Given `export read: async func(reader: future<u64>) -> u64;`, use the compiled
   buffers until acknowledgment, even if a sibling has already resumed. If a
   result crosses the cancellation request, the adapter retires the unclaimed
   result. Owning results follow the [single-claim rules](wit-resources.md).
+  Await the read in the task that starts it to claim an owning payload.
+  On task exit, even after a successful return, cleanup releases any
+  unclaimed owners. A late await cannot restore their ownership.
 
 ## Creating and writing
 
