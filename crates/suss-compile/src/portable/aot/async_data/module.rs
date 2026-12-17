@@ -79,7 +79,11 @@ impl Plan<'_> {
                 &mut imports,
                 "suss.canonical",
                 "call",
-                signature.params.iter().copied().map(core).collect(),
+                if self.reader.is_some() {
+                    vec![ValType::I32; 2]
+                } else {
+                    signature.params.iter().copied().map(core).collect()
+                },
                 vec![ValType::I32],
             );
         }
@@ -257,6 +261,32 @@ impl Plan<'_> {
                     LocalSet(local),
                 ],
             );
+            if let Some(reader) = self.reader.filter(|reader| reader.previous) {
+                let codec = resource_codec.as_ref().expect("readable owner codec");
+                let ordinal = codec.plan.owned_ordinal(codec.resolve, reader.id).unwrap();
+                emit(
+                    &mut f,
+                    &[
+                        LocalGet(local),
+                        I32Const(-1),
+                        I32Const(1),
+                        Call(codec.check_function),
+                        StructGet {
+                            struct_type_index: codec.state_type,
+                            field_index: resources::TYPE,
+                        },
+                        I32Const(ordinal as i32),
+                        I32Ne,
+                        If(BlockType::Empty),
+                        RefNull(HeapType::Abstract {
+                            shared: false,
+                            ty: AbstractHeapType::Eq,
+                        }),
+                        Return,
+                        End,
+                    ],
+                );
+            }
             if self.projection(*node) {
                 composite::schema_call(&mut f, ROOT, *node, true, local);
             } else {
@@ -383,6 +413,9 @@ impl Plan<'_> {
             }
             if self.import_result.is_some() {
                 pointer(&mut f, 0, import_frame.result_offset);
+            } else if self.reader.is_some() {
+                // A unit future still takes a pointer. No memory is accessed.
+                f.instruction(&I32Const(0));
             }
             emit(&mut f, &[Call(HOST), End]);
             code.function(&f);

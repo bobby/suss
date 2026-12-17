@@ -729,6 +729,12 @@ pub(super) fn driver_with_data_initialization(
         LocalGet(0),
         I32Const(1),
         I32Eq,
+        // A private unit wake has already been recognized by its reader handle.
+        // Other future.read events belong to a typed transfer journal.
+        LocalGet(0),
+        I32Const(4),
+        I32Eq,
+        I32Or,
         If(BlockType::Empty),
         LocalGet(0),
         LocalGet(1),

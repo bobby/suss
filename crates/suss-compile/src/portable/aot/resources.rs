@@ -15,7 +15,7 @@ mod scopes;
 pub(super) use local::emit as emit_local_operations;
 pub(super) use local_pool::module as backing_module;
 pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope", "await-borrows"];
-const TYPE: u32 = 0;
+pub(super) const TYPE: u32 = 0;
 const HANDLE: u32 = 1;
 const STATUS: u32 = 2;
 const OWNED: u32 = 3;

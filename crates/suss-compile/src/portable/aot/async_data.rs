@@ -79,6 +79,7 @@ impl Frame {
 pub(crate) struct Plan<'a> {
     registry: composite::Registry<'a>,
     resources: Option<resources::Plan>,
+    pub reader: Option<super::future_values::Read>,
     import_params: Vec<usize>,
     import_result: Option<usize>,
     export_params: Vec<usize>,
@@ -288,6 +289,7 @@ impl<'a> Plan<'a> {
         Ok(Self {
             registry,
             resources,
+            reader: None,
             import_params,
             import_result,
             export_params,

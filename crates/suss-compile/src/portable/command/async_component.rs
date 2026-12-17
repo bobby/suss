@@ -8,6 +8,7 @@
 //! Unexpected native/canonical errors require retiring the complete Store;
 //! uncertain calls and frees must never be replayed or caught as source errors.
 mod bindings;
+mod readers;
 mod scalar;
 pub(crate) use scalar::check_scalar;
 #[cfg(suss_host)]
@@ -140,9 +141,16 @@ fn component_impl(
             )
         })
         .transpose()?;
+    let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
+    let imported = u32::try_from(async_indices.len()).map_err(|_| diagnostic("Too many imports"))?;
+    let ids = resource_plan.as_ref().filter(|_| m != 0)
+        .map(|plan| plan.futures.types.as_slice()).unwrap_or_default();
+    let readers = readers::Readers::new(resolve, environment, ids, reference_export, imported)?;
+    let read_mappings = readers.mappings();
     let async_imports = async_indices
         .iter()
         .map(|index| &imports[*index])
+        .chain(&read_mappings)
         .collect::<Vec<_>>();
     let total_imports = u32::try_from(imports.len()).map_err(|_| diagnostic("Too many imports"))?;
     let n = u32::try_from(async_imports.len()).map_err(|_| diagnostic("Too many async imports"))?;
@@ -152,11 +160,10 @@ fn component_impl(
     let grouped = n != 1 || synchronous;
     // Imports retain one journal/codec each. Additional export codecs never
     // duplicate import journals or source binding installation.
-    let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
     // Ordinary zero-import async exports historically accepted direct values.
     // Normalize them at the shared driver boundary; preserve strict future
     // roots for the existing owned and async-import profiles.
-    let allow_plain_result = n == 0
+    let allow_plain_result = imported == 0
         && async_exports.iter().all(|(_, export)| {
             resource_plan.as_ref().is_none_or(|plan| {
                 !plan.owned_parameters(resolve, export.function)
@@ -164,7 +171,7 @@ fn component_impl(
             })
         });
 
-    let data = if n == 0 {
+    let mut data = if n == 0 {
         async_exports
             .iter()
             .map(|(_, export)| {
@@ -192,6 +199,7 @@ fn component_impl(
             }))
             .collect::<Result<Vec<_>, _>>()?
     };
+    readers.configure(&mut data);
     let c = data.len() as u32;
     let export_codecs = if n == 0 {
         (0..c).collect::<Vec<_>>()
@@ -202,7 +210,7 @@ fn component_impl(
     };
     // With no import journals, every export codec needs explicit initialization.
     let extra_codec_start = u32::from(n != 0);
-    let (schemas, bindings) = bindings::prepare(fragments, imports, exports, sync.as_ref(), &data)?;
+    let (schemas, bindings) = bindings::prepare(fragments, imports, exports, sync.as_ref(), &data, readers.binding.as_ref())?;
     let schema_count = schemas.len() as u32;
     let bridges = async_imports
         .iter()
@@ -568,6 +576,7 @@ fn component_impl(
         .future_cancel_read(wake_type, false)
         .future_drop_readable(wake_type)
         .future_drop_writable(wake_type);
+    let read_cores = readers.canonical(&mut types, &mut canonical, canonical_core_base, realloc_core)?;
     // Drop callbacks can introduce an otherwise unnamed nested future schema.
     // Publish those structural declarations before the canonical type uses.
     types.flush(&mut component);
@@ -576,34 +585,8 @@ fn component_impl(
     // Every codec/bridge sees its own lowered call, while invocation builtins
     // and the canonical waitable set are shared across the complete group.
     for index in 0..c {
-        let mut items = if n == 0 {
-            vec![]
-        } else {
-            vec![(
-                "call",
-                ExportKind::Func,
-                canonical_core_base + if index < n { index } else { 0 },
-            )]
-        };
-        items.extend(
-            [
-                "context",
-                "join",
-                "subtask-drop",
-                "cancel",
-                "set-new",
-                "set-drop",
-                "context-set",
-            ]
-            .into_iter()
-            .enumerate()
-            .map(|(offset, name)| {
-                (
-                    name,
-                    ExportKind::Func,
-                    canonical_core_base + total_imports + offset as u32,
-                )
-            }),
+        let mut items = readers::aliases(
+            index, n, imported, canonical_core_base, total_imports, &read_cores,
         );
         items.push((
             "return",
@@ -647,7 +630,7 @@ fn component_impl(
                     (
                         binding.path.as_str(),
                         ExportKind::Func,
-                        canonical_core_base + n + index as u32,
+                        canonical_core_base + imported + index as u32,
                     )
                 })
                 .chain(owner_drops.iter().enumerate().map(|(index, name)| {
@@ -730,20 +713,18 @@ fn component_impl(
         [("suss.canonical", ModuleArg::Instance(canonical_instance))],
     );
     for index in 0..n {
-        instances.instantiate(
-            bridge_module + index,
-            [
-                ("suss.runtime", ModuleArg::Instance(0)),
-                ("suss.bindings.runtime", ModuleArg::Instance(bindings_base)),
-                ("suss.memory", ModuleArg::Instance(memory_base)),
-                (
-                    "suss.canonical",
-                    ModuleArg::Instance(canonical_instance + index),
-                ),
-                ("suss.context", ModuleArg::Instance(context_instance)),
-                ("suss.codecs", ModuleArg::Instance(codec_instance + index)),
-            ],
-        );
+        let mut args = vec![
+            ("suss.runtime", ModuleArg::Instance(0)),
+            ("suss.bindings.runtime", ModuleArg::Instance(bindings_base)),
+            ("suss.memory", ModuleArg::Instance(memory_base)),
+            ("suss.canonical", ModuleArg::Instance(canonical_instance + index)),
+            ("suss.context", ModuleArg::Instance(context_instance)),
+            ("suss.codecs", ModuleArg::Instance(codec_instance + index)),
+        ];
+        if data[index as usize].reader.is_some_and(|read| read.previous) {
+            args.push(("suss.overload", ModuleArg::Instance(bridge_instance + index - 1)));
+        }
+        instances.instantiate(bridge_module + index, args);
     }
     if grouped {
         let mut args = Vec::new();

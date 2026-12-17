@@ -137,3 +137,16 @@ impl Schemas {
         None
     }
 }
+
+pub(crate) fn read_symbol() -> suss_reader::Symbol {
+    suss_reader::Symbol::namespaced("suss.wit.future", "read")
+}
+
+/// One read journal per structural payload type. Only the last overload installs
+/// the public binding. A mismatched reader dispatches before any move or allocation.
+#[derive(Clone, Copy)]
+pub(crate) struct Read {
+    pub id: wit_parser::TypeId,
+    pub previous: bool,
+    pub install: bool,
+}
