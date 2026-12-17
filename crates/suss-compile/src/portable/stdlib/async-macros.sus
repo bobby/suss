@@ -23,10 +23,13 @@
                (when owner#
                  (loop []
                    (let [status# (suss.resource/owner-status owner#)]
-                     ;; A loan can start again while a waiter is resuming.
+                     ;; A sibling can settle the shared waiter or start another
+                     ;; loan. Only the carrier can confirm that loans retired.
                      (if (== status# 2)
-                       (do (suss.async/await* (suss.resource/await-borrows owner#))
-                           (recur))
+                       (let [waiter# (suss.resource/await-borrows owner#)]
+                         (try (suss.async/await* waiter#)
+                              (catch :default ignored# nil))
+                         (recur))
                        (when (== status# 0) (suss.resource/close! owner#)))))
                  (recur)))))))
     (throw "call-with-task-scope expects a literal (fn [] body ...)")))

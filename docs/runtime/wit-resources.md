@@ -124,8 +124,10 @@ enter its own scope.
   invokes the existing unclaimed-result cleanup.
 * On exit the task restores the outer scope, then visits owners in reverse
   creation or claim order. Closed and moved owners are skipped. An
-  outstanding loan delays destruction until the loan retires. If a peer
-  never completes an operation, scope exit can also wait indefinitely.
+  outstanding loan delays destruction until the loan retires. After a shared
+  waiter resolves, rejects or is cancelled, cleanup checks the actual loan
+  count again. If a peer never completes an operation, scope exit can also
+  wait indefinitely.
   Cancellation cannot bypass entered cleanup.
 * Returning a scoped owner, even inside another value, leaves a stale
   alias. Transfer the owner before exit if another component should keep it.
