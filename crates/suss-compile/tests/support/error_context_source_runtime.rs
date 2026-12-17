@@ -29,7 +29,7 @@ const SOURCE: &str = r#"(ns app (:require [suss.error-context]))
   1 (suss.error-context/debug-message {})
   2 (suss.error-context/close! [])))))"#;
 const WIT: &str = "package test:error-context-source@1.0.0;world api {export make:func(ticket:u32,label:string)->error-context;export duplicate:func(ticket:u32)->error-context;export debug:func(ticket:u32)->string;export close:func(ticket:u32)->bool;export expired:func(ticket:u32)->bool;export invalid:func(kind:u32)->bool;}";
-pub(super) fn observe(bytes: &[u8]) -> Vec<u8> {
+pub(crate) fn observe(bytes: &[u8]) -> Vec<u8> {
     use wasm_encoder::*;
     use wasmparser::{Instance, Parser, Payload};
     let validated = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())

@@ -1,7 +1,7 @@
 //! Public typed future.read via a real Wasmtime FutureProducer. Original Suss
 //! fixture, MIT OR Apache-2.0. A pending sibling outlives cancellation of a read.
 use crate::{
-    portable_aot_wit_future_readers::canonical_stats,
+    typed_futures,
     typed_wit::{drive, engine},
 };
 use std::{
@@ -10,8 +10,7 @@ use std::{
     sync::{Arc, Mutex},
     task::{Context, Poll, Waker},
 };
-use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
-use suss_reader::Symbol;
+
 use wasmtime::{
     AsContextMut, Store, StoreContextMut,
     component::{Component, FutureProducer, FutureReader, Linker},
@@ -23,6 +22,7 @@ struct State {
     released: bool,
     cancelled: bool,
     delivered: bool,
+    injected_failures: u32,
 }
 #[derive(Default, Clone)]
 struct Gate(Arc<Mutex<State>>);
@@ -75,6 +75,10 @@ impl<T: Unpin + Send + 'static> FutureProducer<()> for Producer<T> {
             state.waker = None;
             Poll::Ready(Ok(None))
         } else if state.released {
+            if payload.is_none() {
+                state.injected_failures += 1;
+                return Poll::Ready(Err(wasmtime::Error::msg("injected typed producer failure")));
+            }
             state.delivered = true;
             Poll::Ready(Ok(payload.take()))
         } else {
@@ -127,37 +131,14 @@ world api {
 
 #[test]
 fn public_typed_future_reads_preserve_pending_sibling_during_cancel_ack() {
-    let tmp = tempfile::tempdir().unwrap();
-    let out = std::env::var_os("SUSS_TYPED_VALUE_ARTIFACT_DIR")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| tmp.path().to_owned());
-    std::fs::create_dir_all(&out).unwrap();
-    let source = out.join("typed-read-cancel.sus");
-    let wit = out.join("typed-read-cancel.wit");
-    std::fs::write(&source, SOURCE).unwrap();
-    std::fs::write(&wit, WIT).unwrap();
-    let bytes = compile_file_with_options(
-        &source,
-        &wit,
-        Some("api"),
-        &[],
-        &AotOptions {
-            exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
-            ..Default::default()
-        },
-    )
-    .expect("compile public typed reads");
-    let stats = canonical_stats::instrument(&bytes);
-    let scopes =
-        std::env::var("SUSS_TYPED_FUTURE_SCOPES").map_or(10_000, |s| s.parse::<u32>().unwrap());
-    assert!(scopes > 0);
-    for (observed, bytes) in [(false, bytes), (true, stats)] {
-        std::fs::write(
-            out.join(format!("typed-read-cancel-{observed}.wasm")),
-            &bytes,
-        )
-        .unwrap();
+    let scopes = typed_futures::scopes();
+    for (observed, bytes) in
+        typed_futures::variants("typed-read-cancel", SOURCE, WIT, &["run"], &[])
+    {
         let component = Component::new(engine(), &bytes).unwrap();
+        for native in [true, false] {
+            fault(&component, native);
+        }
         let mut store = Store::new(engine(), ());
         let result = exercise(&mut store, &component, observed, scopes);
         drop(store);
@@ -179,11 +160,10 @@ fn exercise(
 ) -> wasmtime::Result<()> {
     store.set_fuel(200_000_000)?;
     let instance = drive(Linker::new(engine()).instantiate_async(&mut *store, component))?;
-    type Inputs = (FutureReader<u64>, FutureReader<String>, FutureReader<u64>);
-    type Output = ((String, u64, bool, bool, bool, bool, bool),);
+
     let run = instance.get_typed_func::<Inputs, Output>(&mut *store, "run")?;
     let stats = observed
-        .then(|| instance.get_typed_func::<(), (u64,)>(&mut *store, "canonical-stats"))
+        .then(|| typed_futures::Counters::get(store, instance, 1))
         .transpose()?;
     for scope in 0..scopes {
         store.set_fuel(200_000_000)?;
@@ -215,11 +195,8 @@ fn exercise(
             Ok::<_, wasmtime::Error>(())
         }))??;
         store.gc(None)?;
-        if let Some(stats) = stats {
-            wasmtime::ensure!(
-                drive(stats.call_async(&mut *store, ()))? == (0,),
-                "leaked transfer storage"
-            );
+        if let Some(stats) = &stats {
+            stats.retired(store, 4, 0)?;
         }
         if (scope + 1) % 1000 == 0 {
             println!(
@@ -229,4 +206,58 @@ fn exercise(
         }
     }
     Ok(())
+}
+
+#[path = "support/typed_future_owners.rs"]
+mod owners;
+
+type Inputs = (FutureReader<u64>, FutureReader<String>, FutureReader<u64>);
+type Output = ((String, u64, bool, bool, bool, bool, bool),);
+
+fn fault(component: &Component, native: bool) {
+    let [a, b, c] = [Gate::default(), Gate::default(), Gate::default()];
+    let mut store = Store::new(engine(), ());
+    let result = (|| -> wasmtime::Result<()> {
+        store.set_fuel(200_000_000)?;
+        let instance = drive(Linker::new(engine()).instantiate_async(&mut store, component))?;
+        let run = instance.get_typed_func::<Inputs, Output>(&mut store, "run")?;
+        let args = (
+            FutureReader::new(&mut store, Producer(a.clone(), Some(1_u64)))?,
+            FutureReader::new(
+                &mut store,
+                Producer(b.clone(), (!native).then(|| "fault".to_string())),
+            )?,
+            FutureReader::new(&mut store, Producer(c.clone(), Some(3_u64)))?,
+        );
+        drive(store.run_concurrent(async |accessor| {
+            let mut call = pin!(run.call_concurrent(accessor, args));
+            wait_until(call.as_mut(), || a.pending() && b.pending() && c.pending()).await?;
+            if !native {
+                accessor.with(|mut s| s.as_context_mut().set_fuel(0))?;
+            }
+            b.release()?;
+            call.await
+        }))??;
+        Ok(())
+    })();
+    // No diagnostic calls, callbacks, retry, collection or guest cleanup may
+    // run after a transport failure. Only interrogate the Native trace here.
+    drop(store);
+    let err = result.unwrap_err();
+    let state = b.0.lock().unwrap();
+    assert!(state.released);
+    assert_eq!(state.injected_failures, u32::from(native));
+    if native {
+        assert!(
+            format!("{err:#}").contains("injected typed producer failure"),
+            "{err:#}"
+        );
+    } else {
+        assert_eq!(
+            err.downcast_ref::<wasmtime::Trap>(),
+            Some(&wasmtime::Trap::OutOfFuel),
+            "{err:#}"
+        );
+    }
+    assert!(a.pending() && c.pending());
 }

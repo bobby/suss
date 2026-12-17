@@ -68,3 +68,6 @@ mod wit_interop_rust_resources;
 #[cfg(not(target_family = "wasm"))]
 #[path = "support/typed_wit.rs"]
 mod typed_wit;
+#[cfg(not(target_family = "wasm"))]
+#[path = "support/typed_futures.rs"]
+mod typed_futures;

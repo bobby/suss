@@ -72,7 +72,21 @@ pub(super) fn compose(
     source_components: u32,
     label: &str,
 ) -> Vec<u8> {
+    connect(provider, consumer, source_components, label, None)
+}
+
+pub(super) fn connect(
+    provider: &[u8],
+    consumer: &[u8],
+    source_components: u32,
+    label: &str,
+    root: Option<&str>,
+) -> Vec<u8> {
     use wasm_encoder::*;
+    let (name, kind, item, caller) = match root {
+        None => ("api", ComponentExportKind::Instance, 1, 2),
+        Some(name) => (name, ComponentExportKind::Func, 0, 1),
+    };
     let mut outer = wasm_encoder::Component::new();
     for bytes in [provider, consumer] {
         outer.section(&RawSection {
@@ -86,15 +100,15 @@ pub(super) fn compose(
     let mut aliases = ComponentAliasSection::new();
     aliases.alias(Alias::InstanceExport {
         instance: 0,
-        kind: ComponentExportKind::Instance,
-        name: "api",
+        kind,
+        name,
     });
     outer.section(&aliases);
     let mut instances = ComponentInstanceSection::new();
-    instances.instantiate(1, [("api", ComponentExportKind::Instance, 1)]);
+    instances.instantiate(1, [(name, kind, item)]);
     outer.section(&instances);
     let mut exports = ComponentExportSection::new();
-    exports.export("caller-view", ComponentExportKind::Instance, 2, None);
+    exports.export("caller-view", ComponentExportKind::Instance, caller, None);
     exports.export("source-view", ComponentExportKind::Instance, 0, None);
     outer.section(&exports);
     let bytes = outer.finish();
