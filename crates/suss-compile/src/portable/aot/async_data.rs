@@ -80,7 +80,7 @@ impl Frame {
 pub(crate) struct Plan<'a> {
     registry: composite::Registry<'a>,
     resources: Option<resources::Plan>,
-    pub transfer: Option<super::future_values::Transfer>,
+    pub transfer: Option<super::endpoints::Transfer>,
     import_params: Vec<usize>,
     import_result: Option<usize>,
     export_params: Vec<usize>,
@@ -247,7 +247,7 @@ impl<'a> Plan<'a> {
         let (import_params, import_result) = import.map(&mut add).transpose()?.unwrap_or_default();
         let (export_params, export_result) = add(export)?;
         for node in &registry.nodes {
-            if let composite::Shape::Resource { id, .. } | composite::Shape::Future { id, .. } = node.shape {
+            if let composite::Shape::Resource { id, .. } | composite::Shape::Reader { id, .. } = node.shape {
                 if !resources
                     .as_ref()
                     .is_some_and(|plan| plan.owned_ordinal(resolve, id).is_some())
@@ -269,7 +269,7 @@ impl<'a> Plan<'a> {
             registry
                 .nodes
                 .iter()
-                .any(|node| matches!(node.shape, composite::Shape::Resource { .. } | composite::Shape::Future { .. }))
+                .any(|node| matches!(node.shape, composite::Shape::Resource { .. } | composite::Shape::Reader { .. }))
         });
         let import_frame = import
             .map(|import| Frame::new(&registry, import, true))

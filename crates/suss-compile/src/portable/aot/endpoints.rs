@@ -1,6 +1,6 @@
-//! Selected typed-future declarations and their canonical payload restrictions.
+//! Selected future and stream declarations and their canonical payload restrictions.
 //!
-//! A future can retain its payload beyond the call that transfers the endpoint.
+//! An endpoint can retain a payload beyond the call that transfers the endpoint.
 //! A borrowed resource view cannot acquire that lifetime. Check the complete
 //! selected graph, including unused declarations, before Source Macro effects.
 use super::{Diagnostic, error};
@@ -10,8 +10,10 @@ pub(crate) fn validate_selected(resolve: &Resolve, world: WorldId) -> Result<(),
     let mut selected = LiveTypes::default();
     selected.add_world(resolve, world);
     for id in selected.iter() {
-        let TypeDefKind::Future(Some(Type::Id(payload))) = resolve.types[id].kind else {
-            continue;
+        let (kind, payload) = match resolve.types[id].kind {
+            TypeDefKind::Future(Some(Type::Id(payload))) => ("future", payload),
+            TypeDefKind::Stream(Some(Type::Id(payload))) => ("stream", payload),
+            _ => continue,
         };
         let mut reachable = LiveTypes::default();
         reachable.add_type_id(resolve, payload);
@@ -21,9 +23,9 @@ pub(crate) fn validate_selected(resolve: &Resolve, world: WorldId) -> Result<(),
                 TypeDefKind::Handle(Handle::Borrow(_))
             )
         }) {
-            return Err(error(
-                "WIT future payloads cannot retain borrowed resource views",
-            ));
+            return Err(error(format!(
+                "WIT {kind} payloads cannot retain borrowed resource views"
+            )));
         }
     }
     Ok(())
@@ -49,7 +51,7 @@ enum Key {
 }
 fn key(resolve: &Resolve, ty: Type, depth: usize) -> Result<Key, Diagnostic> {
     if depth >= 64 {
-        return Err(error("WIT future payload nesting exceeds 64"));
+        return Err(error("WIT endpoint payload nesting exceeds 64"));
     }
     let Type::Id(id) = ty else {
         return Ok(Key::Primitive(format!("{ty:?}")));
@@ -94,13 +96,14 @@ fn key(resolve: &Resolve, ty: Type, depth: usize) -> Result<Key, Diagnostic> {
         TypeDefKind::Map(k, v) => Key::Map(Box::new(child(*k)?), Box::new(child(*v)?)),
         TypeDefKind::Future(t) => Key::Future(optional(*t)?),
         TypeDefKind::Stream(t) => Key::Stream(optional(*t)?),
-        TypeDefKind::Unknown => return Err(error("Unresolved WIT future payload")),
+        TypeDefKind::Unknown => return Err(error("Unresolved WIT endpoint payload")),
     })
 }
 #[derive(Clone, Default)]
 pub(crate) struct Schemas {
     /// One representative per structural schema, in selected graph order.
     pub types: Vec<wit_parser::TypeId>,
+    stream_start: usize,
     ordinals: std::collections::BTreeMap<wit_parser::TypeId, u32>,
 }
 impl Schemas {
@@ -110,22 +113,36 @@ impl Schemas {
         live.add_world(resolve, world);
         let mut result = Self::default();
         let mut keys = std::collections::BTreeMap::new();
-        for id in live
+        // The drop table follows the same order as private owner tags.
+        // Preserve the order of the selected graph within each protocol.
+        let (futures, streams): (Vec<_>, Vec<_>) = live
             .iter()
-            .filter(|id| matches!(resolve.types[*id].kind, TypeDefKind::Future(_)))
-        {
-            let value = key(resolve, Type::Id(id), 0)?;
-            let ordinal = if let Some(ordinal) = keys.get(&value) {
-                *ordinal
-            } else {
-                let ordinal = result.types.len() as u32;
-                result.types.push(id);
-                keys.insert(value, ordinal);
-                ordinal
-            };
-            result.ordinals.insert(id, ordinal);
+            .filter(|id| {
+                matches!(
+                    resolve.types[*id].kind,
+                    TypeDefKind::Future(_) | TypeDefKind::Stream(_)
+                )
+            })
+            .partition(|id| matches!(resolve.types[*id].kind, TypeDefKind::Future(_)));
+        for group in [futures, streams] {
+            result.stream_start = result.types.len();
+            for id in group {
+                let identity = key(resolve, Type::Id(id), 0)?;
+                let ordinal = *keys.entry(identity).or_insert_with(|| {
+                    let ordinal = result.types.len() as u32;
+                    result.types.push(id);
+                    ordinal
+                });
+                result.ordinals.insert(id, ordinal);
+            }
         }
         Ok(result)
+    }
+    pub fn futures(&self) -> &[wit_parser::TypeId] {
+        &self.types[..self.stream_start]
+    }
+    pub fn streams(&self) -> &[wit_parser::TypeId] {
+        &self.types[self.stream_start..]
     }
     pub fn equivalent(
         &self,

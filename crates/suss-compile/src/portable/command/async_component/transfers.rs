@@ -2,7 +2,7 @@
 //! result journals. They do not introduce component imports.
 use super::*;
 use crate::portable::{
-    aot::future_values::{self, Transfer},
+    aot::endpoints::{self, Transfer},
     resolve::Environment,
 };
 use wit_parser::{Param, TypeId};
@@ -24,7 +24,7 @@ impl Transfers {
         let mut bindings = vec![];
         let mut functions = vec![];
         if !ids.is_empty() {
-            for symbol in [future_values::read_symbol(), future_values::write_symbol()] {
+            for symbol in [endpoints::read_symbol(), endpoints::write_symbol()] {
                 let cell = environment.resolve(Phase::Runtime, &symbol, 0..0)?;
                 bindings.push(cell.global().clone());
             }

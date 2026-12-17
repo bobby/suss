@@ -10,7 +10,7 @@ mod emit;
 mod receipt;
 mod retire;
 mod writer;
-use crate::portable::aot::future_values::Transfer;
+use crate::portable::aot::endpoints::Transfer;
 use crate::{
     portable::{Diagnostic, resolve::Global},
     runtime_abi,

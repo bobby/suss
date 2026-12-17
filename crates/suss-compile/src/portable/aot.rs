@@ -19,7 +19,7 @@ pub(crate) mod sync_imports;
 mod characters;
 mod composite;
 pub(crate) mod error_contexts;
-pub(crate) mod future_values;
+pub(crate) mod endpoints;
 mod imports;
 mod interface_exports;
 mod list_schema;
@@ -522,8 +522,8 @@ pub(crate) fn resource_api_symbols(resolve:&Resolve,world:WorldId)->Result<Vec<S
         let mut bindings = plan.operations().into_iter()
             .map(|name| Symbol::namespaced("suss.resource", name))
             .collect::<Vec<_>>();
-        if has_async_exports(resolve, world) && !plan.futures.types.is_empty() {
-            bindings.extend([future_values::read_symbol(), future_values::write_symbol()]);
+        if has_async_exports(resolve, world) && !plan.endpoints.futures().is_empty() {
+            bindings.extend([endpoints::read_symbol(), endpoints::write_symbol()]);
         }
         bindings
     } else {vec![]};

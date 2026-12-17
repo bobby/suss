@@ -71,7 +71,7 @@ impl Registry<'_> {
                     | Shape::String
                     | Shape::Resource { .. }
                     | Shape::ErrorContext
-                    | Shape::Future { .. } => ("(fn [v] v)".into(), "(fn [v] v)".into()),
+                    | Shape::Reader { .. } => ("(fn [v] v)".into(), "(fn [v] v)".into()),
                     Shape::Product {
                         fields,
                         record: true,

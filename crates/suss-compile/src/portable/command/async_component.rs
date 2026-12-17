@@ -144,7 +144,7 @@ fn component_impl(
     let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
     let imported = u32::try_from(async_indices.len()).map_err(|_| diagnostic("Too many imports"))?;
     let ids = resource_plan.as_ref().filter(|_| m != 0)
-        .map(|plan| plan.futures.types.as_slice()).unwrap_or_default();
+        .map(|plan| plan.endpoints.futures()).unwrap_or_default();
     let transfers = transfers::Transfers::new(resolve, environment, ids, reference_export, imported)?;
     let transfer_mappings = transfers.mappings();
     let async_imports = async_indices

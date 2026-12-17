@@ -322,7 +322,7 @@ pub(crate) fn compile_inputs_with_options(
             "WIT mappings cannot replace error-context lifetime bindings".into(),
         ));
     }
-    if resource_symbols.contains(&portable::aot::future_values::read_symbol())
+    if resource_symbols.contains(&portable::aot::endpoints::read_symbol())
         && options.imports.iter().chain(&options.exports).map(|(_, source)| source)
             .chain(options.async_imports.iter().map(|mapping| &mapping.source))
             .any(|source| source.namespace.as_deref() == Some("suss.wit.future"))

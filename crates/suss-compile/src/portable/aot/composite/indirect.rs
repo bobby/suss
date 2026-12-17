@@ -24,8 +24,8 @@ impl Registry<'_> {
                 );
                 return;
             }
-            Shape::Future { id, .. } => {
-                let codec = resource.expect("installed canonical future ownership carrier");
+            Shape::Reader { id, .. } => {
+                let codec = resource.expect("installed canonical endpoint ownership carrier");
                 codec.copy(body, *id, true);
                 return;
             }
@@ -176,8 +176,8 @@ impl Registry<'_> {
                     ],
                 );
             }
-            Shape::Future { id, .. } => {
-                let codec = resource.expect("installed canonical future ownership carrier");
+            Shape::Reader { id, .. } => {
+                let codec = resource.expect("installed canonical endpoint ownership carrier");
                 codec.write(body, *id, true);
                 return;
             }

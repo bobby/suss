@@ -34,6 +34,7 @@ fn selector(resolve: &Resolve, ty: Option<Type>) -> String {
         Kind::Option(t) => format!("option<{}>", part(*t)),
         Kind::Result(r) => format!("result<{},{}>", opt(r.ok), opt(r.err)),
         Kind::Future(t) => format!("future<{}>", opt(*t)),
+        Kind::Stream(t) => format!("stream<{}>", opt(*t)),
         Kind::Handle(wit_parser::Handle::Own(id)) => format!("own<{}>", part(Type::Id(*id))),
         _ => {
             let name = def.name.as_deref().expect("WIT named payload");
@@ -66,14 +67,14 @@ impl Plan<'_> {
     }
     pub(super) fn writer_source(&self) -> String {
         let op = self.transfer.unwrap();
-        let schemas = &self.resources.as_ref().unwrap().futures;
+        let schemas = &self.resources.as_ref().unwrap().endpoints;
         let resolve = self.registry.resolve;
         let matches = schemas
             .equivalent(op.id)
             .map(|id| {
                 let key = selector(
                     resolve,
-                    super::super::future_values::Transfer { id, ..op }.payload(resolve),
+                    super::super::endpoints::Transfer { id, ..op }.payload(resolve),
                 );
                 format!("(eq schema \"{key}\")")
             })
