@@ -357,9 +357,10 @@ fn cancel_direct(store: &mut Store<()>, component: &Component) -> wasmtime::Resu
     })?;
     let at_ack = gate.clone();
     linker.root().func_wrap("ack", move |_, (): ()| {
-        let state = at_ack.0.lock().unwrap();
         wasmtime::ensure!(
-            state.cancelled && state.delivered && *drops.lock().unwrap() == [42],
+            at_ack.cancelled()
+                && at_ack.0.lock().unwrap().delivered
+                && *drops.lock().unwrap() == [42],
             "owner must retire before cancellation acknowledgment"
         );
         Ok(())
