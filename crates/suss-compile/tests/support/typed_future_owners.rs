@@ -17,7 +17,8 @@ world api {
 }";
 const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (defn receive [reader direct]
-  (if direct (suss.wit.future/read reader)
+  (if direct (do (future (await (suss.async/completion)))
+                 (suss.wit.future/read reader))
              (future (await (suss.wit.future/read reader)))))
 (def held (atom nil))
 (defn ready-state [] (suss.internal.async/status @held))
