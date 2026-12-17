@@ -160,7 +160,22 @@ fn run(
                     store.gc(None)?;
                     let (packet,) =
                         drive(store.run_concurrent(async |a| {
-                            receive.call_concurrent(a, (reader, scope % 2 == 0)).await
+                            let direct = scope % 2 == 0;
+                            let packet = receive.call_concurrent(a, (reader, direct)).await?;
+                            // A direct reader can return before the sender's
+                            // delivery callback. Keep driving the Store until
+                            // the sender disposes its unused fallback.
+                            if direct {
+                                poll_fn(|cx| {
+                                    if drops.lock().unwrap().is_empty() {
+                                        cx.waker().wake_by_ref();
+                                        Poll::Pending
+                                    } else {
+                                        Poll::Ready(())
+                                    }
+                                }).await;
+                            }
+                            Ok::<_, wasmtime::Error>(packet)
                         }))??;
                     Ok(packet)
                 }
