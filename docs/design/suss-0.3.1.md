@@ -612,7 +612,7 @@ throw as its expected value.
 2026-12-17 ADR-0001 rejection and Clojure identity decision (#731): Suss locks
 in its identity as a well-behaved Clojure with respect to `nil`, nil-punning,
 truthiness, and `try`/`catch`/`throw` exceptions. [ADR-0001](../adr/0001-result-option-and-panic.md)
-is rejected and its milestone (#11) and tracking issues (`#50`–`#57`) are closed
+is rejected and [Milestone 11](https://github.com/bobby/suss/milestone/11) and its tracking issues (`#50`–`#57`) are closed
 as not planned; any non-nil-punning dialect experiment belongs in a separate
 fork. Replacing tagged vectors with dedicated nominal `deftype`s specifically
 for WIT `option`/`result` boundary values may still be considered separately as
