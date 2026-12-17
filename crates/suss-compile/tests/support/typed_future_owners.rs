@@ -57,8 +57,8 @@ const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.
 
 #[test]
 fn public_typed_future_owns_nested_payloads_and_retires_every_unconsumed_owner() {
-    let scopes = typed_futures::scopes();
-    for (observed, bytes) in typed_futures::variants(
+    let scopes = typed_endpoints::scopes();
+    for (observed, bytes) in typed_endpoints::variants(
         "typed-owner",
         PROGRAM,
         API,
@@ -118,10 +118,10 @@ fn run(
     let receive = peer
         .get_typed_func::<(FutureReader<Packet>, bool, bool), (Packet,)>(&mut *store, "receive")?;
     let other = observed
-        .then(|| typed_futures::Counters::get(store, peer, 3))
+        .then(|| typed_endpoints::Counters::get(store, peer, 3))
         .transpose()?;
     let stats = observed
-        .then(|| typed_futures::Counters::get(store, instance, 3))
+        .then(|| typed_endpoints::Counters::get(store, instance, 3))
         .transpose()?;
     let status = instance.get_typed_func::<(), (u32,)>(&mut *store, "ready-state")?;
     let leases = observed

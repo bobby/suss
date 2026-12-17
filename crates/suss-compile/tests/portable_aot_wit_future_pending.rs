@@ -1,7 +1,7 @@
 //! Public typed future.read via a real Wasmtime FutureProducer. Original Suss
 //! fixture, MIT OR Apache-2.0. A pending sibling outlives cancellation of a read.
 use crate::{
-    typed_futures,
+    typed_endpoints,
     typed_wit::{drive, engine},
 };
 use std::{
@@ -139,9 +139,9 @@ world api {
 
 #[test]
 fn public_typed_future_reads_preserve_pending_sibling_during_cancel_ack() {
-    let scopes = typed_futures::scopes();
+    let scopes = typed_endpoints::scopes();
     for (observed, bytes) in
-        typed_futures::variants("typed-read-cancel", SOURCE, WIT, &["run"], &[])
+        typed_endpoints::variants("typed-read-cancel", SOURCE, WIT, &["run"], &[])
     {
         let component = Component::new(engine(), &bytes).unwrap();
         for native in [true, false] {
@@ -171,7 +171,7 @@ fn exercise(
 
     let run = instance.get_typed_func::<Inputs, Output>(&mut *store, "run")?;
     let stats = observed
-        .then(|| typed_futures::Counters::get(store, instance, 1))
+        .then(|| typed_endpoints::Counters::get(store, instance, 1))
         .transpose()?;
     for scope in 0..scopes {
         store.set_fuel(200_000_000)?;

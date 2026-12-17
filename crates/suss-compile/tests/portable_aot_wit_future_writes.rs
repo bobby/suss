@@ -1,7 +1,7 @@
 //! Public Suss writer with an explicitly chosen cancellation value.
 //! Original Suss fixture, MIT OR Apache-2.0.
 use crate::{
-    typed_futures,
+    typed_endpoints,
     typed_wit::{drive, engine},
 };
 use std::{
@@ -98,9 +98,9 @@ fn receive<T: Send + 'static + wasmtime::component::Lift>(
 
 #[test]
 fn public_typed_future_write_returns_reader_and_preserves_explicit_terminal_value() {
-    let scopes = typed_futures::scopes();
+    let scopes = typed_endpoints::scopes();
     for (observed, bytes) in
-        typed_futures::variants("typed-write", SOURCE, WIT, &["send", "local"], &[])
+        typed_endpoints::variants("typed-write", SOURCE, WIT, &["send", "local"], &[])
     {
         let component = Component::new(engine(), &bytes).unwrap();
         let mut store = Store::new(engine(), ());
@@ -128,7 +128,7 @@ fn exercise(
     let local = instance
         .get_typed_func::<(u64, bool), ((u64, bool, bool, bool, bool),)>(&mut *store, "local")?;
     let stats = observed
-        .then(|| typed_futures::Counters::get(store, instance, 2))
+        .then(|| typed_endpoints::Counters::get(store, instance, 2))
         .transpose()?;
     for scope in 0..scopes {
         let payload = u64::MAX - u64::from(scope);
@@ -187,12 +187,12 @@ fn public_typed_future_writer_transfers_to_independent_generated_rust_reader() {
         import receive:async func(value:future<u64>)->u64;
         export offer:async func(value:u64,fallback:u64)->tuple<u64,bool>;
     }";
-    let scopes = typed_futures::scopes();
+    let scopes = typed_endpoints::scopes();
     for (observed, bytes) in
-        typed_futures::variants("typed-write-sdk", PROGRAM, API, &["offer"], &["receive"])
+        typed_endpoints::variants("typed-write-sdk", PROGRAM, API, &["offer"], &["receive"])
     {
         let combined = connect(&sdk, &bytes, 1, "typed-write-sdk", Some("receive"));
-        typed_futures::save(
+        typed_endpoints::save(
             &format!("typed-write-sdk-composed-{observed}.wasm"),
             &combined,
         );
@@ -210,7 +210,7 @@ fn public_typed_future_writer_transfers_to_independent_generated_rust_reader() {
             let offer =
                 instance.get_typed_func::<(u64, u64), ((u64, bool),)>(&mut store, export)?;
             let stats = observed
-                .then(|| typed_futures::Counters::get(&mut store, instance, 1))
+                .then(|| typed_endpoints::Counters::get(&mut store, instance, 1))
                 .transpose()?;
             for scope in 0..scopes {
                 store.set_fuel(200_000_000)?;
@@ -283,8 +283,8 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
                          (await (nth @sent 3)) (await (nth @sent 4))]]
           (reset! sent nil)
           (= completed [true true false true true]))))"#;
-    let scopes = typed_futures::scopes();
-    for (observed, bytes) in typed_futures::variants(
+    let scopes = typed_endpoints::scopes();
+    for (observed, bytes) in typed_endpoints::variants(
         "typed-nested",
         PROGRAM,
         API,
@@ -309,7 +309,7 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
                 for (instance, drops) in [(sender, 2), (receiver, 0)] {
                     counters.push((
                         drops,
-                        typed_futures::Counters::get(&mut store, instance, 3)?,
+                        typed_endpoints::Counters::get(&mut store, instance, 3)?,
                         instance.get_typed_func::<(), (u64,)>(&mut store, "error-context-drops")?,
                     ));
                 }

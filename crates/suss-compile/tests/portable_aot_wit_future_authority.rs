@@ -140,8 +140,8 @@ fn typed_operation_authority_precedes_user_macros_with_complete_mappings() {
     const API: &str = "package test:future-authority@1.0.0;world api {export run:async func(value:future<u64>)->u64;}";
     std::fs::write(&wit, API).unwrap();
     std::fs::write(&source, SOURCE).unwrap();
-    crate::typed_futures::save("typed-authority.sus", SOURCE.as_bytes());
-    crate::typed_futures::save("typed-authority.wit", API.as_bytes());
+    crate::typed_endpoints::save("typed-authority.sus", SOURCE.as_bytes());
+    crate::typed_endpoints::save("typed-authority.wit", API.as_bytes());
     for (namespace, name) in [
         ("suss.wit.future", "read"),
         ("suss.wit.future", "write"),

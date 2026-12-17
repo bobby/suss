@@ -69,5 +69,7 @@ mod wit_interop_rust_resources;
 #[path = "support/typed_wit.rs"]
 mod typed_wit;
 #[cfg(not(target_family = "wasm"))]
-#[path = "support/typed_futures.rs"]
-mod typed_futures;
+#[path = "support/typed_endpoints.rs"]
+mod typed_endpoints;
+#[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_streams;

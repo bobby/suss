@@ -32,7 +32,15 @@ impl Counters {
         instance: Instance,
         drivers: usize,
     ) -> wasmtime::Result<Self> {
-        let view = instance.get_export_index(&mut *store, None, "caller-view");
+        Self::in_view(store, instance, drivers, "caller-view")
+    }
+    pub fn in_view<T: 'static>(
+        store: &mut Store<T>,
+        instance: Instance,
+        drivers: usize,
+        name: &str,
+    ) -> wasmtime::Result<Self> {
+        let view = instance.get_export_index(&mut *store, None, name);
         let mut lookup = |name: &str| {
             instance
                 .get_export_index(&mut *store, view.as_ref(), name)
@@ -98,7 +106,7 @@ pub fn scopes() -> u32 {
 pub fn save(name: &str, bytes: &[u8]) {
     use sha2::{Digest, Sha256};
     println!(
-        "typed-future artifact={name} bytes={} sha256={:x}",
+        "typed-endpoint artifact={name} bytes={} sha256={:x}",
         bytes.len(),
         Sha256::digest(bytes)
     );
@@ -114,10 +122,21 @@ pub fn variants(
     exports: &[&str],
     imports: &[&str],
 ) -> [(bool, Vec<u8>); 2] {
+    world_variants(name, source, wit, "api", exports, imports)
+}
+
+pub fn world_variants(
+    name: &str,
+    source: &str,
+    wit: &str,
+    world: &str,
+    exports: &[&str],
+    imports: &[&str],
+) -> [(bool, Vec<u8>); 2] {
     use suss_compile::portable_aot::{AotOptions, AsyncImportMapping, compile_file_with_options};
     use suss_reader::Symbol;
     println!(
-        "typed-future profile={name} compiler-source-sha256={}",
+        "typed-endpoint profile={name} compiler-source-sha256={}",
         suss_compile::compiler_source_sha256()
     );
     let tmp = tempfile::tempdir().unwrap();
@@ -130,12 +149,17 @@ pub fn variants(
     let original = compile_file_with_options(
         &input("sus", source),
         &input("wit", wit),
-        Some("api"),
+        Some(world),
         &[],
         &AotOptions {
             exports: exports
                 .iter()
-                .map(|&n| (n.to_owned(), Symbol::namespaced("app", n)))
+                .map(|&n| {
+                    (
+                        n.to_owned(),
+                        Symbol::namespaced("app", n.rsplit('#').next().unwrap()),
+                    )
+                })
                 .collect(),
             async_imports: imports
                 .iter()
