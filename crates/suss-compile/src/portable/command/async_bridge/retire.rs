@@ -9,6 +9,7 @@ pub(super) struct Hooks {
     pub cancel_task: u32,
     pub cancel_future: u32,
     pub release: u32,
+    pub fallback: Option<u32>,
     pub release_borrows: Option<u32>,
 }
 
@@ -19,7 +20,7 @@ pub(super) fn append(
     next_type: &mut u32,
     hooks: Hooks,
     data: bool,
-    reader: Option<Read>,
+    transfer: Option<Transfer>,
 ) {
     use Instruction::*;
     let Hooks {
@@ -31,6 +32,7 @@ pub(super) fn append(
         cancel_future,
         release,
         release_borrows,
+        fallback,
     } = hooks;
     // Resource journal: joined(6), dropped(7), released(8), acknowledgment(9).
     // Every successful external action is immediately followed by a prevalidated
@@ -130,6 +132,11 @@ pub(super) fn append(
     // quarantine/Store retirement; never replay the source import or guess a handle.
     fail(&mut body);
     body.push(End);
+    if fallback.is_some() {
+        // A pending terminal write cannot be cancelled a second time.
+        field(&mut body, 0, 5);
+        body.extend([I32Const(3), I32Eq, If(BlockType::Empty), Return, End]);
+    }
     field_set(&mut body, 0, 5, &[I32Const(2)]);
     // Completion storage cancellation is retryable and never executes source.
     field(&mut body, 0, 2);
@@ -159,8 +166,8 @@ pub(super) fn append(
     body.extend([LocalGet(0), RefCastNonNull(HeapType::Concrete(RECORD))]);
     field(&mut body, 0, 3);
     body.push(Call(cancel_task));
-    if reader.is_some() {
-        receipt::cancellation(&mut body);
+    if transfer.is_some() {
+        receipt::cancellation(&mut body, fallback.is_some());
     }
     body.extend([
         StructSet {
@@ -169,6 +176,9 @@ pub(super) fn append(
         },
         End,
     ]);
+    if let Some(fallback) = fallback {
+        writer::terminal(&mut body, fallback);
+    }
     field(&mut body, 0, 9);
     body.extend([I32Const(-1), I32Eq, If(BlockType::Empty)]);
     field(&mut body, 0, 6);
@@ -197,7 +207,7 @@ pub(super) fn append(
     body.push(End);
     // A terminal return is the acknowledgment; do not wait for a second event.
     body.extend([LocalGet(0), LocalGet(1), Call(teardown), End]);
-    if reader.is_some() {
+    if transfer.is_some() {
         emit(code, [(1, ValType::I32)], body);
     } else {
         emit(code, [], body);

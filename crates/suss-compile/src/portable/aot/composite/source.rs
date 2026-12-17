@@ -5,6 +5,9 @@ impl Registry<'_> {
     /// Project the complete source value into private owned arrays before any
     /// canonical allocation. The Wasm validator then checks every leaf first.
     pub fn source(&self) -> String {
+        self.source_with("")
+    }
+    pub(in crate::portable::aot) fn source_with(&self, extra: &str) -> String {
         let mut source = format!(
             "(let [vs {} same suss.core/identical? eq suss.core/=\n arr suss.core/array get suss.core/aget put suss.core/aset\n alloc (fn [n] (suss.bootstrap/packed-array 6 n))\n keyword-class suss.core/Keyword map? suss.core/map? count suss.core/count has suss.core/contains? lookup suss.core/get assoc suss.core/assoc empty-map {{}} set? suss.core/set? conj suss.core/conj band suss.core/bit-and bor suss.core/bit-or alen suss.core/alength nth suss.core/nth seq suss.core/seq first suss.core/first next suss.core/next key suss.core/key val suss.core/val\n",
             aot::list_schema::SOURCE
@@ -205,6 +208,7 @@ impl Registry<'_> {
         for id in 0..self.nodes.len() {
             source.push_str(&format!("l{id} p{id} "));
         }
+        source.push_str(extra);
         source.push_str("))");
         source
     }

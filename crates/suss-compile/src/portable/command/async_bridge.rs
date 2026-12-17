@@ -9,7 +9,8 @@ mod context;
 mod emit;
 mod receipt;
 mod retire;
-use crate::portable::aot::future_values::Read;
+mod writer;
+use crate::portable::aot::future_values::Transfer;
 use crate::{
     portable::{Diagnostic, resolve::Global},
     runtime_abi,
@@ -106,7 +107,7 @@ pub(crate) fn data_module_with_observer(
         observer,
         validated.owned_import_result(),
         validated.borrowed_import_parameters(),
-        validated.reader,
+        validated.transfer,
     )
 }
 fn build(
@@ -117,7 +118,7 @@ fn build(
     observer: &str,
     owned: bool,
     borrowed: bool,
-    reader: Option<Read>,
+    transfer: Option<Transfer>,
 ) -> Result<Vec<u8>, Diagnostic> {
     if !data
         && (import.kind != FunctionKind::AsyncFreestanding
@@ -141,18 +142,19 @@ fn build(
             "Unsupported resolved scalar async ABI: {abi:?}"
         )));
     }
+    let writing = transfer.is_some_and(|op| op.writer);
     let mut types = runtime_abi::prelude();
     // TypeSection::len counts recursive groups, not their constituent types.
-    types
-        .ty()
-        .struct_((0..11 + usize::from(borrowed)).map(|index| FieldType {
+    types.ty().struct_(
+        (0..11 + usize::from(borrowed || writing)).map(|index| FieldType {
             element_type: StorageType::Val(if index == 2 || index == 11 {
                 VALUE
             } else {
                 ValType::I32
             }),
             mutable: true,
-        }));
+        }),
+    );
     let mut next_type = runtime_abi::TYPE_COUNT + 1;
     let mut imports = ImportSection::new();
     let mut functions = FunctionSection::new();
@@ -274,8 +276,9 @@ fn build(
             vec![],
         )
     });
+    let writer = writing.then(|| writer::imports(&mut add_import));
     drop(add_import);
-    let previous = reader.filter(|r| r.previous).map(|_| {
+    let previous = transfer.filter(|r| r.previous).map(|_| {
         imports.import(
             "suss.overload",
             "invoke",
@@ -285,7 +288,7 @@ fn build(
         n += 1;
         index
     });
-    let install_binding = reader.is_none_or(|r| r.install);
+    let install_binding = transfer.is_none_or(|r| r.install);
     let tag = next_type;
     next_type += 1;
     types.ty().function([VALUE], []);
@@ -460,7 +463,7 @@ fn build(
         I32Const(0), // acknowledgment
         I32Const(0), // packed initial-call receipt
     ]);
-    if borrowed {
+    if borrowed || writing {
         body.push(LocalGet(11));
     }
     body.extend([StructNew(RECORD), LocalSet(8)]);
@@ -503,7 +506,11 @@ fn build(
             field_index: 10,
         },
     ]);
-    receipt::initial(&mut body, reader, drop_task);
+    if let Some(writer) = &writer {
+        writer.publish(&mut body);
+    } else {
+        receipt::initial(&mut body, transfer, drop_task);
+    }
     body.extend([LocalGet(6), I32Const(2), I32Eq, If(BlockType::Empty)]);
     // No handle exists for immediate RETURNED. Journal before allocating payload.
     field_set(&mut body, 8, 7, &[I32Const(1)]);
@@ -528,7 +535,7 @@ fn build(
     body.push(End);
     body.extend([LocalGet(6), I32Const(3), I32GeU, If(BlockType::Empty)]);
     field_set(&mut body, 8, 7, &[I32Const(0)]);
-    field_set(&mut body, 8, 3, &receipt::handle(reader));
+    field_set(&mut body, 8, 3, &receipt::handle(transfer));
     field_set(&mut body, 8, 9, &[LocalGet(6)]);
     body.extend([
         LocalGet(9),
@@ -540,10 +547,10 @@ fn build(
         Else,
     ]);
     field_set(&mut body, 8, 7, &[I32Const(0)]);
-    field_set(&mut body, 8, 3, &receipt::handle(reader));
+    field_set(&mut body, 8, 3, &receipt::handle(transfer));
     field_set(&mut body, 8, 5, &[I32Const(1)]);
     body.extend([LocalGet(8), RefCastNonNull(HeapType::Concrete(RECORD))]);
-    body.extend(receipt::handle(reader));
+    body.extend(receipt::handle(transfer));
     body.extend([
         Call(set),
         Call(join),
@@ -592,16 +599,16 @@ fn build(
     // belong to the enclosing canonical task, not caller-provided host payload.
     let mut body = vec![
         LocalGet(0),
-        I32Const(receipt::event(reader)),
+        I32Const(receipt::event(transfer)),
         I32Ne,
         If(BlockType::Empty),
         I32Const(0),
         Return,
         End,
     ];
-    if reader.is_some() {
+    if transfer.is_some() {
         body.push(LocalGet(2));
-        receipt::terminal(&mut body);
+        receipt::terminal(&mut body, writing);
         body.push(LocalSet(2));
     }
     body.extend([
@@ -642,6 +649,20 @@ fn build(
         End,
     ]);
     field_set(&mut body, 5, 9, &[LocalGet(2)]);
+    if writing {
+        body.extend([
+            LocalGet(2),
+            I32Const(4),
+            I32Eq,
+            If(BlockType::Empty),
+            LocalGet(5),
+            LocalGet(3),
+            Call(request),
+            I32Const(1),
+            Return,
+            End,
+        ]);
+    }
     field(&mut body, 5, 5);
     body.extend([I32Const(9), I32Eq, If(BlockType::Empty)]);
     fail(&mut body);
@@ -664,14 +685,16 @@ fn build(
         Drop,
         Else,
         LocalGet(2),
-        I32Const(2),
-        I32Eq,
+        I32Const(if writing { 3 } else { 2 }),
+        I32LeU,
         If(BlockType::Empty),
     ]);
     field(&mut body, 5, 2);
     body.extend([Call(status), I32Eqz, If(BlockType::Empty)]);
     field(&mut body, 5, 2);
-    if let Some(read) = read {
+    if let Some(writer) = &writer {
+        body.extend([LocalGet(2), Call(writer.outcome)]);
+    } else if let Some(read) = read {
         field(&mut body, 5, 4);
         body.push(Call(read));
     } else {
@@ -720,52 +743,15 @@ fn build(
     ]);
     emit(&mut code, [(2, ValType::I32), (1, VALUE)], body);
     let count = n + 3;
+    let ty_of_count = next_type;
     let ty = next_type;
     next_type += 1;
     types.ty().function([ValType::I32], [ValType::I32]);
     functions.function(ty);
-    let mut body = vec![
-        I32Const(0),
-        LocalSet(1),
-        I32Const(0),
-        LocalSet(2),
-        Block(BlockType::Empty),
-        Loop(BlockType::Empty),
-        LocalGet(1),
-        I32Const(CAPACITY),
-        I32GeU,
-        BrIf(1),
-    ];
-    root(&mut body);
-    body.extend([
-        LocalGet(1),
-        ArrayGet(runtime_abi::ARGS),
-        LocalTee(3),
-        RefIsNull,
-        I32Eqz,
-        If(BlockType::Empty),
-    ]);
+    let mut body = scan_prefix();
     field(&mut body, 3, 0);
-    body.extend([
-        LocalGet(0),
-        I32Eq,
-        If(BlockType::Empty),
-        LocalGet(2),
-        I32Const(1),
-        I32Add,
-        LocalSet(2),
-        End,
-        End,
-        LocalGet(1),
-        I32Const(1),
-        I32Add,
-        LocalSet(1),
-        Br(0),
-        End,
-        End,
-        LocalGet(2),
-        End,
-    ]);
+    body.extend([LocalGet(0), I32Eq, LocalGet(2), I32Add, LocalSet(2)]);
+    scan_suffix(&mut body);
     emit(&mut code, [(2, ValType::I32), (1, VALUE)], body);
     let cancel = n + 4;
     let ty = next_type;
@@ -803,10 +789,11 @@ fn build(
             cancel_task,
             cancel_future,
             release,
-            release_borrows,
+            release_borrows: release_borrows.or_else(|| writer.as_ref().map(|w| w.release)),
+            fallback: writer.as_ref().map(|w| w.fallback),
         },
         data,
-        reader,
+        transfer,
     );
 
     let poll = n + 7;
@@ -851,11 +838,11 @@ fn build(
         I32Ne,
         I32And,
         If(BlockType::Empty),
-        I32Const(receipt::event(reader)),
+        I32Const(receipt::event(transfer)),
     ]);
     field(&mut body, 3, 3);
     field(&mut body, 3, 9);
-    if reader.is_some() {
+    if transfer.is_some() {
         body.extend([I32Const(2), I32Sub]);
     }
     body.extend([
@@ -952,7 +939,12 @@ fn build(
         (begin, finish)
     });
     let mut exports = ExportSection::new();
-    if reader.is_some() {
+    if let Some(writer) = &writer {
+        exports.export("drain-writes", ExportKind::Func, n + functions.len());
+        functions.function(ty_of_count);
+        emit(&mut code, [(2, ValType::I32), (1, VALUE)], writer.drain());
+    }
+    if transfer.is_some() {
         exports.export("invoke", ExportKind::Func, invoke);
     }
     exports.export(observer, ExportKind::Func, ownership_stats);

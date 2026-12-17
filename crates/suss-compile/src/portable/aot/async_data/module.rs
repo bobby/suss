@@ -79,7 +79,7 @@ impl Plan<'_> {
                 &mut imports,
                 "suss.canonical",
                 "call",
-                if self.reader.is_some() {
+                if self.transfer.is_some() {
                     vec![ValType::I32; 2]
                 } else {
                     signature.params.iter().copied().map(core).collect()
@@ -89,7 +89,8 @@ impl Plan<'_> {
         }
         let returned = HOST + u32::from(self.import_signature.is_some());
         let closure = returned + 1;
-        let imported = closure + 1;
+        let new = closure + 1;
+        let imported = new + u32::from(self.writer());
         import(
             &mut types,
             &mut imports,
@@ -114,6 +115,16 @@ impl Plan<'_> {
             ],
             vec![VALUE],
         );
+        if self.writer() {
+            import(
+                &mut types,
+                &mut imports,
+                "suss.canonical",
+                "new",
+                vec![],
+                vec![ValType::I64],
+            );
+        }
         let shared = self
             .resources
             .as_ref()
@@ -127,7 +138,7 @@ impl Plan<'_> {
             .registry
             .has_error_contexts()
             .then(|| error_contexts::Codec::wire(&mut types, &mut imports, context_first));
-        let first = context_first + 4 * u32::from(context_codec.is_some());
+        let first = context_first + 6 * u32::from(context_codec.is_some());
         let generic = first + FUNCTIONS;
         let codec = |node, operation| composite::function(generic, node, operation);
         let gather = composite::function(generic, self.registry.nodes.len(), 0);
@@ -137,6 +148,9 @@ impl Plan<'_> {
                 * u32::from(shared.is_some() || context_codec.is_some());
         let result_cleanup =
             source_cleanup + self.registry.nodes.len() as u32 * u32::from(shared.is_some());
+        let pinned = self.writer() && context_codec.is_some();
+        let pin = source_cleanup;
+        let unpin = pin + self.registry.nodes.len() as u32;
         let resource_codec = self
             .resources
             .as_ref()
@@ -261,9 +275,12 @@ impl Plan<'_> {
                     LocalSet(local),
                 ],
             );
-            if let Some(reader) = self.reader.filter(|reader| reader.previous) {
+            if let Some(transfer) = self.transfer.filter(|op| !op.writer && op.previous) {
                 let codec = resource_codec.as_ref().expect("readable owner codec");
-                let ordinal = codec.plan.owned_ordinal(codec.resolve, reader.id).unwrap();
+                let ordinal = codec
+                    .plan
+                    .owned_ordinal(codec.resolve, transfer.id)
+                    .unwrap();
                 emit(
                     &mut f,
                     &[
@@ -287,7 +304,9 @@ impl Plan<'_> {
                     ],
                 );
             }
-            if self.projection(*node) {
+            if self.writer() && self.project_writer(&mut f, index, local) {
+                // Selector or unit placeholder already on the stack.
+            } else if self.projection(*node) {
                 composite::schema_call(&mut f, ROOT, *node, true, local);
             } else {
                 f.instruction(&LocalGet(local));
@@ -394,32 +413,38 @@ impl Plan<'_> {
                 }
                 f.instruction(&Call(shared.commit));
             }
+            if pinned {
+                self.visit_arguments(&mut f, 0, pin);
+            }
             emit(&mut f, &[LocalGet(1), End]);
             code.function(&f);
 
-            let mut f = Function::new([]);
-            if self
-                .import_signature
-                .as_ref()
-                .expect("import frame has signature")
-                .indirect_params
-            {
-                f.instruction(&LocalGet(0));
+            if self.writer() {
+                self.start_write(&mut code, new);
             } else {
-                for (index, node) in self.import_params.iter().enumerate() {
-                    pointer(&mut f, 0, import_frame.parameters.offset(index));
-                    f.instruction(&Call(codec(*node, composite::LOAD_FLAT)));
+                let mut f = Function::new([]);
+                if self
+                    .import_signature
+                    .as_ref()
+                    .expect("import frame has signature")
+                    .indirect_params
+                {
+                    f.instruction(&LocalGet(0));
+                } else {
+                    for (index, node) in self.import_params.iter().enumerate() {
+                        pointer(&mut f, 0, import_frame.parameters.offset(index));
+                        f.instruction(&Call(codec(*node, composite::LOAD_FLAT)));
+                    }
                 }
+                if self.import_result.is_some() {
+                    pointer(&mut f, 0, import_frame.result_offset);
+                } else if self.transfer.is_some() {
+                    // A unit future still takes a pointer. No memory is accessed.
+                    f.instruction(&I32Const(0));
+                }
+                emit(&mut f, &[Call(HOST), End]);
+                code.function(&f);
             }
-            if self.import_result.is_some() {
-                pointer(&mut f, 0, import_frame.result_offset);
-            } else if self.reader.is_some() {
-                // A unit future still takes a pointer. No memory is accessed.
-                f.instruction(&I32Const(0));
-            }
-            emit(&mut f, &[Call(HOST), End]);
-            code.function(&f);
-
             let mut f = Function::new(if import_frame.copied_offset.is_some() {
                 vec![(1, VALUE)]
             } else {
@@ -428,7 +453,7 @@ impl Plan<'_> {
             if let Some(node) = self.import_result {
                 pointer(&mut f, 0, import_frame.result_offset);
                 f.instruction(&Call(codec(node, composite::COPY)));
-                if let Some(offset) = import_frame.copied_offset {
+                if let Some(offset) = import_frame.copied_offset.filter(|_| !self.writer()) {
                     f.instruction(&LocalSet(1));
                     pointer(&mut f, 0, offset);
                     emit(
@@ -469,7 +494,9 @@ impl Plan<'_> {
             code.function(&f);
 
             let mut f = Function::new([]);
-            if let Some(node) = self.import_result {
+            if self.writer() {
+                self.release_write(&mut f, raw_cleanup);
+            } else if let Some(node) = self.import_result {
                 emit(
                     &mut f,
                     &[LocalGet(1), I32Const(2), I32Eq, If(BlockType::Empty)],
@@ -697,18 +724,35 @@ impl Plan<'_> {
                 ty,
                 raw_cleanup,
                 resource_codec.as_ref(),
-                context_codec.as_ref(),
+                context_codec
+                    .as_ref()
+                    .filter(|_| !self.writer())
+                    .map(|c| c.discard),
             );
         }
         if let Some(shared) = &shared {
-            self.registry.emit_source_owned_cleanup(
-                &mut functions,
-                &mut code,
-                shared.types.close,
-                source_cleanup,
-                shared.close,
-                context_codec.as_ref(),
-            );
+            if pinned {
+                let context = context_codec.unwrap();
+                for (base, action) in [(pin, context.pin), (unpin, context.unpin)] {
+                    self.registry.emit_source_visit(
+                        &mut functions,
+                        &mut code,
+                        shared.types.close,
+                        base,
+                        None,
+                        Some(action),
+                    );
+                }
+            } else {
+                self.registry.emit_source_visit(
+                    &mut functions,
+                    &mut code,
+                    shared.types.close,
+                    source_cleanup,
+                    Some(shared.close),
+                    context_codec.as_ref().map(|c| c.close),
+                );
+            }
             if let Some(node) = self.import_result.filter(|_| self.owned_import_result()) {
                 functions.function(runtime_abi::INVOKE);
                 let mut f = Function::new([]);
@@ -727,6 +771,17 @@ impl Plan<'_> {
                 );
                 code.function(&f);
             }
+        }
+        if self.writer() {
+            self.writer_exports(
+                &mut types,
+                &mut functions,
+                &mut code,
+                &mut exports,
+                first,
+                shared.as_ref().unwrap(),
+                pinned.then_some(unpin),
+            );
         }
         if self.borrowed_import {
             let shared = shared.as_ref().expect("borrowed imports have a carrier");

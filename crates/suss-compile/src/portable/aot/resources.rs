@@ -17,7 +17,7 @@ pub(super) use local_pool::module as backing_module;
 pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope", "await-borrows"];
 pub(super) const TYPE: u32 = 0;
 const HANDLE: u32 = 1;
-const STATUS: u32 = 2;
+pub(super) const STATUS: u32 = 2;
 const OWNED: u32 = 3;
 const DROP: u32 = 4;
 const SCOPE_OR_TOKEN: u32 = 5;

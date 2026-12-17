@@ -523,7 +523,7 @@ pub(crate) fn resource_api_symbols(resolve:&Resolve,world:WorldId)->Result<Vec<S
             .map(|name| Symbol::namespaced("suss.resource", name))
             .collect::<Vec<_>>();
         if has_async_exports(resolve, world) && !plan.futures.types.is_empty() {
-            bindings.push(future_values::read_symbol());
+            bindings.extend([future_values::read_symbol(), future_values::write_symbol()]);
         }
         bindings
     } else {vec![]};

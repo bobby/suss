@@ -3,7 +3,7 @@
 //! current invocation and live canonical subtask. Stop at the first owner.
 use wasm_encoder::*;
 
-pub(super) fn module(count: u32, synchronous: bool) -> Vec<u8> {
+pub(super) fn module(count: u32, synchronous: bool, writers: u32) -> Vec<u8> {
     use Instruction::*;
     let signatures = [
         ("install", 0, false),
@@ -64,7 +64,19 @@ pub(super) fn module(count: u32, synchronous: bool) -> Vec<u8> {
         );
     }
     let synchronous_initialize = (bridge_functions + 2) * count;
-    let imported = synchronous_initialize + 2 * u32::from(synchronous);
+    let writer_start = synchronous_initialize + 2 * u32::from(synchronous);
+    let count_index = signatures
+        .iter()
+        .position(|(name, _, _)| *name == "pending-invocation")
+        .unwrap() as u32;
+    for index in count - writers..count {
+        imports.import(
+            &format!("suss.bridge.{index}"),
+            "drain-writes",
+            EntityType::Function(count_index),
+        );
+    }
+    let imported = writer_start + writers;
     let mut functions = FunctionSection::new();
     let mut exports = ExportSection::new();
     let mut code = CodeSection::new();
@@ -79,7 +91,14 @@ pub(super) fn module(count: u32, synchronous: bool) -> Vec<u8> {
         if result && name != "complete-event" {
             body.instruction(&I32Const(0));
         }
-        for index in 0..count {
+        // Writers may have escaped through the root result. Only an explicit
+        // cancellation of their notification should retract a pending copy.
+        let end = if matches!(name, "pending-invocation" | "cancel-invocation") {
+            count - writers
+        } else {
+            count
+        };
+        for index in 0..end {
             for argument in 0..parameters as u32 {
                 body.instruction(&LocalGet(argument));
             }
@@ -134,6 +153,24 @@ pub(super) fn module(count: u32, synchronous: bool) -> Vec<u8> {
     }
     body.instruction(&End);
     code.function(&body);
+    if writers != 0 {
+        for (name, start) in [
+            ("pending-writes", count_index * count + count - writers),
+            ("drain-writes", writer_start),
+        ] {
+            exports.export(name, ExportKind::Func, imported + functions.len());
+            functions.function(count_index);
+            let mut body = Function::new([]);
+            body.instruction(&I32Const(0));
+            for index in start..start + writers {
+                body.instruction(&LocalGet(0));
+                body.instruction(&Call(index));
+                body.instruction(&I32Add);
+            }
+            body.instruction(&End);
+            code.function(&body);
+        }
+    }
     let mut module = Module::new();
     module
         .section(&types)

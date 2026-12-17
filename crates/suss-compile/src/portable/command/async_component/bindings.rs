@@ -7,14 +7,14 @@ pub(super) fn prepare(
     exports: &[ExportMapping<'_>],
     sync: Option<&sync_imports::Plan<'_>>,
     data: &[async_data::Plan<'_>],
-    read: Option<&Global>,
+    transfers: &[Global],
 ) -> Result<(Vec<PreparedFragment>, core_bindings::CoreBindings), Diagnostic> {
     let environment = &fragments.last().expect("nonempty fragments").environment;
     let mut mapped = std::collections::BTreeSet::new();
     for global in imports
         .iter()
         .map(|import| import.global)
-        .chain(read)
+        .chain(transfers)
         .chain(sync.into_iter().flat_map(|plan| plan.resource_bindings()))
     {
         if global.phase() != Phase::Runtime || !mapped.insert(global) {
@@ -45,7 +45,7 @@ pub(super) fn prepare(
     for global in imports
         .iter()
         .map(|import| import.global)
-        .chain(read)
+        .chain(transfers)
         .chain(sync.into_iter().flat_map(|plan| plan.resource_bindings()))
     {
         if fragments
@@ -80,7 +80,7 @@ pub(super) fn prepare(
         cells.extend(fragment.cells.iter().cloned());
     }
     cells.extend(imports.iter().map(|import| import.global.clone()));
-    cells.extend(read.cloned());
+    cells.extend(transfers.iter().cloned());
     cells.extend(
         sync.into_iter()
             .flat_map(|plan| plan.resource_bindings())

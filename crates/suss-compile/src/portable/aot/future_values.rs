@@ -127,6 +127,15 @@ impl Schemas {
         }
         Ok(result)
     }
+    pub fn equivalent(
+        &self,
+        id: wit_parser::TypeId,
+    ) -> impl Iterator<Item = wit_parser::TypeId> + '_ {
+        let tag = self.ordinals[&id];
+        self.ordinals
+            .iter()
+            .filter_map(move |(id, other)| (*other == tag).then_some(*id))
+    }
     pub fn ordinal(&self, resolve: &Resolve, mut id: wit_parser::TypeId) -> Option<u32> {
         for _ in 0..64 {
             match resolve.types[id].kind {
@@ -142,11 +151,24 @@ pub(crate) fn read_symbol() -> suss_reader::Symbol {
     suss_reader::Symbol::namespaced("suss.wit.future", "read")
 }
 
-/// One read journal per structural payload type. Only the last overload installs
-/// the public binding. A mismatched reader dispatches before any move or allocation.
+pub(crate) fn write_symbol() -> suss_reader::Symbol {
+    suss_reader::Symbol::namespaced("suss.wit.future", "write")
+}
+
+/// One journal per direction and payload schema. Dispatch always precedes
+/// canonical allocation. Only the last overload installs a public binding.
 #[derive(Clone, Copy)]
-pub(crate) struct Read {
+pub(crate) struct Transfer {
     pub id: wit_parser::TypeId,
+    pub writer: bool,
     pub previous: bool,
     pub install: bool,
+}
+impl Transfer {
+    pub fn payload(self, resolve: &Resolve) -> Option<Type> {
+        let TypeDefKind::Future(payload) = resolve.types[self.id].kind else {
+            unreachable!()
+        };
+        payload
+    }
 }

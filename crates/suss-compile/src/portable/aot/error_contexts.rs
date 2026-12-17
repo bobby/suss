@@ -10,7 +10,7 @@ pub(super) const OPERATIONS: &[&str] = &["new", "debug-message", "close!"];
 pub(crate) const NEW: &str = "\0suss.error-context.new";
 pub(crate) const DEBUG: &str = "\0suss.error-context.debug-message";
 pub(crate) const DROP: &str = "\0suss.error-context.drop";
-pub(super) const FUNCTIONS: u32 = 12;
+pub(super) const FUNCTIONS: u32 = 14;
 pub(crate) fn shared_name(name: &str) -> String {
     format!("{}suss.error-context.{name}", char::from(0_u8))
 }
@@ -105,6 +105,8 @@ pub(super) struct Codec {
     pub handle: u32,
     pub close: u32,
     pub discard: u32,
+    pub pin: u32,
+    pub unpin: u32,
 }
 impl Codec {
     pub fn wire(types: &mut TypeSection, imports: &mut ImportSection, first: u32) -> Self {
@@ -113,6 +115,8 @@ impl Codec {
             ("handle", vec![VALUE], vec![ValType::I32]),
             ("close", vec![VALUE], vec![]),
             ("discard", vec![ValType::I32], vec![]),
+            ("pin", vec![VALUE], vec![]),
+            ("unpin", vec![VALUE], vec![]),
         ] {
             let ty = signature(types, params, results);
             imports.import(MODULE, &shared_name(name), EntityType::Function(ty));
@@ -122,6 +126,8 @@ impl Codec {
             handle: first + 1,
             close: first + 2,
             discard: first + 3,
+            pin: first + 4,
+            unpin: first + 5,
         }
     }
 }
@@ -156,6 +162,11 @@ impl Carrier {
                 element_type: StorageType::Val(ValType::I32),
                 mutable: true,
             },
+            // Copies into pending canonical writers may outlive Source close.
+            FieldType {
+                element_type: StorageType::Val(ValType::I32),
+                mutable: true,
+            },
         ]);
         index
     }
@@ -165,6 +176,8 @@ impl Carrier {
             handle: self.base + 1,
             close: self.base + 3,
             discard: self.base + 11,
+            pin: self.base + 12,
+            unpin: self.base + 13,
         }
     }
     fn cast(self) -> Instruction<'static> {
@@ -285,6 +298,8 @@ impl Carrier {
             (vec![], vec![ValType::I64]),
             (vec![], vec![ValType::I64]),
             (vec![ValType::I32], vec![]),
+            (vec![VALUE], vec![]),
+            (vec![VALUE], vec![]),
         ];
         for (index, (p, r)) in signatures.into_iter().enumerate() {
             let ty = if (6..=8).contains(&index) {
@@ -301,6 +316,8 @@ impl Carrier {
             ("stats", 9),
             ("drops", 10),
             ("discard", 11),
+            ("pin", 12),
+            ("unpin", 13),
         ] {
             exports.export(&shared_name(name), ExportKind::Func, self.base + offset);
         }
@@ -310,6 +327,7 @@ impl Carrier {
             &[
                 GlobalGet(self.descriptor),
                 LocalGet(0),
+                I32Const(0),
                 I32Const(0),
                 StructNew(self.state),
                 ArrayNewFixed {
@@ -423,13 +441,18 @@ impl Carrier {
                 },
                 LocalGet(1),
                 self.cast(),
+                self.get(2),
+                I32Eqz,
+                If(BlockType::Empty),
+                LocalGet(1),
+                self.cast(),
                 self.get(0),
                 Call(self.wiring.drop),
             ],
         );
         self.count(&mut close, 1, -1);
         self.count(&mut close, 3, 1);
-        emit(&mut close, &[End, End]);
+        emit(&mut close, &[End, End, End]);
         code.function(&close);
         let helpers = strings::Helpers {
             new: 4,
@@ -560,5 +583,64 @@ impl Carrier {
         self.count(&mut discard, 3, 1);
         discard.instruction(&End);
         code.function(&discard);
+
+        // A pending canonical write can lift its argument only after a later
+        // rendezvous. Close invalidates the wrapper immediately but defers the
+        // single underlying drop until the final pin retires.
+        for acquire in [true, false] {
+            let mut f = Function::new([(1, VALUE)]);
+            emit(
+                &mut f,
+                &[
+                    LocalGet(0),
+                    Call(self.base + 2),
+                    LocalSet(1),
+                    LocalGet(1),
+                    self.cast(),
+                    self.get(2),
+                    I32Const(if acquire { -1 } else { 0 }),
+                    I32Eq,
+                    If(BlockType::Empty),
+                    Unreachable,
+                    End,
+                    LocalGet(1),
+                    self.cast(),
+                    LocalGet(1),
+                    self.cast(),
+                    self.get(2),
+                    I32Const(if acquire { 1 } else { -1 }),
+                    I32Add,
+                    StructSet {
+                        struct_type_index: self.state,
+                        field_index: 2,
+                    },
+                ],
+            );
+            if !acquire {
+                emit(
+                    &mut f,
+                    &[
+                        LocalGet(1),
+                        self.cast(),
+                        self.get(2),
+                        I32Eqz,
+                        LocalGet(1),
+                        self.cast(),
+                        self.get(1),
+                        I32And,
+                        If(BlockType::Empty),
+                        LocalGet(1),
+                        self.cast(),
+                        self.get(0),
+                        Call(self.wiring.drop),
+                    ],
+                );
+                self.count(&mut f, 1, -1);
+                self.count(&mut f, 3, 1);
+                f.instruction(&End);
+            }
+            f.instruction(&End);
+            code.function(&f);
+        }
     }
 }

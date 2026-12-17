@@ -8,7 +8,7 @@
 //! Unexpected native/canonical errors require retiring the complete Store;
 //! uncertain calls and frees must never be replayed or caught as source errors.
 mod bindings;
-mod readers;
+mod transfers;
 mod scalar;
 pub(crate) use scalar::check_scalar;
 #[cfg(suss_host)]
@@ -145,12 +145,12 @@ fn component_impl(
     let imported = u32::try_from(async_indices.len()).map_err(|_| diagnostic("Too many imports"))?;
     let ids = resource_plan.as_ref().filter(|_| m != 0)
         .map(|plan| plan.futures.types.as_slice()).unwrap_or_default();
-    let readers = readers::Readers::new(resolve, environment, ids, reference_export, imported)?;
-    let read_mappings = readers.mappings();
+    let transfers = transfers::Transfers::new(resolve, environment, ids, reference_export, imported)?;
+    let transfer_mappings = transfers.mappings();
     let async_imports = async_indices
         .iter()
         .map(|index| &imports[*index])
-        .chain(&read_mappings)
+        .chain(&transfer_mappings)
         .collect::<Vec<_>>();
     let total_imports = u32::try_from(imports.len()).map_err(|_| diagnostic("Too many imports"))?;
     let n = u32::try_from(async_imports.len()).map_err(|_| diagnostic("Too many async imports"))?;
@@ -199,7 +199,7 @@ fn component_impl(
             }))
             .collect::<Result<Vec<_>, _>>()?
     };
-    readers.configure(&mut data);
+    transfers.configure(&mut data);
     let c = data.len() as u32;
     let export_codecs = if n == 0 {
         (0..c).collect::<Vec<_>>()
@@ -210,7 +210,7 @@ fn component_impl(
     };
     // With no import journals, every export codec needs explicit initialization.
     let extra_codec_start = u32::from(n != 0);
-    let (schemas, bindings) = bindings::prepare(fragments, imports, exports, sync.as_ref(), &data, readers.binding.as_ref())?;
+    let (schemas, bindings) = bindings::prepare(fragments, imports, exports, sync.as_ref(), &data, &transfers.bindings)?;
     let schema_count = schemas.len() as u32;
     let bridges = async_imports
         .iter()
@@ -253,6 +253,7 @@ fn component_impl(
                     vec![]
                 },
                 allow_plain_result,
+                !ids.is_empty(),
             )
         })
         .collect::<Vec<_>>();
@@ -430,7 +431,7 @@ fn component_impl(
     modules.extend(data.iter().map(|plan| plan.module()));
     modules.extend(schemas.iter().map(|schema| schema.wasm.clone()));
     if grouped {
-        modules.push(async_import_group::module(n, synchronous));
+        modules.push(async_import_group::module(n, synchronous,ids.len() as u32));
     }
     if let Some(sync) = &sync {
         modules.push(sync.module()?);
@@ -576,7 +577,7 @@ fn component_impl(
         .future_cancel_read(wake_type, false)
         .future_drop_readable(wake_type)
         .future_drop_writable(wake_type);
-    let read_cores = readers.canonical(&mut types, &mut canonical, canonical_core_base, realloc_core)?;
+    let transfer_cores = transfers.canonical(&mut types, &mut canonical, canonical_core_base, realloc_core)?;
     // Drop callbacks can introduce an otherwise unnamed nested future schema.
     // Publish those structural declarations before the canonical type uses.
     types.flush(&mut component);
@@ -585,8 +586,8 @@ fn component_impl(
     // Every codec/bridge sees its own lowered call, while invocation builtins
     // and the canonical waitable set are shared across the complete group.
     for index in 0..c {
-        let mut items = readers::aliases(
-            index, n, imported, canonical_core_base, total_imports, &read_cores,
+        let mut items = transfers::aliases(
+            index, n, imported, canonical_core_base, total_imports, &transfer_cores,
         );
         items.push((
             "return",
@@ -721,7 +722,7 @@ fn component_impl(
             ("suss.context", ModuleArg::Instance(context_instance)),
             ("suss.codecs", ModuleArg::Instance(codec_instance + index)),
         ];
-        if data[index as usize].reader.is_some_and(|read| read.previous) {
+        if data[index as usize].transfer.is_some_and(|t| t.previous) {
             args.push(("suss.overload", ModuleArg::Instance(bridge_instance + index - 1)));
         }
         instances.instantiate(bridge_module + index, args);
