@@ -207,7 +207,7 @@
   }
  },
  "suss-compile:compiled_wit_async_owned_resources": {
-  "seconds": 16621,
+  "seconds": 18650,
   "tests": {
    "async_borrowed_exports::arguments::incoming_views_reject_invalid_arguments_without_transfer_allocation_or_ownership_changes": 18.3,
    "async_borrowed_exports::faults::incoming_native_and_vm_failures_consume_the_store_before_trace_without_source_recovery": 120.2,
@@ -227,14 +227,17 @@
    "async_borrowed_imports::event6::canonical_borrowed_cancellation_drains_awaited_cleanup_before_ack_and_keeps_sibling_pending": 22.8,
    "async_borrowed_imports::faults::native_and_vm_borrow_faults_consume_store_before_trace_and_do_not_recover_or_replay": 99.4,
    "async_borrowed_imports::generated::generated_rust_caller_and_borrowed_provider_preserve_owners_through_suss": 224.8,
+   "async_borrowed_imports::generated::task_scope_drains_generated_rust_loan_before_late_result_claim": 256.1,
    "async_borrowed_imports::invalid_later_arguments_and_synchronous_scoped_owners_reject_before_borrow_entry": 791.8,
    "async_borrowed_imports::nested::nested_freestanding_and_static_loans_preserve_repeated_borrows_and_error_outcomes": 1532.8,
    "async_borrowed_imports::nominal::distinct_nominal_owners_and_expired_incoming_borrows_reject_in_active_async_tasks": 349.2,
    "async_borrowed_imports::nominal::nominal_and_expired_borrow_rejections_add_no_transfer_allocator_entries": 228.5,
    "async_borrowed_imports::overlapping_imported_method_loans_retire_individually_in_both_orders": 523.2,
    "async_borrowed_imports::owned_results::ready_owned_results_from_borrowed_methods_retire_on_claim_and_child_cancellation": 344.5,
+   "async_borrowed_imports::owned_results::task_scope_retires_ready_unclaimed_results_on_child_cancellation": 875.8,
    "async_borrowed_imports::pending_imported_method_pins_owner_and_rejects_close_and_move": 186.6,
    "async_borrowed_imports::source_cancel::source_cancellation_retires_one_loan_without_releasing_its_pending_sibling": 236.3,
+   "async_borrowed_imports::task_scopes::task_scope_nested_owned_results_close_in_reverse_order_through_yields_and_errors": 896.8,
    "async_owned_contexts::named_instances_and_resource_types_reject_wrong_owners_before_handoff": 27.2,
    "async_owned_event6::canonical_event6_retires_ready_unclaimed_owners_before_ack_with_pending_sibling": 17.1,
    "async_owned_export_cancel::canonical_cancel_of_ready_owned_export_preserves_source_owner_before_handoff": 22.1,
@@ -271,7 +274,7 @@
  "suss-compile:pipeline": 961,
  "suss-compile:portable": 587,
  "suss-compile:portable_aot_wit_async_local_resources": {
-  "seconds": 10812,
+  "seconds": 11203,
   "tests": {
    "lifetimes::arguments::source_local_resources_reject_invalid_arguments_before_allocations_or_ownership_changes": 66.3,
    "lifetimes::caller_owns_local_state_while_borrowed_methods_suspend_and_expire": 797.0,
@@ -287,7 +290,8 @@
    "lifetimes::owned::local_owning_parameters_and_results_retain_state_across_pending_calls": 208.0,
    "lifetimes::ready_owned::local_views_and_backing_owners_outlive_ready_results_until_claim_or_cancellation": 955.1,
    "lifetimes::recursive::recursive_local_borrows_survive_static_and_freestanding_calls": 2875.1,
-   "lifetimes::source_cancel::local_source_cancellation_preserves_views_through_new_and_entered_cleanup": 1570.3
+   "lifetimes::source_cancel::local_source_cancellation_preserves_views_through_new_and_entered_cleanup": 1570.3,
+   "lifetimes::task_scopes::task_scope_restores_parent_before_source_destructors_and_drains_cleanup_children": 391.3
   }
  },
  "suss-compile:runtime_abi_tests": 11,
