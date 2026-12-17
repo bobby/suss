@@ -7,9 +7,9 @@
     "api.wit": "e803e98685ef36e310fef6e3c07f728317072ce3a0b3937c7937f0cd235c2bcd",
     "caller/Cargo.toml": "7632b5372134c4e6b52023855a9772efa07af7aaba2ffbdbe36f9385735fc559",
     "caller/src/lib.rs": "c2a45a1dd3e634b602b20ec7f83c0352bf33a32641bfefe1c9006b2e51a5241e",
-    "license-provenance.json": "65b8fea0ae91216f4114590b5361474adf040449edf6c0bffe95998c7a1e2eeb",
+    "license-provenance.json": "5836fd65942be4392c95ea1528644ada3c0850bda52106f816aafdb98e6abd33",
     "licenses/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-    "licenses/LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "licenses/LICENSE-Apache-2.0_WITH_LLVM-exception": "a6c48161a09acc75a0e25503bab66a731eb5fba5392ed4bb4743e4ba5085327a",
     "licenses/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
   },
   "artifacts": {
