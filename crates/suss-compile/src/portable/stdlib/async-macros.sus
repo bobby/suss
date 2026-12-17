@@ -8,3 +8,25 @@
 
 (defmacro await [value]
   (list 'suss.async/await* value))
+
+;; Inline the literal so await, cancellation and dynamic bindings belong to
+;; the surrounding continuation. Finally also runs when the body throws.
+(defmacro call-with-task-scope [body]
+  (if (and (seq? body) (= 'fn (first body)) (vector? (second body))
+           (empty? (second body)) (next (next body)))
+    `(let [scope# (suss.resource/task-scope-open)]
+       (try
+         (do ~@(next (next body)))
+         (finally
+           (loop []
+             (let [owner# (suss.resource/task-scope-next scope#)]
+               (when owner#
+                 (loop []
+                   (let [status# (suss.resource/owner-status owner#)]
+                     ;; A loan can start again while a waiter is resuming.
+                     (if (== status# 2)
+                       (do (suss.async/await* (suss.resource/await-borrows owner#))
+                           (recur))
+                       (when (== status# 0) (suss.resource/close! owner#)))))
+                 (recur)))))))
+    (throw "call-with-task-scope expects a literal (fn [] body ...)")))

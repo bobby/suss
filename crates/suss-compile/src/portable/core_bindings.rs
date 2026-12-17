@@ -86,6 +86,7 @@ pub fn compile_with_cells(
     if phase == Phase::Runtime {
         let scheduler = analyze("suss.internal.scheduler", concat!(
             include_str!("stdlib/scheduler.sus"),
+            include_str!("stdlib/task-scopes.sus"),
             include_str!("stdlib/scheduler-ownership.sus"),
             include_str!("stdlib/scheduler-service.sus"),
         ))?;

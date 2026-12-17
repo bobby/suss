@@ -492,6 +492,7 @@ pub(super) fn adapter(
                 resource_descriptor,
             );
             let mut operations = vec![(resource_base + 3, 1), (resource_base + 8, 1), (await_borrows_function + 1, 1)];
+            operations.extend([(await_borrows_function + 2, 0), (await_borrows_function + 3, 1), (await_borrows_function + 4, 1)]);
             if resource_wiring.as_ref().unwrap().local.is_some() {
                 operations.extend([(local_base + 1, 3), (local_base + 2, 1)]);
             }
@@ -740,8 +741,15 @@ pub(super) fn adapter(
         types.ty().function([VALUE], [VALUE]);
         functions.function(wait_type);
         code.function(&carrier.await_borrows());
-        functions.function(runtime_abi::INVOKE);
-        code.function(&carrier.invoke_await_borrows(await_borrows_function));
+        for body in [
+            carrier.invoke_unary(await_borrows_function),
+            carrier.invoke_open_task_scope(),
+            carrier.invoke_unary(carrier.helpers.futures.unwrap().next_owner),
+            carrier.invoke_owner_status(),
+        ] {
+            functions.function(runtime_abi::INVOKE);
+            code.function(&body);
+        }
         carrier.emit_async_borrow_functions(&mut types, &mut functions, &mut code, &mut public, imported);
     }
     if let Some(guard) = initialization_guard {
@@ -820,7 +828,8 @@ pub(super) fn adapter(
         if let Some(carrier)=context_carrier {refs.extend([carrier.base+6,carrier.base+7,carrier.base+8]);}
         if let Some(wiring) = &resource_wiring {
             refs.extend(wiring.drop_calls.iter().copied());
-            refs.extend([resource_base + 3, resource_base + 7, resource_base + 8, await_borrows_function + 1]);
+            refs.extend([resource_base + 3, resource_base + 7, resource_base + 8]);
+            refs.extend(await_borrows_function + 1..=await_borrows_function + 4);
             if wiring.local.is_some() {
                 refs.extend([local_base, local_base + 1, local_base + 2]);
             }

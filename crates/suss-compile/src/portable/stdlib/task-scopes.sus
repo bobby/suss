@@ -1,0 +1,86 @@
+;; Original Suss, MIT OR Apache-2.0. A lexical scope belongs to the
+;; continuation's owner. Siblings and child tasks have independent stacks.
+(deftype ^:private TaskScope [^:mutable scope-task ^:mutable enclosing
+                              ^:mutable members ^:mutable draining])
+(deftype ^:private Member [carrier ^:mutable older])
+(deftype ^:private Capture [^:mutable newest ^:mutable oldest ^:mutable captured-count])
+(deftype ^:private ScopeCounters [^:mutable open-count ^:mutable member-count
+                                   ^:mutable copying])
+(def ^:private scopes (ScopeCounters. 0 0 nil))
+
+(def ^{:private true :wasm-export "async-task-scope-open"} open-scope
+  (fn []
+    (let* [task (current-owner)]
+      (if task
+        (let* [frame (TaskScope. task (.-resources task) nil false)]
+          (set! (.-resources task) frame)
+          (set! (.-open-count scopes) (+ 1 (.-open-count scopes)))
+          frame)
+        (throw (suss.bootstrap/error "A task scope requires a running task"))))))
+
+(def ^{:private true :wasm-export "async-task-scope-next"} next-scope-owner
+  (fn [frame]
+    (let* [task (current-owner)]
+      (if (if task (if (instance? TaskScope frame)
+                     (identical? task (.-scope-task frame)) false) false)
+        (do
+          ;; Restore the outer scope before any loan wait or destructor.
+          (if (.-draining frame) nil
+            (if (identical? frame (.-resources task))
+              (do (set! (.-resources task) (.-enclosing frame))
+                  (set! (.-enclosing frame) nil)
+                  (set! (.-draining frame) true))
+              (invalid-task)))
+          (let* [entry (.-members frame)]
+            (if entry
+              (do (set! (.-members frame) (.-older entry))
+                  (set! (.-member-count scopes) (- (.-member-count scopes) 1))
+                  (.-carrier entry))
+              (do (set! (.-scope-task frame) nil)
+                  (set! (.-open-count scopes) (- (.-open-count scopes) 1))
+                  nil))))
+        (invalid-task)))))
+
+(def ^:private active-scope
+  (fn [] (let* [task (current-owner)] (if task (.-resources task) nil))))
+
+;; One non-suspending canonical COPY can lift several nested owners. Keep
+;; them with the existing unclaimed result until its first Source claim.
+;; No user body or destructor runs between begin-copy and finish-copy.
+(def ^{:private true :wasm-export "async-owner-copy-begin" :wasm-result :void} begin-copy
+  (fn []
+    (if (.-copying scopes) (invalid-task)
+      (set! (.-copying scopes) (Capture. nil nil 0)))))
+
+(def ^{:private true :wasm-export "async-owner-copy-end"} finish-copy
+  (fn []
+    (let* [batch (.-copying scopes)]
+      (set! (.-copying scopes) nil)
+      batch)))
+
+(def ^{:private true :wasm-export "async-task-scope-register" :wasm-result :void} register-owner
+  (fn [owner]
+    (let* [batch (.-copying scopes)]
+      (if batch
+        (let* [entry (Member. owner (.-newest batch))]
+          (if (.-oldest batch) nil (set! (.-oldest batch) entry))
+          (set! (.-captured-count batch) (+ 1 (.-captured-count batch)))
+          (set! (.-newest batch) entry))
+        (let* [frame (active-scope)]
+          (if frame
+            (do (set! (.-members frame) (Member. owner (.-members frame)))
+                (set! (.-member-count scopes) (+ (.-member-count scopes) 1)))
+            nil))))))
+
+(def ^:private claim-owners
+  (fn [batch]
+    (let* [frame (active-scope)]
+      (if (if frame (if batch (.-oldest batch) nil) nil)
+        (do
+          (set! (.-member-count scopes) (+ (.-member-count scopes) (.-captured-count batch)))
+          (set! (.-older (.-oldest batch)) (.-members frame))
+          (set! (.-members frame) (.-newest batch)))
+        nil))))
+
+(def ^{:private true :wasm-export "suss.async.task-scope-stats" :wasm-result :packed-counts} task-scope-stats
+  (fn [] (array (.-open-count scopes) (.-member-count scopes))))

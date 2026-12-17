@@ -1,14 +1,14 @@
 ;; Original Suss cooperative future storage. A nil outcome is pending.
 ;; Every terminal transition publishes one immutable state and payload pair.
 (deftype ^:private FutureOutcome [status payload])
-(deftype ^:private SchedulerFuture [^:mutable outcome transfer])
+(deftype ^:private SchedulerFuture [^:mutable outcome transfer ^:mutable resources])
 
 (def ^{:private true :wasm-export "future-pending-new"} pending-future
-  (fn [] (SchedulerFuture. nil false)))
+  (fn [] (SchedulerFuture. nil false nil)))
 
 ;; Only the canonical operation can report delivery. Source can cancel it.
 (def ^{:private true :wasm-export "future-transfer-pending-new"} pending-transfer
-  (fn [] (SchedulerFuture. nil true)))
+  (fn [] (SchedulerFuture. nil true nil)))
 
 (def ^{:private true :wasm-export "future-is" :wasm-result :boolean} scheduler-future?
   (fn [v] (instance? SchedulerFuture v)))

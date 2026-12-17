@@ -85,7 +85,7 @@ impl Carrier {
         );
         body
     }
-    pub fn invoke_await_borrows(&self, target: u32) -> Function {
+    pub fn invoke_unary(&self, target: u32) -> Function {
         use Instruction::*;
         let mut body = Function::new([]);
         emit(

@@ -127,6 +127,13 @@ impl Plan<'_> {
                 vec![ValType::I64],
             );
         }
+        let capture = imported;
+        if self.owned_import_result() {
+            for (name, results) in [("async-owner-copy-begin", vec![]), ("async-owner-copy-end", vec![VALUE])] {
+                import(&mut types, &mut imports, "suss.bindings.runtime", name, vec![], results);
+            }
+        }
+        let imported = imported + 2 * u32::from(self.owned_import_result());
         let shared = self
             .resources
             .as_ref()
@@ -457,6 +464,9 @@ impl Plan<'_> {
                 vec![]
             });
             if let Some(node) = self.import_result {
+                if self.owned_import_result() {
+                    f.instruction(&Call(capture));
+                }
                 pointer(&mut f, 0, import_frame.result_offset);
                 f.instruction(&Call(codec(node, composite::COPY)));
                 if let Some(offset) = import_frame.copied_offset.filter(|_| !self.writer()) {
@@ -485,9 +495,10 @@ impl Plan<'_> {
                                 I32Const(0),
                                 I32Const(0),
                                 Call(closure),
+                                Call(capture + 1),
                                 ArrayNewFixed {
                                     array_type_index: runtime_abi::ARGS,
-                                    array_size: 2,
+                                    array_size: 3,
                                 },
                             ],
                         );
