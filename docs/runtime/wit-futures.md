@@ -51,7 +51,9 @@ Given `export read: async func(reader: future<u64>) -> u64;`, use the compiled
   When an export returns the read directly, its result stays live while
   unfinished child tasks unwind. A successful return claims that result
   before releasing other unclaimed reads. External cancellation releases
-  all unclaimed results. An ordinary retained import can outlive a successful
+  all unclaimed results, including an owner delivered while a directly
+  returned read is being cancelled. The driver waits for cleanup before
+  acknowledging cancellation. An ordinary retained import can outlive a successful
   invocation.
 
 ## Creating and writing

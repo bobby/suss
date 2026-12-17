@@ -184,9 +184,10 @@ pub(super) fn driver_with_data_initialization(
         vec![],
     );
     let task_cancel = add("suss.canonical", "task-cancel", vec![], vec![]);
+    // An export can return a bare read or a task. The scheduler dispatches both.
     let cancel_root = add(
         "suss.bindings.runtime",
-        "async-task-cancel",
+        "async-future-cancel",
         vec![value],
         vec![ValType::I32],
     );
