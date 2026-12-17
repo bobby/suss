@@ -133,7 +133,11 @@ pub(super) fn connect(
     outer.section(&instances);
     let mut exports = ComponentExportSection::new();
     exports.export("caller-view", ComponentExportKind::Instance, caller, None);
-    exports.export("source-view", ComponentExportKind::Instance, 0, None);
+    if root.is_none() {
+        // The SDK provider references private equality-bound types. Only the
+        // Suss caller is part of the public surface of this composition.
+        exports.export("source-view", ComponentExportKind::Instance, 0, None);
+    }
     outer.section(&exports);
     let bytes = outer.finish();
     wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
