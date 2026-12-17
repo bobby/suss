@@ -282,9 +282,12 @@ cargo test -p suss-compile --locked --test compiled_wit_async_owned_resources \
 An imported asynchronous method can borrow its receiver while moving a distinct
 owning argument and returning ownership. The receiver loan and returned owner
 have independent lifetimes. Awaiting the result claims the returned owner, which
-must be moved onward or explicitly closed. Task retirement disposes an unclaimed
-Ready owning payload. The future keeps its first Ready status; awaiting it later
-does not restore a resource whose ownership has already retired.
+must be moved onward or explicitly closed. An ordinary imported result can be
+retained for a first claim after its initiating task returns successfully.
+Cancellation or failure of that task releases an unclaimed owning result.
+[Typed endpoint reads](wit-futures.md) also release unclaimed owners on
+successful task exit. The future keeps its first Ready status. Awaiting it
+later cannot restore a resource whose ownership has already retired.
 
 The [Ready owning-result control](../../results/m5-wit-adapters/async-borrowed-own-result-producer-rows/README.md)
 executes 32 overlapping pairs across original/observed components, alternating

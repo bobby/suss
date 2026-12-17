@@ -171,7 +171,9 @@ fn build(
     };
     let pending = add_import(
         "suss.bindings.runtime",
-        if owned {
+        if owned && transfer.is_some() {
+            "future-owned-read-pending-new"
+        } else if owned {
             "future-owned-pending-new"
         } else {
             "future-pending-new"

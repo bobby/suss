@@ -1,0 +1,106 @@
+;; Ownership crosses the component boundary as a pair of payload and
+;; cleanup closure. The registry retains only unclaimed results. A new
+;; snapshot replaces a row before calling any fallible cleanup.
+(deftype ^:private Lease [future task scope cleanup task-bound release])
+(deftype ^:private LeaseRegistry [^:mutable rows])
+(def ^:private leases (LeaseRegistry. (array)))
+
+(def ^:private lease-index
+  (fn [future]
+    (let* [rows (.-rows leases)]
+      (loop* [i 0]
+        (if (< i (alength rows))
+          (let* [row (aget rows i)]
+            (if (identical? future (if row (.-future row) nil)) i (recur (+ i 1))))
+          -1)))))
+
+(def ^:private publish-lease
+  (fn [i row]
+    (let* [rows (.-rows leases)
+           next (if (< i 0) (append-item rows row)
+                  (let* [copy (aclone rows)] (aset copy i row) copy))]
+      (set! (.-rows leases) next))))
+
+(def ^:private claim-result
+  (fn [future]
+    (let* [i (lease-index future)]
+      (if (< i 0) nil (publish-lease i nil)))))
+
+(def ^{:private true :wasm-export "async-owned-result-owned" :wasm-result :boolean} result-owned?
+  (fn [future]
+    (if (identical? (future-status future) 0) (<= 0 (lease-index future)) false)))
+
+(def ^:private pending-owned-result
+  (fn [task-bound]
+    (let* [owner (current-owner) future (pending-future)
+           key (.-current (.-schedule scheduler))
+           row (Lease. future owner key (if owner (cancel-requested? owner) false) task-bound nil)]
+      (publish-lease (lease-index nil) row)
+      future)))
+
+;; An ordinary import may be retained and claimed after the worker
+;; returns. A typed endpoint read belongs to its initiating task.
+(def ^{:private true :wasm-export "future-owned-pending-new"} owned-future
+  (fn [] (pending-owned-result false)))
+
+(def ^{:private true :wasm-export "future-owned-read-pending-new"} owned-read
+  (fn [] (pending-owned-result true)))
+
+(def ^{:private true :wasm-export "future-owned-resolve" :wasm-result :boolean} owned-resolve
+  (fn [future pack]
+    (let* [i (lease-index future) args (suss.bootstrap/scheduler-array pack)
+           release (aget args 1)]
+      (if (< i 0) (invalid-task)
+        (let* [row (aget (.-rows leases) i)]
+          (publish-lease i (Lease. future (.-task row) (.-scope row) (.-cleanup row) (.-task-bound row) release))
+          (if (resolve-future future (aget args 0)) true
+            (do (publish-lease i nil) (release) false)))))))
+
+(def ^:private discard-lease?
+  (fn [row]
+    (let* [owner (.-task row)]
+      (if (identical? (future-status (.-future row)) 3) true
+        (if owner
+          (let* [status (future-status owner)]
+            (if (identical? status 0)
+              (if (.-cleanup row) false (abort-result? owner))
+              (if (identical? status 1) (.-task-bound row) true)))
+          false)))))
+
+(def ^:private service-results
+  (fn [key observe]
+    (let* [rows (.-rows leases)]
+      (loop* [i 0 changed false]
+        (if (< i (alength rows))
+          (let* [row (aget rows i)]
+            (if (if row (if (nil? key) (discard-lease? row) (== key (.-scope row))) false)
+              (if observe true
+                (let* [release (.-release row)]
+                  (publish-lease i nil)
+                  (cancel-future (.-future row))
+                  (if release (release) nil)
+                  (recur (+ i 1) true)))
+              (recur (+ i 1) changed)))
+          changed)))))
+
+(def ^{:private true :wasm-export "async-owned-result-service" :wasm-result :boolean} retire-results
+  (fn [] (service-results nil false)))
+
+(def ^{:private true :wasm-export "async-owned-result-service-needed" :wasm-result :boolean} results-needed?
+  (fn [] (service-results nil true)))
+
+(def ^{:private true :wasm-export "async-owned-result-cancel-invocation" :wasm-result :boolean} cancel-results
+  (fn [^:wasm-i32 key] (service-results key false)))
+
+(def ^{:private true :wasm-export "async-producer-service" :wasm-result :boolean} service-producers
+  (fn []
+    (let* [changed (if (identical? (alength (.-rows leases)) 0) false (retire-results))]
+      (if (stream-service) true changed))))
+
+(def ^{:private true :wasm-export "suss.async.owned-result-stats" :wasm-result :packed-counts} lease-stats
+  (fn []
+    (let* [rows (.-rows leases)]
+      (loop* [i 0 live 0]
+        (if (< i (alength rows))
+          (recur (+ i 1) (if (aget rows i) (+ live 1) live))
+          (array (alength rows) live))))))
