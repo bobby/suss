@@ -112,12 +112,7 @@ fn compile_case(source_text: &str, cancellation: bool, label: Option<&str>) -> V
         suss_compile::compiler_source_sha256()
     );
     if let Some(label) = label {
-        if let Some(dir) = std::env::var_os("SUSS_ASYNC_OWNED_ARTIFACT_DIR") {
-            let out = std::path::Path::new(&dir);
-            std::fs::create_dir_all(out).unwrap();
-            std::fs::write(out.join(format!("{label}.sus")), source_text).unwrap();
-            std::fs::write(out.join(format!("{label}.wit")), schema).unwrap();
-        }
+        task_scopes::save_inputs(label, source_text, &schema);
     }
     compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap()
 }

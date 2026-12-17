@@ -104,3 +104,12 @@ fn check(label: &str, source: &str, pending: bool) {
     assert!(t.live.is_empty());
     println!("{label} pending={pending} exact-canonical-drops={expected:?} post-exit-reads=0");
 }
+
+pub(super) fn save_inputs(label: &str, source: &str, wit: &str) {
+    if let Some(dir) = std::env::var_os("SUSS_ASYNC_OWNED_ARTIFACT_DIR") {
+        let out = std::path::Path::new(&dir);
+        std::fs::create_dir_all(out).unwrap();
+        std::fs::write(out.join(format!("{label}.sus")), source).unwrap();
+        std::fs::write(out.join(format!("{label}.wit")), wit).unwrap();
+    }
+}

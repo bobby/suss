@@ -4,7 +4,18 @@ use wasm_encoder::*;
 use wasmparser::{Instance, Parser, Payload};
 
 pub fn instrument(bytes: &[u8]) -> Vec<u8> {
-    const NAME: &str = "suss.async.owned-result-stats";
+    alias(bytes, "suss.async.owned-result-stats", "owned-result-stats")
+}
+
+pub fn with_scopes(bytes: &[u8]) -> Vec<u8> {
+    alias(
+        &instrument(bytes),
+        "suss.async.task-scope-stats",
+        "task-scope-stats",
+    )
+}
+
+fn alias(bytes: &[u8], name: &str, export: &str) -> Vec<u8> {
     let validated = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(bytes)
         .unwrap();
@@ -24,7 +35,7 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
                     if let Payload::ExportSection(exports) = payload.unwrap() {
                         for export in exports {
                             let export = export.unwrap();
-                            if export.name == NAME {
+                            if export.name == name {
                                 assert_eq!(export.kind, wasmparser::ExternalKind::Func);
                                 assert!(
                                     runtime.replace(modules).is_none(),
@@ -56,7 +67,7 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
     aliases.alias(Alias::CoreInstanceExport {
         instance: instance.expect("private imported-result lease observation"),
         kind: ExportKind::Func,
-        name: NAME,
+        name,
     });
     aliases.append_to_component(&mut result);
     let mut types = ComponentTypeSection::new();
@@ -70,7 +81,7 @@ pub fn instrument(bytes: &[u8]) -> Vec<u8> {
     canonical.append_to_component(&mut result);
     let mut exports = ComponentExportSection::new();
     exports.export(
-        "owned-result-stats",
+        export,
         ComponentExportKind::Func,
         counts.component_function_count(),
         None,
