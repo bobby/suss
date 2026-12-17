@@ -167,11 +167,6 @@ fn export_mapping_checks_precede_effectful_source_macros() {
             "Portable AOT stream boundary adapters remain unimplemented",
         ),
         (
-            "unused exported error context",
-            "type unused = error-context;",
-            "Unsupported WIT value ErrorContext",
-        ),
-        (
             "unmapped local constructor",
             "resource unused { constructor(); }",
             "export mappings must name every selected callable exactly once",
@@ -188,6 +183,15 @@ fn export_mapping_checks_precede_effectful_source_macros() {
             expected,
         ));
     }
+    let witness = reject(
+        &WIT.replace("interface public {", "interface public { type unused = error-context;"),
+        &baseline,
+        false,
+    );
+    assert!(
+        witness.contains("Compiled macro expansion failed"),
+        "supported context through both aliases must reach Macro: {witness}"
+    );
     let witness = reject(
         &WIT.replace("interface public {", "interface public { resource unused;"),
         &baseline,
@@ -223,7 +227,7 @@ fn export_mapping_checks_precede_effectful_source_macros() {
         "all-async aliases reach Macro: {witness}"
     );
     println!(
-        "export-mapping-negative-cases={} positive-macro-witnesses=3 no-native-artifacts=true",
+        "export-mapping-negative-cases={} positive-macro-witnesses=4 no-native-artifacts=true",
         cases.len()
     );
 }

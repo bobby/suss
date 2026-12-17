@@ -67,7 +67,6 @@ fn prototype_reports_unsupported_boundary_shapes_instead_of_unknown_types() {
         ("map<string, future<u32>>", "future"),
         ("future<u8>", "future"),
         ("stream<u8>", "stream"),
-        ("error-context", "error-context"),
         ("list<future<map<string, u32>>>", "future"),
     ] {
         let wit = format!(
@@ -82,6 +81,41 @@ fn prototype_reports_unsupported_boundary_shapes_instead_of_unknown_types() {
         );
         assert!(error.to_string().contains(diagnostic), "{shape}: {error}");
     }
+}
+
+#[test]
+fn convenience_compiler_executes_the_selected_error_context_api() {
+    use sha2::{Digest, Sha256};
+    use wasmtime::{Config, Engine, Store, component::{Component, Linker}};
+    let source = "(ns app (:require [suss.error-context])) (defn ^:export message [text] (let [value (suss.error-context/new text) copied (suss.error-context/debug-message value)] (suss.error-context/close! value) copied))";
+    let wit = "package test:convenience-context; world api { type context = error-context; export message:func(text:string)->string; }";
+    let output = std::env::var_os("SUSS_TYPED_VALUE_ARTIFACT_DIR").map(std::path::PathBuf::from);
+    if let Some(output) = &output {
+        std::fs::create_dir_all(output).unwrap();
+        std::fs::write(output.join("error-context-convenience.sus"), source).unwrap();
+        std::fs::write(output.join("error-context-convenience.wit"), wit).unwrap();
+    }
+    let bytes = suss_compile::Compiler::new().compile(source, wit).unwrap();
+    if let Some(output) = output { std::fs::write(output.join("error-context-convenience.wasm"), &bytes).unwrap(); }
+    println!("error-context-convenience compiler-source-sha256={} Source-sha256={:x} WIT-sha256={:x} bytes={} sha256={:x}",suss_compile::compiler_source_sha256(),Sha256::digest(source),Sha256::digest(wit),bytes.len(),Sha256::digest(&bytes));
+    let mut config = Config::new();
+    config.wasm_gc(true).wasm_function_references(true).wasm_tail_call(true)
+        .wasm_exceptions(true).wasm_component_model_async(true)
+        .wasm_component_model_error_context(true).wasm_component_model_more_async_builtins(true)
+        .wasm_component_model_implements(true).wasm_component_model_async_stackful(false)
+        .consume_fuel(true).cranelift_opt_level(wasmtime::OptLevel::None);
+    let engine = Engine::new(&config).unwrap();
+    let component = Component::new(&engine, &bytes).unwrap();
+    let mut store = Store::new(&engine, ());
+    store.set_fuel(100_000_000).unwrap();
+    macro_rules! healthy { ($value:expr) => {match $value { Ok(value)=>value,Err(error)=>{drop(store);panic!("convenience error-context entire failed Store consumed before Native-only error: {error:#}")}}}; }
+    let instance = healthy!(Linker::<()>::new(&engine).instantiate(&mut store, &component));
+    let message = healthy!(instance.get_typed_func::<(String,), (String,)>(&mut store, "message"));
+    for text in ["", "λ🦀\0雪é"] {
+        assert_eq!(healthy!(message.call(&mut store, (text.into(),))).0, text);
+        healthy!(store.gc(None));
+    }
+    println!("error-context-convenience actual-runtime-messages=2 Unicode-NUL-empty=true unused-selected-alias-enables-API=true");
 }
 
 #[test]

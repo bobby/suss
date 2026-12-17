@@ -7,7 +7,7 @@ impl Registry<'_> {
         let node = &self.nodes[id];
         let pointer = node.flat.len() as u32;
         match &node.shape {
-            Shape::Resource { .. } => emit(
+            Shape::Resource { .. } | Shape::ErrorContext => emit(
                 body,
                 &[LocalGet(pointer), LocalGet(0), I32Store(memory(0, 2))],
             ),
@@ -100,7 +100,9 @@ impl Registry<'_> {
         use Instruction::*;
         let node = &self.nodes[id];
         match &node.shape {
-            Shape::Resource { .. } => emit(body, &[LocalGet(0), I32Load(memory(0, 2))]),
+            Shape::Resource { .. } | Shape::ErrorContext => {
+                emit(body, &[LocalGet(0), I32Load(memory(0, 2))])
+            }
             Shape::Scalar(scalar) => emit(body, &[LocalGet(0), load(*scalar)]),
             Shape::String | Shape::List { .. } => emit(
                 body,

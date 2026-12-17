@@ -1,0 +1,51 @@
+{
+  "generator": "wit-bindgen=0.61.1; development-only argument-retention patch; locked standard wit-component",
+  "source_hashes": {
+    "Cargo.toml": "7e785a31503013d542b773d2b6f1445cb4e563a3e5e3c7f06ef5f57bf5e71192",
+    "Cargo.lock": "92ab423fe980f30e7b260ff756e99634489fb30e82d80048b32d246d28ec46d2",
+    "api.wit": "c8b010f4369e6c406d195390ab0a98036905f21715d2370366c2ba92672ddb0b",
+    "caller/Cargo.toml": "39de4252993bfb12251400ec34c14f35d82112d86603f6714d8cf0d281502804",
+    "caller/src/lib.rs": "a4d9f78edc836de2d4dfb7b34fd1a421eddbc9bb769638504c06bad76cfceb9f",
+    "probe/Cargo.toml": "c5eb6e1781cabbb4d42d47a552a2f3270e4d3f1e36dd0715f728ee57dcf07d80",
+    "probe/src/lib.rs": "3f3e1ba0d92450be74f228350182854d693b6d2a312525c3241e5adf826ca045",
+    "probe.wit": "4fd8ceb0d043b221733573ccd29df566ff7e9b3649030ce860072410bb05c23f",
+    "README.md": "56e6267ffe76388b17af6e6f41a16e97dd686a2ca7496461847d14925a1d0d41",
+    "build.py": "eb4fdf7a61ffb4923adf7b979d7122728e30d7a0d5f791e0e3cab3db70b76bf7",
+    "license-provenance.json": "dbecbc49e9efd4c8503bcf9e4b3d84caef0aa79ac2261a5881b1720b4e2f0ad1",
+    "licenses/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+    "licenses/LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "licenses/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+    "context-argument-retention.patch": "0f87cab704e6a5da64d2279d8c29f61e10329bc9dfbae24a80d85d2110b75c77",
+    "generator-provenance.json": "b1a56c6e74c131ef96b264b043c232563f7f6f714c019b364dcf1f8c76388c65",
+    "vendor/wit-bindgen-rust/.cargo_vcs_info.json": "beb5bad633e11c5689efb3c03d40908392cf8a0bc8ec0a2c2f24b6b4fd3c7b89",
+    "vendor/wit-bindgen-rust/Cargo.lock": "779b32658062494ff8443bbd13f67087ff98bb5569e81a97fc3fb0b759004915",
+    "vendor/wit-bindgen-rust/Cargo.toml": "0974efd844424e5ccaa3afd4bba4e0066793df0a26ea735ae717d0176484c835",
+    "vendor/wit-bindgen-rust/Cargo.toml.orig": "14ff36f39ed37075496f330fe556da670c0536bc5e46d3e91de74487df20507e",
+    "vendor/wit-bindgen-rust/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+    "vendor/wit-bindgen-rust/LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "vendor/wit-bindgen-rust/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+    "vendor/wit-bindgen-rust/build.rs": "cfaf523d6df2dd7550321bca87af671fe494dad8ccdf2b4164c096760791bfdf",
+    "vendor/wit-bindgen-rust/src/bindgen.rs": "a341003693fda18916f1f74dd3e985e9f6083d4f5e1cef7ac1a0864df395bd4e",
+    "vendor/wit-bindgen-rust/src/interface.rs": "a5292565dd23356108724c943c38d4ccd2dbe72408c1d245ccebca84dfc99ba5",
+    "vendor/wit-bindgen-rust/src/lib.rs": "ff85fb2fa212059fca150d076d1abcce9edc4bbe01bc820895de831f701a9de7",
+    "vendor/wit-bindgen-rust/tests/codegen.rs": "99c0ae4fa31d026d8d7a815f72b478a899db4f789fec2ef88f16539bd8e72829",
+    "vendor/wit-bindgen-rust/tests/wit/path1/world.wit": "5b776e9100228374420c133bb5ec055f8dad815e6a33c27a2829886d4c9f147d",
+    "vendor/wit-bindgen-rust/tests/wit/path2/world.wit": "860e77868cd009b3584fb1757e30cd015e9b1a406a6ad38d29ff6f058444e644",
+    "vendor/wit-bindgen-rust/tests/wit/path3/package.wit": "3d652c3b64b00d8f90043c4399549e93d9bf83210bfbeb584d424a8829960144"
+  },
+  "artifacts": {
+    "caller": {
+      "core_bytes": 364852,
+      "core_sha256": "8bd6d45fd30ae15a682e4a3b58c5e192b5a0c68604324c47494c80e73b152ef8",
+      "component_bytes": 368904,
+      "component_sha256": "eb95ef9edce3ed6f19e48b8800bebd364132f70379a340f09e65483461512fd7"
+    },
+    "probe": {
+      "core_bytes": 41704,
+      "core_sha256": "0f27c06f80fc9d0b56690ec0426eecf4170c7bcbadbb57bb197904392dcb767f",
+      "component_bytes": 42393,
+      "component_sha256": "0d16c81d20a7179918314db1eae712c572f1e93e1d13671015a79a39c342cdaf"
+    }
+  },
+  "qualification": "Actual locked SDK Rust build and standard componentization only. The caller contains no Suss. Source composition and actual sync/async composite execution are separate; encoding and validation prove no runtime lifetime, identity, global-refcount or stress contract. Patched bindings are qualified separately from the unchanged stock SDK baseline."
+}

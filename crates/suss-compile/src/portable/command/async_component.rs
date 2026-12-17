@@ -7,6 +7,11 @@
 //! source turns; failed terminal outcomes trap after outstanding imports drain.
 //! Unexpected native/canonical errors require retiring the complete Store;
 //! uncertain calls and frees must never be replayed or caught as source errors.
+mod bindings;
+mod scalar;
+pub(crate) use scalar::check_scalar;
+#[cfg(suss_host)]
+pub use scalar::ScalarHost;
 use driver::*;
 mod driver;
 use super::{async_bridge, diagnostic};
@@ -18,7 +23,7 @@ mod async_initialization;
 mod async_invocations;
 #[path = "async_wake.rs"]
 mod async_wake;
-use crate::portable::aot::{async_data, async_world, sync_imports};
+use crate::portable::aot::{async_data, async_world, error_contexts, sync_imports};
 use crate::{
     portable::{
         Diagnostic, PreparedFragment, artifact_identity, core_bindings,
@@ -78,57 +83,8 @@ fn component_impl(
     let selected = world
         .map(|world| async_world::selected_group(resolve, world))
         .transpose()?;
-    if let Some(selected) = &selected {
-        if selected.imports.len() != imports.len()
-            || selected
-                .imports
-                .iter()
-                .zip(imports)
-                .any(|(selected, mapped)| !std::ptr::eq(selected.wit, mapped.function))
-            || selected.exports.len() != exports.len()
-            || selected
-                .exports
-                .iter()
-                .zip(exports)
-                .any(|(selected, mapped)| !std::ptr::eq(selected.wit, mapped.function))
-        {
-            return Err(diagnostic(
-                "Async mappings must retain their selected resolved function identities",
-            ));
-        }
-    }
-    let async_indices = imports
-        .iter()
-        .enumerate()
-        .filter(|(_, import)| super::super::aot::async_data::import_kind(&import.function.kind))
-        .map(|(index, _)| index)
-        .collect::<Vec<_>>();
-    let sync_indices = imports
-        .iter()
-        .enumerate()
-        .filter(|(_, import)| !import.function.kind.is_async())
-        .map(|(index, _)| index)
-        .collect::<Vec<_>>();
-    if async_indices.len() + sync_indices.len() != imports.len() {
-        return Err(diagnostic(
-            "Serial async assembly requires async imports and ordinary freestanding functions",
-        ));
-    }
-    let async_exports = exports
-        .iter()
-        .enumerate()
-        .filter(|(_, export)| matches!(export.function.kind, FunctionKind::AsyncFreestanding | FunctionKind::AsyncStatic(_) | FunctionKind::AsyncMethod(_)))
-        .collect::<Vec<_>>();
-    let sync_exports = exports
-        .iter()
-        .enumerate()
-        .filter(|(_, export)| !export.function.kind.is_async())
-        .collect::<Vec<_>>();
-    if exports.is_empty() || async_exports.len() + sync_exports.len() != exports.len() {
-        return Err(diagnostic(
-            "Pending import worlds require ordinary callable exports",
-        ));
-    }
+    let bindings::Mappings { async_indices, sync_indices, async_exports, sync_exports } =
+        bindings::classify(selected.as_ref(), imports, exports)?;
     let m = async_exports.len() as u32;
     // With no async export, import codecs retain an ordinary-value layout
     // reference. Its unused return intrinsic is private to the assembly.
@@ -246,104 +202,8 @@ fn component_impl(
     };
     // With no import journals, every export codec needs explicit initialization.
     let extra_codec_start = u32::from(n != 0);
-    let mut mapped = std::collections::BTreeSet::new();
-    for global in imports
-        .iter()
-        .map(|import| import.global)
-        .chain(sync.iter().flat_map(|plan| plan.resource_bindings()))
-    {
-        if global.phase() != Phase::Runtime || !mapped.insert(global) {
-            return Err(diagnostic("Async mappings require distinct Runtime cells"));
-        }
-        let symbol = suss_reader::Symbol::namespaced(global.namespace(), global.name());
-        let binding = environment.resolve(Phase::Runtime, &symbol, 0..0)?;
-        if binding.global() != global {
-            return Err(diagnostic(
-                "Async mapping does not resolve to its source cell",
-            ));
-        }
-    }
-    for export in exports {
-        if export.global.phase() != Phase::Runtime || mapped.contains(export.global) {
-            return Err(diagnostic(
-                "Async export must use a Runtime cell distinct from imports",
-            ));
-        }
-        let symbol =
-            suss_reader::Symbol::namespaced(export.global.namespace(), export.global.name());
-        if environment.resolve(Phase::Runtime, &symbol, 0..0)?.global() != export.global {
-            return Err(diagnostic(
-                "Async export does not resolve to its source cell",
-            ));
-        }
-    }
-    for global in imports
-        .iter()
-        .map(|import| import.global)
-        .chain(sync.iter().flat_map(|plan| plan.resource_bindings()))
-    {
-        if fragments
-            .iter()
-            .any(|fragment| fragment.environment.definition_info(global).is_some())
-        {
-            return Err(diagnostic(
-                "Async import cell must not have a source definition",
-            ));
-        }
-    }
-    for export in exports {
-        let definition = environment
-            .definition_info(export.global)
-            .ok_or_else(|| diagnostic("Async export requires a source definition"))?;
-        if !definition.analysis_completed || definition.initializer.is_none() {
-            return Err(diagnostic(
-                "Async export requires a completed source initializer",
-            ));
-        }
-    }
-    let mut cells = Vec::new();
-    for fragment in fragments {
-        artifact_identity::verify(
-            &fragment.wasm,
-            artifact_identity::Expected {
-                phase: Some(Phase::Runtime),
-                ..Default::default()
-            },
-        )
-        .map_err(diagnostic)?;
-        cells.extend(fragment.cells.iter().cloned());
-    }
-    cells.extend(imports.iter().map(|import| import.global.clone()));
-    cells.extend(
-        sync.iter()
-            .flat_map(|plan| plan.resource_bindings())
-            .cloned(),
-    );
-    cells.extend(exports.iter().map(|export| export.global.clone()));
-    let mut schemas = data
-        .iter()
-        .map(|plan| {
-            crate::portable::prepare_privileged_fragment(
-                &plan.schema_source(),
-                &fragments[0].environment,
-                Phase::Runtime,
-            )
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    if let Some(source) = sync.as_ref().and_then(|plan| plan.schema_source()) {
-        schemas.push(crate::portable::prepare_privileged_fragment(
-            &source,
-            &fragments[0].environment,
-            Phase::Runtime,
-        )?);
-    }
+    let (schemas, bindings) = bindings::prepare(fragments, imports, exports, sync.as_ref(), &data)?;
     let schema_count = schemas.len() as u32;
-    for schema in &schemas {
-        cells.extend(schema.cells.iter().cloned());
-    }
-    cells.sort();
-    cells.dedup();
-    let bindings = core_bindings::compile_with_cells(Phase::Runtime, &cells)?;
     let bridges = async_imports
         .iter()
         .zip(&data)
@@ -429,15 +289,25 @@ fn component_impl(
     let backing_module = sync.as_ref().and_then(|plan| plan.local_backing_module());
     let mut component = wasm_encoder::Component::new();
     if let Some(backing) = &backing_module {
-        component.section(&RawSection { id: ComponentSectionId::CoreModule.into(), data: &runtime_module });
-        component.section(&RawSection { id: ComponentSectionId::CoreModule.into(), data: backing });
+        component.section(&RawSection {
+            id: ComponentSectionId::CoreModule.into(),
+            data: &runtime_module,
+        });
+        component.section(&RawSection {
+            id: ComponentSectionId::CoreModule.into(),
+            data: backing,
+        });
         let mut early = InstanceSection::new();
         early.instantiate(0, [] as [(&str, ModuleArg); 0]);
         early.instantiate(1, [("suss.runtime", ModuleArg::Instance(0))]);
         component.section(&early);
         let mut aliases = ComponentAliasSection::new();
         for (ordinal, _, _, _) in &local_definitions {
-            aliases.alias(Alias::CoreInstanceExport { instance: 1, kind: ExportKind::Func, name: &format!("destructor.{ordinal}") });
+            aliases.alias(Alias::CoreInstanceExport {
+                instance: 1,
+                kind: ExportKind::Func,
+                name: &format!("destructor.{ordinal}"),
+            });
         }
         component.section(&aliases);
     }
@@ -578,28 +448,41 @@ fn component_impl(
     for (index, links) in links.iter().take(count as usize).enumerate() {
         let mut args = vec![
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(bindings_base)),
+            (
+                "suss.bindings.runtime".to_owned(),
+                ModuleArg::Instance(bindings_base),
+            ),
         ];
-        args.extend(
-            links.iter().map(|(module, definer)| {
-                (module.clone(), ModuleArg::Instance(fragment_base + *definer as u32))
-            }),
-        );
+        args.extend(links.iter().map(|(module, definer)| {
+            (
+                module.clone(),
+                ModuleArg::Instance(fragment_base + *definer as u32),
+            )
+        }));
         instances.instantiate(fragment_base + index as u32, args);
     }
     if load_count != 0 {
-        instances.instantiate(fragment_base + count, initialization.arguments(0, bindings_base, fragment_base));
+        instances.instantiate(
+            fragment_base + count,
+            initialization.arguments(0, bindings_base, fragment_base),
+        );
     }
     for index in 0..schema_count {
         let mut args = vec![
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(bindings_base)),
+            (
+                "suss.bindings.runtime".to_owned(),
+                ModuleArg::Instance(bindings_base),
+            ),
         ];
         args.extend(
             links[(count + index) as usize]
                 .iter()
                 .map(|(module, definer)| {
-                    (module.clone(), ModuleArg::Instance(fragment_base + *definer as u32))
+                    (
+                        module.clone(),
+                        ModuleArg::Instance(fragment_base + *definer as u32),
+                    )
                 }),
         );
         instances.instantiate(schema_module + index, args);
@@ -665,6 +548,25 @@ fn component_impl(
         let ty = types.existing(*resource).ok_or_else(|| diagnostic("Local resource type identity is missing"))?;
         canonical.resource_new(ty).resource_rep(ty);
     }
+    let context_intrinsics = if sync.as_ref().is_some_and(|plan| plan.uses_error_contexts()) {
+        vec![
+            error_contexts::NEW,
+            error_contexts::DEBUG,
+            error_contexts::DROP,
+        ]
+    } else {
+        vec![]
+    };
+    let first_error_context = canonical_core_base + canonical.len();
+    if !context_intrinsics.is_empty() {
+        canonical.error_context_new([CanonicalOption::Memory(0), CanonicalOption::UTF16]);
+        canonical.error_context_debug_message([
+            CanonicalOption::Memory(0),
+            CanonicalOption::Realloc(realloc_core),
+            CanonicalOption::UTF16,
+        ]);
+        canonical.error_context_drop();
+    }
     let first_wake_core = canonical_core_base + canonical.len();
     canonical
         .future_new(wake_type)
@@ -699,7 +601,13 @@ fn component_impl(
             ]
             .into_iter()
             .enumerate()
-            .map(|(offset, name)| (name, ExportKind::Func, canonical_core_base + total_imports + offset as u32)),
+            .map(|(offset, name)| {
+                (
+                    name,
+                    ExportKind::Func,
+                    canonical_core_base + total_imports + offset as u32,
+                )
+            }),
         );
         items.push((
             "return",
@@ -753,10 +661,25 @@ fn component_impl(
                         first_resource_drop + index as u32,
                     )
                 }))
-                .chain(local_definitions.iter().enumerate().flat_map(|(index, (_, _, new, rep))| [
-                    (new.as_str(), ExportKind::Func, first_local_intrinsic + 2 * index as u32),
-                    (rep.as_str(), ExportKind::Func, first_local_intrinsic + 2 * index as u32 + 1),
-                ]))
+                .chain(local_definitions.iter().enumerate().flat_map(
+                    |(index, (_, _, new, rep))| {
+                        [
+                            (
+                                new.as_str(),
+                                ExportKind::Func,
+                                first_local_intrinsic + 2 * index as u32,
+                            ),
+                            (
+                                rep.as_str(),
+                                ExportKind::Func,
+                                first_local_intrinsic + 2 * index as u32 + 1,
+                            ),
+                        ]
+                    },
+                ))
+                .chain(context_intrinsics.iter().enumerate().map(|(index, name)| {
+                    (*name, ExportKind::Func, first_error_context + index as u32)
+                }))
                 .collect::<Vec<_>>(),
         );
     }
@@ -795,6 +718,9 @@ fn component_impl(
                 ModuleArg::Instance(canonical_instance + index),
             ),
         ];
+        if data[index as usize].uses_error_contexts() {
+            args.push((error_contexts::MODULE, ModuleArg::Instance(sync_instance)));
+        }
         if data[index as usize].uses_resources() {
             args.push((
                 async_data::RESOURCE_MODULE,
@@ -855,7 +781,10 @@ fn component_impl(
                 ModuleArg::Instance(codec_instance + *codec),
             ),
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
-            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(bindings_base)),
+            (
+                "suss.bindings.runtime".to_owned(),
+                ModuleArg::Instance(bindings_base),
+            ),
             (
                 "suss.bridge".to_owned(),
                 ModuleArg::Instance(if grouped {
@@ -1061,93 +990,6 @@ fn emit_with_locals<const N: usize>(
     code.function(&function);
 }
 // Validate resolved scalar shapes before allocating assembly state.
-pub(crate) fn check_scalar(
-    resolve: &Resolve,
-    function: &wit_parser::Function,
-) -> Result<(), Diagnostic> {
-    fn scalar(resolve: &Resolve, mut ty: Type) -> bool {
-        let mut seen = std::collections::BTreeSet::new();
-        while let Type::Id(id) = ty {
-            if !seen.insert(id) {
-                return false;
-            }
-            match resolve.types[id].kind {
-                TypeDefKind::Type(next) => ty = next,
-                _ => return false,
-            }
-        }
-        ty == Type::U32
-    }
-    if function.kind != FunctionKind::AsyncFreestanding
-        || function.params.len() != 1
-        || !scalar(resolve, function.params[0].ty)
-        || !function.result.is_some_and(|ty| scalar(resolve, ty))
-    {
-        return Err(diagnostic(
-            "Serial async component requires async func(u32) -> u32",
-        ));
-    }
-    Ok(())
-}
-
 #[cfg(all(test, not(suss_generator)))]
 #[path = "async_component_entry_tests.rs"]
 mod entry_tests;
-
-/// Native host ownership for the generated serial scalar component.
-/// A concurrent component trap can poison Wasmtime's task state. This owner
-/// preserves the original error and retains the Store without attempting guest
-/// reentry or replay. Dispose of the owner explicitly to retire uncertain roots.
-#[cfg(suss_host)]
-pub struct ScalarHost<T: Send + 'static> {
-    store: wasmtime::Store<T>,
-    run: wasmtime::component::TypedFunc<(u32,), (u32,)>,
-    quarantined: bool,
-}
-#[cfg(suss_host)]
-impl<T: Send + 'static> ScalarHost<T> {
-    pub fn new(
-        mut store: wasmtime::Store<T>,
-        instance: wasmtime::component::Instance,
-        export: &str,
-    ) -> wasmtime::Result<Self> {
-        let run = instance.get_typed_func::<(u32,), (u32,)>(&mut store, export)?;
-        Ok(Self {
-            store,
-            run,
-            quarantined: false,
-        })
-    }
-    pub fn is_quarantined(&self) -> bool {
-        self.quarantined
-    }
-    pub fn data(&self) -> &T {
-        self.store.data()
-    }
-    /// All errors retain the Store and prevent subsequent calls. In particular,
-    /// OutOfFuel is preserved as OutOfFuel; core recovery tests do not authorize
-    /// automatic recovery of a trapped concurrent component call.
-    pub async fn call(&mut self, value: u32) -> wasmtime::Result<u32> {
-        if self.quarantined {
-            wasmtime::bail!("scalar component ownership is quarantined; retire this host");
-        }
-        // Dropping the Rust call future does not cancel a Wasmtime guest task.
-        // Latch before suspension so an abandoned call cannot permit reentry.
-        self.quarantined = true;
-        let run = self.run;
-        let result = self
-            .store
-            .run_concurrent(async |accessor| run.call_concurrent(accessor, (value,)).await)
-            .await;
-        match result {
-            Ok(Ok((value,))) => {
-                self.quarantined = false;
-                Ok(value)
-            }
-            Ok(Err(error)) | Err(error) => {
-                self.quarantined = true;
-                Err(error)
-            }
-        }
-    }
-}

@@ -9,6 +9,7 @@ use wit_parser::{Int, Resolve, SizeAlign, Type, TypeDefKind};
 pub enum Shape {
     Scalar(Scalar),
     String,
+    ErrorContext,
     Resource {
         id: wit_parser::TypeId,
         owned: bool,
@@ -106,6 +107,11 @@ impl<'a> Registry<'a> {
             nodes: vec![],
         }
     }
+    pub fn has_error_contexts(&self) -> bool {
+        self.nodes
+            .iter()
+            .any(|n| matches!(n.shape, Shape::ErrorContext))
+    }
     pub fn permit_resources(mut self) -> Self {
         self.resource_values = true;
         self
@@ -136,7 +142,9 @@ impl<'a> Registry<'a> {
         };
         let mut symbols = None;
         let mut fixed_element = None;
-        let shape = if ty == Type::String {
+        let shape = if ty == Type::ErrorContext {
+            Shape::ErrorContext
+        } else if ty == Type::String {
             Shape::String
         } else if let Ok(scalar) = aot::scalar(self.resolve, ty) {
             Shape::Scalar(scalar)
@@ -353,7 +361,7 @@ impl<'a> Registry<'a> {
             return Err(error(format!("Unsupported WIT value {ty:?}")));
         };
         let dynamic = match &shape {
-            Shape::Scalar(_) | Shape::Resource { .. } => false,
+            Shape::Scalar(_) | Shape::Resource { .. } | Shape::ErrorContext => false,
             Shape::String | Shape::List { .. } => true,
             Shape::Product { fields, .. } => fields
                 .iter()

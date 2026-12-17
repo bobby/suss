@@ -11,6 +11,11 @@ pub(crate) struct Function<'a> {
     pub wit: &'a wit_parser::Function,
     interface: Option<InterfaceId>,
 }
+impl Function<'_> {
+    pub(super) fn is_root(&self) -> bool {
+        self.interface.is_none()
+    }
+}
 pub(crate) struct Group<'a> {
     pub imports: Vec<Function<'a>>,
     pub exports: Vec<Function<'a>>,
@@ -50,7 +55,7 @@ pub(crate) fn encode_imports(
         .collect::<Vec<_>>();
     imports::encode_interfaces(resolve, world, &imports, component, types)
 }
-fn functions(resolve: &Resolve, world: WorldId, importing: bool) -> Vec<Function<'_>> {
+pub(crate) fn functions(resolve: &Resolve, world: WorldId, importing: bool) -> Vec<Function<'_>> {
     let selected = &resolve.worlds[world];
     let mut functions = Vec::new();
     for (key, item) in if importing {

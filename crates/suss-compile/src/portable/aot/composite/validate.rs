@@ -10,10 +10,15 @@ impl Registry<'_> {
         sentinels: u32,
         locals: &Locals,
         resource: Option<&aot::resources::Codec<'_>>,
+        context: Option<&aot::error_contexts::Codec>,
     ) {
         use Instruction::*;
         let node = &self.nodes[id];
         match &node.shape {
+            Shape::ErrorContext => {
+                let codec = context.expect("installed error-context carrier");
+                emit(body, &[LocalGet(0), Call(codec.handle), Drop]);
+            }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
                     codec.validate(body, *id, *owned);

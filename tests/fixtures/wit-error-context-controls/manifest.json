@@ -1,0 +1,33 @@
+{
+  "generator": "wit-bindgen=0.61.1; locked standard wit-component",
+  "source_hashes": {
+    "Cargo.toml": "f2b3d1f2fac12e20f501728e6aed8b92e3646633d8aa065e8a505b14547da0be",
+    "Cargo.lock": "413dc208f1b3e7def52d971d22b8c9fe5262b3ade787eb0c3d8c5bdd135b51f6",
+    "api.wit": "9cdddd1e8c5befca3f6275b538d20bf38cca5a9eb2484943207dc8985a3664f3",
+    "provider/Cargo.toml": "ad47ab7d236a1081e7b8dc969d7dd3ca70a5713aeaec1d220222fbf3f0ff8eb4",
+    "provider/src/lib.rs": "8c9fe6131f55bc1942c292b9aed304a14ec4747b454f9554b0e9b577773b3b9d",
+    "consumer/Cargo.toml": "c16a426a9febde1748315c44f3f825ca01b975de95d8cfb418293980f14c0a74",
+    "consumer/src/lib.rs": "aa773d3ec712c15a4da0b569c1e82a764eaea7e962a3341da21f68be7dc5de3d",
+    "README.md": "5c01e8c60d92babb2132ed4485cef191c19d83a3359114fd5f02821d0093ac31",
+    "build.py": "bc18d173001bcd518e77c1ff6fe4cf909e077a41b06d0f6c4e634afb46600666",
+    "license-provenance.json": "a4a6dd7918d454617b38948756796048f2718bedbca3f33a71aaca865faa12d8",
+    "licenses/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+    "licenses/LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "licenses/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  "artifacts": {
+    "provider": {
+      "core_bytes": 215820,
+      "core_sha256": "b3635ebe98b4026b345f35f37fe66376f55c14578d09b323b543a88e55578751",
+      "component_bytes": 218595,
+      "component_sha256": "ffb7d547119f1bacaab6684158e255c04cc5348067348b682785877ace4fa103"
+    },
+    "consumer": {
+      "core_bytes": 210877,
+      "core_sha256": "04726321b54a45367c646562f76815f589af0b6d233b93cb68e2d436f2cd10a0",
+      "component_bytes": 212987,
+      "component_sha256": "700617f259f92a20e15844d99d76acab9809061620c08068cc3fa7812e46416f"
+    }
+  },
+  "qualification": "Actual locked SDK Rust build and standard componentization only. Neither component contains Suss. Each synchronous/asynchronous construction/relay/retention profile requires separate fresh-Store execution; encoding and validation prove no runtime lifetime, refcount, message or identity contract."
+}

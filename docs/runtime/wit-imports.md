@@ -55,8 +55,8 @@ return-pointer parameter.
 A typed WIT `result::err` is an ordinary value. Retire the Store after an error
 escapes a component call or resource drop. Canonical traps poison the instance;
 the pinned runtime's Rust resource-type lowering errors can also leave an
-instance unenterable (see [resource handles](wit-resources.md)). Resource handles and error-context,
-future and stream lifetimes need their own adapters. The current route accepts synchronous freestanding world and interface
+instance unenterable (see [resource handles](wit-resources.md)). See [error contexts](wit-error-contexts.md)
+for copyable opaque references. Futures and streams have separate lifetime rules. The current route accepts synchronous freestanding world and interface
 functions. Mixed automatic randomness, optimization and generalized async
 imports have separate integration work. The public Rust file AOT API also has a
 [serial pending ordinary-data route](wit-async-data.md).

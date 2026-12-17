@@ -305,6 +305,7 @@ impl Registry<'_> {
         root: u32,
         sentinels: u32,
         resource: Option<&aot::resources::Codec<'_>>,
+        context: Option<&aot::error_contexts::Codec>,
     ) {
         let mut signatures = vec![];
         let mut blocks = vec![];
@@ -355,9 +356,13 @@ impl Registry<'_> {
                 }
                 let mut body = Function::new(declarations);
                 match operation {
-                    COPY => self.copy(&mut body, id, base, root, sentinels, &locals, resource),
-                    VALIDATE => self.validate(&mut body, id, base, sentinels, &locals, resource),
-                    WRITE => self.write(&mut body, id, base, sentinels, &locals, resource),
+                    COPY => self.copy(
+                        &mut body, id, base, root, sentinels, &locals, resource, context,
+                    ),
+                    VALIDATE => {
+                        self.validate(&mut body, id, base, sentinels, &locals, resource, context)
+                    }
+                    WRITE => self.write(&mut body, id, base, sentinels, &locals, resource, context),
                     FREE => self.free(&mut body, id, base, &locals),
                     STORE_FLAT => self.store_flat(&mut body, id, base, &locals),
                     LOAD_FLAT => self.load_flat(&mut body, id, base, blocks[id], &locals),
