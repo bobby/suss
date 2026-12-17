@@ -328,7 +328,7 @@ fn public_typed_future_direct_read_retires_crossing_owner_before_external_ack() 
         format!("{header}{caller}").replace(r#"(param "mode" u32)"#, r#"(param "reader" $reader)"#),
     )
     .unwrap();
-    for (_, bytes) in typed_futures::variants("direct-read-cancel", source, wit, &["run"], &[]) {
+    for (_, bytes) in typed_endpoints::variants("direct-read-cancel", source, wit, &["run"], &[]) {
         let composed =
             crate::typed_wit::cancellation_caller("direct-read-cancel", &bytes, &template);
         let component = Component::new(engine(), composed).unwrap();
