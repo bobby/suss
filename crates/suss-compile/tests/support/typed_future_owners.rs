@@ -10,9 +10,11 @@ world api {
   import handles;
   use handles.{item};
   type packet = tuple<own<item>,u64,string>;
-  export relay:async func(incoming:future<packet>, fallback:own<item>, abandon:bool)->result<packet,string>;
+  export relay:async func(incoming:future<packet>, fallback:own<item>, abandon:bool)->result<future<packet>,string>;
+  export receive:async func(reader:future<packet>)->packet;
 }";
 const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(defn receive [reader] (future (await (suss.wit.future/read reader))))
 (defn relay [incoming fallback abandon]
   (future
     (let [schema "tuple<own<test:future-owner/handles@1.0.0#item>,u64,string>"
@@ -27,19 +29,27 @@ const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.
         (if abandon
           (do (suss.resource/close! reader)
               (if (await writer) (throw "closed peer") [:err "closed"]))
-          (let [received (await (suss.wit.future/read reader))]
-            (if (await writer) [:ok received] (throw "lost owner"))))
+          [:ok reader])
         (throw "invalid ownership state")))))"#;
 
 #[test]
 fn public_typed_future_owns_nested_payloads_and_retires_every_unconsumed_owner() {
     let scopes = typed_futures::scopes();
-    for (observed, bytes) in typed_futures::variants("typed-owner", PROGRAM, API, &["relay"], &[]) {
+    for (observed, bytes) in
+        typed_futures::variants("typed-owner", PROGRAM, API, &["relay", "receive"], &[])
+    {
         let component = Component::new(engine(), &bytes).unwrap();
         let mut store = Store::new(engine(), ());
-        let result = run(&mut store, &component, observed, scopes);
+        let result = run(&mut store, &component, observed, scopes, false);
         drop(store);
         result.expect("typed ownership transfer");
+        // The pinned Component Model traps nonnumeric local rendezvous.
+        // Run that control in an isolated Store and inspect only after drop.
+        let mut store = Store::new(engine(), ());
+        let negative = run(&mut store, &component, false, 1, true);
+        drop(store);
+        let error = negative.unwrap_err();
+        assert!(format!("{error:#}").contains("cannot read from and write to intra-component future/stream with non-numeric payload"),"{error:#}");
         println!(
             "typed-owner observed={observed} scopes={scopes} independently-returned-owners={scopes} canonical-destructors={} duplicate-and-invalid-reservations-rejected={} stale-rejections={}",
             scopes * 3,
@@ -54,6 +64,7 @@ fn run(
     component: &Component,
     observed: bool,
     scopes: u32,
+    same_instance: bool,
 ) -> wasmtime::Result<()> {
     let drops = Arc::new(Mutex::new(Vec::new()));
     let trace = drops.clone();
@@ -66,14 +77,24 @@ fn run(
         })?;
     store.set_fuel(200_000_000)?;
     let instance = drive(linker.instantiate_async(&mut *store, component))?;
+    let peer = if same_instance {
+        instance
+    } else {
+        drive(linker.instantiate_async(&mut *store, component))?
+    };
     type Packet = (Resource<Item>, u64, String);
     let relay = instance
-        .get_typed_func::<(FutureReader<Packet>, Resource<Item>, bool), (Result<Packet, String>,)>(
+        .get_typed_func::<(FutureReader<Packet>, Resource<Item>, bool), (Result<FutureReader<Packet>, String>,)>(
             &mut *store,
             "relay",
         )?;
+    let receive =
+        peer.get_typed_func::<(FutureReader<Packet>,), (Packet,)>(&mut *store, "receive")?;
+    let other = observed
+        .then(|| typed_futures::Counters::get(store, peer, 2))
+        .transpose()?;
     let stats = observed
-        .then(|| typed_futures::Counters::get(store, instance, 1))
+        .then(|| typed_futures::Counters::get(store, instance, 2))
         .transpose()?;
     for scope in 0..scopes {
         for abandon in [false, true] {
@@ -97,6 +118,17 @@ fn run(
                 gate.release()?;
                 call.await
             }))??;
+            let result = match result {
+                Ok(reader) => {
+                    store.gc(None)?;
+                    let (packet,) =
+                        drive(store.run_concurrent(async |a| {
+                            receive.call_concurrent(a, (reader,)).await
+                        }))??;
+                    Ok(packet)
+                }
+                Err(reason) => Err(reason),
+            };
             let mut actual = std::mem::take(&mut *drops.lock().unwrap());
             actual.sort_unstable();
             match result {
@@ -120,7 +152,8 @@ fn run(
             }
             store.gc(None)?;
             if let Some(stats) = &stats {
-                stats.retired(store, 2, 2)?;
+                stats.retired(store, 2, 1)?;
+                other.as_ref().unwrap().retired(store, 2, 1)?;
             }
         }
         if (scope + 1) % 1000 == 0 {

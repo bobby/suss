@@ -80,6 +80,14 @@ still local at invocation exit is closed.
   Closing a sender's wrapper invalidates it immediately. Pending copies retain
   its underlying reference until the last transfer releases it.
 
+## Choosing a peer
+
+The pinned Component Model allows a reader and writer in the same component
+instance only for unit and numeric payloads. For strings, records, owning
+handles, other endpoints and other nonnumeric payloads, pass the reader to
+a different component instance or the host. A nonnumeric transfer within
+one instance traps. For local Suss computation use a task future.
+
 ## Selecting the payload
 
 The selector names the **payload**, without the enclosing `future<...>`.

@@ -239,10 +239,13 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
         type inner=future<string>;
         type outer=future<inner>;
         type report=future<error-context>;
-        export run:async func(value:string)->tuple<string,string,bool>;
+        export produce:async func(value:string)->tuple<outer,report,bool>;
+        export consume:async func(nested:outer,context:report)->tuple<string,string>;
+        export verify:async func()->bool;
     }";
     const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
-    (defn run [value]
+    (def sent (atom nil))
+    (defn produce [value]
       (future
         (let [unit (suss.wit.future/write "void" nil nil)
               primary (suss.wit.future/write "string" value "first")
@@ -252,30 +255,54 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
               report (suss.wit.future/write "error-context" owned owned)
               _ (suss.error-context/close! owned)
               closed (try (suss.error-context/debug-message owned) false (catch :default error true))
-              ready (await (suss.wit.future/read (nth unit 0)))
-              incoming (await (suss.wit.future/read (nth nested 0)))
+              ready (await (suss.wit.future/read (nth unit 0)))]
+          (reset! sent [(nth unit 1) (nth primary 1) (nth fallback 1) (nth nested 1) (nth report 1)])
+          [(nth nested 0) (nth report 0) (and closed (nil? ready))])))
+    (defn consume [nested report]
+      (future
+        (let [incoming (await (suss.wit.future/read nested))
               text (await (suss.wit.future/read incoming))
-              context (await (suss.wit.future/read (nth report 0)))
-              message (suss.error-context/debug-message context)
-              completed [(await (nth unit 1)) (await (nth primary 1)) (await (nth fallback 1))
-                         (await (nth nested 1)) (await (nth report 1))]]
+              context (await (suss.wit.future/read report))
+              message (suss.error-context/debug-message context)]
           (suss.error-context/close! context)
-          [text message (and closed (nil? ready) (= completed [true true false true true]))])))"#;
+          [text message])))
+    (defn verify []
+      (future
+        (let [completed [(await (nth @sent 0)) (await (nth @sent 1)) (await (nth @sent 2))
+                         (await (nth @sent 3)) (await (nth @sent 4))]]
+          (reset! sent nil)
+          (= completed [true true false true true]))))"#;
     let scopes = typed_futures::scopes();
-    for (observed, bytes) in typed_futures::variants("typed-nested", PROGRAM, API, &["run"], &[]) {
+    for (observed, bytes) in typed_futures::variants(
+        "typed-nested",
+        PROGRAM,
+        API,
+        &["produce", "consume", "verify"],
+        &[],
+    ) {
         let component = Component::new(engine(), &bytes).unwrap();
         let mut store = Store::new(engine(), ());
         let result = (|| -> wasmtime::Result<()> {
             store.set_fuel(200_000_000)?;
-            let instance = drive(Linker::new(engine()).instantiate_async(&mut store, &component))?;
-            let run = instance
-                .get_typed_func::<(String,), ((String, String, bool),)>(&mut store, "run")?;
-            let stats = observed
-                .then(|| typed_futures::Counters::get(&mut store, instance, 1))
-                .transpose()?;
-            let drops = observed
-                .then(|| instance.get_typed_func::<(), (u64,)>(&mut store, "error-context-drops"))
-                .transpose()?;
+            let linker = Linker::new(engine());
+            let sender = drive(linker.instantiate_async(&mut store, &component))?;
+            let receiver = drive(linker.instantiate_async(&mut store, &component))?;
+            type Nested = FutureReader<FutureReader<String>>;
+            type Report = FutureReader<wasmtime::component::ErrorContext>;
+            let produce = sender
+                .get_typed_func::<(String,), ((Nested, Report, bool),)>(&mut store, "produce")?;
+            let consume = receiver
+                .get_typed_func::<(Nested, Report), ((String, String),)>(&mut store, "consume")?;
+            let verify = sender.get_typed_func::<(), (bool,)>(&mut store, "verify")?;
+            let mut counters = vec![];
+            if observed {
+                for instance in [sender, receiver] {
+                    counters.push((
+                        typed_futures::Counters::get(&mut store, instance, 3)?,
+                        instance.get_typed_func::<(), (u64,)>(&mut store, "error-context-drops")?,
+                    ));
+                }
+            }
             for scope in 0..scopes {
                 store.set_fuel(200_000_000)?;
                 let value = if scope % 3 == 0 {
@@ -283,21 +310,24 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
                 } else {
                     format!("λ\0{scope}🦀")
                 };
-                let ((text, message, ok),) =
-                    drive(store.run_concurrent(async |a| {
-                        run.call_concurrent(a, (value.clone(),)).await
-                    }))??;
+                let ((nested, report, ok),) = drive(store.run_concurrent(async |a| {
+                    produce.call_concurrent(a, (value.clone(),)).await
+                }))??;
+                store.gc(None)?;
+                let ((text, message),) = drive(store.run_concurrent(async |a| {
+                    consume.call_concurrent(a, (nested, report)).await
+                }))??;
+                let (delivered,) =
+                    drive(store.run_concurrent(async |a| verify.call_concurrent(a, ()).await))??;
                 wasmtime::ensure!(
-                    text == value && message == value && ok,
-                    "lost nested reader or context identity at {scope}"
+                    text == value && message == value && ok && delivered,
+                    "lost nested reader or context at {scope}"
                 );
                 store.gc(None)?;
-                if let Some(stats) = &stats {
+                for (stats, count) in &counters {
                     stats.retired(&mut store, 8, 1)?;
-                }
-                if let Some(count) = drops {
                     wasmtime::ensure!(
-                        drive(count.call_async(&mut store, ()))?.0 == u64::from(scope + 1) * 2,
+                        drive(count.call_async(&mut store, ()))?.0 == u64::from(scope + 1),
                         "wrong context drop count"
                     );
                 }

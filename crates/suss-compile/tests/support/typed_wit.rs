@@ -95,7 +95,31 @@ pub(super) fn connect(
         });
     }
     let mut instances = ComponentInstanceSection::new();
-    instances.instantiate(0, [] as [(&str, ComponentExportKind, u32); 0]);
+    if root.is_some() {
+        // The SDK control world imports its two equality-bounded WIT types.
+        // A nested instantiation must supply them even when calling only receive.
+        use PrimitiveValType::{U32, U64};
+        let mut types = ComponentTypeSection::new();
+        types.defined_type().future(Some(U64.into()));
+        types.defined_type().record([
+            ("scope", U32),
+            ("mode", U32),
+            ("value", U64),
+            ("write-pending", U32),
+            ("read-pending", U32),
+            ("fallbacks", U32),
+        ]);
+        outer.section(&types);
+        instances.instantiate(
+            0,
+            [
+                ("endpoint", ComponentExportKind::Type, 0),
+                ("outcome", ComponentExportKind::Type, 1),
+            ],
+        );
+    } else {
+        instances.instantiate(0, [] as [(&str, ComponentExportKind, u32); 0]);
+    }
     outer.section(&instances);
     let mut aliases = ComponentAliasSection::new();
     aliases.alias(Alias::InstanceExport {
