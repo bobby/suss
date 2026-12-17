@@ -98,7 +98,17 @@ fn trap_codec_profile(
         }
         let target = target.unwrap();
         let local = (target - imports.len() as u32) as usize;
-        let calls = &bodies[local].1;
+        let mut calls = bodies[local].1.as_slice();
+        if owned && entry == "read-result" {
+            // The owner capture starts before COPY. Keep the trap after the
+            // generated copy and before any receipt or result publication.
+            let (begin, rest) = calls.split_first().expect("owned result capture");
+            assert_eq!(
+                imports[begin.0 as usize],
+                ("suss.bindings.runtime".into(), "async-owner-copy-begin".into())
+            );
+            calls = rest;
+        }
         assert!(calls.len() >= after_calls);
         if entry == "return-result" {
             assert_eq!(
