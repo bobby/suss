@@ -17,8 +17,10 @@ use wasmtime::{
 };
 
 const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
+(def guarded (try (suss.wit.future/write "u64" 1 2) false (catch :default error true)))
 (defn send [payload fallback cancel]
   (future
+    (if guarded nil (throw "initializer started a transfer"))
     (let [pair (suss.wit.future/write "u64" payload fallback)
           reader (nth pair 0)
           writer (nth pair 1)]
@@ -30,7 +32,10 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
       reader)))
 (defn local [payload close]
   (future
-    (let [bad-value (try (suss.wit.future/write "u64" -1 0) false (catch :default e true))
+    (let [order (atom 0)
+          record (fn [n x] (swap! order (fn [v] (+ (* v 10) n))) x)
+          bad-value (try (suss.wit.future/write (record 1 "u64") (record 2 -1) (record 3 0))
+                         false (catch :default e (= 123 @order)))
           bad-fallback (try (suss.wit.future/write "u64" payload -1) false (catch :default e true))
           unknown (try (suss.wit.future/write "bogus" payload 0) false (catch :default e true))
           pair (suss.wit.future/write "u64" payload 0)

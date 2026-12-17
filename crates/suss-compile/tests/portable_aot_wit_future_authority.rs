@@ -131,3 +131,42 @@ fn retained_borrowed_future_payloads_reject_before_macros_including_unused_decla
         "future-payload-authority invalid-profiles={invalid} ordinary-borrow-Macro-positive-witnesses={positive} public-future-support-claimed=false runtime-artifacts=0"
     );
 }
+
+#[test]
+fn typed_operation_authority_precedes_user_macros_with_complete_mappings() {
+    let dir = tempfile::tempdir().unwrap();
+    let wit = dir.path().join("api.wit");
+    let source = dir.path().join("app.sus");
+    const API: &str = "package test:future-authority@1.0.0;world api {export run:async func(value:future<u64>)->u64;}";
+    std::fs::write(&wit, API).unwrap();
+    std::fs::write(&source, SOURCE).unwrap();
+    crate::typed_futures::save("typed-authority.sus", SOURCE.as_bytes());
+    crate::typed_futures::save("typed-authority.wit", API.as_bytes());
+    for (namespace, name) in [
+        ("suss.wit.future", "read"),
+        ("suss.wit.future", "write"),
+        ("app", "run"),
+    ] {
+        let err = compile_file_with_options(
+            &source,
+            &wit,
+            Some("api"),
+            &[],
+            &AotOptions {
+                exports: vec![("run".into(), Symbol::namespaced(namespace, name))],
+                ..Default::default()
+            },
+        )
+        .unwrap_err()
+        .to_string();
+        if namespace == "app" {
+            assert!(err.contains("Compiled macro expansion failed during compiled macro invocation: Uncaught language exception"),"{err}");
+        } else {
+            assert!(
+                err.contains("WIT mappings cannot replace typed future operations"),
+                "{err}"
+            );
+            assert!(!err.contains("macro invocation"), "{err}");
+        }
+    }
+}
