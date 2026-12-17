@@ -374,9 +374,9 @@ fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
             "second needs an explicit source var mapping",
         ),
         (
-            "interface operations { type pending = stream<string>; first: func(); } world api { import operations; export run: func(); }",
+            "interface operations { resource item; type pending = stream<borrow<item>>; first: func(); } world api { import operations; export run: func(); }",
             vec![("test:guards/operations#first", "host/first")],
-            "stream",
+            "stream payloads cannot retain borrowed",
         ),
         (
             "interface operations { first: async func(); } world api { import operations; export run: func(); }",
@@ -389,9 +389,9 @@ fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
             "mapping does not name a selected function",
         ),
         (
-            "interface operations { type pending = stream<string>; } world api { import operations; export run: func(); }",
+            "interface operations { resource item; type pending = stream<borrow<item>>; } world api { import operations; export run: func(); }",
             vec![],
-            "stream",
+            "stream payloads cannot retain borrowed",
         ),
         (
             "interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>) -> future<borrow<item>>; }",
@@ -424,6 +424,8 @@ fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
     // actual compiled Macro witness; unsupported payload lifetimes still reject.
     for (index, (declarations, mappings)) in [
         ("interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>); }", vec![]),
+        ("interface operations { type pending = stream<string>; first: func(); } world api { import operations; export run: func(); }", vec![("test:guards/operations#first", "host/first")]),
+        ("interface operations { type pending = stream<string>; } world api { import operations; export run: func(); }", vec![]),
         ("interface operations { type pending = future<string>; first: func(); } world api { import operations; export run: func(); }", vec![("test:guards/operations#first", "host/first")]),
         ("interface operations { type pending = future<string>; } world api { import operations; export run: func(); }", vec![]),
         ("interface operations { resource item; } world api { import operations; use operations.{item}; export run: async func(handle: borrow<item>) -> future<string>; }", vec![]),
@@ -444,7 +446,7 @@ fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
             "supported declaration must reach the actual Macro witness: {witness}");
         println!("interface-authority positive-profile={index} actual-Macro-exception=true diagnostic={witness}");
     }
-    println!("interface-authority negative-cases=6 supported-borrow-or-future-Macro-witnesses=4 program-runtime-execution=false");
+    println!("interface-authority negative-cases=6 supported-borrow-or-endpoint-Macro-witnesses=6 program-runtime-execution=false");
 }
 
 #[test]

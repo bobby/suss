@@ -325,14 +325,14 @@ fn unsupported_string_stream_shapes_fail_before_macro_effects() {
     let source = "(defmacro fail [] (throw 17)) (defn ^:export value [& xs] (fail))";
     for async_flag in ["", "async "] {
         let wit = format!(
-            "package test:strings; world api {{ export value: {async_flag}func(a: stream<string>) -> string; }}"
+            "package test:strings; interface handles {{resource item;}} world api {{import handles; use handles.{{item}}; export value: {async_flag}func(a: stream<tuple<borrow<item>,string>>) -> string; }}"
         );
         let error = Compiler::new().compile(source, &wit).unwrap_err();
         assert!(
             matches!(error, suss_compile::CompileError::Unsupported(_)),
             "{error}"
         );
-        assert!(error.to_string().contains("stream"), "{error}");
+        assert!(error.to_string().contains("stream payloads cannot retain borrowed"), "{error}");
     }
 }
 
