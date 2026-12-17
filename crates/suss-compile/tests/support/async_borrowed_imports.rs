@@ -16,6 +16,9 @@ fn compile_borrowed(source_text: &str) -> Vec<u8> {
     compile_borrowed_with_cancel(source_text, false)
 }
 fn compile_borrowed_with_cancel(source_text: &str, cancellation: bool) -> Vec<u8> {
+    compile_case(source_text, cancellation, None)
+}
+fn compile_case(source_text: &str, cancellation: bool, label: Option<&str>) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
@@ -43,7 +46,7 @@ fn compile_borrowed_with_cancel(source_text: &str, cancellation: bool) -> Vec<u8
         ));
     }
     std::fs::write(&source, source_text).unwrap();
-    std::fs::write(&wit, schema).unwrap();
+    std::fs::write(&wit, &schema).unwrap();
     let options = AotOptions {
         exports,
         imports: [
@@ -108,6 +111,14 @@ fn compile_borrowed_with_cancel(source_text: &str, cancellation: bool) -> Vec<u8
         "public-file-aot borrowed-import-method upstream-AsyncMethod=1 complete-paths={actual:?} compiler-source-sha256={}",
         suss_compile::compiler_source_sha256()
     );
+    if let Some(label) = label {
+        if let Some(dir) = std::env::var_os("SUSS_ASYNC_OWNED_ARTIFACT_DIR") {
+            let out = std::path::Path::new(&dir);
+            std::fs::create_dir_all(out).unwrap();
+            std::fs::write(out.join(format!("{label}.sus")), source_text).unwrap();
+            std::fs::write(out.join(format!("{label}.wit")), schema).unwrap();
+        }
+    }
     compile_file_with_options(&source, &wit, Some("api"), &[], &options).unwrap()
 }
 struct BorrowedIo {
@@ -663,3 +674,6 @@ pub(super) fn incoming_argument_linker() -> Linker<State> {
 pub(super) fn incoming_fault_linker(fault: Option<&'static str>) -> Linker<State> {
     arguments::linker_with_fault(true, fault)
 }
+
+#[path = "async_task_scopes.rs"]
+mod task_scopes;
