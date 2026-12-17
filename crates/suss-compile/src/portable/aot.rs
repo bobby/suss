@@ -525,6 +525,9 @@ pub(crate) fn resource_api_symbols(resolve:&Resolve,world:WorldId)->Result<Vec<S
         if has_async_exports(resolve, world) && !plan.endpoints.futures().is_empty() {
             bindings.extend([endpoints::read_symbol(), endpoints::write_symbol()]);
         }
+        if has_async_exports(resolve, world) && !plan.endpoints.streams().is_empty() {
+            bindings.push(endpoints::stream_read_symbol());
+        }
         bindings
     } else {vec![]};
     if error_contexts::selected(resolve,world) {

@@ -79,7 +79,9 @@ impl Plan<'_> {
                 &mut imports,
                 "suss.canonical",
                 "call",
-                if self.transfer.is_some() {
+                if self.reading_stream() {
+                    vec![ValType::I32; 3]
+                } else if self.transfer.is_some() {
                     vec![ValType::I32; 2]
                 } else {
                     signature.params.iter().copied().map(core).collect()
@@ -275,7 +277,7 @@ impl Plan<'_> {
                     LocalSet(local),
                 ],
             );
-            if let Some(transfer) = self.transfer.filter(|op| !op.writer && op.previous) {
+            if let Some(transfer) = self.transfer.filter(|op| index == 0 && !op.writer && op.previous) {
                 let codec = resource_codec.as_ref().expect("readable owner codec");
                 let ordinal = codec
                     .plan
@@ -304,7 +306,9 @@ impl Plan<'_> {
                     ],
                 );
             }
-            if self.writer() && self.project_writer(&mut f, index, local) {
+            if self.reading_stream() && index == 1 {
+                composite::schema_call(&mut f, ROOT, self.registry.nodes.len(), false, local);
+            } else if self.writer() && self.project_writer(&mut f, index, local) {
                 // Selector or unit placeholder already on the stack.
             } else if self.projection(*node) {
                 composite::schema_call(&mut f, ROOT, *node, true, local);
@@ -421,6 +425,8 @@ impl Plan<'_> {
 
             if self.writer() {
                 self.start_write(&mut code, new);
+            } else if self.reading_stream() {
+                self.start_read(&mut code);
             } else {
                 let mut f = Function::new([]);
                 if self
@@ -771,6 +777,9 @@ impl Plan<'_> {
                 );
                 code.function(&f);
             }
+        }
+        if self.reading_stream() {
+            self.read_receipt(&mut types,&mut functions,&mut code,&mut exports,first,shared.as_ref().unwrap());
         }
         if self.writer() {
             self.writer_exports(

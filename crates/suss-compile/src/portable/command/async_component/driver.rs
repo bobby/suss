@@ -752,19 +752,13 @@ pub(super) fn driver_with_data_initialization(
         If(BlockType::Empty),
         Unreachable,
         End,
+        // The private unit wake has already been recognized by its handle.
+        // Events 1 through 5 are subtask, stream and typed future receipts.
         LocalGet(0),
         I32Const(1),
-        I32Eq,
-        // A private unit wake has already been recognized by its reader handle.
-        // Other future.read events belong to a typed transfer journal.
-        LocalGet(0),
+        I32Sub,
         I32Const(4),
-        I32Eq,
-        I32Or,
-        LocalGet(0),
-        I32Const(5),
-        I32Eq,
-        I32Or,
+        I32LeU,
         If(BlockType::Empty),
         LocalGet(0),
         LocalGet(1),

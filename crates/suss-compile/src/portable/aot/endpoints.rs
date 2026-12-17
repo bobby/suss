@@ -164,6 +164,10 @@ impl Schemas {
     }
 }
 
+pub(crate) fn stream_read_symbol() -> suss_reader::Symbol {
+    suss_reader::Symbol::namespaced("suss.wit.stream", "read")
+}
+
 pub(crate) fn read_symbol() -> suss_reader::Symbol {
     suss_reader::Symbol::namespaced("suss.wit.future", "read")
 }
@@ -178,14 +182,16 @@ pub(crate) fn write_symbol() -> suss_reader::Symbol {
 pub(crate) struct Transfer {
     pub id: wit_parser::TypeId,
     pub writer: bool,
+    pub stream: bool,
+    pub binding: usize,
     pub previous: bool,
     pub install: bool,
 }
 impl Transfer {
     pub fn payload(self, resolve: &Resolve) -> Option<Type> {
-        let TypeDefKind::Future(payload) = resolve.types[self.id].kind else {
-            unreachable!()
-        };
-        payload
+        match resolve.types[self.id].kind {
+            TypeDefKind::Future(payload) | TypeDefKind::Stream(payload) => payload,
+            _ => unreachable!(),
+        }
     }
 }

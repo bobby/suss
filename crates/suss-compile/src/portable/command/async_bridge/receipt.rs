@@ -5,7 +5,9 @@ use super::{Instruction, Transfer, mem};
 use Instruction::*;
 
 pub(super) fn event(transfer: Option<Transfer>) -> i32 {
-    transfer.map_or(1, |op| if op.writer { 5 } else { 4 })
+    transfer.map_or(1, |op| {
+        (if op.stream { 2 } else { 4 }) + i32::from(op.writer)
+    })
 }
 
 /// The frame starts with the single future parameter. Only subtask IDs are packed.

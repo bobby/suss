@@ -1,6 +1,7 @@
 //! Owned ordinary-data transfers for the canonical asynchronous journal.
 //! The source projection and recursive codecs are shared with synchronous AOT.
 mod module;
+mod streams;
 mod writers;
 use super::{
     Diagnostic, HELPERS, Resolve, VALUE, composite, error, error_contexts, parameters, resources,
@@ -322,7 +323,7 @@ impl<'a> Plan<'a> {
         self.writer() || (0..self.registry.nodes.len()).any(|node| self.projection(node))
     }
     pub fn schema_source(&self) -> String {
-        if self.writer() {self.writer_source()} else if self.needs_schema() {
+        if self.reading_stream() { self.stream_reader_source() } else if self.writer() {self.writer_source()} else if self.needs_schema() {
             self.registry.source()
         } else {
             "nil".into()

@@ -143,9 +143,12 @@ fn component_impl(
         .transpose()?;
     let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
     let imported = u32::try_from(async_indices.len()).map_err(|_| diagnostic("Too many imports"))?;
-    let ids = resource_plan.as_ref().filter(|_| m != 0)
-        .map(|plan| plan.endpoints.futures()).unwrap_or_default();
-    let transfers = transfers::Transfers::new(resolve, environment, ids, reference_export, imported)?;
+    let endpoints = resource_plan.as_ref().filter(|_| m != 0).map(|plan| &plan.endpoints);
+    let mut codec_types = std::borrow::Cow::Borrowed(resolve);
+    let transfers = transfers::Transfers::new(
+        &mut codec_types, environment, endpoints, reference_export, imported,
+    )?;
+    let ids = endpoints.map_or(&[][..], |plan| plan.futures());
     let transfer_mappings = transfers.mappings();
     let async_imports = async_indices
         .iter()
@@ -183,7 +186,7 @@ fn component_impl(
             .iter()
             .map(|import| {
                 async_data::Plan::with_resources(
-                    resolve,
+                    &codec_types,
                     import.function,
                     reference_export,
                     resource_plan.clone(),
@@ -191,7 +194,7 @@ fn component_impl(
             })
             .chain(async_exports.iter().skip(1).map(|(_, export)| {
                 async_data::Plan::with_resources(
-                    resolve,
+                    &codec_types,
                     async_imports[0].function,
                     export.function,
                     resource_plan.clone(),
@@ -199,7 +202,7 @@ fn component_impl(
             }))
             .collect::<Result<Vec<_>, _>>()?
     };
-    transfers.configure(&mut data);
+    transfers.configure(&mut data)?;
     let c = data.len() as u32;
     let export_codecs = if n == 0 {
         (0..c).collect::<Vec<_>>()

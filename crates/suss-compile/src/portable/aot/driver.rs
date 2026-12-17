@@ -322,14 +322,19 @@ pub(crate) fn compile_inputs_with_options(
             "WIT mappings cannot replace error-context lifetime bindings".into(),
         ));
     }
-    if resource_symbols.contains(&portable::aot::endpoints::read_symbol())
-        && options.imports.iter().chain(&options.exports).map(|(_, source)| source)
-            .chain(options.async_imports.iter().map(|mapping| &mapping.source))
-            .any(|source| source.namespace.as_deref() == Some("suss.wit.future"))
-    {
-        return Err(CompileError::Semantic(
-            "WIT mappings cannot replace typed future operations".into(),
-        ));
+    for (symbol, kind) in [
+        (portable::aot::endpoints::read_symbol(), "future"),
+        (portable::aot::endpoints::stream_read_symbol(), "stream"),
+    ] {
+        if resource_symbols.contains(&symbol)
+            && options.imports.iter().chain(&options.exports).map(|(_, source)| source)
+                .chain(options.async_imports.iter().map(|mapping| &mapping.source))
+                .any(|source| source.namespace == symbol.namespace)
+        {
+            return Err(CompileError::Semantic(format!(
+                "WIT mappings cannot replace typed {kind} operations"
+            )));
+        }
     }
     let standalone_owned = options.async_imports.is_empty()
         && portable::aot::has_owned_async_exports(&resolve, world)

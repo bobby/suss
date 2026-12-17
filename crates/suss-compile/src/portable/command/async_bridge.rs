@@ -9,6 +9,7 @@ mod context;
 mod emit;
 mod receipt;
 mod retire;
+mod streams;
 mod writer;
 use crate::portable::aot::endpoints::Transfer;
 use crate::{
@@ -280,6 +281,9 @@ fn build(
             vec![],
         )
     });
+    let stream = transfer.filter(|t| t.stream).map(|_| {
+        add_import("suss.codecs", "stream-receipt", vec![ValType::I32;2], vec![ValType::I32])
+    });
     let writer = writing.then(|| writer::imports(&mut add_import));
     drop(add_import);
     let previous = transfer.filter(|r| r.previous).map(|_| {
@@ -512,6 +516,8 @@ fn build(
     ]);
     if let Some(writer) = &writer {
         writer.publish(&mut body);
+    } else if let Some(accept) = stream {
+        streams::initial(&mut body, accept);
     } else {
         receipt::initial(&mut body, transfer, drop_task);
     }
@@ -538,7 +544,7 @@ fn build(
     fail(&mut body);
     body.push(End);
     body.extend([LocalGet(6), I32Const(3), I32GeU, If(BlockType::Empty)]);
-    field_set(&mut body, 8, 7, &[I32Const(0)]);
+    field_set(&mut body, 8, 7, &[I32Const(i32::from(stream.is_some()))]);
     field_set(&mut body, 8, 3, &receipt::handle(transfer));
     field_set(&mut body, 8, 9, &[LocalGet(6)]);
     body.extend([
@@ -550,7 +556,7 @@ fn build(
         Call(teardown),
         Else,
     ]);
-    field_set(&mut body, 8, 7, &[I32Const(0)]);
+    field_set(&mut body, 8, 7, &[I32Const(i32::from(stream.is_some()))]);
     field_set(&mut body, 8, 3, &receipt::handle(transfer));
     field_set(&mut body, 8, 5, &[I32Const(1)]);
     body.extend([LocalGet(8), RefCastNonNull(HeapType::Concrete(RECORD))]);
@@ -610,7 +616,7 @@ fn build(
         Return,
         End,
     ];
-    if transfer.is_some() {
+    if transfer.is_some() && stream.is_none() {
         body.push(LocalGet(2));
         receipt::terminal(&mut body, writing);
         body.push(LocalSet(2));
@@ -644,6 +650,11 @@ fn build(
         I32Eq,
         I32And,
         If(BlockType::Empty),
+    ]);
+    if let Some(accept) = stream {
+        streams::complete(&mut body, accept, join);
+    }
+    body.extend([
         LocalGet(2),
         I32Const(1),
         I32LeU,
@@ -794,6 +805,7 @@ fn build(
             cancel_future,
             release,
             release_borrows: release_borrows.or_else(|| writer.as_ref().map(|w| w.release)),
+            stream,
             fallback: writer.as_ref().map(|w| w.fallback),
         },
         data,
