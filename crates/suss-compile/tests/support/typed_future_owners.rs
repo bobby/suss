@@ -295,3 +295,84 @@ fn run(
     }
     Ok(())
 }
+
+// Reuse the event-6 caller's actual subtask.cancel and ACK checks. A
+// future handle takes the same i32 slot as the original mode argument.
+#[test]
+fn public_typed_future_direct_read_retires_crossing_owner_before_external_ack() {
+    let wit = "package test:future-owner@1.0.0;
+      interface handles { resource item; }
+      world api {
+        import handles;
+        use handles.{item};
+        export run: async func(reader:future<own<item>>)->own<item>;
+      }";
+    let source = "(ns app) (defn run [reader] (suss.wit.future/read reader))";
+    let (_, caller) = include_str!("../fixtures/canonical_event6_caller.wat")
+        .split_once("(core module $memory")
+        .unwrap();
+    let header = r#"(component
+      (import "test:future-owner/handles@1.0.0" (instance $handles
+        (export "item" (type (sub resource)))))
+      (alias export $handles "item" (type $item))
+      (type $owned (own $item))
+      (type $reader (future $owned))
+      (import "ready" (func $ready (result u32)))
+      (import "ack" (func $ack))
+      (component $callee)
+      (instance $callee (instantiate $callee
+        (with "test:future-owner/handles@1.0.0" (instance $handles))))
+      (alias export $callee "run" (func $run))
+      (core module $memory"#;
+    let template = wat::parse_str(
+        format!("{header}{caller}").replace(r#"(param "mode" u32)"#, r#"(param "reader" $reader)"#),
+    )
+    .unwrap();
+    for (_, bytes) in typed_futures::variants("direct-read-cancel", source, wit, &["run"], &[]) {
+        let composed =
+            crate::typed_wit::cancellation_caller("direct-read-cancel", &bytes, &template);
+        let component = Component::new(engine(), composed).unwrap();
+        let mut store = Store::new(engine(), ());
+        let result = cancel_direct(&mut store, &component);
+        drop(store);
+        result.expect("external cancellation of direct read");
+    }
+}
+
+fn cancel_direct(store: &mut Store<()>, component: &Component) -> wasmtime::Result<()> {
+    let gate = Gate::default();
+    gate.0.lock().unwrap().deliver_on_cancel = true;
+    let drops = Arc::new(Mutex::new(Vec::new()));
+    let trace = drops.clone();
+    let mut linker = Linker::new(engine());
+    linker
+        .instance("test:future-owner/handles@1.0.0")?
+        .resource("item", ResourceType::host::<Item>(), move |_, rep| {
+            trace.lock().unwrap().push(rep);
+            Ok(())
+        })?;
+    let pending = gate.clone();
+    linker.root().func_wrap("ready", move |_, (): ()| {
+        Ok((u32::from(pending.pending()),))
+    })?;
+    let at_ack = gate.clone();
+    linker.root().func_wrap("ack", move |_, (): ()| {
+        let state = at_ack.0.lock().unwrap();
+        wasmtime::ensure!(
+            state.cancelled && state.delivered && *drops.lock().unwrap() == [42],
+            "owner must retire before cancellation acknowledgment"
+        );
+        Ok(())
+    })?;
+    store.set_fuel(200_000_000)?;
+    let instance = drive(linker.instantiate_async(&mut *store, component))?;
+    let run = instance
+        .get_typed_func::<(FutureReader<Resource<Item>>,), (u32,)>(&mut *store, "cancel-run")?;
+    let reader = FutureReader::new(
+        &mut *store,
+        Producer(gate, Some(Resource::<Item>::new_own(42))),
+    )?;
+    let result = drive(store.run_concurrent(async |a| run.call_concurrent(a, (reader,)).await))??;
+    wasmtime::ensure!(result == (99,), "missing cancellation receipt");
+    Ok(())
+}

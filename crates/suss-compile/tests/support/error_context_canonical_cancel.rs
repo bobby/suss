@@ -59,44 +59,6 @@ fn artifact(output: &std::path::Path, name: &str, bytes: &[u8]) {
         Sha256::digest(bytes)
     );
 }
-fn compose(source: &[u8], template: &[u8]) -> Vec<u8> {
-    use wasm_encoder::*;
-    let mut outer = wasm_encoder::Component::new();
-    let (mut depth, mut replaced) = (0, 0);
-    for payload in wasmparser::Parser::new(0).parse_all(template) {
-        let p = payload.unwrap();
-        if depth == 0 {
-            if let Some((id, range)) = p.as_section() {
-                if id == u8::from(ComponentSectionId::Component) {
-                    outer.section(&RawSection { id, data: source });
-                    replaced += 1;
-                } else {
-                    outer.section(&RawSection {
-                        id,
-                        data: &template[range.start as usize..range.end as usize],
-                    });
-                }
-            }
-        }
-        match p {
-            wasmparser::Payload::ComponentSection { .. }
-            | wasmparser::Payload::ModuleSection { .. } => depth += 1,
-            wasmparser::Payload::End(_) if depth > 0 => depth -= 1,
-            _ => (),
-        }
-    }
-    assert_eq!(replaced, 1);
-    let bytes = outer.finish();
-    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
-        .validate_all(&bytes)
-        .unwrap();
-    println!(
-        "error-context-canonical-cancel composition exact-source=true exact-other-template-sections=true bytes={} sha256={:x}",
-        bytes.len(),
-        Sha256::digest(&bytes)
-    );
-    bytes
-}
 #[test]
 fn canonical_cancellation_closes_context_after_awaited_cleanup_before_ack_with_pending_sibling() {
     let dir = tempfile::tempdir().unwrap();
@@ -148,7 +110,11 @@ fn canonical_cancellation_closes_context_after_awaited_cleanup_before_ack_with_p
             &format!("error-context-canonical-cancel-source-observed-{observe}"),
             &bytes,
         );
-        let caller = compose(&bytes, template);
+        let caller = crate::typed_wit::cancellation_caller(
+            "error-context-canonical-cancel",
+            &bytes,
+            template,
+        );
         artifact(
             &output,
             &format!("error-context-canonical-cancel-composed-observed-{observe}"),
