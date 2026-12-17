@@ -1,3 +1,8 @@
+[Typed WIT streams](../runtime/wit-streams.md) consume one reader per read.
+The [stream tests](../../crates/suss-compile/tests/portable_aot_wit_streams.rs)
+cover bounded chunks, partial delivery, EOF, cancellation and ownership.
+Source producers write a single finite chunk. Portable Suss streams stay local.
+
 [Typed WIT futures](../runtime/wit-futures.md) transfer a single readable
 endpoint. The [schema matrix](../../crates/suss-compile/tests/portable_aot_wit_future_values.rs)
 checks public AOT resolution. The [read tests](../../crates/suss-compile/tests/portable_aot_wit_future_pending.rs)
