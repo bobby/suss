@@ -225,11 +225,6 @@ pub fn schemas_and_mapping_authority_precede_macros() {
     }
     for (name, declaration, expected) in [
         (
-            "unused future",
-            "type unused = future<string>;",
-            "future boundary adapters remain unimplemented",
-        ),
-        (
             "unused stream",
             "type unused = stream<string>;",
             "stream boundary adapters remain unimplemented",
@@ -247,6 +242,10 @@ pub fn schemas_and_mapping_authority_precede_macros() {
             expected,
         ));
     }
+    let typed = WIT.replace("interface operations {", "interface operations { type unused = future<string>;");
+    assert_ne!(typed, WIT);
+    let witness = reject(&typed, SYNC, ASYNC, THROWING, false);
+    assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
     let contexts = WIT.replace("interface operations {", "interface operations { type unused = error-context;");
     let witness = reject(&contexts, SYNC, ASYNC, THROWING, false);
     assert!(witness.contains("Compiled macro expansion failed"),

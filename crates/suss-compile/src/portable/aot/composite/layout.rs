@@ -10,6 +10,9 @@ pub enum Shape {
     Scalar(Scalar),
     String,
     ErrorContext,
+    Future {
+        id: wit_parser::TypeId,
+    },
     Resource {
         id: wit_parser::TypeId,
         owned: bool,
@@ -154,6 +157,12 @@ impl<'a> Registry<'a> {
                     wit_parser::Handle::Own(id) => Shape::Resource { id, owned: true },
                     wit_parser::Handle::Borrow(id) => Shape::Resource { id, owned: false },
                 },
+                TypeDefKind::Future(payload) if self.resource_values => {
+                    if let Some(payload) = payload {
+                        self.add_at(payload, depth + 1)?;
+                    }
+                    Shape::Future { id }
+                }
                 TypeDefKind::Tuple(tuple) => {
                     if tuple.types.is_empty() {
                         return Err(error("WIT tuple requires at least one element"));
@@ -361,7 +370,10 @@ impl<'a> Registry<'a> {
             return Err(error(format!("Unsupported WIT value {ty:?}")));
         };
         let dynamic = match &shape {
-            Shape::Scalar(_) | Shape::Resource { .. } | Shape::ErrorContext => false,
+            Shape::Scalar(_)
+            | Shape::Resource { .. }
+            | Shape::ErrorContext
+            | Shape::Future { .. } => false,
             Shape::String | Shape::List { .. } => true,
             Shape::Product { fields, .. } => fields
                 .iter()

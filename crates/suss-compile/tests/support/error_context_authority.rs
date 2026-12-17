@@ -177,16 +177,17 @@ fn selected_context_declarations_mappings_and_api_authority_precede_user_macros(
                 true,
                 "owned by a source module",
             ));
-            let invalid = schema.replace(
-                "world api {",
-                "world api {type unsupported = future<error-context>;",
-            );
+            let typed = schema.replace("world api {", "world api {type nested = future<error-context>;");
+            assert_ne!(typed, schema);
+            let witness = attempt(&typed, &baseline, false);
+            assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
+            positive += 1;
             cases.push((
                 "unused unsupported declaration",
-                invalid,
+                schema.replace("world api {", "world api {type unsupported = stream<error-context>;"),
                 baseline.clone(),
                 false,
-                "future",
+                "stream",
             ));
             for (name, schema, options, owned, expected) in cases {
                 let error = attempt(&schema, &options, owned);
@@ -205,9 +206,9 @@ fn selected_context_declarations_mappings_and_api_authority_precede_user_macros(
             }
         }
     }
-    assert_eq!((positive, negative), (4, 44));
+    assert_eq!((positive, negative), (8, 44));
     println!(
-        "error-context-authority positive-Macro-witnesses=4 invalid-cases=44 complete-selected-callables=2 runtime-execution=false compiler-source-sha256={}",
+        "error-context-authority positive-Macro-witnesses=8 invalid-cases=44 complete-selected-callables=2 runtime-execution=false compiler-source-sha256={}",
         suss_compile::compiler_source_sha256()
     );
 }

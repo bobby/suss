@@ -476,6 +476,13 @@ fn reject_group(
 #[test]
 fn group_mappings_and_all_selected_schemas_reject_before_user_macros() {
     let valid = [("step", "host/step"), ("label", "second/label")];
+    let typed = WIT.replace(
+        "label: async func(value:string)->string",
+        "label: async func(value:future<string>)->string",
+    );
+    assert_ne!(typed, WIT);
+    let witness = reject_group(&typed, &valid, false, THROWING_MACRO);
+    assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
     let error = reject_group(WIT, &valid, false, THROWING_MACRO);
     assert!(
         error.contains("Compiled macro expansion failed"),
@@ -537,16 +544,6 @@ fn group_mappings_and_all_selected_schemas_reject_before_user_macros() {
             valid.to_vec(),
             false,
             "requires an asynchronous freestanding function",
-        ),
-        (
-            "unsupported second",
-            WIT.replace(
-                "label: async func(value:string)->string",
-                "label: async func(value:future<string>)->string",
-            ),
-            valid.to_vec(),
-            false,
-            "future boundary adapters remain unimplemented",
         ),
     ] {
         let error = reject_group(&wit, &mappings, owned, THROWING_MACRO);

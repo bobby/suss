@@ -531,17 +531,10 @@ fn component_impl(
         );
     }
     canonical.task_cancel();
-    let resource_drops = sync
-        .as_ref()
-        .map(|plan| plan.resource_drops())
-        .unwrap_or_default();
-    let first_resource_drop = canonical_core_base + canonical.len();
-    for (_, resource) in &resource_drops {
-        canonical.resource_drop(
-            types
-                .existing(*resource)
-                .ok_or_else(|| diagnostic("Resource provider type identity is missing"))?,
-        );
+    let owner_drops = sync.as_ref().map(|plan| plan.owner_drop_names()).unwrap_or_default();
+    let first_owner_drop = canonical_core_base + canonical.len();
+    if let Some(plan) = &resource_plan {
+        plan.declare_drops(&mut types, &mut canonical)?;
     }
     let first_local_intrinsic = canonical_core_base + canonical.len();
     for (_, resource, _, _) in &local_definitions {
@@ -575,6 +568,9 @@ fn component_impl(
         .future_cancel_read(wake_type, false)
         .future_drop_readable(wake_type)
         .future_drop_writable(wake_type);
+    // Drop callbacks can introduce an otherwise unnamed nested future schema.
+    // Publish those structural declarations before the canonical type uses.
+    types.flush(&mut component);
     component.section(&canonical);
     let mut instances = InstanceSection::new();
     // Every codec/bridge sees its own lowered call, while invocation builtins
@@ -654,11 +650,11 @@ fn component_impl(
                         canonical_core_base + n + index as u32,
                     )
                 })
-                .chain(resource_drops.iter().enumerate().map(|(index, (name, _))| {
+                .chain(owner_drops.iter().enumerate().map(|(index, name)| {
                     (
                         name.as_str(),
                         ExportKind::Func,
-                        first_resource_drop + index as u32,
+                        first_owner_drop + index as u32,
                     )
                 }))
                 .chain(local_definitions.iter().enumerate().flat_map(

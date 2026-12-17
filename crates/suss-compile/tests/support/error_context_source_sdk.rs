@@ -1,72 +1,13 @@
 //! Source and pinned SDK error-context interop. Original Suss test, MIT OR Apache-2.0.
+pub(super) use crate::typed_wit::{drive, engine};
 use sha2::{Digest, Sha256};
-use std::{
-    future::Future,
-    path::Path,
-    pin::pin,
-    sync::{Arc, OnceLock},
-    task::{Context, Poll, Wake, Waker},
-    time::{Duration, Instant},
-};
+use std::path::Path;
 use suss_compile::portable_aot::{AotOptions, AsyncImportMapping, compile_file_with_options};
 use suss_reader::Symbol;
 use wasmtime::{
-    Config, Engine, Store,
+    Store,
     component::{Component, Linker},
 };
-pub(super) fn engine() -> &'static Engine {
-    static ENGINE: OnceLock<Engine> = OnceLock::new();
-    ENGINE.get_or_init(|| {
-        let mut config = Config::new();
-        config
-            .wasm_gc(true)
-            .wasm_function_references(true)
-            .wasm_tail_call(true)
-            .wasm_exceptions(true)
-            .cranelift_opt_level(wasmtime::OptLevel::None)
-            .wasm_component_model(true)
-            .wasm_component_model_async(true)
-            .wasm_component_model_error_context(true)
-            .wasm_component_model_implements(true)
-            .wasm_component_model_async_stackful(false)
-            .wasm_component_model_more_async_builtins(true)
-            .concurrency_support(true)
-            .consume_fuel(true);
-        Engine::new(&config).unwrap()
-    })
-}
-struct ThreadWake(std::thread::Thread);
-impl Wake for ThreadWake {
-    fn wake(self: Arc<Self>) {
-        self.0.unpark();
-    }
-    fn wake_by_ref(self: &Arc<Self>) {
-        self.0.unpark();
-    }
-}
-pub(super) fn drive<F, T>(future: F) -> wasmtime::Result<T>
-where
-    F: Future<Output = wasmtime::Result<T>>,
-{
-    let waker = Waker::from(Arc::new(ThreadWake(std::thread::current())));
-    let mut context = Context::from_waker(&waker);
-    let mut future = pin!(future);
-    let started = Instant::now();
-    loop {
-        match future.as_mut().poll(&mut context) {
-            Poll::Ready(value) => return value,
-            Poll::Pending => {
-                if started.elapsed() >= Duration::from_secs(120) {
-                    return Err(wasmtime::Error::msg(
-                        "error-context interop operation stalled",
-                    ));
-                }
-                std::thread::park_timeout(Duration::from_millis(1));
-            }
-        }
-    }
-}
-
 pub(super) fn compose(provider: &[u8], consumer: &[u8], source_components: u32) -> Vec<u8> {
     use wasm_encoder::*;
     let mut outer = wasm_encoder::Component::new();

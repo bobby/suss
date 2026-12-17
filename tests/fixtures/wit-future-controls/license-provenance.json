@@ -1,0 +1,10 @@
+{
+  "source_fixture": "tests/fixtures/wit-error-context-composites",
+  "source_head": "6a3d9db250505909dfec12b147c4a9ca6f0171a5",
+  "licenses": {
+    "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+    "LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  "qualification": "Exact upstream license bytes copied; original fixture Rust/WIT is Suss-authored MIT OR Apache-2.0. Actual offline workspace-only lock update preserves all 34 registry package entries, exact versions/checksums/dependencies. Build/runtime evidence is separate."
+}

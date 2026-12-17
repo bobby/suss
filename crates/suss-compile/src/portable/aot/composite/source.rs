@@ -67,7 +67,8 @@ impl Registry<'_> {
                     Shape::Scalar(_)
                     | Shape::String
                     | Shape::Resource { .. }
-                    | Shape::ErrorContext => ("(fn [v] v)".into(), "(fn [v] v)".into()),
+                    | Shape::ErrorContext
+                    | Shape::Future { .. } => ("(fn [v] v)".into(), "(fn [v] v)".into()),
                     Shape::Product {
                         fields,
                         record: true,

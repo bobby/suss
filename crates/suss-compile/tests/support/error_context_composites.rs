@@ -7,59 +7,7 @@ use wasmtime::{
     component::{Component, Linker},
 };
 pub(super) fn compose(provider: &[u8], consumer: &[u8], source_components: u32) -> Vec<u8> {
-    use wasm_encoder::*;
-    let mut outer = wasm_encoder::Component::new();
-    for bytes in [provider, consumer] {
-        outer.section(&RawSection {
-            id: ComponentSectionId::Component.into(),
-            data: bytes,
-        });
-    }
-    let mut instances = ComponentInstanceSection::new();
-    instances.instantiate(0, [] as [(&str, ComponentExportKind, u32); 0]);
-    outer.section(&instances);
-    let mut aliases = ComponentAliasSection::new();
-    aliases.alias(Alias::InstanceExport {
-        instance: 0,
-        kind: ComponentExportKind::Instance,
-        name: "api",
-    });
-    outer.section(&aliases);
-    let mut instances = ComponentInstanceSection::new();
-    instances.instantiate(1, [("api", ComponentExportKind::Instance, 1)]);
-    outer.section(&instances);
-    let mut exports = ComponentExportSection::new();
-    exports.export("caller-view", ComponentExportKind::Instance, 2, None);
-    exports.export("source-view", ComponentExportKind::Instance, 0, None);
-    outer.section(&exports);
-    let bytes = outer.finish();
-    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
-        .validate_all(&bytes)
-        .unwrap();
-    let (mut depth, mut nested) = (0, vec![]);
-    for payload in wasmparser::Parser::new(0).parse_all(&bytes) {
-        match payload.unwrap() {
-            wasmparser::Payload::ComponentSection {
-                unchecked_range, ..
-            } => {
-                if depth == 0 {
-                    nested
-                        .push(&bytes[unchecked_range.start as usize..unchecked_range.end as usize]);
-                }
-                depth += 1;
-            }
-            wasmparser::Payload::ModuleSection { .. } => depth += 1,
-            wasmparser::Payload::End(_) if depth > 0 => depth -= 1,
-            _ => (),
-        }
-    }
-    assert_eq!(nested, [provider, consumer]);
-    println!(
-        "error-context-composite composition exact-provider=true exact-consumer=true components=2 Suss-components={source_components} bytes={} sha256={:x}",
-        bytes.len(),
-        Sha256::digest(&bytes)
-    );
-    bytes
+    crate::typed_wit::compose(provider,consumer,source_components,"error-context-composite")
 }
 pub(super) fn source() -> String {
     let mut program = r#"(ns app (:require [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future]]))

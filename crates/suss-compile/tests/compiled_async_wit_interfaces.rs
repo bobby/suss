@@ -672,6 +672,13 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
     assert!(witness.contains("Compiled macro expansion failed"),
         "selected borrowed interface import must reach the Macro witness: {witness}");
     println!("interface-authority borrowed-import-positive-Macro-witness=true runtime-execution=false");
+    for (interface, payload) in [("operations", "string"), ("public", "error-context")] {
+        let head = format!("interface {interface} {{");
+        let wit = GUARD_WIT.replace(&head, &format!("{head} type unused = future<{payload}>;"));
+        assert_ne!(wit, GUARD_WIT);
+        let witness = rejected_interface_source(&wit, "wire#step", "service#run", "host/step", false, GUARD_SOURCE);
+        assert!(witness.contains("Compiled macro expansion failed"), "{payload}: {witness}");
+    }
     let contexts = GUARD_WIT.replace("interface public {", "interface public {type unused = error-context;");
     let witness = rejected_interface_source(&contexts, "wire#step", "service#run", "host/step", false, GUARD_SOURCE);
     assert!(witness.contains("Compiled macro expansion failed"),
@@ -742,18 +749,6 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "every selected callable path exactly once",
         ),
         (
-            "unused future",
-            GUARD_WIT.replace(
-                "interface operations {",
-                "interface operations { type unused = future<string>;",
-            ),
-            "wire#step",
-            "service#run",
-            "host/step",
-            false,
-            "Portable AOT future boundary adapters remain unimplemented",
-        ),
-        (
             "unused stream",
             GUARD_WIT.replace(
                 "interface public {",
@@ -764,18 +759,6 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "host/step",
             false,
             "Portable AOT stream boundary adapters remain unimplemented",
-        ),
-        (
-            "unused future of error context",
-            GUARD_WIT.replace(
-                "interface public {",
-                "interface public { type unused = future<error-context>;",
-            ),
-            "wire#step",
-            "service#run",
-            "host/step",
-            false,
-            "Portable AOT future boundary adapters remain unimplemented",
         ),
         (
             "synchronous function",

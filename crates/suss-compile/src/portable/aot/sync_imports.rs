@@ -205,17 +205,9 @@ impl<'a> Plan<'a> {
     pub fn uses_error_contexts(&self) -> bool {
         self.registry.has_error_contexts()
     }
-    pub fn resource_drops(&self) -> Vec<(String, wit_parser::TypeId)> {
-        self.resources
-            .as_ref()
-            .map(|plan| {
-                plan.resources
-                    .iter()
-                    .enumerate()
-                    .map(|(i, resource)| (resources::drop_name(i), resource.id))
-                    .collect()
-            })
-            .unwrap_or_default()
+    pub fn owner_drop_names(&self) -> Vec<String> {
+        let count = self.resources.as_ref().map_or(0, |plan| plan.owner_count());
+        (0..count).map(resources::drop_name).collect()
     }
     /// Resolved local ordinals/type identities and the existing new/rep names.
     /// This is assembly metadata derived from the common resource plan.

@@ -1,0 +1,26 @@
+{
+  "generator": "unmodified wit-bindgen=0.61.1; locked standard wit-component",
+  "source_hashes": {
+    "Cargo.toml": "a6a3f880c355baab0c162dbea8ed3b77b6eb255ed4bfd2ec383e84d7679b33be",
+    "Cargo.lock": "35738e58a5e9b0e6ede2ff11d66ef30d3ddaf057d1ea7f23995622f93ccf691d",
+    "api.wit": "2edf2a411aa0a5d5f112572a00bb22653b34e1acebb5f43e13af78731b1871de",
+    "caller/Cargo.toml": "a7ef2692b94c99fce23b60ba9d65886470606c75cee626142841ca4d197c944d",
+    "caller/src/lib.rs": "737331b8af62e8152ff666802d8c4c61adbc7dcf61e7a6d1598fa4adc63a3424",
+    "source.sus": "ada44f823b5050d7fc24af8b9ae6cb530a3a3b22fcbfd4864934d632d69a0153",
+    "README.md": "44597113a4f8d8b83680f9bc608e1c119fc09bc908f92e85f1e1339cb7dcb5c0",
+    "build.py": "22685e13e3e09be28c42444596761d231ecaaae295fac6b0e48965922c31e187",
+    "license-provenance.json": "65b8fea0ae91216f4114590b5361474adf040449edf6c0bffe95998c7a1e2eeb",
+    "licenses/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+    "licenses/LICENSE-Apache-2.0_WITH_LLVM-exception": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "licenses/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  "artifacts": {
+    "caller": {
+      "core_bytes": 191275,
+      "core_sha256": "48c22c21ac0aca922496991dc99f7076f83ae1ec541f0be0e6c3dcfe36bba31a",
+      "component_bytes": 192841,
+      "component_sha256": "1753f58d8853c21e9afea8c4129ac1cd9ed61e894e2089458f23a66c68c7c7d0"
+    }
+  },
+  "qualification": "Actual locked Rust build and standard componentization only. No Suss component/public typed-future runtime support or lifecycle acceptance is implied."
+}

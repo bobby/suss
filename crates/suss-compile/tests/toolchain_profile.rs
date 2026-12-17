@@ -64,10 +64,9 @@ fn prototype_reports_unsupported_boundary_shapes_instead_of_unknown_types() {
     // Parser support is distinct from implemented language adapters. These
     // diagnostics can be retired one shape at a time with executing fixtures.
     for (shape, diagnostic) in [
-        ("map<string, future<u32>>", "future"),
-        ("future<u8>", "future"),
+        ("map<string, stream<u32>>", "stream"),
         ("stream<u8>", "stream"),
-        ("list<future<map<string, u32>>>", "future"),
+        ("list<stream<map<string, u32>>>", "stream"),
     ] {
         let wit = format!(
             "package test:unsupported; world boundary {{ export echo: func(x: {shape}) -> {shape}; }}"
@@ -80,6 +79,26 @@ fn prototype_reports_unsupported_boundary_shapes_instead_of_unknown_types() {
             "{shape}: {error}"
         );
         assert!(error.to_string().contains(diagnostic), "{shape}: {error}");
+    }
+}
+
+#[test]
+fn convenience_compiler_validates_typed_future_reader_carriers() {
+    use sha2::{Digest, Sha256};
+    const SOURCE: &str = "(defn ^:export echo [x] x)";
+    for (index, shape) in ["future<u8>", "future<u64>", "map<string, future<u32>>", "list<future<map<string, u32>>>"].into_iter().enumerate() {
+        let wit = format!("package test:future-readers; world boundary {{ export echo: func(x: {shape}) -> {shape}; }}");
+        let bytes = suss_compile::Compiler::new().compile(SOURCE, &wit).unwrap();
+        wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all()).validate_all(&bytes).unwrap();
+        let label = format!("future-convenience-{index}");
+        if let Some(out) = std::env::var_os("SUSS_TYPED_VALUE_ARTIFACT_DIR") {
+            let out = std::path::PathBuf::from(out);
+            std::fs::create_dir_all(&out).unwrap();
+            std::fs::write(out.join(format!("{label}.sus")), SOURCE).unwrap();
+            std::fs::write(out.join(format!("{label}.wit")), &wit).unwrap();
+            std::fs::write(out.join(format!("{label}.wasm")), &bytes).unwrap();
+        }
+        println!("future-convenience profile={label} Source-sha256={:x} WIT-sha256={:x} component-sha256={:x} validated=true program-runtime-cases=0", Sha256::digest(SOURCE), Sha256::digest(wit), Sha256::digest(&bytes));
     }
 }
 

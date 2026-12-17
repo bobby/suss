@@ -160,7 +160,7 @@ pub fn component_with_imports(
     } else {vec![]};
     let resource_count = resource_plan
         .as_ref()
-        .map_or(0, |plan| plan.resources.len() as u32);
+        .map_or(0, |plan| plan.owner_count() as u32);
     for import in &host_imports {
         for ty in import
             .wit
@@ -658,13 +658,8 @@ pub fn component_with_imports(
         component.section(&lowered);
         let mut drops = CanonicalFunctionSection::new();
         if let Some(plan) = &resource_plan {
-            for resource in &plan.resources {
-                drops.resource_drop(
-                    resolved_types
-                        .existing(resource.id)
-                        .ok_or_else(|| error("Resource provider type identity is missing"))?,
-                );
-            }
+            plan.declare_drops(&mut resolved_types, &mut drops)?;
+            resolved_types.flush(&mut component);
         }
         if resource_count != 0 {
             component.section(&drops);

@@ -65,6 +65,7 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
     // Incoming async borrows now have an invocation scope. Preserve both
     // former refusal signatures as positive, fully mapped phase witnesses.
     for (label, argument) in [
+        ("typed future", "future<own<lc>>"),
         ("async borrowed argument", "borrow<lc>"),
         ("async nested borrowed argument", "option<list<borrow<lc>>>"),
     ] {
@@ -146,12 +147,6 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
             "map",
         ),
         (
-            "typed future",
-            "run:async func(value:parcel)",
-            "run:async func(value:future<own<lc>>)",
-            "boundary adapters",
-        ),
-        (
             "typed stream",
             "run:async func(value:parcel)",
             "run:async func(value:stream<own<lc>>)",
@@ -209,7 +204,7 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
         );
     }
     println!(
-        "standalone-pre-macro rejected={} positive-effect-witnesses=4 resource-component-execution=false zero-async-imports=true",
+        "standalone-pre-macro rejected={} positive-effect-witnesses=5 resource-component-execution=false zero-async-imports=true",
         cases.len()
     );
 }

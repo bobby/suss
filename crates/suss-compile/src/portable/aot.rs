@@ -19,6 +19,7 @@ pub(crate) mod sync_imports;
 mod characters;
 mod composite;
 pub(crate) mod error_contexts;
+pub(crate) mod future_values;
 mod imports;
 mod interface_exports;
 mod list_schema;

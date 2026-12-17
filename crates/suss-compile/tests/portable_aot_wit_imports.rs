@@ -190,9 +190,9 @@ fn unsupported_or_missing_import_authority_fails_before_effectful_macros() {
     .unwrap();
     for (signature, imports, expected) in [
         (
-            "import f: func(x: future<string>);",
+            "import f: func(x: stream<string>);",
             vec![("f".into(), Symbol::namespaced("host", "f"))],
-            "future",
+            "stream",
         ),
         (
             "import f: func();",
