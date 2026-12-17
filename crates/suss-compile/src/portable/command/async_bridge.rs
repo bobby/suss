@@ -175,6 +175,8 @@ fn build(
             "future-owned-read-pending-new"
         } else if owned {
             "future-owned-pending-new"
+        } else if transfer.is_some() {
+            "future-transfer-pending-new"
         } else {
             "future-pending-new"
         },

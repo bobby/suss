@@ -61,7 +61,12 @@ pub(super) fn driver_with_data_initialization(
         vec![value],
         vec![ValType::I32],
     );
-    let result = add("suss.bindings.runtime", "future-result", vec![value], vec![value]);
+    let result = add(
+        "suss.bindings.runtime",
+        "async-invocation-result",
+        vec![value, ValType::I32],
+        vec![value],
+    );
     let pump = add(
         "suss.bindings.runtime",
         "async-run-invocation",
@@ -506,6 +511,7 @@ pub(super) fn driver_with_data_initialization(
         Unreachable,
         End,
         GlobalGet(1),
+        GlobalGet(3),
         Call(result),
     ]);
     body.extend([LocalSet(6)]);

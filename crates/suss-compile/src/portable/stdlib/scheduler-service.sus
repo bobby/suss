@@ -69,7 +69,9 @@
 (def ^:private check-writable
   (fn [future]
     (if (if (task-owned? future) true
-          (if (operation-owned? future) true (result-owned? future)))
+          (if (operation-owned? future) true
+            (if (result-owned? future) true
+              (if (identical? (future-status future) 0) (.-transfer future) false))))
       (throw nil) nil)))
 (def ^:private source-resolve!
   (fn [future value] (check-writable future) (resolve-future future value)))

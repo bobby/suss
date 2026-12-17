@@ -10,6 +10,11 @@ and supplies the bindings below to async exports. A synchronous function can
 transfer or close a reader. Starting a read or write takes an active async
 invocation. No host function mapping is needed to create a pair or read it.
 
+Only the canonical transfer can resolve or reject a pending typed read or
+writer completion. A Source caller can cancel it, but cannot report a delivery
+with `suss.async/resolve!` or `suss.async/reject!`. After settlement these
+operations return false and preserve the first outcome.
+
 ## Reading and forwarding
 
 Given `export read: async func(reader: future<u64>) -> u64;`, use the compiled
@@ -42,6 +47,9 @@ Given `export read: async func(reader: future<u64>) -> u64;`, use the compiled
   Await the read in the task that starts it to claim an owning payload.
   On task exit, even after a successful return, cleanup releases any
   unclaimed owners. A late await cannot restore their ownership.
+  A read started before the export creates a task belongs to that invocation.
+  Returning the read directly claims its result before the invocation releases
+  any remaining unclaimed reads. An ordinary retained import is independent.
 
 ## Creating and writing
 

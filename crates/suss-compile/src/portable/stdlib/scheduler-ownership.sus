@@ -67,13 +67,20 @@
               (if (identical? status 1) (.-task-bound row) true)))
           false)))))
 
+(def ^:private retire-lease?
+  (fn [row key reads-only]
+    (if (nil? key) (discard-lease? row)
+      (if (== key (.-scope row))
+        (if reads-only (.-task-bound row) true)
+        false))))
+
 (def ^:private service-results
-  (fn [key observe]
+  (fn [key observe reads-only]
     (let* [rows (.-rows leases)]
       (loop* [i 0 changed false]
         (if (< i (alength rows))
           (let* [row (aget rows i)]
-            (if (if row (if (nil? key) (discard-lease? row) (== key (.-scope row))) false)
+            (if (if row (retire-lease? row key reads-only) false)
               (if observe true
                 (let* [release (.-release row)]
                   (publish-lease i nil)
@@ -84,13 +91,22 @@
           changed)))))
 
 (def ^{:private true :wasm-export "async-owned-result-service" :wasm-result :boolean} retire-results
-  (fn [] (service-results nil false)))
+  (fn [] (service-results nil false false)))
 
 (def ^{:private true :wasm-export "async-owned-result-service-needed" :wasm-result :boolean} results-needed?
-  (fn [] (service-results nil true)))
+  (fn [] (service-results nil true false)))
 
 (def ^{:private true :wasm-export "async-owned-result-cancel-invocation" :wasm-result :boolean} cancel-results
-  (fn [^:wasm-i32 key] (service-results key false)))
+  (fn [^:wasm-i32 key] (service-results key false false)))
+
+;; An export can start a read before it creates a task, or return the
+;; read itself. Claim the root first. Only the other endpoint reads in
+;; this invocation are abandoned. Ordinary imports remain claimable.
+(def ^{:private true :wasm-export "async-invocation-result"} invocation-result
+  (fn [future ^:wasm-i32 key]
+    (let* [value (future-result future)]
+      (service-results key false true)
+      value)))
 
 (def ^{:private true :wasm-export "async-producer-service" :wasm-result :boolean} service-producers
   (fn []
