@@ -11,6 +11,11 @@ pub(crate) struct Function<'a> {
     pub wit: &'a wit_parser::Function,
     interface: Option<InterfaceId>,
 }
+impl Function<'_> {
+    pub(super) fn is_root(&self) -> bool {
+        self.interface.is_none()
+    }
+}
 pub(crate) struct Group<'a> {
     pub imports: Vec<Function<'a>>,
     pub exports: Vec<Function<'a>>,

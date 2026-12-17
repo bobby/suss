@@ -345,13 +345,18 @@ pub(crate) fn compile_inputs_with_options(
                 )));
             }
         }
-    }
-    if options.async_imports.is_empty() && !standalone_async && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
-        if !options.async_imports.is_empty() || options.optimize {
+        if options.optimize && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
             return Err(CompileError::Unsupported("Synchronous import mappings currently require the unoptimized synchronous-import route".into()));
         }
         portable::aot::validate_import_boundary(&resolve, world, &options.imports)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
+        // Only freestanding root functions can use retained ^:export metadata.
+        // Keep unsupported schema diagnostics ahead of missing mappings.
+        if let Some(missing) = selected.iter().find(|f| !f.is_root() && !seen.contains(&f.path)) {
+            return Err(CompileError::ExportMismatch(format!(
+                "WIT export {} needs exactly one explicit Suss var mapping", missing.path
+            )));
+        }
         let mut imported = options.imports.iter().map(|(_, source)| source.clone()).collect::<Vec<_>>();
         imported.extend(resource_symbols);
         for source in &imported {
@@ -366,20 +371,10 @@ pub(crate) fn compile_inputs_with_options(
             .map_err(|error| CompileError::Semantic(error.to_string()))?;
         let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
             .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
-        return portable::aot::component_with_imports(&fragments, &resolve, world, &mappings, &options.imports, false)
-            .map_err(|error| CompileError::Component(error.to_string()));
-    }
-    if options.async_imports.is_empty() && !standalone_async {
-        portable::aot::validate_boundary(&resolve, world)
-            .map_err(|error| CompileError::Unsupported(error.to_string()))?;
-        let hints = export_param_hints(&resolve, world, &options.exports);
-        let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &[], options.compile_fuel, true, hints)
-            .map_err(|error| CompileError::Semantic(error.to_string()))?;
-        let mappings =
-            portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
-                .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
-        return portable::aot::component_with(&fragments, &resolve, world, &mappings, options.optimize)
-            .map_err(|error| CompileError::Component(error.to_string()));
+        return portable::aot::component_with_imports(
+            &fragments, &resolve, world, &mappings, &options.imports, options.optimize,
+        )
+        .map_err(|error| CompileError::Component(error.to_string()));
     }
     if options.optimize {
         return Err(CompileError::Unsupported(
@@ -404,8 +399,7 @@ pub(crate) fn compile_inputs_with_options(
     let mut export_symbols = Vec::new();
     for export in &selected.exports {
         let matches = options.exports.iter().filter(|(path, _)| *path == export.path).collect::<Vec<_>>();
-        let root_function = matches!(resolve.worlds[world].exports.get(&wit_parser::WorldKey::Name(export.path.clone())), Some(wit_parser::WorldItem::Function(_)));
-        if matches.len() != 1 && !(matches.is_empty() && standalone_ordinary && root_function) {
+        if matches.len() != 1 && !(matches.is_empty() && standalone_ordinary && export.is_root()) {
             return Err(CompileError::ExportMismatch("Async export mapping does not name the selected callable path exactly once".into()));
         }
         if let Some((_, source)) = matches.first() {

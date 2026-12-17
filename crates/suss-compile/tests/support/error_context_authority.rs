@@ -211,3 +211,36 @@ fn selected_context_declarations_mappings_and_api_authority_precede_user_macros(
         suss_compile::compiler_source_sha256()
     );
 }
+
+#[test]
+fn missing_sync_interface_export_rejects_before_context_macro_effects() {
+    for (selection, path) in [
+        ("service:operations", "service#make"),
+        ("operations", "test:ctx/operations@1.0.0#make"),
+    ] {
+        let schema = format!(
+            "package test:ctx@1.0.0; interface operations {{make:func()->error-context;}}
+             world api {{export {selection};export run:func(value:error-context)->error-context;}}"
+        );
+        let mut options = AotOptions {
+            exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
+            ..Default::default()
+        };
+        let missing = attempt(&schema, &options, false);
+        assert!(
+            missing.contains(&format!(
+                "WIT export {path} needs exactly one explicit Suss var mapping"
+            )),
+            "{missing}"
+        );
+        assert!(!missing.contains("macro expansion"), "{missing}");
+        options
+            .exports
+            .push((path.into(), Symbol::namespaced("app", "make")));
+        let witness = attempt(&schema, &options, false);
+        assert!(
+            witness.contains("Compiled macro expansion failed"),
+            "{witness}"
+        );
+    }
+}

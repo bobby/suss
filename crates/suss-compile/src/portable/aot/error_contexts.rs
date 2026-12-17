@@ -3,7 +3,7 @@
 use super::{VALUE, strings};
 use crate::runtime_abi;
 use wasm_encoder::*;
-use wit_parser::{Resolve, Type, TypeDefKind, WorldId, WorldItem};
+use wit_parser::{Resolve, Type, TypeId, TypeIdVisitor, WorldId};
 
 pub(crate) const MODULE: &str = "suss.error-context.adapter";
 pub(super) const OPERATIONS: &[&str] = &["new", "debug-message", "close!"];
@@ -15,64 +15,32 @@ pub(crate) fn shared_name(name: &str) -> String {
     format!("{}suss.error-context.{name}", char::from(0_u8))
 }
 
-fn contains(resolve: &Resolve, ty: Type, depth: usize) -> bool {
-    if depth >= 64 {
-        return false;
-    }
-    match ty {
-        Type::ErrorContext => true,
-        Type::Id(id) => match &resolve.types[id].kind {
-            TypeDefKind::Type(t)
-            | TypeDefKind::List(t)
-            | TypeDefKind::Option(t)
-            | TypeDefKind::FixedLengthList(t, _) => contains(resolve, *t, depth + 1),
-            TypeDefKind::Record(r) => r.fields.iter().any(|f| contains(resolve, f.ty, depth + 1)),
-            TypeDefKind::Tuple(t) => t.types.iter().any(|t| contains(resolve, *t, depth + 1)),
-            TypeDefKind::Result(r) => {
-                r.ok.iter()
-                    .chain(&r.err)
-                    .any(|t| contains(resolve, *t, depth + 1))
-            }
-            TypeDefKind::Variant(v) => v
-                .cases
-                .iter()
-                .filter_map(|c| c.ty)
-                .any(|t| contains(resolve, t, depth + 1)),
-            TypeDefKind::Map(k, v) => {
-                contains(resolve, *k, depth + 1) || contains(resolve, *v, depth + 1)
-            }
-            TypeDefKind::Future(t) | TypeDefKind::Stream(t) => {
-                t.is_some_and(|t| contains(resolve, t, depth + 1))
-            }
-            _ => false,
-        },
-        _ => false,
-    }
-}
+/// The builtin can occur directly in a signature or behind shared aliases.
+/// Use the selected-world traversal and visit each declared type at most once.
 pub(crate) fn selected(resolve: &Resolve, world: WorldId) -> bool {
-    let function = |f: &wit_parser::Function| {
-        f.params
-            .iter()
-            .map(|p| p.ty)
-            .chain(f.result)
-            .any(|t| contains(resolve, t, 0))
-    };
-    resolve.worlds[world]
-        .imports
-        .values()
-        .chain(resolve.worlds[world].exports.values())
-        .any(|item| match item {
-            WorldItem::Function(f) => function(f),
-            WorldItem::Interface { id, .. } => {
-                resolve.interfaces[*id]
-                    .types
-                    .values()
-                    .any(|id| contains(resolve, Type::Id(*id), 0))
-                    || resolve.interfaces[*id].functions.values().any(function)
+    #[derive(Default)]
+    struct Contexts {
+        seen: std::collections::HashSet<TypeId>,
+        found: bool,
+    }
+    impl TypeIdVisitor for Contexts {
+        fn before_visit_type_id(&mut self, id: TypeId) -> bool {
+            !self.found && self.seen.insert(id)
+        }
+
+        fn visit_type(&mut self, resolve: &Resolve, ty: &Type) {
+            match ty {
+                Type::ErrorContext => self.found = true,
+                Type::Id(id) => self.visit_type_id(resolve, *id),
+                _ => {}
             }
-            WorldItem::Type { id, .. } => contains(resolve, Type::Id(*id), 0),
-        })
+        }
+    }
+    let mut contexts = Contexts::default();
+    contexts.visit_world(resolve, world);
+    contexts.found
 }
+
 fn signature<P, R>(types: &mut TypeSection, params: P, results: R) -> u32
 where
     P: IntoIterator<Item = ValType>,
