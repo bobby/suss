@@ -123,12 +123,14 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
           c (suss.wit.future/read sibling)
           stale (try (suss.wit.future/read first-reader) false (catch :default error true))
           forged (try (suss.wit.future/read 0) false (catch :default error true))
+          protected (and (try (suss.async/resolve! a 42) false (catch :default e true))
+                         (try (suss.async/reject! a :forged) false (catch :default e true)))
           text (await b)
           initial (suss.async/cancel! a)
           duplicate (suss.async/cancel! a)
           caught (try (await a) false (catch :default error true))
           wide (await c)]
-      [text wide stale forged initial duplicate caught])))"#;
+      [text wide stale (and forged protected) initial duplicate caught])))"#;
 const WIT: &str = "package test:typed-read@1.0.0;
 world api {
   export run: async func(a:future<u64>, b:future<string>, c:future<u64>)

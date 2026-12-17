@@ -41,10 +41,15 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
           pair (suss.wit.future/write "u64" payload 0)
           reader (nth pair 0)
           writer (nth pair 1)
+          guarded-writer (and (try (suss.async/resolve! writer true) false (catch :default e true))
+                              (try (suss.async/reject! writer :forged) false (catch :default e true)))
           got (if close (do (suss.resource/close! reader) 0)
                         (await (suss.wit.future/read reader)))
           delivered (await writer)]
-      [got delivered bad-value bad-fallback unknown])))"#;
+      [got delivered bad-value bad-fallback
+       (and unknown guarded-writer
+            (not (suss.async/resolve! writer true))
+            (not (suss.async/reject! writer :late)))])))"#;
 const WIT: &str = "package test:typed-write@1.0.0;
 world api {
  export send: async func(payload:u64, fallback:u64, cancel:bool)->future<u64>;

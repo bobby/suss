@@ -12,28 +12,31 @@ world api {
   type packet = tuple<own<item>,u64,string>;
   export relay:async func(incoming:future<packet>, fallback:own<item>, abandon:bool)->result<future<packet>,string>;
   export ready-state:func()->u32;
-  export discard:async func(ready:future<packet>,crossing:future<packet>,gate:future<u64>,sibling:future<u64>)->tuple<u64,u64,bool,bool,bool,bool>;
-  export receive:async func(reader:future<packet>)->packet;
+  export discard:async func(ready:future<packet>,crossing:future<packet>,gate:future<u64>,sibling:future<u64>,outside:bool)->tuple<u64,u64,bool,bool,bool,bool>;
+  export receive:async func(reader:future<packet>,direct:bool)->packet;
 }";
 const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(defn receive [reader] (future (await (suss.wit.future/read reader))))
+(defn receive [reader direct]
+  (if direct (suss.wit.future/read reader)
+             (future (await (suss.wit.future/read reader)))))
 (def held (atom nil))
 (defn ready-state [] (suss.internal.async/status @held))
-(defn discard [ready crossing gate sibling]
-  (future
-    (let [a (suss.wit.future/read ready)
-          b (suss.wit.future/read crossing)
-          gated (suss.wit.future/read gate)
-          last (suss.wit.future/read sibling)
-          _ (reset! held a)
-          ticket (await gated)
-          late (suss.async/cancel! a)
-          first (suss.async/cancel! b)
-          again (suss.async/cancel! b)
-          caught (try (await b) false (catch :default e true))
-          value (await last)]
-      (reset! held nil)
-      [ticket value late first again caught])))
+(defn discard [ready crossing gate sibling outside]
+  (let [started (when outside (suss.wit.future/read ready))]
+    (future
+      (let [a (if outside started (suss.wit.future/read ready))
+            b (suss.wit.future/read crossing)
+            gated (suss.wit.future/read gate)
+            last (suss.wit.future/read sibling)
+            _ (reset! held a)
+            ticket (await gated)
+            late (suss.async/cancel! a)
+            first (suss.async/cancel! b)
+            again (suss.async/cancel! b)
+            caught (try (await b) false (catch :default e true))
+            value (await last)]
+        (reset! held nil)
+        [ticket value late first again caught]))))
 (defn relay [incoming fallback abandon]
   (future
     (let [schema "tuple<own<test:future-owner/handles@1.0.0#item>,u64,string>"
@@ -112,7 +115,7 @@ fn run(
             "relay",
         )?;
     let receive =
-        peer.get_typed_func::<(FutureReader<Packet>,), (Packet,)>(&mut *store, "receive")?;
+        peer.get_typed_func::<(FutureReader<Packet>, bool), (Packet,)>(&mut *store, "receive")?;
     let other = observed
         .then(|| typed_futures::Counters::get(store, peer, 3))
         .transpose()?;
@@ -128,6 +131,7 @@ fn run(
         FutureReader<Packet>,
         FutureReader<u64>,
         FutureReader<u64>,
+        bool,
     ), ((u64, u64, bool, bool, bool, bool),)>(&mut *store, "discard")?;
     for scope in 0..scopes {
         for abandon in [false, true] {
@@ -156,7 +160,7 @@ fn run(
                     store.gc(None)?;
                     let (packet,) =
                         drive(store.run_concurrent(async |a| {
-                            receive.call_concurrent(a, (reader,)).await
+                            receive.call_concurrent(a, (reader, scope % 2 == 0)).await
                         }))??;
                     Ok(packet)
                 }
@@ -205,6 +209,7 @@ fn run(
             )?,
             FutureReader::new(&mut *store, Producer(gate.clone(), Some(u64::from(scope))))?,
             FutureReader::new(&mut *store, Producer(sibling.clone(), Some(wide)))?,
+            scope % 2 == 0,
         );
         let (result,) = drive(store.run_concurrent(async |a| {
             let mut call = pin!(discard.call_concurrent(a, inputs));
