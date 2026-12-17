@@ -6,9 +6,10 @@ not features already implemented.** Implementation status lives in
 [the roadmap](../../ROADMAP.md). Execution evidence,
 current progress and next work belong on the relevant GitHub issues and PRs.
 
-[ADR-0001](../adr/0001-result-option-and-panic.md) proposes a staged move to nominal
-Result/Option types and eventually native semantics without nil or throw/catch.
-It is **not accepted** and does not supersede this contract.
+[ADR-0001](../adr/0001-result-option-and-panic.md), which proposed moving away
+from `nil` and `throw`/`catch` to nominal `Result`/`Option` and `panic`
+semantics, was **rejected on 2026-12-17** ([#731](https://github.com/bobby/suss/issues/731)).
+Suss retains Clojure's `nil` and exception semantics.
 
 This supersedes earlier architecture claims in README, ROADMAP, CLAUDE and
 METADATA_DESIGN. Changes to this contract require a dated decision entry below.
@@ -607,6 +608,16 @@ are unchanged. Suss doesn't copy that unchecked case; it rejects the index as
 Clojure does for plain vectors and as `nth` does for subvectors.
 The `assoc-negative` case in `tests/oracle/subvector-cases.json` keeps Suss's
 throw as its expected value.
+
+2026-12-17 ADR-0001 rejection and Clojure identity decision (#731): Suss locks
+in its identity as a well-behaved Clojure with respect to `nil`, nil-punning,
+truthiness, and `try`/`catch`/`throw` exceptions. [ADR-0001](../adr/0001-result-option-and-panic.md)
+is rejected and its milestone (#11) and tracking issues (`#50`–`#57`) are closed
+as not planned; any non-nil-punning dialect experiment belongs in a separate
+fork. Replacing tagged vectors with dedicated nominal `deftype`s specifically
+for WIT `option`/`result` boundary values may still be considered separately as
+a bounded WIT-boundary refinement without changing Clojure semantics inside
+Suss.
 
 ## Primary references
 

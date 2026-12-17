@@ -1,7 +1,9 @@
 {
   "repository": "bobby/suss",
   "adr": "ADR-0001",
-  "status": "proposed",
+  "status": "rejected",
+  "closed_date": "2026-12-17",
+  "disposition_issue": 731,
   "milestone": {
     "number": 11,
     "url": "https://github.com/bobby/suss/milestone/11",
