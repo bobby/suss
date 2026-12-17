@@ -80,6 +80,10 @@ on the [pinned engine](wit-futures.md#error-context-limitation-in-wasmtime-5100-
 
 ## Cancellation and failure
 
+Only the transfer can settle a pending chunk read or writer completion.
+Manual `suss.async/resolve!` and `suss.async/reject!` calls on those pending
+operations fail before changing the outcome. Cancellation remains available.
+
 Call `(suss.async/cancel! completion)` to request cancellation of an active
 read or write. Cancellation cannot retract items already transferred. The
 driver retains buffers and ownership records until acknowledgment. Repeated

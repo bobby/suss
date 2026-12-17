@@ -112,6 +112,9 @@ world api {
 }";
 const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (def guarded (try (suss.wit.stream/write "void" 1) false (catch :default e true)))
+(defn protected [operation]
+  (and (try (suss.async/resolve! operation [:sent 1]) false (catch :default e true))
+       (try (suss.async/reject! operation :forged) false (catch :default e true))))
 (defn collect [items limit]
   (future
     (let [bad (try (suss.wit.stream/read items 0) false (catch :default e true))
@@ -121,11 +124,12 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
       (loop [reader items seen []]
         (let [pending (suss.wit.stream/read reader limit)
               stale (try (suss.wit.stream/read reader 1) false (catch :default e true))
+              safe (if (== (suss.internal.async/status pending) 0) (protected pending) true)
               chunk (await pending)
               values (nth chunk 0)
               more (nth chunk 1)
               collected (into seen values)]
-          (if (and stale (<= (count values) limit)) nil (throw "invalid chunk"))
+          (if (and safe stale (<= (count values) limit)) nil (throw "invalid chunk"))
           (if (= more [:none]) collected (recur (nth more 1) collected)))))))
 (defn make [values]
   (future
@@ -141,6 +145,7 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
   (future
     (let [oversize (try (suss.wit.stream/write "void" 17) false (catch :default e true))
           abandoned (suss.wit.stream/write "void" 1)
+          safe (protected (nth abandoned 1))
           alias (nth abandoned 0)
           _ (suss.resource/close! alias)
           closed (try (suss.wit.stream/read alias 1) false (catch :default e true))
@@ -153,7 +158,7 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
                         size (+ seen (nth chunk 0))]
                     (if (= more [:none]) size (recur (nth more 1) size))))
           outcome (await (nth pair 1))]
-      [total (and guarded oversize closed twice (= abandoned-result [:closed 0])
+      [total (and safe guarded oversize closed twice (= abandoned-result [:closed 0])
                   (= outcome [:sent n]))])))"#;
 
 #[test]
