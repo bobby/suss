@@ -334,3 +334,134 @@ fn run_nested(
     }
     Ok(())
 }
+
+const SHARED_WAITER: &str = r#"(ns app (:require [host] [suss.async])
+ (:require-macros [suss.async :refer [future call-with-task-scope]]))
+(def shared (atom nil))
+(defn run [value ticket]
+ (future
+  (call-with-task-scope
+   (fn []
+    (host/open value)
+    (let [owner (host/open value)]
+     (host/read-async owner ticket)
+     (reset! shared [ticket owner (suss.resource/await-borrows owner)])
+     (host/open value)
+     value)))))
+(defn verify-protected []
+ (let [[ticket owner waiter] @shared]
+  (try (suss.resource/close! owner) false (catch :default e true))))
+(defn cancel-first []
+ (let [[ticket owner waiter] @shared
+       before (suss.internal.async/status waiter)
+       won (case ticket
+             1 (suss.async/cancel! waiter)
+             2 (suss.async/reject! waiter "abandoned")
+             3 (suss.async/resolve! waiter nil))]
+  [won before (suss.internal.async/status waiter)]))"#;
+
+#[test]
+fn task_scope_checks_the_real_loan_after_a_shared_waiter_settles() {
+    let original = compile_case(SHARED_WAITER, true, Some("task-shared-waiter"));
+    let observed = async_owned_result_stats::with_scopes(&async_ownership_stats::instrument(
+        &canonical_stats::instrument(&original),
+    ));
+    for (observe, bytes) in [(false, original), (true, observed)] {
+        artifact(&format!("task-shared-waiter-{observe}"), &bytes);
+        let component = Component::new(engine(), bytes).unwrap();
+        let trace = Arc::new(Mutex::new(Trace::default()));
+        let mut store = Store::new(
+            engine(),
+            State {
+                table: ResourceTable::new(),
+                trace: trace.clone(),
+                next: 1,
+                peak_rep: 0,
+            },
+        );
+        let result = (|| -> wasmtime::Result<()> {
+            store.set_fuel(200_000_000)?;
+            let instance = drive(borrowed_linker().instantiate_async(&mut store, &component))?;
+            let run = instance.get_typed_func::<(u64, u32), (u64,)>(&mut store, "run")?;
+            let settle =
+                instance.get_typed_func::<(), ((bool, u32, u32),)>(&mut store, "cancel-first")?;
+            let protected =
+                instance.get_typed_func::<(), (bool,)>(&mut store, "verify-protected")?;
+            for (ticket, status) in [(1, 3), (2, 2), (3, 1)] {
+                let base = store.data().next;
+                *trace.lock().unwrap() = Trace::default();
+                let value = u64::MAX - u64::from(ticket);
+                let (answer,) = drive(store.run_concurrent(async |a| {
+                    let mut call = pin!(run.call_concurrent(a, (value, ticket)));
+                    std::future::poll_fn(|cx| {
+                        async_owned_nested::require_pending(call.as_mut(), cx)?;
+                        let mut t = trace.lock().unwrap();
+                        if t.polled.contains(&ticket) {
+                            Poll::Ready(Ok::<_, wasmtime::Error>(()))
+                        } else {
+                            t.wakers.push(cx.waker().clone());
+                            Poll::Pending
+                        }
+                    })
+                    .await?;
+                    // The youngest destructor proves that cleanup has started.
+                    wasmtime::ensure!(
+                        trace.lock().unwrap().canonical_drops == [base + 2],
+                        "cleanup did not reach the borrowed owner"
+                    );
+                    wasmtime::ensure!(
+                        settle.call_concurrent(a, ()).await?.0 == (true, 0, status),
+                        "shared waiter did not settle"
+                    );
+                    wasmtime::ensure!(
+                        protected.call_concurrent(a, ()).await?.0,
+                        "settling the waiter released a loan"
+                    );
+                    a.with(|mut cx| cx.as_context_mut().gc(None))?;
+                    {
+                        let mut t = trace.lock().unwrap();
+                        wasmtime::ensure!(
+                            t.canonical_drops == [base + 2] && t.live.len() == 2,
+                            "scope released an owner early"
+                        );
+                        t.released.insert(ticket);
+                        for wake in t.wakers.drain(..) {
+                            wake.wake();
+                        }
+                    }
+                    call.await
+                }))??;
+                assert_eq!(answer, value);
+                assert!(store.data().table.is_empty());
+                {
+                    let t = trace.lock().unwrap();
+                    assert_eq!(t.canonical_drops, [base + 2, base + 1, base]);
+                    assert_eq!(t.backing_drops, t.canonical_drops);
+                    assert!(t.live.is_empty());
+                }
+                if observe {
+                    for name in [
+                        "canonical-stats",
+                        "task-scope-stats",
+                        "owned-result-stats",
+                        "async-ownership-stats",
+                    ] {
+                        let f = instance.get_typed_func::<(), (u64,)>(&mut store, name)?;
+                        let n = drive(f.call_async(&mut store, ()))?.0;
+                        assert_eq!(n as u32, 0, "{name}");
+                        if name != "async-ownership-stats" {
+                            assert_eq!(n, 0, "{name}");
+                        }
+                    }
+                    let driver = instance
+                        .get_typed_func::<(), (u32,)>(&mut store, "async-retirement-stats")?;
+                    assert_eq!(drive(driver.call_async(&mut store, ()))?.0, 0);
+                }
+                println!("shared-waiter observed={observe} status={status} reverse-drops=3");
+            }
+            Ok(())
+        })();
+        drop(store);
+        result.expect("shared waiter settlement must not interrupt cleanup");
+    }
+}
