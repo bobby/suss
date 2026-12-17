@@ -256,6 +256,8 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
         (let [unit (suss.wit.future/write "void" nil nil)
               primary (suss.wit.future/write "string" value "first")
               fallback (suss.wit.future/write "string" "fallback" "second")
+              wrong (try (suss.wit.future/write "future<string>" (nth primary 0) (nth unit 0))
+                         false (catch :default e true))
               nested (suss.wit.future/write "future<string>" (nth primary 0) (nth fallback 0))
               owned (suss.error-context/new value)
               other (suss.error-context/new value)
@@ -265,7 +267,7 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
               closed (try (suss.error-context/debug-message owned) false (catch :default error true))
               ready (await (suss.wit.future/read (nth unit 0)))]
           (reset! sent [(nth unit 1) (nth primary 1) (nth fallback 1) (nth nested 1) (nth report 1)])
-          [(nth nested 0) (nth report 0) (and closed (nil? ready))])))
+          [(nth nested 0) (nth report 0) (and wrong closed (nil? ready))])))
     (defn consume [nested]
       (future
         (let [incoming (await (suss.wit.future/read nested))]

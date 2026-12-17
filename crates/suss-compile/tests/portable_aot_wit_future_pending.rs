@@ -23,6 +23,7 @@ struct State {
     cancelled: bool,
     delivered: bool,
     injected_failures: u32,
+    deliver_on_cancel: bool,
 }
 #[derive(Default, Clone)]
 struct Gate(Arc<Mutex<State>>);
@@ -73,7 +74,12 @@ impl<T: Unpin + Send + 'static> FutureProducer<()> for Producer<T> {
             }
             state.cancelled = true;
             state.waker = None;
-            Poll::Ready(Ok(None))
+            if state.deliver_on_cancel {
+                state.delivered = true;
+                Poll::Ready(Ok(payload.take()))
+            } else {
+                Poll::Ready(Ok(None))
+            }
         } else if state.released {
             if payload.is_none() {
                 state.injected_failures += 1;

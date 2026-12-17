@@ -4,17 +4,32 @@ use super::*;
 use wasmtime::component::{Resource, ResourceType};
 
 struct Item;
-const API:&str="package test:future-owner@1.0.0;
+const API: &str = "package test:future-owner@1.0.0;
 interface handles { resource item; }
 world api {
   import handles;
   use handles.{item};
   type packet = tuple<own<item>,u64,string>;
   export relay:async func(incoming:future<packet>, fallback:own<item>, abandon:bool)->result<future<packet>,string>;
+  export discard:async func(ready:future<packet>,crossing:future<packet>,gate:future<u64>,sibling:future<u64>)->tuple<u64,u64,bool>;
   export receive:async func(reader:future<packet>)->packet;
 }";
 const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (defn receive [reader] (future (await (suss.wit.future/read reader))))
+(defn discard [ready crossing gate sibling]
+  (future
+    (let [a (suss.wit.future/read ready)
+          b (suss.wit.future/read crossing)
+          gated (suss.wit.future/read gate)
+          last (suss.wit.future/read sibling)
+          ticket (await gated)
+          completed (= 1 (suss.internal.async/status a))
+          late (suss.async/cancel! a)
+          first (suss.async/cancel! b)
+          again (suss.async/cancel! b)
+          caught (try (await b) false (catch :default e true))
+          value (await last)]
+      [ticket value (and completed (not late) first (not again) caught)])))
 (defn relay [incoming fallback abandon]
   (future
     (let [schema "tuple<own<test:future-owner/handles@1.0.0#item>,u64,string>"
@@ -35,9 +50,13 @@ const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.
 #[test]
 fn public_typed_future_owns_nested_payloads_and_retires_every_unconsumed_owner() {
     let scopes = typed_futures::scopes();
-    for (observed, bytes) in
-        typed_futures::variants("typed-owner", PROGRAM, API, &["relay", "receive"], &[])
-    {
+    for (observed, bytes) in typed_futures::variants(
+        "typed-owner",
+        PROGRAM,
+        API,
+        &["relay", "receive", "discard"],
+        &[],
+    ) {
         let component = Component::new(engine(), &bytes).unwrap();
         let mut store = Store::new(engine(), ());
         let result = run(&mut store, &component, observed, scopes, false);
@@ -52,7 +71,7 @@ fn public_typed_future_owns_nested_payloads_and_retires_every_unconsumed_owner()
         assert!(format!("{error:#}").contains("cannot read from and write to intra-component future/stream with non-numeric payload"),"{error:#}");
         println!(
             "typed-owner observed={observed} scopes={scopes} independently-returned-owners={scopes} canonical-destructors={} duplicate-and-invalid-reservations-rejected={} stale-rejections={}",
-            scopes * 3,
+            scopes * 5,
             scopes * 4,
             scopes * 2
         );
@@ -91,11 +110,17 @@ fn run(
     let receive =
         peer.get_typed_func::<(FutureReader<Packet>,), (Packet,)>(&mut *store, "receive")?;
     let other = observed
-        .then(|| typed_futures::Counters::get(store, peer, 2))
+        .then(|| typed_futures::Counters::get(store, peer, 3))
         .transpose()?;
     let stats = observed
-        .then(|| typed_futures::Counters::get(store, instance, 2))
+        .then(|| typed_futures::Counters::get(store, instance, 3))
         .transpose()?;
+    let discard = instance.get_typed_func::<(
+        FutureReader<Packet>,
+        FutureReader<Packet>,
+        FutureReader<u64>,
+        FutureReader<u64>,
+    ), ((u64, u64, bool),)>(&mut *store, "discard")?;
     for scope in 0..scopes {
         for abandon in [false, true] {
             store.set_fuel(200_000_000)?;
@@ -152,9 +177,53 @@ fn run(
             }
             store.gc(None)?;
             if let Some(stats) = &stats {
-                stats.retired(store, 2, 1)?;
-                other.as_ref().unwrap().retired(store, 2, 1)?;
+                stats.retired(store, 4, 1)?;
+                other.as_ref().unwrap().retired(store, 4, 1)?;
             }
+        }
+        // Leave one result Ready but unclaimed. Deliver a second owner
+        // on the cancellation poll while the last reader remains pending.
+        store.set_fuel(200_000_000)?;
+        let id = 2 * scope;
+        let wide = u64::MAX - u64::from(scope);
+        let [ready, crossing, gate, sibling] = std::array::from_fn(|_| Gate::default());
+        crossing.0.lock().unwrap().deliver_on_cancel = true;
+        let packet = |id| (Resource::<Item>::new_own(id), wide, format!("λ\0{id}🦀"));
+        let inputs = (
+            FutureReader::new(&mut *store, Producer(ready.clone(), Some(packet(id))))?,
+            FutureReader::new(
+                &mut *store,
+                Producer(crossing.clone(), Some(packet(id + 1))),
+            )?,
+            FutureReader::new(&mut *store, Producer(gate.clone(), Some(u64::from(scope))))?,
+            FutureReader::new(&mut *store, Producer(sibling.clone(), Some(wide)))?,
+        );
+        let (result,) = drive(store.run_concurrent(async |a| {
+            let mut call = pin!(discard.call_concurrent(a, inputs));
+            wait_until(call.as_mut(), || {
+                ready.pending() && crossing.pending() && gate.pending() && sibling.pending()
+            })
+            .await?;
+            ready.release()?;
+            wait_until(call.as_mut(), || ready.0.lock().unwrap().delivered).await?;
+            a.with(|mut s| s.as_context_mut().gc(None))?;
+            gate.release()?;
+            wait_until(call.as_mut(), || crossing.cancelled() && sibling.pending()).await?;
+            a.with(|mut s| s.as_context_mut().gc(None))?;
+            sibling.release()?;
+            call.await
+        }))??;
+        let mut actual = std::mem::take(&mut *drops.lock().unwrap());
+        actual.sort_unstable();
+        wasmtime::ensure!(
+            result == (u64::from(scope), wide, true)
+                && crossing.0.lock().unwrap().delivered
+                && actual == [id, id + 1],
+            "unclaimed and cancelled results: {result:?} drops={actual:?}"
+        );
+        store.gc(None)?;
+        if let Some(stats) = &stats {
+            stats.retired(store, 4, 1)?;
         }
         if (scope + 1) % 1000 == 0 {
             println!(

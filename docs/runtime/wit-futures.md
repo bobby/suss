@@ -88,6 +88,18 @@ handles, other endpoints and other nonnumeric payloads, pass the reader to
 a different component instance or the host. A nonnumeric transfer within
 one instance traps. For local Suss computation use a task future.
 
+### Error-context limitation in Wasmtime 51.0.0-rc.1
+
+A native consumer can lift an error context from a future and compare its
+identity. Avoid forwarding that value into another guest. In particular,
+**guest-to-guest transfer of an error context in a future is unsupported**
+even between different instances. This includes contexts nested in a payload.
+Wasmtime copies a future payload through dynamic lift and lower. That path
+adds a local handle without accounting for the second reference in the
+global count. Releasing both references can fail inside the engine. Retire
+the entire Store on failure. Use a [canonical call](wit-error-contexts.md)
+to pass a context between guests.
+
 ## Selecting the payload
 
 The selector names the **payload**, without the enclosing `future<...>`.
