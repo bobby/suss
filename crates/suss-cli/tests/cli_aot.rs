@@ -8,6 +8,7 @@ mod compiled_aot_direct_linking;
 #[cfg(not(target_family = "wasm"))]
 mod compiled_aot_host_imports;
 mod compiled_wasi_grants;
+mod compiled_wasi_http;
 mod compiled_aot_namespace_command;
 mod compiled_aot_project_command;
 mod compiled_export_metadata;

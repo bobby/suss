@@ -1,0 +1,4 @@
+package example:middleware;
+world api {
+  include wasi:http/middleware@0.3.1;
+}

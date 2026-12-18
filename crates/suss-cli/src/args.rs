@@ -12,6 +12,12 @@ pub struct Grants {
     pub loopback: bool,
 }
 
+#[derive(Debug)]
+pub struct HttpRequest {
+    pub path: String,
+    pub next: Option<String>,
+}
+
 /// Commands supported by the Suss CLI
 #[derive(Debug)]
 pub enum Command {
@@ -70,6 +76,7 @@ pub enum Command {
     /// Run a compiled WASM component
     Run {
         grants: Grants,
+        http: Option<HttpRequest>,
         /// Path to the WASM component
         component_path: String,
         /// Function to invoke
@@ -431,12 +438,20 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
 
 fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let mut grants = Grants::default();
+    let mut http_path = None;
+    let mut next = None;
     let mut component_path: Option<String> = None;
     let mut invoke: Option<String> = None;
     let mut args: Vec<String> = Vec::new();
 
     while let Some(arg) = parser.next()? {
         match arg {
+            Long("http") if component_path.is_none() && http_path.is_none() => {
+                http_path = Some(parser.value()?.string()?);
+            }
+            Long("next") if component_path.is_none() && next.is_none() => {
+                next = Some(parser.value()?.string()?);
+            }
             Long("dir") if component_path.is_none() => {
                 let value = parser.value()?.string()?;
                 let Some((host, guest)) = value.split_once("::") else {
@@ -480,8 +495,15 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let command_mode = invoke.is_none();
     let invoke = invoke.unwrap_or_else(|| "run".to_string());
 
+    if next.is_some() && http_path.is_none() {
+        return Err(lexopt::Error::Custom("--next requires --http".into()));
+    }
+    if http_path.is_some() && (!command_mode || !args.is_empty()) {
+        return Err(lexopt::Error::Custom("--http does not accept --invoke or guest arguments".into()));
+    }
     Ok(Command::Run {
         grants,
+        http: http_path.map(|path| HttpRequest { path, next }),
         component_path,
         invoke,
         command_mode,
@@ -560,6 +582,8 @@ COMMANDS:
         -o, --output <FILE>  Output WASM file path
 
     run - Execute a WASM component (grants precede the component path):
+        --http PATH          Send one local GET to a WASI HTTP handler
+        --next SERVICE       Supply a downstream service to HTTP middleware
         --dir HOST::/GUEST   Preopen a read-only directory (repeatable)
         --env NAME           Pass one host environment variable (repeatable)
         --allow-loopback     Permit loopback socket addresses

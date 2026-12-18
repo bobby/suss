@@ -117,8 +117,8 @@ fn run_command(flags: args::CacheFlags, cmd: args::Command) {
         args::Command::Analyze { file, namespace, src_paths, emit, pretty, compile_fuel } => {
             analyze_command(file.as_deref(), namespace.as_deref(), &src_paths, emit, pretty, compile_fuel);
         }
-        args::Command::Run { component_path, invoke, command_mode, args, grants } => {
-            component::run(&component_path, &invoke, command_mode, &args, &grants);
+        args::Command::Run { component_path, invoke, command_mode, args, grants, http } => {
+            component::run(&component_path, &invoke, command_mode, &args, &grants, http.as_ref());
         }
         args::Command::Help => args::print_help(),
         args::Command::Version => println!("suss {}", env!("CARGO_PKG_VERSION")),
