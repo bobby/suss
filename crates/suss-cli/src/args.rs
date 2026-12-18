@@ -443,6 +443,7 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
                     return Err(lexopt::Error::Custom("--dir expects HOST::/GUEST".into()));
                 };
                 if host.is_empty() || !guest.starts_with('/') || guest.contains("::")
+                    || guest.contains("//") || (guest != "/" && guest.ends_with('/'))
                     || guest.split('/').any(|part| matches!(part, "." | ".."))
                     || grants.directories.iter().any(|(_, path)| path == guest)
                 {
@@ -582,6 +583,28 @@ EXAMPLES:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn run_grants_must_be_explicit_and_precede_guest_arguments() {
+        let parse = |args: &[&str]| parse_command(lexopt::Parser::from_args(args.iter().copied()));
+        for args in [
+            &["run", "--dir", "a::/folder/../b", "app"][..],
+            &["run", "--dir", "a::/dir", "--dir", "b::/dir", "app"],
+            &["run", "--dir", "a:://dir", "app"],
+            &["run", "--env", "NAME=VALUE", "app"],
+            &["run", "--env", "NAME", "--env", "NAME", "app"],
+            &["run", "app", "--allow-loopback"],
+        ] {
+            assert!(parse(args).is_err(), "{args:?}");
+        }
+        let Command::Run { grants, args, .. } =
+            parse(&["run", "app", "--", "--env", "SECRET", "--allow-loopback"]).unwrap()
+        else {
+            panic!("expected run")
+        };
+        assert!(grants.environment.is_empty() && !grants.loopback);
+        assert_eq!(args, ["--env", "SECRET", "--allow-loopback"]);
+    }
 
     fn budgets(args: &[&str]) -> (Option<u64>, Option<u64>) {
         match parse_command(lexopt::Parser::from_args(args.iter().copied())).unwrap() {
