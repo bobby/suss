@@ -227,6 +227,8 @@ fn session_namespaces_satisfy_later_requires_within_and_between_submissions() {
         "(ns unresolved) (def bad missing-name)\n",
         "(ns caller (:require unresolved))\n",
         "o/y\n",
+        "(eval '(def injected 74)) (ns dest)\n",
+        "consumer/injected\n",
     ));
     assert!(output.status.success(), "{output:?}");
     let error = String::from_utf8(output.stderr).unwrap();
@@ -237,6 +239,6 @@ fn session_namespaces_satisfy_later_requires_within_and_between_submissions() {
     );
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
-        "nil\n#'provider/f\nnil\n1\n42\n41\n"
+        "nil\n#'provider/f\nnil\n1\n42\n41\nnil\n74\n"
     );
 }

@@ -670,6 +670,12 @@ fn prepare_inputs_with_hints(
         core.cells.push(exit);
     }
     for symbol in imports {
+        if let Some(ns) = symbol.namespace.as_deref().filter(|ns| portable::stdlib::binding_library(ns, Phase::Runtime)) {
+            return Err(SessionError::Compile(portable::Diagnostic {
+                span: 0..0,
+                message: format!("Generated WIT namespace {ns} conflicts with an import"),
+            }));
+        }
         let cell = core
             .environment
             .declare_cell(

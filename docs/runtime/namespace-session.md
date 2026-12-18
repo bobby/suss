@@ -12,7 +12,10 @@ to subsequent `:require` clauses in the same session and phase. No backing file
 is necessary. Multiple top-level namespace forms in one input switch the scope
 of the following forms in source order. The compiler prepares the whole input
 before running the first initializer. A compilation failure publishes none of
-its namespaces. An explicit reload still looks for source.
+its namespaces. A namespace switch does not reset the evaluation fuel allowance.
+An explicit reload still looks for source. Reloading an application graph
+reuses the built-in `suss.wit` and `suss.result` libraries so that existing
+values keep their types. Use `:reset` to reprovision those libraries.
 
 ```clojure
 (ns provider)

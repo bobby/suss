@@ -305,7 +305,7 @@ fn transitive_helpers_load_in_a_scalar_world_command_script_and_repl() {
     let mut stdin = repl.stdin.take().unwrap();
     stdin.write_all(input.as_bytes()).unwrap();
     stdin
-        .write_all(b"(app/calculate 42)\n(ns broken (:require app.missing))\n(app/calculate 43)\n")
+        .write_all(b"(app/calculate 42)\n(ns broken (:require app.missing))\n(app/calculate 43)\n:reload-all app.core\n(app/calculate 44)\n:reload suss.result\n")
         .unwrap();
     drop(stdin);
     let output = repl.wait_with_output().unwrap();
@@ -315,5 +315,6 @@ fn transitive_helpers_load_in_a_scalar_world_command_script_and_repl() {
         error.contains("No source for namespace app.missing"),
         "{error}"
     );
-    assert_eq!(output.stdout, b"nil\n42\n43\n44\n");
+    assert!(error.contains("WIT helper libraries are reprovisioned"), "{error}");
+    assert_eq!(output.stdout, b"nil\n42\n43\n44\nnil\n45\n");
 }

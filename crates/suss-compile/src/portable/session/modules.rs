@@ -43,6 +43,12 @@ impl SessionHost<'_> {
         expander: Option<&mut dyn portable::ExpansionHost>,
     ) -> Result<Option<SessionValue>, SessionError> {
         let identity = ModuleIdentity::new(self.phase, namespace).map_err(SessionError::Compile)?;
+        if portable::stdlib::binding_library(identity.namespace(), self.phase) {
+            return Err(SessionError::Compile(Diagnostic {
+                span: 0..0,
+                message: "WIT helper libraries are reprovisioned by session reset".into(),
+            }));
+        }
         if identity.namespace() == "suss.core" {
             return Err(SessionError::Compile(Diagnostic {
                 span: 0..0,
@@ -54,6 +60,7 @@ impl SessionHost<'_> {
             .filter(|module| {
                 if dependencies {
                     module.namespace() == "suss.core" || module.phase() != self.phase
+                        || portable::stdlib::binding_library(module.namespace(), module.phase())
                 } else {
                     **module != identity
                 }

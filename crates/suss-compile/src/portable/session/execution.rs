@@ -273,11 +273,11 @@ impl SessionHost<'_> {
         &mut self,
         expander: &mut dyn portable::ExpansionHost,
         prepare: impl FnOnce(&CompilationSnapshot, &mut dyn portable::ExpansionHost)
-            -> Result<Vec<portable::modules::PreparedInput>, SessionError>,
+            -> Result<Vec<super::inputs::StagedInput>, SessionError>,
     ) -> Result<(SessionValue, Option<portable::hir::ResultDefinition>), SessionError> {
         let (prepared, preparation) = self.prepare_source_input(expander, prepare)?;
         let mut preparation = Some(preparation);
-        let definition = prepared.last().and_then(|input| input.fragment.definition.clone());
+        let definition = prepared.last().and_then(|step| step.input.fragment.definition.clone());
         let outcome = self.eval_inputs(prepared, |session| {
             session.finish_source_input(preparation.take().expect("source preparation"), expander, true)
         });

@@ -496,17 +496,8 @@ fn prepare_script_declarations(
             // Source declarations use the same analyzer/expander path as
             // dependency modules. Their real phase owner enters the snapshot;
             // caller-owned eval declarations remain in their native catalog.
-            let mut selected = snapshot.clone();
-            let capture = snapshot.native_owner.map(|_| selected.environment.begin_publication());
-            let mut input = selected.prepare_with_origin(
-                vec![form], 0..source_len, macros, Some(origin),
-            )?;
-            input.fragment.environment.clear_publication();
-            let publication = capture.map(|capture| capture.finish());
-            if let Some(publication) = &publication {
-                publication.charge(&mut |work| macros.charge_expansion_work(work, 0..source_len)).map_err(SessionError::Compile)?;
-            }
-            snapshot.advance_input(&input)?;
+            let super::inputs::StagedInput {input, publication} =
+                snapshot.stage_input(vec![form], 0..source_len, macros, Some(origin))?;
             prepared.push(match var {
                 Some(var) => PreparedScript::Macro(var, publication),
                 None => PreparedScript::Runtime(input, publication),
