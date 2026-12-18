@@ -32,7 +32,7 @@ pub(super) fn install(
 ) -> Result<Vec<Instance>, SessionError> {
     let (linker, known_cells, native_function_cells) = {
         let state = registry_lock(shared);
-        portable::memory::resident(state.artifact_bytes, bytes).map_err(SessionError::Compile)?;
+        portable::memory::resident(state.artifact_bytes, bytes.iter().copied()).map_err(SessionError::Compile)?;
         (state.linker.clone(), state.cells.clone(), state.native_function_cells.clone())
     };
     let installed = installation::install(

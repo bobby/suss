@@ -1,11 +1,11 @@
 //! Reader allocation admission is independent of the work meter.
 use super::*;
 
-/// Consult the host before reading each physical form, including metadata.
+/// Admit (offset, count) before reading forms or allocating generated slots.
 pub fn read_forms_with_admission(
     source: &str,
     meter: Option<&mut WorkMeter<'_>>,
-    admit: &mut dyn FnMut(usize) -> Result<(), ParseError>,
+    admit: &mut dyn FnMut(usize, usize) -> Result<(), ParseError>,
 ) -> Result<Vec<Form>, ParseError> {
     let mut work = DEFAULT_WORK_ALLOWANCE;
     let mut fallback = move |units| allowance(&mut work, units);
@@ -17,7 +17,7 @@ pub(super) fn read_forms_internal(
     locations: Option<Option<&str>>,
     capture_sites: bool,
     meter: &mut WorkMeter<'_>,
-    admit: &mut dyn FnMut(usize) -> Result<(), ParseError>,
+    admit: &mut dyn FnMut(usize, usize) -> Result<(), ParseError>,
 ) -> Result<
     (
         Vec<Form>,

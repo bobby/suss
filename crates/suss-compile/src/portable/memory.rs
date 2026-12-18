@@ -174,10 +174,12 @@ pub(crate) fn charge(stage: Stage, bytes: usize, span: Range<usize>) -> Result<(
     })
 }
 
-pub(crate) fn resident(used: usize, modules: &[&[u8]]) -> Result<(), Diagnostic> {
+pub(crate) fn resident<'a>(
+    used: usize,
+    mut modules: impl Iterator<Item = &'a [u8]>,
+) -> Result<(), Diagnostic> {
     let _guard = operation()?;
     let bytes = modules
-        .iter()
         .try_fold(0usize, |sum, m| sum.checked_add(m.len()))
         .ok_or_else(|| Diagnostic {
             span: 0..0,
@@ -236,8 +238,14 @@ pub fn read_forms(
         0..source.len(),
     )
     .map_err(parse)?;
-    suss_reader::forms::read_forms_with_admission(source, meter, &mut |offset| {
-        charge(Stage::Forms, size_of::<Form>(), offset..offset).map_err(parse)
+    suss_reader::forms::read_forms_with_admission(source, meter, &mut |offset, count| {
+        let bytes = count.checked_mul(size_of::<Form>()).ok_or_else(|| {
+            parse(Diagnostic {
+                span: offset..offset,
+                message: "Reader form size overflow".into(),
+            })
+        })?;
+        charge(Stage::Forms, bytes, offset..offset).map_err(parse)
     })
 }
 

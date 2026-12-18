@@ -130,12 +130,24 @@ fn released_values_return_live_bytes_to_baseline(mut session: Session) {
             work_bytes: 64,
             ..Default::default()
         };
-        let (rejected, _) = policy.measure(|| session.eval_with_macros(
-            "(def must-not-be-published 42)", &mut macros,
-        ));
-        assert!(rejected.unwrap_err().to_string().contains("memory admission"));
-        assert_eq!(live_bytes(&mut session), held, "rejection changed live roots");
-        assert_eq!(residency(session.stats()), before_rejection, "rejection installed code");
+        let (rejected, _) = policy
+            .measure(|| session.eval_with_macros("(def must-not-be-published 42)", &mut macros));
+        assert!(
+            rejected
+                .unwrap_err()
+                .to_string()
+                .contains("memory admission")
+        );
+        assert_eq!(
+            live_bytes(&mut session),
+            held,
+            "rejection changed live roots"
+        );
+        assert_eq!(
+            residency(session.stats()),
+            before_rejection,
+            "rejection installed code"
+        );
         assert!(
             held >= baseline + graph,
             "round {round}: handle-held graph {held} vs {baseline}"
@@ -232,4 +244,55 @@ fn repeated_reset_returns_live_bytes_and_code_to_a_fresh_session() {
             "round {round}: reset code"
         );
     }
+}
+
+#[test]
+fn memory_admission_covers_plain_fragments_and_analysis_without_a_macro_host() {
+    use suss_compile::portable::{self, memory::Policy};
+    let mut session = Session::new_repl().unwrap();
+    let source = "(def kept 73)";
+    let (first, measured) = Policy::default().measure(|| session.eval(source));
+    first.unwrap();
+    assert!(measured.forms > 0 && measured.artifacts > 0);
+    let before = session.stats().resident_artifact_bytes;
+    let small = Policy {
+        work_bytes: measured.total - measured.artifacts,
+        ..Policy::default()
+    };
+    let (result, usage) = small.measure(|| session.eval("(def kept 42)"));
+    let error = result.err().expect("artifact exceeds the remaining budget");
+    assert!(
+        error
+            .to_string()
+            .contains("compiled artifacts memory admission"),
+        "{error}"
+    );
+    assert_eq!(usage.artifacts, 0);
+    assert_eq!(session.stats().resident_artifact_bytes, before);
+    session
+        .eval("(if (= kept 73) true (throw :changed))")
+        .unwrap();
+
+    let tiny = Policy {
+        work_bytes: 3,
+        ..Policy::default()
+    };
+    let (analysis, _) = tiny.measure(|| portable::analyze("1"));
+    assert!(analysis.err().unwrap().message.contains("reader forms"));
+    let (compiled, _) = tiny.measure(|| portable::compile("1"));
+    assert!(compiled.err().unwrap().message.contains("reader forms"));
+}
+
+#[test]
+fn memory_admission_charges_generated_anonymous_arguments_before_allocation() {
+    use suss_compile::portable::memory::{self, Policy};
+    let small = Policy {
+        work_bytes: 1 << 20,
+        ..Policy::default()
+    };
+    let (result, _) = small.measure(|| memory::read_forms("#(%20000)", None));
+    assert!(result.unwrap_err().message.contains("reader forms"));
+    let (short, usage) = small.measure(|| memory::read_forms("#(%2)", None));
+    short.unwrap();
+    assert!(usage.forms >= 7 * size_of::<suss_reader::forms::Form>());
 }

@@ -62,7 +62,7 @@ pub fn compile_with_cells(
     let mut ids = (0, 0);
     let mut analyze = |namespace, source: &'static str| {
         environment.enter_namespace(phase, namespace)?;
-        let forms = super::read_forms(source).map_err(|e| error(e.message))?;
+        let forms = super::memory::read_forms(source, None).map_err(|e| error(e.message))?;
         exports.extend(declared_exports(&forms, &mut environment, phase, namespace)?);
         let (hir, next) = super::hir::prepare_fragment(
             &forms,

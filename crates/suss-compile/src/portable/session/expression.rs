@@ -105,6 +105,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn memory_admission_rejects_the_whole_expression_before_installing_core() {
+        use portable::memory::Policy;
+        let artifact = prepare("42", &[]).unwrap();
+        let mut session = Session::new().unwrap();
+        let policy = Policy {
+            resident_bytes: artifact.core.wasm.len(),
+            ..Policy::default()
+        };
+        let (denied, _) = policy.measure(|| {
+            artifact.execute_with_core(&mut session, |_| -> Result<(), SessionError> {
+                panic!("a rejected artifact ran its core hook")
+            })
+        });
+        let error = denied.err().expect("only the core fits");
+        assert!(error.to_string().contains("resident code memory admission"));
+        assert_eq!(session.stats().resident_fragments, 0);
+        assert!(
+            prepare("42", &[])
+                .unwrap()
+                .execute(&mut session)
+                .unwrap()
+                .is_some()
+        );
+    }
+
+    #[test]
     fn expression_artifact_invalid_last_module_rejects_entire_bundle() {
         let mut artifact = prepare("(def seen (atom 0)) (swap! seen inc)", &[]).unwrap();
         artifact.inputs.last_mut().unwrap().fragment.wasm.push(0xff);

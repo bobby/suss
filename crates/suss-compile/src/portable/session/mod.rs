@@ -632,6 +632,7 @@ impl SessionHost<'_> {
         }
         // Preflight the complete bundle before the first initializer. Retain
         // dependency plans instead of flattening away their load-once identities.
+        portable::memory::resident(0, artifact.modules()).map_err(SessionError::Compile)?;
         for bytes in artifact.modules() {
             runtime_abi::verify_artifact(bytes, &runtime_abi::Manifest::default())
                 .map_err(|message| SessionError::Host(wasmtime::Error::msg(message)))?;

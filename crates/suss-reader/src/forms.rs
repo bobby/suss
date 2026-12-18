@@ -308,7 +308,7 @@ pub fn read_forms_metered(
     source: &str,
     meter: &mut WorkMeter<'_>,
 ) -> Result<Vec<Form>, ParseError> {
-    read_forms_with_admission(source, Some(meter), &mut |_| Ok(()))
+    read_forms_with_admission(source, Some(meter), &mut |_, _| Ok(()))
 }
 
 /// Indexing-reader data with the complete ordinary source metadata retained.
@@ -324,7 +324,7 @@ pub fn read_forms_with_source_metadata_metered(
     file: Option<&str>,
     meter: &mut WorkMeter<'_>,
 ) -> Result<Vec<Form>, ParseError> {
-    let (forms, carets, _, _) = read_forms_internal(source, Some(file), false, meter, &mut |_| Ok(()))?;
+    let (forms, carets, _, _) = read_forms_internal(source, Some(file), false, meter, &mut |_, _| Ok(()))?;
     let mut forms = resolve_conditionals_metered(forms, meter)?;
     source_metadata::list_prefixes_metered(&mut forms, &carets, meter)?;
     Ok(forms)
@@ -681,7 +681,7 @@ struct Reader<'a, 'm, 'f> {
     carets: source_metadata::Carets,
     source_positions: Option<source_metadata::Positions>,
     meter: &'m mut WorkMeter<'f>,
-    admit: &'m mut dyn FnMut(usize) -> Result<(), ParseError>,
+    admit: &'m mut dyn FnMut(usize, usize) -> Result<(), ParseError>,
     work_failure: Option<ParseError>,
 }
 impl Reader<'_, '_, '_> {
@@ -822,7 +822,11 @@ impl Reader<'_, '_, '_> {
             maximum as u64 + rest_slots + 3,
             start..self.offset,
         )?;
+        let slots = maximum as usize + rest_slots as usize;
+        (self.admit)(start, slots + 3)?;
         let mut arguments = Vec::new();
+        arguments.try_reserve_exact(slots)
+            .map_err(|_| self.fail(start, "Cannot reserve anonymous function parameters"))?;
         for index in 1..=maximum {
             let symbol = self.anonymous_symbol(index);
             arguments.push(Form {
@@ -940,7 +944,7 @@ impl Reader<'_, '_, '_> {
         }
         self.padding();
         charge(self.meter, 1, self.offset..self.offset)?;
-        (self.admit)(self.offset)?;
+        (self.admit)(self.offset, 1)?;
         stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || self.form_inner())
     }
     fn form_inner(&mut self) -> Result<Option<Form>, ParseError> {

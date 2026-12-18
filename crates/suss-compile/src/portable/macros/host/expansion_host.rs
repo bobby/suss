@@ -249,15 +249,13 @@ impl ExpansionHost for MacroHost<'_> {
             None => catalog(&self.catalog).artifact_cache.clone(),
         };
         let session = &mut self.session;
-        let bytes = cache.lock().unwrap_or_else(|error| error.into_inner()).emit_metered(
+        cache.lock().unwrap_or_else(|error| error.into_inner()).emit_metered(
             function, phase, forms, origin, dependencies.as_deref(),
             &mut |work| session.charge_host_work(work).map_err(|error| Diagnostic {
                 span: function.span.clone(),
                 message: format!("Artifact preparation budget exhausted: {error}"),
             }),
-        )?;
-        crate::portable::memory::charge(crate::portable::memory::Stage::Artifacts, bytes.len(), function.span.clone())?;
-        Ok(bytes)
+        )
     }
     fn artifact_dependencies(&self) -> Option<Vec<(String, String)>> {
         if !catalog(&self.catalog).incomplete_sources.is_empty() {
