@@ -21,6 +21,7 @@ pub struct HttpRequest {
 /// Commands supported by the Suss CLI
 #[derive(Debug)]
 pub enum Command {
+    Doctor,
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
     Repl { fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Evaluate an expression and print the result
@@ -159,6 +160,12 @@ fn parse_invocation(mut parser: lexopt::Parser) -> Result<(CacheFlags, Command),
                 break match val_str.as_str() {
                     "repl" => parse_repl(&mut parser)?,
                     "compile" => parse_compile(&mut parser)?,
+                    "doctor" => {
+                        if let Some(arg) = parser.next()? {
+                            return Err(arg.unexpected());
+                        }
+                        Command::Doctor
+                    }
                     "run" => parse_run(&mut parser)?,
                     "cache" => parse_cache(&mut parser)?,
                     "analyze" => parse_analyze(&mut parser)?,
@@ -545,6 +552,7 @@ GLOBAL OPTIONS (before the command):
 COMMANDS:
     compile         Compile Suss source to WASM components
     run             Run a compiled WASM component
+    doctor          Check the pinned WASI worlds against the native host
     cache [info|clean]  Show the build directory and its size, or remove its cached state
     analyze         Print a file's forms or analysis as EDN (unstable shape)
 

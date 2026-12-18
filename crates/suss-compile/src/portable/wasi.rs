@@ -95,3 +95,22 @@ impl Release {
         self.parse(*source)
     }
 }
+
+/// Resolve the primary package graph with its exact release identities. The
+/// command compiler separately uses the official command distribution.
+pub fn official_graph(timezone: bool) -> Result<Resolve, Diagnostic> {
+    let release = Release::load()?;
+    let mut resolve = Resolve::new();
+    if timezone {
+        resolve.features.insert("clocks-timezone".to_owned());
+    }
+    let main = release.parse(PRIMARY[0])?;
+    let deps = PRIMARY[1..]
+        .iter()
+        .map(|p| release.parse(*p))
+        .collect::<Result<_, _>>()?;
+    resolve
+        .push_groups(main, deps)
+        .map_err(|e| error(format!("Failed to resolve WASI graph: {e}")))?;
+    Ok(resolve)
+}

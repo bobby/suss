@@ -156,3 +156,33 @@ fn official_wasi_application_resumes_timer_and_observes_arguments_and_random_byt
         "{output:?}"
     );
 }
+
+#[test]
+fn doctor_links_every_stable_official_world_and_identifies_optional_timezone() {
+    let root = tempfile::tempdir().unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(root.path())
+        .args(["--no-cache", "doctor"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report = std::str::from_utf8(&output.stdout).unwrap();
+    for world in [
+        "cli/command",
+        "cli/imports",
+        "clocks/imports",
+        "filesystem/imports",
+        "random/imports",
+        "sockets/imports",
+        "http/service",
+        "http/middleware",
+    ] {
+        let expected = format!("Linked wasi:{world}@0.3.1 (");
+        assert_eq!(report.matches(&expected).count(), 1, "{report}");
+    }
+    assert!(
+        report.contains("Unsupported optional wasi:clocks/timezone@0.3.1"),
+        "{report}"
+    );
+    assert!(root.path().read_dir().unwrap().next().is_none());
+}

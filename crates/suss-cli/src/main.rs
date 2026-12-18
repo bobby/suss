@@ -85,6 +85,12 @@ fn run_command(flags: args::CacheFlags, cmd: args::Command) {
         configure_cache(&flags, None, std::path::Path::new("."));
     }
     match cmd {
+        args::Command::Doctor => {
+            if let Err(error) = component::doctor::check() {
+                eprintln!("Host check failed: {error:#}");
+                std::process::exit(1);
+            }
+        }
         args::Command::Repl { fuel, compile_fuel } => {
             run_repl(fuel, compile_fuel);
         }

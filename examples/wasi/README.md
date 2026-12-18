@@ -97,3 +97,17 @@ Use `--next` for one downstream service. The runner validates the selected
 handlers and imports before instantiation. Both components share the grants
 provided on the command line. Outbound `wasi:http/client.send` is denied,
 including when the separate loopback socket grant is present.
+
+In HTTP mode guest standard streams use Wasmtime's defaults (closed input
+and discarded output). The runner reserves stdout for the status and body.
+
+## Check host support
+
+Run `suss doctor` from any directory. It checks the locked WIT packages,
+generates a probe for each stable world and validates all of its imports
+against the native host. A stable link failure makes the command fail.
+The pinned host lacks the optional `wasi:clocks/timezone@0.3.1` interface,
+which gets a separate diagnostic. A component that requires it cannot run.
+
+These probes require no grants and execute no guest code. They check types
+and linking. Use the examples above to exercise calls and permissions.

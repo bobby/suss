@@ -19,7 +19,7 @@ use wasmtime_wasi_http::{
 
 pub(super) const HANDLER: &str = "wasi:http/handler@0.3.1";
 
-struct Host {
+pub(super) struct Host {
     wasi: WasiCtx,
     http: WasiHttpCtx,
     table: ResourceTable,
@@ -144,16 +144,21 @@ fn prepare(engine: &Engine, path: &str, has_next: bool) -> wasmtime::Result<Serv
     if middleware && !has_next {
         wasmtime::bail!("{path} imports {HANDLER}, supply --next SERVICE");
     }
-    let mut linker = Linker::<Host>::new(engine);
+    if has_next && !middleware {
+        wasmtime::bail!("--next requires a middleware component that imports {HANDLER}");
+    }
+    let mut linker = linker(engine, has_next)?;
     for (name, module) in modules {
         linker.root().module(&name, &module)?;
     }
+    ServicePre::new(linker.instantiate_pre(&component)?)
+}
+
+pub(super) fn linker(engine: &Engine, has_next: bool) -> wasmtime::Result<Linker<Host>> {
+    let mut linker = Linker::<Host>::new(engine);
     wasmtime_wasi::p3::add_to_linker(&mut linker)?;
     p3::add_to_linker(&mut linker)?;
     if has_next {
-        if !middleware {
-            wasmtime::bail!("--next requires a middleware component that imports {HANDLER}");
-        }
         linker.instance(HANDLER)?.func_wrap_concurrent(
             "handle",
             move |cx, (req,): (Resource<Request>,)| {
@@ -166,5 +171,5 @@ fn prepare(engine: &Engine, path: &str, has_next: bool) -> wasmtime::Result<Serv
             },
         )?;
     }
-    ServicePre::new(linker.instantiate_pre(&component)?)
+    Ok(linker)
 }
