@@ -1,4 +1,4 @@
-//! Typed-future payload validation precedes user Macro effects.
+//! Typed endpoint payload validation precedes user Macro effects.
 //! Original Suss regression, MIT OR Apache-2.0.
 use sha2::{Digest, Sha256};
 use suss_compile::portable_aot::{AotOptions, compile_file_with_options};
@@ -134,17 +134,29 @@ fn retained_borrowed_future_payloads_reject_before_macros_including_unused_decla
 
 #[test]
 fn typed_operation_authority_precedes_user_macros_with_complete_mappings() {
+    for protocol in ["future", "stream"] {
+        check_mappings(protocol);
+    }
+}
+
+fn check_mappings(protocol: &str) {
     let dir = tempfile::tempdir().unwrap();
     let wit = dir.path().join("api.wit");
     let source = dir.path().join("app.sus");
-    const API: &str = "package test:future-authority@1.0.0;world api {export run:async func(value:future<u64>)->u64;}";
-    std::fs::write(&wit, API).unwrap();
+    let api = format!(
+        "package test:future-authority@1.0.0;world api {{export run:async func(value:{protocol}<u64>)->u64;}}"
+    );
+    let ns = format!("suss.wit.{protocol}");
+    std::fs::write(&wit, &api).unwrap();
     std::fs::write(&source, SOURCE).unwrap();
-    crate::typed_futures::save("typed-authority.sus", SOURCE.as_bytes());
-    crate::typed_futures::save("typed-authority.wit", API.as_bytes());
+    crate::typed_endpoints::save(
+        &format!("typed-{protocol}-authority.sus"),
+        SOURCE.as_bytes(),
+    );
+    crate::typed_endpoints::save(&format!("typed-{protocol}-authority.wit"), api.as_bytes());
     for (namespace, name) in [
-        ("suss.wit.future", "read"),
-        ("suss.wit.future", "write"),
+        (ns.as_str(), "read"),
+        (ns.as_str(), "write"),
         ("app", "run"),
     ] {
         let err = compile_file_with_options(
@@ -163,7 +175,9 @@ fn typed_operation_authority_precedes_user_macros_with_complete_mappings() {
             assert!(err.contains("Compiled macro expansion failed during compiled macro invocation: Uncaught language exception"),"{err}");
         } else {
             assert!(
-                err.contains("WIT mappings cannot replace typed future operations"),
+                err.contains(&format!(
+                    "WIT mappings cannot replace typed {protocol} operations"
+                )),
                 "{err}"
             );
             assert!(!err.contains("macro invocation"), "{err}");

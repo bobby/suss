@@ -187,16 +187,10 @@ pub(super) fn check_authority(static_exports: bool) {
     assert_ne!(typed, schema);
     let witness = reject(&typed, &options(false, static_exports), EFFECT, false);
     assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
-    cases.push((
-        "unused stream declaration",
-        schema.replace(
-            "interface factory {",
-            "interface factory { type unused = stream<u64>;",
-        ),
-        options(false, static_exports),
-        false,
-        "Portable AOT stream boundary adapters remain unimplemented",
-    ));
+    let stream = schema.replace("interface factory {", "interface factory { type unused = stream<u64>;");
+    assert_ne!(stream, schema);
+    let witness = reject(&stream, &options(false, static_exports), EFFECT, false);
+    assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
     let contexts = schema.replace("interface factory {", "interface factory { type unused = error-context;");
     let witness = reject(&contexts, &options(false, static_exports), EFFECT, false);
     assert!(witness.contains("Compiled macro expansion failed"),
@@ -225,7 +219,7 @@ pub(super) fn check_authority(static_exports: bool) {
     println!(
         "{profile} invalid-cases={} positive-Macro-witnesses={} before-user-effects=true compiler-source-sha256={}",
         cases.len(),
-        if static_exports { 6 } else { 8 },
+        if static_exports { 7 } else { 9 },
         suss_compile::compiler_source_sha256()
     );
 }

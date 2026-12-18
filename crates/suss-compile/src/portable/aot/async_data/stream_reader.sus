@@ -1,0 +1,8 @@
+;; Original Suss, MIT OR Apache-2.0. A read requests a nonempty bounded
+;; chunk. Keeping zero out of the request distinguishes EOF from a probe.
+(fn [limit]
+  (if (suss.core/> limit 0)
+    (if (suss.core/> limit __LIMIT__)
+      (throw "WIT stream read exceeds the chunk limit")
+      limit)
+    (throw "WIT stream read requires a positive limit")))

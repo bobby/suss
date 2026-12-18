@@ -326,17 +326,17 @@ fn eight_optional_parameters_preserve_the_last_flattened_payload() {
 fn unsupported_option_shapes_fail_before_effectful_source_macros() {
     let source = "(defmacro fail [] (throw 17)) (defn ^:export value [& xs] (fail))";
     for (signature, diagnostic) in [
-        ("export value: func(x: option<stream<f64>>) -> f64;", "stream"),
+        ("export value: func(x: option<stream<tuple<borrow<item>,f64>>>) -> f64;", "stream payloads cannot retain borrowed"),
         (
-            "export value: func(x: option<stream<option<f64>>>) -> f64;",
-            "stream",
+            "export value: func(x: option<stream<tuple<borrow<item>,option<f64>>>>) -> f64;",
+            "stream payloads cannot retain borrowed",
         ),
         (
-            "export value: async func(x: option<stream<option<f64>>>) -> f64;",
-            "stream",
+            "export value: async func(x: option<stream<tuple<borrow<item>,option<f64>>>>) -> f64;",
+            "stream payloads cannot retain borrowed",
         ),
     ] {
-        let wit = format!("package test:optional; world api {{ {signature} }}");
+        let wit = format!("package test:optional; interface handles {{resource item;}} world api {{import handles; use handles.{{item}}; {signature} }}");
         let error = Compiler::new().compile(source, &wit).unwrap_err();
         assert!(
             matches!(error, suss_compile::CompileError::Unsupported(_)),

@@ -66,10 +66,11 @@ fn ordinary_standalone_selection_rejects_before_effectful_source_macros() {
     println!("ordinary-selection label=error-context-value supported=true reached-Macro=true runtime-execution=false");
     for (schema, path) in [
         (root.replace("->u32", "->future<u32>"), "run"),
+        (root.replace("->u32", "->stream<u32>"), "run"),
         (root.replace("->u32", "->future<error-context>"), "run"),
         (named.replace("interface service {", "interface service {type unused = future<u32>;"), "public#run"),
     ] {
-        assert!(schema.contains("future<"));
+        assert!(schema.contains("future<") || schema.contains("stream<"));
         std::fs::write(&wit, schema).unwrap();
         let witness = compile_file_with_options(&source, &wit, Some("api"), &[], &AotOptions {
             exports: mapping(path), ..Default::default()
@@ -106,12 +107,6 @@ fn ordinary_standalone_selection_rejects_before_effectful_source_macros() {
             named.to_owned(),
             mapping("run"),
             "export mapping does not name the selected callable path",
-        ),
-        (
-            "stream-value",
-            root.replace("->u32", "->stream<u32>"),
-            mapping("run"),
-            "stream boundary adapters remain unimplemented",
         ),
     ];
     for (label, selected, exports, expected) in cases {

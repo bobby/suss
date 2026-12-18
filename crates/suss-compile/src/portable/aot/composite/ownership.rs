@@ -23,7 +23,7 @@ impl Registry<'_> {
         match &self.nodes[id].shape {
             Shape::Resource { owned, .. } => *owned || matches!(walk, Walk::Arguments),
             Shape::ErrorContext => matches!(walk, Walk::ResultCleanup),
-            Shape::Future { .. } => true,
+            Shape::Reader { .. } => true,
             Shape::Product { fields, .. } => fields
                 .iter()
                 .any(|(_, _, child)| self.needs_walk(*child, walk)),
@@ -57,7 +57,7 @@ impl Registry<'_> {
                     Shape::Resource { id, owned } => {
                         resource.gather(&mut body, *id, *owned, reserve)
                     }
-                    Shape::Future { id, .. } => resource.gather(&mut body, *id, true, reserve),
+                    Shape::Reader { id, .. } => resource.gather(&mut body, *id, true, reserve),
                     Shape::Product { fields, .. } => {
                         for (index, (_, _, child)) in fields.iter().enumerate() {
                             get(&mut body, 0, index as u32);
@@ -126,7 +126,7 @@ impl Registry<'_> {
             let mut body = Function::new(Locals::declarations());
             if self.needs_result_cleanup(id) {
                 match &node.shape {
-                    Shape::Resource { id, owned: true } | Shape::Future { id, .. } => resource
+                    Shape::Resource { id, owned: true } | Shape::Reader { id, .. } => resource
                         .expect("canonical owner cleanup codec")
                         .discard_owned(&mut body, *id),
                     Shape::ErrorContext => {
@@ -212,7 +212,7 @@ impl Registry<'_> {
             let mut body = Function::new(Locals::declarations());
             if self.needs_result_cleanup(id) {
                 match &node.shape {
-                    Shape::Resource { owned: true, .. } | Shape::Future { .. } => {
+                    Shape::Resource { owned: true, .. } | Shape::Reader { .. } => {
                         if let Some(action) = owner {
                             emit(&mut body, &[LocalGet(0), Call(action)]);
                         }

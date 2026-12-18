@@ -672,9 +672,9 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
     assert!(witness.contains("Compiled macro expansion failed"),
         "selected borrowed interface import must reach the Macro witness: {witness}");
     println!("interface-authority borrowed-import-positive-Macro-witness=true runtime-execution=false");
-    for (interface, payload) in [("operations", "string"), ("public", "error-context")] {
+    for (interface, payload) in [("operations", "future<string>"), ("public", "future<error-context>"), ("public", "stream<string>")] {
         let head = format!("interface {interface} {{");
-        let wit = GUARD_WIT.replace(&head, &format!("{head} type unused = future<{payload}>;"));
+        let wit = GUARD_WIT.replace(&head, &format!("{head} type unused = {payload};"));
         assert_ne!(wit, GUARD_WIT);
         let witness = rejected_interface_source(&wit, "wire#step", "service#run", "host/step", false, GUARD_SOURCE);
         assert!(witness.contains("Compiled macro expansion failed"), "{payload}: {witness}");
@@ -747,18 +747,6 @@ fn interface_authority_checks_schema_and_mappings_before_source_macros() {
             "host/step",
             false,
             "every selected callable path exactly once",
-        ),
-        (
-            "unused stream",
-            GUARD_WIT.replace(
-                "interface public {",
-                "interface public { type unused = stream<string>;",
-            ),
-            "wire#step",
-            "service#run",
-            "host/step",
-            false,
-            "Portable AOT stream boundary adapters remain unimplemented",
         ),
         (
             "synchronous function",

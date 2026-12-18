@@ -1,43 +1,50 @@
-//! Public typed-future selected-world AOT regression (#590).
+//! Public typed endpoint selected-world AOT regressions (#590 and #591).
 //! Original Suss fixture, MIT OR Apache-2.0. Compilation is not runtime acceptance.
 use sha2::{Digest, Sha256};
 use suss_compile::portable_aot::{AotOptions, AsyncImportMapping, compile_file_with_options};
 use suss_reader::Symbol;
 use wit_parser::{Resolve, Type, TypeDefKind, WorldItem};
 
-fn future_nodes(
+fn endpoint_nodes(
     resolve: &Resolve,
     ty: Type,
     seen: &mut std::collections::HashSet<wit_parser::TypeId>,
-    out: &mut Vec<Option<Type>>,
+    out: &mut Vec<(&'static str, Option<Type>)>,
 ) {
     let Type::Id(id) = ty else { return };
     if !seen.insert(id) {
         return;
     }
     match &resolve.types[id].kind {
-        TypeDefKind::Future(payload) => {
-            out.push(*payload);
+        kind @ (TypeDefKind::Future(payload) | TypeDefKind::Stream(payload)) => {
+            out.push((
+                if matches!(kind, TypeDefKind::Future(_)) {
+                    "future"
+                } else {
+                    "stream"
+                },
+                *payload,
+            ));
             if let Some(ty) = payload {
-                future_nodes(resolve, *ty, seen, out);
+                endpoint_nodes(resolve, *ty, seen, out);
             }
         }
         TypeDefKind::Type(ty) | TypeDefKind::List(ty) | TypeDefKind::Option(ty) => {
-            future_nodes(resolve, *ty, seen, out)
+            endpoint_nodes(resolve, *ty, seen, out)
         }
         TypeDefKind::Record(record) => {
             for field in &record.fields {
-                future_nodes(resolve, field.ty, seen, out);
+                endpoint_nodes(resolve, field.ty, seen, out);
             }
         }
         TypeDefKind::Tuple(tuple) => {
             for ty in &tuple.types {
-                future_nodes(resolve, *ty, seen, out);
+                endpoint_nodes(resolve, *ty, seen, out);
             }
         }
         TypeDefKind::Result(result) => {
             for ty in result.ok.iter().chain(&result.err) {
-                future_nodes(resolve, *ty, seen, out);
+                endpoint_nodes(resolve, *ty, seen, out);
             }
         }
         _ => (),
@@ -45,6 +52,15 @@ fn future_nodes(
 }
 #[test]
 fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot() {
+    matrix("future");
+}
+
+#[test]
+fn public_typed_streams_resolve_complete_payload_graphs_before_public_file_aot() {
+    matrix("stream");
+}
+
+fn matrix(endpoint: &str) {
     let dir = tempfile::tempdir().unwrap();
     let temporary_output = tempfile::tempdir().unwrap();
     let output = std::env::var_os("SUSS_TYPED_VALUE_ARTIFACT_DIR")
@@ -68,6 +84,7 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
             false,
         ),
         ("nested-future", "", "future<string>", false),
+        ("nested-stream", "", "stream<string>", false),
         ("context", "", "error-context", false),
         ("owner", "", "own<item>", true),
         (
@@ -77,18 +94,22 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
             true,
         ),
     ] {
+        if kind == "nested-stream" && endpoint == "future" {
+            // Preserve the exact 216 preimplementation future profiles.
+            continue;
+        }
         for context in ["root", "named", "canonical"] {
             for direction in ["import", "export"] {
                 for nested in [false, true] {
                     for asynchronous in [false, true] {
-                        let future = if payload.is_empty() {
-                            "future".to_owned()
+                        let endpoint_type = if payload.is_empty() {
+                            endpoint.to_owned()
                         } else {
-                            format!("future<{payload}>")
+                            format!("{endpoint}<{payload}>")
                         };
                         let value = if nested { "envelope" } else { "endpoint" };
                         let defs = format!(
-                            "{declarations} type endpoint={future};record envelope {{direct:endpoint,nested:list<option<endpoint>>,label:string}}"
+                            "{declarations} type endpoint={endpoint_type};record envelope {{direct:endpoint,nested:list<option<endpoint>>,label:string}}"
                         );
                         let callable = if asynchronous { "async func" } else { "func" };
                         let signature = format!("run:{callable}(value:{value})->{value};");
@@ -112,7 +133,7 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
                             };
                             (
                                 format!(
-                                    "package test:typed-futures@1.0.0;{prefix}world api {{{imports}{defs}{boundary}{extra}}}"
+                                    "package test:typed-{endpoint}s@1.0.0;{prefix}world api {{{imports}{defs}{boundary}{extra}}}"
                                 ),
                                 "run".to_owned(),
                             )
@@ -128,15 +149,15 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
                                 ""
                             };
                             let path = if context == "named" {
-                                "boundary#run"
+                                "boundary#run".to_owned()
                             } else {
-                                "test:typed-futures/values@1.0.0#run"
+                                format!("test:typed-{endpoint}s/values@1.0.0#run")
                             };
                             (
                                 format!(
-                                    "package test:typed-futures@1.0.0;interface values {{{resource_def}{defs}{signature}}}world api {{{direction} {selection};{extra}}}"
+                                    "package test:typed-{endpoint}s@1.0.0;interface values {{{resource_def}{defs}{signature}}}world api {{{direction} {selection};{extra}}}"
                                 ),
-                                path.to_owned(),
+                                path,
                             )
                         };
                         let program = if direction == "import" {
@@ -171,21 +192,24 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
                         assert_eq!(function.kind.is_async(), asynchronous);
                         assert_eq!(function.params.len(), 1);
                         let mut nodes = Vec::new();
-                        future_nodes(
+                        endpoint_nodes(
                             &resolve,
                             function.params[0].ty,
                             &mut Default::default(),
                             &mut nodes,
                         );
-                        assert!(!nodes.is_empty());
+                        assert_eq!(nodes.first().unwrap().0, endpoint);
                         if kind == "unit" {
-                            assert!(nodes.iter().any(Option::is_none));
+                            assert_eq!(nodes, [(endpoint, None)]);
                         }
-                        if kind == "nested-future" {
+                        if let Some(inner) =
+                            kind.strip_prefix("nested-").filter(|name| *name != "data")
+                        {
+                            assert_eq!(nodes[1].0, inner);
                             assert_eq!(nodes.len(), 2);
                         }
                         let mut result_nodes = Vec::new();
-                        future_nodes(
+                        endpoint_nodes(
                             &resolve,
                             function.result.unwrap(),
                             &mut Default::default(),
@@ -215,12 +239,12 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
                         std::fs::write(&source, program).unwrap();
                         std::fs::write(&wit, &schema).unwrap();
                         let name = format!(
-                            "future-{kind}-{context}-{direction}-nested-{nested}-async-{asynchronous}"
+                            "{endpoint}-{kind}-{context}-{direction}-nested-{nested}-async-{asynchronous}"
                         );
                         std::fs::write(output.join(format!("{name}.sus")), program).unwrap();
                         std::fs::write(output.join(format!("{name}.wit")), &schema).unwrap();
                         println!(
-                            "public-typed-future profile={name} selected-path={path} upstream-future-nodes={} complete-mappings=true compiler-source-sha256={} Source-sha256={:x} WIT-sha256={:x}",
+                            "public-typed-{endpoint} profile={name} selected-path={path} upstream-endpoint-nodes={} complete-mappings=true compiler-source-sha256={} Source-sha256={:x} WIT-sha256={:x}",
                             nodes.len(),
                             suss_compile::compiler_source_sha256(),
                             Sha256::digest(program),
@@ -239,7 +263,9 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
                                 successes += 1;
                             }
                             Err(error) => {
-                                println!("public-typed-future refusal={name} diagnostic={error}");
+                                println!(
+                                    "public-typed-{endpoint} refusal={name} diagnostic={error}"
+                                );
                                 refusals.push((name, error));
                             }
                         }
@@ -249,12 +275,12 @@ fn public_typed_futures_resolve_complete_payload_graphs_before_public_file_aot()
         }
     }
     println!(
-        "public-typed-future attempted={attempted} encoded-validated={successes} refused={} runtime-calls=0 zero-selected-async-import-export-profiles=true no-runtime-acceptance-inferred=true",
+        "public-typed-{endpoint} attempted={attempted} encoded-validated={successes} refused={} runtime-calls=0 zero-selected-async-import-export-profiles=true no-runtime-acceptance-inferred=true",
         refusals.len()
     );
-    assert_eq!(attempted, 216);
+    assert_eq!(attempted, if endpoint == "future" { 216 } else { 240 });
     assert!(
         refusals.is_empty(),
-        "public future boundaries failed: {refusals:#?}"
+        "public {endpoint} boundaries failed: {refusals:#?}"
     );
 }

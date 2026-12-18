@@ -34,6 +34,7 @@ fn selector(resolve: &Resolve, ty: Option<Type>) -> String {
         Kind::Option(t) => format!("option<{}>", part(*t)),
         Kind::Result(r) => format!("result<{},{}>", opt(r.ok), opt(r.err)),
         Kind::Future(t) => format!("future<{}>", opt(*t)),
+        Kind::Stream(t) => format!("stream<{}>", opt(*t)),
         Kind::Handle(wit_parser::Handle::Own(id)) => format!("own<{}>", part(Type::Id(*id))),
         _ => {
             let name = def.name.as_deref().expect("WIT named payload");
@@ -66,14 +67,14 @@ impl Plan<'_> {
     }
     pub(super) fn writer_source(&self) -> String {
         let op = self.transfer.unwrap();
-        let schemas = &self.resources.as_ref().unwrap().futures;
+        let schemas = &self.resources.as_ref().unwrap().endpoints;
         let resolve = self.registry.resolve;
         let matches = schemas
             .equivalent(op.id)
             .map(|id| {
                 let key = selector(
                     resolve,
-                    super::super::future_values::Transfer { id, ..op }.payload(resolve),
+                    super::super::endpoints::Transfer { id, ..op }.payload(resolve),
                 );
                 format!("(eq schema \"{key}\")")
             })
@@ -86,10 +87,17 @@ impl Plan<'_> {
             });
         let mismatch = if op.previous {
             "nil"
+        } else if op.stream {
+            "(throw \"Unknown WIT stream payload schema\")"
         } else {
             "(throw \"Unknown WIT future payload schema\")"
         };
-        let hooks = include_str!("future_writer.sus")
+        let source = if op.stream {
+            self.stream_writer_source()
+        } else {
+            include_str!("future_writer.sus").to_owned()
+        };
+        let hooks = source
             .replace("__MATCH__", &condition)
             .replace("__MISS__", mismatch);
         self.registry.source_with(&hooks)
@@ -111,6 +119,8 @@ impl Plan<'_> {
                     LocalGet(local),
                 ],
             );
+        } else if self.writing_stream() {
+            composite::schema_call(f, ROOT, hook, true, local);
         } else if self
             .transfer
             .unwrap()
@@ -145,8 +155,12 @@ impl Plan<'_> {
                 I32Load(MEM),
             ],
         );
-        pointer(&mut f, 0, frame.parameters.offset(1));
-        emit(&mut f, &[Call(HOST), End]);
+        if self.writing_stream() {
+            self.first_chunk(&mut f);
+        } else {
+            pointer(&mut f, 0, frame.parameters.offset(1));
+            emit(&mut f, &[Call(HOST), End]);
+        }
         code.function(&f);
     }
 
@@ -177,7 +191,7 @@ impl Plan<'_> {
     }
 
     pub(super) fn visit_arguments(&self, f: &mut Function, args: u32, action: u32) {
-        for i in [1, 2] {
+        for i in 1..self.import_params.len() {
             emit(
                 f,
                 &[
@@ -287,6 +301,10 @@ impl Plan<'_> {
             ],
         );
         code.function(&f);
+        if self.writing_stream() {
+            self.write_receipt(types, functions, code, exports, first);
+            return;
+        }
         declare("write-terminal", vec![ValType::I32], vec![ValType::I32]);
         let mut f = Function::new([]);
         pointer(&mut f, 0, frame.copied_offset.unwrap());

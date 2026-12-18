@@ -223,25 +223,10 @@ pub fn schemas_and_mapping_authority_precede_macros() {
             "outside core imports",
         ));
     }
-    for (name, declaration, expected) in [
-        (
-            "unused stream",
-            "type unused = stream<string>;",
-            "stream boundary adapters remain unimplemented",
-        ),
-    ] {
-        cases.push((
-            name,
-            WIT.replace(
-                "interface operations {",
-                &format!("interface operations {{ {declaration}"),
-            ),
-            SYNC.to_vec(),
-            ASYNC.to_vec(),
-            false,
-            expected,
-        ));
-    }
+    let stream = WIT.replace("interface operations {", "interface operations { type unused = stream<string>;");
+    assert_ne!(stream, WIT);
+    let witness = reject(&stream, SYNC, ASYNC, THROWING, false);
+    assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
     let typed = WIT.replace("interface operations {", "interface operations { type unused = future<string>;");
     assert_ne!(typed, WIT);
     let witness = reject(&typed, SYNC, ASYNC, THROWING, false);

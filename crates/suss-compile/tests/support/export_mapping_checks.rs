@@ -159,29 +159,15 @@ fn export_mapping_checks_precede_effectful_source_macros() {
         true,
         "owned by a source module",
     ));
-    for (label, extra, expected) in [
-        (
-            "unused exported stream",
-            "type unused = stream<u64>;",
-            "Portable AOT stream boundary adapters remain unimplemented",
-        ),
-        (
-            "unmapped local constructor",
-            "resource unused { constructor(); }",
-            "export mappings must name every selected callable exactly once",
-        ),
-    ] {
-        cases.push((
-            label,
-            WIT.replace(
-                "interface public {",
-                &format!("interface public {{ {extra}"),
-            ),
-            baseline.clone(),
-            false,
-            expected,
-        ));
-    }
+    cases.push((
+        "unmapped local constructor",
+        WIT.replace("interface public {", "interface public { resource unused { constructor(); }"),
+        baseline.clone(), false, "export mappings must name every selected callable exactly once",
+    ));
+    let stream = WIT.replace("interface public {", "interface public { type unused = stream<u64>;");
+    assert_ne!(stream, WIT);
+    let witness = reject(&stream, &baseline, false);
+    assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
     let witness = reject(
         &WIT.replace("interface public {", "interface public { type unused = error-context;"),
         &baseline,
@@ -226,7 +212,7 @@ fn export_mapping_checks_precede_effectful_source_macros() {
         "all-async aliases reach Macro: {witness}"
     );
     println!(
-        "export-mapping-negative-cases={} positive-macro-witnesses=5 no-native-artifacts=true",
+        "export-mapping-negative-cases={} positive-macro-witnesses=6 no-native-artifacts=true",
         cases.len()
     );
 }

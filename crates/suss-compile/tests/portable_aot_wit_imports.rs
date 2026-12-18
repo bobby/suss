@@ -190,9 +190,9 @@ fn unsupported_or_missing_import_authority_fails_before_effectful_macros() {
     .unwrap();
     for (signature, imports, expected) in [
         (
-            "import f: func(x: stream<string>);",
+            "import handles; use handles.{item}; import f: func(x: stream<tuple<borrow<item>,string>>);",
             vec![("f".into(), Symbol::namespaced("host", "f"))],
-            "stream",
+            "stream payloads cannot retain borrowed",
         ),
         (
             "import f: func();",
@@ -212,7 +212,7 @@ fn unsupported_or_missing_import_authority_fails_before_effectful_macros() {
     ] {
         std::fs::write(
             &wit,
-            format!("package test:import-guards; world api {{ {signature} export run: func(); }}"),
+            format!("package test:import-guards; interface handles {{resource item;}} world api {{ {signature} export run: func(); }}"),
         )
         .unwrap();
         let error = compile_file_with_options(

@@ -47,7 +47,7 @@ impl Registry<'_> {
             Shape::Scalar(_)
             | Shape::Resource { .. }
             | Shape::ErrorContext
-            | Shape::Future { .. } => {}
+            | Shape::Reader { .. } => {}
             Shape::String => emit(
                 body,
                 &[

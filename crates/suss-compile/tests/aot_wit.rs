@@ -5,6 +5,9 @@ mod compiled_wit_mixed_imports;
 #[cfg(not(target_family = "wasm"))]
 mod compiled_wit_mixed_resources;
 mod component;
+#[cfg(not(target_family = "wasm"))]
+#[path = "support/endpoint_gates.rs"]
+mod endpoint_gates;
 mod portable_aot;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_lists;
@@ -55,19 +58,21 @@ mod portable_aot_wit_resources;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_review_regressions;
 #[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_streams;
+#[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_type_exports;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_value_shapes;
 mod runtime_dynamic_switch;
+#[cfg(not(target_family = "wasm"))]
+#[path = "support/typed_endpoints.rs"]
+mod typed_endpoints;
+#[cfg(not(target_family = "wasm"))]
+#[path = "support/typed_wit.rs"]
+mod typed_wit;
 #[cfg(not(target_family = "wasm"))]
 mod wit_interop_malformed_responses;
 #[cfg(not(target_family = "wasm"))]
 mod wit_interop_rust_guest;
 #[cfg(not(target_family = "wasm"))]
 mod wit_interop_rust_resources;
-#[cfg(not(target_family = "wasm"))]
-#[path = "support/typed_wit.rs"]
-mod typed_wit;
-#[cfg(not(target_family = "wasm"))]
-#[path = "support/typed_futures.rs"]
-mod typed_futures;

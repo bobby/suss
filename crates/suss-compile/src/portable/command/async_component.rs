@@ -143,9 +143,12 @@ fn component_impl(
         .transpose()?;
     let resource_plan = sync.as_ref().and_then(|plan| plan.resource_plan());
     let imported = u32::try_from(async_indices.len()).map_err(|_| diagnostic("Too many imports"))?;
-    let ids = resource_plan.as_ref().filter(|_| m != 0)
-        .map(|plan| plan.futures.types.as_slice()).unwrap_or_default();
-    let transfers = transfers::Transfers::new(resolve, environment, ids, reference_export, imported)?;
+    let endpoints = resource_plan.as_ref().filter(|_| m != 0).map(|plan| &plan.endpoints);
+    let mut codec_types = std::borrow::Cow::Borrowed(resolve);
+    let transfers = transfers::Transfers::new(
+        &mut codec_types, environment, endpoints, reference_export, imported,
+    )?;
+    let writers = endpoints.map_or(0, |plan| plan.types.len() as u32);
     let transfer_mappings = transfers.mappings();
     let async_imports = async_indices
         .iter()
@@ -183,7 +186,7 @@ fn component_impl(
             .iter()
             .map(|import| {
                 async_data::Plan::with_resources(
-                    resolve,
+                    &codec_types,
                     import.function,
                     reference_export,
                     resource_plan.clone(),
@@ -191,7 +194,7 @@ fn component_impl(
             })
             .chain(async_exports.iter().skip(1).map(|(_, export)| {
                 async_data::Plan::with_resources(
-                    resolve,
+                    &codec_types,
                     async_imports[0].function,
                     export.function,
                     resource_plan.clone(),
@@ -199,7 +202,7 @@ fn component_impl(
             }))
             .collect::<Result<Vec<_>, _>>()?
     };
-    transfers.configure(&mut data);
+    transfers.configure(&mut data)?;
     let c = data.len() as u32;
     let export_codecs = if n == 0 {
         (0..c).collect::<Vec<_>>()
@@ -217,7 +220,7 @@ fn component_impl(
         .zip(&data)
         .map(|(import, codec)| {
             async_bridge::data_module_with_observer(
-                resolve,
+                &codec_types,
                 import.function,
                 import.global,
                 if grouped {
@@ -253,7 +256,7 @@ fn component_impl(
                     vec![]
                 },
                 allow_plain_result,
-                !ids.is_empty(),
+                writers != 0,
             )
         })
         .collect::<Vec<_>>();
@@ -431,7 +434,7 @@ fn component_impl(
     modules.extend(data.iter().map(|plan| plan.module()));
     modules.extend(schemas.iter().map(|schema| schema.wasm.clone()));
     if grouped {
-        modules.push(async_import_group::module(n, synchronous,ids.len() as u32));
+        modules.push(async_import_group::module(n, synchronous, writers));
     }
     if let Some(sync) = &sync {
         modules.push(sync.module()?);

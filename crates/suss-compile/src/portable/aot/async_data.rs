@@ -1,6 +1,8 @@
 //! Owned ordinary-data transfers for the canonical asynchronous journal.
 //! The source projection and recursive codecs are shared with synchronous AOT.
 mod module;
+mod streams;
+mod stream_writes;
 mod writers;
 use super::{
     Diagnostic, HELPERS, Resolve, VALUE, composite, error, error_contexts, parameters, resources,
@@ -80,7 +82,7 @@ impl Frame {
 pub(crate) struct Plan<'a> {
     registry: composite::Registry<'a>,
     resources: Option<resources::Plan>,
-    pub transfer: Option<super::future_values::Transfer>,
+    pub transfer: Option<super::endpoints::Transfer>,
     import_params: Vec<usize>,
     import_result: Option<usize>,
     export_params: Vec<usize>,
@@ -247,7 +249,7 @@ impl<'a> Plan<'a> {
         let (import_params, import_result) = import.map(&mut add).transpose()?.unwrap_or_default();
         let (export_params, export_result) = add(export)?;
         for node in &registry.nodes {
-            if let composite::Shape::Resource { id, .. } | composite::Shape::Future { id, .. } = node.shape {
+            if let composite::Shape::Resource { id, .. } | composite::Shape::Reader { id, .. } = node.shape {
                 if !resources
                     .as_ref()
                     .is_some_and(|plan| plan.owned_ordinal(resolve, id).is_some())
@@ -269,7 +271,7 @@ impl<'a> Plan<'a> {
             registry
                 .nodes
                 .iter()
-                .any(|node| matches!(node.shape, composite::Shape::Resource { .. } | composite::Shape::Future { .. }))
+                .any(|node| matches!(node.shape, composite::Shape::Resource { .. } | composite::Shape::Reader { .. }))
         });
         let import_frame = import
             .map(|import| Frame::new(&registry, import, true))
@@ -322,7 +324,7 @@ impl<'a> Plan<'a> {
         self.writer() || (0..self.registry.nodes.len()).any(|node| self.projection(node))
     }
     pub fn schema_source(&self) -> String {
-        if self.writer() {self.writer_source()} else if self.needs_schema() {
+        if self.reading_stream() { self.stream_reader_source() } else if self.writer() {self.writer_source()} else if self.needs_schema() {
             self.registry.source()
         } else {
             "nil".into()

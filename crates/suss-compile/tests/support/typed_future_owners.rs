@@ -57,8 +57,8 @@ const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.
 
 #[test]
 fn public_typed_future_owns_nested_payloads_and_retires_every_unconsumed_owner() {
-    let scopes = typed_futures::scopes();
-    for (observed, bytes) in typed_futures::variants(
+    let scopes = typed_endpoints::scopes();
+    for (observed, bytes) in typed_endpoints::variants(
         "typed-owner",
         PROGRAM,
         API,
@@ -118,10 +118,10 @@ fn run(
     let receive = peer
         .get_typed_func::<(FutureReader<Packet>, bool, bool), (Packet,)>(&mut *store, "receive")?;
     let other = observed
-        .then(|| typed_futures::Counters::get(store, peer, 3))
+        .then(|| typed_endpoints::Counters::get(store, peer, 3))
         .transpose()?;
     let stats = observed
-        .then(|| typed_futures::Counters::get(store, instance, 3))
+        .then(|| typed_endpoints::Counters::get(store, instance, 3))
         .transpose()?;
     let status = instance.get_typed_func::<(), (u32,)>(&mut *store, "ready-state")?;
     let leases = observed
@@ -328,7 +328,7 @@ fn public_typed_future_direct_read_retires_crossing_owner_before_external_ack() 
         format!("{header}{caller}").replace(r#"(param "mode" u32)"#, r#"(param "reader" $reader)"#),
     )
     .unwrap();
-    for (_, bytes) in typed_futures::variants("direct-read-cancel", source, wit, &["run"], &[]) {
+    for (_, bytes) in typed_endpoints::variants("direct-read-cancel", source, wit, &["run"], &[]) {
         let composed =
             crate::typed_wit::cancellation_caller("direct-read-cancel", &bytes, &template);
         let component = Component::new(engine(), composed).unwrap();
@@ -357,9 +357,10 @@ fn cancel_direct(store: &mut Store<()>, component: &Component) -> wasmtime::Resu
     })?;
     let at_ack = gate.clone();
     linker.root().func_wrap("ack", move |_, (): ()| {
-        let state = at_ack.0.lock().unwrap();
         wasmtime::ensure!(
-            state.cancelled && state.delivered && *drops.lock().unwrap() == [42],
+            at_ack.cancelled()
+                && at_ack.0.lock().unwrap().delivered
+                && *drops.lock().unwrap() == [42],
             "owner must retire before cancellation acknowledgment"
         );
         Ok(())

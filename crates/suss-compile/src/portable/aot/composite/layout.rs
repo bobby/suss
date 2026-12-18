@@ -10,7 +10,7 @@ pub enum Shape {
     Scalar(Scalar),
     String,
     ErrorContext,
-    Future {
+    Reader {
         id: wit_parser::TypeId,
     },
     Resource {
@@ -157,11 +157,11 @@ impl<'a> Registry<'a> {
                     wit_parser::Handle::Own(id) => Shape::Resource { id, owned: true },
                     wit_parser::Handle::Borrow(id) => Shape::Resource { id, owned: false },
                 },
-                TypeDefKind::Future(payload) if self.resource_values => {
+                TypeDefKind::Future(payload) | TypeDefKind::Stream(payload) if self.resource_values => {
                     if let Some(payload) = payload {
                         self.add_at(payload, depth + 1)?;
                     }
-                    Shape::Future { id }
+                    Shape::Reader { id }
                 }
                 TypeDefKind::Tuple(tuple) => {
                     if tuple.types.is_empty() {
@@ -373,7 +373,7 @@ impl<'a> Registry<'a> {
             Shape::Scalar(_)
             | Shape::Resource { .. }
             | Shape::ErrorContext
-            | Shape::Future { .. } => false,
+            | Shape::Reader { .. } => false,
             Shape::String | Shape::List { .. } => true,
             Shape::Product { fields, .. } => fields
                 .iter()

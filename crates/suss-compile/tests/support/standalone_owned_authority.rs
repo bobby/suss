@@ -66,6 +66,7 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
     // former refusal signatures as positive, fully mapped phase witnesses.
     for (label, argument) in [
         ("typed future", "future<own<lc>>"),
+        ("typed stream", "stream<own<lc>>"),
         ("async borrowed argument", "borrow<lc>"),
         ("async nested borrowed argument", "option<list<borrow<lc>>>"),
     ] {
@@ -146,12 +147,6 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
             "run:async func(value:map<string,own<lc>>)",
             "map",
         ),
-        (
-            "typed stream",
-            "run:async func(value:parcel)",
-            "run:async func(value:stream<own<lc>>)",
-            "boundary adapters",
-        ),
         // Imported async borrowed methods are supported when completely mapped.
         // This fixture keeps zero async mappings and must reject the missing path
         // before the effectful Macro witness, rather than reject the method kind.
@@ -204,7 +199,7 @@ fn standalone_schema_and_mapping_guards_precede_user_macro_effects() {
         );
     }
     println!(
-        "standalone-pre-macro rejected={} positive-effect-witnesses=5 resource-component-execution=false zero-async-imports=true",
+        "standalone-pre-macro rejected={} positive-effect-witnesses=6 resource-component-execution=false zero-async-imports=true",
         cases.len()
     );
 }

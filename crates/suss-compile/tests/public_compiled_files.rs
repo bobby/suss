@@ -145,14 +145,14 @@ fn public_file_keeps_io_and_unsupported_boundary_errors_distinct() {
     write(
         root.path(),
         "api.wit",
-        "package test:unsupported-file; world api { export calculate: func(x: list<stream<map<string, u32>>>) -> f64; }",
+        "package test:unsupported-file; interface handles {resource item;} world api {import handles; use handles.{item}; export calculate: func(x: list<stream<tuple<borrow<item>, map<string, u32>>>>) -> f64; }",
     );
     let error = Compiler::new()
         .compile_files(source.to_str().unwrap(), wit.to_str().unwrap())
         .unwrap_err();
     assert!(matches!(error, CompileError::Unsupported(_)), "{error}");
     assert!(
-        error.to_string().contains("stream"),
+        error.to_string().contains("stream payloads cannot retain borrowed"),
         "{error}"
     );
 }

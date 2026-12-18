@@ -197,7 +197,7 @@ fn owned_async_schema_mapping_and_namespace_checks_precede_user_macro_effects() 
     ] {
         assert!(WIT.contains(from));
         let wit = WIT.replace(from, to);
-        if matches!(label, "async borrowed parameter" | "nested async borrowed parameter" | "typed future endpoint") {
+        if matches!(label, "async borrowed parameter" | "nested async borrowed parameter" | "typed future endpoint" | "typed stream endpoint") {
             let witness = reject(&wit, &baseline, false);
             assert!(
                 witness.contains("Compiled macro expansion failed"),
@@ -241,7 +241,7 @@ fn owned_async_schema_mapping_and_namespace_checks_precede_user_macro_effects() 
         );
     }
     println!(
-        "async-owned-pre-macro cases={} supported-effect-witnesses=5 resource-component-execution=false",
+        "async-owned-pre-macro cases={} supported-effect-witnesses=7 resource-component-execution=false",
         cases.len()
     );
 }

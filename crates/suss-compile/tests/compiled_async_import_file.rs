@@ -302,7 +302,7 @@ fn file_async_broken_host_source_link_is_not_treated_as_absent_source() {
 fn schema_only_async_types_check_support_before_effectful_source_macros() {
     for (declaration, diagnostic) in [
         ("type unused = future<string>;", "Compiled macro expansion failed"),
-        ("type unused = stream<string>;", "Portable AOT stream boundary adapters remain unimplemented"),
+        ("type unused = stream<string>;", "Compiled macro expansion failed"),
         ("type unused = future<error-context>;", "Compiled macro expansion failed"),
         ("type unused = error-context;", "Compiled macro expansion failed"),
     ] {

@@ -14,7 +14,7 @@ pub(crate) struct Resource {
 #[derive(Clone)]
 pub(crate) struct Plan {
     pub resources: Vec<Resource>,
-    pub futures: super::super::future_values::Schemas,
+    pub endpoints: super::super::endpoints::Schemas,
 }
 fn resource_id(resolve: &Resolve, mut id: TypeId) -> Option<TypeId> {
     for _ in 0..64 {
@@ -33,7 +33,7 @@ fn has_handle(resolve: &Resolve, ty: Type, own: Option<bool>) -> bool {
     live.iter().any(|id| match resolve.types[id].kind {
         TypeDefKind::Handle(wit_parser::Handle::Own(_)) => own != Some(false),
         TypeDefKind::Handle(wit_parser::Handle::Borrow(_)) => own != Some(true),
-        TypeDefKind::Future(_) => own != Some(false),
+        TypeDefKind::Future(_) | TypeDefKind::Stream(_) => own != Some(false),
         _ => false,
     })
 }
@@ -149,11 +149,11 @@ impl Plan {
                 }
             }
         }
-        let futures = super::super::future_values::Schemas::selected(resolve, world)?;
-        if resources.is_empty() && futures.types.is_empty() {
+        let endpoints = super::super::endpoints::Schemas::selected(resolve, world)?;
+        if resources.is_empty() && endpoints.types.is_empty() {
             return Ok(None);
         }
-        let plan = Self { resources, futures };
+        let plan = Self { resources, endpoints };
         for item in resolve.worlds[world].imports.values() {
             let funcs = match item {
                 WorldItem::Function(function) => vec![function],
@@ -273,20 +273,20 @@ impl Plan {
             .position(|r| r.id == id)
             .map(|i| i as u32)
     }
-    /// Resource and future readers participate in the same private move journal.
+    /// Resources and endpoint readers participate in the same private move journal.
     /// Only real resources appear in `resources` or acquire resource intrinsics.
     pub fn owner_count(&self) -> usize {
-        self.resources.len() + self.futures.types.len()
+        self.resources.len() + self.endpoints.types.len()
     }
     pub fn owned_ordinal(&self, resolve: &Resolve, id: TypeId) -> Option<u32> {
         self.ordinal(resolve, id).or_else(|| {
-            self.futures.ordinal(resolve, id).map(|i| self.resources.len() as u32 + i)
+            self.endpoints.ordinal(resolve, id).map(|i| self.resources.len() as u32 + i)
         })
     }
 
     /// Keep both assemblies in the same order as the carrier's owner ordinals.
     /// Flush the type section before publishing these canonical functions since
-    /// a nested future may introduce a type here for the first time.
+    /// a nested endpoint may introduce a type here for the first time.
     pub fn declare_drops(
         &self,
         types: &mut crate::portable::command::shape::Types<'_>,
@@ -297,8 +297,11 @@ impl Plan {
                 .ok_or_else(|| error("Resource provider type identity is missing"))?;
             canonical.resource_drop(ty);
         }
-        for future in &self.futures.types {
+        for future in self.endpoints.futures() {
             canonical.future_drop_readable(types.named(*future)?);
+        }
+        for stream in self.endpoints.streams() {
+            canonical.stream_drop_readable(types.named(*stream)?);
         }
         Ok(())
     }

@@ -246,8 +246,8 @@ once and retain selected pending imports; a direct pending-import call from a
 synchronous export rejects before provider effects. The executing capture is
 `export-sync-only-initial/`. See [resource handles](wit-resources.md) and
 [error contexts](wit-error-contexts.md) for their distinct lifetime rules.
-See [typed future endpoints](wit-futures.md) for the public reader and writer API.
-Typed streams and optimization require additional support. Source pending cancellation has executing retirement
+See [typed futures](wit-futures.md) and [typed streams](wit-streams.md)
+for the public reader and writer APIs. These use unoptimized file AOT. Source pending cancellation has executing retirement
 coverage. A controlled Returned-receipt race invokes compiled source cancellation
 before the production callback: the source completion stays cancelled while the
 returned dynamic payload is freed. Its normal-callback control returns the data.
@@ -261,7 +261,7 @@ after recursive returned-data cleanup, verifies the VM fault in the generated
 codec, and consumes the Store without entering source catch/finally or retrying
 cleanup. Its original and observation-only controls complete normally. A selected
 `error-context` declaration enables its runtime bindings even when unused.
-Unsupported future payloads and stream declarations fail before source macros run.
+Unsupported future and stream payloads fail before source macros run.
 
 Run the complete mixed-export controls (including both 10,000-scope original/
 observed data and source-cancellation corpora) with:

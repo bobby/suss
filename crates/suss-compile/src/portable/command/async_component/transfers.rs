@@ -2,10 +2,10 @@
 //! result journals. They do not introduce component imports.
 use super::*;
 use crate::portable::{
-    aot::future_values::{self, Transfer},
+    aot::endpoints::{self, Transfer},
     resolve::Environment,
 };
-use wit_parser::{Param, TypeId};
+use wit_parser::{Param, TypeDefKind, TypeId};
 
 pub(super) struct Transfers {
     pub bindings: Vec<Global>,
@@ -15,35 +15,63 @@ pub(super) struct Transfers {
 
 impl Transfers {
     pub fn new(
-        resolve: &Resolve,
+        types: &mut std::borrow::Cow<'_, Resolve>,
         environment: &Environment,
-        ids: &[TypeId],
+        schemas: Option<&endpoints::Schemas>,
         export: &wit_parser::Function,
         first: u32,
     ) -> Result<Self, Diagnostic> {
         let mut bindings = vec![];
         let mut functions = vec![];
-        if !ids.is_empty() {
-            for symbol in [future_values::read_symbol(), future_values::write_symbol()] {
-                let cell = environment.resolve(Phase::Runtime, &symbol, 0..0)?;
-                bindings.push(cell.global().clone());
-            }
-        }
+        let futures = schemas.map_or(&[][..], |s| s.futures());
+        let streams = schemas.map_or(&[][..], |s| s.streams());
         let param = |name: &str, ty| Param {
             name: name.into(),
             ty,
             span: export.span,
         };
-        for writer in [false, true] {
+        // Writer journals form the suffix that can drain after task.return.
+        for (symbol, ids, stream, writer) in [
+            (endpoints::read_symbol(), futures, false, false),
+            (endpoints::stream_read_symbol(), streams, true, false),
+            (endpoints::write_symbol(), futures, false, true),
+            (endpoints::stream_write_symbol(), streams, true, true),
+        ] {
+            if ids.is_empty() {
+                continue;
+            }
+            let binding = bindings.len();
+            bindings.push(
+                environment
+                    .resolve(Phase::Runtime, &symbol, 0..0)?
+                    .global()
+                    .clone(),
+            );
             for (i, &id) in ids.iter().enumerate() {
                 let op = Transfer {
                     id,
                     writer,
+                    binding,
+                    stream,
                     previous: i > 0,
                     install: i + 1 == ids.len(),
                 };
-                let payload = op.payload(resolve);
-                let (name, params, result) = if writer {
+                let payload = op.payload(types);
+                let (name, params, result) = if stream && writer {
+                    let items = chunk(types.to_mut(), id, payload);
+                    (
+                        "write",
+                        vec![param("selector", Type::U32), param("items", items)],
+                        Some(Type::Id(id)),
+                    )
+                } else if stream {
+                    let result = read_result(types.to_mut(), id, payload);
+                    (
+                        "read",
+                        vec![param("reader", Type::Id(id)), param("limit", Type::U32)],
+                        Some(result),
+                    )
+                } else if writer {
                     // The selector projects to a private word reserved for the
                     // writable handle. Unit has no canonical payload bytes.
                     let ty = payload.unwrap_or(Type::U32);
@@ -83,21 +111,22 @@ impl Transfers {
             .iter()
             .map(|(op, function)| ImportMapping {
                 function,
-                global: &self.bindings[usize::from(op.writer)],
+                global: &self.bindings[op.binding],
             })
             .collect()
     }
-    pub fn configure(&self, data: &mut [async_data::Plan<'_>]) {
+    pub fn configure(&self, data: &mut [async_data::Plan<'_>]) -> Result<(), Diagnostic> {
         for (slot, (op, _)) in data[self.first as usize..].iter_mut().zip(&self.functions) {
-            slot.transfer = Some(*op);
+            slot.configure_transfer(*op)?;
         }
         // Extra export codecs reuse the first import signature without a journal.
         if self.first == 0 && !self.functions.is_empty() {
             let op = data[0].transfer;
             for slot in &mut data[self.functions.len()..] {
-                slot.transfer = op;
+                slot.configure_transfer(op.unwrap())?;
             }
         }
+        Ok(())
     }
     pub fn canonical(
         &self,
@@ -111,7 +140,33 @@ impl Transfers {
             .map(|(op, _)| {
                 let ty = types.named(op.id)?;
                 let start = base + functions.len();
-                if op.writer {
+                if op.stream && op.writer {
+                    functions
+                        .stream_write(
+                            ty,
+                            [
+                                CanonicalOption::Async,
+                                CanonicalOption::Memory(0),
+                                CanonicalOption::UTF16,
+                            ],
+                        )
+                        .stream_drop_writable(ty)
+                        .stream_cancel_write(ty, true)
+                        .stream_new(ty);
+                } else if op.stream {
+                    functions
+                        .stream_read(
+                            ty,
+                            [
+                                CanonicalOption::Async,
+                                CanonicalOption::Memory(0),
+                                CanonicalOption::Realloc(realloc),
+                                CanonicalOption::UTF16,
+                            ],
+                        )
+                        .stream_drop_readable(ty)
+                        .stream_cancel_read(ty, true);
+                } else if op.writer {
                     functions
                         .future_write(
                             ty,
@@ -197,4 +252,32 @@ pub(super) fn aliases(
         items.push((name, ExportKind::Func, function));
     }
     items
+}
+
+// Only the private codec sees this result. Its list and optional continuation
+// use the same recursive cleanup as data returned by an ordinary async import.
+fn private_type(resolve: &mut Resolve, id: TypeId, kind: TypeDefKind) -> Type {
+    let mut ty = resolve.types[id].clone();
+    ty.kind = kind;
+    ty.name = None;
+    ty.owner = wit_parser::TypeOwner::None;
+    Type::Id(resolve.types.alloc(ty))
+}
+
+fn chunk(resolve: &mut Resolve, id: TypeId, payload: Option<Type>) -> Type {
+    payload.map_or(Type::U32, |ty| {
+        private_type(resolve, id, TypeDefKind::List(ty))
+    })
+}
+
+fn read_result(resolve: &mut Resolve, id: TypeId, payload: Option<Type>) -> Type {
+    let values = chunk(resolve, id, payload);
+    let next = private_type(resolve, id, TypeDefKind::Option(Type::Id(id)));
+    private_type(
+        resolve,
+        id,
+        TypeDefKind::Tuple(wit_parser::Tuple {
+            types: vec![values, next],
+        }),
+    )
 }

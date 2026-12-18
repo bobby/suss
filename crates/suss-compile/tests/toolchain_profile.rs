@@ -61,15 +61,9 @@ fn extended_profile_resolves_maps_async_future_stream_and_external_id() {
 
 #[test]
 fn prototype_reports_unsupported_boundary_shapes_instead_of_unknown_types() {
-    // Parser support is distinct from implemented language adapters. These
-    // diagnostics can be retired one shape at a time with executing fixtures.
-    for (shape, diagnostic) in [
-        ("map<string, stream<u32>>", "stream"),
-        ("stream<u8>", "stream"),
-        ("list<stream<map<string, u32>>>", "stream"),
-    ] {
+    for shape in ["stream<borrow<item>>", "list<stream<option<borrow<item>>>>"] {
         let wit = format!(
-            "package test:unsupported; world boundary {{ export echo: func(x: {shape}) -> {shape}; }}"
+            "package test:unsupported; interface handles {{resource item;}} world boundary {{ import handles; use handles.{{item}}; export echo: func(x: {shape}); }}"
         );
         let error = suss_compile::Compiler::new()
             .compile("(defn ^:export echo [x] x)", &wit)
@@ -78,7 +72,7 @@ fn prototype_reports_unsupported_boundary_shapes_instead_of_unknown_types() {
             matches!(error, suss_compile::CompileError::Unsupported(_)),
             "{shape}: {error}"
         );
-        assert!(error.to_string().contains(diagnostic), "{shape}: {error}");
+        assert!(error.to_string().contains("stream payloads cannot retain borrowed"), "{shape}: {error}");
     }
 }
 
@@ -86,7 +80,7 @@ fn prototype_reports_unsupported_boundary_shapes_instead_of_unknown_types() {
 fn convenience_compiler_validates_typed_future_reader_carriers() {
     use sha2::{Digest, Sha256};
     const SOURCE: &str = "(defn ^:export echo [x] x)";
-    for (index, shape) in ["future<u8>", "future<u64>", "map<string, future<u32>>", "list<future<map<string, u32>>>"].into_iter().enumerate() {
+    for (index, shape) in ["future<u8>", "future<u64>", "map<string, future<u32>>", "list<future<map<string, u32>>>", "stream<u8>", "map<string, stream<u32>>", "list<stream<map<string, u32>>>"].into_iter().enumerate() {
         let wit = format!("package test:future-readers; world boundary {{ export echo: func(x: {shape}) -> {shape}; }}");
         let bytes = suss_compile::Compiler::new().compile(SOURCE, &wit).unwrap();
         wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all()).validate_all(&bytes).unwrap();
