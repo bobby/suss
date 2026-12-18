@@ -77,7 +77,9 @@ suss run --http /missing --next service/service.wasm middleware/middleware.wasm
 ```
 
 The [service](service/app.sus) responds to `/hello` with status 200 and the
-body `hello`. Other paths return 404 with `missing`. The
+body `hello`. The `/outbound` route passes the request to the HTTP client so
+you can observe the local host’s denial. Other paths return 404 with
+`missing`. The
 [middleware](middleware/app.sus) forwards the request to the supplied
 service and changes a successful 200 response to 202. It preserves the body
 and leaves other status codes alone. Both projects include the official HTTP

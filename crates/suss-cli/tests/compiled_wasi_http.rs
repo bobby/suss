@@ -55,6 +55,7 @@ fn official_http_service_and_middleware_forward_owned_requests_and_response_bodi
         assert_eq!(String::from_utf8(output.stdout).unwrap(), expected);
     }
     for (output, diagnostic) in [
+        (get("/outbound", false), "HTTP request denied"),
         (
             run("middleware", &["run", "--http", "/", "middleware.wasm"]),
             "--next",
