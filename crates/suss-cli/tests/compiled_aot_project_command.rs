@@ -525,7 +525,7 @@ fn check_project_validates_mappings_without_running_initializers_or_writing_outp
     let invalid = check(&[]);
     assert!(!invalid.status.success());
     assert!(
-        String::from_utf8_lossy(&invalid.stderr).contains("unknown"),
+        String::from_utf8_lossy(&invalid.stderr).contains("Unknown WIT export mapping"),
         "{invalid:?}"
     );
     assert_eq!(invalid.stderr, command(root, &[]).stderr);
