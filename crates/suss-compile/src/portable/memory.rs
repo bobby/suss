@@ -18,7 +18,7 @@ pub struct Policy {
 impl Default for Policy {
     fn default() -> Self {
         Self {
-            work_bytes: 256 * MIB,
+            work_bytes: 512 * MIB,
             resident_bytes: 512 * MIB,
         }
     }

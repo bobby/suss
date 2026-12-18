@@ -6,7 +6,7 @@ the selected byte allowances. It cannot predict peak process RSS.
 
 | Setting | Default | What it governs |
 | --- | ---: | --- |
-| `SUSS_COMPILER_MIB` | 256 | Cumulative logical bytes in a preparation scope, including charged nested work |
+| `SUSS_COMPILER_MIB` | 512 | Cumulative logical bytes in a preparation scope, including charged nested work |
 | `SUSS_RESIDENT_MIB` | 512 | Input Wasm bytes of modules resident in each compiler or Runtime session, including its core |
 | `SUSS_GC_INITIAL_MIB` | 64 | Initial guest heap capacity per Store |
 | `SUSS_GC_MAX_MIB` | 1024 | Reservation for the guest heap with a fixed base address, per Store |
@@ -64,7 +64,15 @@ collector reports about 0.8–0.9 MB live in each warmed Store. Keeping a
 graph of 300 vectors and atoms adds about 70 KB. The 64 MiB initial heap
 allows temporary allocation between collections. The higher default limits
 leave room for larger files, macro-generated code and interactive use.
-Small inputs cannot predict the high-water mark of a whole application.
+
+The [full compiler catalog case](../../crates/suss-cli/tests/compiled_record_protocol_projection.rs)
+is much larger. Calling a script-defined macro that requests the complete
+catalog uses about 401 MiB of cumulative tracked work on x86-64, including
+346 MiB for transport and 56 MiB for the analysis graph. The 512 MiB
+default leaves room for that expansion. Macros needing only the record
+binding index can request `:suss/compiler-catalog :record-bindings`.
+A cumulative charge includes temporary work even after its storage is
+released. Measure a representative expansion before lowering the limit.
 
 ## Recovery and isolation
 
