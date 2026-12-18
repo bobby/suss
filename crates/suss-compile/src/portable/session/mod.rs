@@ -759,6 +759,7 @@ impl SessionHost<'_> {
             numeric_memory,
             compiler: Arc::new(Mutex::new(CompilerState {
                 core: initialized,
+                stdout: false,
                 linker,
                 environment,
                 cells: Arc::new(cells),
@@ -892,6 +893,7 @@ impl SessionHost<'_> {
         if self.bootstrap_core {
             replacement.provision_core()?;
         }
+        if registry_lock(&self.compiler).stdout { replacement.inherit_stdout()?; }
         let profiles = registry_lock(&self.native_factories).clone();
         for profile in profiles {
             replacement.install_native_profile(profile)?;

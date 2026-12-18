@@ -34,6 +34,7 @@ pub(super) fn module(
     run: &wit_parser::Function,
     main: &Global,
     initializers: &[String],
+    stdout: bool,
 ) -> Result<Vec<u8>, Diagnostic> {
     let fragments = initializers.len();
     use Instruction::*;
@@ -152,7 +153,8 @@ pub(super) fn module(
     let realloc = get_arguments + 1;
     let release = get_arguments + 2;
     let complete = get_arguments + 3;
-    let imported = get_arguments + 4;
+    let install = get_arguments + 4;
+    let imported = install + u32::from(stdout);
     let mut functions = FunctionSection::new();
     types.ty().function(
         run_abi.params.iter().copied().map(core),
@@ -161,6 +163,13 @@ pub(super) fn module(
     types.ty().function([ValType::I32; 2], [VALUE]);
     types.ty().function([], []);
     types.ty().function([ValType::I32; 3], [ValType::I32]);
+    if stdout {
+        imports.import(
+            "suss.stdout",
+            "install",
+            EntityType::Function(runtime_abi::TYPE_COUNT + 13),
+        );
+    }
     for ty in 11..15 {
         functions.function(runtime_abi::TYPE_COUNT + ty);
     }
@@ -326,6 +335,11 @@ pub(super) fn module(
     let mut start = Function::new([]);
     for index in 0..fragments {
         emit(&mut start, &[Call(HELPERS + index as u32), Drop]);
+        if stdout && index == 0 {
+            // The core must establish its default sink before the host grants
+            // output. Application and dependency initializers can then print.
+            emit(&mut start, &[Call(install)]);
+        }
     }
     emit(&mut start, &[End]);
     code.function(&start);
@@ -400,7 +414,15 @@ mod tests {
             .environment
             .resolve(Phase::Runtime, &Symbol::namespaced("app", "-main"), 0..0)
             .unwrap();
-        let module = super::module(&resolve, arguments, run, binding.global(), &["suss.fragment.0".into()]).unwrap();
+        let module = super::module(
+            &resolve,
+            arguments,
+            run,
+            binding.global(),
+            &["suss.fragment.0".into()],
+            false,
+        )
+        .unwrap();
         wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
             .validate_all(&module)
             .unwrap();

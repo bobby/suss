@@ -414,3 +414,35 @@ fn module_main_resolves_roots_and_runs_the_same_command_in_memory_and_from_disk(
         "{ambiguous:?}"
     );
 }
+
+#[test]
+fn command_output_uses_wasi_stdout_and_survives_repl_reset() {
+    use std::io::Write;
+    use std::process::Stdio;
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    compile(root, r#"(ns app)
+        (defn -main [x]
+          (print "λ雪🦊" x)
+          (flush)
+          (prn "quoted" [1 2])
+          (binding [*print-length* 1] (println [1 2]))
+          (println))"#);
+    let output = run(root, &["ok"]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), "λ雪🦊 ok\"quoted\" [1 2]\n[1 ...]\n\n");
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(root)
+        .arg("repl")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn().unwrap();
+    child.stdin.take().unwrap().write_all(
+        "(println \"λ雪🦊\")\n:reset\n(prn \"ok\")\n".as_bytes(),
+    ).unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success() && output.stderr.is_empty(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), "λ雪🦊\nnil\nnil\n\"ok\"\nnil\n");
+}

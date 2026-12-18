@@ -199,6 +199,7 @@ fn run_eval(expr: &str) {
 fn run_eval_compiled(source: &str, path: Option<std::path::PathBuf>) -> Result<(), String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
     let mut runtime = Session::new_repl().map_err(|error| error.to_string())?;
+    runtime.inherit_stdout().map_err(|error| error.to_string())?;
     let mut macros = CompiledMacros::new().map_err(|error| error.to_string())?;
     let result = portable_repl::evaluate_script_compiled(&mut runtime, &mut macros, source, path)
         .map_err(|error| portable_repl::error_display(&mut runtime, &error))?;
@@ -607,6 +608,7 @@ fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option
     use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
         let mut session = Session::new_repl()?;
+        session.inherit_stdout()?;
         let mut macros = CompiledMacros::new()?;
         macros.set_repl_expansion_fuel(expansion_fuel);
         apply_repl_fuel_limits(&mut session, &mut macros, fuel, compile_fuel);
@@ -641,7 +643,7 @@ fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option
     use std::io::{self, BufRead, IsTerminal};
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
 
-    let mut session = match Session::new_repl() {
+    let mut session = match Session::new_repl().and_then(|mut session| { session.inherit_stdout()?; Ok(session) }) {
         Ok(session) => session,
         Err(error) => {
             eprintln!("Error: {error}");
