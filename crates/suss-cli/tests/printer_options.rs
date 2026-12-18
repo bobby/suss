@@ -477,6 +477,8 @@ fn writer_output_respects_dynamic_options_freshlines_and_writer_rebinding() {
                 (binding [*print-fn* (fn [x] (swap! s str x))]
                   (pr) (print) (prn) (println)
                   (str @s (nil? (flush)))))"#, "\n\ntrue"),
+        (r#"(try (println "x") (catch :default e (ex-message e)))"#,
+         "No output stream is installed"),
         (r#"(binding [*print-fn* (fn [_] false)]
                (try (println "x") (catch :default e (ex-message e))))"#, "Output write failed"),
     ]);

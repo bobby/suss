@@ -7,6 +7,9 @@ use wasm_encoder::*;
 
 const VALUE: ValType = ValType::Ref(RefType::EQREF);
 const WORD: ValType = ValType::I32;
+// Canonical stream operations require fewer than 2^28 items per call.
+// Send at most one memory page and advance by the actual count accepted.
+const WRITE_LIMIT: i32 = 64 * 1024;
 const MEM: MemArg = MemArg {
     offset: 0,
     align: 0,
@@ -160,6 +163,14 @@ pub(super) fn module(cell: &Global) -> Vec<u8> {
             LocalGet(6),
             LocalGet(12),
             I32Sub,
+            LocalTee(13),
+            I32Const(WRITE_LIMIT),
+            I32GtU,
+            If(BlockType::Result(WORD)),
+            I32Const(WRITE_LIMIT),
+            Else,
+            LocalGet(13),
+            End,
             Call(write),
             LocalTee(13),
             I32Const(15),
