@@ -22,6 +22,7 @@ pub struct HttpRequest {
 #[derive(Debug)]
 pub enum Command {
     Doctor,
+    Main { namespace: String, args: Vec<String> },
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
     Repl { fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Evaluate an expression and print the result
@@ -42,7 +43,7 @@ pub enum Command {
     },
     /// Compile a source file to a CLI command component (main mode)
     CompileMain {
-        source: String,
+        source: Option<String>,
         namespace: String,
         src_paths: Vec<String>,
         output: String,
@@ -67,6 +68,7 @@ pub enum Command {
     },
     /// Compile a project from deps.sus
     CompileProject {
+        check: bool,
         /// Optional specific world to compile (if None, compile all)
         world: Option<String>,
         /// Optional config file path (defaults to deps.sus)
@@ -151,6 +153,11 @@ fn parse_invocation(mut parser: lexopt::Parser) -> Result<(CacheFlags, Command),
             Some(Short('h')) | Some(Long("help")) => break Command::Help,
             Some(Short('V')) | Some(Long("version")) => break Command::Version,
             Some(Short('r')) => break parse_repl(&mut parser)?,
+            Some(Short('m')) => {
+                let namespace = parser.value()?.string()?;
+                let args = parser.raw_args()?.map(|arg| arg.string()).collect::<Result<_, _>>()?;
+                break Command::Main { namespace, args };
+            }
             Some(Short('e')) => {
                 let expr = parser.value()?.string()?;
                 break Command::Eval { expr };
@@ -159,7 +166,8 @@ fn parse_invocation(mut parser: lexopt::Parser) -> Result<(CacheFlags, Command),
                 let val_str = val.string()?;
                 break match val_str.as_str() {
                     "repl" => parse_repl(&mut parser)?,
-                    "compile" => parse_compile(&mut parser)?,
+                    "compile" => parse_compile(&mut parser, false)?,
+                    "check" => parse_compile(&mut parser, true)?,
                     "doctor" => {
                         if let Some(arg) = parser.next()? {
                             return Err(arg.unexpected());
@@ -182,10 +190,10 @@ fn parse_invocation(mut parser: lexopt::Parser) -> Result<(CacheFlags, Command),
 ///
 /// Supports four modes:
 /// 1. File mode: `suss compile src.sus -w world.wit -o out.wasm`
-/// 2. Main mode: `suss compile src.sus -m namespace -o out.wasm`
+/// 2. Main mode: `suss compile [src.sus] -m namespace -o out.wasm`
 /// 3. Namespace mode: `suss compile -n myapp.core --src src -w world.wit -o out.wasm`
 /// 4. Project mode: `suss compile` or `suss compile --world :app/v1`
-fn parse_compile(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
+fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, lexopt::Error> {
     let mut source: Option<String> = None;
     let mut world_wit: Option<String> = None;
     let mut main_ns: Option<String> = None;
@@ -242,13 +250,15 @@ fn parse_compile(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
         }
     }
 
+    if check && (entry_ns.is_some() || main_ns.is_some() || world_wit.is_some()) {
+        return Err(lexopt::Error::Custom("check requires project mode".into()));
+    }
     if entry_ns.is_some() && (source.is_some() || main_ns.is_some()) {
         return Err(lexopt::Error::Custom(
             "--namespace cannot be combined with a source file or --main".into(),
         ));
     }
-    if source.is_some()
-        && main_ns.is_some()
+    if main_ns.is_some()
         && (world_wit.is_some() || world_target.is_some() || config_path.is_some())
     {
         return Err(lexopt::Error::Custom(
@@ -303,13 +313,14 @@ fn parse_compile(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
             optimize,
             compile_fuel,
         })
-    } else if source.is_some() && main_ns.is_some() {
-        // Main mode: compile with -main function
-        let source = source.unwrap();
-        let output = output.unwrap_or_else(|| source.replace(".sus", ".wasm"));
+    } else if let Some(namespace) = main_ns {
+        let output = output.unwrap_or_else(|| {
+            let stem = source.as_deref().unwrap_or_else(|| namespace.rsplit('.').next().unwrap());
+            std::path::Path::new(stem).with_extension("wasm").to_string_lossy().into_owned()
+        });
         Ok(Command::CompileMain {
             source,
-            namespace: main_ns.unwrap(),
+            namespace,
             src_paths,
             output,
             optimize,
@@ -332,11 +343,6 @@ fn parse_compile(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
         })
     } else if source.is_none() || world_wit.is_none() {
         // Project mode: no source file, or source without -w/-m
-        if main_ns.is_some() {
-            return Err(lexopt::Error::Custom(
-                "--main requires a source file".into(),
-            ));
-        }
         if source.is_some() && config_path.is_some() {
             return Err(lexopt::Error::Custom(
                 "Project mode cannot combine a positional configuration with --config".into(),
@@ -352,6 +358,7 @@ fn parse_compile(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
             config_path = source;
         }
         Ok(Command::CompileProject {
+            check,
             world: world_target,
             config_path,
             optimize,
@@ -539,6 +546,7 @@ OPTIONS:
         --compile-fuel <N>
                         Override compilation and macro-expansion fuel; evaluation fuel is unchanged
                         Ctrl-C interrupts a running input; fuel does not bound memory
+    -m <NS> [ARGS]  Run -main with all remaining arguments as strings
     -e <EXPR>       Evaluate an expression and print the result
     -h, --help      Print this help message
     -V, --version   Print version information
@@ -552,6 +560,7 @@ GLOBAL OPTIONS (before the command):
 COMMANDS:
     compile         Compile Suss source to WASM components
     run             Run a compiled WASM component
+    check           Validate project components without writing them (project compile options)
     doctor          Check the pinned WASI worlds against the native host
     cache [info|clean]  Show the build directory and its size, or remove its cached state
     analyze         Print a file's forms or analysis as EDN (unstable shape)
@@ -571,6 +580,11 @@ COMMANDS:
         --compile-fuel <N>  Set compilation and macro-expansion fuel (default 10000000); artifact execution is unchanged
         -O, --optimize       Merge the component's modules and optimize them with Binaryen 133 or later
                              (wasm-opt and wasm-merge, from SUSS_WASM_OPT or PATH); not yet with --main
+
+    compile - Command mode:
+        -m, --main <NS>      Compile -main from a source file or resolve NS on the source paths
+        --src <DIR>          Source directory (repeatable, overrides project paths)
+        -o, --output <FILE>  Output command component
 
     compile - File mode (single file compilation):
         -w, --wit <PATH>     WIT file or package directory (including deps)

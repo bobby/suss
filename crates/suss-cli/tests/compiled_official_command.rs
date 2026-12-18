@@ -358,3 +358,59 @@ fn main_compile_fuel_preserves_failed_output_and_executes_explicit_budget() {
                "actual main execution: {}", String::from_utf8_lossy(&output.stderr));
     assert!(output.stdout.is_empty());
 }
+
+#[test]
+fn module_main_resolves_roots_and_runs_the_same_command_in_memory_and_from_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    std::fs::create_dir_all(root.join("src/app")).unwrap();
+    std::fs::write(
+        root.join("src/app/core.sus"),
+        r#"(ns app.core)
+           (defn -main [a b]
+             (if (= a "--flag")
+               (if (= b "") 73 (wasi.cli/exit-with-code 23))
+               (throw 42)))"#,
+    )
+    .unwrap();
+    let direct = cli(&["-m", "app.core", "--flag", ""]);
+    assert!(direct.status.success(), "{direct:?}");
+    assert!(direct.stdout.is_empty());
+    assert!(!root.join("core.wasm").exists());
+    std::fs::rename(root.join("src"), root.join("project")).unwrap();
+    let missing = cli(&["-m", "app.core"]);
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("No source for namespace"));
+    std::fs::write(root.join("deps.sus"), r#"{:src-paths ["project"]}"#).unwrap();
+    let built = cli(&["compile", "-m", "app.core", "-o", "app.wasm"]);
+    assert!(built.status.success(), "{built:?}");
+    for args in [
+        &["-m", "app.core", "--flag", "雪"][..],
+        &["run", "app.wasm", "--", "--flag", "雪"],
+    ] {
+        let output = cli(args);
+        assert_eq!(output.status.code(), Some(23), "{output:?}");
+    }
+    assert_eq!(cli(&["-m", "app.core", "fail", ""]).status.code(), Some(1));
+    std::fs::create_dir_all(root.join("alternate/app")).unwrap();
+    std::fs::write(root.join("alternate/app/core.sus"), "(ns app.core)").unwrap();
+    std::fs::write(
+        root.join("deps.sus"),
+        r#"{:src-paths ["project" "alternate"]}"#,
+    )
+    .unwrap();
+    let ambiguous = cli(&["-m", "app.core", "--flag", ""]);
+    assert!(!ambiguous.status.success());
+    assert!(
+        String::from_utf8_lossy(&ambiguous.stderr)
+            .to_lowercase()
+            .contains("ambiguous"),
+        "{ambiguous:?}"
+    );
+}

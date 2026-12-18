@@ -13,7 +13,29 @@ pub fn run(
     grants: &Grants,
     http: Option<&HttpRequest>,
 ) {
-    match run_component_impl(path, invoke, command_mode, args, grants, http) {
+    let result = if let Some(request) = http {
+        engine().and_then(|engine| web::run(&engine, path, request, grants))
+    } else {
+        std::fs::read(path)
+            .map_err(|e| format!("Failed to load component '{path}': {e:#}"))
+            .and_then(|bytes| run_bytes(path, &bytes, invoke, command_mode, args, grants))
+    };
+    finish(result);
+}
+
+pub fn run_main(namespace: &str, bytes: &[u8], args: &[String]) {
+    finish(run_bytes(
+        namespace,
+        bytes,
+        "run",
+        true,
+        args,
+        &Grants::default(),
+    ));
+}
+
+fn finish(result: Result<(), String>) {
+    match result {
         Ok(()) => {}
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -23,13 +45,13 @@ pub fn run(
 }
 
 /// Implementation of component runner with wasmtime
-fn run_component_impl(
+fn run_bytes(
     path: &str,
+    bytes: &[u8],
     invoke: &str,
     command_mode: bool,
     args: &[String],
     grants: &Grants,
-    http: Option<&HttpRequest>,
 ) -> Result<(), String> {
     use wasmtime::Store;
     use wasmtime::component::{Component, Linker, ResourceTable, Val};
@@ -51,16 +73,9 @@ fn run_component_impl(
     }
 
     let engine = engine()?;
-    if let Some(request) = http {
-        return web::run(&engine, path, request, grants);
-    }
-
-    // Load component from file
-    let bytes =
-        std::fs::read(path).map_err(|e| format!("Failed to load component '{path}': {e:#}"))?;
     // The component's large core modules (the runtime and core image) are
     // compiled once and supplied by name (#403).
-    let (component, lifted_modules) = build_cache::linked_component(&engine, &bytes)
+    let (component, lifted_modules) = build_cache::linked_component(&engine, bytes)
         .map_err(|e| format!("Failed to load component '{path}': {e:#}"))?;
 
     let official_command = component
@@ -311,7 +326,7 @@ fn configure_grants(
     Ok(())
 }
 
-fn engine() -> Result<wasmtime::Engine, String> {
+pub(super) fn engine() -> Result<wasmtime::Engine, String> {
     use wasmtime::{Config, Engine};
     // Enable component model and GC
     let mut config = Config::new();

@@ -5,6 +5,15 @@ Project compilation creates an isolated compiled Macro session for each selected
 world and defers Runtime initialization to component instantiation. It does not
 call the prototype compiler or its tree-walking macro evaluator.
 
+Use `suss check` to compile and validate each component without writing
+the configured outputs. For example, `suss check --config deps.sus --world :library`
+selects only the library below. The command accepts project compilation
+options, including `--compile-fuel`. Compile-time macros run. Runtime
+initializers do not. Validation checks component types and explicit WIT
+mappings. It does not establish that a host supplies the imports or that
+the output directory is writable. [`suss doctor`](../../examples/wasi/README.md#check-host-support)
+checks the native host against the pinned WASI worlds.
+
 A world may configure its entry namespace, selected WIT world and exact exported
 paths explicitly:
 
