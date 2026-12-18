@@ -375,7 +375,7 @@ fn expansion_inspection_observes_lexical_calls_without_publishing_or_running_run
     use portable::expansion::Expansion;
     let mut macros = CompiledMacros::new().unwrap();
     let mut repl = Session::new_repl().unwrap();
-    let source = r#"(defmacro inner [] (if (contains? &env 'x) 42 0))
+    let source = r#"(defmacro inner [] (if (contains? (get &env :locals) 'x) 42 0))
 (defmacro outer [] (list 'inner))
 (def hidden (let [x 7] (outer)))
 (throw 99)"#;
@@ -476,7 +476,7 @@ fn expansion_limit_is_cumulative_across_calls_but_new_inputs_get_fresh_limits() 
     };
     let warm = one(&mut repl, &mut macros);
     assert_eq!(number(&mut repl, &warm), 42);
-    let calls = "(cheap 1) ".repeat(100);
+    let calls = "(cheap 1) ".repeat(512);
     let err = Expansion::limited(SMALL_OPERATION_FUEL)
         .run(|| repl.eval_with_macros(&format!("(do {calls})"), &mut macros))
         .unwrap_err();
