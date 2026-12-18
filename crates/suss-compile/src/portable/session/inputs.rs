@@ -87,6 +87,19 @@ impl CompilationSnapshot {
         expander: &mut dyn portable::ExpansionHost,
         origin: Option<&portable::SourceOrigin>,
     ) -> Result<Vec<PreparedInput>, SessionError> {
+        // Let the ordinary single-fragment path do its own conditional
+        // selection unless the input can actually change namespace mid-way.
+        use suss_reader::forms::Kind;
+        if !forms.iter().enumerate().any(|(i, form)| {
+            matches!(form.kind, Kind::SplicingConditional(_))
+                || (i != 0
+                    && (portable::source::starts_namespace(form)
+                        || matches!(form.kind, Kind::Conditional(_))))
+        }) {
+            return self
+                .prepare_with_origin(forms, span, expander, origin)
+                .map(|input| vec![input]);
+        }
         let mut request = portable::ExpansionRequest::new(expander, span.clone())
             .map_err(SessionError::Compile)?;
         let selected = suss_reader::forms::resolve_conditionals_metered(forms, &mut |work| {

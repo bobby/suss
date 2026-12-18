@@ -189,14 +189,16 @@ fn assemble(
     instances.instantiate(0, std::iter::empty::<(&str, ModuleArg)>());
     instances.instantiate(1, std::iter::empty::<(&str, ModuleArg)>());
     instances.instantiate(2, [("suss.runtime", ModuleArg::Instance(0))]);
-    for index in 0..fragments.len() {
-        instances.instantiate(
-            3 + index as u32,
-            [
-                ("suss.runtime", ModuleArg::Instance(0)),
-                ("suss.bindings.runtime", ModuleArg::Instance(2)),
-            ],
-        );
+    let links = crate::portable::aot::fragment_links(fragments.iter())?;
+    for (index, links) in links.into_iter().enumerate() {
+        let mut args = vec![
+            ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
+            ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
+        ];
+        args.extend(links.into_iter().map(|(name, definer)| {
+            (name, ModuleArg::Instance(3 + definer as u32))
+        }));
+        instances.instantiate(3 + index as u32, args);
     }
     if load_count != 0 {
         instances.instantiate(3 + fragments.len() as u32, initialization.arguments(0, 2, 3));
