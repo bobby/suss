@@ -22,13 +22,15 @@ fn emit(f: &mut Function, ops: &[Instruction<'_>]) {
 pub(super) fn module(cell: &Global) -> Vec<u8> {
     let mut types = abi::prelude();
     let mut imports = ImportSection::new();
+    let mut imported = 0;
     let mut function = |module: &str, name: &str, args: &[ValType], results: &[ValType]| {
-        let index = types.len();
+        let index = imported;
+        imported += 1;
         types
             .ty()
             .function(args.iter().copied(), results.iter().copied());
-        imports.import(module, name, EntityType::Function(index));
-        index - abi::TYPE_COUNT
+        imports.import(module, name, EntityType::Function(abi::TYPE_COUNT + index));
+        index
     };
     let set = function("suss.runtime", "binding-set", &[VALUE, VALUE], &[]);
     let closure = function(
@@ -81,10 +83,10 @@ pub(super) fn module(cell: &Global) -> Vec<u8> {
             }),
         );
     }
-    let sink = types.len() - abi::TYPE_COUNT;
+    let sink = imported;
     let mut functions = FunctionSection::new();
     functions.function(abi::INVOKE);
-    functions.function(types.len());
+    functions.function(abi::TYPE_COUNT + imported);
     types.ty().function([], []);
     let mut exports = ExportSection::new();
     exports.export("install", ExportKind::Func, sink + 1);

@@ -64,11 +64,18 @@ impl Stdout {
         let Some(Type::Id(error)) = shape.err else {
             return Err(invalid());
         };
+        // The stdout interface imports error-code from wasi:cli/types.
+        // Keep that interface alias when encoding the signature, and follow
+        // it to the enum for the canonical discriminant size check.
+        let mut definition = error;
+        while let TypeDefKind::Type(Type::Id(next)) = resolve.types[definition].kind {
+            definition = next;
+        }
         if !matches!(
             resolve.types[stream].kind,
             TypeDefKind::Stream(Some(Type::U8))
         ) || shape.ok.is_some()
-            || !matches!(&resolve.types[error].kind,TypeDefKind::Enum(e) if e.cases.len() <= 256)
+            || !matches!(&resolve.types[definition].kind, TypeDefKind::Enum(e) if e.cases.len() <= 256)
         {
             return Err(invalid());
         }

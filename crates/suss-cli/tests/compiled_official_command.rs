@@ -48,6 +48,12 @@ fn main_emits_official_async_result_and_normal_number_completion_succeeds() {
         .cranelift_opt_level(wasmtime::OptLevel::None);
     let engine = Engine::new(&config).unwrap();
     let component = Component::from_file(&engine, root.path().join("app.wasm")).unwrap();
+    assert!(
+        component
+            .component_type()
+            .imports(&engine)
+            .all(|(name, _)| !name.starts_with("wasi:cli/stdout@"))
+    );
     let interface = component
         .get_export_index(None, "wasi:cli/run@0.3.1")
         .expect("official versioned command interface");
@@ -421,16 +427,28 @@ fn command_output_uses_wasi_stdout_and_survives_repl_reset() {
     use std::process::Stdio;
     let project = tempfile::tempdir().unwrap();
     let root = project.path();
-    compile(root, r#"(ns app)
+    compile(
+        root,
+        r#"(ns app)
+        (println "init")
         (defn -main [x]
-          (print "λ雪🦊" x)
+          (print "λ雪🦊" (str x x x x x x x x))
           (flush)
           (prn "quoted" [1 2])
           (binding [*print-length* 1] (println [1 2]))
-          (println))"#);
-    let output = run(root, &["ok"]);
+          (println))"#,
+    );
+    // Span a memory page without relying on a long OS argument limit.
+    let chunk = "a".repeat(9000);
+    let output = run(root, &[&chunk]);
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(String::from_utf8(output.stdout).unwrap(), "λ雪🦊 ok\"quoted\" [1 2]\n[1 ...]\n\n");
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        format!(
+            "init\nλ雪🦊 {}\"quoted\" [1 2]\n[1 ...]\n\n",
+            chunk.repeat(8)
+        )
+    );
 
     let mut child = Command::new(env!("CARGO_BIN_EXE_suss"))
         .current_dir(root)
@@ -438,11 +456,21 @@ fn command_output_uses_wasi_stdout_and_survives_repl_reset() {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .spawn().unwrap();
-    child.stdin.take().unwrap().write_all(
-        "(println \"λ雪🦊\")\n:reset\n(prn \"ok\")\n".as_bytes(),
-    ).unwrap();
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all("(println \"λ雪🦊\")\n:reset\n(prn \"ok\")\n".as_bytes())
+        .unwrap();
     let output = child.wait_with_output().unwrap();
-    assert!(output.status.success() && output.stderr.is_empty(), "{output:?}");
-    assert_eq!(String::from_utf8(output.stdout).unwrap(), "λ雪🦊\nnil\nnil\n\"ok\"\nnil\n");
+    assert!(
+        output.status.success() && output.stderr.is_empty(),
+        "{output:?}"
+    );
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "λ雪🦊\nnil\nnil\n\"ok\"\nnil\n"
+    );
 }
