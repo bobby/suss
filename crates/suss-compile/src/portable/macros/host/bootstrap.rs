@@ -1,6 +1,24 @@
 //! Install the ordinary compiled macros shared by sessions and AOT.
 use super::*;
 
+pub(super) const NAMES: [&str; 15] = [
+    "->>",
+    "assert",
+    "defmethod",
+    "defmulti",
+    "defn",
+    "defrecord",
+    "delay",
+    "doseq",
+    "lazy-seq",
+    "vswap!",
+    "when-let",
+    "if-some",
+    "when-some",
+    "with-precision",
+    "case",
+];
+
 pub(super) fn install(macros: &mut MacroHost<'_>) -> Result<(), SessionError> {
     macros.enter_namespace("suss.core")?;
     macros.define(crate::portable_defn::SOURCE)?;
@@ -17,25 +35,5 @@ pub(super) fn install(macros: &mut MacroHost<'_>) -> Result<(), SessionError> {
     macros.define(crate::portable_core_macros::DEFMULTI)?;
     macros.define(crate::portable_core_macros::DEFMETHOD)?;
     macros.define(crate::portable_core_macros::ASSERT)?;
-    // Shipped record macro implementations build forms from core's Cons
-    // directly, so they are evaluated as core (#279).
-    macros
-        .session
-        .eval_privileged(crate::portable_record_factories::SOURCE)?;
-    macros
-        .session
-        .eval_privileged(crate::portable_record_label::SOURCE)?;
-    macros
-        .session
-        .eval_privileged(crate::portable_record_protocol_facts::SOURCE)?;
-    macros
-        .session
-        .eval_privileged(crate::portable_record_emitter::SOURCE)?;
-    macros
-        .session
-        .eval_privileged(crate::portable_record_public::SOURCE)?;
-    macros.enter_namespace("suss.core")?;
-    macros.define(crate::portable_record_public::MACRO_SOURCE)?;
-    macros.enter_namespace("user")?;
     Ok(())
 }

@@ -368,6 +368,22 @@ impl MacroHost<'static> {
             native_effects: vec![],
         };
         bootstrap::install(&mut macros)?;
+        // Shipped record macro implementations build forms from core's Cons
+        // directly, so they are evaluated as core (#279).
+        macros
+            .session
+            .eval_privileged(crate::portable_record_factories::SOURCE)?;
+        macros.session.eval_privileged(crate::portable_record_label::SOURCE)?;
+        macros
+            .session
+            .eval_privileged(crate::portable_record_protocol_facts::SOURCE)?;
+        macros
+            .session
+            .eval_privileged(crate::portable_record_emitter::SOURCE)?;
+        macros.session.eval_privileged(crate::portable_record_public::SOURCE)?;
+        macros.enter_namespace("suss.core")?;
+        macros.define(crate::portable_record_public::MACRO_SOURCE)?;
+        macros.enter_namespace("user")?;
         // Bootstrap code is already rooted in the Store. User source cache
         // accounting starts empty, including after an explicit session reset.
         catalog(&macros.catalog).artifact_cache = Default::default();
@@ -1382,7 +1398,7 @@ impl ExpansionHost for MacroHost<'_> {
                 (name.namespace.is_none() && catalog(&self.catalog).definitions.contains_key(&own)).then_some(own)
             })
             .or_else(|| {
-                ["->>", "assert", "defmethod", "defmulti", "defn", "defrecord", "delay", "doseq", "lazy-seq", "vswap!", "when-let", "if-some", "when-some", "with-precision", "case"]
+                bootstrap::NAMES
                     .into_iter()
                     .find_map(|core_name| {
                         context

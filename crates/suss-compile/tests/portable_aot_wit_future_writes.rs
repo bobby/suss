@@ -373,11 +373,14 @@ fn wit_v2_futures_distinguish_identical_record_layouts() {
       record right { id: u64 }
       type left-reader = future<result<option<left>,string>>;
       type right-reader = future<result<option<right>,string>>;
-      export check: async func(n: u64) -> bool;
+      export send: async func(n: u64) -> tuple<left-reader,right-reader,bool>;
+      export check: async func(a: left-reader, b: right-reader, n: u64) -> bool;
+      export sent: async func() -> bool;
     }";
     let source = r#"(ns app (:require [suss.async] [suss.wit.v2 :as wit] [suss.result :as result])
                             (:require-macros [suss.async :refer [future await]]))
-        (defn check [n]
+        (def writers (atom nil))
+        (defn send [n]
           (future
             (let [x (result/ok (wit/->Left n))
                   y (result/ok (wit/->Right n))
@@ -385,26 +388,78 @@ fn wit_v2_futures_distinguish_identical_record_layouts() {
                   rejected (try (suss.wit.future/write "result<option<right>,string>" x failure)
                                 false (catch :default e true))
                   a (suss.wit.future/write "result<option<left>,string>" x failure)
-                  b (suss.wit.future/write "result<option<right>,string>" y failure)
-                  first-value (await (suss.wit.future/read (nth a 0)))
-                  second-value (await (suss.wit.future/read (nth b 0)))
-                  sent-a (await (nth a 1))
-                  sent-b (await (nth b 1))]
-              (and rejected sent-a sent-b (= first-value x) (= second-value y)
-                   (not= first-value second-value)))))"#;
-    for (_, bytes) in typed_endpoints::variants("record-readers", source, api, &["check"], &[]) {
+                  b (suss.wit.future/write "result<option<right>,string>" y failure)]
+              (reset! writers [(nth a 1) (nth b 1)])
+              (list (first a) (first b) rejected))))
+        (defn check [a b n]
+          (future
+            (let [x (await (suss.wit.future/read a))
+                  y (await (suss.wit.future/read b))]
+              (and (= x (result/ok (wit/->Left n)))
+                   (= y (result/ok (wit/->Right n))) (not= x y)))))
+        (defn sent []
+          (future
+            (let [a (await (first @writers)) b (await (nth @writers 1))]
+              (reset! writers nil)
+              (and a b))))"#;
+    #[derive(
+        wasmtime::component::ComponentType, wasmtime::component::Lift, wasmtime::component::Lower,
+    )]
+    #[component(record)]
+    struct Row {
+        id: u64,
+    }
+    type Reader = FutureReader<Result<Option<Row>, String>>;
+    for (observed, bytes) in typed_endpoints::variants(
+        "record-readers",
+        source,
+        api,
+        &["send", "check", "sent"],
+        &[],
+    ) {
         let component = Component::new(engine(), &bytes).unwrap();
         let mut store = Store::new(engine(), ());
         store.set_fuel(200_000_000).unwrap();
-        let instance =
-            drive(Linker::new(engine()).instantiate_async(&mut store, &component)).unwrap();
-        let check = instance
-            .get_typed_func::<(u64,), (bool,)>(&mut store, "check")
+        // Wasmtime cannot rendezvous a nonnumeric payload inside one instance.
+        let linker = Linker::new(engine());
+        let sender = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let receiver = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let send = sender
+            .get_typed_func::<(u64,), ((Reader, Reader, bool),)>(&mut store, "send")
             .unwrap();
-        let result =
-            drive(store.run_concurrent(async |a| check.call_concurrent(a, (u64::MAX,)).await))
+        let check = receiver
+            .get_typed_func::<(Reader, Reader, u64), (bool,)>(&mut store, "check")
+            .unwrap();
+        let sent = sender
+            .get_typed_func::<(), (bool,)>(&mut store, "sent")
+            .unwrap();
+        let ((a, b, rejected),) =
+            drive(store.run_concurrent(async |a| send.call_concurrent(a, (u64::MAX,)).await))
                 .unwrap()
                 .unwrap();
-        assert_eq!(result, (true,));
+        assert!(rejected);
+        store.gc(None).unwrap();
+        assert!(
+            drive(store.run_concurrent(async |access| {
+                check.call_concurrent(access, (a, b, u64::MAX)).await
+            }))
+            .unwrap()
+            .unwrap()
+            .0
+        );
+        assert!(
+            drive(store.run_concurrent(async |access| sent.call_concurrent(access, ()).await))
+                .unwrap()
+                .unwrap()
+                .0
+        );
+        if observed {
+            for instance in [sender, receiver] {
+                typed_endpoints::Counters::get(&mut store, instance, 3)
+                    .unwrap()
+                    .retired(&mut store, 4, 1)
+                    .unwrap();
+            }
+        }
     }
 }
