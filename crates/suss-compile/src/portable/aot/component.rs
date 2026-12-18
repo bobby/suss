@@ -173,9 +173,9 @@ pub fn component_with_imports(
         }
     }
     let generic_schema = !registry.nodes.is_empty();
-    // Compile the design's tagged option schema through the ordinary source
-    // pipeline, preserving nominal persistent-vector and keyword identities.
-    // This fragment has no definitions or user macro expansion.
+    let environment = schema_environment(fragments);
+    let records = environment.wit_records.as_deref();
+    // Scalar and string options already use nil or the payload internally.
     let option_schema = exports.iter().any(|export| {
         export.params.iter().any(|(_, ty)| ty.optional())
             || export.result.is_some_and(Boundary::optional)
@@ -187,7 +187,7 @@ pub fn component_with_imports(
     let mut fragments = fragments.to_vec();
     if option_schema {
         fragments.push(super::super::prepare_privileged_fragment(
-            r#"(let [identical suss.core/identical?
+            if records.is_some() { "(fn [lifting value] value)" } else { r#"(let [identical suss.core/identical?
                         make-array suss.core/array get-array suss.core/aget
                         vector-class suss.core/PersistentVector
                         keyword-class suss.core/Keyword
@@ -214,7 +214,7 @@ pub fn component_with_imports(
                                                     (throw "WIT option requires [:none] or [:some value]")))
                                             (throw "WIT option requires [:none] or [:some value]")))
                                     (throw "WIT option requires [:none] or [:some value]")))
-                            (throw "WIT option requires [:none] or [:some value]")))))"#,
+                            (throw "WIT option requires [:none] or [:some value]")))))"# },
             &fragments[0].environment,
             Phase::Runtime,
         )?);
@@ -228,8 +228,8 @@ pub fn component_with_imports(
     }
     if generic_schema {
         fragments.push(super::super::prepare_privileged_fragment(
-            &registry.source(),
-            &fragments[0].environment,
+            &registry.source(records),
+            environment,
             Phase::Runtime,
         )?);
     }

@@ -1,0 +1,38 @@
+(ns suss.result)
+
+;; The immutable vector represents the arm's arguments. [] and [nil]
+;; remain distinct even though unwrapping either success returns nil.
+(deftype Ok [args]
+  IEquiv
+  (-equiv [_ other] (and (instance? Ok other) (= args (.-args other))))
+  IHash
+  (-hash [_] (hash [:suss.result/ok args]))
+  IPrintWithWriter
+  (-pr-writer [_ writer _] (-write writer (str "#suss.result.Ok" (pr-str args)))))
+
+(deftype Err [args]
+  IEquiv
+  (-equiv [_ other] (and (instance? Err other) (= args (.-args other))))
+  IHash
+  (-hash [_] (hash [:suss.result/err args]))
+  IPrintWithWriter
+  (-pr-writer [_ writer _] (-write writer (str "#suss.result.Err" (pr-str args)))))
+
+(defn ok ([] (Ok. [])) ([x] (Ok. [x])))
+(defn err ([] (Err. [])) ([x] (Err. [x])))
+
+(defn valid-args? [args] (and (vector? args) (<= (count args) 1)))
+(defn ok? [r] (and (instance? Ok r) (valid-args? (.-args r))))
+(defn err? [r] (and (instance? Err r) (valid-args? (.-args r))))
+(defn result? [r] (or (ok? r) (err? r)))
+(defn arguments [r]
+  (if (result? r) (.-args r) (throw (ex-info "Expected Ok or Err" {}))))
+(defn payload? [r] (= 1 (count (arguments r))))
+(defn value [r] (first (arguments r)))
+(defn match [r on-ok on-err]
+  (apply (if (ok? r) on-ok on-err) (arguments r)))
+(defn unwrap! [r]
+  (let [v (value r)]
+    (if (ok? r) v
+      (throw (ex-info "Unwrapped Err"
+                      {:type :suss.result/error :error v :result r})))))

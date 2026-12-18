@@ -39,6 +39,10 @@ fn has_handle(resolve: &Resolve, ty: Type, own: Option<bool>) -> bool {
 }
 impl Plan {
     pub fn selected(resolve: &Resolve, world: WorldId) -> Result<Option<Self>, Diagnostic> {
+        Self::for_bindings(resolve, world, false)
+    }
+
+    pub fn for_bindings(resolve: &Resolve, world: WorldId, nominal: bool) -> Result<Option<Self>, Diagnostic> {
         let mut resources = Vec::new();
         let mut owners = BTreeSet::<InterfaceId>::new();
         let mut ids = BTreeSet::<TypeId>::new();
@@ -149,7 +153,7 @@ impl Plan {
                 }
             }
         }
-        let endpoints = super::super::endpoints::Schemas::selected(resolve, world)?;
+        let endpoints = super::super::endpoints::Schemas::selected(resolve, world, nominal)?;
         if resources.is_empty() && endpoints.types.is_empty() {
             return Ok(None);
         }

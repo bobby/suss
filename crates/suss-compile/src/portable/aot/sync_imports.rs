@@ -60,9 +60,10 @@ impl<'a> Plan<'a> {
         bindings: &[Binding<'_>],
         exported: &[Binding<'_>],
         environment: &Environment,
+        nominal: bool,
     ) -> Result<Self, Diagnostic> {
         let resources = world
-            .map(|world| resources::Plan::selected(resolve, world))
+            .map(|world| resources::Plan::for_bindings(resolve, world, nominal))
             .transpose()?
             .flatten();
         let resource_bindings = resources
@@ -234,8 +235,8 @@ impl<'a> Plan<'a> {
         let ordinals = plan.local_ordinals();
         (!ordinals.is_empty()).then(|| resources::backing_module(&ordinals))
     }
-    pub fn schema_source(&self) -> Option<String> {
-        (!self.registry.nodes.is_empty()).then(|| self.registry.source())
+    pub fn schema_source(&self, records: super::RecordNames<'_>) -> Option<String> {
+        (!self.registry.nodes.is_empty()).then(|| self.registry.source(records))
     }
     pub fn needs_post(&self, index: usize) -> bool {
         self.exports[index]

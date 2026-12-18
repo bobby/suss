@@ -31,12 +31,13 @@ pub(crate) fn validate_selected(resolve: &Resolve, world: WorldId) -> Result<(),
     Ok(())
 }
 
-/// Canonical value types are structural except for resource identity. Equivalent
-/// aliases share a private schema tag; distinct nominal resource payloads do not.
+/// Aliases share a private schema tag. The canonical ABI is structural,
+/// but v2 needs the exact record constructor on every nested read and write.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Key {
     Primitive(String),
     Owner(usize),
+    Record(usize),
     Product(bool, Vec<(String, Key)>),
     Variant(Vec<(String, Option<Key>)>),
     Option(Box<Key>),
@@ -49,14 +50,14 @@ enum Key {
     Future(Option<Box<Key>>),
     Stream(Option<Box<Key>>),
 }
-fn key(resolve: &Resolve, ty: Type, depth: usize) -> Result<Key, Diagnostic> {
+fn key(resolve: &Resolve, ty: Type, depth: usize, nominal: bool) -> Result<Key, Diagnostic> {
     if depth >= 64 {
         return Err(error("WIT endpoint payload nesting exceeds 64"));
     }
     let Type::Id(id) = ty else {
         return Ok(Key::Primitive(format!("{ty:?}")));
     };
-    let child = |ty| key(resolve, ty, depth + 1);
+    let child = |ty| key(resolve, ty, depth + 1, nominal);
     let optional = |ty: Option<Type>| ty.map(child).transpose().map(|v| v.map(Box::new));
     Ok(match &resolve.types[id].kind {
         TypeDefKind::Type(ty) => return child(*ty),
@@ -67,6 +68,7 @@ fn key(resolve: &Resolve, ty: Type, depth: usize) -> Result<Key, Diagnostic> {
                 "WIT future payloads cannot retain borrowed resource views",
             ));
         }
+        TypeDefKind::Record(_) if nominal => Key::Record(id.index()),
         TypeDefKind::Record(r) => Key::Product(
             true,
             r.fields
@@ -101,13 +103,13 @@ fn key(resolve: &Resolve, ty: Type, depth: usize) -> Result<Key, Diagnostic> {
 }
 #[derive(Clone, Default)]
 pub(crate) struct Schemas {
-    /// One representative per structural schema, in selected graph order.
+    /// One representative per source schema, in selected graph order.
     pub types: Vec<wit_parser::TypeId>,
     stream_start: usize,
     ordinals: std::collections::BTreeMap<wit_parser::TypeId, u32>,
 }
 impl Schemas {
-    pub fn selected(resolve: &Resolve, world: WorldId) -> Result<Self, Diagnostic> {
+    pub fn selected(resolve: &Resolve, world: WorldId, nominal: bool) -> Result<Self, Diagnostic> {
         validate_selected(resolve, world)?;
         let mut live = LiveTypes::default();
         live.add_world(resolve, world);
@@ -127,7 +129,7 @@ impl Schemas {
         for group in [futures, streams] {
             result.stream_start = result.types.len();
             for id in group {
-                let identity = key(resolve, Type::Id(id), 0)?;
+                let identity = key(resolve, Type::Id(id), 0, nominal)?;
                 let ordinal = *keys.entry(identity).or_insert_with(|| {
                     let ordinal = result.types.len() as u32;
                     result.types.push(id);

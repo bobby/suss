@@ -1,0 +1,14 @@
+(ns suss.wit.v2)
+
+(deftype Present [payload]
+  IEquiv
+  (-equiv [_ other] (and (instance? Present other) (= payload (.-payload other))))
+  IHash
+  (-hash [_] (hash [:suss.wit.v2/present payload]))
+  IPrintWithWriter
+  (-pr-writer [_ writer _] (-write writer (str "#suss.wit.v2.Present" (pr-str [payload])))))
+
+(defn present [x] (Present. x))
+(defn present? [x] (instance? Present x))
+(defn value [x]
+  (if (present? x) (.-payload x) (throw (ex-info "Expected Present" {}))))
