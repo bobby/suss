@@ -638,13 +638,17 @@ fn text(
     }
     let len = array.len(&*store)?;
     charge_read_work(store, len as u64, budget)?;
-    array
-        .elems(&mut *store)?
-        .map(|unit| match unit {
-            Val::I32(unit) => Ok(unit as u16),
-            _ => Err(error("Invalid UTF16 element")),
-        })
-        .collect()
+    let bytes = (len as usize).checked_mul(size_of::<u16>())
+        .ok_or_else(|| error("UTF16 transport length overflow"))?;
+    crate::portable::memory::charge(crate::portable::memory::Stage::Transport, bytes, 0..0)
+        .map_err(|e| wasmtime::Error::msg(e.to_string()))?;
+    let mut units = Vec::new();
+    units.try_reserve_exact(len as usize).map_err(|e| wasmtime::Error::msg(e.to_string()))?;
+    for unit in array.elems(&mut *store)? {
+        let Val::I32(unit) = unit else { return Err(error("Invalid UTF16 element")); };
+        units.push(unit as u16);
+    }
+    Ok(units)
 }
 fn name(
     store: &mut StoreContextMut<'_, ()>,

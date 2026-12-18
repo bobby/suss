@@ -1,6 +1,6 @@
 //! Live GC heap accounting, separate from resident code (design section 7, #15).
 //!
-//! Pinned Wasmtime 49.0.1 exposes no public live-heap counter: `SessionStats`
+//! Pinned Wasmtime 51.0.0-rc.1 exposes no public live-heap counter: `SessionStats`
 //! reports capacity, which never shrinks. After every completed collection,
 //! `runtime/vm/gc.rs` logs the exact `GcHeap::allocated_bytes()` result at
 //! trace level. This test-only probe reads that one record for one synchronous
@@ -122,6 +122,20 @@ fn released_values_return_live_bytes_to_baseline(mut session: Session) {
     for round in 0..3 {
         let value = session.invoke(&build, &[&count]).unwrap();
         let held = live_bytes(&mut session);
+        if round == 0 {
+            eprintln!("GC live bytes before={baseline} held={held} residency={code:?}");
+        }
+        let before_rejection = residency(session.stats());
+        let policy = suss_compile::portable::memory::Policy {
+            work_bytes: 64,
+            ..Default::default()
+        };
+        let (rejected, _) = policy.measure(|| session.eval_with_macros(
+            "(def must-not-be-published 42)", &mut macros,
+        ));
+        assert!(rejected.unwrap_err().to_string().contains("memory admission"));
+        assert_eq!(live_bytes(&mut session), held, "rejection changed live roots");
+        assert_eq!(residency(session.stats()), before_rejection, "rejection installed code");
         assert!(
             held >= baseline + graph,
             "round {round}: handle-held graph {held} vs {baseline}"

@@ -294,3 +294,34 @@ fn expansion_limits_apply_to_every_namespace_command_and_survive_reset() {
     assert_eq!(errors.matches("at bytes").count(), 3, "{output:?}");
     assert!(String::from_utf8_lossy(&output.stdout).lines().any(|line| line == "42"));
 }
+
+#[test]
+fn memory_admission_guest_heap_exhaustion_preserves_earlier_values() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .args(["--no-cache", "repl"])
+        .env("SUSS_GC_INITIAL_MIB", "32")
+        .env("SUSS_GC_MAX_MIB", "64")
+        .env("SUSS_GC", "copying")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // 20 million four-byte references cannot fit a 64 MiB guest reservation.
+    // No host OOM or unbounded recursion is required.
+    child.stdin.take().unwrap().write_all(
+        b"(def kept 73)\n(defmacro huge [] (do (object-array 20000000) 1))\n(huge)\nkept\n:quit\n",
+    ).unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        errors.contains("compiled macro invocation") && errors.contains("GC heap"),
+        "{errors}"
+    );
+    assert!(
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .any(|line| line == "73")
+    );
+}

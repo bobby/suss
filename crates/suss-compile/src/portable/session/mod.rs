@@ -131,7 +131,10 @@ impl fmt::Display for SessionError {
             Self::Language(_) => f.write_str("Uncaught language exception"),
             Self::Trap(_) if self.is_interrupt() => f.write_str("Interrupted"),
             Self::Trap(error) => write!(f, "Runtime trap: {error:#}"),
-            Self::Host(error) => write!(f, "Host error: {error}"),
+            Self::Host(error) => match error.downcast_ref::<wasmtime::GcHeapOutOfMemory<()>>() {
+                Some(cause) => write!(f, "Guest {cause} (SUSS_GC_MAX_MIB)"),
+                None => write!(f, "Host error: {error:#}"),
+            },
             Self::ForeignValue => {
                 f.write_str("Value belongs to another session or a previous reset")
             }

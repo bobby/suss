@@ -621,6 +621,7 @@ impl MacroHost<'_> {
         self.define_source(source, true)
     }
     fn define_source(&mut self, source: &str, privileged: bool) -> Result<(), SessionError> {
+        let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
         let _budget = self.session.operation_budget_scope()?;
         self.session.charge_host_work(source.len() as u64)?;
         let forms = crate::portable::memory::read_forms(source, Some(&mut |work| {

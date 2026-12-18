@@ -302,6 +302,7 @@ impl SessionHost<'_> {
         prepare: impl FnOnce(&CompilationSnapshot, &mut dyn portable::ExpansionHost)
             -> Result<T, SessionError>,
     ) -> Result<(T, SourcePreparation), SessionError> {
+        let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
         self.attach_expander(expander);
         let operation = expander.persistent_macro_context()
             .and_then(|context| context.downcast_ref::<crate::portable_macros::MacroService>())

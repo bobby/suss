@@ -117,3 +117,46 @@ fn expansion_limit_reaches_in_memory_and_warm_aot_builds_without_replacing_the_a
     }
     assert_eq!(cli(&["run", "app.wasm"]).status.code(), Some(23));
 }
+
+#[test]
+fn memory_admission_rejects_a_finite_source_before_replacing_a_command() {
+    let root = tempfile::tempdir().unwrap();
+    let binary = env!("CARGO_BIN_EXE_suss");
+    let file = root.path().join("app.sus");
+    let output = root.path().join("app.wasm");
+    std::fs::write(&output, b"previous output").unwrap();
+    let source = format!(
+        "(ns app) (def xs [{}]) (defn -main [] 42)",
+        "1 ".repeat(40_000)
+    );
+    std::fs::write(&file, source).unwrap();
+    let build = || {
+        Command::new(binary)
+            .current_dir(root.path())
+            .env("SUSS_COMPILER_MIB", "1")
+            .args(["compile", "app.sus", "-m", "app"])
+            .output()
+            .unwrap()
+    };
+    let denied = build();
+    assert!(!denied.status.success());
+    assert!(
+        String::from_utf8_lossy(&denied.stderr)
+            .contains("reader forms and metadata memory admission"),
+        "{denied:?}"
+    );
+    assert_eq!(std::fs::read(&output).unwrap(), b"previous output");
+    std::fs::write(
+        &file,
+        "(ns app) (def -main (fn [] (wasi.cli/exit-with-code 19)))",
+    )
+    .unwrap();
+    let ok = build();
+    assert!(ok.status.success(), "{ok:?}");
+    let ran = Command::new(binary)
+        .current_dir(root.path())
+        .args(["run", "app.wasm"])
+        .output()
+        .unwrap();
+    assert_eq!(ran.status.code(), Some(19), "{ran:?}");
+}

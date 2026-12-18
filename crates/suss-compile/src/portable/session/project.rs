@@ -162,6 +162,7 @@ pub fn compile_project_with_options(
 fn compile_project_typed_with_compile_fuel(
     config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>, optimize: bool,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
+    let _memory = crate::portable::memory::operation().map_err(|e| CompileError::Config(e.message))?;
     if !config.deps.is_empty() {
         return Err(CompileError::Unsupported("Published project dependency loading remains unimplemented; project :deps cannot be ignored".into()));
     }

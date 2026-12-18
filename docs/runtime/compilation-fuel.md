@@ -54,6 +54,8 @@ source, dependencies and lowering inputs. Reusing emitted bytes cannot skip
 transformer effects or their fuel checks. An inspection trace is owned by
 the caller and can retain additional copies of source data.
 
+See [compiler memory admission](compiler-memory.md) for separate byte and guest heap controls.
+
 ## Request boundaries
 
 An outer [`ExpansionRequest`](../../crates/suss-compile/src/portable/mod.rs)

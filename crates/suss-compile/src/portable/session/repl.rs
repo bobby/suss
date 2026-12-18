@@ -299,6 +299,7 @@ pub fn evaluate_compiled_value(
     source: &str,
 ) -> Result<CompiledValue, SessionError> {
     with_input_budget(macros.repl_expansion_fuel, || {
+        let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
         runtime.attach_expander(macros);
         let forms = read_script_forms(source)?;
         let origin = crate::portable::SourceOrigin::new(source, None);
@@ -338,6 +339,7 @@ pub fn evaluate_script_compiled(
     source: &str,
     path: Option<std::path::PathBuf>,
 ) -> Result<String, SessionError> {
+    let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
     runtime.attach_expander(macros);
     let forms = read_script_forms(source)?;
     let origin = crate::portable::SourceOrigin::new(source, path);
