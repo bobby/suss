@@ -127,13 +127,13 @@ fn memory_admission_rejects_a_finite_source_before_replacing_a_command() {
     std::fs::write(&output, b"previous output").unwrap();
     let source = format!(
         "(ns app) (def xs [{}]) (defn -main [] 42)",
-        "1 ".repeat(40_000)
+        "1 ".repeat(100_000)
     );
     std::fs::write(&file, source).unwrap();
     let build = || {
         Command::new(binary)
             .current_dir(root.path())
-            .env("SUSS_COMPILER_MIB", "1")
+            .env("SUSS_COMPILER_MIB", "8")
             .args(["compile", "app.sus", "-m", "app"])
             .output()
             .unwrap()
