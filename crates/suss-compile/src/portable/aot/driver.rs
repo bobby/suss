@@ -794,12 +794,10 @@ fn prepare_inputs_with_hints(
             fragments.push(input.fragment);
         }
         if index + 1 == generated.modules.len() {
-            for cell in fragments.iter().flat_map(|fragment| &fragment.cells) {
-                if matches!(cell.namespace(), "suss.result" | "suss.wit.v2") {
-                    snapshot.environment.reserve_import_definition(cell.clone());
-                }
-            }
-            fragments.last_mut().unwrap().environment.wit_records = Some(generated.records.clone().into());
+            // Seal the generated namespaces before preparing application code.
+            // The first catalog with this marker supplies the schema environment.
+            snapshot.environment.wit_records = Some(generated.records.clone().into());
+            fragments.last_mut().unwrap().environment.wit_records = snapshot.environment.wit_records.clone();
             snapshot.environment.enter_namespace(Phase::Runtime, "user").map_err(SessionError::Compile)?;
         }
     }

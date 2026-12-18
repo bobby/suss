@@ -2,6 +2,7 @@
 //! Each adapter (including endpoints) looks up the same resolved declaration.
 use super::*;
 use std::collections::BTreeMap;
+use suss_reader::forms::Kind;
 use wit_parser::{LiveTypes, Resolve, TypeDefKind, TypeOwner, WorldId};
 
 const WIT: &str = "suss.wit.v2";
@@ -138,6 +139,20 @@ pub(super) fn select(
     bindings
         .modules
         .push(module(RESULT, include_str!("result.sus").into())?);
-    bindings.modules.push(module(WIT, source)?);
+    let mut library = module(WIT, source)?;
+    // WIT field identifiers are symbols even when their spelling normally
+    // reads as a Suss literal. Keep the original identifier and source span.
+    for form in library.forms.iter_mut().rev().take(bindings.records.len()) {
+        let Kind::List(items) = &mut form.kind else {
+            unreachable!()
+        };
+        let Kind::Vector(fields) = &mut items[2].kind else {
+            unreachable!()
+        };
+        for field in fields {
+            field.kind = Kind::Symbol(Symbol::new(&library.source[field.span.clone()]));
+        }
+    }
+    bindings.modules.push(library);
     Ok(bindings)
 }

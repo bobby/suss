@@ -564,3 +564,55 @@ fn wit_v2_indirect_tuple_evaluates_fields_once_in_order() {
         .unwrap();
     assert_eq!(output, [row]);
 }
+
+#[test]
+fn wit_v2_literal_field_names_remain_keywords() {
+    let (mut store, instance) = v2_file(
+        "(defn round [x]
+           (if (and (record? x) (= 42 (:nil x)) (:true x) (= false (:false x)))
+             (wit/->Flags (:nil x) (:true x) (:false x))
+             (throw :field-mismatch)))",
+        "record %flags { nil: u64, true: bool, false: bool }
+         export round: func(x: %flags) -> %flags;",
+        &["round"],
+    );
+    let row = Val::Record(vec![
+        ("nil".into(), Val::U64(42)),
+        ("true".into(), Val::Bool(true)),
+        ("false".into(), Val::Bool(false)),
+    ]);
+    let mut output = [Val::Bool(false)];
+    instance
+        .get_func(&mut store, "round")
+        .unwrap()
+        .call(&mut store, std::slice::from_ref(&row), &mut output)
+        .unwrap();
+    assert_eq!(output, [row]);
+}
+
+#[test]
+fn wit_v2_does_not_expose_replacement_paths_for_generated_types() {
+    let wit = "package test:reserved; world api {
+        record row { id: u64 }
+        export run: func(x: row) -> row;
+    }";
+    for replacement in [
+        "(set! wit/Row suss.core/PersistentArrayMap)",
+        "(set! result/ok? (fn [v] true))",
+        "(with-redefs [result/ok? (fn [v] true)] true)",
+        "(alter-var-root #'wit/Present (fn [_] wit/Row))",
+    ] {
+        let source = format!(
+            "(ns app (:require [suss.wit.v2 :as wit] [suss.result :as result]))
+                              (defn ^:export run [x] {replacement} x)"
+        );
+        let error = Compiler::new()
+            .compile(&source, wit)
+            .err()
+            .expect("binding override");
+        assert!(
+            error.to_string().contains("generated WIT binding"),
+            "{replacement}: {error}"
+        );
+    }
+}

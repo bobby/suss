@@ -862,3 +862,28 @@ fn wit_v2_aliases_share_records_but_interface_versions_do_not() {
     assert!(run.call(&mut store, ()).unwrap().0);
     assert_eq!(store.data().order, ["one", "two", "accept"]);
 }
+
+#[test]
+fn wit_v1_preserves_var_access_for_existing_result_namespace_imports() {
+    let component = compile(
+        "(ns suss.result)
+         (ns app (:require [suss.result :as result]))
+         (defn run [] (let [f (deref #'result/fetch)] (f)))",
+        "package test:legacy; world api {
+            import fetch: func() -> u32;
+            export run: func() -> u32;
+         }",
+        &[("fetch", "suss.result/fetch")],
+    );
+    let mut linker = Linker::<State>::new(engine());
+    linker
+        .root()
+        .func_wrap("fetch", |_, (): ()| Ok((42_u32,)))
+        .unwrap();
+    let mut store = store();
+    let instance = linker.instantiate(&mut store, &component).unwrap();
+    let run = instance
+        .get_typed_func::<(), (u32,)>(&mut store, "run")
+        .unwrap();
+    assert_eq!(run.call(&mut store, ()).unwrap(), (42,));
+}

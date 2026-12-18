@@ -32,8 +32,13 @@ Require `suss.wit.v2` in the leading `ns` of a selected AOT source root. This
 selects one contract for the entire component, including its dependencies,
 sync and async imports and exports, and future and stream payloads. Require
 `suss.result` where you use the Result API. These namespaces come from the
-selected WIT world. Leave them out to keep the original v1 contract during
-migration. A require in a transitive dependency alone cannot select v2.
+selected WIT world. In v2, their types and functions can be used as
+values, but their bindings are reserved. Replacing them with `def`, `set!`,
+`binding` or `with-redefs`, or requesting a mutable Var with `#'` or `var`,
+is a compile error.
+
+Omit the v2 require to keep the original v1 contract during migration.
+A require in a transitive dependency alone cannot select v2.
 
 ```clojure
 (ns app (:require [suss.wit.v2 :as wit] [suss.result :as result]))
@@ -45,7 +50,7 @@ WIT peer can keep using its existing bindings.
 
 | WIT | v1 | v2 |
 | --- | --- | --- |
-| `record user { id: u64, enabled: option<bool> }` | `{:id 42 :enabled false}` | `(wit/->User 42 false)` |
+| `record user { id: u64, enabled: option<bool> }` | `{:id 42 :enabled [:some false]}` | `(wit/->User 42 false)` |
 | `tuple<u64,string>` | `[id name]` | `(list id name)` |
 | `option<bool>` | `[:none]`, `[:some false]` | `nil`, `false` |
 | `option<option<bool>>` | `[:some [:none]]`, `[:some [:some false]]` | `(wit/present nil)`, `(wit/present false)` |
@@ -57,8 +62,9 @@ WIT peer can keep using its existing bindings.
 Generate one `defrecord` per reachable declaration. An alias resolves to the
 original type. Convert the WIT name to upper camel case by capitalizing the
 first letter of each hyphen-separated part. Keep field names as unqualified
-keywords with their original spelling. The positional constructor follows
-declaration order. Use the map constructor for explicit projection.
+keywords with their original spelling, even for `:nil`, `:true` and `:false`.
+The positional constructor follows declaration order. Use the map constructor
+for explicit projection.
 
 ```clojure
 (defn public-user [app-data]
