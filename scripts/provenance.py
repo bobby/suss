@@ -239,6 +239,15 @@ def verify_group(group, recipe):
             check_adaptation(group, entry, raw, recipe)
 
 
+def macro_host_source():
+    """Installation and artifact hashing live in separate Rust modules."""
+    base = ROOT / 'crates/suss-compile/src/portable/macros'
+    host = (base / 'host.rs').read_text()
+    if not re.search(r'^mod\s+expansion_host\s*;', host, re.M):
+        raise ValueError('compiled macro expansion host module missing')
+    return host + '\n' + (base / 'host/expansion_host.rs').read_text()
+
+
 def verify_factory_adaptations(provenance=None, host_source=None):
     """Check compiled helper identities and wiring, never claim execution."""
     if provenance is None:
@@ -278,7 +287,7 @@ def verify_factory_adaptations(provenance=None, host_source=None):
         if len(candidates) != 1 or entry['adapted-declaration-sha256'] != digest(candidates[0]['form'].encode()):
             raise ValueError('stale adapted factory declaration hash')
     if host_source is None:
-        host_source = (ROOT / 'crates/suss-compile/src/portable/macros/host.rs').read_text()
+        host_source = macro_host_source()
     host_source = re.sub(r'\s+', '', host_source)
     if not re.search(r'macros\.session\.eval_privileged\(crate::portable_record_factories::SOURCE\)\?', host_source):
         raise ValueError('compiled factory bootstrap installation missing')
@@ -327,7 +336,7 @@ def verify_label_adaptations(provenance=None, host_source=None, source_bytes=Non
         if entry.get('sha256') != digest(form.encode()):
             raise ValueError('stale record label declaration hash')
     if host_source is None:
-        host_source = (ROOT / 'crates/suss-compile/src/portable/macros/host.rs').read_text()
+        host_source = macro_host_source()
     host_source = re.sub(r'\s+', '', host_source)
     if 'macros.session.eval_privileged(crate::portable_record_label::SOURCE)?;' not in host_source:
         raise ValueError('record label bootstrap installation missing')
