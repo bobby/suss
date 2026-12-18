@@ -138,3 +138,8 @@ selected members, including those the application never calls. See the
 bytes and an asynchronous timer on the native reference host. Resolving a
 package alone does not establish support for all its resource operations or
 the availability of a particular host capability.
+
+The clock example selects the asynchronous adapter through its pending
+clock imports. In a synchronous-only world the automatic
+`wasi:random/random` provider still cannot be combined with explicit host
+mappings. The compiler reports that combination before running source code.
