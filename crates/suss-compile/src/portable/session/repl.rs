@@ -298,13 +298,32 @@ pub fn evaluate_compiled_value(
     macros: &mut crate::portable_macros::CompiledMacros,
     source: &str,
 ) -> Result<CompiledValue, SessionError> {
-    let limit = macros.repl_expansion_fuel;
-    let mut evaluate = || {
+    with_input_budget(macros.repl_expansion_fuel, || {
         runtime.attach_expander(macros);
         let forms = read_script_forms(source)?;
         let origin = crate::portable::SourceOrigin::new(source, None);
         evaluate_forms_compiled(runtime, macros, forms, source.len(), &origin)
-    };
+    })
+}
+
+/// Match ordinary inputs for namespace commands in both terminal frontends.
+pub fn namespace_command(
+    runtime: &mut Session,
+    macros: &mut crate::portable_macros::CompiledMacros,
+    command: &str,
+    namespace: &str,
+) -> Result<(), SessionError> {
+    with_input_budget(macros.repl_expansion_fuel, || match command {
+        ":load" => runtime.load_namespace_with_macros(namespace, macros).map(drop),
+        ":reload" | ":reload-all" => runtime
+            .reload_namespace_with_macros(namespace, command == ":reload-all", macros)
+            .map(drop),
+        ":in-ns" => runtime.enter_namespace(namespace),
+        _ => Err(wasmtime::Error::msg(format!("Unknown namespace command {command}")).into()),
+    })
+}
+
+fn with_input_budget<T>(limit: Option<u64>, evaluate: impl FnOnce() -> T) -> T {
     match limit {
         Some(fuel) => crate::portable::expansion::Expansion::limited(fuel).run(evaluate),
         None => evaluate(),

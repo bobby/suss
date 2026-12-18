@@ -469,7 +469,13 @@ impl MacroHost<'_> {
         match result {
             Ok(value) => Ok(Some(value)),
             Err(error) => {
-                let message = format!("Compiled macro expansion failed during {stage}: {error}");
+                let detail = match &error {
+                    SessionError::Compile(diagnostic) if diagnostic.span == form.span => {
+                        diagnostic.message.clone()
+                    }
+                    _ => error.to_string(),
+                };
+                let message = format!("Compiled macro expansion failed during {stage}: {detail}");
                 if native || native_owner.is_some() {
                     self.invocation_error = Some(match error {
                         SessionError::Trap(trap) => SessionError::Trap(trap.context(format!(

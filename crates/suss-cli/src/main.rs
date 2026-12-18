@@ -733,19 +733,9 @@ fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option
                     eprintln!("Error: {command} expects one namespace name");
                     continue;
                 };
-                let result = match command {
-                    ":load" => session
-                        .load_namespace_with_macros(namespace, &mut macros)
-                        .map(|_| ()),
-                    ":reload" => session
-                        .reload_namespace_with_macros(namespace, false, &mut macros)
-                        .map(|_| ()),
-                    ":reload-all" => session
-                        .reload_namespace_with_macros(namespace, true, &mut macros)
-                        .map(|_| ()),
-                    ":in-ns" => session.enter_namespace(namespace),
-                    _ => unreachable!(),
-                };
+                let result = portable_repl::namespace_command(
+                    &mut session, &mut macros, command, namespace,
+                );
                 match result {
                     Ok(()) => println!("nil"),
                     Err(error) => eprintln!(

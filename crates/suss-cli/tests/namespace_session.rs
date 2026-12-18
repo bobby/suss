@@ -268,3 +268,29 @@ fn namespace_session_shipped_core_loads_from_supplied_source_roots() {
         .load_namespace("app.data");
     assert!(missing.is_err(), "the default root must not see the supplied project");
 }
+
+#[test]
+fn expansion_limits_apply_to_every_namespace_command_and_survive_reset() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("src")).unwrap();
+    std::fs::write(
+        root.path().join("src/counter.sus"),
+        "(ns counter) (defmacro m [] 42) (def value (m))",
+    ).unwrap();
+    let mut repl = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .args(["--expansion-fuel", "0", "repl"])
+        .current_dir(root.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn().unwrap();
+    repl.stdin.take().unwrap().write_all(
+        b":load counter\n:reload counter\n:reset\n:reload-all counter\n42\n:quit\n",
+    ).unwrap();
+    let output = repl.wait_with_output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let errors = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(errors.matches("Expansion fuel exhausted").count(), 3, "{output:?}");
+    assert_eq!(errors.matches("at bytes").count(), 3, "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stdout).lines().any(|line| line == "42"));
+}

@@ -600,25 +600,9 @@ impl<Out: Write, Err: Write> FrontendHost for NativeReplHost<Out, Err> {
                 .ok_or_else(|| {
                     wasmtime::Error::msg(format!("{command} expects one namespace name"))
                 })?;
-            match command {
-                ":load" => {
-                    self.session
-                        .load_namespace_with_macros(namespace, &mut self.macros)?;
-                }
-                ":reload" => {
-                    self.session.reload_namespace_with_macros(
-                        namespace,
-                        false,
-                        &mut self.macros,
-                    )?;
-                }
-                ":reload-all" => {
-                    self.session
-                        .reload_namespace_with_macros(namespace, true, &mut self.macros)?;
-                }
-                ":in-ns" => self.session.enter_namespace(namespace)?,
-                _ => unreachable!(),
-            }
+            portable_repl::namespace_command(
+                &mut self.session, &mut self.macros, command, namespace,
+            )?;
             let value = self.nil()?;
             return self.complete_submission(value);
         }
