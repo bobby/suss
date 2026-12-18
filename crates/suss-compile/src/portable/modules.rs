@@ -643,6 +643,13 @@ fn compile_snapshot_declarations(
         let origin = super::SourceOrigin::new(unit.source.as_str(), Some(unit.path.clone()));
         expander.begin_source_module(&unit.forms, &origin)
             .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
+        // Linking publishes the protected names before initialization.
+        // A failed load must be able to compile its embedded source again.
+        // Discovery rejects any user file for these two namespaces.
+        let helper = super::stdlib::binding_library(&unit.identity.namespace, phase);
+        if helper {
+            snapshot.begin_wit_library(&unit.identity.namespace);
+        }
         let prepared = super::prepare_fragment_forms_with_origin(
             unit.forms, 0..unit.source.len(), &snapshot, phase, expander, Some(&origin),
         );
@@ -652,7 +659,7 @@ fn compile_snapshot_declarations(
         } = prepared.and_then(|prepared| finished.map(|_| prepared))
         .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
         snapshot = environment;
-        if super::stdlib::binding_library(&unit.identity.namespace, phase) {
+        if helper {
             snapshot.seal_wit_library(&unit.identity.namespace);
         }
         modules.push(PreparedModule {

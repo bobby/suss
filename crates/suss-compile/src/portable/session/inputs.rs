@@ -264,8 +264,6 @@ mod tests {
         let chunk = "(ns measured) (loop [i 500] (if (zero? i) 1 (recur (dec i))))";
         let bytes = session.stats().resident_artifact_bytes;
         session.eval(chunk).unwrap();
-        let cost =
-            session.options().fuel_per_operation - session.operation_fuel_remaining().unwrap();
         let size = session.stats().resident_artifact_bytes - bytes;
         let resident = session.stats().resident_artifact_bytes;
         let first = chunk.replace("measured", "provider");
@@ -285,11 +283,24 @@ mod tests {
         assert_eq!(session.current_namespace(), "measured");
         assert!(session.eval("(ns check (:require provider))").is_err());
 
+        // Interning a fresh namespace costs more than switching to an
+        // existing one. Measure the same warm switch that the batch uses.
+        session.eval(&first).unwrap();
+        session.eval(&second).unwrap();
+        session.eval(&first).unwrap();
+        let cost =
+            session.options().fuel_per_operation - session.operation_fuel_remaining().unwrap();
         session.set_operation_fuel(cost + cost / 2);
         session.eval(&first).unwrap();
         session.eval(&second).unwrap();
-        assert!(matches!(session.eval(&full), Err(SessionError::Trap(trap))
-            if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel)));
+        let result = session.eval(&full);
+        assert!(
+            matches!(&result, Err(SessionError::Trap(trap))
+            if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel)),
+            "cost {cost}, remaining {:?}, error {:?}",
+            session.operation_fuel_remaining(),
+            result.err()
+        );
         session.eval("42").unwrap();
     }
 }

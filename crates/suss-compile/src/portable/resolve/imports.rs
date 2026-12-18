@@ -8,6 +8,11 @@ pub(crate) struct WitBindings {
 }
 
 impl Environment {
+    /// Only on the private compilation snapshot for an embedded helper.
+    pub(crate) fn begin_wit_library(&mut self, namespace: &str) {
+        self.wit.sealed.remove(namespace);
+    }
+
     pub(crate) fn seal_wit_library(&mut self, namespace: &str) {
         self.record_publication(|| publication::Change::SealWit(namespace.into()));
         self.wit.sealed.insert(namespace.into());

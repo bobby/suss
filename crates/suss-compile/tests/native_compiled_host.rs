@@ -1,8 +1,10 @@
 //! Compiler-library clients use the same compiled phase/session host as the CLI.
 
 use suss_compile::{
-    portable::resolve::Phase, portable_macro_data::FormBridge, portable_macros::CompiledMacros,
-    portable_session::{RuntimeNumber, Session, runtime_number},
+    portable::resolve::Phase,
+    portable_macro_data::FormBridge,
+    portable_macros::CompiledMacros,
+    portable_session::{RuntimeNumber, Session, SessionError, runtime_number},
 };
 use suss_reader::forms::Kind;
 use wasmtime::AsContextMut;
@@ -81,4 +83,26 @@ fn compiler_embedding_prepares_aot_without_executing_runtime_initializers() {
         runtime_number(&mut store, &fields[0]).unwrap(),
         Some(RuntimeNumber::Long(42))
     );
+}
+
+#[test]
+fn failed_helper_initialization_allows_retry_without_unsealing_live_names() {
+    let mut session = Session::new_repl().unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    let require = "(ns consumer (:require [suss.result :as r])) (r/unwrap! (r/ok 42))";
+    let original = session.options().fuel_per_operation;
+    session.set_operation_fuel(3000);
+    let err = session
+        .eval_with_macros(require, &mut macros)
+        .err()
+        .expect("helper should exhaust fuel");
+    assert!(
+        matches!(&err, SessionError::Trap(t)
+        if t.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel)),
+        "{err:?}"
+    );
+    session.set_operation_fuel(original);
+    session.eval_with_macros(require, &mut macros).unwrap();
+    let err = session.eval("(ns suss.result) (def Ok 0)").err().unwrap();
+    assert!(err.to_string().contains("generated WIT binding"), "{err}");
 }
