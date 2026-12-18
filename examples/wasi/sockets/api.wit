@@ -1,0 +1,5 @@
+package example:sockets;
+world api {
+  include wasi:sockets/imports@0.3.1;
+  export run: async func() -> u32;
+}

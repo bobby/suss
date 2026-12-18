@@ -1,0 +1,49 @@
+{:src-paths ["."]
+ :worlds
+ {:app
+  {:namespace app
+   :wit "api.wit"
+   :wit-world "api"
+   :imports {"wasi:sockets/types@0.3.1#[static]tcp-socket.create" tcp-socket/create
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.bind" tcp-socket/bind
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.connect" tcp-socket/connect
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.listen" tcp-socket/listen
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.send" tcp-socket/send
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.receive" tcp-socket/receive
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-local-address" tcp-socket/get-local-address
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-remote-address" tcp-socket/get-remote-address
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-is-listening" tcp-socket/get-is-listening
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-address-family" tcp-socket/get-address-family
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.set-listen-backlog-size" tcp-socket/set-listen-backlog-size
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-keep-alive-enabled" tcp-socket/get-keep-alive-enabled
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.set-keep-alive-enabled" tcp-socket/set-keep-alive-enabled
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-keep-alive-idle-time" tcp-socket/get-keep-alive-idle-time
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.set-keep-alive-idle-time" tcp-socket/set-keep-alive-idle-time
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-keep-alive-interval" tcp-socket/get-keep-alive-interval
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.set-keep-alive-interval" tcp-socket/set-keep-alive-interval
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-keep-alive-count" tcp-socket/get-keep-alive-count
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.set-keep-alive-count" tcp-socket/set-keep-alive-count
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-hop-limit" tcp-socket/get-hop-limit
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.set-hop-limit" tcp-socket/set-hop-limit
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-receive-buffer-size" tcp-socket/get-receive-buffer-size
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.set-receive-buffer-size" tcp-socket/set-receive-buffer-size
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.get-send-buffer-size" tcp-socket/get-send-buffer-size
+             "wasi:sockets/types@0.3.1#[method]tcp-socket.set-send-buffer-size" tcp-socket/set-send-buffer-size
+             "wasi:sockets/types@0.3.1#[static]udp-socket.create" udp-socket/create
+             "wasi:sockets/types@0.3.1#[method]udp-socket.bind" udp-socket/bind
+             "wasi:sockets/types@0.3.1#[method]udp-socket.connect" udp-socket/connect
+             "wasi:sockets/types@0.3.1#[method]udp-socket.disconnect" udp-socket/disconnect
+             "wasi:sockets/types@0.3.1#[method]udp-socket.send" udp-socket/send
+             "wasi:sockets/types@0.3.1#[method]udp-socket.receive" udp-socket/receive
+             "wasi:sockets/types@0.3.1#[method]udp-socket.get-local-address" udp-socket/get-local-address
+             "wasi:sockets/types@0.3.1#[method]udp-socket.get-remote-address" udp-socket/get-remote-address
+             "wasi:sockets/types@0.3.1#[method]udp-socket.get-address-family" udp-socket/get-address-family
+             "wasi:sockets/types@0.3.1#[method]udp-socket.get-unicast-hop-limit" udp-socket/get-unicast-hop-limit
+             "wasi:sockets/types@0.3.1#[method]udp-socket.set-unicast-hop-limit" udp-socket/set-unicast-hop-limit
+             "wasi:sockets/types@0.3.1#[method]udp-socket.get-receive-buffer-size" udp-socket/get-receive-buffer-size
+             "wasi:sockets/types@0.3.1#[method]udp-socket.set-receive-buffer-size" udp-socket/set-receive-buffer-size
+             "wasi:sockets/types@0.3.1#[method]udp-socket.get-send-buffer-size" udp-socket/get-send-buffer-size
+             "wasi:sockets/types@0.3.1#[method]udp-socket.set-send-buffer-size" udp-socket/set-send-buffer-size
+             "wasi:sockets/ip-name-lookup@0.3.1#resolve-addresses" ip-name-lookup/resolve-addresses}
+   :exports {"run" app/run}
+   :output "out.wasm"}}}
