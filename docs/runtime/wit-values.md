@@ -30,7 +30,9 @@ No namespace declaration or import is required. Use qualified names such as
 (ns app (:require [suss.wit :as wit] [suss.result :as result]))
 ```
 
-The compiler supplies the required libraries. Their types and functions can
+The compiler supplies the libraries needed by the selected world. Use
+`:require` to load a library for application code when the world itself
+does not use its types. Their types and functions can
 be used as values, but their bindings are reserved. Replacing them with
 `def`, `set!`, `binding` or `with-redefs`, or requesting a mutable Var with
 `#'` or `var`, is a compile error.

@@ -10,6 +10,7 @@ ROOT = APP.parents[1]
 OUT = ROOT / 'results/m5-usermanager/jvm-primary'
 OUT.mkdir(parents=True, exist_ok=True)
 inputs = ['deps.edn', 'oracle/run.clj', 'oracle/usermanager/storage.clj',
+          'oracle/suss/wit.clj', 'oracle/suss/result.clj',
           'src/usermanager/app.cljc', 'fixtures/scenario.json', 'oracle/generate.py']
 def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 before = {name: sha(APP / name) for name in inputs}

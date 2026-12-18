@@ -43,12 +43,15 @@ malformed/overflowing numeric input returns a typed parse failure without a
 write. Structured host storage failures retain the counter increment.
 
 The checked-in scenario and JVM observations use exactly the same application
-namespace under Clojure1.12.6, with an explicit development-only storage adapter.
+namespace under Clojure1.12.6, with a development-only storage adapter and matching WIT constructors in
+`oracle/suss`. The compiled guest uses the selected world's generated
+`suss.wit` and `suss.result` libraries. A missing patch field is nil, while
+`(wit/present nil)` explicitly clears it.
 Regenerate the observations with:
 
 ```sh
 python3 examples/usermanager/oracle/generate.py
-cargo +stable test -p suss-cli --locked --test usermanager_application -- --test-threads=2
+cargo +stable test -p suss-cli --locked --test cli_misc usermanager_application:: -- --test-threads=2
 ```
 
 The scenario checks ordering, Unicode, exact IDs, missing/zero/negative IDs,

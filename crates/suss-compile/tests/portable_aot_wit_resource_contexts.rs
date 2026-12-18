@@ -26,7 +26,8 @@ world api {
   export scoped: func(value: u64, fail: bool) -> result<u64, string>;
 }
 "#;
-const SOURCE: &str = r#"(ns ctx.app)
+// This source also compiles against a world that omits the scoped export.
+const SOURCE: &str = r#"(ns ctx.app (:require [suss.result]))
 (def saved (atom nil))
 (defn rejected [f]
   (when-not (try (f) false (catch :default error true))
