@@ -58,7 +58,7 @@ whole-build reuse so that admission still runs.
 Use `Policy::measure` with representative inputs. Leave room for variation
 in dependency graphs and for larger expansions. For scale, on x86-64 the
 [lexical macro case](../../crates/suss-cli/tests/compiled_macro_cumulative_fuel.rs)
-uses about 18 KiB of tracked work. Its session retains about 3.2 MB of
+uses about 21 KiB of tracked work. Its session retains about 3.2 MB of
 module inputs plus the base runtime. In the live-heap fixture the copying
 collector reports about 0.8–0.9 MB live in each warmed Store. Keeping a
 graph of 300 vectors and atoms adds about 70 KB. The 64 MiB initial heap
