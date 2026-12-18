@@ -158,3 +158,28 @@ pub(crate) const DEFMETHOD: &str = r#"
 // Complete Clojure assert; constructor uses the existing portable Error family.
 // Java AssertionError class identity remains outside this adaptation.
 pub(crate) const ASSERT: &str = include_str!("../../../../../../docs/compatibility/bootstrap/assert.sus");
+
+// Nil-sensitive bindings following Clojure 1.12.6 clojure/core.clj if-some
+// and when-some (Rich Hickey, EPL-1.0, runtime/core-import/epl-v10.html).
+// As with doseq, expand validation here. A single hygienic local keeps the
+// test outside the destructuring scope and preserves single evaluation.
+pub(crate) const IF_SOME: &str = r#"
+(defmacro if-some [bindings then & otherwise]
+  (if (and (vector? bindings) (= 2 (count bindings)) (<= (count otherwise) 1))
+    `(let [value# ~(nth bindings 1)]
+       (if (nil? value#)
+         ~(first otherwise)
+         (let [~(nth bindings 0) value#] ~then)))
+    (throw (ex-info "if-some requires a binding pair, then and optional else"
+                    {:clojure.error/phase :macro-syntax-check}))))
+"#;
+
+pub(crate) const WHEN_SOME: &str = r#"
+(defmacro when-some [bindings & body]
+  (if (and (vector? bindings) (= 2 (count bindings)))
+    `(let [value# ~(nth bindings 1)]
+       (if (nil? value#) nil
+         (let [~(nth bindings 0) value#] ~@body)))
+    (throw (ex-info "when-some requires a binding pair"
+                    {:clojure.error/phase :macro-syntax-check}))))
+"#;
