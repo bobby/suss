@@ -32,6 +32,8 @@ ASSETS = (
     *(f"vendor/wasi/wasi-wit-0.3.1/{path}" for path in (
         "cli/cli.wit", "cli/deps/clocks.wit", "cli/deps/filesystem.wit",
         "cli/deps/random.wit", "cli/deps/sockets.wit",
+        "clocks/clocks.wit", "filesystem/filesystem.wit", "http/http.wit",
+        "random/random.wit", "sockets/sockets.wit",
     )),
 )
 
