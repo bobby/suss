@@ -193,6 +193,8 @@ pub fn repl_error_display(
         format!("{budget} fuel exhausted (limit {limit} per input); raise it with {flag}, or omit it for no limit")
     };
     match error {
+        SessionError::Compile(diagnostic)
+            if diagnostic.message.contains("Expansion fuel exhausted") => error.to_string(),
         SessionError::Trap(trap)
             if evaluation != u64::MAX
                 && trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel) =>
@@ -296,10 +298,17 @@ pub fn evaluate_compiled_value(
     macros: &mut crate::portable_macros::CompiledMacros,
     source: &str,
 ) -> Result<CompiledValue, SessionError> {
-    runtime.attach_expander(macros);
-    let forms = read_script_forms(source)?;
-    let origin = crate::portable::SourceOrigin::new(source, None);
-    evaluate_forms_compiled(runtime, macros, forms, source.len(), &origin)
+    let limit = macros.repl_expansion_fuel;
+    let mut evaluate = || {
+        runtime.attach_expander(macros);
+        let forms = read_script_forms(source)?;
+        let origin = crate::portable::SourceOrigin::new(source, None);
+        evaluate_forms_compiled(runtime, macros, forms, source.len(), &origin)
+    };
+    match limit {
+        Some(fuel) => crate::portable::expansion::Expansion::limited(fuel).run(evaluate),
+        None => evaluate(),
+    }
 }
 
 /// Execute script forms in textual order in one Runtime and one Macro Store.
@@ -428,7 +437,7 @@ pub(crate) fn prepare_script_compiled_batch(
     let cleanup = crate::portable::ExpansionHost::end_declarations(macros, result.is_ok()).map_err(SessionError::Compile);
     match result { Err(error) => Err(error), Ok(value) => { cleanup?; Ok(value) } }
 }
-fn prepare_script_module(
+pub(crate) fn prepare_script_module(
     snapshot: crate::portable_session::CompilationSnapshot,
     macros: &mut dyn crate::portable::ExpansionHost,
     forms: Vec<suss_reader::forms::Form>,

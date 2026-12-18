@@ -369,3 +369,121 @@ fn infinite_lazy_expanded_result_exhausts_without_publication_and_preserves_effe
 
 #[path = "support/completed_macro_work.rs"]
 mod completed_macro_work;
+
+#[test]
+fn expansion_inspection_observes_lexical_calls_without_publishing_or_running_runtime_code() {
+    use portable::expansion::Expansion;
+    let mut macros = CompiledMacros::new().unwrap();
+    let mut repl = Session::new_repl().unwrap();
+    let source = r#"(defmacro inner [] (if (contains? &env 'x) 42 0))
+(defmacro outer [] (list 'inner))
+(def hidden (let [x 7] (outer)))
+(throw 99)"#;
+    let trace = Expansion::default()
+        .inspect_input(&mut repl, source, &mut macros)
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("inspect.sus");
+    std::fs::write(&path, source).unwrap();
+    let file = Expansion::default().inspect_file(&path, &[]).unwrap();
+    for calls in [&trace, &file] {
+        let outer = calls.iter().position(|call| call.name == "outer").unwrap();
+        assert_eq!(calls[outer].position.unwrap().line, 3);
+        assert_eq!(calls[outer + 1].name, "inner");
+        assert_eq!(
+            calls[outer + 1].result.kind,
+            read_forms("42").unwrap()[0].kind
+        );
+    }
+    assert!(
+        file.iter()
+            .any(|call| call.name == "outer" && call.path.as_ref() == Some(&path))
+    );
+    for input in ["hidden", "(outer)"] {
+        assert!(
+            repl.eval_with_macros(input, &mut macros).is_err(),
+            "{input} published"
+        );
+    }
+    let value = repl.eval_with_macros("42", &mut macros).unwrap();
+    assert_eq!(number(&mut repl, &value), 42);
+}
+
+#[test]
+fn expansion_policy_bounds_invocation_without_replenishing_at_nested_boundaries() {
+    use portable::expansion::Expansion;
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.define("(defmacro cheap [x] x)").unwrap();
+    let mut repl = Session::new_repl().unwrap();
+    let literal = Expansion::limited(0)
+        .run(|| repl.eval_with_macros("73", &mut macros))
+        .unwrap();
+    assert_eq!(number(&mut repl, &literal), 73);
+    let error = Expansion::limited(0)
+        .run(|| {
+            Expansion::default().run(|| repl.eval_with_macros("(def never (cheap 1))", &mut macros))
+        })
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("Expansion fuel exhausted"),
+        "{error}"
+    );
+    assert!(repl.eval_with_macros("never", &mut macros).is_err());
+    let recovered = repl.eval_with_macros("(cheap 42)", &mut macros).unwrap();
+    assert_eq!(number(&mut repl, &recovered), 42);
+}
+
+#[test]
+fn expansion_cancellation_targets_the_running_transformer_and_retires_on_failure() {
+    use portable::expansion::Expansion;
+    let expansion = Expansion::default();
+    let controller = expansion.cancellation();
+    let inside = controller.clone();
+    let mut macros = CompiledMacros::new().unwrap();
+    macros
+        .install_observation_hook(move |_, _| {
+            inside.cancel();
+            Ok(0)
+        })
+        .unwrap();
+    macros
+        .define("(defmacro stop [] (suss.harness.observation/capture 1) (loop [] (recur)))")
+        .unwrap();
+    macros.define("(defmacro recover [] 42)").unwrap();
+    let mut repl = Session::new_repl().unwrap();
+    let failure = expansion
+        .run(|| repl.eval_with_macros("(stop)", &mut macros))
+        .unwrap_err();
+    assert!(
+        failure.to_string().to_lowercase().contains("interrupt"),
+        "{failure}"
+    );
+    controller.cancel();
+    let recovered = repl.eval_with_macros("(recover)", &mut macros).unwrap();
+    assert_eq!(number(&mut repl, &recovered), 42);
+}
+
+#[test]
+fn expansion_limit_is_cumulative_across_calls_but_new_inputs_get_fresh_limits() {
+    use portable::expansion::Expansion;
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.define("(defmacro cheap [x] x)").unwrap();
+    let mut repl = Session::new_repl().unwrap();
+    let one = |repl: &mut Session, macros: &mut CompiledMacros| {
+        Expansion::limited(SMALL_OPERATION_FUEL)
+            .run(|| repl.eval_with_macros("(cheap 42)", macros))
+            .unwrap()
+    };
+    let warm = one(&mut repl, &mut macros);
+    assert_eq!(number(&mut repl, &warm), 42);
+    let calls = "(cheap 1) ".repeat(100);
+    let err = Expansion::limited(SMALL_OPERATION_FUEL)
+        .run(|| repl.eval_with_macros(&format!("(do {calls})"), &mut macros))
+        .unwrap_err();
+    assert!(
+        err.to_string().contains("Expansion fuel exhausted"),
+        "{err}"
+    );
+    let recovered = one(&mut repl, &mut macros);
+    assert_eq!(number(&mut repl, &recovered), 42);
+}

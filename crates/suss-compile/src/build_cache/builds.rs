@@ -64,6 +64,11 @@ pub fn reuse_or_build<E>(
     request: &[(&str, String)],
     build: impl FnOnce() -> Result<BTreeMap<String, Vec<u8>>, E>,
 ) -> Result<(BTreeMap<String, Vec<u8>>, bool), E> {
+    // A whole-build hit would bypass transformer effects, observation and limits.
+    #[cfg(suss_host)]
+    if crate::portable::expansion::active() {
+        return build().map(|outputs| (outputs, false));
+    }
     let Some(directory) = current() else {
         return build().map(|outputs| (outputs, false));
     };

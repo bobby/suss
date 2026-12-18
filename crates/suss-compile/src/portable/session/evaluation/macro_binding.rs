@@ -52,25 +52,31 @@ impl CallerExpansion<'_, '_> {
         })
     }
     fn invoke(&mut self, global: &CellIdentity, form: &Form, context: ExpansionContext<'_>) -> Result<Form, SessionError> {
-        // Read at each invocation: a transformer may change this thread's
-        // binding before another expansion in the same compilation unit.
-        let function = self.caller.binding_value(global)?;
-        let mut meter = |work| self.caller.charge_host_work(work).map_err(|e| diagnostic(form.span.clone(), e));
-        let caller_data = match context.origin {
-            Some(origin) => origin.macro_form_data_metered(form, &mut meter),
-            None => crate::portable::clone_form_metered(form, &mut meter),
-        }.map_err(SessionError::Compile)?;
-        let owner = self.caller.native_owner();
-        let caller_form = self.bridge.quote_evaluation_ref(self.caller, &caller_data, owner)?;
-        let environment = AnalysisGraph::new(&self.bridge, self.caller).native_evaluation_locals(context)?;
-        let mut arguments = vec![caller_form, environment];
-        let Kind::List(items) = &caller_data.kind else { unreachable!("matched transformer call") };
-        for argument in &items[1..] {
-            arguments.push(self.bridge.quote_evaluation_ref(self.caller, argument, owner)?);
-        }
-        let references = arguments.iter().collect::<Vec<_>>();
-        let result = self.caller.invoke(&function, &references)?;
-        self.caller.read_native_evaluation(&self.bridge, &result, form.span.clone())
+        let bridge = &self.bridge;
+        let origin = context.origin;
+        crate::portable::expansion::invoke(self.caller, form, |caller| {
+            // Read at each invocation: a transformer may change this thread's
+            // binding before another expansion in the same compilation unit.
+            let function = caller.binding_value(global)?;
+            let mut meter = |work| caller.charge_host_work(work).map_err(|e| diagnostic(form.span.clone(), e));
+            let caller_data = match context.origin {
+                Some(origin) => origin.macro_form_data_metered(form, &mut meter),
+                None => crate::portable::clone_form_metered(form, &mut meter),
+            }.map_err(SessionError::Compile)?;
+            let owner = caller.native_owner();
+            let caller_form = bridge.quote_evaluation_ref(caller, &caller_data, owner)?;
+            let environment = AnalysisGraph::new(bridge, caller).native_evaluation_locals(context)?;
+            let mut arguments = vec![caller_form, environment];
+            let Kind::List(items) = &caller_data.kind else { unreachable!("matched transformer call") };
+            for argument in &items[1..] {
+                arguments.push(bridge.quote_evaluation_ref(caller, argument, owner)?);
+            }
+            let references = arguments.iter().collect::<Vec<_>>();
+            let result = caller.invoke(&function, &references)?;
+            let expanded = caller.read_native_evaluation(bridge, &result, form.span.clone())?;
+            crate::portable::expansion::record(caller, global.namespace(), global.name(), origin, &caller_data, &expanded)?;
+            Ok(expanded)
+        })
     }
 }
 impl ExpansionHost for CallerExpansion<'_, '_> {

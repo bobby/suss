@@ -3,6 +3,57 @@
 This describes the compiled Macro/Runtime preparation pipeline.
 Fuel is a work allowance, not a CPU-time, memory or whole-compilation cost measure.
 
+## Inspecting compiled expansion
+
+Use `suss_compile::portable::expansion::Expansion` on the native host.
+`Expansion::default().inspect_file(path, roots)` prepares a source file with
+the AOT pipeline. `Expansion::default().inspect_input(&mut session, source,
+&mut macros)` uses the live REPL environment with script-style top-level
+ordering. Both return a trace of successful transformer calls. Each entry
+contains the resolved namespace and name, caller data, expansion and available
+source path and position. Calls appear as results become available. Generated
+forms can have synthetic spans. The trace covers compiled transformers,
+including those used to prepare dependencies. It omits primitive syntax
+handled directly by the analyzer.
+
+The analyzer resolves the call at its lexical position before invoking the
+transformer. This preserves shadowing, `&env`, `&form`, metadata, declaration
+order and nested expansion. Macro definitions still compile through the
+shared pipeline. Inspection prepares Runtime fragments without instantiating
+them. A REPL inspection discards staged declarations. Existing transformer
+effects can still happen, so inspecting and then evaluating the same source
+are **two** operations. To execute once, use ordinary evaluation or compilation.
+
+## Limiting transformer work
+
+```sh
+suss --expansion-fuel 1000000 compile -m app.core -o app.wasm
+suss --expansion-fuel 1000000 repl --compile-fuel 10000000
+```
+
+The global flag goes before the command. The limit covers one build (including
+its selected worlds), or one complete interactive input. It survives REPL
+reset. Omitting it leaves the existing compilation allowance in force.
+Transformer definition and code generation spend compilation fuel. Invoking a
+transformer, preparing its arguments, realizing and decoding its result and
+copying inspection data also spend the expansion allowance. That allowance
+can tighten the parent budget. It can never replenish it. Runtime evaluation
+retains its separate allowance.
+
+For the same control in Rust, wrap the synchronous operation with
+`Expansion::limited(fuel).run(|| ...)`, or use a limited operation directly
+for inspection. Obtain `cancellation()` before consuming the operation.
+The handle's `cancel()` requests interruption of an active transformer or
+prevents entry to the next one. Cancellation is cooperative at existing host
+checks and guest epochs. It cannot interrupt arbitrary Rust or blocking host
+code. A handle belongs to one operation and cannot target a later input.
+
+An explicit operation bypasses whole-build output reuse. The compiler still
+uses its artifact cache **after** analysis, keyed by compiler, ABI, phase,
+source, dependencies and lowering inputs. Reusing emitted bytes cannot skip
+transformer effects or their fuel checks. An inspection trace is owned by
+the caller and can retain additional copies of source data.
+
 ## Request boundaries
 
 An outer [`ExpansionRequest`](../../crates/suss-compile/src/portable/mod.rs)
@@ -21,8 +72,7 @@ AOT has a different initial boundary. Its
 [`read_script_forms`](../../crates/suss-compile/src/portable/session/repl.rs) native parse
 and conditional selection occur before the staged compilation budget.
 `prepare_script_compiled_batch` then prepares top-level forms through logical
-requests, including source macro definitions. There is **no whole-file aggregate
-fuel guarantee** across those requests. Separate selected project worlds retain
+requests, including source macro definitions. The compilation allowance applies per request. The optional expansion limit spans requests. Separate selected project worlds retain
 separate compilation Sessions. Formatting/display can also have its own scope.
 
 [`CompiledMacros::define` and `load_source_namespace`](../../crates/suss-compile/src/portable/macros/host.rs)
@@ -47,7 +97,7 @@ analysis/lowering and artifact generation, together with:
   copies, allocation work, comparisons and validation. Charges are work units,
   not measured nanoseconds, and do not imply every Rust operation is metered.
 
-See [`CompiledMacros::expand`](../../crates/suss-compile/src/portable/macros/host.rs),
+See [compiled transformer invocation](../../crates/suss-compile/src/portable/macros/host/transformer.rs),
 [`FormBridge` decoding](../../crates/suss-compile/src/portable/macros/data.rs) and
 [`consume_host_work`](../../crates/suss-compile/src/portable/session/mod.rs).
 

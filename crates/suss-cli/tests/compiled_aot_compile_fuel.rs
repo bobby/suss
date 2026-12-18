@@ -81,3 +81,39 @@ fn aot_compile_fuel_file_and_namespace_preserve_defaults_and_failed_output() {
         assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), "42");
     }
 }
+
+#[test]
+fn expansion_limit_reaches_in_memory_and_warm_aot_builds_without_replacing_the_artifact() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("src")).unwrap();
+    std::fs::write(
+        root.path().join("src/app.sus"),
+        "(ns app) (defmacro status [] 23) (def -main (fn [] (wasi.cli/exit-with-code (status))))",
+    )
+    .unwrap();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root.path())
+            .args(["--build-dir", "cache"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let built = cli(&["compile", "-m", "app"]);
+    assert!(built.status.success(), "{built:?}");
+    let path = root.path().join("app.wasm");
+    let original = std::fs::read(&path).unwrap();
+    for args in [
+        &["--expansion-fuel", "0", "compile", "-m", "app"][..],
+        &["--expansion-fuel", "0", "-m", "app"],
+    ] {
+        let denied = cli(args);
+        assert!(!denied.status.success());
+        assert!(
+            String::from_utf8_lossy(&denied.stderr).contains("Expansion fuel exhausted"),
+            "{denied:?}"
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), original);
+    }
+    assert_eq!(cli(&["run", "app.wasm"]).status.code(), Some(23));
+}

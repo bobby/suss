@@ -5,6 +5,8 @@
 pub mod macros;
 #[cfg(suss_host)]
 pub mod session;
+#[cfg(suss_host)]
+pub mod expansion;
 mod emit;
 mod function_names;
 pub mod analysis_record;
