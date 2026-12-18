@@ -26,7 +26,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
   (let [elapsed (host/wait-for duration) reached (host/wait-until when)]
    (await elapsed)
    (await reached)
-   [(host/now) seed (conj (host/bytes count) (host/resolution))])))"#;
+   (list (host/now) seed (conj (host/bytes count) (host/resolution))))))"#;
 
 #[test]
 fn explicit_generic_wasi_clocks_and_random_preserve_all_selected_members() {

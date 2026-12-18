@@ -54,30 +54,30 @@ const MIXED_SCOPE_SOURCE: &str = r#"(ns app (:require [host] [suss.async])
  (future
   (if (and (== initialized 1) (= marker "sync|startup")) nil (throw "initializer replay"))
   (if (== mode 6)
-   [:ok (assoc packet :wide trace)]
+   (suss.result/ok (assoc packet :wide trace))
    (do
     (if (== trace scope) nil (throw "finally count changed"))
     (let [initial (host/prepare packet 0 mode)
           cleanup (host/stamp (str "cleanup|" (:label packet)))]
      (try
-      (if (= (nth initial 0) :err)
+      (if (suss.result/err? initial)
        initial
-       (let [dependency (host/work (nth initial 1) mode)]
+       (let [dependency (host/work (suss.result/value initial) mode)]
         (if (or (== mode 2) (== mode 3) (== mode 5)) (suss.async/cancel! dependency) nil)
         (if (== mode 5) (throw 12345) nil)
         (let [result (await dependency)]
-         (if (= (nth result 0) :ok)
-          (let [reply (host/prepare (nth result 1) 1 mode)]
-           [:ok (assoc (nth reply 1) :points (conj (:points (nth reply 1)) scope))])
+         (if (suss.result/ok? result)
+          (let [reply (host/prepare (suss.result/value result) 1 mode)]
+           (suss.result/ok (assoc (suss.result/value reply) :points (conj (:points (suss.result/value reply)) scope))))
           result))))
       (catch :default error
        (if (== mode 5)
-        (if (= error 12345) [:err "source-error"] (throw error))
-        [:err "cancelled"]))
+        (if (= error 12345) (suss.result/err "source-error") (throw error))
+        (suss.result/err "cancelled")))
       (finally
        (if (= (await cleanup) (str "returned|" (:label packet))) nil (throw "cleanup provider routing"))
        (let [done (host/prepare (assoc packet :label (str (:label packet) "|cleanup")) 2 mode)]
-        (if (and (= (nth done 0) :ok) (= (:label (nth done 1)) (str (:label packet) "|cleanup|sync2"))) nil (throw "sync cleanup routing")))
+        (if (and (suss.result/ok? done) (= (:label (suss.result/value done)) (str (:label packet) "|cleanup|sync2"))) nil (throw "sync cleanup routing")))
        (if (= (host/mark (str "retired|" scope)) (str "sync|retired|" scope)) nil (throw "sync retirement routing"))
        (set! trace (+ trace 1)))))))))"#;
 #[derive(Default)]

@@ -67,11 +67,11 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
         moved (rejected (fn [] (host/read owner)))]
    (if (== mode 0)
     (let [returned (await request)]
-     (try [:ok [(host/identity returned) (host/read returned) (and moved (rejected (fn [] (host/read owner))))]]
+     (try (suss.result/ok (list (host/identity returned) (host/read returned) (and moved (rejected (fn [] (host/read owner))))))
       (finally (suss.resource/close! returned))))
     (let [reply (await request) still-moved (rejected (fn [] (host/read owner)))]
      (if (and moved still-moved)
-      (if (= (nth reply 0) :err) reply [:ok [identity (nth reply 1) true]])
+      (if (suss.result/err? reply) reply (suss.result/ok (list identity (suss.result/value reply) true)))
       (throw "typed result resurrected a moved owner")))))))
 (defn run [ticket value mode] (invoke ticket value mode))
 (defn run-alt [ticket value mode] (invoke ticket value mode))
@@ -821,11 +821,11 @@ const UNCLAIMED_SOURCE: &str = r#"
            (suss.async/cancel! @unclaimed))
     (throw "settled owned completion changed its first outcome") nil)
    (if (suss.async/cancel! child) nil (throw "child was not pending"))
-   (try (do (await child) [:err "cancelled child unexpectedly succeeded"])
+   (try (do (await child) (suss.result/err "cancelled child unexpectedly succeeded"))
     (catch :default error
      (reset! unclaimed nil)
-     [:ok [0 value true]])))
-   (catch :default error [:err (str "source guard: " error)]))))"#;
+     (suss.result/ok (list 0 value true)))))
+   (catch :default error (suss.result/err (str "source guard: " error))))))"#;
 
 fn check_cancelled_owned_profile(cleanup: Option<bool>) {
     check_cancelled_owned_profile_with_static(cleanup, false);
@@ -1133,11 +1133,11 @@ const FINALLY_OWNED_SOURCE: &str = r#"
     (if (== (suss.internal.async/status @unclaimed) 1) nil
      (throw "body owned result was not Ready before child cancellation"))
     (if (suss.async/cancel! child) nil (throw "child was not pending"))
-    (try (do (await child) [:err "cancelled child unexpectedly succeeded"])
+    (try (do (await child) (suss.result/err "cancelled child unexpectedly succeeded"))
      (catch :default error
       (reset! unclaimed nil)
-      [:ok [0 value true]])))
-   (catch :default error [:err (str "source guard: " error)]))))"#;
+      (suss.result/ok (list 0 value true)))))
+   (catch :default error (suss.result/err (str "source guard: " error))))))"#;
 
 
 #[test]
@@ -1165,10 +1165,10 @@ const RECEIPT_OWNED_SOURCE: &str = r#"
    (if (== ticket 1) (do (reset! cancellations 0) (reset! saved request)) nil)
    (try
     (let [returned (await request)]
-     (try [:ok [(host/identity returned) (host/read returned) true]]
+     (try (suss.result/ok (list (host/identity returned) (host/read returned) true))
       (finally (suss.resource/close! returned))))
     (catch :default error
-     (if (and (== ticket 1) (== @cancellations 1)) [:ok [0 value true]] (throw error)))
+     (if (and (== ticket 1) (== @cancellations 1)) (suss.result/ok (list 0 value true)) (throw error)))
     (finally (if (== ticket 1) (reset! saved nil) nil))))))"#;
 
 #[test]

@@ -235,9 +235,9 @@ fn fixed_length_lists_are_native_vectors_with_nested_owned_payloads() {
 fn nested_numeric_packed_arrays_preserve_unsigned_bits_and_exact_values() {
     let (mut store, instance) = instantiate(
         "(defn ^:export packed []
-            [(byte-array [-1 0 127 -128])
+            (list (byte-array [-1 0 127 -128])
              (long-array [-9223372036854775808 9007199254740993 9223372036854775807])
-             (double-array [-0.0 1.5])])
+             (double-array [-0.0 1.5])))
          (defn ^:export nested [] [(byte-array [-1 -128]) (vector-of :byte -1 1)])",
         "type row = tuple<list<u8>, list<s64>, list<f64>>;
          export packed: func() -> row;
@@ -325,18 +325,18 @@ fn malformed_composite_results_raise_language_errors_before_canonical_growth() {
         "(def large (loop [n 16 text \"x\"] (if (zero? n) text (recur (dec n) (str text text)))))
       (defn ^:export bad-enum [] :unknown)
       (defn ^:export bad-enum-type [] \"off\")
-      (defn ^:export bad-category [] [:payload [1.0 \"text\"]])
-      (defn ^:export bad-tuple [] [large])
-      (defn ^:export bad-objects [] [large (object-array [1])])
+      (defn ^:export bad-category [] [:payload (list 1.0 \"text\")])
+      (defn ^:export bad-tuple [] (list large))
+      (defn ^:export bad-objects [] (list large (object-array [1])))
       (defn ^:export bad-tag [] [:unknown])
       (defn ^:export bad-flags [] #{:write :unknown})
-      (defn ^:export bad-variant [] [:payload [256 \"text\"]])
+      (defn ^:export bad-variant [] [:payload (list 256 \"text\")])
       (defn ^:export bad-arity [] [:idle 0])
-      (defn ^:export bad-record [] {:a large :b [:none] :extra 0})
+      (defn ^:export bad-record [] (assoc (suss.wit/->Row large nil) :extra 0))
       (defn ^:export bad-missing [] {:a large})
-      (defn ^:export bad-array [] [large (int-array [1])])
+      (defn ^:export bad-array [] (list large (int-array [1])))
       (defn ^:export bad-fixed [] [1 2])
-      (defn ^:export bad-utf [] [large \"\\uD800\"])
+      (defn ^:export bad-utf [] (list large \"\\uD800\"))
       (defn ^:export bad-map [] [[\"key\" 1]])";
     let declarations = "enum state { off, on } flags permissions { read, write }
       variant event { idle, payload(tuple<u8, string>) }

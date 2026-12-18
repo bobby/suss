@@ -150,7 +150,7 @@ fn retained_export_metadata_reads_mutable_vars_and_runs_initializers_once() {
  (set! run (if (= mode 0)
   (fn [value] (set! ticks (inc ticks)) (+ value marker))
   (fn [value] (future (set! ticks (inc ticks)) (await (future (+ value 10))))))) nil))
-(def ^:export snapshot (fn [] [initialized ticks]))"#,
+(def ^:export snapshot (fn [] (list initialized ticks)))"#,
     )
     .unwrap();
     let options = AotOptions::default();

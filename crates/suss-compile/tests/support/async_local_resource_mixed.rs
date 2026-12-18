@@ -15,7 +15,7 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
 (defn make [value] (suss.resource/create "left#counter" {:value value :owner (host/open value)} destroy))
 (defn ticket [value] (suss.resource/create "right#counter" {:value value :owner (host/open value)} destroy))
 (defn read [owner] (host/read (:owner (suss.resource/state owner))))
-(defn retained [ticket] (try [:ok (read (get @held ticket))] (catch :default error [:err "expired"])))
+(defn retained [ticket] (try (suss.result/ok (read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn inspect [owner ticket]
  (future
   (let [before (suss.resource/state owner) value (read owner)]

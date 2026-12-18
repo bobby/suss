@@ -421,7 +421,7 @@ fn exported_interfaces_reborrow_nested_records_and_preserve_pointer_float_and_vo
           (let [a (:first item) b (:second item)]
             (reset! retained [a b])
             (if (= (host/read a) (host/read b))
-              [(:echo item) (host/read a)]
+              (list (:echo item) (host/read a))
               (throw "borrowed record identity mismatch"))))
         (defn echoed [handle value] (host/read handle) (reset! retained [handle]) value)
         (defn touched [handle] (host/read handle) (reset! retained [handle]) nil)
@@ -609,8 +609,8 @@ fn ten_thousand_borrow_calls_and_typed_errors_release_entries_without_closing_th
             (when-not (rejected? (fn [] (host/read @retained))) (throw "old borrow revived")))
           (reset! retained handle)
           (try
-            (let [value (host/read handle)] (if fail (throw :borrow-failure) [:ok value]))
-            (catch :default error (if (= error :borrow-failure) [:err "borrow-failure"] (throw error)))))
+            (let [value (host/read handle)] (if fail (throw :borrow-failure) (suss.result/ok value)))
+            (catch :default error (if (= error :borrow-failure) (suss.result/err "borrow-failure") (throw error)))))
         (defn expired [] (rejected? (fn [] (host/read @retained))))"#,
         &[("run", "app/run"), ("expired", "app/expired")],
     );
@@ -948,9 +948,9 @@ fn owned_inputs_roundtrip_to_rust_and_close_through_source_finally_on_success_or
         (defn echo [handle] (reset! retained handle) handle)
         (defn moved [] (and (try (host/read @retained) false (catch :default error true)) (try (suss.resource/close! @retained) false (catch :default error true))))
         (defn use-value [handle failed]
-          (try (try (let [value (host/read handle)] (if failed (throw :owned-failure) [:ok value]))
+          (try (try (let [value (host/read handle)] (if failed (throw :owned-failure) (suss.result/ok value)))
                     (finally (suss.resource/close! handle)))
-               (catch :default error (if (= error :owned-failure) [:err "owned-failure"] (throw error)))))"#,
+               (catch :default error (if (= error :owned-failure) (suss.result/err "owned-failure") (throw error)))))"#,
         &[
             ("echo", "app/echo"),
             ("use-value", "app/use-value"),

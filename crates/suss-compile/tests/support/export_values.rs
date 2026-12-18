@@ -42,18 +42,18 @@ const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async]) (:require-
                                          :label (str (:label packet) "|in")
                                          :points (conj (:points packet) 9007199254740993)) (== mode 1)))]
           (if (== mode 2) (throw "source sentinel")
-            (if (= (nth reply 0) :err)
-              [:err (str (nth reply 1) "|" *marker* "|" offset)]
-              (let [p (nth reply 1)]
-                [:ok (assoc p :wide (+' (:wide p) offset) :signed (+' (:signed p) offset)
+            (if (suss.result/err? reply)
+              (suss.result/err (str (suss.result/value reply) "|" *marker* "|" offset))
+              (let [p (suss.result/value reply)]
+                (suss.result/ok (assoc p :wide (+' (:wide p) offset) :signed (+' (:signed p) offset)
                               :label (str (:label p) "|" *marker* "|" offset)
-                              :points (conj (:points p) 42))]))))
-        (catch :default error (sync/probe (:ticket packet) 1) [:err (str "source|" *marker* "|" offset)])
+                              :points (conj (:points p) 42)))))))
+        (catch :default error (sync/probe (:ticket packet) 1) (suss.result/err (str "source|" *marker* "|" offset)))
         (finally (sync/probe (:ticket packet) 0) (set! completed (conj completed (:ticket packet))))))))
 (defn run [packet mode] (invoke-packet packet mode 10))
 (defn run-alt [packet mode] (invoke-packet packet mode 20))
-(defn peek-packet [packet] [calls *marker* (assoc packet :label (str (:label packet) "|peek"))])
-(defn status [] (let [result [calls completed]] (set! completed []) result))"#;
+(defn peek-packet [packet] (list calls *marker* (assoc packet :label (str (:label packet) "|peek"))))
+(defn status [] (let [result (list calls completed)] (set! completed []) result))"#;
 
 #[derive(
     Debug,

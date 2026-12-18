@@ -19,11 +19,120 @@ against the selected WIT element schema and copied into owned canonical result
 buffers; post-return releases those buffers. A numeric list result can also
 come from its documented packed-array element type.
 
-Tuples use persistent vectors and records use keyword-keyed maps. These shapes
-compose with nested lists, options and results. WIT maps are
-persistent maps and flags are keyword sets. A resource handle has identity, ownership and borrow
-lifetimes; collection behavior on a host-backed resource requires an explicit
-protocol implementation and a documented lifetime/error contract.
+## Source bindings
+
+The selected WIT world determines the Suss values for synchronous and
+asynchronous calls, including imports, exports, future and stream payloads.
+No namespace declaration or import is required. Use qualified names such as
+`suss.result/ok` or introduce aliases for convenience.
+
+```clojure
+(ns app (:require [suss.wit :as wit] [suss.result :as result]))
+```
+
+The compiler supplies the libraries needed by the selected world. Use
+`:require` to load a library for application code when the world itself
+does not use its types. Their types and functions can
+be used as values, but their bindings are reserved. Replacing them with
+`def`, `set!`, `binding` or `with-redefs`, or requesting a mutable Var with
+`#'` or `var`, is a compile error.
+
+| WIT | Suss |
+| --- | --- |
+| `record user { id: u64, enabled: option<bool> }` | `(wit/->User 42 false)` |
+| `tuple<u64,string>` | `(list id name)` |
+| `option<bool>` | `nil`, `false` |
+| `option<option<bool>>` | `(wit/present nil)`, `(wit/present false)` |
+| `result<u64,string>` | `(result/ok n)`, `(result/err s)` |
+| `result` | `(result/ok)`, `(result/err)` |
+
+Rebuild Suss callers using the constructors above. Replace tuple vectors
+with lists, project application maps with `map->Name`, test option presence
+with `if-some` and use Result functions instead of inspecting keyword tags.
+There is no compatibility switch. The canonical WIT encoding is unchanged,
+so independent peers can keep their existing bindings.
+
+### Records and tuples
+
+Generate one `defrecord` per reachable declaration. An alias resolves to the
+original type. Convert the WIT name to upper camel case by capitalizing the
+first letter of each hyphen-separated part. Keep field names as unqualified
+keywords with their original spelling, even for `:nil`, `:true` and `:false`.
+The positional constructor follows declaration order. Use the map constructor
+for explicit projection.
+
+```clojure
+(defn public-user [app-data]
+  (let [fields (select-keys app-data [:id :enabled])]
+    (when-not (contains? fields :id)
+      (throw (ex-info "Missing id" {})))
+    ;; Check contains? before construction if omission means use a default.
+    (wit/map->User fields)))
+```
+
+`map->User` fills an omitted field with nil. Omitting `:enabled` and supplying
+nil both encode absence, while false encodes a present boolean. Validate
+required fields before construction when omission has application meaning.
+The boundary requires an instance of the exact declared record with exactly
+the declared keys and valid values. An extension key, a plain map or a
+different record with the same fields fails. Keyword lookup, map
+destructuring, `assoc` and record hashing work as usual. Record equality
+includes nominal identity.
+
+If declarations share a generated name, or the name is `Present`, qualify the
+name as `Class__owner__wit-name`. The owner is the versioned WIT interface
+identifier, `interface-<key>` for an inline interface or `world-<name>`. Encode punctuation
+other than hyphens as an underscore followed by the lowercase hex byte.
+For example, the constructor for a colliding `row` from
+`test:model/data@1.0.0` is `wit/->Row__test_3amodel_2fdata_401_2e0_2e0__row`.
+
+A tuple lifts to a persistent list. Write `'(42 "Alice")` for a literal and
+`(list id name)` for expressions. Each expression runs once from left to
+right. Positional destructuring still works. Use `list?` to check the type
+because a vector can be sequentially equal. `conj` adds to the front. Rebuild
+a tuple with `list` to change a field, preserving the exact arity. Variable
+and fixed WIT lists keep vector semantics and supported packed-array inputs.
+Map entries, variant tags and endpoint operation vectors also keep their
+existing shapes.
+
+### Absence and failure
+
+Use `if-some` for a presence test. `if-let` takes its else branch for both
+nil and false. Zero, empty strings and empty collections are present. Wrap
+a present payload exactly when the resolved payload type is itself an
+option. Apply the rule independently at each level, even when the inner
+value is false. `wit/present?` recognizes the nominal wrapper and `wit/value`
+extracts its payload. A triple option over bool has five values.
+
+```clojure
+nil
+(wit/present nil)
+(wit/present (wit/present nil))
+(wit/present (wit/present false))
+(wit/present (wit/present true))
+```
+
+Replace tag checks with `result/ok?`, `result/err?` or `result/result?`.
+Both cases are truthy. `result/value` accepts either case and returns nil for
+an empty arm. `result/payload?` distinguishes an empty arm from a nil payload.
+`result/match` invokes only the selected function with zero or one argument
+as declared. Equality and hashing include case, arity and payload. Printed
+forms such as `#suss.result.Err[nil]` are diagnostic. Application vectors,
+including values like `[:err "data"]` inside an Ok, retain their meaning.
+
+```clojure
+(result/match (result/ok 42) inc (fn [message] (count message))) ; 43
+(try
+  (result/unwrap! (result/err {:code 7}))
+  (catch :default e (:error (ex-data e)))) ; {:code 7}
+```
+
+`unwrap!` returns the success payload or nil for a payloadless success.
+On Err it throws `ex-info` with `:type :suss.result/error`, the original
+payload under `:error` and the complete Err under `:result`. Ordinary catches,
+`finally` and resource scopes apply. Returning Err alone never throws,
+cancels a task or signals EOF. Transport traps still retire the Store.
+See the [future](wit-futures.md) and [stream](wit-streams.md) peer limits.
 
 ## Unicode scalar values
 
@@ -35,7 +144,7 @@ leave through a `char` result. They raise a language boundary exception naming
 the export. The conversion uses GC storage directly and needs no canonical
 linear-memory buffer for a scalar `char`.
 
-`option<char>` uses the ordinary tagged-vector option representation and
+`option<char>` follows the selected option contract and
 `list<char>` uses a persistent vector of these strings. The canonical option
 payload and list element are four-byte scalar values, independently of UTF-16
 source indexing. The public source `char` coercion still has its separate
@@ -68,12 +177,11 @@ underlying boundary shape.
 
 ## Recursive data values
 
-Tuple fields are native vector elements; record fields are map entries with
-keyword keys. General options and results use `[:none]`, `[:some value]`,
-`[:ok]`/`[:ok value]` and `[:err]`/`[:err value]`, preserving payloadless cases
-and false values. These shapes compose recursively, including lists of records
-and nested options. Source functions can retain incoming values across calls
-and GC because their storage is owned by the guest.
+The same bindings apply at every level of a nested value. Source functions
+can retain incoming data across calls and GC because the guest owns its
+storage. Resource handles retain their ownership and borrow lifetimes.
+Collection behavior on a host-backed resource requires an explicit protocol
+implementation and a documented lifetime and error contract.
 
 The generated result projector checks complete product shapes, record keys,
 case tags, payload arity and scalar leaves before allocating canonical output

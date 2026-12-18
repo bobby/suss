@@ -20,7 +20,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
    (try
     (let [before (host/read owner) echoed (host/echo before)
           reply (await (host/wait value))]
-     [identity (host/identity owner) (host/read owner) reply echoed moved?])
+     (list identity (host/identity owner) (host/read owner) reply echoed moved?))
     (finally (suss.resource/close! owner))))))"#;
 
 fn sha(bytes: &[u8]) -> String {

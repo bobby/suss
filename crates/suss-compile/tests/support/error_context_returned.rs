@@ -36,14 +36,14 @@ const CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
    (throw "context operation was not Pending before Returned callback"))))
 (defn run [label]
  (future
-  (if (= label "probe") [:ok (str @cancellations)]
+  (if (= label "probe") (suss.result/ok (str @cancellations))
    (let [owner (suss.error-context/new label) operation (host/exchange owner label)]
     (reset! active operation) (reset! raced false)
     (try
      (let [returned (await operation)]
-      (try [:ok (suss.error-context/debug-message returned)]
+      (try (suss.result/ok (suss.error-context/debug-message returned))
        (finally (suss.error-context/close! returned))))
-     (catch :default error [:err "cancelled"])
+     (catch :default error (suss.result/err "cancelled"))
      (finally
       (suss.error-context/close! owner)
       (when-not (host/close) (throw "provider reference did not close"))))))))"#;
@@ -281,13 +281,13 @@ const READY_CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-
 (defn run [label]
  (future
   (cond
-   (= label "status") [:ok (str (if @request (suss.internal.async/status @request) 0))]
+   (= label "status") (suss.result/ok (str (if @request (suss.internal.async/status @request) 0)))
    (= label "cancel")
    (let [accepted (suss.async/cancel! @child)]
     (when-not accepted (throw "Pending child cancellation rejected"))
     (when (suss.async/cancel! @child) (throw "duplicate child cancellation accepted"))
     (when (suss.async/cancel! @request) (throw "Ready future cancellation changed outcome"))
-    [:ok "cancelled-child"])
+    (suss.result/ok "cancelled-child"))
    (= label "late")
    (let [first (await @request) second (await @request)]
     (when-not (identical? first second) (throw "Ready context was copied on await"))
@@ -296,15 +296,15 @@ const READY_CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-
      (suss.error-context/close! first) (suss.error-context/close! second)
      (let [closed (try (suss.error-context/debug-message second) false (catch :default error true))]
       (when-not closed (throw "closed shared alias stayed live")))
-     [:ok message]))
+     (suss.result/ok message)))
    :else
    (let [owner (suss.error-context/new label)
          operation (host/exchange owner label)
          waiting (suss.async/completion)
          pending-child (future (await waiting) (await operation))]
     (reset! request operation) (reset! child pending-child)
-    (try (await pending-child) [:ok "unexpected-child-completion"]
-     (catch :default error [:err "cancelled"])
+    (try (await pending-child) (suss.result/ok "unexpected-child-completion")
+     (catch :default error (suss.result/err "cancelled"))
      (finally (suss.error-context/close! owner)
       (when-not (host/close) (throw "provider reference did not close"))))))))"#;
 

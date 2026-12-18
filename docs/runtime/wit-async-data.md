@@ -7,8 +7,8 @@ distinct qualified Runtime source var. Multiple members, provider instances and
 aliases of one provider retain separate bindings. A host
 operation may suspend; source `await` resumes through compiled continuations.
 Arguments and results use the [native WIT mappings](wit-values.md), including
-exact integers, Unicode strings, vectors/maps, enums/flags, nested tagged
-variants/options/results, maps and fixed lists.
+exact integers, Unicode strings, records, tuples, enums, flags, nested variants,
+options, results, maps and fixed lists.
 
 Owned-resource async exports also select this continuation pipeline when no
 async imports exist. Their source functions return task futures; type-only
@@ -34,20 +34,20 @@ world api {
 }
 ```
 
-Source can use ordinary collection operations before and after suspension:
+This example uses record updates and explicit Result handling across suspension.
 
 ```clojure
-(ns app (:require [host] [suss.async])
+(ns app (:require [host] [suss.async] [suss.result :as result])
   (:require-macros [suss.async :refer [future await]]))
 (defn run [packet fail]
   (future
     (let [request (assoc packet :wide (+' (:wide packet) 1)
                                :signed (+' (:signed packet) 1))
           result (await (host/exchange request fail))]
-      (if (= (nth result 0) :ok)
-        (let [reply (nth result 1)]
-          [:ok (assoc reply :label (str (:label reply) "|source")
-                            :points (conj (:points reply) 9007199254740993))])
+      (if (result/ok? result)
+        (let [reply (result/unwrap! result)]
+          (result/ok (assoc reply :label (str (:label reply) "|source")
+                            :points (conj (:points reply) 9007199254740993))))
         result))))
 ```
 

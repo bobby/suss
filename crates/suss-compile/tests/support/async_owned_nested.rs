@@ -12,9 +12,9 @@ pub(super) struct Parcel {
 }
 pub(super) type Packet = Option<Vec<Parcel>>;
 pub(super) type Reply = Result<Packet, String>;
-pub(super) const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
+pub(super) const SOURCE: &str = r#"(ns app (:require [host] [suss.async] [suss.wit :as wit] [suss.result :as result]) (:require-macros [suss.async :refer [future await]]))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
-(defn owners [packet] (if (= (nth packet 0) :none) [] (mapv :owner (nth packet 1))))
+(defn owners [packet] (if (nil? packet) [] (mapv :owner packet)))
 (defn snapshot [values] (mapv (fn [owner] [(host/identity owner) (host/read owner)]) values))
 (defn moved [values] (every? (fn [owner] (rejected (fn [] (host/read owner)))) values))
 (defn run [packet ticket fail]
@@ -27,8 +27,8 @@ pub(super) const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:requ
                 (catch :default error
                  (if (= (nth error 0) :source-caught) (nth error 1) (throw error))))]
     (if (moved before-owners) nil (throw "nested return revived an old alias"))
-    (if (= (nth reply 0) :ok)
-     (if (= before (snapshot (owners (nth reply 1)))) nil (throw "nested physical identity/value changed")) nil)
+    (if (result/ok? reply)
+     (if (= before (snapshot (owners (result/unwrap! reply)))) nil (throw "nested physical identity/value changed")) nil)
     reply))))"#;
 
 pub(super) const WORLD: &str = r#"world api { import storage;use storage.{parcel}; export run:async func(value:option<list<parcel>>,ticket:u32,fail:bool)->result<option<list<parcel>>,string>; }"#;
@@ -526,36 +526,36 @@ const ARGUMENT_SOURCE: &str = r#"
 (def validation-b (host/open 9223372036854775817N))
 (def validation-closed (let [owner (host/open 3)] (suss.resource/close! owner) owner))
 (def validation-trace "")
-(defn parcel [owner] {:owner owner :info [9007199254740993 "atomic-λ𝄞"]})
+(defn parcel [owner] (wit/->Parcel owner (list 9007199254740993 "atomic-λ𝄞")))
 (defn check [kind]
  (future (let [a validation-a b validation-b p (parcel a) q (parcel b)]
   (set! validation-trace "")
   (cond
-   (== kind 0) (rejected (fn [] (host/nested [:some [p {:owner b :info [0 :bad]}]] 99 false)))
-   (== kind 1) (rejected (fn [] (host/nested [:some [p (parcel a)]] 99 false)))
-   (== kind 2) (rejected (fn [] (host/nested [:some [p {:info [0 "missing-owner"]}]] 99 false)))
-   (== kind 3) (rejected (fn [] (host/nested [:some [p (parcel nil)]] 99 false)))
-   (== kind 4) (rejected (fn [] (host/nested [:some [p {:owner b :info [0]}]] 99 false)))
-   (== kind 5) (rejected (fn [] (host/nested [:some [p {:owner b :info [-1 "bad-u64"]}]] 99 false)))
-   (== kind 6) (rejected (fn [] (host/nested [:bad [p q]] 99 false)))
-   (== kind 7) (rejected (fn [] (host/nested [:some {:owner a :info [0 "not-a-list"]}] 99 false)))
-   (== kind 8) (rejected (fn [] (host/nested [:some [p (parcel validation-closed)]] 99 false)))
-   (== kind 9) (rejected (fn [] (host/nested [:some [p (parcel 17)]] 99 false)))
-   (== kind 10) (rejected (fn [] (host/nested [:some [p q]] 99 :bad)))
-   (== kind 11) (rejected (fn [] (host/nested [:some [p q]] -1 false)))
+   (== kind 0) (rejected (fn [] (host/nested [p (wit/->Parcel b (list 0 :bad))] 99 false)))
+   (== kind 1) (rejected (fn [] (host/nested [p (parcel a)] 99 false)))
+   (== kind 2) (rejected (fn [] (host/nested [p {:info [0 "missing-owner"]}] 99 false)))
+   (== kind 3) (rejected (fn [] (host/nested [p (parcel nil)] 99 false)))
+   (== kind 4) (rejected (fn [] (host/nested [p (wit/->Parcel b (list 0))] 99 false)))
+   (== kind 5) (rejected (fn [] (host/nested [p (wit/->Parcel b (list -1 "bad-u64"))] 99 false)))
+   (== kind 6) (rejected (fn [] (host/nested [:some [p q]] 99 false)))
+   (== kind 7) (rejected (fn [] (host/nested (wit/->Parcel a (list 0 "not-a-list")) 99 false)))
+   (== kind 8) (rejected (fn [] (host/nested [p (parcel validation-closed)] 99 false)))
+   (== kind 9) (rejected (fn [] (host/nested [p (parcel 17)] 99 false)))
+   (== kind 10) (rejected (fn [] (host/nested [p q] 99 :bad)))
+   (== kind 11) (rejected (fn [] (host/nested [p q] -1 false)))
    (== kind 12) (let [bad (rejected (fn [] (host/nested
-      (do (set! validation-trace (str validation-trace "p")) [:some [p q]])
+      (do (set! validation-trace (str validation-trace "p")) [p q])
       (do (set! validation-trace (str validation-trace "t")) -1)
       (do (set! validation-trace (str validation-trace "f")) false))))]
      (and bad (= validation-trace "ptf")))
    (== kind 13) (let [bad (rejected (fn [] (host/nested
-      (do (set! validation-trace (str validation-trace "p")) [:some [p q]])
+      (do (set! validation-trace (str validation-trace "p")) [p q])
       (do (set! validation-trace (str validation-trace "t")) (throw "source-later-error"))
       (do (set! validation-trace (str validation-trace "f")) false))))]
      (and bad (= validation-trace "pt")))
    (== kind 14) true
    :else false))))
-(defn peek [] [(host/read validation-a) (host/read validation-b)])
+(defn peek [] (list (host/read validation-a) (host/read validation-b)))
 (defn finish [] (suss.resource/close! validation-b) (suss.resource/close! validation-a) nil)
 "#;
 

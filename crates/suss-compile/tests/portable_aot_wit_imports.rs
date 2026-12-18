@@ -124,8 +124,9 @@ fn imported_exact_scalar_functions_initialize_once_and_remain_callable() {
 fn imported_nested_values_and_typed_errors_keep_owned_canonical_buffers_bounded() {
     let component = compile(
         "(ns app) (defn ^:export run [x]
-           (let [y (host/mirror x)] (if (= :ok (first y))
-             (assoc y 1 (update (second y) 1 conj 18446744073709551615N)) y)))",
+           (let [y (host/mirror x)] (if (suss.result/ok? y)
+             (let [[name values flag] (suss.result/value y)]
+               (suss.result/ok (list name (conj values 18446744073709551615N) flag))) y)))",
         "type row = tuple<string, list<u64>, option<bool>>;
          import mirror: func(value: row) -> result<row, string>;
          export run: func(value: row) -> result<row, string>;",
@@ -237,7 +238,7 @@ fn sync_import_arguments_validate_before_allocation_and_keep_source_effect_order
         "(ns app) (def effects (atom []))
          (def big (loop [n 16 text \"x\"] (if (zero? n) text (recur (dec n) (str text text)))))
          (defn ^:export run []
-           (try (host/accept [(do (swap! effects conj 1) big) (do (swap! effects conj 2) 256)])
+           (try (host/accept (list (do (swap! effects conj 1) big) (do (swap! effects conj 2) 256)))
                 (catch :default error @effects)))",
         "import accept: func(value: tuple<string, u8>) -> u32;
          export run: func() -> list<u8>;",

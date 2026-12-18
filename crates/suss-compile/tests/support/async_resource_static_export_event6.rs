@@ -435,7 +435,7 @@ mod ready {
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn close-kept []
  (let [owner kept]
-  (try [(host/identity owner) (host/read owner)]
+  (try (list (host/identity owner) (host/read owner))
    (finally (suss.resource/close! owner) (set! kept nil)))))
 (defn invoke [owner ticket]
  (let [value (host/read owner) identity (host/identity owner)

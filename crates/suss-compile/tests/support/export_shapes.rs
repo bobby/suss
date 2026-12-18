@@ -52,7 +52,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn many [wide label values]
  (future
   (if (nil? (await (host/tick))) nil (throw "void import changed"))
-  [wide (str label "|many") (conj values [:some 42])]))"#;
+  (list wide (str label "|many") (conj values 42))))"#;
 fn with_text(mut packet: Val, text: &str) -> Val {
     let Val::Record(fields) = &mut packet else {
         panic!("packet")

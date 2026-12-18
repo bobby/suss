@@ -35,6 +35,8 @@ pub enum Shape {
 
 #[derive(Clone)]
 pub struct Node {
+    /// The resolved source declaration. Synthetic map pairs have no WIT ID.
+    pub declaration: Option<wit_parser::TypeId>,
     /// Fixed lists share product layout, but retain numeric packed-array rules.
     pub fixed_element: Option<usize>,
     /// Enum keywords and flag sets use scalar canonical storage.
@@ -324,6 +326,7 @@ impl<'a> Registry<'a> {
                         .map_err(|_| error("WIT map stride exceeds memory32"))?;
                     let element = self.nodes.len();
                     self.nodes.push(Node {
+                        declaration: None,
                         fixed_element: None,
                         symbols: None,
                         shape: Shape::Product {
@@ -384,6 +387,10 @@ impl<'a> Registry<'a> {
         };
         let index = self.nodes.len();
         self.nodes.push(Node {
+            declaration: match ty {
+                Type::Id(id) => Some(id),
+                _ => None,
+            },
             fixed_element,
             symbols,
             shape,

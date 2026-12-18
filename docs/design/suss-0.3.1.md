@@ -286,7 +286,9 @@ all scalar and composite types, maps, adopted `implements`/external-id semantics
 async functions, futures and streams. Compile-time unsupported-feature errors are
 acceptable during development; release claims require interoperability tests.
 
-This table follows ADR-0003's mapping ([WIT numbers](../runtime/wit-numbers.md)). Until BigInt arrives (#338), a `u64` above 2^63 − 1 entering Suss throws.
+The table uses [WIT source bindings](../runtime/wit-values.md#source-bindings)
+and [ADR-0003's numeric mapping](../runtime/wit-numbers.md). All components
+use the same source representations, regardless of namespace imports.
 
 | WIT type | Suss boundary value |
 | --- | --- |
@@ -296,12 +298,13 @@ This table follows ADR-0003's mapping ([WIT numbers](../runtime/wit-numbers.md))
 | f32/f64 | Double; f32 rounds when leaving Suss |
 | string | UTF-16 string; reject lone surrogates when producing Unicode WIT strings |
 | char | One Unicode scalar, distinct validation from ordinary character indexing |
-| list, tuple | Persistent vector, with tuple length checked; a numeric list leaving Suss also accepts a packed array of its element type |
-| record | Keyword-keyed map with generated field schema |
+| list | Persistent vector, also accepting supported packed numeric arrays on output |
+| tuple | Persistent Suss list in declaration order, with exact arity |
+| record | Generated nominal `defrecord` with exactly the declared keyword fields |
 | enum; flags | Keyword; keyword set |
 | variant | Tagged vector `[:case]` or `[:case payload]` |
-| option | `[:none]` or `[:some value]`, preserving `some(nil)` |
-| result | `[:ok]`/`[:err]` or tagged payload, according to the WIT case type |
+| option | nil or its payload, wrapping present values in `Present` whenever the resolved payload can lift to nil |
+| result | Nominal `Ok` or `Err` with the declared zero or one payload |
 | map<K,V> | Persistent map; validate allowed keys; last incoming duplicate wins |
 | own/borrow resource | Opaque handle with ownership/lifetime tracking |
 | future/stream | Typed asynchronous wrapper |
@@ -618,6 +621,22 @@ fork. Replacing tagged vectors with dedicated nominal `deftype`s specifically
 for WIT `option`/`result` boundary values may still be considered separately as
 a bounded WIT-boundary refinement without changing Clojure semantics inside
 Suss.
+
+2026-12-17 WIT source bindings decision ([#739](https://github.com/bobby/suss/issues/739),
+[#741](https://github.com/bobby/suss/issues/741)). Use one source
+contract for the selected world across all adapters. Generate record types
+from resolved declarations and use persistent lists for tuples. Preserve
+every option discriminant, including nested absence and present false.
+Represent results with two immutable Suss `deftype` cases and ordinary
+functions. Only explicit `suss.result/unwrap!` converts Err to an exception.
+Keep core binding forms, truthiness, protocols, task semantics and the
+canonical ABI unchanged. Follow [ADR-0006](../adr/0006-implementation-boundaries.md)
+for source behavior, schema generation and ABI implementation.
+
+2026-12-18 WIT source bindings clarification ([#742](https://github.com/bobby/suss/pull/742)).
+Apply the contract unconditionally. Suss has no source compatibility
+requirement for the previous representations. Remove the opt-in and the
+alternative codecs. Namespace aliases affect spelling only.
 
 ## Primary references
 

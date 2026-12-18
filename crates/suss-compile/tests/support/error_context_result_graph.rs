@@ -28,7 +28,7 @@ const PROVIDER: &str = r#"(ns app (:require [suss.async] [suss.error-context]) (
 (def held (atom {})) (def gates (atom {})) (def returned (atom #{}))
 (def created (atom 0)) (def destroyed (atom 0)) (def states (atom {}))
 @RESOURCE_FUNCTIONS@
-(defn lifecycle [] [@created @destroyed])
+(defn lifecycle [] (list @created @destroyed))
 (defn exchange [ticket value shape wide signed label]
  (future
   (when (contains? @held ticket) (throw "duplicate provider ticket"))
@@ -36,11 +36,11 @@ const PROVIDER: &str = r#"(ns app (:require [suss.async] [suss.error-context]) (
   (swap! held assoc ticket value)
   (let [owner @MAKE_RESOURCE@ waiting (suss.async/completion)]
    (swap! gates assoc ticket waiting) (await waiting) (swap! returned conj ticket)
-   (let [packet {:direct value
+   (let [packet (suss.wit/map->Packet {:direct value
                  :nested (if (= shape 0)
-                           [[:none] [:some [:err label]] [:some [:ok [value [:some value]]]] [:some [:ok [value [:none]]]]]
-                           [[:some [:err label]] [:some [:ok [value [:none]]]]])
-                 :wide wide :signed signed :label label}]
+                           [nil (suss.result/err label) (suss.result/ok (list value value)) (suss.result/ok (list value nil))]
+                           [(suss.result/err label) (suss.result/ok (list value nil))])
+                 :wide wide :signed signed :label label})]
     @RETURNED@))))
 (defn close [ticket]
  (if-let [value (get @held ticket)]
@@ -66,11 +66,11 @@ const CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
 (defn packet [value] @PACKET@)
 (defn leaves [p]
  (reduce (fn [values option]
-  (if (= :none (first option)) values
-   (let [result (second option)]
-    (if (= :err (first result)) values
-     (let [pair (second result) optional (get pair 1)]
-      (if (= :some (first optional)) (conj values (get pair 0) (second optional)) (conj values (get pair 0))))))))
+  (if (nil? option) values
+   (let [result option]
+    (if (suss.result/err? result) values
+     (let [pair (suss.result/value result) optional (nth pair 1)]
+      (if (some? optional) (conj values (nth pair 0) optional) (conj values (nth pair 0))))))))
   [(:direct p)] (:nested p)))
 (defn expired [v] (try (suss.error-context/debug-message v) false (catch :default error true)))
 (defn cancel-saved []
@@ -85,25 +85,25 @@ const CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
   (when-not (= (if (= ticket 1) 4 2) (count values)) (throw "context leaf count mismatch"))
   (doseq [v values] (when-not (= label (suss.error-context/debug-message v)) (throw "context leaf message mismatch")))
   @READ_RESOURCE@
-  [(:wide p) (:signed p) label (count values)]))
+  (list (:wide p) (:signed p) label (count values))))
 (defn retire [value]
  @CLOSE_RESOURCE@
  (doseq [v (leaves (packet value))]
   (suss.error-context/close! v) (suss.error-context/close! v) (check (expired v))))
 (defn control [ticket action wide signed label]
  (case action
-  2 [:ok [wide signed label (suss.internal.async/status (get @requests ticket))]]
+  2 (suss.result/ok (list wide signed label (suss.internal.async/status (get @requests ticket))))
   3 (let [before @finished accepted (suss.async/cancel! (get @workers ticket))]
       (check accepted) (swap! cancelled conj ticket) (check (= before @finished))
       (check (not (suss.async/cancel! (get @workers ticket))))
-      (check (not (suss.async/cancel! (get @requests ticket)))) [:ok [wide signed label 1]])
+      (check (not (suss.async/cancel! (get @requests ticket)))) (suss.result/ok (list wide signed label 1)))
   7 (let [before @finished accepted (suss.async/cancel! (get @children ticket))]
       (check accepted) (swap! cancelled conj ticket) (check (= before @finished))
       (check (not (suss.async/cancel! (get @children ticket))))
-      (check (not (suss.async/cancel! (get @requests ticket)))) [:ok [wide signed label 1]])
-  5 [:ok [wide signed label @cancellations]]
-  6 (try [:ok [wide signed (suss.error-context/debug-message (get @owners ticket)) 1]]
-     (catch :default error [:err "closed"]))))
+      (check (not (suss.async/cancel! (get @requests ticket)))) (suss.result/ok (list wide signed label 1)))
+  5 (suss.result/ok (list wide signed label @cancellations))
+  6 (try (suss.result/ok (list wide signed (suss.error-context/debug-message (get @owners ticket)) 1))
+     (catch :default error (suss.result/err "closed")))))
 (defn late [ticket wide signed label] (future @LATE@))
 (defn work [ticket action wide signed label]
  (future
@@ -116,19 +116,19 @@ const CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
    (try
     (let [value (if child (await child) (await request))]
      (suss.error-context/close! owner) (check (host/close ticket))
-     (try [:ok (consume ticket value)] (finally (retire value))))
-    (catch :default error (if (or (contains? @cancelled ticket) (and (= ticket 1) @raced)) [:err "cancelled"] [:err (str "guard:" error)]))
+     (try (suss.result/ok (consume ticket value)) (finally (retire value))))
+    (catch :default error (if (or (contains? @cancelled ticket) (and (= ticket 1) @raced)) (suss.result/err "cancelled") (suss.result/err (str "guard:" error))))
     (finally
      (suss.error-context/close! owner) (host/close ticket)
      (swap! finished conj ticket))))))
 (defn claim-late [ticket]
  (future
   (let [value (await (get @requests ticket))]
-   (try [:ok (consume ticket value)] (finally (retire value))))))
+   (try (suss.result/ok (consume ticket value)) (finally (retire value))))))
 (defn start [ticket action wide signed label]
  (let [worker (work ticket action wide signed label)]
   (swap! workers assoc ticket worker)
-  (future (try (await worker) (catch :default error (if (or (contains? @cancelled ticket) (and (= ticket 1) @raced)) [:err "cancelled"] [:err (str "guard:" error)]))))))
+  (future (try (await worker) (catch :default error (if (or (contains? @cancelled ticket) (and (= ticket 1) @raced)) (suss.result/err "cancelled") (suss.result/err (str "guard:" error))))))))
 (defn run [ticket action wide signed label]
  (case action
   0 (start ticket action wide signed label)
@@ -138,13 +138,13 @@ const CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
   (future (control ticket action wide signed label))))"#;
 const SHARED_LATE: &str = r#"(let [a (await (get @requests ticket)) b (await (get @requests ticket))]
  (check (identical? (:direct (packet a)) (:direct (packet b))))
- (let [result (consume ticket a)] (retire a) [:ok result]))"#;
+ (let [result (consume ticket a)] (retire a) (suss.result/ok result)))"#;
 const OWNED_LATE: &str = r#"(try
  (let [value (await (get @requests ticket))]
   (check (try (host/read (:owner value)) false (catch :default error true)))
   (doseq [v (leaves (packet value))] (check (expired v)))
-  [:ok [wide signed label 4]])
- (catch :default error [:err "retired"]))"#;
+  (suss.result/ok (list wide signed label 4)))
+ (catch :default error (suss.result/err "retired")))"#;
 
 fn artifact(output: &std::path::Path, name: &str, bytes: &[u8]) {
     std::fs::write(output.join(format!("{name}.wasm")), bytes).unwrap();
@@ -200,7 +200,7 @@ fn exercise(mixed: bool) {
         .replace(
             "@RETURNED@",
             if mixed {
-                "{:packet packet :owner owner}"
+                "(suss.wit/->Returned packet owner)"
             } else {
                 "packet"
             },

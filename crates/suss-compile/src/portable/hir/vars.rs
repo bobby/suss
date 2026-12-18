@@ -135,6 +135,7 @@ impl Analyzer<'_> {
             (target.namespace().len() + target.name().len()) as u64 + 1,
             form.span.clone(),
         )?;
+        self.environment.check_wit_binding(target, form.span.clone())?;
         let cell = self.environment.var_cell(target)?;
         let node = |kind| Hir {
             source: None,

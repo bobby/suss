@@ -10,8 +10,8 @@ const SOURCE: &str = r#"(ns app (:require [suss.error-context]))
   (try
    (let [klass (type a) other (type b) same (identical? klass other)]
     (suss.error-context/close! a)
-    [:ok [same (identical? klass (type a))]])
-   (catch :default error [:err (str error)])
+    (suss.result/ok (list same (identical? klass (type a)))))
+   (catch :default error (suss.result/err (str error)))
    (finally (suss.error-context/close! a) (suss.error-context/close! b)))))"#;
 const WIT: &str = "package test:context-class;world api {type context=error-context;export check:func()->result<tuple<bool,bool>,string>;}";
 #[test]

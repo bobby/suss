@@ -60,9 +60,9 @@ fn source_cancellation_drains_its_cleanup_while_another_export_remains_pending()
       (throw "control payload crossed"))
      (if (suss.async/cancel! child) nil (throw "child was not pending"))
      (sync/latch)) nil)
-   (try [:ok (await child)]
+   (try (suss.result/ok (await child))
     (catch :default error
-     (if (== ticket 1) [:err (str "cancelled|" ticket "|" mode)] (throw error)))))))
+     (if (== ticket 1) (suss.result/err (str "cancelled|" ticket "|" mode)) (throw error)))))))
 (defn run [ticket mode] (wrap ticket mode 100))
 (defn run-alt [ticket mode] (wrap ticket mode 200))"#,
     );

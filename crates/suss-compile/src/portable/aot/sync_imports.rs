@@ -234,8 +234,8 @@ impl<'a> Plan<'a> {
         let ordinals = plan.local_ordinals();
         (!ordinals.is_empty()).then(|| resources::backing_module(&ordinals))
     }
-    pub fn schema_source(&self) -> Option<String> {
-        (!self.registry.nodes.is_empty()).then(|| self.registry.source())
+    pub fn schema_source(&self, records: super::RecordNames<'_>) -> Result<Option<String>, Diagnostic> {
+        (!self.registry.nodes.is_empty()).then(|| self.registry.source(records)).transpose()
     }
     pub fn needs_post(&self, index: usize) -> bool {
         self.exports[index]
@@ -251,7 +251,6 @@ impl<'a> Plan<'a> {
         super::adapter(
             &self.exports,
             &initializers,
-            false,
             false,
             &self.registry,
             &self.imports,

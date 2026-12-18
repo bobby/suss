@@ -13,6 +13,7 @@ use std::{
 use suss_reader::Symbol;
 
 mod resource_contexts;
+mod bindings;
 
 /// One resolved world or interface import path exposed as a Runtime source var.
 #[derive(Debug, Clone)]
@@ -381,7 +382,7 @@ pub(crate) fn compile_inputs_with_options(
             }
         }
         let hints = export_param_hints(&resolve, world, &options.exports);
-        let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, hints)
+        let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, hints, Some((&resolve, world)))
             .map_err(|error| CompileError::Semantic(error.to_string()))?;
         let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
             .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
@@ -476,7 +477,7 @@ pub(crate) fn compile_inputs_with_options(
         }
     }
     imported.extend(resource_symbols.iter().cloned());
-    let fragments = prepare_inputs_with_imports(inputs, source_paths, false, &imported, options.compile_fuel, true)
+    let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, Default::default(), Some((&resolve, world)))
         .map_err(|error| CompileError::Semantic(error.to_string()))?;
     if standalone_ordinary {
         let inferred = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
@@ -548,15 +549,19 @@ pub(crate) fn prepare_source_with_bindings(
     source_paths: &[PathBuf],
     compile_fuel: Option<u64>,
     bindings: &[Symbol],
+    resolve: &wit_parser::Resolve,
+    world: wit_parser::WorldId,
 ) -> Result<Vec<PreparedFragment>, SessionError> {
     let forms = read_script_forms(source)?;
-    prepare_inputs_with_imports(
+    prepare_inputs_with_hints(
         &[SourceInput { source: source.into(), path: None, forms, namespace: None }],
         source_paths,
         false,
         bindings,
         compile_fuel,
         true,
+        Default::default(),
+        Some((resolve, world)),
     )
 }
 
@@ -613,7 +618,7 @@ fn prepare_inputs_with_imports(
     compile_fuel: Option<u64>,
     direct_linking: bool,
 ) -> Result<Vec<PreparedFragment>, SessionError> {
-    prepare_inputs_with_hints(inputs, source_paths, command, imports, compile_fuel, direct_linking, Default::default())
+    prepare_inputs_with_hints(inputs, source_paths, command, imports, compile_fuel, direct_linking, Default::default(), None)
 }
 
 /// The numeric parameters of each explicitly mapped WIT export function, by
@@ -650,7 +655,12 @@ fn prepare_inputs_with_hints(
     compile_fuel: Option<u64>,
     direct_linking: bool,
     param_hints: std::collections::BTreeMap<(String, String), Vec<Option<bool>>>,
+    wit: Option<(&wit_parser::Resolve, wit_parser::WorldId)>,
 ) -> Result<Vec<PreparedFragment>, SessionError> {
+    let generated = match wit {
+        Some((resolve, world)) => bindings::select(inputs, source_paths, imports, resolve, world)?,
+        None => bindings::Bindings::default(),
+    };
     let mut core = portable::bootstrap::shipped(Phase::Runtime)
         .map_err(SessionError::Compile)?
         .clone();
@@ -714,7 +724,7 @@ fn prepare_inputs_with_hints(
     // Only sources prepared during this batch suppress a later selected root.
     // Bootstrap provisioning does not mean an explicitly selected file ran.
     let mut prepared_sources = BTreeSet::new();
-    for source in inputs {
+    for (index, source) in generated.modules.iter().chain(inputs).enumerate() {
         let identity = source
             .namespace
             .as_deref()
@@ -782,6 +792,13 @@ fn prepare_inputs_with_hints(
                 });
             }
             fragments.push(input.fragment);
+        }
+        if index + 1 == generated.modules.len() {
+            // Seal the generated namespaces before preparing application code.
+            // The first catalog with this marker supplies the schema environment.
+            snapshot.environment.wit_records = Some(generated.records.clone().into());
+            fragments.last_mut().unwrap().environment.wit_records = snapshot.environment.wit_records.clone();
+            snapshot.environment.enter_namespace(Phase::Runtime, "user").map_err(SessionError::Compile)?;
         }
     }
     // Catalogs remain reusable by ordinary incremental preparation. Assembly

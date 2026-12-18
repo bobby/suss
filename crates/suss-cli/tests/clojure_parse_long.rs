@@ -143,9 +143,7 @@ fn actual_component_parses_exact_form_ids_and_preserves_change_before_parse_erro
         &source,
         r#"(ns form-parser)
       (def changes (atom 0))
-      (defn parse-value [text]
-        (let [value (parse-long text)]
-          (if (nil? value) [:none] [:some value])))
+      (defn parse-value [text] (parse-long text))
       (defn form-long [text]
         (if (or (nil? text) (= text "")) nil
           (let [value (parse-long text)]
@@ -155,12 +153,10 @@ fn actual_component_parses_exact_form_ids_and_preserves_change_before_parse_erro
       (defn submit [field]
         (swap! changes inc)
         (try
-          (let [text (if (= (nth field 0) :none) nil (nth field 1))
-                value (form-long text)]
-            [:ok (if (nil? value) [:none] [:some value])])
+          (suss.result/ok (form-long field))
           (catch :default error
             (if (= (:kind (ex-data error)) :parse)
-              [:err (ex-message error)]
+              (suss.result/err (ex-message error))
               (throw error)))))
       (defn change-count [] @changes)"#,
     )
@@ -291,18 +287,17 @@ fn component_parses_before_storage_and_preserves_changes_across_host_errors() {
         &source,
         r#"(ns storage-parser)
       (def changes (atom 0))
-      (defn submit [field]
+      (defn submit [text]
         (swap! changes inc)
         (try
-          (let [text (if (= (nth field 0) :none) nil (nth field 1))
-                id (if (or (nil? text) (= text "")) nil
+          (let [id (if (or (nil? text) (= text "")) nil
                      (let [value (parse-long text)]
                        (if (nil? value)
                          (throw (ex-info "Invalid form ID" {:kind :parse})) value)))]
-            (storage/write-id (if (nil? id) [:none] [:some id])))
+            (storage/write-id id))
           (catch :default error
             (if (= (:kind (ex-data error)) :parse)
-              [:err (ex-message error)] (throw error)))))
+              (suss.result/err (ex-message error)) (throw error)))))
       (defn change-count [] @changes)"#,
     )
     .unwrap();

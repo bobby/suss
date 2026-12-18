@@ -69,9 +69,9 @@ const SOURCE: &str = r#"(ns contexts.impl)
       (fn []
         (let [a (left-open value) b (right-open (+' value 1))
               total (+' (read a) (read b))]
-          (if fail (throw "scope-body") [:ok total]))))
+          (if fail (throw "scope-body") (suss.result/ok total)))))
     (catch :default error
-      (if (= error "scope-body") [:err "scope-body"] (throw error)))))
+      (if (= error "scope-body") (suss.result/err "scope-body") (throw error)))))
 "#;
 
 fn options() -> AotOptions {

@@ -11,11 +11,11 @@
       (try
        (let [delta (await gate)]
         (assert (= *ticket* ticket))
-        (if (= mode 1) [:err (str "typed-" ticket)]
+        (if (= mode 1) (suss.result/err (str "typed-" ticket))
          (if (= mode 2) (throw "source-body-error")
-          [:ok (assoc packet :label (str (:label packet) suffix)
-                            :items (conj (:items packet) [:some delta]))])))
-       (catch :default error (set! caught (inc caught)) [:err (str "caught-" ticket)]))]
+          (suss.result/ok (assoc packet :label (str (:label packet) suffix)
+                            :items (conj (:items packet) delta))))))
+       (catch :default error (set! caught (inc caught)) (suss.result/err (str "caught-" ticket))))]
      (set! bodies (inc bodies)) outcome)
     (finally
      (let [cleanup (suss.async/completion)]
@@ -33,4 +33,4 @@
         done (if reject (suss.async/reject! gate "source-rejection") (suss.async/resolve! gate value))]
    (assert (= before [bodies finished caught]))
    (assert (false? (suss.async/resolve! gate 999))) done) false))
-(defn view [] [bodies finished caught last-ticket (count gates)])
+(defn view [] (list bodies finished caught last-ticket (count gates)))

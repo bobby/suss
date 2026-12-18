@@ -16,8 +16,9 @@ impl Plan<'_> {
         self.transfer.is_some_and(|op| op.stream && !op.writer)
     }
 
-    pub(super) fn stream_reader_source(&self) -> String {
+    pub(super) fn stream_reader_source(&self, records: super::super::RecordNames<'_>) -> Result<String, Diagnostic> {
         self.registry.source_with(
+            records,
             &include_str!("stream_reader.sus").replace("__LIMIT__", &LIMIT.to_string()),
         )
     }
@@ -28,6 +29,15 @@ impl Plan<'_> {
     ) -> Result<(), Diagnostic> {
         self.transfer = Some(op);
         if self.reading_stream() {
+            // The chunk and its optional continuation are private codec
+            // nodes. Only the stream elements are declared by the world.
+            let chunk = self.import_result.unwrap();
+            let composite::Shape::Product { fields, .. } = &self.registry.nodes[chunk].shape else {
+                unreachable!("stream reader result is a pair")
+            };
+            let continuation = fields[1].2;
+            self.registry.nodes[chunk].declaration = None;
+            self.registry.nodes[continuation].declaration = None;
             let (stride, align) = self.stream_element();
             let frame = self.import_frame.as_mut().unwrap();
             frame.align = frame.align.max(align);

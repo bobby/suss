@@ -102,14 +102,14 @@ const NESTED_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn view-owners [view]
  (let [base (into [(:first view) (nth (:pair view) 0)] (:rest view))
-       base (if (= (nth (:maybe view) 0) :some) (conj base (nth (:maybe view) 1)) base)]
-  (if (= (nth (:outcome view) 0) :ok) (conj base (nth (:outcome view) 1)) base)))
+       base (if (some? (:maybe view)) (conj base (:maybe view)) base)]
+  (if (suss.result/ok? (:outcome view)) (conj base (suss.result/value (:outcome view))) base)))
 (defn owners [packet]
  (reduce (fn [acc view] (into acc (view-owners view))) [(:anchor packet)]
-  (if (= (nth (:payload packet) 0) :some) (nth (:payload packet) 1) [])))
+  (or (:payload packet) [])))
 (defn retained [ticket index]
- (try [:ok (host/read (nth (owners (get @held ticket)) index))]
-  (catch :default error [:err "expired"])))
+ (try (suss.result/ok (host/read (nth (owners (get @held ticket)) index)))
+  (catch :default error (suss.result/err "expired"))))
 (defn open [value] (host/open value))
 (defn read [owner] (host/read owner))
 (defn identity [owner] (host/identity owner))
@@ -124,13 +124,13 @@ const NESTED_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-
      (throw "recursive incoming view acquired ownership or changed identity")))
    (try
     (let [reply (await (host/inspect packet ticket fail false))]
-     (if (= (nth reply 0) :err) reply
+     (if (suss.result/err? reply) reply
       (do
        (when source-error (throw [:caught label]))
-       [:ok (-> (nth reply 1) (assoc :label (str label "✓"))
-                (update :items conj [value "tail"]))])))
+       (suss.result/ok (-> (suss.result/value reply) (assoc :label (str label "✓"))
+                (update :items conj (list value "tail")))))))
     (catch :default error
-     (if (= error [:caught label]) [:err (str "caught:" label)] (throw error)))
+     (if (= error [:caught label]) (suss.result/err (str "caught:" label)) (throw error)))
     (finally
      (doseq [owner (owners packet)]
       (when-not (and (== value (host/read owner)) (== id (host/identity owner)))

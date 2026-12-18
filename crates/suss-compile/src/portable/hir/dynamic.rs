@@ -20,7 +20,10 @@ impl Analyzer<'_> {
             .environment
             .resolve(self.phase, name, form.span.clone())?
         {
-            ResolvedBinding::Cell(global) => Ok(global),
+            ResolvedBinding::Cell(global) => {
+                self.environment.check_wit_binding(&global, form.span.clone())?;
+                Ok(global)
+            }
             ResolvedBinding::Arithmetic { global, .. } | ResolvedBinding::Core { global, .. } => {
                 self.environment.materialize_bootstrap(global.clone());
                 Ok(global)

@@ -31,13 +31,14 @@ pub(crate) fn validate_selected(resolve: &Resolve, world: WorldId) -> Result<(),
     Ok(())
 }
 
-/// Canonical value types are structural except for resource identity. Equivalent
-/// aliases share a private schema tag; distinct nominal resource payloads do not.
+/// Aliases share a private schema tag. The canonical ABI is structural,
+/// but Suss needs the exact record constructor on every nested read and write.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Key {
     Primitive(String),
     Owner(usize),
-    Product(bool, Vec<(String, Key)>),
+    Record(usize),
+    Tuple(Vec<Key>),
     Variant(Vec<(String, Option<Key>)>),
     Option(Box<Key>),
     Result(Option<Box<Key>>, Option<Box<Key>>),
@@ -67,19 +68,9 @@ fn key(resolve: &Resolve, ty: Type, depth: usize) -> Result<Key, Diagnostic> {
                 "WIT future payloads cannot retain borrowed resource views",
             ));
         }
-        TypeDefKind::Record(r) => Key::Product(
-            true,
-            r.fields
-                .iter()
-                .map(|f| Ok((f.name.clone(), child(f.ty)?)))
-                .collect::<Result<_, Diagnostic>>()?,
-        ),
-        TypeDefKind::Tuple(t) => Key::Product(
-            false,
-            t.types
-                .iter()
-                .map(|t| Ok((String::new(), child(*t)?)))
-                .collect::<Result<_, Diagnostic>>()?,
+        TypeDefKind::Record(_) => Key::Record(id.index()),
+        TypeDefKind::Tuple(t) => Key::Tuple(
+            t.types.iter().copied().map(child).collect::<Result<_, Diagnostic>>()?,
         ),
         TypeDefKind::Variant(v) => Key::Variant(
             v.cases
@@ -101,7 +92,7 @@ fn key(resolve: &Resolve, ty: Type, depth: usize) -> Result<Key, Diagnostic> {
 }
 #[derive(Clone, Default)]
 pub(crate) struct Schemas {
-    /// One representative per structural schema, in selected graph order.
+    /// One representative per source schema, in selected graph order.
     pub types: Vec<wit_parser::TypeId>,
     stream_start: usize,
     ordinals: std::collections::BTreeMap<wit_parser::TypeId, u32>,

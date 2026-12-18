@@ -124,41 +124,24 @@ acceptance remain open. These focused results do not certify M3 completion.
 
 ## Scalar options
 
-A scalar option parameter uses a canonical discriminant and payload. None maps to
-`[:none]`; Some(value) maps to `[:some value]`, as required by design section8.
-Some(false) remains distinct from None. Nonvectors, unknown tags and wrong
-lengths raise language schema exceptions. `[:some nil]` is rejected for these
-scalar payload types; nested/composite options, including a payload that admits
-nil, remain unsupported rather than collapsing some(nil) to none. Scalar payload conversions
-share the checked numeric/boolean rules above. Optional synchronous results use
-a one-byte discriminant followed by a payload aligned to1/2/4/8 bytes in a bounded
-one-page canonical memory. Calls do not allocate or transfer scalar payload memory.
-Canonical asynchronous completion uses flattened tag/payload parameters through
-`task.return`, loading the synchronous source adapter's aligned result area.
-This supports non-suspending source bodies; rooted source suspension and pending
-I/O cancellation remain separate M3 work.
+A scalar option parameter uses a canonical discriminant and payload. None
+lifts to `nil`. Some lifts to its checked payload, including `false` and zero.
+Use `if-some` to distinguish a present false from absence. Results follow
+the same rule in reverse. A tagged vector is an invalid scalar payload and
+raises a language boundary exception. See [WIT source bindings](wit-values.md#source-bindings)
+for recursive options and explicit presence wrappers.
 
-The original twelve actual-component regressions fail on the unchanged parent
-and pass with these adapters. Independent review found and repaired an incorrect
-nil/raw source mapping; a tagged-vector observation fails on the initial PR head.
-The schema runs as compiled source, captures private primitive identity/array closures, keyword constants and
-the vector constructor immediately after core initialization, and is privately
-rooted before user initializers. User namespace shadows and subsequent core cell
-redefinitions cannot replace those captured values. Shape checks use nominal
-constructor identity, direct schema fields and captured private primitives,
-avoiding transitive calls through mutable public count/nth/=/nil? cells. Ordinary user calls retain
-their live core bindings. Additional regressions cover malformed shapes and
-core function/constructor redefinition. They cover typed None/Some values, false versus none, integer
-bounds/alignment, exact f64 bits, f32 signed zero, mixed component type indices,
-eight optional arguments, canonical async completion and repeated calls/GC.
-Invalid u8 results independently decode the shared language exception; the pinned
-canonical engine locks an instance after a failed lifted call, so each failure
-uses a fresh instance. Successful repeated calls and post-return are checked
-separately. Existing scalar13 and async3 tests pass. Both phase bootstrap pairs
-reproduce without Java/Node; bootstrap4 passes. Independent review, the exact
-unfiltered full baseline and final-head CI remain required for this increment.
-Composite/nested options, lists, exact64 and indirect argument lowering
-remain unfinished; this is not generic WIT or complete M3 acceptance.
+Optional synchronous results use a one-byte discriminant followed by a
+payload aligned to 1, 2, 4 or 8 bytes in a bounded one-page canonical memory.
+Calls do not allocate or transfer scalar payload memory. Canonical async
+completion passes a flattened tag and payload through `task.return`, loading
+the synchronous adapter's aligned result area.
+
+The `portable_aot_options` tests exercise integer bounds and alignment, exact
+f64 bits, f32 signed zero, false versus nil, mixed component type indices,
+eight optional arguments, async completion and repeated calls across GC.
+Invalid results use a fresh instance because the pinned canonical engine
+locks the instance after a failed lifted call.
 
 ## Owned Unicode strings
 
@@ -174,8 +157,8 @@ string indexing, which continues to permit lone UTF-16 surrogates.
 The shared owned allocator grows memory with checked arithmetic and reuses freed
 blocks. Synchronous output buffers survive canonical lifting until post-return;
 non-suspending async exports release them after task-return consumes the result.
-String options use `[:none]` and `[:some string]`, preserving Some(empty). None
-has no payload allocation; Some copies and validates its string payload. Their
+String options use `nil` for absence and a string for presence, including `""`.
+None has no payload allocation. Some copies and validates its string payload. Their
 canonical result fields are tag/pointer/length with alignment preserved.
 
 Eleven typed component regressions pass with no ignored cases. They exercise

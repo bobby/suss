@@ -29,14 +29,14 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn run [value mode]
  (future
   (try
-   (let [reply (await (host/echo (assoc value 1 (str (nth value 1) "|send")) mode))]
+   (let [reply (await (host/echo (list (first value) (str (second value) "|send") (nth value 2)) mode))]
     (if (= mode 2) (throw :source)
-     (if (= (nth reply 0) :err) reply
-      (let [v (nth reply 1)]
-       [:ok (assoc v 1 (str (nth v 1) "|return")
-                    2 (conj (nth v 2) [:some [42 "tail λ\u0000🦀"]]))]))))
+     (if (suss.result/err? reply) reply
+      (let [v (suss.result/value reply)]
+       (suss.result/ok (list (first v) (str (second v) "|return")
+                    (conj (nth v 2) (list 42 "tail λ\u0000🦀"))))))))
    (catch :default error
-    (if (= error :source) [:err "caught-source λ\u0000🦀"] (throw error))))))"#;
+    (if (= error :source) (suss.result/err "caught-source λ\u0000🦀") (throw error))))))"#;
 
 #[derive(Default)]
 struct Trace {

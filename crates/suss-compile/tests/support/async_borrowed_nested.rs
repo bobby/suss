@@ -27,22 +27,22 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
  (future
   (let [owner (host/open value) shape (mod mode 4)]
    (try
-    (let [views {:first owner :rest (vec (repeat shape owner))
-                 :maybe (if (== shape 0) [:none] [:some owner])
-                 :outcome (if (== shape 1) [:err label] [:ok owner])
-                 :pair [owner label] :value value :label label}
+    (let [views (suss.wit/map->Views {:first owner :rest (vec (repeat shape owner))
+                 :maybe (if (== shape 0) nil owner)
+                 :outcome (if (== shape 1) (suss.result/err label) (suss.result/ok owner))
+                 :pair (list owner label) :value value :label label})
           request (host/inspect views 10 (== (mod mode 3) 1))]
      (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "nested loan allowed close"))
      (let [reply (await request)]
       (when-not (== value (host/read owner)) (throw "nested loan changed owner"))
       (when (== (mod mode 3) 2) (throw [:caught label]))
-      (if (= (nth reply 0) :err) reply
-       (let [report (-> (nth reply 1) (assoc :label (str label "✓"))
-                        (update :items conj [value "tail"]))]
-        [:ok [(:value report) (:label report) (:items report)]]))))
+      (if (suss.result/err? reply) reply
+       (let [report (-> (suss.result/value reply) (assoc :label (str label "✓"))
+                        (update :items conj (list value "tail")))]
+        (suss.result/ok (list (:value report) (:label report) (:items report)))))))
     (catch :default error
      (if (and (vector? error) (= (nth error 0) :caught))
-      [:err (str "caught:" (nth error 1))] (throw error)))
+      (suss.result/err (str "caught:" (nth error 1))) (throw error)))
     (finally (suss.resource/close! owner))))))"#;
 fn compile(static_import: bool, canonical: bool) -> Vec<u8> {
     let provider = if canonical { PROVIDER } else { "wire" };

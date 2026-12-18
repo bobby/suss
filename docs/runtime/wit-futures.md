@@ -1,5 +1,8 @@
 # Typed WIT futures
 
+Payloads follow the [WIT source bindings](wit-values.md#source-bindings).
+The endpoint operations themselves keep their existing vectors and status tags.
+
 A WIT `future<T>` value carries a **readable endpoint**. You can forward it,
 read it once, or close it. A Suss task future represents a computation. The
 private unit future used by the async driver wakes that driver. Only the first

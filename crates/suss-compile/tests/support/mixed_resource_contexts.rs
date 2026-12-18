@@ -41,7 +41,7 @@ const SOURCE: &str = r#"(ns app (:require [left] [right] [canonical] [view] [fac
   (let [ll (left/relay l 7) rr (right/relay r 7)]
    (reject (fn [] (left/read l)))
    (reject (fn [] (right/read r)))
-   (try [(left/read ll) (right/read rr) (view/inspect c) (factory/read m)]
+   (try (list (left/read ll) (right/read rr) (view/inspect c) (factory/read m))
     (finally (suss.resource/close! m) (suss.resource/close! c) (suss.resource/close! rr) (suss.resource/close! ll))))))"#;
 #[derive(Default)]
 struct Trace {
@@ -505,7 +505,7 @@ world api { import types; import wait:async func(value:u64)->u64;
     .unwrap();
     std::fs::write(&source, r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (def seed (suss.resource/call-with-scope (fn [] 17)))
-(defn run [value] (future [seed (await (host/wait value))]))"#).unwrap();
+(defn run [value] (future (list seed (await (host/wait value)))))"#).unwrap();
     let original = compile_file_with_options(
         &source,
         &wit,

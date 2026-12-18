@@ -67,7 +67,7 @@ fn complete<F: std::future::Future>(future: F) -> F::Output {
 #[test]
 fn asynchronous_option_arguments_preserve_none_and_false() {
     let (mut store, instance) = instantiate(
-        "(defn ^:export choose [x fallback] (if (= x [:none]) fallback (if (nth x 1) 1 0)))",
+        "(defn ^:export choose [x fallback] (if-some [v x] (if v 1 0) fallback))",
         "export choose: async func(x: option<bool>, fallback: s32) -> s32;",
     );
     let function = instance
@@ -170,7 +170,7 @@ fn mixed_scalar_and_optional_exports_use_their_actual_component_type_indices() {
 #[test]
 fn optional_integer_parameters_preserve_none_some_and_argument_order() {
     let (mut store, instance) = instantiate(
-        "(defn ^:export choose [x fallback] (if (= x [:none]) fallback (nth x 1)))",
+        "(defn ^:export choose [x fallback] (if-some [v x] v fallback))",
         "export choose: func(x: option<s32>, fallback: s32) -> s32;",
     );
     let choose = instance
@@ -354,7 +354,7 @@ fn optional_small_integer_result_rejects_invalid_payload_with_language_exception
     // 7 returns the double 1.5, which an integer result rejects (#336).
     for bad in [256, -2, 7] {
         let (mut store, instance) = instantiate(
-            "(defn ^:export value [x] (if (== x -1) [:none] [:some (if (== x 7) 1.5 x)]))",
+            "(defn ^:export value [x] (if (== x -1) nil (if (== x 7) 1.5 x)))",
             "export value: func(x: s64) -> option<u8>;",
         );
         let function = instance
@@ -405,9 +405,9 @@ fn optional_small_integer_result_rejects_invalid_payload_with_language_exception
 }
 
 #[test]
-fn option_boundary_uses_tagged_vectors_in_source() {
+fn option_boundary_uses_nil_and_bare_values_in_source() {
     let (mut store, instance) = instantiate(
-        "(defn ^:export inspect [x] (if (= x [:none]) 7 (if (= x [:some false]) 8 (if (= x [:some true]) 9 -1))))",
+        "(defn ^:export inspect [x] (if (nil? x) 7 (if (= x false) 8 (if (= x true) 9 -1))))",
         "export inspect: func(x: option<bool>) -> s32;",
     );
     let function = instance
@@ -422,9 +422,9 @@ fn option_boundary_uses_tagged_vectors_in_source() {
 #[test]
 fn malformed_option_results_are_language_errors_not_none() {
     for form in [
-        "nil",
+        "[:none]",
         "false",
-        "42",
+        "[:some 42]",
         "[]",
         "[:some]",
         "[:none 42]",
@@ -447,7 +447,15 @@ fn malformed_option_results_are_language_errors_not_none() {
             .take_pending_exception()
             .expect("language schema exception");
         let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
-        let message = fields[0]
+        assert_eq!(fields.len(), 1);
+        let payload = fields[0]
+            .unwrap_anyref()
+            .unwrap()
+            .as_struct(&store)
+            .unwrap()
+            .unwrap();
+        let message = payload.field(&mut store, 1).unwrap();
+        let message = message
             .unwrap_anyref()
             .unwrap()
             .as_array(&store)
@@ -458,17 +466,13 @@ fn malformed_option_results_are_language_errors_not_none() {
             .unwrap()
             .map(|unit| unit.unwrap_i32() as u16)
             .collect::<Vec<_>>();
-        let expected = if form == "[:some nil]" {
-            "WIT scalar option payload cannot be nil"
-        } else {
-            "WIT option requires [:none] or [:some value]"
-        };
+        let expected = "WIT export malformed returned an incompatible scalar value";
         assert_eq!(String::from_utf16(&units).unwrap(), expected, "{form}");
     }
 }
 
 #[test]
-fn option_schema_ignores_user_namespace_function_shadows() {
+fn option_boundary_ignores_user_namespace_function_shadows() {
     let (mut store, instance) = instantiate(
         "(defn vector? [x] false) (defn count [x] 0) (defn nth [x y] (throw 17)) (defn nil? [x] true) (defn = [x y] false) (defn ^:export identity-option [x] x)",
         "export identity-option: func(x: option<bool>) -> option<bool>;",
@@ -484,7 +488,7 @@ fn option_schema_ignores_user_namespace_function_shadows() {
 }
 
 #[test]
-fn option_schema_survives_core_function_and_constructor_redefinition() {
+fn option_boundary_survives_core_function_and_constructor_redefinition() {
     let source = "(ns suss.core) (def vector? (fn [x] true)) (def count (fn [x] 1)) (def nth (fn [x i] :none)) (def = (fn [x y] true)) (def nil? (fn [x] true)) (def PersistentVector nil) (def Keyword nil) (ns user) (defn ^:export identity-option [x] x)";
     let (mut store, instance) = instantiate(
         source,
@@ -499,7 +503,7 @@ fn option_schema_survives_core_function_and_constructor_redefinition() {
         store.gc(None).unwrap();
     }
     let (mut store, instance) = instantiate(
-        "(ns suss.core) (def vector? (fn [x] true)) (def count (fn [x] 1)) (def nth (fn [x i] :none)) (def = (fn [x y] true)) (ns user) (defn ^:export malformed [] 42)",
+        "(ns suss.core) (def vector? (fn [x] true)) (def count (fn [x] 1)) (def nth (fn [x i] :none)) (def = (fn [x y] true)) (ns user) (defn ^:export malformed [] [:some 42])",
         "export malformed: func() -> option<s32>;",
     );
     let function = instance

@@ -17,8 +17,8 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
 (defn read [owner] (:value (suss.resource/state owner)))
 (defn retained [ticket]
  (try (let [value (:value (suss.resource/state (get @saved ticket)))]
-        (host/read-probe value) [:ok value])
-  (catch :default error [:err "expired"])))
+        (host/read-probe value) (suss.result/ok value))
+  (catch :default error (suss.result/err "expired"))))
 (defn relay [owner ticket]
  (future
   (let [before (suss.resource/state owner)]

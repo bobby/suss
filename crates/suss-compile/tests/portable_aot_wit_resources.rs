@@ -409,10 +409,10 @@ fn own_moves_invalidate_aliases_and_rejected_calls_preserve_all_owners() {
             (verify (= value (host/read b)))
             (verify (= value (host/checked b 7))))
           (let [c (host/open value) d (host/open value)]
-            (verify (rejected? (fn [] (host/nested [[c [:some d]] [c [:none]]]))))
+            (verify (rejected? (fn [] (host/nested [(list c d) (list c nil)]))))
             (verify (= value (host/read c)))
             (verify (= value (host/read d)))
-            (verify (= value (host/nested [[c [:some d]]]))))
+            (verify (= value (host/nested [(list c d)]))))
           (let [e (host/open value) f (host/roundtrip e)]
             (verify (rejected? (fn [] (host/read e))))
             (verify (rejected? (fn [] (suss.resource/close! e))))
@@ -753,9 +753,9 @@ fn ten_thousand_successful_and_failed_resource_operations_return_live_and_transf
              (let [handle (host/open value)]
                (try
                  (let [result (host/read handle)]
-                   (if fail (throw :language-failure) [:ok (host/echo result)]))
+                   (if fail (throw :language-failure) (suss.result/ok (host/echo result))))
                  (finally (suss.resource/close! handle))))
-             (catch :default error [:err \"language-failure\"])))",
+             (catch :default error (suss.result/err \"language-failure\"))))",
         &[("run", "app/run")],
         "export run: func(value: u64, fail: bool) -> result<u64, string>;",
     );
@@ -819,10 +819,10 @@ fn ten_thousand_own_roundtrips_and_rejections_preserve_host_identity_and_release
         (defn run [value fail]
           (let [original (host/open value) handle (host/roundtrip original)]
             (verify (rejected? (fn [] (host/read original))))
-            (verify (rejected? (fn [] (host/nested [[handle [:some handle]]]))))
+            (verify (rejected? (fn [] (host/nested [(list handle handle)]))))
             (verify (= value (host/read handle)))
             (let [result (if fail (host/consume-error handle)
-                           [:ok (host/nested [[handle [:none]]])])]
+                           (suss.result/ok (host/nested [(list handle nil)])))]
               (verify (rejected? (fn [] (host/read handle))))
               (verify (rejected? (fn [] (suss.resource/close! handle))))
               result)))"#,
@@ -882,14 +882,14 @@ fn named_resource_records_project_native_maps_and_transfer_owned_result_payloads
         (defn verify [ok] (when-not ok (throw "ownership assertion failed")))
         (defn run [value]
           (let [a (host/open value) b (host/open value)
-                item (assoc {:left a} :right [:some b])]
-            (verify (rejected? (fn [] (host/recorded [item {:left a :right [:none]}]))))
+                item (assoc (suss.wit/->Transfer a nil) :right b)]
+            (verify (rejected? (fn [] (host/recorded [item (suss.wit/->Transfer a nil)]))))
             (verify (rejected? (fn [] (host/recorded [(assoc item :extra 0)]))))
             (verify (rejected? (fn [] (host/recorded [{:left a}]))))
             (verify (= value (host/read a)))
             (verify (= value (host/read b)))
-            (let [result (host/recorded [item]) owner (nth result 1)]
-              (verify (= :ok (nth result 0)))
+            (let [result (host/recorded [item]) owner (suss.result/value result)]
+              (verify (suss.result/ok? result))
               (verify (rejected? (fn [] (host/read a))))
               (verify (rejected? (fn [] (suss.resource/close! b))))
               (let [result (host/read owner)] (suss.resource/close! owner) result))))"#,
@@ -986,7 +986,7 @@ fn lexical_resource_scopes_close_in_reverse_order_preserve_errors_and_skip_moved
         (defn verify [ok] (when-not ok (throw "scope assertion failed")))
         (defn run [value fail]
           (try
-            [:ok
+            (suss.result/ok
              (suss.resource/call-with-scope
                (fn []
                  (let [a (host/open value)]
@@ -1007,9 +1007,9 @@ fn lexical_resource_scopes_close_in_reverse_order_preserve_errors_and_skip_moved
                    (let [e (host/open 10) f (host/roundtrip e)]
                      (verify (= 10 (host/read f))))
                    (host/open 11)
-                   (if fail (throw [:failure value]) value))))]
+                   (if fail (throw [:failure value]) value)))))
             (catch :default error
-              (if (= error [:failure value]) [:err "scope-failed"] (throw error)))))
+              (if (= error [:failure value]) (suss.result/err "scope-failed") (throw error)))))
         (defn expired []
           (and (try (host/read @escaped) false (catch :default error true))
                (try (suss.resource/close! @escaped) false (catch :default error true))))"#,
@@ -1068,11 +1068,11 @@ fn ten_thousand_lexically_scoped_successes_and_errors_release_all_owners_and_tra
         r#"(ns app)
         (defn run [value fail]
           (try
-            [:ok (suss.resource/call-with-scope
+            (suss.result/ok (suss.resource/call-with-scope
                    (fn [] (let [handle (host/open value) result (host/read handle)]
-                            (if fail (throw :scope-failure) result))))]
+                            (if fail (throw :scope-failure) result)))))
             (catch :default error
-              (if (= error :scope-failure) [:err "scope-failure"] (throw error)))))"#,
+              (if (= error :scope-failure) (suss.result/err "scope-failure") (throw error)))))"#,
         &[("run", "app/run")],
         "export run: func(value: u64, fail: bool) -> result<u64, string>;",
     );

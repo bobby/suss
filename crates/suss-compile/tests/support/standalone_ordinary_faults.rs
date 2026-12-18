@@ -25,7 +25,7 @@ world api {
 }"#;
 const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (def gates {}) (def finished 0)
-(defn packet [ticket wide] {:wide wide :label (str "packet-λ🦀" ticket) :items [[:some wide] [:none]]})
+(defn packet [ticket wide] (suss.wit/->Packet wide (str "packet-λ🦀" ticket) [wide nil]))
 (defn work [ticket wide caught]
  (future
   (try

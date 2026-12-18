@@ -1,4 +1,5 @@
 //! Phase-specific namespace identities. No runtime values or source replay live here.
+mod imports;
 mod macros;
 use super::{
     Diagnostic,
@@ -372,6 +373,9 @@ pub struct Environment {
     /// This policy is transient; published catalogs clear it and AOT artifacts
     /// carry their own sealed load-scope requirement.
     pub(crate) ordered_namespace_initialization: bool,
+    /// Set after preparing the generated WIT library. Maps resolved record
+    /// IDs to their Suss types and protects the library during source analysis.
+    pub(crate) wit_records: Option<std::sync::Arc<std::collections::BTreeMap<usize, String>>>,
     /// Only the root native eval form inherits its caller's dynamic namespace
     /// frame. Dependencies keep ordinary load frames; published catalogs clear it.
     pub(crate) native_evaluation_namespace: bool,
@@ -547,6 +551,7 @@ impl Environment {
             core_protocols: BTreeSet::new(),
             direct_linking: false,
             ordered_namespace_initialization: false,
+            wit_records: None,
             native_evaluation_namespace: false,
             native_compilation_owner: None,
             core_image_links: false,
@@ -1025,18 +1030,6 @@ impl Environment {
             .insert((phase, namespace.clone()), Scope::new(&namespace));
         self.record_publication(|| publication::Change::Reset(phase, namespace.clone()));
         self.source_changed();
-        Ok(())
-    }
-    pub(crate) fn reserve_import_definition(&mut self, cell: Global) {
-        self.import_definitions.insert(cell);
-    }
-    pub(crate) fn clear_import_definitions(&mut self) {
-        self.import_definitions = PersistentSet::default();
-    }
-    pub(crate) fn check_import_definition(&self, cell: &Global) -> Result<(), Diagnostic> {
-        if self.import_definitions.contains(cell) {
-            return Err(error("Async import cell must not have a source definition"));
-        }
         Ok(())
     }
     pub fn declare_cell(

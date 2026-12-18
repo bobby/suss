@@ -38,16 +38,16 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
    (reject (fn [] (left/read r)))
    (reject (fn [] (right/read l)))
    (reject (fn [] (left/read o)))
-   (reject (fn [] (left/take [l l] [10 true])))
-   (reject (fn [] (left/take [l r] [10 true])))
-   (reject (fn [] (left/take [l o] [10 true])))
-   (reject (fn [] (left/take [l] [10 true])))
-   (reject (fn [] (left/take ls ["bad" true])))
+   (reject (fn [] (left/take (list l l) (list 10 true))))
+   (reject (fn [] (left/take (list l r) (list 10 true))))
+   (reject (fn [] (left/take (list l o) (list 10 true))))
+   (reject (fn [] (left/take (list l) (list 10 true))))
+   (reject (fn [] (left/take ls (list "bad" true))))
    (reset! effects [])
-   (reject (fn [] (left/take (mark :values ls) (mark :info [10 "bad"]))))
+   (reject (fn [] (left/take (mark :values ls) (mark :info (list 10 "bad")))))
    (when-not (= @effects [:values :info]) (throw "argument evaluation order changed"))
    (runtime-scope (left/read l)) (left/read ll) (right/read r) (left/read-other o)
-   (let [returned (left/take ls [10 true])]
+   (let [returned (left/take ls (list 10 true))]
     (reject (fn [] (left/read l)))
     (reject (fn [] (left/read ll)))
     (let [settled (await (future returned))]

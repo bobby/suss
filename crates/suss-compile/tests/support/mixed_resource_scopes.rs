@@ -29,12 +29,12 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
        (future
         (let [reply (await (host/wait ticket))
               closed (try (do (host/read a) false) (catch :default error true))]
-         [value reply closed false]))))))
+         (list value reply closed false)))))))
    (catch :default error
     (future
      (let [reply (await (host/wait ticket))
            closed (try (do (host/read @kept) false) (catch :default error true))]
-      [ticket reply closed true]))))))"#;
+      (list ticket reply closed true)))))))"#;
 #[derive(Default)]
 struct Trace {
     opened: Vec<u32>,

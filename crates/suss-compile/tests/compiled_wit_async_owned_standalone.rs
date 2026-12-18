@@ -46,7 +46,7 @@ world api {
 }"#;
 const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (defn relay [value] (future (await (future value))))
-(defn nested [value] (future [:ok (await (future value))]))"#;
+(defn nested [value] (future (suss.result/ok (await (future value)))))"#;
 
 struct Counter {
     value: u64,

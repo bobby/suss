@@ -55,11 +55,11 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
 (defn read [owner] (:value (suss.resource/state owner)))
 (defn retained [ticket]
  (try (let [value (:value (suss.resource/state (get @saved ticket)))]
-        (host/read-probe value) [:ok value])
-  (catch :default error [:err "expired"])))
+        (host/read-probe value) (suss.result/ok value))
+  (catch :default error (suss.result/err "expired"))))
 (defn relay [packet ticket]
  (future
-  (let [owner (nth (:owner packet) 1) before (suss.resource/state owner)]
+  (let [owner (:owner packet) before (suss.resource/state owner)]
    (when-let [previous (get @saved ticket)]
     (when-not (rejected (fn [] (suss.resource/state previous))) (throw "previous moved local owner revived")))
    (swap! saved assoc ticket owner)

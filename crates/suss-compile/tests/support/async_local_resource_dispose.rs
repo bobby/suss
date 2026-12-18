@@ -14,8 +14,8 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
 (defn make [value] (suss.resource/create "api#counter" {:value value} destroy))
 (defn read [owner] (:value (suss.resource/state owner)))
 (defn retained [ticket]
- (try (let [value (read (get @saved ticket))] (host/read-probe value) [:ok value])
-  (catch :default error [:err "expired"])))
+ (try (let [value (read (get @saved ticket))] (host/read-probe value) (suss.result/ok value))
+  (catch :default error (suss.result/err "expired"))))
 (defn dispose [owner ticket mode]
  (future
   (let [before (suss.resource/state owner)]
@@ -24,9 +24,9 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
    (swap! saved assoc ticket owner)
    (try
     (await (host/wait ticket))
-    (if (== mode 1) [:err "typed"]
-     (do (when (== mode 2) (throw :caught)) [:ok (:value before)]))
-    (catch :default error (if (= error :caught) [:err "caught"] (throw error)))
+    (if (== mode 1) (suss.result/err "typed")
+     (do (when (== mode 2) (throw :caught)) (suss.result/ok (:value before))))
+    (catch :default error (if (= error :caught) (suss.result/err "caught") (throw error)))
     (finally
      (when-not (identical? before (suss.resource/state owner)) (throw "local dispose state identity changed"))
      (suss.resource/close! owner)

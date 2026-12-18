@@ -5,7 +5,7 @@
     "Cargo.lock": "2427a768467e1bc0ee632490a0f8a64ad237d455fa1f4f8c19a2756f092185cc",
     "api.wit": "3d473f33f5b3d7589ee4a687fc266d907ffbdff3fe661ec57ea93b4ec070642c",
     "src/lib.rs": "f2806d6f99bdb1a2bfe4369432ae805d6c0d7fa67c90ddc5e64763c3736f4bea",
-    "app.sus": "762a21588b159314cf2a43c1454dbb6e623c9d09b26f037ac2a952301c872319"
+    "app.sus": "e22a980375eaa56bcb167dff9a96d077614ec651d5b43ad2696f63cc5275de3e"
   },
   "component_sha256": "dcb447a45650fcff75ec67a06f7fb9c3ba24d5802a8c9cff2d2fdf3b8a32de64",
   "component_bytes": 101511,

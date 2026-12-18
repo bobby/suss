@@ -6,7 +6,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (def held (atom {}))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn retained [ticket]
- (try [:ok (host/read (get @held ticket))] (catch :default error [:err "expired"])))
+ (try (suss.result/ok (host/read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn invoke [owner ticket label fail source-error]
  (future
   (swap! held assoc ticket owner)
@@ -17,10 +17,10 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
     (let [reply (await (host/inspect owner ticket label fail))]
      (when-not (and (== (host/read owner) value) (== (host/identity owner) id))
       (throw "incoming Rust borrow changed"))
-     (if (= (nth reply 0) :err) reply
+     (if (suss.result/err? reply) reply
       (if source-error (throw [:source ticket]) reply)))
     (catch :default error
-     (if (= error [:source ticket]) [:err (str "caught-source-" ticket)] (throw error)))
+     (if (= error [:source ticket]) (suss.result/err (str "caught-source-" ticket)) (throw error)))
     (finally
      (when-not (and (== (host/read owner) value) (== (host/identity owner) id))
       (throw "incoming scope expired before cleanup")))))))

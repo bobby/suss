@@ -34,7 +34,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
   (if (== marker 1) nil (throw "initialization replay"))
   (set! calls (+ calls 1))
   (let [reply (await (host/exchange value (str label "|request")))]
-   [(+' (nth reply 0) offset) (str (nth reply 1) "|out|" offset)])))
+   (list (+' (nth reply 0) offset) (str (nth reply 1) "|out|" offset)))))
 (defn run [value label] (invoke-work value label 10))
 (defn run-alt [value label] (invoke-work value label 20))
 (defn root-run [value label] (invoke-work value label 30))

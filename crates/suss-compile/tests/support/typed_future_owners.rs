@@ -37,22 +37,22 @@ const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.
             caught (try (await b) false (catch :default e true))
             value (await last)]
         (reset! held nil)
-        [ticket value late first again caught]))))
+        (list ticket value late first again caught)))))
 (defn relay [incoming fallback abandon]
   (future
     (let [schema "tuple<own<test:future-owner/handles@1.0.0#item>,u64,string>"
           value (await (suss.wit.future/read incoming))
           duplicate (try (suss.wit.future/write schema value value) false (catch :default e true))
-          invalid (try (suss.wit.future/write schema value [fallback -1 "invalid"]) false (catch :default e true))
-          pair (suss.wit.future/write schema value [fallback 0 "fallback"])
+          invalid (try (suss.wit.future/write schema value (list fallback -1 "invalid")) false (catch :default e true))
+          pair (suss.wit.future/write schema value (list fallback 0 "fallback"))
           reader (nth pair 0)
           writer (nth pair 1)
           stale (try (suss.resource/close! (nth value 0)) false (catch :default e true))]
       (if (and duplicate invalid stale)
         (if abandon
           (do (suss.resource/close! reader)
-              (if (await writer) (throw "closed peer") [:err "closed"]))
-          [:ok reader])
+              (if (await writer) (throw "closed peer") (suss.result/err "closed")))
+          (suss.result/ok reader))
         (throw "invalid ownership state")))))"#;
 
 #[test]

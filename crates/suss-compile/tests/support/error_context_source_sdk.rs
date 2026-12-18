@@ -86,7 +86,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
      (check (= right right-copy))
      (check (host/forget 20)) (check (not (host/forget 20)))
      (check (= 0 (host/retained)))
-     [scope left-copy right-copy])))))"#;
+     (list scope left-copy right-copy))))))"#;
 
 #[test]
 fn source_and_sdk_retain_independent_references_after_the_source_wrapper_closes() {

@@ -16,12 +16,12 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
 (defn make [value] (suss.resource/create "api#counter" {:value value} destroy))
 (defn read [owner] (:value (suss.resource/state owner)))
 (defn retained [ticket]
- (try (let [value (read (get @held ticket))] (host/read-probe value) [:ok value])
-  (catch :default error [:err "expired"])))
+ (try (let [value (read (get @held ticket))] (host/read-probe value) (suss.result/ok value))
+  (catch :default error (suss.result/err "expired"))))
 (defn stage [ticket] (get @stages ticket 0))
 (defn cancel-task [ticket]
  (let [before (stage ticket) accepted (suss.async/cancel! (get @tasks ticket))]
-  [accepted before (stage ticket)]))
+  (list accepted before (stage ticket))))
 (defn child [owner ticket cleanup]
  (future
   (let [before (suss.resource/state owner) request (host/wait ticket)]
@@ -41,7 +41,7 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
   (swap! held assoc ticket owner) (swap! stages assoc ticket 0)
   (let [task (child owner ticket cleanup)]
    (swap! tasks assoc ticket task)
-   (try [:ok (await task)] (catch :default error [:err "cancelled"])))))"#;
+   (try (suss.result/ok (await task)) (catch :default error (suss.result/err "cancelled"))))))"#;
 fn compile() -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");

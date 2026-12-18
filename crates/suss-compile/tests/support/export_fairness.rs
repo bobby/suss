@@ -39,7 +39,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async]) (:require-
     (let [reply (await (host/fast index))]
      (if (== reply (+ index 1)) nil (throw "immediate work reordered"))
      (set! calls (+ calls 1)) (recur (+ index 1))) calls))))
-(defn peek [] (set! peeks (+ peeks 1)) [calls peeks])"#;
+(defn peek [] (set! peeks (+ peeks 1)) (list calls peeks))"#;
 
 #[derive(Default)]
 struct Trace {

@@ -257,7 +257,7 @@ impl Compiler {
             }
             let fragments =
                 portable_aot::prepare_source_with_bindings(
-                    source, &source_paths, compile_fuel, &bindings,
+                    source, &source_paths, compile_fuel, &bindings, &resolve, world,
                 )
                     .map_err(|error| CompileError::Semantic(error.to_string()))?;
             let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &[])

@@ -87,20 +87,21 @@ pub(super) fn prepare(
             .cloned(),
     );
     cells.extend(exports.iter().map(|export| export.global.clone()));
+    let (catalog, records) = crate::portable::aot::schema_environment(fragments);
     let mut schemas = data
         .iter()
         .map(|plan| {
             crate::portable::prepare_privileged_fragment(
-                &plan.schema_source(),
-                &fragments[0].environment,
+                &plan.schema_source(records)?,
+                catalog,
                 Phase::Runtime,
             )
         })
         .collect::<Result<Vec<_>, _>>()?;
-    if let Some(source) = sync.and_then(|plan| plan.schema_source()) {
+    if let Some(source) = sync.map(|plan| plan.schema_source(records)).transpose()?.flatten() {
         schemas.push(crate::portable::prepare_privileged_fragment(
             &source,
-            &fragments[0].environment,
+            catalog,
             Phase::Runtime,
         )?);
     }

@@ -5,6 +5,20 @@ check synchronous expiry, nested ownership and destructor order.
 The [independent Rust peers](../../crates/suss-compile/tests/support/async_borrowed_generated.rs)
 exercise pending receiver loans and late result claims.
 
+The compiled `if-some` and `when-some` macros in
+[`core_macros.rs`](../../crates/suss-compile/src/portable/macros/upstream/core_macros.rs)
+adapt Clojure 1.12.6 `clojure/core.clj` under [EPL-1.0](../../runtime/core-import/epl-v10.html).
+Both evaluate the test once and bind false. The file-AOT scalar option case
+checks those results, nil, destructuring and the `if-let` distinction against
+the JVM behavior. Macro argument diagnostics use Suss source spans.
+
+[WIT source bindings](../runtime/wit-values.md#source-bindings)
+use generated records, tuple lists, nil-aware options and nominal results.
+The `wit_native_` file-AOT cases exercise source identity, presence, projection
+and GC. The Rust packet and resource fixtures check canonical values and
+host effects, including malformed inputs. The async owned, future and stream
+corpora cover transfers and cleanup.
+
 [Typed WIT streams](../runtime/wit-streams.md) consume one reader per read.
 The [stream tests](../../crates/suss-compile/tests/portable_aot_wit_streams.rs)
 cover bounded chunks, partial delivery, EOF, cancellation and ownership.

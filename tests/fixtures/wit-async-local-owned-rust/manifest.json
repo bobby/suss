@@ -6,7 +6,7 @@
     "api.wit": "49ff6e99694f89cd1ddf3316244a9733b4c2e9951e5b797512232149e0ad93af",
     "consumer/Cargo.toml": "8343b3cd7da9bc16a2b34c98c0019d38c6649ed6c457902383cabaf77d1ba17b",
     "consumer/src/lib.rs": "9162e70c130d17c78bb2e561c6f7060100d51de04fbd1134cdab41f0e4bd6b48",
-    "source.sus.template": "5a0af5d5e10724384c0493dec07bde9890eb582b8566eb43704b60d2d960516d",
+    "source.sus.template": "8b7faf95e9d420b4a1bdf6fc2ae8c7f82668005d34867b9796b361f609ab5786",
     "README.md": "d81f96acc10f65c7635e018a608ffb1633c0ca941ba96c0969e789e2cf5ea731",
     "build.py": "f26db4ac7f3299e576ac68b39a3abebc01a37c49bdb6c6e7670d4a518ad9dde7"
   },

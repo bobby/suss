@@ -7,13 +7,13 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn view-owners [view]
  (let [base (into [(:first view) (nth (:pair view) 0)] (:rest view))
-       base (if (= (nth (:maybe view) 0) :some) (conj base (nth (:maybe view) 1)) base)]
-  (if (= (nth (:outcome view) 0) :ok) (conj base (nth (:outcome view) 1)) base)))
+       base (if (some? (:maybe view)) (conj base (:maybe view)) base)]
+  (if (suss.result/ok? (:outcome view)) (conj base (suss.result/value (:outcome view))) base)))
 (defn owners [packet]
  (reduce (fn [acc view] (into acc (view-owners view))) [(:anchor packet)]
-  (if (= (nth (:payload packet) 0) :some) (nth (:payload packet) 1) [])))
+  (or (:payload packet) [])))
 (defn retained [ticket leaf]
- (try [:ok (host/read (nth (get @held ticket) leaf))] (catch :default error [:err "expired"])))
+ (try (suss.result/ok (host/read (nth (get @held ticket) leaf))) (catch :default error (suss.result/err "expired"))))
 (defn open [value] (host/open value)) (defn read [owner] (host/read owner))
 (defn identity [owner] (host/identity owner)) (defn address [owner] (host/address owner))
 (defn statistics [] (host/statistics))
@@ -32,10 +32,10 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
      (throw "independent incoming view acquired owner authority")))
    (try
     (let [reply (await (if static (host/gather packet ticket fail source-error) (host/inspect receiver packet ticket fail source-error)))]
-     (if (= (nth reply 0) :err) reply
+     (if (suss.result/err? reply) reply
       (do (when source-error (throw [:source ticket]))
-       [:ok (-> (nth reply 1) (assoc :label (str label "✓")) (update :items conj [value (str "tail-" label)]))])))
-    (catch :default error (if (= error [:source ticket]) [:err (str "caught-source-" ticket)] (throw error)))
+       (suss.result/ok (-> (suss.result/value reply) (assoc :label (str label "✓")) (update :items conj (list value (str "tail-" label))))))))
+    (catch :default error (if (= error [:source ticket]) (suss.result/err (str "caught-source-" ticket)) (throw error)))
     (finally (verify views value id address))))))
 (defn inspect [owner packet ticket fail source-error] (work owner packet ticket fail source-error false))
 (defn gather [packet ticket fail source-error] (work nil packet ticket fail source-error true))"#;

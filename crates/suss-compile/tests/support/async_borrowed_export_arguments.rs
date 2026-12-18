@@ -25,7 +25,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
            bad-owner (case row 0 7 5 closed 12 @stale 13 {:resource owner} 14 moved 15 [:resource owner] 16 foreign owner)
            bad-view (case row 1 (dissoc view :owner) 2 (assoc view :label 7) 3 (assoc view :wide -1) (assoc view :owner bad-owner))
            bad-views (case row 4 "not-a-list" 8 [view (assoc view :owner closed)] [bad-view bad-view])
-           taken (case row 7 [:some owner] 9 [:some 123] 10 [:unknown] 17 [:some foreign] [:some donor])]
+           taken (case row 7 owner 9 123 10 [:unknown] 17 foreign donor)]
       (when-not (rejected (fn []
        (host/mixed
         (do (swap! effects conj :taken) taken)
@@ -37,17 +37,17 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn run [owner value label row invalid]
  (future
   (let [moved (host/open value) donor (host/open value) closed (host/open value)
-        foreign (host/foreign-open value) view {:owner owner :wide value :label label} views [view view]]
+        foreign (host/foreign-open value) view (suss.wit/->View owner value label) views [view view]]
    (suss.resource/close! closed)
    (try
-    (let [warm (await (host/mixed [:some moved] views 20))]
+    (let [warm (await (host/mixed moved views 20))]
      (when-not (= warm [value label]) (throw "warmup changed payload")))
     (when-not (rejected (fn [] (host/read moved))) (throw "warmup donor did not move"))
     (when-not (rejected (fn [] (host/read @stale))) (throw "previous async scope did not expire"))
     (when invalid (reject-arguments owner donor closed foreign moved value label row views view))
     (when-not (and (== (host/read owner) value) (== (host/read donor) value) (== (host/foreign-read foreign) value))
      (throw "invalid incoming argument changed ownership"))
-    (let [request (host/mixed [:some donor] views 10)]
+    (let [request (host/mixed donor views 10)]
      (when-not (rejected (fn [] (host/read donor))) (throw "valid donor did not move"))
      (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "incoming view acquired close authority"))
      (when-not (rejected (fn [] (suss.resource/await-borrows owner))) (throw "incoming view acquired owned waiter authority"))

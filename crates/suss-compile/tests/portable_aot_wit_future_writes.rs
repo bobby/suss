@@ -16,7 +16,7 @@ use wasmtime::{
     component::{Component, ErrorContext, FutureConsumer, FutureReader, Linker, Source},
 };
 
-const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
+const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.wit]) (:require-macros [suss.async :refer [future await]]))
 (def guarded (try (suss.wit.future/write "u64" 1 2) false (catch :default error true)))
 (defn send [payload fallback cancel]
   (future
@@ -46,10 +46,10 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
           got (if close (do (suss.resource/close! reader) 0)
                         (await (suss.wit.future/read reader)))
           delivered (await writer)]
-      [got delivered bad-value bad-fallback
+      (list got delivered bad-value bad-fallback
        (and unknown guarded-writer
             (not (suss.async/resolve! writer true))
-            (not (suss.async/reject! writer :late)))])))"#;
+            (not (suss.async/reject! writer :late)))))))"#;
 const WIT: &str = "package test:typed-write@1.0.0;
 world api {
  export send: async func(payload:u64, fallback:u64, cancel:bool)->future<u64>;
@@ -182,7 +182,7 @@ fn public_typed_future_writer_transfers_to_independent_generated_rust_reader() {
         (let [pair (suss.wit.future/write "u64" value fallback)
               response (host/receive (nth pair 0))
               got (await response)]
-          [got (await (nth pair 1))])))"#;
+          (list got (await (nth pair 1))))))"#;
     const API: &str = "package test:typed-send@1.0.0; world api {
         import receive:async func(value:future<u64>)->u64;
         export offer:async func(value:u64,fallback:u64)->tuple<u64,bool>;
@@ -254,7 +254,7 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
         export consume:async func(nested:outer)->string;
         export verify:async func()->bool;
     }";
-    const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
+    const PROGRAM: &str = r#"(ns app (:require [suss.async] [suss.wit]) (:require-macros [suss.async :refer [future await]]))
     (def sent (atom nil))
     (defn produce [value]
       (future
@@ -267,12 +267,12 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
               owned (suss.error-context/new value)
               other (suss.error-context/new value)
               report (suss.wit.future/write "tuple<error-context,error-context,error-context>"
-                       [owned owned other] [other owned other])
+                       (list owned owned other) (list other owned other))
               _ (do (suss.error-context/close! owned) (suss.error-context/close! other))
               closed (try (suss.error-context/debug-message owned) false (catch :default error true))
               ready (await (suss.wit.future/read (nth unit 0)))]
           (reset! sent [(nth unit 1) (nth primary 1) (nth fallback 1) (nth nested 1) (nth report 1)])
-          [(nth nested 0) (nth report 0) (and wrong closed (nil? ready))])))
+          (list (nth nested 0) (nth report 0) (and wrong closed (nil? ready))))))
     (defn consume [nested]
       (future
         (let [incoming (await (suss.wit.future/read nested))]
@@ -362,5 +362,104 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
         })();
         drop(store);
         result.expect("nested typed reader");
+    }
+}
+
+#[test]
+fn wit_native_futures_distinguish_identical_record_layouts() {
+    let api = "package test:records;
+    world api {
+      record left { id: u64 }
+      record right { id: u64 }
+      type left-reader = future<result<option<left>,string>>;
+      type right-reader = future<result<option<right>,string>>;
+      export send: async func(n: u64) -> tuple<left-reader,right-reader,bool>;
+      export check: async func(a: left-reader, b: right-reader, n: u64) -> bool;
+      export sent: async func() -> bool;
+    }";
+    let source = r#"(ns app (:require [suss.async] [suss.wit :as wit] [suss.result :as result])
+                            (:require-macros [suss.async :refer [future await]]))
+        (def writers (atom nil))
+        (defn send [n]
+          (future
+            (let [x (result/ok (wit/->Left n))
+                  y (result/ok (wit/->Right n))
+                  failure (result/err "cancelled")
+                  rejected (try (suss.wit.future/write "result<option<right>,string>" x failure)
+                                false (catch :default e true))
+                  a (suss.wit.future/write "result<option<left>,string>" x failure)
+                  b (suss.wit.future/write "result<option<right>,string>" y failure)]
+              (reset! writers [(nth a 1) (nth b 1)])
+              (list (first a) (first b) rejected))))
+        (defn check [a b n]
+          (future
+            (let [x (await (suss.wit.future/read a))
+                  y (await (suss.wit.future/read b))]
+              (and (= x (result/ok (wit/->Left n)))
+                   (= y (result/ok (wit/->Right n))) (not= x y)))))
+        (defn sent []
+          (future
+            (let [a (await (first @writers)) b (await (nth @writers 1))]
+              (reset! writers nil)
+              (and a b))))"#;
+    #[derive(
+        wasmtime::component::ComponentType, wasmtime::component::Lift, wasmtime::component::Lower,
+    )]
+    #[component(record)]
+    struct Row {
+        id: u64,
+    }
+    type Reader = FutureReader<Result<Option<Row>, String>>;
+    for (observed, bytes) in typed_endpoints::variants(
+        "record-readers",
+        source,
+        api,
+        &["send", "check", "sent"],
+        &[],
+    ) {
+        let component = Component::new(engine(), &bytes).unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(200_000_000).unwrap();
+        // Wasmtime cannot rendezvous a nonnumeric payload inside one instance.
+        let linker = Linker::new(engine());
+        let sender = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let receiver = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+        let send = sender
+            .get_typed_func::<(u64,), ((Reader, Reader, bool),)>(&mut store, "send")
+            .unwrap();
+        let check = receiver
+            .get_typed_func::<(Reader, Reader, u64), (bool,)>(&mut store, "check")
+            .unwrap();
+        let sent = sender
+            .get_typed_func::<(), (bool,)>(&mut store, "sent")
+            .unwrap();
+        let ((a, b, rejected),) =
+            drive(store.run_concurrent(async |a| send.call_concurrent(a, (u64::MAX,)).await))
+                .unwrap()
+                .unwrap();
+        assert!(rejected);
+        store.gc(None).unwrap();
+        assert!(
+            drive(store.run_concurrent(async |access| {
+                check.call_concurrent(access, (a, b, u64::MAX)).await
+            }))
+            .unwrap()
+            .unwrap()
+            .0
+        );
+        assert!(
+            drive(store.run_concurrent(async |access| sent.call_concurrent(access, ()).await))
+                .unwrap()
+                .unwrap()
+                .0
+        );
+        if observed {
+            for instance in [sender, receiver] {
+                typed_endpoints::Counters::get(&mut store, instance, 3)
+                    .unwrap()
+                    .retired(&mut store, 4, 1)
+                    .unwrap();
+            }
+        }
     }
 }

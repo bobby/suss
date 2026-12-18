@@ -17,7 +17,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn destroy [state] (suss.resource/close! (:owner state)) (host/dropped (:value state)))
 (defn make [value] (suss.resource/create "api#counter" {:value value :owner (host/open value)} destroy))
 (defn read [owner] (let [value (host/read (:owner (suss.resource/state owner)))] (host/read-probe value) value))
-(defn retained [ticket] (try [:ok (read (get @held ticket))] (catch :default error [:err "expired"])))
+(defn retained [ticket] (try (suss.result/ok (read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn expired [ticket] (try (read (get @held ticket)) false (catch :default error true)))
 (defn unclaimed-status []
  (if (== cleanup-mode 3)

@@ -26,22 +26,23 @@ pub(super) fn source() -> String {
         ("alias", "[value]"),
         (
             "record",
-            "[(:context value) (if (= :some (first (:repeated value))) (second (:repeated value)) nil)]",
+            "[(:context value) (:repeated value)]",
         ),
         (
             "tuple",
-            "[(get value 1) (if (= :some (first (get value 3))) (second (get value 3)) nil)]",
+            "[(nth value 1) (nth value 3)]",
         ),
         (
             "list",
-            "(reduce (fn [acc leaf] (if (= :some (first leaf)) (conj acc (second leaf)) acc)) [] value)",
+            "(reduce (fn [acc leaf] (if (some? leaf) (conj acc leaf) acc)) [] value)",
         ),
-        ("option", "(if (= :some (first value)) [(second value)] [])"),
-        ("result", "(if (= :ok (first value)) [(second value)] [])"),
+        ("option", "(if (some? value) [value] [])"),
+        ("result", "(if (suss.result/ok? value) [(suss.result/value value)] [])"),
     ] {
         for asynchronous in [false, true] {
             let suffix = if asynchronous { "-async" } else { "" };
-            let body = format!("(do (save ticket {leaves}) {{:scope ticket :payload value}})");
+            let class = shape[..1].to_uppercase() + &shape[1..];
+            let body = format!("(do (save ticket {leaves}) (suss.wit/->{class}Output ticket value))");
             let body = if asynchronous {
                 format!("(future {body})")
             } else {
