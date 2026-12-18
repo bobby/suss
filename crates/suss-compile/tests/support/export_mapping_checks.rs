@@ -61,6 +61,10 @@ fn reject(wit: &str, options: &AotOptions, owned: bool) -> String {
 #[test]
 fn export_mapping_checks_precede_effectful_source_macros() {
     let baseline = options();
+    let typed = WIT.replace("interface public {", "interface public { type unused = future<string>;");
+    assert_ne!(typed, WIT);
+    let witness = reject(&typed, &baseline, false);
+    assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
     let witness = reject(WIT, &baseline, false);
     assert!(
         witness.contains("Compiled macro expansion failed"),
@@ -157,11 +161,6 @@ fn export_mapping_checks_precede_effectful_source_macros() {
     ));
     for (label, extra, expected) in [
         (
-            "unused exported future",
-            "type unused = future<string>;",
-            "Portable AOT future boundary adapters remain unimplemented",
-        ),
-        (
             "unused exported stream",
             "type unused = stream<u64>;",
             "Portable AOT stream boundary adapters remain unimplemented",
@@ -227,7 +226,7 @@ fn export_mapping_checks_precede_effectful_source_macros() {
         "all-async aliases reach Macro: {witness}"
     );
     println!(
-        "export-mapping-negative-cases={} positive-macro-witnesses=4 no-native-artifacts=true",
+        "export-mapping-negative-cases={} positive-macro-witnesses=5 no-native-artifacts=true",
         cases.len()
     );
 }

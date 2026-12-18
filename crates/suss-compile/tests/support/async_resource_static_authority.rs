@@ -183,16 +183,10 @@ pub(super) fn check_authority(static_exports: bool) {
         options(false, static_exports), false,
         "does not name the selected callable path",
     ));
-    cases.push((
-        "unused future declaration",
-        schema.replace(
-            "interface factory {",
-            "interface factory { type unused = future<u64>;",
-        ),
-        options(false, static_exports),
-        false,
-        "Portable AOT future boundary adapters remain unimplemented",
-    ));
+    let typed = schema.replace("interface factory {", "interface factory { type unused = future<u64>;");
+    assert_ne!(typed, schema);
+    let witness = reject(&typed, &options(false, static_exports), EFFECT, false);
+    assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
     cases.push((
         "unused stream declaration",
         schema.replace(
@@ -231,7 +225,7 @@ pub(super) fn check_authority(static_exports: bool) {
     println!(
         "{profile} invalid-cases={} positive-Macro-witnesses={} before-user-effects=true compiler-source-sha256={}",
         cases.len(),
-        if static_exports { 5 } else { 7 },
+        if static_exports { 6 } else { 8 },
         suss_compile::compiler_source_sha256()
     );
 }

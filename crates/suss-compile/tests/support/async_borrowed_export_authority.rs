@@ -38,10 +38,14 @@ fn selected_incoming_borrow_authority_precedes_user_macro_effects() {
             let mut protected = selected.clone();
             protected.async_imports[0].source =
                 Symbol::namespaced("suss.resource", "await-borrows");
-            let unsupported = wit.replace(
+            let typed = wit.replace(
                 "interface storage {",
                 "interface storage { type unused = future<u64>; ",
             );
+            assert_ne!(typed, wit);
+            let witness = diagnostic(&typed, &selected);
+            assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
+            positives += 1;
             for (name, declaration, mapping, expected) in [
                 (
                     "missing export",
@@ -67,12 +71,6 @@ fn selected_incoming_borrow_authority_precedes_user_macro_effects() {
                     &protected,
                     "cannot replace resource lifetime bindings",
                 ),
-                (
-                    "unused future declaration",
-                    &unsupported,
-                    &selected,
-                    "future boundary adapters remain unimplemented",
-                ),
             ] {
                 let error = diagnostic(declaration, mapping);
                 assert!(
@@ -86,11 +84,11 @@ fn selected_incoming_borrow_authority_precedes_user_macro_effects() {
                 negatives += 1;
             }
             println!(
-                "incoming-borrow-authority profile={profile} canonical={canonical} positive-Macro-witness=true invalid-cases=5 before-user-effects=true runtime-execution=false"
+                "incoming-borrow-authority profile={profile} canonical={canonical} positive-Macro-witness=true invalid-cases=4 before-user-effects=true runtime-execution=false"
             );
         }
     }
-    assert_eq!((positives, negatives), (8, 40));
+    assert_eq!((positives, negatives), (16, 32));
     println!(
         "incoming-borrow-authority positive-witnesses={positives} invalid-cases={negatives} compiler-source-sha256={} runtime-execution=false",
         suss_compile::compiler_source_sha256()

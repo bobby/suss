@@ -1790,6 +1790,7 @@ dependencies = [
  "wasm-encoder 0.258.0",
  "wasmparser 0.258.0",
  "wasmtime",
+ "wat",
  "wit-component 0.258.0",
  "wit-parser 0.258.0",
  "xxhash-rust",

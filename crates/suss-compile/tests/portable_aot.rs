@@ -480,7 +480,7 @@ fn portable_component_rejects_missing_duplicate_unknown_and_unsupported_mappings
         );
     }
     let (resolve, selected) = world(
-        "package test:unsupported; world api { export f: func(x: list<future<string>>) -> list<future<string>>; }",
+        "package test:unsupported; world api { export f: func(x: list<stream<string>>) -> list<stream<string>>; }",
     );
     assert!(
         portable::aot::component(
@@ -491,7 +491,7 @@ fn portable_component_rejects_missing_duplicate_unknown_and_unsupported_mappings
         )
         .unwrap_err()
         .message
-        .contains("future")
+        .contains("stream")
     );
     let (resolve, selected) = world(
         "package test:imports; world api { import host: func(); export f: func(x: f64) -> f64; }",

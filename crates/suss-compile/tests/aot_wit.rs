@@ -21,6 +21,18 @@ mod portable_aot_wit_composites;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_error_context;
 #[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_future_authority;
+#[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_future_pending;
+#[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_future_readers;
+#[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_future_sdk_control;
+#[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_future_values;
+#[cfg(not(target_family = "wasm"))]
+mod portable_aot_wit_future_writes;
+#[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_imports;
 #[cfg(not(target_family = "wasm"))]
 mod portable_aot_wit_indirect;
@@ -53,3 +65,9 @@ mod wit_interop_malformed_responses;
 mod wit_interop_rust_guest;
 #[cfg(not(target_family = "wasm"))]
 mod wit_interop_rust_resources;
+#[cfg(not(target_family = "wasm"))]
+#[path = "support/typed_wit.rs"]
+mod typed_wit;
+#[cfg(not(target_family = "wasm"))]
+#[path = "support/typed_futures.rs"]
+mod typed_futures;

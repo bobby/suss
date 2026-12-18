@@ -145,14 +145,14 @@ fn public_file_keeps_io_and_unsupported_boundary_errors_distinct() {
     write(
         root.path(),
         "api.wit",
-        "package test:unsupported-file; world api { export calculate: func(x: list<future<map<string, u32>>>) -> f64; }",
+        "package test:unsupported-file; world api { export calculate: func(x: list<stream<map<string, u32>>>) -> f64; }",
     );
     let error = Compiler::new()
         .compile_files(source.to_str().unwrap(), wit.to_str().unwrap())
         .unwrap_err();
     assert!(matches!(error, CompileError::Unsupported(_)), "{error}");
     assert!(
-        error.to_string().contains("future"),
+        error.to_string().contains("stream"),
         "{error}"
     );
 }

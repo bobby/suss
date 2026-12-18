@@ -19,6 +19,11 @@ impl Registry<'_> {
                 let codec = context.expect("installed error-context carrier");
                 emit(body, &[LocalGet(0), Call(codec.handle), Drop]);
             }
+            Shape::Future { id, .. } => {
+                let codec = resource.expect("installed canonical future ownership carrier");
+                codec.validate(body, *id, true);
+                return;
+            }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
                     codec.validate(body, *id, *owned);

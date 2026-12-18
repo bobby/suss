@@ -23,6 +23,7 @@ impl Registry<'_> {
         match &self.nodes[id].shape {
             Shape::Resource { owned, .. } => *owned || matches!(walk, Walk::Arguments),
             Shape::ErrorContext => matches!(walk, Walk::ResultCleanup),
+            Shape::Future { .. } => true,
             Shape::Product { fields, .. } => fields
                 .iter()
                 .any(|(_, _, child)| self.needs_walk(*child, walk)),
@@ -56,6 +57,7 @@ impl Registry<'_> {
                     Shape::Resource { id, owned } => {
                         resource.gather(&mut body, *id, *owned, reserve)
                     }
+                    Shape::Future { id, .. } => resource.gather(&mut body, *id, true, reserve),
                     Shape::Product { fields, .. } => {
                         for (index, (_, _, child)) in fields.iter().enumerate() {
                             get(&mut body, 0, index as u32);
@@ -115,7 +117,7 @@ impl Registry<'_> {
         ty: u32,
         base: u32,
         resource: Option<&aot::resources::Codec<'_>>,
-        context: Option<&aot::error_contexts::Codec>,
+        discard_context: Option<u32>,
     ) {
         use Instruction::*;
         for (id, node) in self.nodes.iter().enumerate() {
@@ -124,17 +126,16 @@ impl Registry<'_> {
             let mut body = Function::new(Locals::declarations());
             if self.needs_result_cleanup(id) {
                 match &node.shape {
-                    Shape::Resource { id, owned: true } => resource
-                        .expect("resource cleanup codec")
+                    Shape::Resource { id, owned: true } | Shape::Future { id, .. } => resource
+                        .expect("canonical owner cleanup codec")
                         .discard_owned(&mut body, *id),
-                    Shape::ErrorContext => emit(
-                        &mut body,
-                        &[
-                            LocalGet(0),
-                            load(Scalar::U32),
-                            Call(context.expect("context cleanup codec").discard),
-                        ],
-                    ),
+                    Shape::ErrorContext => {
+                        // Unsent arguments still refer to the caller's local
+                        // context. Only an actual result owns a fresh reference.
+                        if let Some(drop) = discard_context {
+                            emit(&mut body, &[LocalGet(0), load(Scalar::U32), Call(drop)]);
+                        }
+                    }
                     Shape::Product { fields, .. } => {
                         for (_, offset, child) in fields {
                             if self.needs_result_cleanup(*child) {
@@ -195,14 +196,14 @@ impl Registry<'_> {
 
     /// Retire fresh opaque carriers held by an unclaimed imported result.
     /// Input is the existing recursively projected private value tree.
-    pub fn emit_source_owned_cleanup(
+    pub fn emit_source_visit(
         &self,
         functions: &mut FunctionSection,
         code: &mut CodeSection,
         ty: u32,
         base: u32,
-        close: u32,
-        context: Option<&aot::error_contexts::Codec>,
+        owner: Option<u32>,
+        context: Option<u32>,
     ) {
         use Instruction::*;
         for (id, node) in self.nodes.iter().enumerate() {
@@ -211,15 +212,14 @@ impl Registry<'_> {
             let mut body = Function::new(Locals::declarations());
             if self.needs_result_cleanup(id) {
                 match &node.shape {
-                    Shape::Resource { owned: true, .. } => {
-                        emit(&mut body, &[LocalGet(0), Call(close)]);
+                    Shape::Resource { owned: true, .. } | Shape::Future { .. } => {
+                        if let Some(action) = owner {
+                            emit(&mut body, &[LocalGet(0), Call(action)]);
+                        }
                     }
                     Shape::ErrorContext => emit(
                         &mut body,
-                        &[
-                            LocalGet(0),
-                            Call(context.expect("context cleanup codec").close),
-                        ],
+                        &[LocalGet(0), Call(context.expect("context action"))],
                     ),
                     Shape::Product { fields, .. } => {
                         for (index, (_, _, child)) in fields.iter().enumerate() {

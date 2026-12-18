@@ -15,9 +15,9 @@ mod scopes;
 pub(super) use local::emit as emit_local_operations;
 pub(super) use local_pool::module as backing_module;
 pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope", "await-borrows"];
-const TYPE: u32 = 0;
+pub(super) const TYPE: u32 = 0;
 const HANDLE: u32 = 1;
-const STATUS: u32 = 2;
+pub(super) const STATUS: u32 = 2;
 const OWNED: u32 = 3;
 const DROP: u32 = 4;
 const SCOPE_OR_TOKEN: u32 = 5;
@@ -665,7 +665,7 @@ impl Shared {
         first: u32,
         plan: &Plan,
     ) -> Self {
-        let resources = plan.resources.len();
+        let resources = plan.owner_count();
         let shared = Types::declare(types);
         for (name, ty) in [
             ("make-owned", shared.make),
@@ -742,8 +742,8 @@ impl Codec<'_> {
     fn check_mode(&self, owned: bool) -> i32 { if owned { 1 } else if self.async_borrow { 3 } else { 0 } }
     fn ordinal(&self, id: wit_parser::TypeId) -> u32 {
         self.plan
-            .ordinal(self.resolve, id)
-            .expect("validated resource domain")
+            .owned_ordinal(self.resolve, id)
+            .expect("validated canonical ownership domain")
     }
     pub fn copy(&self, body: &mut Function, id: wit_parser::TypeId, owned: bool) {
         use Instruction::*;
@@ -863,7 +863,7 @@ pub(super) fn wire(
         imports.import("suss.runtime", name, EntityType::Function(ty));
     }
     let mut drop_calls = Vec::new();
-    for index in 0..plan.resources.len() {
+    for index in 0..plan.owner_count() {
         let ty = next_type(types);
         types.ty().function([ValType::I32], []);
         imports.import("suss.host", &drop_name(index), EntityType::Function(ty));
@@ -872,11 +872,11 @@ pub(super) fn wire(
     let local = local::wire(
         types,
         imports,
-        first + 3 + plan.resources.len() as u32,
+        first + 3 + plan.owner_count() as u32,
         plan,
     );
     let import_count = 3
-        + plan.resources.len() as u32
+        + plan.owner_count() as u32
         + local.as_ref().map_or(0, |l| 2 + 2 * l.calls.len() as u32);
     // Append future helpers after existing drop/local imports, preserving their
     // established indices. These are compiled core imports, not WIT endpoints.

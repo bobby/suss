@@ -1,0 +1,10 @@
+;; Original Suss, MIT OR Apache-2.0. Private closures in the selected schema.
+;; A writer is issued with its first value and an explicit cancellation value.
+;; Indices and addresses remain private to the generated canonical codec.
+(fn [schema] (if __MATCH__ 0 __MISS__))
+(fn [unit] (if (same unit nil) 0 (throw "A unit future requires nil")))
+(fn [reader writer] [reader writer])
+;; Only Completed and Dropped can settle a non-cancelled notification.
+(fn [receipt]
+  (if (eq receipt 0) true
+    (if (eq receipt 1) false (throw "Unexpected WIT future write result"))))

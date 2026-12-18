@@ -44,7 +44,10 @@ impl Registry<'_> {
     pub(super) fn free(&self, body: &mut Function, id: usize, base: u32, locals: &Locals) {
         use Instruction::*;
         match &self.nodes[id].shape {
-            Shape::Scalar(_) | Shape::Resource { .. } | Shape::ErrorContext => {}
+            Shape::Scalar(_)
+            | Shape::Resource { .. }
+            | Shape::ErrorContext
+            | Shape::Future { .. } => {}
             Shape::String => emit(
                 body,
                 &[

@@ -1,3 +1,10 @@
+[Typed WIT futures](../runtime/wit-futures.md) transfer a single readable
+endpoint. The [schema matrix](../../crates/suss-compile/tests/portable_aot_wit_future_values.rs)
+checks public AOT resolution. The [read tests](../../crates/suss-compile/tests/portable_aot_wit_future_pending.rs)
+and [write tests](../../crates/suss-compile/tests/portable_aot_wit_future_writes.rs)
+cover execution, cancellation and explicit terminal payloads. Borrowed payloads
+are unsupported. Ordinary task completions stay inside Suss.
+
 [WIT error contexts](../runtime/wit-error-contexts.md) use opaque, copyable
 references with explicit local close. The
 [public AOT suite](../../crates/suss-compile/tests/portable_aot_wit_error_context.rs)

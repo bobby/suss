@@ -24,6 +24,11 @@ impl Registry<'_> {
                 );
                 return;
             }
+            Shape::Future { id, .. } => {
+                let codec = resource.expect("installed canonical future ownership carrier");
+                codec.copy(body, *id, true);
+                return;
+            }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {
                     codec.copy(body, *id, *owned);
@@ -170,6 +175,11 @@ impl Registry<'_> {
                         I32Store(memory(0, 2)),
                     ],
                 );
+            }
+            Shape::Future { id, .. } => {
+                let codec = resource.expect("installed canonical future ownership carrier");
+                codec.write(body, *id, true);
+                return;
             }
             Shape::Resource { id, owned } => {
                 if let Some(codec) = resource {

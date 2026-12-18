@@ -197,7 +197,7 @@ fn owned_async_schema_mapping_and_namespace_checks_precede_user_macro_effects() 
     ] {
         assert!(WIT.contains(from));
         let wit = WIT.replace(from, to);
-        if label == "async borrowed parameter" || label == "nested async borrowed parameter" {
+        if matches!(label, "async borrowed parameter" | "nested async borrowed parameter" | "typed future endpoint") {
             let witness = reject(&wit, &baseline, false);
             assert!(
                 witness.contains("Compiled macro expansion failed"),

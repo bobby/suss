@@ -84,7 +84,11 @@ pub fn compile_with_cells(
     };
     let mut init = analyze("suss.core", include_str!("stdlib/exceptions.sus"))?;
     if phase == Phase::Runtime {
-        let scheduler = analyze("suss.internal.scheduler", include_str!("stdlib/scheduler.sus"))?;
+        let scheduler = analyze("suss.internal.scheduler", concat!(
+            include_str!("stdlib/scheduler.sus"),
+            include_str!("stdlib/scheduler-ownership.sus"),
+            include_str!("stdlib/scheduler-service.sus"),
+        ))?;
         init = super::hir::Hir {
             source: None,
             span: 0..0,

@@ -64,6 +64,18 @@ fn ordinary_standalone_selection_rejects_before_effectful_source_macros() {
     assert!(witness.contains("Compiled macro expansion failed"),
         "supported error-context result must reach Macro: {witness}");
     println!("ordinary-selection label=error-context-value supported=true reached-Macro=true runtime-execution=false");
+    for (schema, path) in [
+        (root.replace("->u32", "->future<u32>"), "run"),
+        (root.replace("->u32", "->future<error-context>"), "run"),
+        (named.replace("interface service {", "interface service {type unused = future<u32>;"), "public#run"),
+    ] {
+        assert!(schema.contains("future<"));
+        std::fs::write(&wit, schema).unwrap();
+        let witness = compile_file_with_options(&source, &wit, Some("api"), &[], &AotOptions {
+            exports: mapping(path), ..Default::default()
+        }).unwrap_err();
+        assert!(witness.contains("Compiled macro expansion failed"), "{witness}");
+    }
     let cases = vec![
         (
             "wrong-root-path",
@@ -96,31 +108,10 @@ fn ordinary_standalone_selection_rejects_before_effectful_source_macros() {
             "export mapping does not name the selected callable path",
         ),
         (
-            "future-value",
-            root.replace("->u32", "->future<u32>"),
-            mapping("run"),
-            "future boundary adapters remain unimplemented",
-        ),
-        (
             "stream-value",
             root.replace("->u32", "->stream<u32>"),
             mapping("run"),
             "stream boundary adapters remain unimplemented",
-        ),
-        (
-            "future-error-context-value",
-            root.replace("->u32", "->future<error-context>"),
-            mapping("run"),
-            "future boundary adapters remain unimplemented",
-        ),
-        (
-            "unused-future",
-            named.replace(
-                "interface service {",
-                "interface service {type unused = future<u32>;",
-            ),
-            mapping("public#run"),
-            "future boundary adapters remain unimplemented",
         ),
     ];
     for (label, selected, exports, expected) in cases {

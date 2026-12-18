@@ -137,12 +137,12 @@ fn public_compiler_rejects_unsupported_boundary_before_effectful_macro_expansion
     let error = Compiler::new()
         .compile(
             "(defmacro fail [] (throw 99)) (fail)",
-            "package test:public-unsupported; world api { export echo: func(x: list<future<map<string, u32>>>); }",
+            "package test:public-unsupported; world api { export echo: func(x: list<stream<map<string, u32>>>); }",
         )
         .unwrap_err();
     assert!(matches!(error, CompileError::Unsupported(_)), "{error}");
     assert!(
-        error.to_string().contains("future"),
+        error.to_string().contains("stream"),
         "{error}"
     );
 }
@@ -155,7 +155,7 @@ fn file_compiler_rejects_unsupported_boundary_before_effectful_macro_expansion()
     std::fs::write(&source, "(defmacro fail [] (throw 99)) (fail)").unwrap();
     std::fs::write(
         &wit,
-        "package test:file-unsupported; world api { export echo: func(x: list<future<map<string, u32>>>); }",
+        "package test:file-unsupported; world api { export echo: func(x: list<stream<map<string, u32>>>); }",
     )
     .unwrap();
     let error = suss_compile::portable_aot::compile_file(
@@ -166,7 +166,7 @@ fn file_compiler_rejects_unsupported_boundary_before_effectful_macro_expansion()
         &[],
     )
     .unwrap_err();
-    assert!(error.contains("future"), "{error}");
+    assert!(error.contains("stream"), "{error}");
 }
 
 #[test]
@@ -389,7 +389,7 @@ fn public_compiler_compile_fuel_preserves_none_zero_wit_order_and_execution() {
         assert!(matches!(error, CompileError::Wit(_)), "{error}");
         let error = compiler.compile_with_compile_fuel(
             "(defmacro fail [] (throw 99)) (fail)",
-            "package test:public-fuel-unsupported; world api { export echo: func(x: list<future<map<string, u32>>>); }",
+            "package test:public-fuel-unsupported; world api { export echo: func(x: list<stream<map<string, u32>>>); }",
             allowance,
         ).unwrap_err();
         assert!(matches!(error, CompileError::Unsupported(_)), "{error}");

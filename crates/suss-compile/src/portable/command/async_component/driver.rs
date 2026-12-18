@@ -9,7 +9,7 @@ pub(super) fn driver_with_data(
     data: Option<&async_data::Plan<'_>>,
     grouped: bool,
 ) -> Vec<u8> {
-    driver_with_data_initialization(main, initializers, data, grouped, true, &[], false)
+    driver_with_data_initialization(main, initializers, data, grouped, true, &[], false,false)
 }
 pub(super) fn driver_with_data_initialization(
     main: &Global,
@@ -19,6 +19,7 @@ pub(super) fn driver_with_data_initialization(
     initialize: bool,
     extra_codecs: &[String],
     allow_plain_result: bool,
+    writers:bool,
 ) -> Vec<u8> {
     use Instruction::*;
     let value = ValType::Ref(RefType::EQREF);
@@ -60,7 +61,12 @@ pub(super) fn driver_with_data_initialization(
         vec![value],
         vec![ValType::I32],
     );
-    let result = add("suss.bindings.runtime", "future-result", vec![value], vec![value]);
+    let result = add(
+        "suss.bindings.runtime",
+        "async-invocation-result",
+        vec![value, ValType::I32],
+        vec![value],
+    );
     let pump = add(
         "suss.bindings.runtime",
         "async-run-invocation",
@@ -74,9 +80,9 @@ pub(super) fn driver_with_data_initialization(
         vec![ValType::I32],
         vec![ValType::I32],
     );
-    let cancel_scope = add(
+    let cancel_descendants = add(
         "suss.bindings.runtime",
-        "async-cancel-invocation",
+        "async-cancel-descendants",
         vec![ValType::I32],
         vec![ValType::I32],
     );
@@ -114,6 +120,7 @@ pub(super) fn driver_with_data_initialization(
         vec![ValType::I32],
         vec![ValType::I32],
     );
+    let write_hooks=writers.then(||["pending-writes","drain-writes"].map(|name|add("suss.bridge",name,vec![ValType::I32],vec![ValType::I32])));
     let poll_invocation = add(
         "suss.bridge",
         "poll-invocation",
@@ -177,9 +184,10 @@ pub(super) fn driver_with_data_initialization(
         vec![],
     );
     let task_cancel = add("suss.canonical", "task-cancel", vec![], vec![]);
+    // An export can return a bare read or a task. The scheduler dispatches both.
     let cancel_root = add(
         "suss.bindings.runtime",
-        "async-task-cancel",
+        "async-future-cancel",
         vec![value],
         vec![ValType::I32],
     );
@@ -348,6 +356,11 @@ pub(super) fn driver_with_data_initialization(
     // Arm before polling or pumping: either may publish the last runnable turn.
     // A later WAIT must already have a signal for that publication.
     let mut body = Vec::new();
+    // Invocation word 8 is zero during execution, one on external cancel,
+    // and two once the receipt has been issued with writes still outstanding.
+    if writers {
+        body.extend([GlobalGet(8),I32Const(2),I32Ne,If(BlockType::Empty)]);
+    }
     if let Some((arm, _, _)) = wake {
         body.extend([GlobalGet(3), GlobalGet(2), Call(arm)]);
     }
@@ -369,7 +382,7 @@ pub(super) fn driver_with_data_initialization(
         I32And,
         If(BlockType::Empty),
         GlobalGet(3),
-        Call(cancel_scope),
+        Call(cancel_descendants),
         Drop,
         End,
         GlobalGet(3),
@@ -429,7 +442,7 @@ pub(super) fn driver_with_data_initialization(
         I32And,
         If(BlockType::Empty),
         GlobalGet(3),
-        Call(cancel_scope),
+        Call(cancel_descendants),
         Drop,
         End,
         GlobalGet(3),
@@ -457,10 +470,8 @@ pub(super) fn driver_with_data_initialization(
         I32Or,
         Return,
         End,
-        // Source cleanup is now terminal. External cancellation must also
-        // retire unclaimed owned results created outside source tasks: no
-        // pending descendant means the ordinary task-cancellation waves did
-        // not visit their invocation. Keep normal retained futures unchanged.
+        // Descendant cancellation leaves the root available for a normal
+        // return. External cancellation abandons all remaining results.
         GlobalGet(8),
         If(BlockType::Empty),
         GlobalGet(3),
@@ -499,6 +510,7 @@ pub(super) fn driver_with_data_initialization(
         Unreachable,
         End,
         GlobalGet(1),
+        GlobalGet(3),
         Call(result),
     ]);
     body.extend([LocalSet(6)]);
@@ -539,8 +551,20 @@ pub(super) fn driver_with_data_initialization(
     if let Some((_, _, retire)) = wake {
         body.extend([GlobalGet(3), Call(retire)]);
     }
+    let receipt = [LocalGet(5),If(BlockType::Empty),Call(task_cancel),Else,LocalGet(if data.is_some(){6}else{1}),Call(ret),End];
+    if let Some([pending_writes,drain])=write_hooks {
+        // Publish an escaping reader before waiting for its peer. Leave its
+        // writer and allocation rooted in this invocation until the last ACK.
+        body.extend([GlobalGet(3),Call(pending_writes),If(BlockType::Empty)]);
+        body.extend(receipt.clone());
+        body.extend([I32Const(2),GlobalSet(8),End,End,
+                     GlobalGet(8),I32Const(2),I32Eq,If(BlockType::Empty),
+                     GlobalGet(3),Call(drain),If(BlockType::Empty),
+                     GlobalGet(2),I32Const(4),I32Shl,I32Const(2),I32Or,Return,
+                     End,I32Const(2),LocalSet(5),End]);
+    }
     body.extend([
-        // All fallible resource retirement precedes the canonical receipt.
+        // Ordinary calls retire resources before the canonical receipt.
         // A retirement trap retains invocation roots for quarantine, and
         // cannot acknowledge twice on a subsequent recovery attempt.
         GlobalGet(2),
@@ -557,9 +581,11 @@ pub(super) fn driver_with_data_initialization(
     if concurrent {
         body.push(Call(retire_row));
     }
-    body.extend([LocalGet(5), If(BlockType::Empty), Call(task_cancel), Else]);
-    body.push(LocalGet(if data.is_some() { 6 } else { 1 }));
-    body.extend([Call(ret), End, I32Const(0), End]);
+    if writers {
+        body.extend([LocalGet(5),I32Const(2),I32Eq,If(BlockType::Empty),I32Const(0),Return,End]);
+    }
+    body.extend(receipt);
+    body.extend([I32Const(0),End]);
     emit_with_locals(
         &mut code,
         [
@@ -729,6 +755,16 @@ pub(super) fn driver_with_data_initialization(
         LocalGet(0),
         I32Const(1),
         I32Eq,
+        // A private unit wake has already been recognized by its reader handle.
+        // Other future.read events belong to a typed transfer journal.
+        LocalGet(0),
+        I32Const(4),
+        I32Eq,
+        I32Or,
+        LocalGet(0),
+        I32Const(5),
+        I32Eq,
+        I32Or,
         If(BlockType::Empty),
         LocalGet(0),
         LocalGet(1),

@@ -1,0 +1,7 @@
+package test:future-sdk-control@1.0.0;
+world control {
+ type endpoint = future<u64>;
+ record outcome {scope:u32,mode:u32,value:u64,write-pending:u32,read-pending:u32,fallbacks:u32}
+ export receive: async func(value:endpoint)->u64;
+ export exercise: async func(scope:u32,mode:u32)->outcome;
+}

@@ -117,5 +117,5 @@ names. These types add no implicit host capabilities.
 The executing controls are `portable_aot_wit_value_shapes`, including
 malformed-result checks, core redefinitions and10,000 nested calls constrained
 to one64KiB transfer-memory page. Arbitrary imported functions, resource scopes,
-future/stream scheduling and [error context lifetimes](wit-error-contexts.md)
+[typed future transfers](wit-futures.md), stream scheduling and [error context lifetimes](wit-error-contexts.md)
 have separate adapters and ownership rules.

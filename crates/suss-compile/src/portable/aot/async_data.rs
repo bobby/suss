@@ -1,6 +1,7 @@
 //! Owned ordinary-data transfers for the canonical asynchronous journal.
 //! The source projection and recursive codecs are shared with synchronous AOT.
 mod module;
+mod writers;
 use super::{
     Diagnostic, HELPERS, Resolve, VALUE, composite, error, error_contexts, parameters, resources,
 };
@@ -79,6 +80,7 @@ impl Frame {
 pub(crate) struct Plan<'a> {
     registry: composite::Registry<'a>,
     resources: Option<resources::Plan>,
+    pub transfer: Option<super::future_values::Transfer>,
     import_params: Vec<usize>,
     import_result: Option<usize>,
     export_params: Vec<usize>,
@@ -245,10 +247,10 @@ impl<'a> Plan<'a> {
         let (import_params, import_result) = import.map(&mut add).transpose()?.unwrap_or_default();
         let (export_params, export_result) = add(export)?;
         for node in &registry.nodes {
-            if let composite::Shape::Resource { id, .. } = node.shape {
+            if let composite::Shape::Resource { id, .. } | composite::Shape::Future { id, .. } = node.shape {
                 if !resources
                     .as_ref()
-                    .is_some_and(|plan| plan.ordinal(resolve, id).is_some())
+                    .is_some_and(|plan| plan.owned_ordinal(resolve, id).is_some())
                 {
                     return Err(error(
                         "Async resource value has no selected canonical provider",
@@ -267,7 +269,7 @@ impl<'a> Plan<'a> {
             registry
                 .nodes
                 .iter()
-                .any(|node| matches!(node.shape, composite::Shape::Resource { .. }))
+                .any(|node| matches!(node.shape, composite::Shape::Resource { .. } | composite::Shape::Future { .. }))
         });
         let import_frame = import
             .map(|import| Frame::new(&registry, import, true))
@@ -288,6 +290,7 @@ impl<'a> Plan<'a> {
         Ok(Self {
             registry,
             resources,
+            transfer: None,
             import_params,
             import_result,
             export_params,
@@ -313,13 +316,13 @@ impl<'a> Plan<'a> {
     pub fn borrowed_import_parameters(&self) -> bool { self.borrowed_import }
     pub fn borrowed_export_parameters(&self) -> bool { self.borrowed_export }
     pub fn owned_import_result(&self) -> bool {
-        self.import_result.is_some_and(|node| self.registry.contains_owned(node))
+        !self.writer() && self.import_result.is_some_and(|node| self.registry.contains_owned(node))
     }
     fn needs_schema(&self) -> bool {
-        (0..self.registry.nodes.len()).any(|node| self.projection(node))
+        self.writer() || (0..self.registry.nodes.len()).any(|node| self.projection(node))
     }
     pub fn schema_source(&self) -> String {
-        if self.needs_schema() {
+        if self.writer() {self.writer_source()} else if self.needs_schema() {
             self.registry.source()
         } else {
             "nil".into()

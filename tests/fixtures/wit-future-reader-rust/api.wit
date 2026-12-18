@@ -1,0 +1,12 @@
+package test:future-reader@1.0.0;
+interface api {
+ type incoming = future<u64>;
+ type outgoing = future<u64>;
+ type alias = incoming;
+ echo: func(value:incoming)->outgoing;
+ abandon: func(value:alias)->u32;
+ stale: func()->bool;
+ closes: func()->u32;
+}
+world source-provider {export api:api;}
+world rust-caller {import api:api;export exercise:async func(scope:u32,abandon:bool)->u64;}
