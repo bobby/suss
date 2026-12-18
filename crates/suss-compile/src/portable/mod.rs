@@ -3,6 +3,7 @@
 //! component assembly (`aot`, `command`). Native sessions, expression bundles
 //! and AOT components all compile through it.
 pub mod macros;
+pub mod memory;
 #[cfg(suss_host)]
 pub mod session;
 #[cfg(suss_host)]
@@ -393,14 +394,16 @@ pub(crate) struct AnalyzedFragment {
     pub namespace_directive: Option<suss_reader::forms::Form>,
 }
 pub(crate) struct ExpansionRequest<'a> {
+    _memory: memory::Scope,
     host: &'a mut dyn ExpansionHost,
     remaining: u64,
 }
 impl<'a> ExpansionRequest<'a> {
     pub(crate) fn new(host: &'a mut dyn ExpansionHost, span: Range<usize>) -> Result<Self, Diagnostic> {
+        let _memory = memory::operation()?;
         host.begin_expansion_request(span)?;
         let remaining = host.expansion_work_fuel();
-        Ok(Self { host, remaining })
+        Ok(Self { host, remaining, _memory })
     }
 }
 impl ExpansionHost for ExpansionRequest<'_> {

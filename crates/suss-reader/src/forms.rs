@@ -308,7 +308,7 @@ pub fn read_forms_metered(
     source: &str,
     meter: &mut WorkMeter<'_>,
 ) -> Result<Vec<Form>, ParseError> {
-    read_forms_internal(source, None, false, meter).map(|(forms, _, _, _)| forms)
+    read_forms_with_admission(source, Some(meter), &mut |_| Ok(()))
 }
 
 /// Indexing-reader data with the complete ordinary source metadata retained.
@@ -324,7 +324,7 @@ pub fn read_forms_with_source_metadata_metered(
     file: Option<&str>,
     meter: &mut WorkMeter<'_>,
 ) -> Result<Vec<Form>, ParseError> {
-    let (forms, carets, _, _) = read_forms_internal(source, Some(file), false, meter)?;
+    let (forms, carets, _, _) = read_forms_internal(source, Some(file), false, meter, &mut |_| Ok(()))?;
     let mut forms = resolve_conditionals_metered(forms, meter)?;
     source_metadata::list_prefixes_metered(&mut forms, &carets, meter)?;
     Ok(forms)
@@ -334,49 +334,9 @@ mod source_metadata;
 mod source_snapshot;
 pub use source_snapshot::{SourceMetadata, SourceMetadataNode};
 
-fn read_forms_internal(
-    source: &str,
-    locations: Option<Option<&str>>,
-    capture_sites: bool,
-    meter: &mut WorkMeter<'_>,
-) -> Result<(Vec<Form>, source_metadata::Carets, source_snapshot::Capture, Vec<((usize,usize),usize)>), ParseError> {
-    let source_positions = if locations.is_some() {
-        charge(meter, source.len() as u64, 0..source.len())?;
-        Some(source_metadata::Positions::new(source))
-    } else {
-        None
-    };
-    let mut reader = Reader {
-        source,
-        offset: 0,
-        delimited_depth: 0,
-        anonymous: None,
-        logical_pending: VecDeque::new(),
-        locations,
-        capture: capture_sites.then(source_snapshot::Capture::default),
-        raw_carets: Vec::new(),
-        carets: source_metadata::Carets::new(),
-        source_positions,
-        meter,
-        work_failure: None,
-    };
-    let result = (|| {
-        let mut forms = Vec::new();
-        loop {
-            reader.padding();
-            if reader.peek().is_none() {
-                return Ok(forms);
-            }
-            if let Some(form) = reader.form()? {
-                forms.push(form);
-            }
-        }
-    })();
-    if let Some(failure) = reader.work_failure {
-        return Err(failure);
-    }
-    result.map(|forms| (forms, reader.carets, reader.capture.unwrap_or_default(), reader.raw_carets))
-}
+mod admission;
+pub use admission::read_forms_with_admission;
+use admission::read_forms_internal;
 
 /// Resolve the first matching portable clause in source order, cumulatively metered.
 pub fn resolve_conditionals(forms: Vec<Form>) -> Result<Vec<Form>, ParseError> {
@@ -721,6 +681,7 @@ struct Reader<'a, 'm, 'f> {
     carets: source_metadata::Carets,
     source_positions: Option<source_metadata::Positions>,
     meter: &'m mut WorkMeter<'f>,
+    admit: &'m mut dyn FnMut(usize) -> Result<(), ParseError>,
     work_failure: Option<ParseError>,
 }
 impl Reader<'_, '_, '_> {
@@ -979,6 +940,7 @@ impl Reader<'_, '_, '_> {
         }
         self.padding();
         charge(self.meter, 1, self.offset..self.offset)?;
+        (self.admit)(self.offset)?;
         stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || self.form_inner())
     }
     fn form_inner(&mut self) -> Result<Option<Form>, ParseError> {

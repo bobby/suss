@@ -17,7 +17,7 @@ use std::{
 };
 
 fn source(path: PathBuf) -> CompileResult<(SourceInput, Option<String>)> {
-    let text = std::fs::read_to_string(&path)
+    let text = crate::portable::memory::read_source(&path)
         .map_err(|error| CompileError::Io(format!("Failed to read {}: {error}", path.display())))?;
     crate::build_cache::inputs::file(&path, text.as_bytes());
     let forms = read_script_forms(&text)

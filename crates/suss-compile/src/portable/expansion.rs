@@ -120,7 +120,7 @@ impl Expansion {
         path: &Path,
         roots: &[PathBuf],
     ) -> Result<Vec<Invocation>, SessionError> {
-        let source = std::fs::read_to_string(path)
+        let source = crate::portable::memory::read_source(path)
             .map_err(|e| wasmtime::Error::msg(format!("Reading {}: {e}", path.display())))?;
         self.inspect(|| {
             crate::portable_aot::prepare_source(&source, Some(path.to_owned()), roots).map(drop)

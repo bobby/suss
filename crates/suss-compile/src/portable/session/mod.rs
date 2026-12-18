@@ -354,11 +354,11 @@ impl CompilationSnapshot {
     }
     pub(crate) fn prepare_source(&self, source: &str, expander: &mut dyn portable::ExpansionHost) -> Result<portable::modules::PreparedInput, SessionError> {
         let mut request = portable::ExpansionRequest::new(expander, 0..source.len()).map_err(SessionError::Compile)?;
-        let forms = suss_reader::forms::read_forms_metered(source, &mut |work| {
+        let forms = crate::portable::memory::read_forms(source, Some(&mut |work| {
             portable::ExpansionHost::charge_expansion_work(&mut request, work, 0..source.len()).map_err(|error| suss_reader::ParseError {
                 message: error.message, span: error.span, expected: vec![],
             })
-        }).map_err(|error| {
+        })).map_err(|error| {
             SessionError::Compile(Diagnostic {
                 span: error.span,
                 message: error.message,
@@ -411,6 +411,7 @@ pub fn configure_collector(config: &mut Config) -> Result<(), String> {
         collector_settings(std::env::var("SUSS_GC"), std::env::var("SUSS_GC_INITIAL_MIB"))?;
     config.collector(collector);
     config.gc_heap_initial_size(initial);
+    crate::portable::memory::configure_heap(config, initial)?;
     Ok(())
 }
 /// The collector and initial heap bytes that `SUSS_GC` and

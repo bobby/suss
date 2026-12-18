@@ -623,11 +623,11 @@ impl MacroHost<'_> {
     fn define_source(&mut self, source: &str, privileged: bool) -> Result<(), SessionError> {
         let _budget = self.session.operation_budget_scope()?;
         self.session.charge_host_work(source.len() as u64)?;
-        let forms = suss_reader::forms::read_forms_metered(source, &mut |work| {
+        let forms = crate::portable::memory::read_forms(source, Some(&mut |work| {
             self.session.charge_host_work(work).map_err(|error| suss_reader::ParseError {
                 span: 0..source.len(), message: error.to_string(), expected: vec![],
             })
-        }).map_err(|error| {
+        })).map_err(|error| {
             SessionError::Compile(Diagnostic {
                 span: error.span,
                 message: error.message,
@@ -1227,13 +1227,15 @@ impl ExpansionHost for MacroHost<'_> {
             None => catalog(&self.catalog).artifact_cache.clone(),
         };
         let session = &mut self.session;
-        cache.lock().unwrap_or_else(|error| error.into_inner()).emit_metered(
+        let bytes = cache.lock().unwrap_or_else(|error| error.into_inner()).emit_metered(
             function, phase, forms, origin, dependencies.as_deref(),
             &mut |work| session.charge_host_work(work).map_err(|error| Diagnostic {
                 span: function.span.clone(),
                 message: format!("Artifact preparation budget exhausted: {error}"),
             }),
-        )
+        )?;
+        crate::portable::memory::charge(crate::portable::memory::Stage::Artifacts, bytes.len(), function.span.clone())?;
+        Ok(bytes)
     }
     fn artifact_dependencies(&self) -> Option<Vec<(String, String)>> {
         if !catalog(&self.catalog).incomplete_sources.is_empty() {

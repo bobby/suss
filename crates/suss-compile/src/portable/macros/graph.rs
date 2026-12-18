@@ -553,12 +553,19 @@ impl<'a, 'store> AnalysisGraph<'a, 'store> {
         }
     }
     fn recipe(&mut self, recipe: Recipe) -> Result<Value> {
+        super::super::memory::charge(super::super::memory::Stage::Graph,
+            size_of::<Option<Recipe>>(), 0..0).map_err(SessionError::Compile)?;
+        self.recipes.try_reserve(1).map_err(|e| wasmtime::Error::msg(e.to_string()))?;
         self.charge(1)?;
         let id = self.recipes.len();
         self.recipes.push(Some(recipe));
         Ok(id)
     }
     fn task(&mut self, task: Task) -> Result<Value> {
+        super::super::memory::charge(super::super::memory::Stage::Graph,
+            size_of::<Option<Recipe>>() + size_of::<(Value,Task)>(), 0..0).map_err(SessionError::Compile)?;
+        self.recipes.try_reserve(1).map_err(|e| wasmtime::Error::msg(e.to_string()))?;
+        self.jobs.try_reserve(1).map_err(|e| wasmtime::Error::msg(e.to_string()))?;
         self.charge(1)?;
         let id = self.recipes.len();
         self.recipes.push(None);

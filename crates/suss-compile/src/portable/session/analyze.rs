@@ -151,7 +151,7 @@ pub fn analyze(
             .map_err(|error| error.to_string())?,
         (None, None) => return Err("analyze needs a file or a namespace".into()),
     };
-    let source = std::fs::read_to_string(&path).map_err(|error| format!("Failed to read {}: {error}", path.display()))?;
+    let source = crate::portable::memory::read_source(&path).map_err(|error| format!("Failed to read {}: {error}", path.display()))?;
     match emit {
         Emit::Forms => forms_document(&source, &path),
         Emit::Hir => {

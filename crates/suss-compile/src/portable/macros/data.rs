@@ -1587,6 +1587,8 @@ fn charge_read_work(store: &mut StoreContextMut<'_, ()>, units: u64, budget: &Bu
     result
 }
 fn spend(store: &mut StoreContextMut<'_, ()>, budget: &mut Budget) -> wasmtime::Result<()> {
+    crate::portable::memory::charge(crate::portable::memory::Stage::Transport, size_of::<Form>(), 0..0)
+        .map_err(|e| wasmtime::Error::msg(e.to_string()))?;
     charge_read_work(store, 1, budget)
 }
 fn enter_active(

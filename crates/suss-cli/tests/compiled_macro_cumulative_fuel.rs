@@ -487,3 +487,39 @@ fn expansion_limit_is_cumulative_across_calls_but_new_inputs_get_fresh_limits() 
     let recovered = one(&mut repl, &mut macros);
     assert_eq!(number(&mut repl, &recovered), 42);
 }
+
+#[test]
+fn memory_admission_measures_work_and_preserves_live_values_across_rejection_and_gc() {
+    use portable::memory::Policy;
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.define("(defmacro lexical [] (if (get (get &env :locals) 'x) 42 0))").unwrap();
+    let mut repl = Session::new_repl().unwrap();
+    let retained = repl.eval_with_macros("(def counter 0) (set! counter (+ 1 counter)) 42", &mut macros).unwrap();
+    let input = "(let [^:tagged x 7] (lexical))";
+    let (value, measured) = Policy::default().measure(|| repl.eval_with_macros(input, &mut macros));
+    eprintln!("measured {measured:?}, session {:?}", repl.stats());
+    assert_eq!(number(&mut repl, &value.unwrap()), 42);
+    assert!(measured.source > 0 && measured.forms > 0 && measured.graph > 0 && measured.artifacts > 0);
+    let small = Policy { work_bytes: measured.source + measured.forms, ..Policy::default() };
+    for _ in 0..2 {
+        let (result, _) = small.measure(|| repl.eval_with_macros(input, &mut macros));
+        let error = result.unwrap_err().to_string();
+        assert!(error.contains("memory admission") && error.contains("graph"), "{error}");
+        repl.collect().unwrap();
+        assert_eq!(number(&mut repl, &retained), 42);
+    }
+    let never = format!("(def never [{}])", "1 ".repeat(40_000));
+    let (error, _) = Policy { work_bytes: 1<<20, ..Policy::default() }
+        .measure(|| repl.eval_with_macros(&never, &mut macros));
+    assert!(error.unwrap_err().to_string().contains("reader forms"));
+    assert!(repl.eval_with_macros("never", &mut macros).is_err());
+    let before = repl.stats();
+    let (error, _) = Policy { resident_bytes: before.resident_artifact_bytes, ..Policy::default() }
+        .measure(|| repl.eval_with_macros("(def no-room 23)", &mut macros));
+    assert!(error.unwrap_err().to_string().contains("resident"));
+    assert_eq!(repl.stats().resident_artifact_bytes, before.resident_artifact_bytes);
+    let counter = repl.eval_with_macros("counter", &mut macros).unwrap();
+    assert_eq!(number(&mut repl, &counter), 1);
+    let again = repl.eval_with_macros(input, &mut macros).unwrap();
+    assert_eq!(number(&mut repl, &again), 42);
+}

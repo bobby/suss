@@ -412,7 +412,7 @@ pub fn evaluate_script_compiled(
 pub(crate) fn read_script_forms(
     source: &str,
 ) -> Result<Vec<suss_reader::forms::Form>, SessionError> {
-    suss_reader::forms::read_forms(source)
+    crate::portable::memory::read_forms(source, None)
         .and_then(suss_reader::forms::resolve_conditionals)
         .map_err(|error| {
             SessionError::Compile(crate::portable::Diagnostic {
