@@ -46,6 +46,11 @@ fn compiler_identity(root: &std::path::Path) -> String {
         // must invalidate compiled artifacts even without a Rust source edit.
         root.join("docs/roadmap/wasi-wit-lock.json"),
         root.join("vendor/wasi/wasi-wit-0.3.1/cli/cli.wit"),
+        root.join("vendor/wasi/wasi-wit-0.3.1/clocks/clocks.wit"),
+        root.join("vendor/wasi/wasi-wit-0.3.1/filesystem/filesystem.wit"),
+        root.join("vendor/wasi/wasi-wit-0.3.1/http/http.wit"),
+        root.join("vendor/wasi/wasi-wit-0.3.1/random/random.wit"),
+        root.join("vendor/wasi/wasi-wit-0.3.1/sockets/sockets.wit"),
         root.join("vendor/wasi/wasi-wit-0.3.1/cli/deps/clocks.wit"),
         root.join("vendor/wasi/wasi-wit-0.3.1/cli/deps/filesystem.wit"),
         root.join("vendor/wasi/wasi-wit-0.3.1/cli/deps/random.wit"),
