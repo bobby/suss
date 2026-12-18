@@ -1,7 +1,18 @@
 //! Keep generated and imported boundary definitions out of user declarations.
 use super::*;
 
+#[derive(Debug, Clone, Default)]
+pub(crate) struct WitBindings {
+    pub(crate) records: Option<std::sync::Arc<BTreeMap<usize, String>>>,
+    sealed: BTreeSet<String>,
+}
+
 impl Environment {
+    pub(crate) fn seal_wit_library(&mut self, namespace: &str) {
+        self.record_publication(|| publication::Change::SealWit(namespace.into()));
+        self.wit.sealed.insert(namespace.into());
+    }
+
     pub(crate) fn reserve_import_definition(&mut self, cell: Global) {
         self.import_definitions.insert(cell);
     }
@@ -15,9 +26,7 @@ impl Environment {
         cell: &Global,
         span: std::ops::Range<usize>,
     ) -> Result<(), Diagnostic> {
-        if self.wit_records.is_some()
-            && cell.phase() == Phase::Runtime
-            && matches!(cell.namespace(), "suss.result" | "suss.wit")
+        if cell.phase() == Phase::Runtime && self.wit.sealed.contains(cell.namespace())
         {
             return Err(Diagnostic {
                 span,

@@ -215,3 +215,28 @@ fn native_eval_catalog_reaches_repl_inputs_in_both_phases() {
         assert_eq!(runtime.current_namespace(), "entry.next");
     }
 }
+
+#[test]
+fn session_namespaces_satisfy_later_requires_within_and_between_submissions() {
+    let output = repl(concat!(
+        "(ns provider)\n",
+        "(def f (fn [] 1))\n",
+        "(ns user (:require [provider :as p]))\n",
+        "(p/f)\n",
+        "(def x 1) (ns other) (def y 41) (ns consumer (:require [other :as o])) (+ o/y user/x)\n",
+        "(ns unresolved) (def bad missing-name)\n",
+        "(ns caller (:require unresolved))\n",
+        "o/y\n",
+    ));
+    assert!(output.status.success(), "{output:?}");
+    let error = String::from_utf8(output.stderr).unwrap();
+    assert!(error.contains("missing-name"), "{error}");
+    assert!(
+        error.contains("No source for namespace unresolved"),
+        "{error}"
+    );
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "nil\n#'provider/f\nnil\n1\n42\n41\n"
+    );
+}

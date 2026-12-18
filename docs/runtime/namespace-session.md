@@ -7,6 +7,20 @@ reevaluated. Load/reload preserves the caller's namespace and aliases; `:in-ns`
 changes scope without claiming that a file has been loaded. Source roots use the
 existing Session options (the command default is `src`).
 
+A successful top-level `ns` in an interactive submission provides that namespace
+to subsequent `:require` clauses in the same session and phase. No backing file
+is necessary. Multiple top-level namespace forms in one input switch the scope
+of the following forms in source order. The compiler prepares the whole input
+before running the first initializer. A compilation failure publishes none of
+its namespaces. An explicit reload still looks for source.
+
+```clojure
+(ns provider)
+(def f (fn [] 1))
+(ns consumer (:require [provider :as p]))
+(p/f) ; 1
+```
+
 `Session::load_namespace` initializes a module once. `reload_namespace(name,
 false)` reads/compiles/initializes that module again while reusing already-loaded
 dependencies. `reload_namespace(name, true)` recompiles its reachable dependency
@@ -46,11 +60,3 @@ reverse-lexical effect trace and unrelated module preservation; deterministic
 missing/mismatched namespace diagnostics and successful dependency reuse after
 failed reload-all. Independent native Number decoding observes exact binary64
 values, and existing command/session suites remain enabled.
-
-The original command regression fails before implementation with located
-unsupported command/unresolved namespace diagnostics. Implementation/tests are
-original; the existing namespace grammar and live-cell contract follow the pinned
-ClojureScript source and accepted design. No upstream implementation is copied,
-no ABI/dependency change is introduced, and no shipped JVM/Node path is added.
-Full workspace, independent subagent PR review and exact final-head CI remain
-required before publication readiness. Issues #13/#14 and M3 remain open.

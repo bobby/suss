@@ -241,3 +241,22 @@ fn large_comparisons_execute_runtime_alias_and_direct_form_without_truncating_ar
     assert!(!eval_bool(&mut session, &format!("(< {late_equal})")));
     assert!(eval_bool(&mut session, "(< 1 2)"));
 }
+
+#[test]
+fn session_namespaces_match_comparison_prelude_without_provider_files() {
+    for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        session
+            .eval(concat!(
+                include_str!("../../../tests/oracle/preludes/comparison_provider.cljc"),
+                "\n",
+                include_str!("../../../tests/oracle/preludes/comparison-refers.cljc"),
+            ))
+            .unwrap();
+        session.collect().unwrap();
+        jvm_oracle::assert_matches_jvm(
+            include_str!("../../../tests/oracle/comparison-refers.json"),
+            None,
+            &mut session,
+        );
+    }
+}

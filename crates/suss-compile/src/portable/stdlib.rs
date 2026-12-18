@@ -1,8 +1,20 @@
 //! Original Suss library sources selected independently for each execution phase.
 use super::resolve::Phase;
 
+pub(crate) fn binding_library(namespace: &str, phase: Phase) -> bool {
+    phase == Phase::Runtime && matches!(namespace, "suss.wit" | "suss.result")
+}
+
 pub(super) fn source(namespace: &str, phase: Phase) -> Option<(&'static str, &'static str)> {
     match (namespace, phase) {
+        ("suss.result", Phase::Runtime) => Some((
+            "<suss-stdlib>/suss/result.sus",
+            include_str!("aot/driver/result.sus"),
+        )),
+        ("suss.wit", Phase::Runtime) => Some((
+            "<suss-stdlib>/suss/wit.sus",
+            include_str!("aot/driver/wit.sus"),
+        )),
         ("suss.async", Phase::Runtime) => Some((
             "<suss-stdlib>/suss/async.sus",
             include_str!("stdlib/async.sus"),

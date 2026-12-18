@@ -354,6 +354,9 @@ impl<P: AsRef<Path>> Discovery<'_, '_, '_, P> {
                     )
                     .map_err(|error| located(&identity, origin.as_deref(), error))?;
                     let (path, text) = if let Some(path) = file {
+                        if super::stdlib::binding_library(&identity.namespace, identity.phase) {
+                            return Err(fail(format!("WIT namespace {} conflicts with a source", identity.namespace)));
+                        }
                         let io_error = |error: std::io::Error| {
                             located(
                                 &identity,
@@ -649,6 +652,9 @@ fn compile_snapshot_declarations(
         } = prepared.and_then(|prepared| finished.map(|_| prepared))
         .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
         snapshot = environment;
+        if super::stdlib::binding_library(&unit.identity.namespace, phase) {
+            snapshot.seal_wit_library(&unit.identity.namespace);
+        }
         modules.push(PreparedModule {
             identity: unit.identity,
             source_path: unit.path,

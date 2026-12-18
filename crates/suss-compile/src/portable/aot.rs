@@ -26,7 +26,7 @@ pub(crate) type RecordNames<'a> = &'a std::collections::BTreeMap<usize, String>;
 pub(crate) fn schema_environment(fragments: &[PreparedFragment]) -> (&super::resolve::Environment, RecordNames<'_>) {
     static EMPTY: std::collections::BTreeMap<usize, String> = std::collections::BTreeMap::new();
     fragments.iter().find_map(|f| {
-        f.environment.wit_records.as_deref().map(|records| (&f.environment, records))
+        f.environment.wit.records.as_deref().map(|records| (&f.environment, records))
     }).unwrap_or((&fragments[0].environment, &EMPTY))
 }
 
