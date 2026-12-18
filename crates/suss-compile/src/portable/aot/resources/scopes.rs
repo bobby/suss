@@ -3,7 +3,7 @@ use super::*;
 
 /// Register each new owner once. Scope lists hold private states, keeping them
 /// alive even if source code discards every carrier before scope exit.
-pub(super) fn register(carrier: &Carrier, body: &mut Function, state: u32) {
+pub(super) fn register(carrier: &Carrier, body: &mut Function, state: u32, owner: u32) {
     use Instruction::*;
     emit(
         body,
@@ -24,9 +24,12 @@ pub(super) fn register(carrier: &Carrier, body: &mut Function, state: u32) {
                 array_size: 2,
             },
             ArraySet(runtime_abi::ARGS),
-            End,
         ],
     );
+    if let Some(hooks) = carrier.helpers.futures {
+        emit(body, &[Else, LocalGet(owner), Call(hooks.register_owner)]);
+    }
+    body.instruction(&End);
 }
 impl Carrier {
     /// Restore the outer scope before callbacks and sever frame links. Closed

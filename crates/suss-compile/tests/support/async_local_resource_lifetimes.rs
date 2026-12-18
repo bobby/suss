@@ -165,13 +165,17 @@ impl Drop for Io {
     }
 }
 fn linker() -> Linker<Shared> {
+    linker_with_fault(false)
+}
+fn linker_with_fault(fail_destructor: bool) -> Linker<Shared> {
     let mut linker = Linker::<Shared>::new(engine());
     linker
         .root()
         .func_wrap(
             "dropped",
-            |mut cx: StoreContextMut<'_, Shared>, (value,): (u64,)| {
+            move |mut cx: StoreContextMut<'_, Shared>, (value,): (u64,)| {
                 cx.data().lock().unwrap().destructors.push(value);
+                wasmtime::ensure!(!fail_destructor, "local destructor failure");
                 cx.gc(None)?;
                 Ok(())
             },
@@ -590,3 +594,6 @@ mod arguments;
 
 #[path = "async_local_resource_owned_rust.rs"]
 mod generated_owned_rust;
+
+#[path = "async_local_task_scopes.rs"]
+mod task_scopes;

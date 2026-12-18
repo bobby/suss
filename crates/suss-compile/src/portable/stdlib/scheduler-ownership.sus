@@ -1,7 +1,7 @@
 ;; Ownership crosses the component boundary as a pair of payload and
 ;; cleanup closure. The registry retains only unclaimed results. A new
 ;; snapshot replaces a row before calling any fallible cleanup.
-(deftype ^:private Lease [future task scope cleanup task-bound release])
+(deftype ^:private Lease [future task scope cleanup task-bound release captured])
 (deftype ^:private LeaseRegistry [^:mutable rows])
 (def ^:private leases (LeaseRegistry. (array)))
 
@@ -22,9 +22,12 @@
       (set! (.-rows leases) next))))
 
 (def ^:private claim-result
-  (fn [future]
+  (fn [future task]
     (let* [i (lease-index future)]
-      (if (< i 0) nil (publish-lease i nil)))))
+      (if (< i 0) nil
+        (let* [row (aget (.-rows leases) i)]
+          (publish-lease i nil)
+          (claim-owners task (.-captured row)))))))
 
 (def ^{:private true :wasm-export "async-owned-result-owned" :wasm-result :boolean} result-owned?
   (fn [future]
@@ -34,7 +37,7 @@
   (fn [task-bound]
     (let* [owner (current-owner) future (pending-future)
            key (.-current (.-schedule scheduler))
-           row (Lease. future owner key (if owner (cancel-requested? owner) false) task-bound nil)]
+           row (Lease. future owner key (if owner (cancel-requested? owner) false) task-bound nil nil)]
       (publish-lease (lease-index nil) row)
       future)))
 
@@ -52,7 +55,8 @@
            release (aget args 1)]
       (if (< i 0) (invalid-task)
         (let* [row (aget (.-rows leases) i)]
-          (publish-lease i (Lease. future (.-task row) (.-scope row) (.-cleanup row) (.-task-bound row) release))
+          (publish-lease i (Lease. future (.-task row) (.-scope row) (.-cleanup row) (.-task-bound row) release
+                                  (if (< 2 (alength args)) (aget args 2) nil)))
           (if (resolve-future future (aget args 0)) true
             (do (publish-lease i nil) (release) false)))))))
 

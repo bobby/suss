@@ -701,6 +701,9 @@ fn component_impl(
                 ModuleArg::Instance(canonical_instance + index),
             ),
         ];
+        if data[index as usize].owned_import_result() {
+            args.push(("suss.bindings.runtime", ModuleArg::Instance(bindings_base)));
+        }
         if data[index as usize].uses_error_contexts() {
             args.push((error_contexts::MODULE, ModuleArg::Instance(sync_instance)));
         }

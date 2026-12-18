@@ -12,9 +12,11 @@ pub(super) use borrows::Context as BorrowContext;
 mod local;
 mod local_pool;
 mod scopes;
+mod task;
 pub(super) use local::emit as emit_local_operations;
 pub(super) use local_pool::module as backing_module;
-pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope", "await-borrows"];
+pub(super) const API_OPERATIONS: &[&str] = &["close!", "call-with-scope", "await-borrows",
+    "task-scope-open", "task-scope-next", "owner-status"];
 pub(super) const TYPE: u32 = 0;
 const HANDLE: u32 = 1;
 pub(super) const STATUS: u32 = 2;
@@ -133,6 +135,9 @@ pub(super) struct FutureHelpers {
     pub pending: u32,
     pub status: u32,
     pub resolve: u32,
+    pub open_scope: u32,
+    pub next_owner: u32,
+    pub register_owner: u32,
 }
 #[derive(Clone, Copy)]
 pub(super) struct Helpers {
@@ -242,7 +247,7 @@ impl Carrier {
             ],
         );
         if owned {
-            scopes::register(self, &mut body, 3);
+            scopes::register(self, &mut body, 3, 4);
         } else {
             borrows::register(self, &mut body, 3);
         }
@@ -331,6 +336,7 @@ impl Carrier {
         );
         self.require(&mut body, "WIT resource handle has the wrong declared type");
         body.instruction(&End);
+        self.inspect_owner(&mut body);
         self.state(&mut body, 4);
         emit(
             &mut body,
@@ -880,16 +886,23 @@ pub(super) fn wire(
         + local.as_ref().map_or(0, |l| 2 + 2 * l.calls.len() as u32);
     // Append future helpers after existing drop/local imports, preserving their
     // established indices. These are compiled core imports, not WIT endpoints.
-    let futures = FutureHelpers { pending: first + import_count, status: first + import_count + 1, resolve: first + import_count + 2 };
+    let futures = FutureHelpers { pending: first + import_count, status: first + import_count + 1, resolve: first + import_count + 2,
+        open_scope: first + import_count + 3,
+        next_owner: first + import_count + 4,
+        register_owner: first + import_count + 5,
+    };
     for (name, params, results) in [
         ("future-pending-new", vec![], vec![VALUE]),
         ("future-status", vec![VALUE], vec![ValType::I32]),
         ("future-resolve", vec![VALUE, VALUE], vec![ValType::I32]),
+        ("async-task-scope-open", vec![], vec![VALUE]),
+        ("async-task-scope-next", vec![VALUE], vec![VALUE]),
+        ("async-task-scope-register", vec![VALUE], vec![]),
     ] {
         let ty = next_type(types); types.ty().function(params, results);
         imports.import("suss.bindings.runtime", name, EntityType::Function(ty));
     }
-    let import_count = import_count + 3;
+    let import_count = import_count + 6;
     Wiring {
         local,
         futures,

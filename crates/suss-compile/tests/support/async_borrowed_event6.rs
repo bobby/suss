@@ -24,7 +24,33 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
      (suss.resource/close! owner))))))
 (defn run [ticket mode] (work ticket mode 100))
 (defn run-alt [ticket mode] (work ticket mode 200))"#;
-fn compile() -> Vec<u8> {
+const SCOPED: &str = r#"(ns app (:require [host] [suss.async])
+  (:require-macros [suss.async :refer [future await call-with-task-scope]]))
+(def cleanup-mode 0) (def cleanup-entered false)
+(defn unclaimed-status []
+ (if (and (host/native-ready) (or (not (== cleanup-mode 2)) cleanup-entered)) 1 0))
+(defn work [ticket mode offset]
+ (when (== ticket 1) (set! cleanup-mode mode) (set! cleanup-entered false))
+ (future
+   (call-with-task-scope
+     (fn []
+       (let [value (if (== ticket 1) 18446744073709551615N 9223372036854775819N)
+             owner (host/open value)
+             request (host/read-async owner ticket)]
+         (try
+           (let [answer (await request)]
+             (when-not (== answer (host/read owner)) (throw "borrowed body changed physical value"))
+             (+ offset ticket))
+           (finally
+             (suss.async/cancel! request)
+             (when (and (== ticket 1) (> mode 0))
+               (set! cleanup-entered true)
+               (let [answer (await (host/read-async owner 301))]
+                 (when-not (== answer (host/read owner)) (throw "borrowed cleanup changed value")))))))))))
+(defn run [ticket mode] (work ticket mode 100))
+(defn run-alt [ticket mode] (work ticket mode 200))"#;
+
+fn compile(program: &str, profile: &str) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
@@ -36,7 +62,8 @@ fn compile() -> Vec<u8> {
         .replace(" relay:async", " native-ready:func()->bool; relay:async");
     let schema = prefix
         + "world api {import storage; export run:async func(ticket:u32,mode:u32)->u32; export run-alt:async func(ticket:u32,mode:u32)->u32; export unclaimed-status:func()->u32;}";
-    std::fs::write(&source, SOURCE).unwrap();
+    task_scopes::save_inputs(profile, program, &schema);
+    std::fs::write(&source, program).unwrap();
     std::fs::write(&wit, &schema).unwrap();
     let options = AotOptions {
         exports: ["run", "run-alt", "unclaimed-status"]
@@ -121,6 +148,15 @@ fn cores(bytes: &[u8]) -> Vec<Vec<u8>> {
 }
 #[test]
 fn canonical_borrowed_cancellation_drains_awaited_cleanup_before_ack_and_keeps_sibling_pending() {
+    exercise(SOURCE, "async-borrowed-event6")
+}
+
+#[test]
+fn task_scope_canonical_cancel_drains_loans_before_ack_with_pending_sibling() {
+    exercise(SCOPED, "task-scope-event6")
+}
+
+fn exercise(program: &str, profile: &str) {
     let template =
         include_bytes!("../fixtures/canonical_borrowed_event6_export_pair.wasm").as_slice();
     let previous = include_bytes!("../fixtures/canonical_owned_event6_export_pair.wasm").as_slice();
@@ -128,21 +164,15 @@ fn canonical_borrowed_cancellation_drains_awaited_cleanup_before_ack_and_keeps_s
     assert_eq!(cores(&template), cores(&previous));
     assert_eq!(cores(&template).len(), 2);
     artifact("async-borrowed-event6-template", &template);
-    let original = compile();
-    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+    let original = compile(program, profile);
+    let observed = async_owned_result_stats::with_scopes(&async_ownership_stats::instrument(
         &canonical_stats::instrument(&original),
     ));
     assert!(observed.starts_with(&original));
     for (observe, bytes) in [(false, original), (true, observed)] {
-        artifact(
-            &format!("async-borrowed-event6-source-observed-{observe}"),
-            &bytes,
-        );
+        artifact(&format!("{profile}-source-observed-{observe}"), &bytes);
         let composed = caller_with_template(&template, &bytes);
-        artifact(
-            &format!("async-borrowed-event6-caller-observed-{observe}"),
-            &composed,
-        );
+        artifact(&format!("{profile}-caller-observed-{observe}"), &composed);
         let component = Component::new(engine(), &composed).unwrap();
         let mut imports = component
             .component_type()
@@ -250,6 +280,7 @@ fn canonical_borrowed_cancellation_drains_awaited_cleanup_before_ack_and_keeps_s
                 "canonical-stats",
                 "async-ownership-stats",
                 "owned-result-stats",
+                "task-scope-stats",
             ] {
                 let i = member(instance, &mut store, name);
                 stats.push(
@@ -397,6 +428,9 @@ fn canonical_borrowed_cancellation_drains_awaited_cleanup_before_ack_and_keeps_s
                     for (i, f) in stats.iter().enumerate() {
                         let n = healthy!(drive(f.call_async(&mut store, ()))).0;
                         assert_eq!(n & 0xffff_ffff, 0);
+                        if i == 3 {
+                            assert_eq!(n, 0);
+                        }
                         if i == 1 {
                             assert!(n >> 32 <= 384)
                         }

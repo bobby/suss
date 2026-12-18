@@ -38,8 +38,22 @@ fn local_resource_selection_validates_before_user_macro_effects() {
                 unknown.exports[0].0 = "absent-export".into();
                 let mut missing_import = mapped.clone();
                 missing_import.imports.pop();
-                let mut protected = mapped.clone();
-                protected.imports[0].1 = Symbol::namespaced("suss.resource", "create");
+                for operation in [
+                    "create",
+                    "task-scope-open",
+                    "task-scope-next",
+                    "owner-status",
+                ] {
+                    let mut protected = mapped.clone();
+                    protected.imports[0].1 = Symbol::namespaced("suss.resource", operation);
+                    let error = reject(&schema, &protected);
+                    assert!(
+                        error.contains("cannot replace resource lifetime bindings")
+                            && !error.contains("Compiled macro expansion failed"),
+                        "{profile:?}/{canonical}/{pending}/{operation}: {error}"
+                    );
+                    negatives += 1;
+                }
                 for (name, selection, expected) in [
                     (
                         "missing selected member",
@@ -60,11 +74,6 @@ fn local_resource_selection_validates_before_user_macro_effects() {
                         missing_import,
                         "must name every selected callable",
                     ),
-                    (
-                        "protected resource creation",
-                        protected,
-                        "cannot replace resource lifetime bindings",
-                    ),
                 ] {
                     let error = reject(&schema, &selection);
                     assert!(
@@ -79,7 +88,7 @@ fn local_resource_selection_validates_before_user_macro_effects() {
                     negatives += 1;
                 }
                 println!(
-                    "local-resource-authority profile={} canonical={canonical} pending={pending} positive-Macro-witness=true invalid-cases=4 before-user-effects=true Source-sha256={:x} WIT-sha256={:x} runtime-execution=false",
+                    "local-resource-authority profile={} canonical={canonical} pending={pending} positive-Macro-witness=true invalid-cases=7 before-user-effects=true Source-sha256={:x} WIT-sha256={:x} runtime-execution=false",
                     profile.label(),
                     Sha256::digest(EFFECT),
                     Sha256::digest(&schema)
@@ -87,7 +96,7 @@ fn local_resource_selection_validates_before_user_macro_effects() {
             }
         }
     }
-    assert_eq!((positives, negatives), (16, 64));
+    assert_eq!((positives, negatives), (16, 112));
     println!(
         "local-resource-authority positive-witnesses={positives} invalid-cases={negatives} compiler-source-sha256={} runtime-execution=false",
         suss_compile::compiler_source_sha256()

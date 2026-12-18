@@ -24,7 +24,40 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
     (finally
      (await (suss.resource/await-borrows receiver))
      (suss.resource/close! receiver))))))"#;
-fn compile() -> Vec<u8> {
+// The scope must drain the receiver loan without awaiting the import in
+// the body. The result lease stays unclaimed until after scope restoration.
+const SCOPED: &str = r#"(ns app (:require [host] [suss.async])
+  (:require-macros [suss.async :refer [future await call-with-task-scope]]))
+(defn rejected [f] (try (do (f) false) (catch :default error true)))
+(defn run [receiver-value donor-value ticket label fail source-error]
+  (future
+    (let [pending
+          (call-with-task-scope
+            (fn []
+              (let [receiver (host/open receiver-value)
+                    donor (host/open donor-value)
+                    id (host/identity donor)
+                    request (host/read-owned receiver donor ticket label fail)]
+                (when-not (and (rejected (fn [] (host/read donor)))
+                               (rejected (fn [] (suss.resource/close! receiver)))
+                               (== receiver-value (host/read receiver)))
+                  (throw "loan or transfer failed"))
+                [request receiver id])))
+          _ (when-not (rejected (fn [] (host/read (nth pending 1))))
+              (throw "receiver escaped scope"))
+          reply (await (nth pending 0))]
+      (if (= (nth reply 0) :err) reply
+        (let [returned (nth reply 1)]
+          (when-not (and (== (host/read returned) donor-value)
+                         (== (host/identity returned) (nth pending 2)))
+            (throw "physical owner changed"))
+          (if source-error
+            (try (suss.resource/close! returned) (throw [:source ticket])
+                 (catch :default error
+                   (if (= error [:source ticket]) [:err (str "caught-source-" ticket)] (throw error))))
+            reply))))))"#;
+
+fn compile(program: &str, label: &str) -> Vec<u8> {
     let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE);
     let api = std::fs::read_to_string(fixture.join("api.wit")).unwrap();
     let schema = api[..api.find(" record counters").unwrap()].to_owned()
@@ -32,7 +65,8 @@ fn compile() -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("app.sus");
     let wit = dir.path().join("api.wit");
-    std::fs::write(&source, SOURCE).unwrap();
+    std::fs::write(&source, program).unwrap();
+    task_scopes::save_inputs(label, program, &schema);
     std::fs::write(&wit, &schema).unwrap();
     let options = AotOptions {
         exports: vec![("run".into(), Symbol::namespaced("app", "run"))],
@@ -339,30 +373,36 @@ fn driver_exports(bytes: &[u8]) -> Vec<String> {
 }
 #[test]
 fn generated_rust_caller_and_borrowed_provider_preserve_owners_through_suss() {
+    exercise(
+        SOURCE,
+        "borrowed-generated",
+        "SUSS_ASYNC_BORROWED_RUST_SCOPES",
+    )
+}
+
+#[test]
+fn task_scope_drains_generated_rust_loan_before_late_result_claim() {
+    exercise(SCOPED, "task-scope-generated", "SUSS_TASK_SCOPE_SCOPES")
+}
+
+fn exercise(program: &str, profile: &str, scope_variable: &str) {
     let (provider, consumer) = generated_fixtures();
-    let original = compile();
-    let observed = async_owned_result_stats::instrument(&async_ownership_stats::instrument(
+    let original = compile(program, profile);
+    let observed = async_owned_result_stats::with_scopes(&async_ownership_stats::instrument(
         &canonical_stats::instrument(&original),
     ));
     assert!(observed.starts_with(&original));
-    let scopes = std::env::var("SUSS_ASYNC_BORROWED_RUST_SCOPES")
-        .map_or(10_000, |v| v.parse::<u32>().unwrap());
+    let scopes = std::env::var(scope_variable).map_or(10_000, |v| v.parse::<u32>().unwrap());
     assert!(scopes >= 16);
     for (observe, source) in [(false, original), (true, observed)] {
-        artifact(
-            &format!("borrowed-generated-source-observed-{observe}"),
-            &source,
-        );
+        artifact(&format!("{profile}-source-observed-{observe}"), &source);
         let drivers = if observe {
             driver_exports(&source)
         } else {
             vec![]
         };
         let bytes = generated_compose(&provider, &source, &consumer);
-        artifact(
-            &format!("borrowed-generated-composed-observed-{observe}"),
-            &bytes,
-        );
+        artifact(&format!("{profile}-composed-observed-{observe}"), &bytes);
         let component = Component::new(engine(), &bytes).unwrap();
         let trace = Arc::new(Mutex::new(RustGate::default()));
         let mut store = Store::new(engine(), trace.clone());
@@ -423,6 +463,7 @@ fn generated_rust_caller_and_borrowed_provider_preserve_owners_through_suss() {
                     ("canonical-stats", 0),
                     ("async-ownership-stats", 64),
                     ("owned-result-stats", 2),
+                    ("task-scope-stats", 0),
                 ] {
                     let i = instance
                         .get_export_index(&mut store, Some(&si), name)
@@ -446,12 +487,12 @@ fn generated_rust_caller_and_borrowed_provider_preserve_owners_through_suss() {
             }
             if scope < 4 || (scope + 1) % 1000 == 0 {
                 println!(
-                    "borrowed-generated observed={observe} scope={scope} physical-backing=4 native-io=2 pending-sibling-isolated=true receiver-borrow=true donor-own-return=true normal-typed-caught-Source-errors=true live=0"
+                    "{profile} observed={observe} scope={scope} physical-backing=4 native-io=2 pending-sibling-isolated=true receiver-borrow=true donor-own-return=true normal-typed-caught-Source-errors=true live=0"
                 );
             }
         }
         println!(
-            "borrowed-generated observed={observe} scopes={scopes} scope-pairs={scopes} physical-backing-drops={} native-io={} checked-Pending-GC={} checked-return-GC={scopes} both-generated-Rust-components=true both-directions=true healthy-roots-empty=true drivers={} live=0",
+            "{profile} observed={observe} scopes={scopes} scope-pairs={scopes} physical-backing-drops={} native-io={} checked-Pending-GC={} checked-return-GC={scopes} both-generated-Rust-components=true both-directions=true healthy-roots-empty=true drivers={} live=0",
             4 * scopes,
             2 * scopes,
             2 * scopes,

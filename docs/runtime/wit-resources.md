@@ -89,6 +89,53 @@ raise a boundary error. Owners created outside the scope keep their explicit
 close/move lifetime. This API executes a synchronous body; it does not extend a
 scope across asynchronous suspension or provide cancellation cleanup.
 
+## Task-scoped cleanup
+
+For cleanup across suspension, import `call-with-task-scope` from the
+`suss.async` macros and use it inside a compiled task. The following
+example uses an imported constructor and an async method.
+
+```clojure
+(ns app
+  (:require [host] [suss.async])
+  (:require-macros [suss.async :refer [future await call-with-task-scope]]))
+
+(defn run [value ticket]
+  (future
+    (call-with-task-scope
+      (fn []
+        (let [owner (host/open value)]
+          (await (host/read-async owner ticket)))))))
+```
+
+The macro requires a literal zero-argument `(fn [] ...)` with a body.
+It compiles the body in the enclosing task. `await` suspends that task,
+and the scope returns the body's value after cleanup. Child tasks have
+independent scope stacks. Each child that needs automatic cleanup should
+enter its own scope.
+
+* Owners created inside the scope register with the innermost scope.
+  A synchronous `call-with-scope` inside it still closes its own owners
+  before return. Passing an existing owner into the body leaves its lifetime
+  unchanged. A borrowed view never acquires a longer lifetime.
+* Async imports can return owners nested in data. First claiming the
+  result registers these owners in the claiming task's current scope.
+  Until then, the pending result retains them. Abandoning the result
+  invokes the existing unclaimed-result cleanup.
+* On exit the task restores the outer scope, then visits owners in reverse
+  creation or claim order. Closed and moved owners are skipped. An
+  outstanding loan delays destruction until the loan retires. After a shared
+  waiter resolves, rejects or is cancelled, cleanup checks the actual loan
+  count again. If a peer never completes an operation, scope exit can also
+  wait indefinitely.
+  Cancellation cannot bypass entered cleanup.
+* Returning a scoped owner, even inside another value, leaves a stale
+  alias. Transfer the owner before exit if another component should keep it.
+  When a native destructor or the VM traps, discard the Store. Guest cleanup
+  after that failure cannot be assumed or replayed.
+
+## Asynchronous loans
+
 Pending imported resource methods map through `AotOptions::async_imports`, for
 example `storage#[method]counter.read-async=host/read-async`. Their implicit
 receiver borrows the existing opaque Source owner. The private carrier counts
@@ -98,8 +145,8 @@ while any loan remains. Ending one of two concurrent loans leaves the other
 loan active; synchronous reads remain usable and final close succeeds after all
 loans retire.
 
-An unscoped Source owner or a live incoming asynchronous borrowed view can start
-this loan. Incoming async views share their enclosing invocation's private token;
+A task-scoped or unscoped Source owner, or a live incoming asynchronous
+borrowed view, can start this loan. Incoming async views share their enclosing invocation's private token;
 the adapter keeps that token across suspension and retires its borrowed canonical
 entries after Source cleanup and nested imports drain. The caller keeps ownership
 and disposes its own resources. Retiring one call expires its saved views without
@@ -336,7 +383,7 @@ complete final-head workspace/review acceptance.
 
 `(suss.resource/await-borrows owner)` returns a Source future that yields nil
 when all outstanding canonical loans on that owner have retired. An owner with
-no loans returns an already-ready future. It accepts a live, unscoped owned
+no loans returns an already-ready future. It accepts a live task-scoped or unscoped owned
 handle; incoming borrowed views do not own this API. Closing or
 moving the owner still rejects while any loan remains; settling or canceling a
 waiter does not release a loan. A later call can wait again after an abandoned
