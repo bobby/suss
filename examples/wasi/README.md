@@ -23,6 +23,9 @@ arguments to the guest.
 | `--env NAME` | Copy one named Unicode variable from the caller. Missing variables are errors. Repeat for distinct names. |
 | `--allow-loopback` | Enable TCP and UDP with a loopback address check. Wildcard binds, external addresses and host name resolution remain disabled. |
 
+Bind a loopback address explicitly before connecting or sending. The pinned
+host treats an implicit bind as a wildcard bind, which the runner denies.
+
 A grant applies to the entire component. Pass only the directories and
 variables it should be able to read. Entering a directory in the guest
 namespace does not change the host working directory.

@@ -13,13 +13,17 @@ impl App {
         for name in ["app.sus", "api.wit", "deps.sus"] {
             fs::copy(source.join(name), app.0.path().join(name)).unwrap();
         }
-        let output = app
+        app.build();
+        app
+    }
+
+    fn build(&self) {
+        let output = self
             .command()
             .args(["compile", "--config", "deps.sus"])
             .output()
             .unwrap();
         assert!(output.status.success(), "{output:?}");
-        app
     }
 
     fn command(&self) -> Command {
@@ -61,6 +65,13 @@ fn official_wasi_grants_restrict_files_and_environment() {
     assert_eq!(app.run(&directory, "other.txt"), 37);
     assert_eq!(app.run(&configured, "other.txt"), 5);
     assert_eq!(app.run(&configured, "../outside.txt"), 0);
+    // Request write access to the same existing, readable file. The open
+    // must fail even though the native process can write to it.
+    let source = root.join("app.sus");
+    let original = fs::read_to_string(&source).unwrap();
+    fs::write(&source, original.replace("#{:read}", "#{:read :write}")).unwrap();
+    app.build();
+    assert_eq!(app.run(&directory, "other.txt"), 0);
     for (mapping, expected) in [
         ("bad", "HOST::/GUEST"),
         ("missing::/data", "Cannot preopen"),
