@@ -83,28 +83,15 @@ impl Release {
         self.0["packages"].get(package.to_string()).is_some()
     }
 
-    /// Only primary packages can supply application imports. Follow their
-    /// exact declared dependencies, retaining shared type identities.
-    pub fn add(
+    pub fn primary(
         &self,
-        resolve: &mut Resolve,
         package: &wit_parser::PackageName,
-    ) -> Result<(), Diagnostic> {
-        if resolve.package_names.contains_key(package) {
-            return Ok(());
-        }
+    ) -> Result<UnresolvedPackageGroup, Diagnostic> {
         let name = package.to_string();
         let source = PRIMARY
             .iter()
             .find(|(path, _)| self.0["files"][*path]["package"] == name)
             .ok_or_else(|| error(format!("Missing embedded WASI package {package}")))?;
-        let group = self.parse(*source)?;
-        for dep in group.main.foreign_deps.keys() {
-            self.add(resolve, dep)?;
-        }
-        resolve
-            .push_group(group)
-            .map_err(|e| error(format!("Failed to resolve {name}: {e}")))?;
-        Ok(())
+        self.parse(*source)
     }
 }

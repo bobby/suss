@@ -120,3 +120,21 @@ resource-only providers need no function mappings. Contextual provider aliases,
 foreign resource dependencies and generalized async lifetimes remain gated.
 The resource guide describes the ownership and borrow contracts. Data values
 continue to use ordinary source collections.
+
+## Official WASI dependencies
+
+Application WIT can reference the pinned WASI CLI, clocks, random, filesystem,
+sockets and HTTP packages by their exact `0.3.1` identities. The file and
+directory loaders first use ordinary WIT resolution. A missing package matching
+the [release lock](../../vendor/wasi/) can be resolved from the compiler's
+embedded primary package sources. Other versions still require explicit
+dependencies. A dependency supplies types and signatures. The selected world,
+explicit mappings and host linker determine what the application can call.
+
+For these interfaces, `--import` and project `:imports` use the WIT function
+declaration to distinguish immediate values from pending calls. Map all
+selected members, including those the application never calls. See the
+[clock example](../../examples/wasi/clock/) for command arguments, random
+bytes and an asynchronous timer on the native reference host. Resolving a
+package alone does not establish support for all its resource operations or
+the availability of a particular host capability.
