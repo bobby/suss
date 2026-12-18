@@ -16,11 +16,11 @@ world api {
 const SOURCE_CANCEL: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (def held (atom {})) (def tasks (atom {})) (def stages (atom {}))
 (defn retained [ticket]
- (try [:ok (host/read (get @held ticket))] (catch :default error [:err "expired"])))
+ (try (suss.result/ok (host/read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn stage [ticket] (get @stages ticket 0))
 (defn cancel-task [ticket]
  (let [before (stage ticket) accepted (suss.async/cancel! (get @tasks ticket))]
-  [accepted before (stage ticket)]))
+  (list accepted before (stage ticket))))
 (defn child [owner ticket cleanup]
  (future
   (let [value (host/read owner) id (host/identity owner) request (host/read-async owner ticket)]
@@ -41,7 +41,7 @@ const SOURCE_CANCEL: &str = r#"(ns app (:require [host] [suss.async]) (:require-
   (swap! held assoc ticket owner) (swap! stages assoc ticket 0)
   (let [task (child owner ticket cleanup)]
    (swap! tasks assoc ticket task)
-   (try [:ok (await task)] (catch :default error [:err "cancelled"])))))
+   (try (suss.result/ok (await task)) (catch :default error (suss.result/err "cancelled"))))))
 (defn run [owner ticket cleanup] (work owner ticket cleanup))
 (defn run-alt [owner ticket cleanup] (work owner ticket cleanup))"#;
 fn compile_cancel() -> Vec<u8> {

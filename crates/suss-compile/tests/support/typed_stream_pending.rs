@@ -44,7 +44,7 @@ const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.
           a (nth packets 0)
           b (nth packets 1)
           duplicate (try (suss.wit.stream/write schema [a a]) false (catch :default e true))
-          invalid (try (suss.wit.stream/write schema [a [(nth b 0) -1 "bad"]]) false (catch :default e true))
+          invalid (try (suss.wit.stream/write schema [a (list (nth b 0) -1 "bad")]) false (catch :default e true))
           pair (suss.wit.stream/write schema packets)
           stale (try (suss.resource/close! (nth a 0)) false (catch :default e true))]
       (if (and duplicate invalid stale) (nth pair 0) (throw "move violated")))))
@@ -64,7 +64,7 @@ const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.
           caught (try (await crossing) false (catch :default e true))
           wide (nth (release (await neighbor)) 0)]
       (reset! held nil)
-      [result wide (and (not late) accepted (not twice) caught)])))
+      (list result wide (and (not late) accepted (not twice) caught)))))
 (defn cancel [value]
   (future
     (let [pair (suss.wit.stream/write "u64" [value 7 9])
@@ -75,7 +75,7 @@ const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.
           duplicate (suss.async/cancel! writer)
           caught (try (await writer) false (catch :default e true))
           tail (await (suss.wit.stream/read reader 1))]
-      [(nth (nth received 0) 0) (and accepted (not duplicate) caught (= tail [[] [:none]]))])))"#;
+      (list (nth (nth received 0) 0) (and accepted (not duplicate) caught (= tail [[] [:none]]))))))"#;
 
 #[test]
 fn public_wit_stream_partial_drop_unclaimed_and_cancellation_crossing_owners() {

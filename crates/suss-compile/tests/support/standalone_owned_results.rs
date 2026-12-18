@@ -7,15 +7,15 @@ const PROGRAM: &str = r#"(ns app (:require [left] [suss.async]) (:require-macros
   (let [packet (await (future packet)) ls (:left packet) a (nth ls 0)]
    (case (nth (:info packet) 0)
     0 packet
-    1 (assoc packet :left [a a])
-    2 (assoc packet :left [a (:right packet)])
-    3 (assoc packet :left [a (:other packet)])
-    4 (assoc packet :left [a])
-    5 (assoc packet :info [-1 "bad-u64"])
-    6 (assoc packet :info [6 :not-a-string])
+    1 (assoc packet :left (list a a))
+    2 (assoc packet :left (list a (:right packet)))
+    3 (assoc packet :left (list a (:other packet)))
+    4 (assoc packet :left (list a))
+    5 (assoc packet :info (list -1 "bad-u64"))
+    6 (assoc packet :info (list 6 :not-a-string))
     7 (dissoc packet :right)
     8 (assoc packet :unexpected true)
-    9 (do (left/take ls [10 true]) packet)
+    9 (do (left/take ls (list 10 true)) packet)
     10 (do (suss.resource/close! (:other packet)) packet)
     (throw "unselected malformed-result fixture mode")))))"#;
 #[test]

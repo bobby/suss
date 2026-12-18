@@ -357,7 +357,7 @@ fn u64_bigint_results_are_checked_without_truncation() {
     let mut exports = String::new();
     let mut names = Vec::new();
     for expression in ["-1N", "18446744073709551616N", "79228162514264337593543950335N", "1/2"] {
-        for (ty, body) in [("u64", expression.to_owned()), ("list<u64>", format!("[{expression}]")), ("option<u64>", format!("[:some {expression}]"))] {
+        for (ty, body) in [("u64", expression.to_owned()), ("list<u64>", format!("[{expression}]")), ("option<u64>", expression.to_owned())] {
             let name = format!("bad-{}", names.len());
             source.push_str(&format!("(defn ^:export {name} [] {body})"));
             exports.push_str(&format!("export {name}: func() -> {ty};"));
@@ -394,7 +394,7 @@ fn exact_numeric_results_convert_at_float_boundaries() {
          (defn ^:export big32 [] 18446744073709551615N)
          (defn ^:export ratio [] 1/3)
          (defn ^:export big-list [] [1N 18446744073709551615N])
-         (defn ^:export ratio-option [] [:some 1/3])",
+         (defn ^:export ratio-option [] 1/3)",
         "export big: func() -> f64; export big32: func() -> f32; export ratio: func() -> f32;
          export big-list: func() -> list<f64>; export ratio-option: func() -> option<f64>;",
     );
@@ -518,7 +518,7 @@ fn async_long_results_use_distinct_completion_indices_and_mixed_parameter_positi
 #[test]
 fn aliased_long_types_and_option_and_list_schemas_keep_mixed_flat_positions() {
     let (mut store, instance) = instantiate(
-        "(defn ^:export choose [value flag words] (if (if (= (nth flag 0) :some) (if (nth flag 1) (= (count words) 1) false) false) value -42)) (defn ^:export async-choose [value flag words] (choose value flag words))",
+        "(defn ^:export choose [value flag words] (if (if flag (= (count words) 1) false) value -42)) (defn ^:export async-choose [value flag words] (choose value flag words))",
         "type wide = s64; export choose: func(value: wide, flag: option<bool>, words: list<string>) -> wide; export async-choose: async func(value: wide, flag: option<bool>, words: list<string>) -> wide;",
     );
     let choose = instance

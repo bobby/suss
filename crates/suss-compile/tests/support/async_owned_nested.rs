@@ -12,7 +12,7 @@ pub(super) struct Parcel {
 }
 pub(super) type Packet = Option<Vec<Parcel>>;
 pub(super) type Reply = Result<Packet, String>;
-pub(super) const SOURCE: &str = r#"(ns app (:require [host] [suss.async] [suss.wit.v2 :as wit] [suss.result :as result]) (:require-macros [suss.async :refer [future await]]))
+pub(super) const SOURCE: &str = r#"(ns app (:require [host] [suss.async] [suss.wit :as wit] [suss.result :as result]) (:require-macros [suss.async :refer [future await]]))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn owners [packet] (if (nil? packet) [] (mapv :owner packet)))
 (defn snapshot [values] (mapv (fn [owner] [(host/identity owner) (host/read owner)]) values))

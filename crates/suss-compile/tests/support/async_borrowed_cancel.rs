@@ -11,7 +11,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
        (rejected (fn [] (host/consume owner 900 false))))))
 (defn cancel-first []
  (let [before @stage accepted (suss.async/cancel! @first-request)]
-  [accepted before @stage]))
+  (list accepted before @stage)))
 (defn run [value ticket]
  (future
   (reset! stage 0)

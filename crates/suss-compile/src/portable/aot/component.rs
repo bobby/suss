@@ -173,52 +173,12 @@ pub fn component_with_imports(
         }
     }
     let generic_schema = !registry.nodes.is_empty();
-    let environment = schema_environment(fragments);
-    let records = environment.wit_records.as_deref();
-    // Scalar and string options already use nil or the payload internally.
-    let option_schema = exports.iter().any(|export| {
-        export.params.iter().any(|(_, ty)| ty.optional())
-            || export.result.is_some_and(Boundary::optional)
-    });
+    let (environment, records) = schema_environment(fragments);
     let list_schema = exports.iter().any(|export| {
         export.params.iter().any(|(_, ty)| ty.list().is_some())
             || export.result.is_some_and(|ty| ty.list().is_some())
     });
     let mut fragments = fragments.to_vec();
-    if option_schema {
-        fragments.push(super::super::prepare_privileged_fragment(
-            if records.is_some() { "(fn [lifting value] value)" } else { r#"(let [identical suss.core/identical?
-                        make-array suss.core/array get-array suss.core/aget
-                        vector-class suss.core/PersistentVector
-                        keyword-class suss.core/Keyword
-                        root (.-EMPTY_NODE suss.core/PersistentVector)
-                        none [:none] some-tag :some]
-                (fn [lifting value]
-                    (if lifting
-                        (if (identical nil value) none
-                            (new vector-class nil 2 5 root (make-array some-tag value) nil))
-                        (if (suss.core/instance? vector-class value)
-                            (let [length (.-cnt value) tail (.-tail value)]
-                                (if (if (identical length 1) true (identical length 2))
-                                    (let [tag (get-array tail 0)]
-                                        (if (if (suss.core/instance? keyword-class tag)
-                                                (identical nil (.-ns tag)) false)
-                                            (if (identical length 1)
-                                                (if (identical (.-name tag) "none") nil
-                                                    (throw "WIT option requires [:none] or [:some value]"))
-                                                (if (identical (.-name tag) "some")
-                                                    (let [payload (get-array tail 1)]
-                                                        (if (identical nil payload)
-                                                            (throw "WIT scalar option payload cannot be nil")
-                                                            payload))
-                                                    (throw "WIT option requires [:none] or [:some value]")))
-                                            (throw "WIT option requires [:none] or [:some value]")))
-                                    (throw "WIT option requires [:none] or [:some value]")))
-                            (throw "WIT option requires [:none] or [:some value]")))))"# },
-            &fragments[0].environment,
-            Phase::Runtime,
-        )?);
-    }
     if list_schema {
         fragments.push(super::super::prepare_privileged_fragment(
             list_schema::SOURCE,
@@ -228,7 +188,7 @@ pub fn component_with_imports(
     }
     if generic_schema {
         fragments.push(super::super::prepare_privileged_fragment(
-            &registry.source(records),
+            &registry.source(records)?,
             environment,
             Phase::Runtime,
         )?);
@@ -260,13 +220,12 @@ pub fn component_with_imports(
     let has_memory = has_host_adapter || exports.iter().any(Export::uses_memory);
     let initialization = super::super::initialization::Plan::new(
         &fragments,
-        usize::from(option_schema) + usize::from(list_schema) + usize::from(generic_schema),
+        usize::from(list_schema) + usize::from(generic_schema),
     )?;
     let load_count = u32::from(initialization.module.is_some());
     let adapter = adapter(
         &exports,
         &initialization.names,
-        option_schema,
         list_schema,
         &registry,
         &host_imports,

@@ -7,13 +7,13 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn view-owners [view]
  (let [base (into [(:first view) (nth (:pair view) 0)] (:rest view))
-       base (if (= (nth (:maybe view) 0) :some) (conj base (nth (:maybe view) 1)) base)]
-  (if (= (nth (:outcome view) 0) :ok) (conj base (nth (:outcome view) 1)) base)))
+       base (if (some? (:maybe view)) (conj base (:maybe view)) base)]
+  (if (suss.result/ok? (:outcome view)) (conj base (suss.result/value (:outcome view))) base)))
 (defn owners [packet]
  (reduce (fn [acc view] (into acc (view-owners view))) [(:anchor packet)]
-  (if (= (nth (:payload packet) 0) :some) (nth (:payload packet) 1) [])))
+  (or (:payload packet) [])))
 (defn retained [ticket leaf]
- (try [:ok (host/read (nth (get @held ticket) leaf))] (catch :default error [:err "expired"])))
+ (try (suss.result/ok (host/read (nth (get @held ticket) leaf))) (catch :default error (suss.result/err "expired"))))
 (defn queued [ticket]
  (if-let [gate (get @gates ticket)] (and (false? (get @finished ticket)) (== (suss.internal.async/status gate) 0)) false))
 (defn signal [ticket]
@@ -28,10 +28,10 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
    (throw "zero-import recursive physical identity changed"))))
 (defn report [packet id address]
  (let [value (:value packet) label (:label packet)
-       items (mapv (fn [view] [(:value view) (:label view)])
-        (if (= (nth (:payload packet) 0) :some) (nth (:payload packet) 1) []))]
-  (-> {:identity id :value value :address address :label label :items items}
-   (assoc :label (str label "✓")) (update :items conj [value (str "tail-" label)]))))
+       items (mapv (fn [view] (list (:value view) (:label view)))
+        (or (:payload packet) []))]
+  (-> (suss.wit/->Report id value address label items)
+   (assoc :label (str label "✓")) (update :items conj (list value (str "tail-" label))))))
 (defn work [packet ticket fail source-error]
  (future
   (let [views (owners packet) value (:value packet) label (:label packet)
@@ -44,8 +44,8 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
    (try
     (when-not (true? (await gate)) (throw "Source completion lost first outcome"))
     (swap! finished assoc ticket true)
-    (if fail [:err label] (do (when source-error (throw [:source ticket])) [:ok (report packet id address)]))
-    (catch :default error (if (= error [:source ticket]) [:err (str "caught-source-" ticket)] (throw error)))
+    (if fail (suss.result/err label) (do (when source-error (throw [:source ticket])) (suss.result/ok (report packet id address))))
+    (catch :default error (if (= error [:source ticket]) (suss.result/err (str "caught-source-" ticket)) (throw error)))
     (finally (verify views value id address) (swap! gates dissoc ticket))))))
 (defn run [packet ticket fail source-error] (work packet ticket fail source-error))
 (defn run-alt [packet ticket fail source-error] (work packet ticket fail source-error))"#;

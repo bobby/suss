@@ -23,7 +23,7 @@ world api { import maker:factory; export service:factory; export mirror:factory;
 "#;
 const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
-(defn owners [packet] (if (= (nth packet 0) :none) [] (mapv :owner (nth packet 1))))
+(defn owners [packet] (if (nil? packet) [] (mapv :owner packet)))
 (defn stale [values]
  (doseq [owner values]
   (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "nested static alias revived"))))
@@ -35,8 +35,8 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
     (stale old)
     (if (= mode 2)
      (try (throw :source)
-      (catch :default error [:err "caught nested λ\u0000🦀"])
-      (finally (doseq [owner (owners (nth reply 1))] (suss.resource/close! owner))))
+      (catch :default error (suss.result/err "caught nested λ\u0000🦀"))
+      (finally (doseq [owner (owners (suss.result/value reply))] (suss.resource/close! owner))))
      reply)))))"#;
 fn provider(canonical: bool) -> &'static str {
     if canonical { CANONICAL } else { "maker" }
@@ -561,21 +561,21 @@ const ARGUMENT_SOURCE: &str = r#"
 (defn transfer [packet ticket encoded]
  (future
   (let [row (- encoded 100) mode (mod encoded 3)
-        parcels (nth packet 1) p (nth parcels 0) q (nth parcels 1)
+        parcels packet p (nth parcels 0) q (nth parcels 1)
         old (owners packet)
-        valid (if (= row 8) (do (suss.resource/close! (:owner q)) [:some [p]]) packet)
+        valid (if (= row 8) (do (suss.resource/close! (:owner q)) [p]) packet)
         bad (cond
-         (= row 0) [:some [p (assoc q :info [0 :bad])]]
-         (= row 1) [:some [p (assoc q :owner (:owner p))]]
-         (= row 2) [:some [p (dissoc q :owner)]]
-         (= row 3) [:some [p (assoc q :owner nil)]]
-         (= row 4) [:some [p (assoc q :info [0])]]
-         (= row 5) [:some [p (assoc q :info [-1 "bad-u64"])]]
+         (= row 0) [p (assoc q :info (list 0 :bad))]
+         (= row 1) [p (assoc q :owner (:owner p))]
+         (= row 2) [p (dissoc q :owner)]
+         (= row 3) [p (assoc q :owner nil)]
+         (= row 4) [p (assoc q :info (list 0))]
+         (= row 5) [p (assoc q :info (list -1 "bad-u64"))]
          (= row 6) [:bad [p q]]
-         (= row 7) [:some 17]
+         (= row 7) 17
          (= row 8) packet
-         (= row 9) [:some [p (assoc q :owner 17)]]
-         (= row 13) [:some [p (assoc q :extra true)]]
+         (= row 9) [p (assoc q :owner 17)]
+         (= row 13) [p (assoc q :extra true)]
          :else packet)]
    (set! validation-trace "")
    (let [bad-result
@@ -600,8 +600,8 @@ const ARGUMENT_SOURCE: &str = r#"
       (stale old)
       (if (= mode 2)
        (try (throw :source)
-        (catch :default error [:err "caught nested λ\u0000🦀"])
-        (finally (doseq [owner (owners (nth reply 1))] (suss.resource/close! owner))))
+        (catch :default error (suss.result/err "caught nested λ\u0000🦀"))
+        (finally (doseq [owner (owners (suss.result/value reply))] (suss.resource/close! owner))))
        reply)))))))"#;
 
 #[path = "async_resource_static_export_cancel.rs"]

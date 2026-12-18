@@ -19,43 +19,36 @@ against the selected WIT element schema and copied into owned canonical result
 buffers; post-return releases those buffers. A numeric list result can also
 come from its documented packed-array element type.
 
-The [source contract](#choosing-a-source-contract) determines how tuples and records
-appear. These shapes
-compose with nested lists, options and results. WIT maps are
-persistent maps and flags are keyword sets. A resource handle has identity, ownership and borrow
-lifetimes; collection behavior on a host-backed resource requires an explicit
-protocol implementation and a documented lifetime/error contract.
+## Source bindings
 
-## Choosing a source contract
-
-Require `suss.wit.v2` in the leading `ns` of a selected AOT source root. This
-selects one contract for the entire component, including its dependencies,
-sync and async imports and exports, and future and stream payloads. Require
-`suss.result` where you use the Result API. These namespaces come from the
-selected WIT world. In v2, their types and functions can be used as
-values, but their bindings are reserved. Replacing them with `def`, `set!`,
-`binding` or `with-redefs`, or requesting a mutable Var with `#'` or `var`,
-is a compile error.
-
-Omit the v2 require to keep the original v1 contract during migration.
-A require in a transitive dependency alone cannot select v2.
+The selected WIT world determines the Suss values for synchronous and
+asynchronous calls, including imports, exports, future and stream payloads.
+No namespace declaration or import is required. Use qualified names such as
+`suss.result/ok` or introduce aliases for convenience.
 
 ```clojure
-(ns app (:require [suss.wit.v2 :as wit] [suss.result :as result]))
+(ns app (:require [suss.wit :as wit] [suss.result :as result]))
 ```
 
-There is no runtime shape guessing. Both versions use the same canonical WIT
-encoding. Rebuild all the Suss callers in a component together. An independent
-WIT peer can keep using its existing bindings.
+The compiler supplies the required libraries. Their types and functions can
+be used as values, but their bindings are reserved. Replacing them with
+`def`, `set!`, `binding` or `with-redefs`, or requesting a mutable Var with
+`#'` or `var`, is a compile error.
 
-| WIT | v1 | v2 |
-| --- | --- | --- |
-| `record user { id: u64, enabled: option<bool> }` | `{:id 42 :enabled [:some false]}` | `(wit/->User 42 false)` |
-| `tuple<u64,string>` | `[id name]` | `(list id name)` |
-| `option<bool>` | `[:none]`, `[:some false]` | `nil`, `false` |
-| `option<option<bool>>` | `[:some [:none]]`, `[:some [:some false]]` | `(wit/present nil)`, `(wit/present false)` |
-| `result<u64,string>` | `[:ok n]`, `[:err s]` | `(result/ok n)`, `(result/err s)` |
-| `result` | `[:ok]`, `[:err]` | `(result/ok)`, `(result/err)` |
+| WIT | Suss |
+| --- | --- |
+| `record user { id: u64, enabled: option<bool> }` | `(wit/->User 42 false)` |
+| `tuple<u64,string>` | `(list id name)` |
+| `option<bool>` | `nil`, `false` |
+| `option<option<bool>>` | `(wit/present nil)`, `(wit/present false)` |
+| `result<u64,string>` | `(result/ok n)`, `(result/err s)` |
+| `result` | `(result/ok)`, `(result/err)` |
+
+Rebuild Suss callers using the constructors above. Replace tuple vectors
+with lists, project application maps with `map->Name`, test option presence
+with `if-some` and use Result functions instead of inspecting keyword tags.
+There is no compatibility switch. The canonical WIT encoding is unchanged,
+so independent peers can keep their existing bindings.
 
 ### Records and tuples
 
@@ -182,12 +175,11 @@ underlying boundary shape.
 
 ## Recursive data values
 
-In v1, tuple fields are native vector elements and record fields are map entries with
-keyword keys. General options and results use `[:none]`, `[:some value]`,
-`[:ok]`/`[:ok value]` and `[:err]`/`[:err value]`, preserving payloadless cases
-and false values. These shapes compose recursively, including lists of records
-and nested options. Source functions can retain incoming values across calls
-and GC because their storage is owned by the guest.
+The same bindings apply at every level of a nested value. Source functions
+can retain incoming data across calls and GC because the guest owns its
+storage. Resource handles retain their ownership and borrow lifetimes.
+Collection behavior on a host-backed resource requires an explicit protocol
+implementation and a documented lifetime and error contract.
 
 The generated result projector checks complete product shapes, record keys,
 case tags, payload arity and scalar leaves before allocating canonical output

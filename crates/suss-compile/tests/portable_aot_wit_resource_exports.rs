@@ -40,9 +40,9 @@ const SOURCE: &str = r#"(ns resource.impl)
 (defn checked [handle fail]
   (reset! retained handle)
   (try
-    (if fail (throw :checked) [:ok (provider/read handle)])
+    (if fail (throw :checked) (suss.result/ok (provider/read handle)))
     (catch :default error
-      (if (= error :checked) [:err "checked"] (throw error)))))
+      (if (= error :checked) (suss.result/err "checked") (throw error)))))
 (defn stale []
   (try (provider/read @retained) false (catch :default error true)))
 (defn dispose [handle] (suss.resource/close! handle) true)

@@ -56,14 +56,14 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn destroy [state] (host/dropped (:value state)))
 (defn make [value label] (suss.resource/create "RESOURCE_CONTEXT#counter" {:value value :label label} destroy))
-(defn read [owner] (let [state (suss.resource/state owner)] [(:value state) (:label state)]))
+(defn read [owner] (let [state (suss.resource/state owner)] (list (:value state) (:label state))))
 (defn owners [packet]
- (let [base (reduce (fn [acc leaf] (if (= (nth leaf 0) :some) (conj acc (nth leaf 1)) acc)) [(:anchor packet)] (:leaves packet))]
-  (if (= (nth (:tag packet) 0) :ok) (conj base (nth (nth (:tag packet) 1) 0)) base)))
+ (let [base (reduce (fn [acc leaf] (if (some? leaf) (conj acc leaf) acc)) [(:anchor packet)] (:leaves packet))]
+  (if (suss.result/ok? (:tag packet)) (conj base (nth (suss.result/value (:tag packet)) 0)) base)))
 (defn retained [ticket index]
  (try (let [state (suss.resource/state (nth (owners (get @saved ticket)) index))]
-        (host/read-probe (:value state)) [:ok [(:value state) (:label state)]])
-  (catch :default error [:err "expired"])))
+        (host/read-probe (:value state)) (suss.result/ok (list (:value state) (:label state))))
+  (catch :default error (suss.result/err "expired"))))
 (defn inspect [packet ticket fail source-error]
  (future
   (let [value (:value packet) label (:label packet) views (owners packet) before (mapv suss.resource/state views)]
@@ -76,15 +76,15 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
     (when-not (and (rejected (fn [] (suss.resource/close! owner))) (rejected (fn [] (suss.resource/await-borrows owner))))
      (throw "recursive local borrow gained ownership")))
    (let [tag (:tag packet)]
-    (when-not (= label (if (= (nth tag 0) :ok) (nth (nth tag 1) 1) (nth tag 1))) (throw "recursive tag changed")))
+    (when-not (= label (if (suss.result/ok? tag) (nth (suss.result/value tag) 1) (suss.result/value tag))) (throw "recursive tag changed")))
    (swap! saved assoc ticket packet)
    (try
     PAUSE_BODY
     (when source-error (throw [:caught label]))
-    (if fail [:err (str "typed:" label)]
-     [:ok [value (str label "✓") (mapv (fn [owner] (read owner)) views)]])
+    (if fail (suss.result/err (str "typed:" label))
+     (suss.result/ok (list value (str label "✓") (mapv (fn [owner] (read owner)) views))))
     (catch :default error
-     (if (= error [:caught label]) [:err (str "caught:" label)] (throw error)))
+     (if (= error [:caught label]) (suss.result/err (str "caught:" label)) (throw error)))
     (finally
      (doseq [index (range (count views))]
       (when-not (identical? (nth before index) (suss.resource/state (nth views index)))

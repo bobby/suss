@@ -44,9 +44,9 @@ const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async]) (:require-
    (try
     (let [reply (await (host/work ticket identity (host/read owner) mode))]
      (if (== mode 2) (throw "source pair sentinel")
-      (if (= (nth reply 0) :err) reply
-       [:ok [(host/identity owner) (host/read owner) (nth reply 1)]])))
-    (catch :default error [:err (str "source-𝄞-" ticket)])
+      (if (suss.result/err? reply) reply
+       (suss.result/ok (list (host/identity owner) (host/read owner) (suss.result/value reply))))))
+    (catch :default error (suss.result/err (str "source-𝄞-" ticket)))
     (finally
      (if (== mode 3)
       (if (== (await (host/cleanup ticket identity value)) (host/read owner)) nil
@@ -56,7 +56,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async]) (:require-
      (set! completed (conj completed ticket)))))))
 (defn run [ticket value mode] (invoke ticket value mode))
 (defn run-alt [ticket value mode] (invoke ticket value mode))
-(defn snapshot [] (let [closed completed] (set! completed []) [seed calls closed]))"#;
+(defn snapshot [] (let [closed completed] (set! completed []) (list seed calls closed)))"#;
 
 #[derive(Default)]
 struct Trace {

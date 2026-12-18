@@ -44,7 +44,7 @@ const SOURCE: &str = r#"(ns ctx.app)
           r2 (right/relay r 7)]
       (rejected (fn [] (left/read l)))
       (rejected (fn [] (right/read r)))
-      (let [values [(left/read l2) (right/read r2)]]
+      (let [values (list (left/read l2) (right/read r2))]
         (suss.resource/close! l2)
         (suss.resource/close! r2)
         (rejected (fn [] (left/read l2)))
@@ -53,7 +53,7 @@ const SOURCE: &str = r#"(ns ctx.app)
 (defn retain [value]
   (reset! saved [(left/open value) (right/open value)]) nil)
 (defn read-saved []
-  [(left/read (first @saved)) (right/read (second @saved))])
+  (list (left/read (first @saved)) (right/read (second @saved))))
 (defn close-saved []
   (suss.resource/close! (second @saved))
   (suss.resource/close! (first @saved))
@@ -61,12 +61,12 @@ const SOURCE: &str = r#"(ns ctx.app)
   (rejected (fn [] (right/read (second @saved)))) true)
 (defn scoped [value fail]
   (try
-    [:ok (suss.resource/call-with-scope
+    (suss.result/ok (suss.resource/call-with-scope
       (fn []
         (left/open value)
         (right/open value)
-        (if fail (throw "scope") value)))]
-    (catch :default error [:err error])))
+        (if fail (throw "scope") value))))
+    (catch :default error (suss.result/err error))))
 "#;
 fn options() -> AotOptions {
     AotOptions {

@@ -19,7 +19,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (def held (atom {}))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn retained [ticket]
- (try [:ok (host/read (get @held ticket))] (catch :default error [:err "expired"])))
+ (try (suss.result/ok (host/read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn work [owner ticket]
  (future
   (swap! held assoc ticket owner)
@@ -29,7 +29,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
    (let [answer (await (host/read-async owner ticket))]
     (when-not (and (== before answer) (== before (host/read owner)) (== id (host/identity owner)))
      (throw "incoming borrow changed across suspension"))
-    [id answer]))))
+    (list id answer)))))
 (defn run [owner ticket] (work owner ticket))
 (defn run-alt [owner ticket] (work owner ticket))"#;
 fn compile() -> Vec<u8> {

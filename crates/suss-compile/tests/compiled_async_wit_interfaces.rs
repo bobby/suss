@@ -158,10 +158,10 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
     (if (== mode 2) (suss.async/cancel! completion) nil)
     (try
       (let [reply (await completion)]
-        (if (= (nth reply 0) :ok)
-          [:ok (assoc (nth reply 1) :points (conj (:points (nth reply 1)) 9007199254740993))]
+        (if (suss.result/ok? reply)
+          (suss.result/ok (assoc (suss.result/value reply) :points (conj (:points (suss.result/value reply)) 9007199254740993)))
           reply))
-      (catch :default error [:err "cancelled"])))))"#;
+      (catch :default error (suss.result/err "cancelled"))))))"#;
 
 fn fixture(import_interface: bool, export_interface: bool, canonical: bool, label: &str) {
     let import = if canonical {
@@ -871,7 +871,7 @@ fn named_async_interface_variant_preserves_cases_and_exact_nested_data() {
       (future
         (let [reply (await (host/exchange value))]
           (if (= (nth reply 0) :payload)
-            [:payload [(nth (nth reply 1) 0) (str (nth (nth reply 1) 1) "|source")]]
+            [:payload (list (nth (nth reply 1) 0) (str (nth (nth reply 1) 1) "|source"))]
             reply))))"#,
     )
     .unwrap();
@@ -1321,7 +1321,7 @@ fn binding_initialization_rejects_root_replacement_through_direct_and_indirect_w
           (def guarded-message (try (do {write} "setter returned")
             (catch :default error (ex-message error))))
           (def guarded (= guarded-message "Mapped host import cannot be replaced during initialization"))
-          (defn run [] (future (let [result (await (host/step))] [(if guarded result (+ result 1000)) guarded-message])))"#)).unwrap();
+          (defn run [] (future (let [result (await (host/step))] (list (if guarded result (+ result 1000)) guarded-message))))"#)).unwrap();
         let options = AotOptions {
             exports: vec![("service#run".into(), Symbol::namespaced("app", "run"))],
             async_imports: vec![AsyncImportMapping {

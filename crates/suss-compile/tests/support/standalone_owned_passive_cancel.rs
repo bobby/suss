@@ -69,7 +69,7 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
   (let [before [stages closed] result (suss.async/resolve! gate nil)]
    (assert (= before [stages closed]))
    (assert (false? (suss.async/resolve! gate nil))) result) false))
-(defn view [] [closed (count gates) (count tasks)])"#;
+(defn view [] (list closed (count gates) (count tasks)))"#;
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {

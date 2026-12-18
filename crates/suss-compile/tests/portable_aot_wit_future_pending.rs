@@ -31,7 +31,7 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
           duplicate (suss.async/cancel! a)
           caught (try (await a) false (catch :default error true))
           wide (await c)]
-      [text wide stale (and forged protected) initial duplicate caught])))"#;
+      (list text wide stale (and forged protected) initial duplicate caught))))"#;
 const WIT: &str = "package test:typed-read@1.0.0;
 world api {
   export run: async func(a:future<u64>, b:future<string>, c:future<u64>)

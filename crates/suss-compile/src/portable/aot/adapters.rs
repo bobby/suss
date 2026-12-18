@@ -196,7 +196,6 @@ pub(super) enum AdapterInitialization { Source, Bindings }
 pub(super) fn adapter(
     exports: &[Export],
     initializers: &[String],
-    option_schema: bool,
     list_schema: bool,
     registry: &composite::Registry,
     host_imports: &[imports::Import],
@@ -389,7 +388,7 @@ pub(super) fn adapter(
         );
     }
     let schema_base = sentinels + runtime_abi::SENTINEL_EXPORTS.len() as u32;
-    let generic_root = schema_base + u32::from(option_schema) + u32::from(list_schema);
+    let generic_root = schema_base + u32::from(list_schema);
     let imported = helpers
         + fragment_count as u32
         + if host_wiring.is_some() {
@@ -466,7 +465,7 @@ pub(super) fn adapter(
         public.export(&export.name, ExportKind::Func, imported + index as u32);
         let body = export_body::emit(
             export, global_indices[&export.global], registry,
-            export_body::Indices { sentinels, schema_base, generic_root, generic_base, resource_base, option_schema },
+            export_body::Indices { sentinels, schema_base, generic_root, generic_base, resource_base },
             resource_plan, resource_carrier.as_ref(),
         );
         code.function(&body);
@@ -476,7 +475,7 @@ pub(super) fn adapter(
     functions.function(start_type);
     let mut start = Function::new([(1, VALUE)]);
     let schema_count =
-        usize::from(option_schema) + usize::from(list_schema) + usize::from(generic_schema);
+        usize::from(list_schema) + usize::from(generic_schema);
     let initialize_resources = |start: &mut Function| {
         if let Some(carrier)=context_carrier {
             carrier.initialize(start);
@@ -508,7 +507,7 @@ pub(super) fn adapter(
         }
     };
     if matches!(initialization, AdapterInitialization::Bindings) {
-        debug_assert!(!option_schema && !list_schema);
+        debug_assert!(!list_schema);
         debug_assert_eq!(fragment_count, usize::from(generic_schema));
         if generic_schema {
             start.instruction(&Instruction::Call(helpers)).instruction(&Instruction::GlobalSet(generic_root));
@@ -530,23 +529,13 @@ pub(super) fn adapter(
         start
             .instruction(&Instruction::Call(helpers + index as u32))
             .instruction(&Instruction::Drop);
-        if option_schema && index == 0 {
-            // The first fragment provides compiled Runtime core. Capture schema
-            // closures and constructors before any user initializer can redefine
-            // those public cells. This private root is never exported.
-            start
-                .instruction(&Instruction::Call(
-                    helpers + (fragment_count - schema_count) as u32,
-                ))
-                .instruction(&Instruction::GlobalSet(schema_base));
-        }
         if list_schema && index == 0 {
             start
                 .instruction(&Instruction::Call(
                     helpers + fragment_count as u32 - 1 - u32::from(generic_schema),
                 ))
                 .instruction(&Instruction::GlobalSet(
-                    schema_base + u32::from(option_schema),
+                    schema_base,
                 ));
         }
         if generic_schema && index == 0 {
@@ -793,7 +782,7 @@ pub(super) fn adapter(
     {
         public.export("suss.canonical.memory", ExportKind::Memory, 0);
     }
-    if option_schema || list_schema || generic_schema || resource_plan.is_some() {
+    if list_schema || generic_schema || resource_plan.is_some() {
         let mut globals = GlobalSection::new();
         for _ in 0..schema_count + 3 * usize::from(resource_plan.is_some()) {
             globals.global(

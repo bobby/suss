@@ -524,7 +524,7 @@ world float64-world {
 #[test]
 fn test_option_s32_export() {
     let suss = r#"
-(defn ^:export maybe-val [x] (if (> x 0) [:some x] [:none]))
+(defn ^:export maybe-val [x] (if (> x 0) x nil))
 "#;
     let wit = r#"
 package test:optional;
@@ -548,7 +548,7 @@ world optional-world {
 #[test]
 fn test_option_string_export() {
     let suss = r#"
-(defn ^:export maybe-greet [x] (if (> x 0) [:some "hello"] [:none]))
+(defn ^:export maybe-greet [x] (if (> x 0) "hello" nil))
 "#;
     let wit = r#"
 package test:optional;
@@ -572,7 +572,7 @@ world optional-world {
 #[test]
 fn test_option_s32_param() {
     let suss = r#"
-(defn ^:export unwrap-or [x default] (if (= (nth x 0) :none) default (nth x 1)))
+(defn ^:export unwrap-or [x default] (if-some [v x] v default))
 "#;
     let wit = r#"
 package test:optional;
@@ -596,7 +596,7 @@ world optional-world {
 #[test]
 fn test_option_bool_export() {
     let suss = r#"
-(defn ^:export maybe-true [x] (if (> x 0) [:some true] [:none]))
+(defn ^:export maybe-true [x] (if (> x 0) true nil))
 "#;
     let wit = r#"
 package test:optional;
@@ -753,7 +753,7 @@ fn execute_wit_exports_with_internal_calls_and_float_params() {
 #[test]
 fn execute_wit_exports_with_flattened_option_and_list_return() {
     let (mut store, instance) = instantiate_fixture(
-        "(defn ^:export unwrap-or [x default] (if (= (nth x 0) :none) default (nth x 1))) (defn ^:export make-list [] [1 2 3])",
+        "(defn ^:export unwrap-or [x default] (if-some [v x] v default)) (defn ^:export make-list [] [1 2 3])",
         "export unwrap-or: func(x: option<s32>, default: s32) -> s32; export make-list: func() -> list<s32>;",
     );
     let unwrap = instance

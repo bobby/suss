@@ -23,15 +23,15 @@ const MAIN: &str = "test:incoming-owned-results/storage@1.0.0";
 const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (def requests (atom {})) (def children (atom {})) (def gates (atom {}))
 (def cancelled (atom #{})) (def finished (atom 0)) (def held (atom {}))
-(defn retained [ticket] (try [:ok (host/read (get @held ticket))] (catch :default error [:err "expired"])))
+(defn retained [ticket] (try (suss.result/ok (host/read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn status [ticket] (if-let [request (get @requests ticket)] (suss.internal.async/status request) 0))
 (defn cancel [ticket]
  (let [before @finished accepted (if-let [child (get @children ticket)] (suss.async/cancel! child) false)]
-  (when accepted (swap! cancelled conj ticket)) [accepted before @finished]))
+  (when accepted (swap! cancelled conj ticket)) (list accepted before @finished)))
 (defn release [ticket]
  (let [before @finished accepted (if-let [gate (get @gates ticket)] (suss.async/resolve! gate nil) false)]
-  [accepted before @finished]))
+  (list accepted before @finished)))
 (defn work [owner donor-value ticket delayed]
  (future
   (swap! held assoc ticket owner)
@@ -63,8 +63,8 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
  (let [child (work receiver donor ticket delayed)]
   (swap! children assoc ticket child)
   (future
-   (try [:ok (await child)]
-    (catch :default error (if (contains? @cancelled ticket) [:err "cancelled"] [:err (str "guard:" error)]))
+   (try (suss.result/ok (await child))
+    (catch :default error (if (contains? @cancelled ticket) (suss.result/err "cancelled") (suss.result/err (str "guard:" error))))
     (finally (swap! children dissoc ticket))))))
 (defn run [receiver donor ticket delayed] (invoke receiver donor ticket delayed))
 (defn run-alt [receiver donor ticket delayed] (invoke receiver donor ticket delayed))

@@ -34,13 +34,13 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
       (when-not (identical? before (suss.resource/state first))
        (throw "changed Source state"))
       (try
-       (cond (== mode 0) [:ok (read first)]
-             (== mode 1) [:err "typed"]
+       (cond (== mode 0) (suss.result/ok (read first))
+             (== mode 1) (suss.result/err "typed")
              :else (throw :exit))
        (finally
         (await (future (call-with-task-scope (fn [] (make 14) true))))
         (make 15))))))
-   (catch :default e (if (= e :exit) [:err "exit"] (throw e))))))"#;
+   (catch :default e (if (= e :exit) (suss.result/err "exit") (throw e))))))"#;
 
 fn compile_source(program: &str) -> Result<Vec<u8>, String> {
     let dir = tempfile::tempdir().unwrap();

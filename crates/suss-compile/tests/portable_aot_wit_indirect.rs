@@ -66,15 +66,15 @@ fn instantiate(source: &str, exports: &str) -> (Store<Limits>, Instance) {
 fn wit_indirect_options_preserve_all_tags_payloads_and_alignment() {
     let (mut store, instance) = instantiate(
         "(defn ^:export values [a b c d e f g h i]
-            [(if (= a [:none]) -1 (nth a 1))
-             (if (= b [:none]) -1 (nth b 1))
-             (if (= c [:none]) -1 (nth c 1))
-             (if (= d [:none]) -1 (nth d 1))
-             (if (= e [:none]) -1 (nth e 1))
-             (if (= f [:none]) -1 (nth f 1))
-             (if (= g [:none]) -1 (nth g 1))
-             (if (= h [:none]) -1 (nth h 1))
-             (if (= i [:none]) -1 (nth i 1))])",
+            [(or a -1)
+             (or b -1)
+             (or c -1)
+             (or d -1)
+             (or e -1)
+             (or f -1)
+             (or g -1)
+             (or h -1)
+             (or i -1)])",
         "export values: func(a: option<s64>, b: option<s64>, c: option<s64>,
              d: option<s64>, e: option<s64>, f: option<s64>, g: option<s64>,
              h: option<s64>, i: option<s64>) -> list<s64>;",
@@ -181,10 +181,10 @@ fn wit_indirect_mixed_arguments_preserve_memory_layout_and_owned_values() {
         "(def saved (atom nil))
          (defn ^:export check [a b c d e f g h i j k]
            (reset! saved [d g j])
-           (and (= a 255) (= b [:some -0.5]) (= c \"🦀\")
+           (and (= a 255) (= b -0.5) (= c \"🦀\")
                 (= d \"left λ\") (= e -9007199254740993)
-                (= f [:some 18446744073709551615N]) (= g [-32768 0 32767])
-                (= h 1.5) (= i [:some \"𐀀\"]) (= j \"right\\u0000\") (= k 65535)))
+                (= f 18446744073709551615N) (= g [-32768 0 32767])
+                (= h 1.5) (= i \"𐀀\") (= j \"right\\u0000\") (= k 65535)))
          (defn ^:export recall [] [(nth @saved 0) (nth @saved 2)])",
         "export check: func(a: u8, b: option<f64>, c: char, d: string, e: s64,
              f: option<u64>, g: list<s16>, h: f32, i: option<char>, j: string, k: u16) -> bool;

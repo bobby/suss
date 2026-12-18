@@ -18,7 +18,7 @@ const NO_ASYNC_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:requir
 (def held (atom {})) (def gates (atom {})) (def finished (atom {}))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn retained [ticket]
- (try [:ok (host/read (get @held ticket))] (catch :default error [:err "expired"])))
+ (try (suss.result/ok (host/read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn queued [ticket] (contains? @gates ticket))
 (defn release [ticket]
  (if-let [gate (get @gates ticket)]
@@ -41,7 +41,7 @@ const NO_ASYNC_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:requir
     (when-not (and (== id (host/identity owner)) (== value (host/read owner)))
      (throw "incoming physical identity changed"))
     (swap! finished assoc ticket true)
-    [id value]
+    (list id value)
     (finally
      (when-not (and (== id (host/identity owner)) (== value (host/read owner)))
       (throw "incoming view expired before Source cleanup"))

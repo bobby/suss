@@ -208,9 +208,9 @@ fn source_resource_scopes_reuse_backing_roots_on_success_and_language_errors() {
     (suss.resource/call-with-scope
       (fn []
         (let [first (make value) second (make (+ value 1))]
-          (if fail (throw "scope-body") [:ok (+' (read first) (read second))]))))
+          (if fail (throw "scope-body") (suss.result/ok (+' (read first) (read second)))))))
     (catch :default error
-      (if (= error "scope-body") [:err "scope-body"] (throw error)))))
+      (if (= error "scope-body") (suss.result/err "scope-body") (throw error)))))
 (defn reject-close [handle]
   (try (suss.resource/close! handle) false (catch :default error true)))
 (defn guards []
@@ -464,9 +464,9 @@ world api {
     (suss.resource/call-with-scope
       (fn []
         (let [a (make value) b (ticket (+ value 1))]
-          (if fail (throw "scope-body") [:ok (+' (read a) (read b))]))))
+          (if fail (throw "scope-body") (suss.result/ok (+' (read a) (read b)))))))
     (catch :default error
-      (if (= error "scope-body") [:err "scope-body"] (throw error)))))
+      (if (= error "scope-body") (suss.result/err "scope-body") (throw error)))))
 (def startup (suss.resource/call-with-scope (fn [] (read (make 7)))))
 (defn startup-value [] startup)
 "#;

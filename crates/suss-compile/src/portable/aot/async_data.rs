@@ -323,11 +323,15 @@ impl<'a> Plan<'a> {
     fn needs_schema(&self) -> bool {
         self.writer() || (0..self.registry.nodes.len()).any(|node| self.projection(node))
     }
-    pub fn schema_source(&self, records: super::RecordNames<'_>) -> String {
-        if self.reading_stream() { self.stream_reader_source(records) } else if self.writer() {self.writer_source(records)} else if self.needs_schema() {
+    pub fn schema_source(&self, records: super::RecordNames<'_>) -> Result<String, Diagnostic> {
+        if self.reading_stream() {
+            self.stream_reader_source(records)
+        } else if self.writer() {
+            self.writer_source(records)
+        } else if self.needs_schema() {
             self.registry.source(records)
         } else {
-            "nil".into()
+            Ok("nil".into())
         }
     }
     pub fn export_core_params(&self) -> Vec<ValType> {

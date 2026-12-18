@@ -70,7 +70,7 @@ const SOURCE: &str = r#"(ns host)
   (with-redefs [host/step nil host/label nil]
    (if (and (nil? host/step) (nil? host/label)) nil (throw "invocation rebinding failed")))
   (let [number (host/step value) label (host/label text)]
-    (conj [(await number)] (await label)))))"#;
+    (list (await number) (await label)))))"#;
 
 #[derive(Default)]
 struct Order {
@@ -431,7 +431,7 @@ fn aliases_of_one_provider_have_distinct_callable_bindings() {
         &["right#label", "left#step"],
     );
 }
-const THROWING_MACRO: &str = "(ns app) (defmacro explode [] (throw \"macro-must-not-run\")) (explode) (defn run [n s] (suss.async/future* [n s]))";
+const THROWING_MACRO: &str = "(ns app) (defmacro explode [] (throw \"macro-must-not-run\")) (explode) (defn run (list n s) (suss.async/future* (list n s)))";
 fn reject_group(
     wit_text: &str,
     mappings: &[(&str, &str)],
@@ -608,7 +608,7 @@ const RETIRE_SOURCE: &str = r#"(ns app (:require [host] [suss.async])
  (future
   (if (and (== initialized 1) (== marker 1)) nil (throw "initializer replay"))
   (if (== mode 4)
-   [:ok (assoc packet :wide trace)]
+   (suss.result/ok (assoc packet :wide trace))
    (do
     (if (== trace scope) nil (throw "finally count changed"))
     (let [dependency (host/work packet mode)
@@ -616,10 +616,10 @@ const RETIRE_SOURCE: &str = r#"(ns app (:require [host] [suss.async])
      (if (>= mode 2) (suss.async/cancel! dependency) nil)
      (try
       (let [result (await dependency)]
-       (if (= (nth result 0) :ok)
-        [:ok (assoc (nth result 1) :points (conj (:points (nth result 1)) scope))]
+       (if (suss.result/ok? result)
+        (suss.result/ok (assoc (suss.result/value result) :points (conj (:points (suss.result/value result)) scope)))
         result))
-      (catch :default error [:err "cancelled"])
+      (catch :default error (suss.result/err "cancelled"))
       (finally
        (if (= (await cleanup) (str "returned|" (:label packet))) nil (throw "cleanup provider routing"))
        (set! trace (+ trace 1)))))))))"#;
@@ -1109,8 +1109,8 @@ fn every_group_import_validates_arguments_before_its_frame_allocation() {
       export run:async func(value:packet,valid:bool)->result<packet,string>;
     }"#;
     let source_text = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
-    (def startup-work (try (host/work {:wide 0 :signed 0 :label "startup" :points [] :maybe [:none]} false) false (catch :default error true)))
-    (def startup-other (try (host/other {:wide 0 :signed 0 :label "startup" :points [] :maybe [:none]} false) false (catch :default error true)))
+    (def startup-work (try (host/work (suss.wit/->Packet 0 0 "startup" [] nil) false) false (catch :default error true)))
+    (def startup-other (try (host/other (suss.wit/->Packet 0 0 "startup" [] nil) false) false (catch :default error true)))
     (def trace "")
     (defn rejected? [thunk] (try (thunk) false (catch :default error true)))
     (defn run [packet valid]
@@ -1120,10 +1120,10 @@ fn every_group_import_validates_arguments_before_its_frame_allocation() {
               earlier (rejected? (fn [] (host/other (do (set! trace (str trace "c")) (assoc packet :wide -1)) (do (set! trace (str trace "d")) false))))
               arity-work (rejected? (fn [] (host/work packet)))
               arity-other (rejected? (fn [] (host/other)))
-              nested (rejected? (fn [] (host/other (do (set! trace (str trace "e")) (assoc packet :maybe [:some [0]])) (do (set! trace (str trace "f")) false))))]
+              nested (rejected? (fn [] (host/other (do (set! trace (str trace "e")) (assoc packet :maybe (list 0))) (do (set! trace (str trace "f")) false))))]
           (if (and startup-work startup-other later earlier arity-work arity-other nested (= trace "abcdef"))
             (if valid (let [first (host/work packet false) second (host/other packet false)] (await first) (await second))
-              [:ok (assoc packet :label trace)])
+              (suss.result/ok (assoc packet :label trace)))
             (throw "group argument validation or source order changed")))))"#;
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("app.sus");
@@ -1291,7 +1291,7 @@ fn group_runtime_authority_rejects_second_cell_macros_overwrites_and_aliases() {
         WIT,
         &mappings,
         false,
-        "(ns app) (defmacro bad [] (second/label \"x\")) (bad) (defn run [n s] (suss.async/future* [n s]))",
+        "(ns app) (defmacro bad [] (second/label \"x\")) (bad) (defn run (list n s) (suss.async/future* (list n s)))",
     );
     assert!(
         error.contains("Macro") && error.contains("second/label"),
@@ -1301,7 +1301,7 @@ fn group_runtime_authority_rejects_second_cell_macros_overwrites_and_aliases() {
         WIT,
         &mappings,
         false,
-        "(ns second) (def label (fn [x] x)) (ns app) (defmacro explode [] (throw \"macro-must-not-run\")) (explode) (defn run [n s] (suss.async/future* [n s]))",
+        "(ns second) (def label (fn [x] x)) (ns app) (defmacro explode [] (throw \"macro-must-not-run\")) (explode) (defn run (list n s) (suss.async/future* (list n s)))",
     );
     assert!(
         error.contains("import cell must not have a source definition"),
@@ -1311,7 +1311,7 @@ fn group_runtime_authority_rejects_second_cell_macros_overwrites_and_aliases() {
         WIT,
         &[("step", "host/step"), ("label", "alias/label")],
         true,
-        "(ns app (:require [second :as alias])) (defn run [n s] (suss.async/future* [n s]))",
+        "(ns app (:require [second :as alias])) (defn run (list n s) (suss.async/future* (list n s)))",
     );
     assert!(
         error.contains("Ambiguous namespace alias alias"),

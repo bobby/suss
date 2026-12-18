@@ -5,25 +5,25 @@ const CANCEL_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-
 (def tasks (atom {}))
 (def cleaning (atom #{}))
 (defn status [ticket]
- [(if-let [task (get @tasks ticket)] (suss.internal.async/status task) 99)
-  (contains? @cleaning ticket)])
+ (list (if-let [task (get @tasks ticket)] (suss.internal.async/status task) 99)
+  (contains? @cleaning ticket)))
 (defn cancel [ticket]
  (let [task (get @tasks ticket)
        first (if task (suss.async/cancel! task) false)
        again (if task (suss.async/cancel! task) false)]
-  [first again (not (contains? @cleaning ticket))]))
+  (list first again (not (contains? @cleaning ticket)))))
 (defn transfer [packet ticket mode]
  (future
-  (let [parts (nth packet 1) body (nth parts 0) cleanup (nth parts 1)
+  (let [parts packet body (nth parts 0) cleanup (nth parts 1)
         child (future
-               (try (await (host/transfer [:some [body]] ticket 0))
+               (try (await (host/transfer [body] ticket 0))
                 (finally
                  (swap! cleaning conj ticket)
-                 (let [reply (await (host/transfer [:some [cleanup]] (+ ticket 100) 0))]
-                  (doseq [parcel (nth (nth reply 1) 1)] (suss.resource/close! (:owner parcel)))))))]
+                 (let [reply (await (host/transfer [cleanup] (+ ticket 100) 0))]
+                  (doseq [parcel (suss.result/value reply)] (suss.resource/close! (:owner parcel)))))))]
    (swap! tasks assoc ticket child)
    (try (await child)
-    (catch :default error [:err "source-cancelled"])
+    (catch :default error (suss.result/err "source-cancelled"))
     (finally (swap! tasks dissoc ticket) (swap! cleaning disj ticket))))))"#;
 
 fn packet(

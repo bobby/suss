@@ -18,7 +18,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn run [value label row invalid]
  (future
   (let [owner (host/open value) donor (host/open value) closed (host/open value)
-        view {:owner owner :wide value :label label} views [view view]]
+        view (suss.wit/->View owner value label) views [view view]]
    (suss.resource/close! closed)
    (try
     (when invalid
@@ -32,7 +32,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
              5 [(assoc view :owner closed)]
              8 [view (assoc view :owner closed)]
              views)
-           taken (case row 7 [:some owner] 9 [:some 123] 10 [:unknown] [:some donor])]
+           taken (case row 7 owner 9 123 10 [:unknown] donor)]
       (when-not
        (rejected (fn []
         (host/mixed
@@ -44,7 +44,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
        (throw "mixed borrowed source argument order changed"))))
     (when-not (and (== (host/read owner) value) (== (host/read donor) value))
      (throw "invalid borrowed arguments changed an earlier owner"))
-    (let [request (host/mixed [:some donor] views 10)]
+    (let [request (host/mixed donor views 10)]
      (when-not (rejected (fn [] (host/read donor))) (throw "valid owning donor did not move"))
      (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "valid loan permitted early close"))
      (let [reply (await request)]

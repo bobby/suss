@@ -42,12 +42,12 @@ const PROVIDER: &str = r#"(ns app (:require [host] [suss.async]) (:require-macro
 (defn read [owner]
  (let [state (suss.resource/state owner)] (host/read-probe (:id state) (:value state) (:kind state)) (:value state)))
 (defn identity [owner] (:id (suss.resource/state owner)))
-(defn retained [ticket] (try [:ok (read (get @held ticket))] (catch :default error [:err "expired"])))
+(defn retained [ticket] (try (suss.result/ok (read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn mixed [taken views ticket]
  (future
   (let [owners (mapv :owner views) states (mapv suss.resource/state owners)
         value (:wide (nth views 0)) label (:label (nth views 0))
-        donor (if (= (nth taken 0) :some) (nth taken 1) nil)
+        donor taken
         donor-state (if (nil? donor) nil (suss.resource/state donor))]
    (when-not (and (== (count views) 2) (every? (fn [view] (and (== (:wide view) value) (= (:label view) label))) views)
                   (every? (fn [state] (and (== (:value state) value) (== (:kind state) 0))) states))
@@ -58,7 +58,7 @@ const PROVIDER: &str = r#"(ns app (:require [host] [suss.async]) (:require-macro
     (await (host/wait ticket))
     (doseq [i (range (count owners))]
      (when-not (identical? (nth states i) (suss.resource/state (nth owners i))) (throw "Source borrowed map identity changed")))
-    [value label]
+    (list value label)
     (finally
      (when-not (nil? donor)
       (when-not (and (identical? donor-state (suss.resource/state donor)) (== (:value donor-state) value) (== (:kind donor-state) 0))
@@ -66,11 +66,11 @@ const PROVIDER: &str = r#"(ns app (:require [host] [suss.async]) (:require-macro
       (suss.resource/close! donor)))))))"#;
 const CONSUMER: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (def stale (atom nil)) (def held (atom {}))
-(defn retained [ticket] (try [:ok (host/read (get @held ticket))] (catch :default error [:err "expired"])))
+(defn retained [ticket] (try (suss.result/ok (host/read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn hold [owner value label]
  (future (swap! held assoc 30 owner)
-  (let [reply (await (host/mixed [:none] [{:owner owner :wide value :label label} {:owner owner :wide value :label label}] 30))]
-   (when-not (= reply [value label]) (throw "sibling exact result changed")) reply)))
+  (let [reply (await (host/mixed nil [(suss.wit/->View owner value label) (suss.wit/->View owner value label)] 30))]
+   (when-not (= reply (list value label)) (throw "sibling exact result changed")) reply)))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn remember [owner] (future (reset! stale owner) (host/read owner)))
 (defn reject-arguments [owner donor closed foreign moved value label row views view]
@@ -78,7 +78,7 @@ const CONSUMER: &str = r#"(ns app (:require [host] [suss.async]) (:require-macro
            bad-owner (case row 0 7 5 closed 12 @stale 13 {:resource owner} 14 moved 15 [:resource owner] 16 foreign owner)
            bad-view (case row 1 (dissoc view :owner) 2 (assoc view :label 7) 3 (assoc view :wide -1) (assoc view :owner bad-owner))
            bad-views (case row 4 "not-a-list" 8 [view (assoc view :owner closed)] [bad-view bad-view])
-           taken (case row 7 [:some owner] 9 [:some 123] 10 [:unknown] 17 [:some foreign] [:some donor])]
+           taken (case row 7 owner 9 123 10 [:unknown] 17 foreign donor)]
       (when-not (rejected (fn []
        (host/mixed
         (do (swap! effects conj :taken) taken)
@@ -92,22 +92,22 @@ const CONSUMER: &str = r#"(ns app (:require [host] [suss.async]) (:require-macro
  (future
   (swap! held assoc 10 owner)
   (let [moved (host/open value) donor (host/open value) closed (host/open value)
-        foreign (host/foreign-open value) view {:owner owner :wide value :label label} views [view view]]
+        foreign (host/foreign-open value) view (suss.wit/->View owner value label) views [view view]]
    (suss.resource/close! closed)
    (try
-    (let [warm (await (host/mixed [:some moved] views 20))]
-     (when-not (= warm [value label]) (throw "warmup changed payload")))
+    (let [warm (await (host/mixed moved views 20))]
+     (when-not (= warm (list value label)) (throw "warmup changed payload")))
     (when-not (rejected (fn [] (host/read moved))) (throw "warmup donor did not move"))
     (when-not (rejected (fn [] (host/read @stale))) (throw "previous async scope did not expire"))
     (if invalid (reject-arguments owner donor closed foreign moved value label row views view) (host/guarded row 0))
     (when-not (and (== (host/read owner) value) (== (host/read donor) value) (== (host/foreign-read foreign) value))
      (throw "invalid incoming argument changed ownership"))
-    (let [request (host/mixed [:some donor] views 10)]
+    (let [request (host/mixed donor views 10)]
      (when-not (rejected (fn [] (host/read donor))) (throw "valid donor did not move"))
      (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "incoming view acquired close authority"))
      (when-not (rejected (fn [] (suss.resource/await-borrows owner))) (throw "incoming view acquired owned waiter authority"))
      (let [reply (await request)]
-      (when-not (and (= reply [value label]) (== (host/read owner) value)) (throw "incoming exact result changed"))
+      (when-not (and (= reply (list value label)) (== (host/read owner) value)) (throw "incoming exact result changed"))
       reply))
     (finally (suss.resource/close! foreign))))))"#;
 fn selected_functions(

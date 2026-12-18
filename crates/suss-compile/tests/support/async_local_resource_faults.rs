@@ -26,7 +26,7 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
      (when-not (and (== (nth reply 0) (:value before)) (= (nth reply 1) "local λ\u0000🦀"))
       (throw "local fault payload changed"))
      reply)
-    (catch :default error (host/read-probe 999) [(:value before) "local λ\u0000🦀"])
+    (catch :default error (host/read-probe 999) (list (:value before) "local λ\u0000🦀"))
     (finally
      (when-not (identical? before (suss.resource/state owner)) (throw "local fault state identity changed"))
      (host/read-probe 777)

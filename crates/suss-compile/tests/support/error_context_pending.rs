@@ -17,11 +17,11 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
 (def held (atom {})) (def tasks (atom {})) (def stages (atom {}))
 (defn stage [ticket] (get @stages ticket 0))
 (defn inspect [ticket]
- (try [:ok (suss.error-context/debug-message (get @held ticket))]
-  (catch :default error [:err "closed"])))
+ (try (suss.result/ok (suss.error-context/debug-message (get @held ticket)))
+  (catch :default error (suss.result/err "closed"))))
 (defn cancel-task [ticket]
  (let [before (stage ticket) accepted (suss.async/cancel! (get @tasks ticket))]
-  [accepted before (stage ticket)]))
+  (list accepted before (stage ticket))))
 (defn child [ticket mode label wide signed]
  (future
   (let [value (suss.error-context/new label) klass (type value) request (host/wait ticket)]
@@ -29,7 +29,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
    (try
     (await request)
     (when-not (= label (suss.error-context/debug-message value)) (throw "context changed after Pending"))
-    (case mode 1 [:err label] 2 (throw "ordinary Source error") [:ok [ticket wide signed label]])
+    (case mode 1 (suss.result/err label) 2 (throw "ordinary Source error") (suss.result/ok (list ticket wide signed label)))
     (finally
      (suss.async/cancel! request)
      (swap! stages assoc ticket 1)
@@ -42,7 +42,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
  (future
   (let [task (child ticket mode label wide signed)]
    (swap! tasks assoc ticket task)
-   (try (await task) (catch :default error [:err "caught"])))))"#;
+   (try (await task) (catch :default error (suss.result/err "caught"))))))"#;
 const WIT: &str = "package test:context-pending;world api {type context=error-context;import wait:async func(ticket:u32)->bool;export run:async func(ticket:u32,mode:u32,label:string,wide:u64,signed:s64)->result<tuple<u32,u64,s64,string>,string>;export inspect:func(ticket:u32)->result<string,string>;export cancel-task:func(ticket:u32)->tuple<bool,u32,u32>;export stage:func(ticket:u32)->u32;}";
 #[derive(Default, Debug)]
 struct Trace {

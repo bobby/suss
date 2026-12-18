@@ -16,7 +16,7 @@ impl Plan<'_> {
         self.transfer.is_some_and(|op| op.stream && !op.writer)
     }
 
-    pub(super) fn stream_reader_source(&self, records: super::super::RecordNames<'_>) -> String {
+    pub(super) fn stream_reader_source(&self, records: super::super::RecordNames<'_>) -> Result<String, Diagnostic> {
         self.registry.source_with(
             records,
             &include_str!("stream_reader.sus").replace("__LIMIT__", &LIMIT.to_string()),

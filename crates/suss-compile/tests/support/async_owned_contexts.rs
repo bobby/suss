@@ -35,7 +35,7 @@ const SOURCE: &str = r#"(ns app (:require [left] [right] [suss.async]) (:require
      (let [lc (left/consume ll 60) rc (right/consume rr 70)]
       (reject (fn [] (left/send ll 910)))
       (reject (fn [] (right/send rr 911)))
-      [(await lc) (await rc)]))))))"#;
+      (list (await lc) (await rc))))))))"#;
 
 fn compile() -> Vec<u8> {
     let temp = tempfile::tempdir().unwrap();

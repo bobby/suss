@@ -4,19 +4,19 @@ use super::*;
 #[path = "async_owned_fault_injection.rs"]
 mod injection;
 const FAULT_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(defn owners [packet] (if (= (nth packet 0) :none) [] (mapv :owner (nth packet 1))))
+(defn owners [packet] (if (nil? packet) [] (mapv :owner packet)))
 (defn transfer [packet ticket mode]
  (future
   (try
    (when (= mode 2) (throw :source-control))
    (let [reply (await (host/transfer packet ticket 0))]
     (if (= mode 1)
-     (do (doseq [owner (owners (nth reply 1))] (suss.resource/close! owner)) [:ok [:none]])
+     (do (doseq [owner (owners (suss.result/value reply))] (suss.resource/close! owner)) (suss.result/ok nil))
      reply))
    (catch :default error
     (host/probe 999)
     (when (= mode 2) (doseq [owner (owners packet)] (suss.resource/close! owner)))
-    [:err "caught-source-control"])
+    (suss.result/err "caught-source-control"))
    (finally (host/probe 777)))))"#;
 
 fn native(fault: Option<&'static str>) -> Linker<State> {

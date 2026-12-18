@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use suss_reader::forms::Kind;
 use wit_parser::{LiveTypes, Resolve, TypeDefKind, TypeOwner, WorldId};
 
-const WIT: &str = "suss.wit.v2";
+const WIT: &str = "suss.wit";
 const RESULT: &str = "suss.result";
 
 fn invalid(message: String) -> SessionError {
@@ -62,12 +62,40 @@ pub(super) fn select(
     world: WorldId,
 ) -> Result<Bindings, SessionError> {
     let mut bindings = Bindings::default();
-    if !inputs.iter().any(|input| {
-        portable::source::input_header_with_macros(&input.forms, true)
-            .ok()
-            .flatten()
-            .is_some_and(|(_, _, deps)| deps.iter().any(|(ns, _)| ns == WIT))
-    }) {
+    // Load only libraries needed by this world or explicitly used by the
+    // program. Requires are ordinary library imports, never codec selectors.
+    let mut types = LiveTypes::default();
+    types.add_world(resolve, world);
+    let mut needs_result = false;
+    let mut needs_wit = false;
+    for id in types.iter() {
+        match resolve.types[id].kind {
+            TypeDefKind::Result(_) => needs_result = true,
+            TypeDefKind::Record(_) => needs_wit = true,
+            TypeDefKind::Option(mut ty) => {
+                while let wit_parser::Type::Id(child) = ty {
+                    match resolve.types[child].kind {
+                        TypeDefKind::Type(next) => ty = next,
+                        TypeDefKind::Option(_) => {
+                            needs_wit = true;
+                            break;
+                        }
+                        _ => break,
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    for input in inputs {
+        if let Ok(Some((_, _, deps))) =
+            portable::source::input_header_with_macros(&input.forms, true)
+        {
+            needs_wit |= deps.iter().any(|(name, _)| name == WIT);
+            needs_result |= deps.iter().any(|(name, _)| name == RESULT);
+        }
+    }
+    if !needs_wit && !needs_result {
         return Ok(bindings);
     }
     for ns in [RESULT, WIT] {
@@ -84,9 +112,15 @@ pub(super) fn select(
             )));
         }
     }
+    if needs_result {
+        bindings
+            .modules
+            .push(module(RESULT, include_str!("result.sus").into())?);
+    }
+    if !needs_wit {
+        return Ok(bindings);
+    }
     let mut source = include_str!("wit.sus").to_owned();
-    let mut types = LiveTypes::default();
-    types.add_world(resolve, world);
     let mut by_name = BTreeMap::<String, Vec<_>>::new();
     for id in types.iter() {
         let ty = &resolve.types[id];
@@ -136,9 +170,6 @@ pub(super) fn select(
             bindings.records.insert(id.index(), name);
         }
     }
-    bindings
-        .modules
-        .push(module(RESULT, include_str!("result.sus").into())?);
     let mut library = module(WIT, source)?;
     // WIT field identifiers are symbols even when their spelling normally
     // reads as a Suss literal. Keep the original identifier and source span.

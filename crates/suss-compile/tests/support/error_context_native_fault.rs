@@ -22,8 +22,8 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
    (try
     (await (host/wait ticket (suss.error-context/debug-message value)))
     (when source-error (throw "intentional ordinary Source error"))
-    [:ok (suss.error-context/debug-message value)]
-    (catch :default error (host/caught ticket) [:err "caught"])
+    (suss.result/ok (suss.error-context/debug-message value))
+    (catch :default error (host/caught ticket) (suss.result/err "caught"))
     (finally
      (host/cleanup-entered ticket)
      (suss.error-context/close! value) (suss.error-context/close! value)

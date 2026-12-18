@@ -28,7 +28,7 @@ const PROVIDER: &str = r#"(ns app (:require [suss.async] [suss.error-context]) (
 (defn take-value [value ticket tail]
  (swap! calls inc)
  (when-not (and (= ticket 7) (= tail 42) (empty? @held)) (throw "context provider received invalid arguments"))
- (let [values [(:context value) (second (get (:nested value) 0)) (second (get (:nested value) 2))]]
+ (let [values [(:context value) (get (:nested value) 0) (get (:nested value) 2)]]
   (doseq [context values]
    (when-not (= (:label value) (suss.error-context/debug-message context)) (throw "context provider decoded wrong message")))
   (swap! held assoc ticket values) value))
@@ -43,8 +43,8 @@ const CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
         1 (assoc value :context {:context (:context value)})
         2 (assoc value :context [(:context value)])
         3 (assoc value :context closed)
-        4 (assoc value :nested [[:some (:context value)] [:some closed]])
-        5 (assoc value :nested [[:some (:context value)] [:some {}]])
+        4 (assoc value :nested [(:context value) closed])
+        5 (assoc value :nested [(:context value) {}])
         6 (assoc value :nested "not-a-list")
         7 (assoc value :nested [[:unknown (:context value)]])
         8 (assoc value :nested [[:some (:context value) (:context value)]])
@@ -71,14 +71,14 @@ const CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
 (defn exercise [kind asynchronous invalid wide signed label]
  (future
   (let [a (suss.error-context/new label) closed (suss.error-context/new label)
-        value {:context a :nested [[:some a] [:none] [:some a]] :wide wide :signed signed :label label}
+        value (suss.wit/->Packet a [a nil a] wide signed label)
         before (host/entries)]
    (suss.error-context/close! closed)
    (let [steps (if invalid (reject-arguments kind asynchronous value closed) 0)]
     (when-not (and (= before (host/entries)) (= 0 (host/live)) (= label (suss.error-context/debug-message a)))
      (throw "invalid context arguments reached provider or changed valid prefix"))
     (let [returned (if asynchronous (await (host/take-async value 7 42)) (host/take value 7 42))
-          owners [(:context returned) (second (get (:nested returned) 0)) (second (get (:nested returned) 2))]]
+          owners [(:context returned) (get (:nested returned) 0) (get (:nested returned) 2)]]
      (when-not (and (= (inc before) (host/entries)) (= 1 (host/live)) (host/close 7) (not (host/close 7)) (= 0 (host/live)))
       (throw "valid context provider did not enter/close exactly once"))
      (suss.error-context/close! a)
@@ -88,7 +88,7 @@ const CALLER: &str = r#"(ns app (:require [host] [suss.async] [suss.error-contex
       (doseq [owner owners] (when-not (= label (suss.error-context/debug-message owner)) (throw "repeated context copy changed"))
        (suss.error-context/close! owner) (suss.error-context/close! owner)
        (when-not (rejected (fn [] (suss.error-context/debug-message owner))) (throw "closed return alias revived")))
-      [steps kind 1 (:wide returned) (:signed returned) text]))))))"#;
+      (list steps kind 1 (:wide returned) (:signed returned) text)))))))"#;
 fn artifact(output: &std::path::Path, name: &str, bytes: &[u8]) {
     std::fs::write(output.join(format!("{name}.wasm")), bytes).unwrap();
     println!(

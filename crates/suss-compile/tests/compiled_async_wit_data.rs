@@ -41,10 +41,10 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
     (let [request (assoc packet :wide (+' (:wide packet) 1)
                                :signed (+' (:signed packet) 1))
           result (await (host/exchange request fail))]
-      (if (= (nth result 0) :ok)
-        (let [reply (nth result 1)]
-          [:ok (assoc reply :label (str (:label reply) "|source")
-                            :points (conj (:points reply) 9007199254740993))])
+      (if (suss.result/ok? result)
+        (let [reply (suss.result/value result)]
+          (suss.result/ok (assoc reply :label (str (:label reply) "|source")
+                            :points (conj (:points reply) 9007199254740993))))
         result))))"#;
 
 #[derive(
@@ -425,11 +425,11 @@ fn pending_public_data_calls_use_indirect_parameters_and_task_return() {
               request (assoc packet :wide (+' (:wide packet) 1)
                                     :signed (+' (:signed packet) 1))
               result (await (host/exchange (assoc envelope :head request) fail))]
-          (if (= (nth result 0) :ok)
-            (let [returned (nth result 1) reply (:head returned)]
-              [:ok (assoc returned :head
+          (if (suss.result/ok? result)
+            (let [returned (suss.result/value result) reply (:head returned)]
+              (suss.result/ok (assoc returned :head
                 (assoc reply :label (str (:label reply) "|source")
-                             :points (conj (:points reply) 9007199254740993)))])
+                             :points (conj (:points reply) 9007199254740993)))))
             result))))"#;
     let cases = (0..30)
         .map(|index| {
@@ -843,7 +843,7 @@ fn zero_arguments_void_results_and_distinct_async_signatures_execute() {
         (
             "zero-import",
             "import exchange: async func()->string; export run: async func(value:u32)->tuple<u32,string>;",
-            "(defn run [value] (future [value (await (host/exchange))]))",
+            "(defn run [value] (future (list value (await (host/exchange)))))",
             DynamicCall {
                 input: vec![Val::U32(u32::MAX)],
                 request: vec![],
@@ -899,13 +899,13 @@ fn varied_data_success_errors_and_cancellation_retire_ten_thousand_scopes() {
     (defn run [packet mode]
       (future
         (if (== mode 4)
-          [:ok (assoc packet :wide trace)]
+          (suss.result/ok (assoc packet :wide trace))
           (do
             (if (not= trace (:signed packet)) (throw "cleanup count changed") nil)
             (let [dependency (host/exchange packet mode)]
               (if (>= mode 2) (suss.async/cancel! dependency) nil)
               (try (await dependency)
-                (catch :default error [:err "cancelled"])
+                (catch :default error (suss.result/err "cancelled"))
                 (finally (set! trace (+ trace 1)))))))))"#;
     let (original, observed) = data_components(&wit, source, &["packet"], "retirement");
     for (artifact, bytes) in [("original", &original), ("observed", &observed)] {
@@ -1072,8 +1072,8 @@ fn simultaneous_data_operations_keep_independent_frames_across_gc_and_both_compl
                                               :label (str (:label packet) "|second")) true)
               second (await two)
               first (await one)]
-          (if (= second [:err "second-error"])
-            [:ok (assoc (nth first 1) :label (str (:label (nth first 1)) "|both"))]
+          (if (= second (suss.result/err "second-error"))
+            (suss.result/ok (assoc (suss.result/value first) :label (str (:label (suss.result/value first)) "|both")))
             (throw "typed error changed")))))"#;
     let (original, observed) = data_components(WIT, source, &["packet"], "multi-pending");
     for (artifact, bytes) in [("original", &original), ("observed", &observed)] {
@@ -1218,7 +1218,7 @@ fn invalid_data_arguments_and_initializer_calls_reject_before_import_frame_alloc
     (def marker (do (set! initialized (+ initialized 1)) initialized))
     (def startup-guard
       (try
-        (host/exchange {:wide 0 :signed 0 :label "startupλ𝄞" :points [1] :maybe [:none]} false)
+        (host/exchange (suss.wit/->Packet 0 0 "startupλ𝄞" [1] nil) false)
         false
         (catch :default error true)))
     (def trace "")
@@ -1234,12 +1234,12 @@ fn invalid_data_arguments_and_initializer_calls_reject_before_import_frame_alloc
                         (do (set! trace (str trace "d")) false))))
               arity (rejected? (fn [] (host/exchange packet)))
               nested (rejected? (fn [] (host/exchange
-                        (do (set! trace (str trace "e")) (assoc packet :maybe [:some [0]]))
+                        (do (set! trace (str trace "e")) (assoc packet :maybe (list 0)))
                         (do (set! trace (str trace "f")) false))))]
           (if (and startup-guard (== initialized 1) (== marker 1)
                    later earlier arity nested (= trace "abcdef"))
             (if valid (await (host/exchange packet false))
-              [:ok (assoc packet :signed marker :label trace)])
+              (suss.result/ok (assoc packet :signed marker :label trace)))
             (throw "argument/startup guard or evaluation order changed")))))"#;
     let (original, observed) = data_components(WIT, source, &["packet"], "guards");
     let counted = async_allocation_attempts::instrument(&observed);

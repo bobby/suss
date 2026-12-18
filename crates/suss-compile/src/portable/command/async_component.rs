@@ -138,7 +138,6 @@ fn component_impl(
                 &sync_bindings,
                 &sync_export_bindings,
                 environment,
-                crate::portable::aot::schema_environment(fragments).wit_records.is_some(),
             )
         })
         .transpose()?;

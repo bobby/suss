@@ -286,11 +286,9 @@ all scalar and composite types, maps, adopted `implements`/external-id semantics
 async functions, futures and streams. Compile-time unsupported-feature errors are
 acceptable during development; release claims require interoperability tests.
 
-The table uses [WIT bindings v2](../runtime/wit-values.md#choosing-a-source-contract)
-and [ADR-0003's numeric mapping](../runtime/wit-numbers.md). A selected
-source root opts the component into v2 with a leading `ns` require of
-`suss.wit.v2`. Unmigrated components keep v1 vector tuples, keyword maps for
-records and tagged vectors for options and results.
+The table uses [WIT source bindings](../runtime/wit-values.md#source-bindings)
+and [ADR-0003's numeric mapping](../runtime/wit-numbers.md). All components
+use the same source representations, regardless of namespace imports.
 
 | WIT type | Suss boundary value |
 | --- | --- |
@@ -625,7 +623,7 @@ a bounded WIT-boundary refinement without changing Clojure semantics inside
 Suss.
 
 2026-12-17 WIT source bindings decision ([#739](https://github.com/bobby/suss/issues/739),
-[#741](https://github.com/bobby/suss/issues/741)). Use one versioned source
+[#741](https://github.com/bobby/suss/issues/741)). Use one source
 contract for the selected world across all adapters. Generate record types
 from resolved declarations and use persistent lists for tuples. Preserve
 every option discriminant, including nested absence and present false.
@@ -634,6 +632,11 @@ functions. Only explicit `suss.result/unwrap!` converts Err to an exception.
 Keep core binding forms, truthiness, protocols, task semantics and the
 canonical ABI unchanged. Follow [ADR-0006](../adr/0006-implementation-boundaries.md)
 for source behavior, schema generation and ABI implementation.
+
+2026-12-18 WIT source bindings clarification ([#742](https://github.com/bobby/suss/pull/742)).
+Apply the contract unconditionally. Suss has no source compatibility
+requirement for the previous representations. Remove the opt-in and the
+alternative codecs. Namespace aliases affect spelling only.
 
 ## Primary references
 

@@ -16,7 +16,7 @@ use wasmtime::{
     component::{Component, ErrorContext, FutureConsumer, FutureReader, Linker, Source},
 };
 
-const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.wit.v2]) (:require-macros [suss.async :refer [future await]]))
+const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.wit]) (:require-macros [suss.async :refer [future await]]))
 (def guarded (try (suss.wit.future/write "u64" 1 2) false (catch :default error true)))
 (defn send [payload fallback cancel]
   (future
@@ -182,7 +182,7 @@ fn public_typed_future_writer_transfers_to_independent_generated_rust_reader() {
         (let [pair (suss.wit.future/write "u64" value fallback)
               response (host/receive (nth pair 0))
               got (await response)]
-          [got (await (nth pair 1))])))"#;
+          (list got (await (nth pair 1))))))"#;
     const API: &str = "package test:typed-send@1.0.0; world api {
         import receive:async func(value:future<u64>)->u64;
         export offer:async func(value:u64,fallback:u64)->tuple<u64,bool>;
@@ -254,7 +254,7 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
         export consume:async func(nested:outer)->string;
         export verify:async func()->bool;
     }";
-    const PROGRAM: &str = r#"(ns app (:require [suss.async] [suss.wit.v2]) (:require-macros [suss.async :refer [future await]]))
+    const PROGRAM: &str = r#"(ns app (:require [suss.async] [suss.wit]) (:require-macros [suss.async :refer [future await]]))
     (def sent (atom nil))
     (defn produce [value]
       (future
@@ -366,7 +366,7 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
 }
 
 #[test]
-fn wit_v2_futures_distinguish_identical_record_layouts() {
+fn wit_native_futures_distinguish_identical_record_layouts() {
     let api = "package test:records;
     world api {
       record left { id: u64 }
@@ -377,7 +377,7 @@ fn wit_v2_futures_distinguish_identical_record_layouts() {
       export check: async func(a: left-reader, b: right-reader, n: u64) -> bool;
       export sent: async func() -> bool;
     }";
-    let source = r#"(ns app (:require [suss.async] [suss.wit.v2 :as wit] [suss.result :as result])
+    let source = r#"(ns app (:require [suss.async] [suss.wit :as wit] [suss.result :as result])
                             (:require-macros [suss.async :refer [future await]]))
         (def writers (atom nil))
         (defn send [n]

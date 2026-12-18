@@ -25,20 +25,20 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
  (when-not (rejected (fn [] (host/read @moved))) (throw "synchronous own return revived its Source alias"))
  (host/read borrowed) (reset! held borrowed) true)
 (defn reject-nominal [owner donor foreign value label mode before]
- (let [view {:owner (if (== mode 0) foreign owner) :wide value :label label}
-       taken (if (== mode 1) [:some foreign] (if before [:some donor] [:none]))]
+ (let [view (suss.wit/->View (if (== mode 0) foreign owner) value label)
+       taken (if (== mode 1) foreign (if before donor nil))]
   (when-not (rejected (fn [] (host/mixed taken [view view] 900)))
    (throw "foreign nominal owner entered the main provider"))))
 (defn reject-expired [value label]
  (when-not (rejected (fn [] (host/read @held))) (throw "escaped borrow was still synchronously readable"))
  (when-not (rejected (fn [] (suss.resource/await-borrows @held))) (throw "escaped borrow became an owned waiter"))
  (when-not
-  (rejected (fn [] (host/mixed [:none] [{:owner @held :wide value :label label}] 900)))
+  (rejected (fn [] (host/mixed nil [(suss.wit/->View @held value label)] 900)))
   (throw "escaped borrow entered a pending import")))
 (defn run [value label mode invalid]
  (future
   (let [owner (host/open value) donor (host/open value) foreign (host/foreign-open value)
-        view {:owner owner :wide value :label label}]
+        view (suss.wit/->View owner value label)]
    (try
     (when invalid
      (reject-nominal owner donor foreign value label mode true)
@@ -46,7 +46,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
     (when-not (and (== (host/read owner) value) (== (host/read donor) value)
                    (== (host/foreign-read foreign) value))
      (throw "invalid call changed an earlier nominal owner"))
-    (let [request (host/mixed [:some donor] [view view] 10)]
+    (let [request (host/mixed donor [view view] 10)]
      (when-not (rejected (fn [] (host/read donor))) (throw "valid donor failed to move"))
      (when-not (rejected (fn [] (suss.resource/close! owner))) (throw "valid loan permitted early close"))
      (let [reply (await request)]

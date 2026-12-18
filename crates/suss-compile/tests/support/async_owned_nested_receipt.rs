@@ -8,7 +8,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (def saved (atom nil))
 (def cancellations (atom 0))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
-(defn owners [packet] (if (= (nth packet 0) :none) [] (mapv :owner (nth packet 1))))
+(defn owners [packet] (if (nil? packet) [] (mapv :owner packet)))
 (defn moved [values] (every? (fn [owner] (rejected (fn [] (host/read owner)))) values))
 (defn cancel-saved []
  (if (nil? @saved) nil
@@ -24,7 +24,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
      (when-not (moved old) (throw "nested returned owner resurrected an old alias"))
      returned)
     (catch :default error
-     (if (and (== ticket 10) (== @cancellations 1)) [:err "cancelled-before-copy"] (throw error)))
+     (if (and (== ticket 10) (== @cancellations 1)) (suss.result/err "cancelled-before-copy") (throw error)))
     (finally (if (== ticket 10) (reset! saved nil) nil))))))"#;
 #[test]
 fn nested_returned_owners_cancel_before_copy_dispose_each_once_with_pending_sibling() {

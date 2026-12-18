@@ -113,7 +113,7 @@ fn fixed_lengths_packed_kinds_and_tuple_array_rejection_remain_checked() {
 #[test]
 fn nested_fixed_packed_kinds_preserve_exact_integer_and_float_bits() {
     let component = component(
-        "(defn ^:export run [] [(byte-array [-1 -128 0]) (short-array [-32768 32767]) (int-array [-2147483648 2147483647]) (long-array [-9223372036854775808 9007199254740993 9223372036854775807]) (float-array [-0.0 1.5]) (double-array [-0.0 1.5])])",
+        "(defn ^:export run [] (list (byte-array [-1 -128 0]) (short-array [-32768 32767]) (int-array [-2147483648 2147483647]) (long-array [-9223372036854775808 9007199254740993 9223372036854775807]) (float-array [-0.0 1.5]) (double-array [-0.0 1.5])))",
         "package test:review-fixed-kinds; world api { type row = tuple<list<u8,3>,list<s16,2>,list<s32,2>,list<s64,3>,list<f32,2>,list<f64,2>>; export run: func() -> row; }",
     );
     let mut store = store();

@@ -26,15 +26,15 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn destroy [state] (suss.resource/close! (:owner state)) (host/dropped (:value state)))
 (defn make [value] (suss.resource/create "api#facade" {:value value :owner (host/open value)} destroy))
 (defn read-local [view] (host/read (:owner (suss.resource/state view))))
-(defn retained [ticket] (try [:ok (read-local (get @held ticket))] (catch :default error [:err "expired"])))
+(defn retained [ticket] (try (suss.result/ok (read-local (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn status [ticket] (if-let [request (get @requests ticket)] (suss.internal.async/status request) 0))
 (defn cancel [ticket]
  (let [before @finished accepted (if-let [child (get @children ticket)] (suss.async/cancel! child) false)]
-  (when accepted (swap! cancelled conj ticket)) [accepted before @finished]))
+  (when accepted (swap! cancelled conj ticket)) (list accepted before @finished)))
 (defn release [ticket]
  (let [before @finished accepted (if-let [gate (get @gates ticket)] (suss.async/resolve! gate nil) false)]
-  [accepted before @finished]))
+  (list accepted before @finished)))
 (defn work [view donor-value ticket delayed]
  (future
   (swap! held assoc ticket view)
@@ -67,8 +67,8 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
  (let [child (work receiver donor ticket delayed)]
   (swap! children assoc ticket child)
   (future
-   (try [:ok (await child)]
-    (catch :default error (if (contains? @cancelled ticket) [:err "cancelled"] [:err (str "guard:" error)]))
+   (try (suss.result/ok (await child))
+    (catch :default error (if (contains? @cancelled ticket) (suss.result/err "cancelled") (suss.result/err (str "guard:" error))))
     (finally (swap! children dissoc ticket))))))
 (defn run [receiver donor ticket delayed] (invoke receiver donor ticket delayed))
 (defn run-alt [receiver donor ticket delayed] (invoke receiver donor ticket delayed))

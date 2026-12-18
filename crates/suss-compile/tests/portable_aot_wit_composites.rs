@@ -40,11 +40,11 @@ fn run_component(bytes: Vec<u8>) -> (Store<()>, Instance) {
 }
 
 #[test]
-fn wit_tuple_fields_use_native_assoc_and_retain_values_after_gc() {
+fn wit_tuple_fields_use_native_lists_and_retain_values_after_gc() {
     let (mut store, instance) = instantiate(
         "(def saved (atom nil))
          (defn ^:export bump [x]
-           (let [y (assoc x 0 (inc (nth x 0)))] (reset! saved y) y))
+           (let [y (conj (rest x) (inc (first x)))] (reset! saved y) y))
          (defn ^:export recall [] @saved)",
         "type row = tuple<s64, string, option<bool>>;
          export bump: func(x: row) -> row; export recall: func() -> row;",
@@ -112,38 +112,41 @@ fn wit_nested_options_results_and_void_results_single_field_tuples_remain_distin
 }
 
 #[test]
-fn wit_records_and_nested_lists_use_native_maps_vectors_and_named_types() {
-    let mut resolve = wit_parser::Resolve::new();
-    let package = resolve
-        .push_str(
-            "api.wit",
-            "package test:record-values@1.2.3;
+fn wit_records_and_nested_lists_use_generated_records_and_vectors() {
+    let dir = tempfile::tempdir().unwrap();
+    let wit = dir.path().join("api.wit");
+    let app = dir.path().join("app.sus");
+    std::fs::write(
+        &wit,
+        "package test:record-values@1.2.3;
       interface values {
         record entry { id: u64, label: string, enabled: option<bool> }
         type batch = list<entry>;
         amend: func(x: entry) -> entry;
         append: func(xs: batch) -> batch;
       } world api { export values; }",
-        )
-        .unwrap();
-    let world = resolve.select_world(&[package], None).unwrap();
-    let fragments = suss_compile::portable_aot::prepare_source(
-        "(defn amend [x] (assoc x :label (str (:label x) \"!\")))
-         (defn append [xs] (conj xs {:id 18446744073709551615N :label \"added 🦀\" :enabled [:none]}))",
-        None, &[],
-    ).unwrap();
-    let bytes = suss_compile::portable::aot::component(
-        &fragments,
-        &resolve,
-        world,
+    )
+    .unwrap();
+    std::fs::write(
+        &app,
+        "(ns app)
+         (defn amend [x] (assoc x :label (str (:label x) \"!\")))
+         (defn append [xs] (conj xs (suss.wit/->Entry 18446744073709551615N \"added 🦀\" nil)))",
+    )
+    .unwrap();
+    let bytes = suss_compile::portable_aot::compile_file(
+        &app,
+        &wit,
+        Some("api"),
+        &[],
         &[
             (
                 "test:record-values/values@1.2.3#amend".into(),
-                suss_reader::Symbol::new("amend"),
+                suss_reader::Symbol::namespaced("app", "amend"),
             ),
             (
                 "test:record-values/values@1.2.3#append".into(),
-                suss_reader::Symbol::new("append"),
+                suss_reader::Symbol::namespaced("app", "append"),
             ),
         ],
     )
@@ -265,7 +268,7 @@ fn nested_lists_and_optional_lists_execute_core_conj_in_sync_and_async_modes() {
     let (mut store, instance) = instantiate(
         "(defn ^:export nested [xs] (conj xs [-1]))
          (defn ^:export async-nested [xs] (nested xs))
-         (defn ^:export maybe [x] (if (= x [:none]) x [:some (conj (nth x 1) 1.5)]))
+         (defn ^:export maybe [x] (when-some [values x] (conj values 1.5)))
          (defn ^:export async-maybe [x] (maybe x))",
         "export nested: func(xs: list<list<s32>>) -> list<list<s32>>;
          export async-nested: async func(xs: list<list<s32>>) -> list<list<s32>>;
@@ -321,7 +324,7 @@ fn nested_lists_and_optional_lists_execute_core_conj_in_sync_and_async_modes() {
 fn large_tuple_arguments_and_async_results_use_indirect_canonical_records() {
     let members = vec!["s64"; 19].join(", ");
     let (mut store, instance) = instantiate(
-        "(defn ^:export rotate [x] (conj (subvec x 1) (nth x 0)))
+        "(defn ^:export rotate [x] (apply list (conj (vec (rest x)) (first x))))
          (defn ^:export async-rotate [x] (rotate x))",
         &format!(
             "type row = tuple<{members}>; export rotate: func(x: row) -> row;
@@ -355,13 +358,13 @@ fn large_tuple_arguments_and_async_results_use_indirect_canonical_records() {
     }
 }
 
-fn v2_file(source: &str, exports: &str, names: &[&str]) -> (Store<()>, Instance) {
+fn native_file(source: &str, exports: &str, names: &[&str]) -> (Store<()>, Instance) {
     let dir = tempfile::tempdir().unwrap();
     let script = dir.path().join("app.suss");
     let wit = dir.path().join("api.wit");
     std::fs::write(
         &script,
-        format!("(ns app (:require [suss.wit.v2 :as wit] [suss.result :as result]))\n{source}"),
+        format!("(ns app (:require [suss.wit :as wit] [suss.result :as result]))\n{source}"),
     )
     .unwrap();
     std::fs::write(
@@ -385,8 +388,8 @@ fn v2_file(source: &str, exports: &str, names: &[&str]) -> (Store<()>, Instance)
 }
 
 #[test]
-fn wit_v2_nested_presence_and_typed_failures() {
-    let (mut store, instance) = v2_file(
+fn wit_native_nested_presence_and_typed_failures() {
+    let (mut store, instance) = native_file(
         "(defn round [x]
            (if (result/ok? x)
              (let [p (result/unwrap! x)]
@@ -414,8 +417,8 @@ fn wit_v2_nested_presence_and_typed_failures() {
 }
 
 #[test]
-fn wit_v2_records_and_tuple_lists_survive_gc() {
-    let (mut store, instance) = v2_file(
+fn wit_native_records_and_tuple_lists_survive_gc() {
+    let (mut store, instance) = native_file(
         "(def saved (atom nil))
          (defn save [pair]
            (let [user (first pair)]
@@ -458,8 +461,8 @@ fn wit_v2_records_and_tuple_lists_survive_gc() {
 }
 
 #[test]
-fn wit_v2_values_across_fragments_and_scalar_options() {
-    let (mut store, instance) = v2_file(
+fn wit_native_values_across_fragments_and_scalar_options() {
+    let (mut store, instance) = native_file(
         r##"(defn truth [x] (if-some [y x] (if (if-let [v y] v false) true false) nil))
            (defn text [s] s)
            (defn empty [n] (if (nil? n) nil []))
@@ -490,7 +493,7 @@ fn wit_v2_values_across_fragments_and_scalar_options() {
                     (= p (wit/present nil)) (= (hash p) (hash (wit/present nil)))
                     (= "#suss.result.Ok[]" (pr-str (result/ok)))
                     (= "#suss.result.Err[nil]" (pr-str e))
-                    (= "#suss.wit.v2.Present[nil]" (pr-str p))
+                    (= "#suss.wit.Present[nil]" (pr-str p))
                     (not (wit/present? {:payload nil}))
                     (not (result/result? {:args [nil]})))))"##,
         "export truth: func(x: option<bool>) -> option<bool>;
@@ -531,8 +534,8 @@ fn wit_v2_values_across_fragments_and_scalar_options() {
 }
 
 #[test]
-fn wit_v2_indirect_tuple_evaluates_fields_once_in_order() {
-    let (mut store, instance) = v2_file(
+fn wit_native_indirect_tuple_evaluates_fields_once_in_order() {
+    let (mut store, instance) = native_file(
         r#"(defn round [row]
              (let [effects (atom [])
                    mark (fn [n value] (swap! effects conj n) value)
@@ -566,8 +569,8 @@ fn wit_v2_indirect_tuple_evaluates_fields_once_in_order() {
 }
 
 #[test]
-fn wit_v2_literal_field_names_remain_keywords() {
-    let (mut store, instance) = v2_file(
+fn wit_native_literal_field_names_remain_keywords() {
+    let (mut store, instance) = native_file(
         "(defn round [x]
            (if (and (record? x) (= 42 (:nil x)) (:true x) (= false (:false x)))
              (wit/->Flags (:nil x) (:true x) (:false x))
@@ -591,7 +594,7 @@ fn wit_v2_literal_field_names_remain_keywords() {
 }
 
 #[test]
-fn wit_v2_does_not_expose_replacement_paths_for_generated_types() {
+fn wit_native_does_not_expose_replacement_paths_for_generated_types() {
     let wit = "package test:reserved; world api {
         record row { id: u64 }
         export run: func(x: row) -> row;
@@ -603,7 +606,7 @@ fn wit_v2_does_not_expose_replacement_paths_for_generated_types() {
         "(alter-var-root #'wit/Present (fn [_] wit/Row))",
     ] {
         let source = format!(
-            "(ns app (:require [suss.wit.v2 :as wit] [suss.result :as result]))
+            "(ns app (:require [suss.wit :as wit] [suss.result :as result]))
                               (defn ^:export run [x] {replacement} x)"
         );
         let error = Compiler::new()
@@ -615,4 +618,34 @@ fn wit_v2_does_not_expose_replacement_paths_for_generated_types() {
             "{replacement}: {error}"
         );
     }
+}
+
+#[test]
+fn wit_native_shapes_without_namespace_or_require() {
+    let (mut store, instance) = instantiate(
+        "(defn ^:export check [r]
+           (let [row (suss.result/unwrap! r) pair (:pair row)]
+             (and (record? row) (list? pair) (false? (first pair))
+                  (= (suss.wit/present nil) (second pair)))))",
+        "record row { pair: tuple<option<bool>, option<option<bool>>> }
+         export check: func(r: result<row,string>) -> bool;",
+    );
+    let row = Val::Record(vec![(
+        "pair".into(),
+        Val::Tuple(vec![
+            Val::Option(Some(Box::new(Val::Bool(false)))),
+            Val::Option(Some(Box::new(Val::Option(None)))),
+        ]),
+    )]);
+    let mut out = [Val::Bool(false)];
+    instance
+        .get_func(&mut store, "check")
+        .unwrap()
+        .call(
+            &mut store,
+            &[Val::Result(Ok(Some(Box::new(row))))],
+            &mut out,
+        )
+        .unwrap();
+    assert_eq!(out, [Val::Bool(true)]);
 }

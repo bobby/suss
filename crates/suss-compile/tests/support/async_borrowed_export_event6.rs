@@ -16,7 +16,7 @@ world api {
 const SOURCE_EVENT6: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (def held (atom {})) (def unclaimed (atom nil)) (def cleanup-mode 0) (def cleanup-entered false)
 (defn retained [ticket]
- (try [:ok (host/read (get @held ticket))] (catch :default error [:err "expired"])))
+ (try (suss.result/ok (host/read (get @held ticket))) (catch :default error (suss.result/err "expired"))))
 (defn unclaimed-status []
  (if (== cleanup-mode 3)
   (if (and (host/native-ready) (not (nil? @unclaimed)) (== (suss.internal.async/status @unclaimed) 1))

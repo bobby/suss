@@ -54,7 +54,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
   (let [owner (host/open value) identity (host/identity owner) before (host/read owner)]
    (try
     (let [echoed (host/echo before) reply (await (host/wait value))]
-     [identity (host/identity owner) (host/read owner) reply echoed])
+     (list identity (host/identity owner) (host/read owner) reply echoed))
     (finally (suss.resource/close! owner))))))"#;
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();

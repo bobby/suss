@@ -15,7 +15,7 @@ const OWN_SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-mac
 (defn queued [] (and (not (nil? @gate)) (== (suss.internal.async/status @gate) 0)))
 (defn safe [owner] (future (host/open (host/read owner))))
 (defn leak [owner] (future (host/read owner) owner))
-(defn try-leak [owner] (future (host/read owner) [:ok owner]))
+(defn try-leak [owner] (future (host/read owner) (suss.result/ok owner)))
 (defn hold [owner]
  (future (let [pending (suss.async/completion)] (reset! gate pending) (await pending) (host/read owner))))"#;
 fn compile_own() -> Vec<u8> {

@@ -4,7 +4,7 @@ use wit_parser::TypeDefKind;
 
 fn option(payload: usize, wrapped: bool) -> (String, String) {
     let (lift, project) = if wrapped {
-        ("(suss.wit.v2/present (get v 1))", "(suss.wit.v2/value v)")
+        ("(suss.wit/present (get v 1))", "(suss.wit/value v)")
     } else {
         ("(get v 1)", "v")
     };
@@ -52,14 +52,14 @@ fn tuple(fields: &[(Option<String>, u32, usize)], failure: &str) -> (String, Str
 impl Registry<'_> {
     /// Project the complete source value into private owned arrays before any
     /// canonical allocation. The Wasm validator then checks every leaf first.
-    pub fn source(&self, records: aot::RecordNames<'_>) -> String {
+    pub fn source(&self, records: aot::RecordNames<'_>) -> Result<String, aot::Diagnostic> {
         self.source_with(records, "")
     }
     pub(in crate::portable::aot) fn source_with(
         &self,
         records: aot::RecordNames<'_>,
         extra: &str,
-    ) -> String {
+    ) -> Result<String, aot::Diagnostic> {
         let mut source = format!(
             "(let [vs {} same suss.core/identical? eq suss.core/=\n arr suss.core/array get suss.core/aget put suss.core/aset\n alloc (fn [n] (suss.bootstrap/packed-array 6 n))\n keyword-class suss.core/Keyword map? suss.core/map? count suss.core/count has suss.core/contains? lookup suss.core/get assoc suss.core/assoc empty-map {{}} set? suss.core/set? conj suss.core/conj band suss.core/bit-and bor suss.core/bit-or alen suss.core/alength nth suss.core/nth seq suss.core/seq first suss.core/first next suss.core/next key suss.core/key val suss.core/val\n",
             aot::list_schema::SOURCE
@@ -79,7 +79,6 @@ impl Registry<'_> {
                     .declaration
                     .map(|id| &self.resolve.types[id].kind)
             };
-            let v2 = records.and_then(|_| kind(id));
             let (lift, project) = if let Some((flags, names)) = &node.symbols {
                 source.push_str(&format!(
                     "symbols{id} (arr {})\n",
@@ -146,13 +145,13 @@ impl Registry<'_> {
                         for (i, _) in fields.iter().enumerate() {
                             lift = format!("(assoc {lift} (get keys{id} {i}) (get v {i}))");
                         }
-                        let predicate = if let Some(names) = records {
-                            let name = &names[&node.declaration.unwrap().index()];
-                            lift = format!("(suss.wit.v2/map->{name} {lift})");
-                            format!("(suss.core/instance? suss.wit.v2/{name} v)")
-                        } else {
-                            "(map? v)".into()
-                        };
+                        let name = node.declaration
+                            .and_then(|id| records.get(&id.index()))
+                            .ok_or_else(|| aot::error(
+                                "Prepare record bindings with the selected WIT world before assembly",
+                            ))?;
+                        lift = format!("(suss.wit/map->{name} {lift})");
+                        let predicate = format!("(suss.core/instance? suss.wit/{name} v)");
                         let checks = fields
                             .iter()
                             .enumerate()
@@ -176,7 +175,9 @@ impl Registry<'_> {
                             ),
                         )
                     }
-                    Shape::Product { fields, .. } if matches!(v2, Some(TypeDefKind::Tuple(_))) => {
+                    Shape::Product { fields, .. }
+                        if matches!(kind(id), Some(TypeDefKind::Tuple(_))) =>
+                    {
                         tuple(fields, &failure)
                     }
                     Shape::Product {
@@ -235,14 +236,18 @@ impl Registry<'_> {
                         };
                         ("(fn [v] (vs 0 v 0))".into(), project)
                     }
-                    Shape::Variant { cases, .. } if matches!(v2, Some(TypeDefKind::Option(_))) => {
+                    Shape::Variant { cases, .. }
+                        if matches!(kind(id), Some(TypeDefKind::Option(_))) =>
+                    {
                         let payload = cases[1].1.unwrap();
                         option(
                             payload,
                             matches!(kind(payload), Some(TypeDefKind::Option(_))),
                         )
                     }
-                    Shape::Variant { cases, .. } if matches!(v2, Some(TypeDefKind::Result(_))) => {
+                    Shape::Variant { cases, .. }
+                        if matches!(kind(id), Some(TypeDefKind::Result(_))) =>
+                    {
                         result(cases, &failure)
                     }
                     Shape::Variant { cases, .. } => {
@@ -288,6 +293,6 @@ impl Registry<'_> {
         }
         source.push_str(extra);
         source.push_str("))");
-        source
+        Ok(source)
     }
 }

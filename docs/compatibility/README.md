@@ -12,13 +12,12 @@ Both evaluate the test once and bind false. The file-AOT scalar option case
 checks those results, nil, destructuring and the `if-let` distinction against
 the JVM behavior. Macro argument diagnostics use Suss source spans.
 
-[WIT source bindings v2](../runtime/wit-values.md#choosing-a-source-contract)
+[WIT source bindings](../runtime/wit-values.md#source-bindings)
 use generated records, tuple lists, nil-aware options and nominal results.
-The `wit_v2` file-AOT cases exercise source identity, presence, projection
+The `wit_native_` file-AOT cases exercise source identity, presence, projection
 and GC. The Rust packet and resource fixtures check canonical values and
 host effects, including malformed inputs. The async owned, future and stream
-corpora cover transfers and cleanup. Components without a root
-`suss.wit.v2` require keep v1 source values.
+corpora cover transfers and cleanup.
 
 [Typed WIT streams](../runtime/wit-streams.md) consume one reader per read.
 The [stream tests](../../crates/suss-compile/tests/portable_aot_wit_streams.rs)
@@ -2626,7 +2625,7 @@ baseline/final CI remain pending; no declaration or M3 acceptance gate is
 reclassified. Existing retained-source provenance and
 upstream license obligations remain unchanged.
 
-[Native WIT data values in v1](../runtime/wit-values.md) use persistent vectors/maps,
+[Native WIT data values](../runtime/wit-values.md) use persistent vectors/maps,
 keyword enums/flag sets and declared tagged variants. Generated codecs compose
 records, tuples, lists, options/results, maps and supported fixed-length lists.
 The separate six-test recursive-codec run and nine-test remaining-shapes run

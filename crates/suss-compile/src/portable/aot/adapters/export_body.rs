@@ -7,7 +7,6 @@ pub(super) struct Indices {
     pub generic_root: u32,
     pub generic_base: u32,
     pub resource_base: u32,
-    pub option_schema: bool,
 }
 
 pub(super) fn emit(
@@ -24,7 +23,6 @@ pub(super) fn emit(
         generic_root,
         generic_base,
         resource_base,
-        option_schema,
     } = indices;
     let resolve = registry.resolve;
     let generic_schema = !registry.nodes.is_empty();
@@ -133,7 +131,7 @@ pub(super) fn emit(
         wide,
         scratch,
     };
-    let list_root = schema_base + u32::from(option_schema);
+    let list_root = schema_base;
     body.instruction(&Instruction::GlobalGet(binding))
         .instruction(&Instruction::Call(0));
     let mut parameter = parameter_base;
@@ -209,16 +207,7 @@ pub(super) fn emit(
                 body.instruction(&Instruction::LocalGet(result))
                     .instruction(&Instruction::Else)
                     .instruction(&runtime_abi::sentinel_value(runtime_abi::NIL))
-                    .instruction(&Instruction::End)
-                    .instruction(&Instruction::LocalSet(result))
-                    .instruction(&Instruction::GlobalGet(schema_base))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels))
-                    .instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::ArrayNewFixed {
-                        array_type_index: runtime_abi::ARGS,
-                        array_size: 2,
-                    })
-                    .instruction(&Instruction::Call(2));
+                    .instruction(&Instruction::End);
                 parameter += 3;
             }
             Boundary::Option(ty) => {
@@ -229,17 +218,6 @@ pub(super) fn emit(
                 body.instruction(&Instruction::Else)
                     .instruction(&runtime_abi::sentinel_value(runtime_abi::NIL))
                     .instruction(&Instruction::End);
-                // Consume the lifted scalar exactly once, then form its
-                // [:none]/[:some value] source representation.
-                body.instruction(&Instruction::LocalSet(result))
-                    .instruction(&Instruction::GlobalGet(schema_base))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels))
-                    .instruction(&Instruction::LocalGet(result))
-                    .instruction(&Instruction::ArrayNewFixed {
-                        array_type_index: runtime_abi::ARGS,
-                        array_size: 2,
-                    })
-                    .instruction(&Instruction::Call(2));
                 parameter += 2;
             }
         }
@@ -397,15 +375,6 @@ pub(super) fn emit(
                 .instruction(&Instruction::I32Const(0));
         }
         Some(Boundary::StringOption) => {
-            body.instruction(&Instruction::GlobalGet(schema_base))
-                .instruction(&runtime_abi::sentinel_in(runtime_abi::FALSE, sentinels))
-                .instruction(&Instruction::LocalGet(result))
-                .instruction(&Instruction::ArrayNewFixed {
-                    array_type_index: runtime_abi::ARGS,
-                    array_size: 2,
-                })
-                .instruction(&Instruction::Call(2))
-                .instruction(&Instruction::LocalSet(result));
             // A nil result is WIT option none.
             body.instruction(&Instruction::LocalGet(result))
                 .instruction(&Instruction::RefIsNull)
@@ -473,16 +442,6 @@ pub(super) fn emit(
             sentinels,
         ),
         Some(Boundary::Option(ty)) => {
-            debug_assert!(option_schema);
-            body.instruction(&Instruction::GlobalGet(schema_base))
-                .instruction(&runtime_abi::sentinel_in(runtime_abi::FALSE, sentinels))
-                .instruction(&Instruction::LocalGet(result))
-                .instruction(&Instruction::ArrayNewFixed {
-                    array_type_index: runtime_abi::ARGS,
-                    array_size: 2,
-                })
-                .instruction(&Instruction::Call(2))
-                .instruction(&Instruction::LocalSet(result));
             // Scalar option returns use a fixed canonical return area. No
             // allocation, ownership transfer or post-return free is needed.
             // A nil result is WIT option none.

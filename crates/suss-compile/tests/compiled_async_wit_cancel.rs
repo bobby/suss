@@ -77,11 +77,11 @@ fn returned_receipt_retirement(grouped: bool, mixed: bool) {
         (throw "completion was not pending at the Returned callback")))
     (defn run [value]
       (future
-        (if (= value "probe") [:ok (str @cancellations)]
+        (if (= value "probe") (suss.result/ok (str @cancellations))
           (let [operation (host/exchange value)]
             (reset! active operation)
-            (try [:ok (await operation)]
-              (catch :default error [:err "cancelled"]))))))"#,
+            (try (suss.result/ok (await operation))
+              (catch :default error (suss.result/err "cancelled")))))))"#,
     )
     .unwrap();
     if grouped {
@@ -96,11 +96,11 @@ fn returned_receipt_retirement(grouped: bool, mixed: bool) {
                 (throw "completion was not pending at the Returned callback")))))
         (defn run [value]
           (future
-            (if (= value "probe") [:ok (str @cancellations)]
+            (if (= value "probe") (suss.result/ok (str @cancellations))
               (let [operation (host/exchange value)]
                 (reset! active operation) (reset! raced false)
-                (try [:ok (await operation)]
-                  (catch :default error [:err "cancelled"])
+                (try (suss.result/ok (await operation))
+                  (catch :default error (suss.result/err "cancelled"))
                   (finally
                     (if (= (await (host/cleanup value)) (str value "|cleanup")) nil
                       (throw "wrong cleanup provider result"))))))))"#).unwrap();

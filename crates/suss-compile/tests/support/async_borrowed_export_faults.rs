@@ -19,10 +19,10 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn work [owner value label ticket caught cleanup]
  (future
   (let [donor (host/open value)
-        view {:owner owner :wide value :label label}]
+        view (suss.wit/->View owner value label)]
    (try
     (when caught (throw :source-control))
-    (let [request (host/mixed [:some donor] [view view] ticket)]
+    (let [request (host/mixed donor [view view] ticket)]
      (when-not (rejected (fn [] (host/read donor))) (throw :donor-did-not-move))
      (when-not (rejected (fn [] (suss.resource/close! owner))) (throw :incoming-owner-authority))
      (let [reply (await request)]
@@ -31,7 +31,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
       reply))
     (catch :default error
      (let [recovery (host/open 123)] (suss.resource/close! recovery))
-     [value label])
+     (list value label))
     (finally
      (when-not (rejected (fn [] (host/read donor))) (suss.resource/close! donor))
      (when cleanup (let [extra (host/open 456)] (suss.resource/close! extra))))))))

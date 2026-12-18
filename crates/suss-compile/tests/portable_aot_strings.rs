@@ -441,7 +441,7 @@ fn async_string_parameters_with_scalar_and_void_results_match_completion_encodin
 #[test]
 fn tagged_string_options_distinguish_none_empty_and_owned_unicode_payloads() {
     let (mut store, instance) = instantiate(
-        "(defn ^:export echo-option [x] x) (defn ^:export describe [x] (if (= (nth x 0) :none) \"missing\" (nth x 1)))",
+        "(defn ^:export echo-option [x] x) (defn ^:export describe [x] (or x \"missing\"))",
         "export echo-option: func(x: option<string>) -> option<string>; export describe: func(x: option<string>) -> string;",
     );
     let echo = instance

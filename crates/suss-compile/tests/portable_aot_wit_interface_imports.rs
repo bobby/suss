@@ -620,7 +620,7 @@ fn schema_only_interface_keeps_automatic_random_provider_and_export_indices() {
 #[test]
 fn external_ids_on_world_functions_preserve_host_selection_and_native_values() {
     let component = compile(
-        "(ns app) (defn run [x] (host/echo (update x 1 conj 42)))",
+        "(ns app) (defn run [x] (host/echo (list (first x) (conj (second x) 42))))",
         r#"package test:external-world; world api {
             @external-id("urn:suss:host:echo") import provider: func(value: tuple<string, list<u64>>) -> tuple<string, list<u64>>;
             @external-id("urn:suss:guest:run") export run: func(value: tuple<string, list<u64>>) -> tuple<string, list<u64>>;
@@ -777,9 +777,9 @@ fn external_ids_on_imported_exported_interfaces_and_members_survive_actual_calls
 }
 
 #[test]
-fn wit_v2_aliases_share_records_but_interface_versions_do_not() {
+fn wit_native_aliases_share_records_but_interface_versions_do_not() {
     let component = compile(
-        r#"(ns app (:require [suss.wit.v2 :as wit] [host]))
+        r#"(ns app (:require [suss.wit :as wit] [host]))
            (defn run []
              (let [a (host/one) b (host/two)
                    {:keys [id enabled]} a
@@ -864,16 +864,16 @@ fn wit_v2_aliases_share_records_but_interface_versions_do_not() {
 }
 
 #[test]
-fn wit_v1_preserves_var_access_for_existing_result_namespace_imports() {
+fn wit_preserves_var_access_for_application_namespace_imports() {
     let component = compile(
-        "(ns suss.result)
-         (ns app (:require [suss.result :as result]))
+        "(ns app.result)
+         (ns app (:require [app.result :as result]))
          (defn run [] (let [f (deref #'result/fetch)] (f)))",
         "package test:legacy; world api {
             import fetch: func() -> u32;
             export run: func() -> u32;
          }",
-        &[("fetch", "suss.result/fetch")],
+        &[("fetch", "app.result/fetch")],
     );
     let mut linker = Linker::<State>::new(engine());
     linker

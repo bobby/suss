@@ -17,7 +17,7 @@ impl Environment {
     ) -> Result<(), Diagnostic> {
         if self.wit_records.is_some()
             && cell.phase() == Phase::Runtime
-            && matches!(cell.namespace(), "suss.result" | "suss.wit.v2")
+            && matches!(cell.namespace(), "suss.result" | "suss.wit")
         {
             return Err(Diagnostic {
                 span,

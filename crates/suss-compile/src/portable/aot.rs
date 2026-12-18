@@ -19,14 +19,17 @@ pub(crate) mod sync_imports;
 mod characters;
 mod composite;
 
-pub(crate) type RecordNames<'a> = Option<&'a std::collections::BTreeMap<usize, String>>;
+pub(crate) type RecordNames<'a> = &'a std::collections::BTreeMap<usize, String>;
 
-/// Capture the generated library's catalog before application definitions.
-/// Legacy components have only the shipped core at this point.
-pub(crate) fn schema_environment(fragments: &[PreparedFragment]) -> &super::resolve::Environment {
-    fragments.iter().find(|f| f.environment.wit_records.is_some())
-        .map_or(&fragments[0].environment, |f| &f.environment)
+/// Capture the library catalog before application definitions. Worlds with
+/// only structural values need no generated declarations.
+pub(crate) fn schema_environment(fragments: &[PreparedFragment]) -> (&super::resolve::Environment, RecordNames<'_>) {
+    static EMPTY: std::collections::BTreeMap<usize, String> = std::collections::BTreeMap::new();
+    fragments.iter().find_map(|f| {
+        f.environment.wit_records.as_deref().map(|records| (&f.environment, records))
+    }).unwrap_or((&fragments[0].environment, &EMPTY))
 }
+
 pub(crate) mod error_contexts;
 pub(crate) mod endpoints;
 mod imports;

@@ -1,4 +1,4 @@
-(ns fixture.resources (:require [suss.wit.v2 :as wit] [suss.result :as result]))
+(ns fixture.resources (:require [suss.wit :as wit] [suss.result :as result]))
 (def saved (atom nil))
 (def escaped (atom nil))
 (defn rejected [f] (try (f) false (catch :default error true)))

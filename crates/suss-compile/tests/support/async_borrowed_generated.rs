@@ -13,14 +13,14 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
     (when-not (rejected (fn [] (suss.resource/close! receiver))) (throw "receiver loan did not protect close"))
     (let [reply (await request)]
      (when-not (== (host/read receiver) receiver-value) (throw "borrowed receiver changed"))
-     (if (= (nth reply 0) :err) reply
-      (let [returned (nth reply 1)]
+     (if (suss.result/err? reply) reply
+      (let [returned (suss.result/value reply)]
        (when-not (and (== (host/read returned) donor-value) (== (host/identity returned) id)
                      (rejected (fn [] (host/read donor))))
         (throw "returned donor identity changed"))
        (if source-error (do (suss.resource/close! returned) (throw [:source ticket])) reply))))
     (catch :default error
-     (if (= error [:source ticket]) [:err (str "caught-source-" ticket)] (throw error)))
+     (if (= error [:source ticket]) (suss.result/err (str "caught-source-" ticket)) (throw error)))
     (finally
      (await (suss.resource/await-borrows receiver))
      (suss.resource/close! receiver))))))"#;
@@ -46,15 +46,15 @@ const SCOPED: &str = r#"(ns app (:require [host] [suss.async])
           _ (when-not (rejected (fn [] (host/read (nth pending 1))))
               (throw "receiver escaped scope"))
           reply (await (nth pending 0))]
-      (if (= (nth reply 0) :err) reply
-        (let [returned (nth reply 1)]
+      (if (suss.result/err? reply) reply
+        (let [returned (suss.result/value reply)]
           (when-not (and (== (host/read returned) donor-value)
                          (== (host/identity returned) (nth pending 2)))
             (throw "physical owner changed"))
           (if source-error
             (try (suss.resource/close! returned) (throw [:source ticket])
                  (catch :default error
-                   (if (= error [:source ticket]) [:err (str "caught-source-" ticket)] (throw error))))
+                   (if (= error [:source ticket]) (suss.result/err (str "caught-source-" ticket)) (throw error))))
             reply))))))"#;
 
 fn compile(program: &str, label: &str) -> Vec<u8> {

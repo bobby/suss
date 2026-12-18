@@ -110,7 +110,7 @@ world api {
   export make:async func(values:list<payload>)->stream<payload>;
   export units:async func(n:u32)->tuple<u32,bool>;
 }";
-const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.wit.v2]) (:require-macros [suss.async :refer [future await]]))
+const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.wit]) (:require-macros [suss.async :refer [future await]]))
 (def guarded (try (suss.wit.stream/write "void" 1) false (catch :default e true)))
 (defn protected [operation]
   (and (try (suss.async/resolve! operation [:sent 1]) false (catch :default e true))

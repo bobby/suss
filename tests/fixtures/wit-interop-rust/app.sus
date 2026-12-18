@@ -1,4 +1,4 @@
-(ns fixture.app (:require [suss.wit.v2 :as wit] [suss.result :as result]))
+(ns fixture.app (:require [suss.wit :as wit] [suss.result :as result]))
 (def saved (atom nil))
 (defn echo [value] (reset! saved value) (fixture.host/echo value))
 (defn replay [] (fixture.host/echo @saved))

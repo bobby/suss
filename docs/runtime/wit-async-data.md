@@ -34,10 +34,10 @@ world api {
 }
 ```
 
-With v2 the source uses record updates and explicit Result handling across suspension.
+This example uses record updates and explicit Result handling across suspension.
 
 ```clojure
-(ns app (:require [host] [suss.async] [suss.wit.v2] [suss.result :as result])
+(ns app (:require [host] [suss.async] [suss.result :as result])
   (:require-macros [suss.async :refer [future await]]))
 (defn run [packet fail]
   (future

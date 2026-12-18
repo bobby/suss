@@ -11,8 +11,8 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn nested [packet ticket]
  (future
   (await (host/wait ticket))
-  (if (and (= (nth packet 0) :some) (seq (nth packet 1)))
-   (host/read (:owner (first (nth packet 1)))) 0)))"#;
+  (if (and (some? packet) (seq packet))
+   (host/read (:owner (first packet))) 0)))"#;
 fn schema(profile: &str, canonical: bool) -> String {
     let member = match profile {
         "method" => "inspect:async func(ticket:u32)->u64;",

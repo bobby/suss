@@ -43,7 +43,7 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
 (defn zero [] (future (assert (= marker 1)) 42))
 (defn nothing [] (future (assert (= marker 1)) nil))
 (defn many [wide label values]
- (future (await (future [wide (str label "|many") (conj values [:some 42])]))))"#;
+ (future (await (future (list wide (str label "|many") (conj values 42))))))"#;
 fn text(packet: &Val) -> &str {
     let Val::Record(fields) = packet else {
         panic!("record")

@@ -373,7 +373,7 @@ pub struct Environment {
     /// This policy is transient; published catalogs clear it and AOT artifacts
     /// carry their own sealed load-scope requirement.
     pub(crate) ordered_namespace_initialization: bool,
-    /// Set after preparing the generated v2 library. Maps resolved record
+    /// Set after preparing the generated WIT library. Maps resolved record
     /// IDs to their Suss types and protects the library during source analysis.
     pub(crate) wit_records: Option<std::sync::Arc<std::collections::BTreeMap<usize, String>>>,
     /// Only the root native eval form inherits its caller's dynamic namespace

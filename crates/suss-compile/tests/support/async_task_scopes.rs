@@ -118,7 +118,7 @@ const NESTED: &str = r#"(ns app (:require [host] [suss.async])
   (:require-macros [suss.async :refer [future await call-with-task-scope]]))
 (def ^:dynamic *ticket* 0)
 (defn rejected [f] (try (do (f) false) (catch :default e true)))
-(defn owners [packet] (mapv :owner (nth packet 1)))
+(defn owners [packet] (mapv :owner packet))
 (defn snapshot [values] (mapv (fn [owner] [(host/identity owner) (host/read owner)]) values))
 (defn run [packet ticket fail]
   (future
@@ -132,8 +132,8 @@ const NESTED: &str = r#"(ns app (:require [host] [suss.async])
                     (fn []
                       (let [inner (host/open ticket)
                             before (snapshot (owners packet))
-                            item (nth (nth packet 1) 0)]
-                        (when-not (and (rejected (fn [] (host/nested [:some [item item]] ticket false)))
+                            item (nth packet 0)]
+                        (when-not (and (rejected (fn [] (host/nested [item item] ticket false)))
                                        (rejected (fn [] (host/nested packet -1 false))))
                           (throw "invalid input reached native code"))
                         (let [reply (await (host/nested packet ticket fail))]
@@ -142,13 +142,13 @@ const NESTED: &str = r#"(ns app (:require [host] [suss.async])
                               (when-not (== *ticket* ticket) (throw "dynamic binding lost"))
                               (recur (- n 1))))
                           (suss.resource/close! (host/open ticket))
-                          (if (= (nth reply 0) :err) reply
+                          (if (suss.result/err? reply) reply
                             (do
-                              (when-not (= before (snapshot (owners (nth reply 1))))
+                              (when-not (= before (snapshot (owners (suss.result/value reply))))
                                 (throw "owner identity changed"))
                               (if (== 1 (mod ticket 4)) (throw :caught)
-                                [:ok (host/read inner)])))))))
-                  (catch :default e (if (= e :caught) [:err "caught"] (throw e))))]
+                                (suss.result/ok (host/read inner)))))))))
+                  (catch :default e (if (= e :caught) (suss.result/err "caught") (throw e))))]
             (when-not (== (host/read outer) ticket) (throw "outer owner lost"))
             (host/open ticket)
             result))))))"#;
@@ -358,7 +358,7 @@ const SHARED_WAITER: &str = r#"(ns app (:require [host] [suss.async])
              1 (suss.async/cancel! waiter)
              2 (suss.async/reject! waiter "abandoned")
              3 (suss.async/resolve! waiter nil))]
-  [won before (suss.internal.async/status waiter)]))"#;
+  (list won before (suss.internal.async/status waiter))))"#;
 
 #[test]
 fn task_scope_checks_the_real_loan_after_a_shared_waiter_settles() {

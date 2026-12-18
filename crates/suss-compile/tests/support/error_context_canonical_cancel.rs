@@ -49,7 +49,7 @@ const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.error-context]) (:r
    (when (suss.async/resolve! gate 999) (throw "duplicate signal changed first outcome")) done) false))
 (defn report []
  (when-not (and (= finished 2) (empty? gates) (= 3 (status 1)) (= 3 (status 2))) (throw "canonical context tasks did not drain"))
- [(get config 0) (get config 1) (get config 2) (get reports 1) (get reports 2) true])"#;
+ (list (get config 0) (get config 1) (get config 2) (get reports 1) (get reports 2) true))"#;
 const WIT: &str = "package test:context-canonical-cancel;world api {type context=error-context;export run:async func(ticket:u32)->u32;export run-alt:async func(ticket:u32)->u32;export status:func(ticket:u32)->u32;export signal:func(ticket:u32,phase:u32,value:u32)->bool;export prepare:func(scope:u32,wide:u64,signed:s64,label:string);export report:func()->tuple<u32,u64,s64,string,string,bool>;}";
 fn artifact(output: &std::path::Path, name: &str, bytes: &[u8]) {
     std::fs::write(output.join(format!("{name}.wasm")), bytes).unwrap();

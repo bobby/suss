@@ -65,7 +65,7 @@ impl Plan<'_> {
     pub(super) fn writer(&self) -> bool {
         self.transfer.is_some_and(|op| op.writer)
     }
-    pub(super) fn writer_source(&self, records: super::super::RecordNames<'_>) -> String {
+    pub(super) fn writer_source(&self, records: super::super::RecordNames<'_>) -> Result<String, Diagnostic> {
         let op = self.transfer.unwrap();
         let schemas = &self.resources.as_ref().unwrap().endpoints;
         let resolve = self.registry.resolve;
