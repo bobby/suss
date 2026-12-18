@@ -608,7 +608,7 @@ impl<Out: Write, Err: Write> FrontendHost for NativeReplHost<Out, Err> {
         }
         // Complete reader validation precedes macro expansion, native factories
         // and all source effects. The evaluator resolves reader conditionals.
-        match suss_reader::forms::read_forms(source) {
+        match suss_compile::portable::memory::read_forms(source, None) {
             Err(error) if error.expected.iter().any(|hint| hint == "more input") => {
                 return Ok(Submission::NeedMoreInput);
             }
@@ -859,7 +859,7 @@ impl<Out: Write, Err: Write> FrontendHost for NativeReplHost<Out, Err> {
             HostReport::Reset => writeln!(self.output, "nil"),
             HostReport::IncompleteEof(source) => {
                 // Reader-only diagnostic; never execute an incomplete EOF buffer.
-                let message = suss_reader::forms::read_forms(&source)
+                let message = suss_compile::portable::memory::read_forms(&source, None)
                     .err()
                     .map(|error| error.message)
                     .unwrap_or_else(|| "Incomplete input at EOF".into());

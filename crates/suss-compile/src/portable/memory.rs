@@ -196,7 +196,7 @@ pub(crate) fn resident(used: usize, modules: &[&[u8]]) -> Result<(), Diagnostic>
 
 /// Check each chunk before growing the source buffer in case the
 /// input is a pipe or the file grows after metadata was read.
-pub(crate) fn read_source(path: &Path) -> std::io::Result<String> {
+pub fn read_source(path: &Path) -> std::io::Result<String> {
     use std::io::{Error, Read};
     let _guard = operation().map_err(Error::other)?;
     let mut file = std::fs::File::open(path)?;
@@ -217,7 +217,7 @@ pub(crate) fn read_source(path: &Path) -> std::io::Result<String> {
     String::from_utf8(bytes).map_err(Error::other)
 }
 
-pub(crate) fn read_forms(
+pub fn read_forms(
     source: &str,
     meter: Option<&mut WorkMeter<'_>>,
 ) -> Result<Vec<Form>, ParseError> {
