@@ -7,6 +7,12 @@ use wasmtime::{
 };
 
 fn instantiate(source: &str, exports: &str) -> (Store<()>, Instance) {
+    let wit = format!("package test:composites; world api {{ {exports} }}");
+    let bytes = Compiler::new().compile(source, &wit).unwrap();
+    run_component(bytes)
+}
+
+fn run_component(bytes: Vec<u8>) -> (Store<()>, Instance) {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     let engine = ENGINE.get_or_init(|| {
         let mut config = Config::new();
@@ -22,8 +28,6 @@ fn instantiate(source: &str, exports: &str) -> (Store<()>, Instance) {
             .cranelift_opt_level(wasmtime::OptLevel::None);
         Engine::new(&config).unwrap()
     });
-    let wit = format!("package test:composites; world api {{ {exports} }}");
-    let bytes = Compiler::new().compile(source, &wit).unwrap();
     let component = Component::new(engine, bytes).unwrap();
     assert_eq!(component.component_type().imports(engine).count(), 0);
     let mut store = Store::new(engine, ());
@@ -349,4 +353,106 @@ fn large_tuple_arguments_and_async_results_use_indirect_canonical_records() {
             store.gc(None).unwrap();
         }
     }
+}
+
+fn v2_file(source: &str, exports: &str, names: &[&str]) -> (Store<()>, Instance) {
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("app.suss");
+    let wit = dir.path().join("api.wit");
+    std::fs::write(
+        &script,
+        format!("(ns app (:require [suss.wit.v2 :as wit] [suss.result :as result]))\n{source}"),
+    )
+    .unwrap();
+    std::fs::write(
+        &wit,
+        format!("package test:bindings; world api {{ {exports} }}"),
+    )
+    .unwrap();
+    let mappings = names
+        .iter()
+        .map(|name| {
+            (
+                name.to_string(),
+                suss_reader::Symbol::namespaced("app", *name),
+            )
+        })
+        .collect::<Vec<_>>();
+    run_component(
+        suss_compile::portable_aot::compile_file(&script, &wit, Some("api"), &[], &mappings)
+            .unwrap(),
+    )
+}
+
+#[test]
+fn wit_v2_nested_presence_and_typed_failures() {
+    let (mut store, instance) = v2_file(
+        "(defn round [x]
+           (if (result/ok? x)
+             (let [p (result/unwrap! x)]
+               (result/ok (if (nil? p) nil (wit/present (wit/value p)))))
+             (try (result/unwrap! x)
+                  (catch :default e (result/err (:error (ex-data e)))))))",
+        "type flag = option<bool>; type nested = option<option<flag>>;
+         type outcome = result<nested, u64>; export round: func(x: outcome) -> outcome;",
+        &["round"],
+    );
+    type Outcome = Result<Option<Option<Option<bool>>>, u64>;
+    let round = instance
+        .get_typed_func::<(Outcome,), (Outcome,)>(&mut store, "round")
+        .unwrap();
+    for value in [
+        Ok(None),
+        Ok(Some(None)),
+        Ok(Some(Some(None))),
+        Ok(Some(Some(Some(false)))),
+        Ok(Some(Some(Some(true)))),
+        Err(u64::MAX),
+    ] {
+        assert_eq!(round.call(&mut store, (value,)).unwrap(), (value,));
+    }
+}
+
+#[test]
+fn wit_v2_records_and_tuple_lists_survive_gc() {
+    let (mut store, instance) = v2_file(
+        "(def saved (atom nil))
+         (defn save [pair]
+           (let [user (first pair)]
+             (when (and (list? pair) (record? user)
+                        (= user (wit/->User (:id user) false))
+                        (= (first (conj pair 7)) 7))
+               (reset! saved (list (assoc user :enabled nil) (first (rest pair))))))
+           nil)
+         (defn recall [] @saved)",
+        "record user { id: u64, enabled: option<bool> }
+         type pair = tuple<user, string>;
+         export save: func(x: pair); export recall: func() -> pair;",
+        &["save", "recall"],
+    );
+    let pair = |flag: Option<bool>| {
+        Val::Tuple(vec![
+            Val::Record(vec![
+                ("id".into(), Val::U64(u64::MAX)),
+                (
+                    "enabled".into(),
+                    Val::Option(flag.map(|b| Box::new(Val::Bool(b)))),
+                ),
+            ]),
+            Val::String("λ".into()),
+        ])
+    };
+    instance
+        .get_func(&mut store, "save")
+        .unwrap()
+        .call(&mut store, &[pair(Some(false))], &mut [])
+        .unwrap();
+    store.gc(None).unwrap();
+    let mut output = [Val::Bool(false)];
+    instance
+        .get_func(&mut store, "recall")
+        .unwrap()
+        .call(&mut store, &[], &mut output)
+        .unwrap();
+    assert_eq!(output, [pair(None)]);
 }
