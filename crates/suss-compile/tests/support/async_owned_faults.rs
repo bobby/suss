@@ -19,7 +19,7 @@ fn source(cleanup: bool) -> String {
 (defn run [packet ticket fail]
  (future
   (let [returned (try (await (host/nested packet ticket fail)) (catch :default error (host/open 123)))]
-   (try (mapv (fn [owner] (suss.resource/close! owner)) (owners (nth returned 1)))
+   (try (mapv (fn [owner] (suss.resource/close! owner)) (owners (result/unwrap! returned)))
         (catch :default error (host/open 123)))
    returned)))"#
 }

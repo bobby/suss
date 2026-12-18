@@ -1,5 +1,8 @@
 # Typed WIT streams
 
+Payloads follow the [component's source contract](wit-values.md#choosing-a-source-contract).
+The endpoint operations themselves keep their existing vectors and status tags.
+
 A WIT `stream<T>` carries a transferable readable endpoint. The unoptimized
 file AOT compiler derives its item schema from the selected WIT world.
 Synchronous exports can forward or close readers. An async invocation can
@@ -91,7 +94,9 @@ cancellation cannot replace the first terminal outcome.
 
 The canonical stream protocol has no separate failure payload. To communicate
 a domain error, declare a stream of WIT results and write an error item,
-for example `(suss.wit.stream/write "result<u64,string>" [[:err "bad input"]])`.
+using `(suss.wit.stream/write "result<u64,string>" [(result/err "bad input")])`
+in v2 with `suss.result` aliased to `result`. In v1 use `[[:err "bad input"]]`
+as the batch.
 The peer reads the error as data and checks EOF independently. An opaque
 error context is a separate value. A caught Suss exception does not
 send an item. A native or VM fault requires retiring the entire failed Store.

@@ -16,7 +16,7 @@ use wasmtime::{
     component::{Component, ErrorContext, FutureConsumer, FutureReader, Linker, Source},
 };
 
-const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
+const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.wit.v2]) (:require-macros [suss.async :refer [future await]]))
 (def guarded (try (suss.wit.future/write "u64" 1 2) false (catch :default error true)))
 (defn send [payload fallback cancel]
   (future
@@ -46,10 +46,10 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
           got (if close (do (suss.resource/close! reader) 0)
                         (await (suss.wit.future/read reader)))
           delivered (await writer)]
-      [got delivered bad-value bad-fallback
+      (list got delivered bad-value bad-fallback
        (and unknown guarded-writer
             (not (suss.async/resolve! writer true))
-            (not (suss.async/reject! writer :late)))])))"#;
+            (not (suss.async/reject! writer :late)))))))"#;
 const WIT: &str = "package test:typed-write@1.0.0;
 world api {
  export send: async func(payload:u64, fallback:u64, cancel:bool)->future<u64>;
@@ -254,7 +254,7 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
         export consume:async func(nested:outer)->string;
         export verify:async func()->bool;
     }";
-    const PROGRAM: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
+    const PROGRAM: &str = r#"(ns app (:require [suss.async] [suss.wit.v2]) (:require-macros [suss.async :refer [future await]]))
     (def sent (atom nil))
     (defn produce [value]
       (future
@@ -267,12 +267,12 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
               owned (suss.error-context/new value)
               other (suss.error-context/new value)
               report (suss.wit.future/write "tuple<error-context,error-context,error-context>"
-                       [owned owned other] [other owned other])
+                       (list owned owned other) (list other owned other))
               _ (do (suss.error-context/close! owned) (suss.error-context/close! other))
               closed (try (suss.error-context/debug-message owned) false (catch :default error true))
               ready (await (suss.wit.future/read (nth unit 0)))]
           (reset! sent [(nth unit 1) (nth primary 1) (nth fallback 1) (nth nested 1) (nth report 1)])
-          [(nth nested 0) (nth report 0) (and wrong closed (nil? ready))])))
+          (list (nth nested 0) (nth report 0) (and wrong closed (nil? ready))))))
     (defn consume [nested]
       (future
         (let [incoming (await (suss.wit.future/read nested))]
@@ -362,5 +362,49 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
         })();
         drop(store);
         result.expect("nested typed reader");
+    }
+}
+
+#[test]
+fn wit_v2_futures_distinguish_identical_record_layouts() {
+    let api = "package test:records;
+    world api {
+      record left { id: u64 }
+      record right { id: u64 }
+      type left-reader = future<result<option<left>,string>>;
+      type right-reader = future<result<option<right>,string>>;
+      export check: async func(n: u64) -> bool;
+    }";
+    let source = r#"(ns app (:require [suss.async] [suss.wit.v2 :as wit] [suss.result :as result])
+                            (:require-macros [suss.async :refer [future await]]))
+        (defn check [n]
+          (future
+            (let [x (result/ok (wit/->Left n))
+                  y (result/ok (wit/->Right n))
+                  failure (result/err "cancelled")
+                  rejected (try (suss.wit.future/write "result<option<right>,string>" x failure)
+                                false (catch :default e true))
+                  a (suss.wit.future/write "result<option<left>,string>" x failure)
+                  b (suss.wit.future/write "result<option<right>,string>" y failure)
+                  first-value (await (suss.wit.future/read (nth a 0)))
+                  second-value (await (suss.wit.future/read (nth b 0)))
+                  sent-a (await (nth a 1))
+                  sent-b (await (nth b 1))]
+              (and rejected sent-a sent-b (= first-value x) (= second-value y)
+                   (not= first-value second-value)))))"#;
+    for (_, bytes) in typed_endpoints::variants("record-readers", source, api, &["check"], &[]) {
+        let component = Component::new(engine(), &bytes).unwrap();
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(200_000_000).unwrap();
+        let instance =
+            drive(Linker::new(engine()).instantiate_async(&mut store, &component)).unwrap();
+        let check = instance
+            .get_typed_func::<(u64,), (bool,)>(&mut store, "check")
+            .unwrap();
+        let result =
+            drive(store.run_concurrent(async |a| check.call_concurrent(a, (u64::MAX,)).await))
+                .unwrap()
+                .unwrap();
+        assert_eq!(result, (true,));
     }
 }

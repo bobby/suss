@@ -775,3 +775,90 @@ fn external_ids_on_imported_exported_interfaces_and_members_survive_actual_calls
     }
     assert_eq!(store.data().order, vec!["echo"; 20]);
 }
+
+#[test]
+fn wit_v2_aliases_share_records_but_interface_versions_do_not() {
+    let component = compile(
+        r#"(ns app (:require [suss.wit.v2 :as wit] [host]))
+           (defn run []
+             (let [a (host/one) b (host/two)
+                   {:keys [id enabled]} a
+                   projected (select-keys {:id id :private "redact"} [:id :enabled])
+                   explicit (assoc projected :enabled nil)
+                   from-map (wit/map->Row__test_3amodel_2fdata_401_2e0_2e0__row projected)
+                   direct (wit/->Row__test_3amodel_2fdata_401_2e0_2e0__row id nil)]
+               (and (record? a) (record? b) (nil? enabled)
+                    (not (contains? projected :enabled)) (contains? explicit :enabled)
+                    (contains? from-map :enabled) (not (contains? from-map :private))
+                    (= a from-map) (= a direct) (= (hash a) (hash direct))
+                    (= a (wit/map->Row__test_3amodel_2fdata_401_2e0_2e0__row explicit))
+                    (= false (:enabled (assoc a :enabled false)))
+                    (not= a b) (not= a explicit)
+                    (= (pr-str a) (pr-str direct)) (not= (pr-str a) (pr-str b))
+                    (try (host/accept b) false (catch :default e true))
+                    (host/accept a))))"#,
+        "package test:bindings;
+         package test:model@1.0.0 {
+           interface data {
+             record row { id: u64, enabled: option<bool> }
+             type alias = row;
+             fetch: func() -> row;
+             accept: func(value: alias) -> bool;
+           }
+         }
+         package test:model@2.0.0 {
+           interface data {
+             record row { id: u64, enabled: option<bool> }
+             fetch: func() -> row;
+           }
+         }
+         world api {
+           import test:model/data@1.0.0;
+           import test:model/data@2.0.0;
+           export run: func() -> bool;
+         }",
+        &[
+            ("test:model/data@1.0.0#fetch", "host/one"),
+            ("test:model/data@1.0.0#accept", "host/accept"),
+            ("test:model/data@2.0.0#fetch", "host/two"),
+        ],
+    );
+    fn row() -> Val {
+        Val::Record(vec![
+            ("id".into(), Val::U64(u64::MAX)),
+            ("enabled".into(), Val::Option(None)),
+        ])
+    }
+    let mut linker = Linker::new(engine());
+    for (name, label) in [
+        ("test:model/data@1.0.0", "one"),
+        ("test:model/data@2.0.0", "two"),
+    ] {
+        let mut api = linker.instance(name).unwrap();
+        api.func_new(
+            "fetch",
+            move |mut context: StoreContextMut<'_, State>, _, _, output| {
+                context.data_mut().order.push(label);
+                output[0] = row();
+                Ok(())
+            },
+        )
+        .unwrap();
+        if label == "one" {
+            api.func_new("accept", |mut context, _, args, output| {
+                context.data_mut().order.push("accept");
+                assert_eq!(args, &[row()]);
+                output[0] = Val::Bool(true);
+                Ok(())
+            })
+            .unwrap();
+        }
+    }
+    let mut store = store();
+    let instance = linker.instantiate(&mut store, &component).unwrap();
+    let run = instance
+        .get_typed_func::<(), (bool,)>(&mut store, "run")
+        .unwrap();
+    assert!(run.call(&mut store, ()).unwrap().0);
+    assert_eq!(store.data().order, ["one", "two", "accept"]);
+}

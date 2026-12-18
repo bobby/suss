@@ -13,6 +13,10 @@ PRs. This file holds the plan, not status; do not add per-package progress here.
 Clojure's `nil` and exception semantics, and the ADR-0001 milestone and tracking
 issues (`#50`–`#57`) are closed as not planned.
 
+[WIT source bindings v2](docs/runtime/wit-values.md#choosing-a-source-contract)
+preserve those semantics. Keep records, tuple lists, nil-aware options and
+explicit Result handling consistent across components and asynchronous payloads.
+
 | Milestone | Depends on | Exit gate |
 | --- | --- | --- |
 | [M0: Contract and feasibility](https://github.com/bobby/suss/milestone/1) | — | All M0 acceptance criteria pass |

@@ -1,9 +1,25 @@
-(ns fixture.app)
+(ns fixture.app (:require [suss.wit.v2 :as wit] [suss.result :as result]))
 (def saved (atom nil))
 (defn echo [value] (reset! saved value) (fixture.host/echo value))
 (defn replay [] (fixture.host/echo @saved))
 (defn seen [] (fixture.host/calls))
 (defn rejected []
-  (try (fixture.host/echo (assoc @saved :rights #{:unknown}))
-       false
-       (catch :default error true)))
+  (let [p @saved
+        invalid? (fn [value] (try (fixture.host/echo value) false
+                                 (catch :default error true)))]
+    (and (instance? wit/Packet p)
+         (instance? wit/Scalars (:numbers p))
+         (vector? (:fixed p))
+         (vector? (:selected p))
+         (invalid? (assoc p :rights #{:unknown}))
+         (invalid? (into {} p))
+         (invalid? (assoc p :extra "private"))
+         (invalid? (dissoc p :maybe))
+         (invalid? (assoc p :maybe false))
+         (invalid? (assoc p :nested [[:ok (list 0 "x")]]))
+         (invalid? (assoc p :nested [{:ok (list 0 "x")}]))
+         (invalid? (assoc p :nested [(result/ok)]))
+         (invalid? (assoc p :nested [(result/ok [0 "x"])]))
+         (invalid? (assoc p :nested [(result/ok (list 0))]))
+         (invalid? (assoc p :nested [(result/ok (list 0 "x" nil))]))
+         (invalid? (assoc p :fixed (list 0 1 2))))))

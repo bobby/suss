@@ -110,7 +110,7 @@ world api {
   export make:async func(values:list<payload>)->stream<payload>;
   export units:async func(n:u32)->tuple<u32,bool>;
 }";
-const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
+const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.wit.v2]) (:require-macros [suss.async :refer [future await]]))
 (def guarded (try (suss.wit.stream/write "void" 1) false (catch :default e true)))
 (defn protected [operation]
   (and (try (suss.async/resolve! operation [:sent 1]) false (catch :default e true))
@@ -135,10 +135,10 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
   (future
     (let [order (atom [])
           track (fn [x] (swap! order conj x) x)
-          invalid (try (suss.wit.stream/write (track "tuple<u64,string>") (track [[0 "a"] [-1 "b"]]))
+          invalid (try (suss.wit.stream/write (track "tuple<u64,string>") (track [(list 0 "a") (list -1 "b")]))
                     false (catch :default e true))
           unknown (try (suss.wit.stream/write "missing" []) false (catch :default e true))]
-      (if (and invalid unknown (= @order ["tuple<u64,string>" [[0 "a"] [-1 "b"]]]))
+      (if (and invalid unknown (= @order ["tuple<u64,string>" [(list 0 "a") (list -1 "b")]]))
         (nth (suss.wit.stream/write "tuple<u64,string>" values) 0)
         (throw "invalid writer")))))
 (defn units [n]
@@ -158,8 +158,8 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
                         size (+ seen (nth chunk 0))]
                     (if (= more [:none]) size (recur (nth more 1) size))))
           outcome (await (nth pair 1))]
-      [total (and safe guarded oversize closed twice (= abandoned-result [:closed 0])
-                  (= outcome [:sent n]))])))"#;
+      (list total (and safe guarded oversize closed twice (= abandoned-result [:closed 0])
+                  (= outcome [:sent n]))))))"#;
 
 #[test]
 fn public_wit_stream_reads_external_and_cross_instance_composite_chunks() {

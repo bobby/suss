@@ -456,3 +456,111 @@ fn wit_v2_records_and_tuple_lists_survive_gc() {
         .unwrap();
     assert_eq!(output, [pair(None)]);
 }
+
+#[test]
+fn wit_v2_values_across_fragments_and_scalar_options() {
+    let (mut store, instance) = v2_file(
+        r##"(defn truth [x] (if-some [y x] (if (if-let [v y] v false) true false) nil))
+           (defn text [s] s)
+           (defn empty [n] (if (nil? n) nil []))
+           (defn bare [x] (if (result/payload? x) (throw "payload") x))
+           (defn verify []
+             (let [e (result/err nil) v [:err "application data"]
+                   r (result/ok v) p (wit/present nil)
+                   calls (atom 0)
+                   bound (when-some [flag (do (swap! calls inc) false)] flag)
+                   cleaned (atom 0)
+                   caught (try (result/unwrap! e)
+                               (catch :default ex (ex-data ex))
+                               (finally (swap! cleaned inc)))]
+               (and (= false bound) (= 1 @calls)
+                    (= :else (if-let [v false] :unexpected :else))
+                    (nil? (if-some [x nil] :unexpected))
+                    (= 7 (if-some [[x] [7]] x :missing))
+                    (= 1 @cleaned) (identical? e (:result caught))
+                    (contains? caught :error) (nil? (:error caught))
+                    (result/err? e) (result/payload? e)
+                    (not= e (result/err)) (not= (result/ok) (result/ok nil))
+                    (nil? (result/unwrap! (result/ok)))
+                    (= v (result/unwrap! r)) (not (result/result? v))
+                    (= :void (result/match (result/err) identity (fn [] :void)))
+                    (nil? (result/match e identity identity))
+                    (= r (result/ok v)) (= (hash r) (hash (result/ok v)))
+                    (= e (result/err nil)) (= (hash e) (hash (result/err nil)))
+                    (= p (wit/present nil)) (= (hash p) (hash (wit/present nil)))
+                    (= "#suss.result.Ok[]" (pr-str (result/ok)))
+                    (= "#suss.result.Err[nil]" (pr-str e))
+                    (= "#suss.wit.v2.Present[nil]" (pr-str p))
+                    (not (wit/present? {:payload nil}))
+                    (not (result/result? {:args [nil]})))))"##,
+        "export truth: func(x: option<bool>) -> option<bool>;
+         export text: func(x: option<string>) -> option<string>;
+         export empty: func(n: option<u32>) -> option<list<u8>>;
+         export bare: func(x: result) -> result;
+         export verify: func() -> bool;",
+        &["truth", "text", "empty", "bare", "verify"],
+    );
+    let verify = instance
+        .get_typed_func::<(), (bool,)>(&mut store, "verify")
+        .unwrap();
+    assert!(verify.call(&mut store, ()).unwrap().0);
+    let truth = instance
+        .get_typed_func::<(Option<bool>,), (Option<bool>,)>(&mut store, "truth")
+        .unwrap();
+    for x in [None, Some(false), Some(true)] {
+        assert_eq!(truth.call(&mut store, (x,)).unwrap(), (x,));
+    }
+    let text = instance
+        .get_typed_func::<(Option<String>,), (Option<String>,)>(&mut store, "text")
+        .unwrap();
+    for s in [None, Some(String::new()), Some("λ".to_owned())] {
+        assert_eq!(text.call(&mut store, (s.clone(),)).unwrap(), (s,));
+    }
+    let empty = instance
+        .get_typed_func::<(Option<u32>,), (Option<Vec<u8>>,)>(&mut store, "empty")
+        .unwrap();
+    for x in [None, Some(0)] {
+        assert_eq!(empty.call(&mut store, (x,)).unwrap(), (x.map(|_| vec![]),));
+    }
+    let bare = instance
+        .get_typed_func::<(Result<(), ()>,), (Result<(), ()>,)>(&mut store, "bare")
+        .unwrap();
+    for x in [Ok(()), Err(())] {
+        assert_eq!(bare.call(&mut store, (x,)).unwrap(), (x,));
+    }
+}
+
+#[test]
+fn wit_v2_indirect_tuple_evaluates_fields_once_in_order() {
+    let (mut store, instance) = v2_file(
+        r#"(defn round [row]
+             (let [effects (atom [])
+                   mark (fn [n value] (swap! effects conj n) value)
+                   [one wide flag label rest-fields] row
+                   copy (list (mark 1 (list (first one))) (mark 2 wide)
+                              (mark 3 flag) (mark 4 label) (mark 5 rest-fields))]
+               (if (and (list? row) (list? one) (list? rest-fields)
+                        (= 1 (count one)) (= false flag)
+                        (= [1 2 3 4 5] @effects))
+                 copy (throw "invalid list or field order"))))"#,
+        "type one = tuple<u64>;
+         type many = tuple<u64,u64,u64,u64,u64,u64,u64,u64,u64,u64,u64,u64>;
+         type row = tuple<one,u64,option<bool>,string,many>;
+         export round: func(value: row) -> row;",
+        &["round"],
+    );
+    let row = Val::Tuple(vec![
+        Val::Tuple(vec![Val::U64(u64::MAX)]),
+        Val::U64(9007199254740993),
+        Val::Option(Some(Box::new(Val::Bool(false)))),
+        Val::String("🦀".into()),
+        Val::Tuple((0..12).map(Val::U64).collect()),
+    ]);
+    let mut output = [Val::Bool(false)];
+    instance
+        .get_func(&mut store, "round")
+        .unwrap()
+        .call(&mut store, std::slice::from_ref(&row), &mut output)
+        .unwrap();
+    assert_eq!(output, [row]);
+}

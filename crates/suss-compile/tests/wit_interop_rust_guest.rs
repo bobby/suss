@@ -308,9 +308,9 @@ fn generated_rust_guest_and_suss_preserve_boundary_values_and_reject_before_host
     assert_eq!(
         seen.call(&mut store, ()).unwrap().0,
         count + retained,
-        "invalid flags reached Rust guest"
+        "malformed v2 values reached Rust guest"
     );
     println!(
-        "PASS48direct-Rust and Rust-host -> Suss -> generated-Rust-guest calls plus24successful retained-packet replays after GC; malformed source flags reject before Rust effects; no outer imports"
+        "PASS 48 direct and through-Suss Rust calls plus 24 retained packet replays after GC. Invalid v2 projections rejected before Rust effects. No outer imports."
     );
 }
