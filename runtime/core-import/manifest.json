@@ -8,8 +8,8 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "2888709a7d799b08f5bbc0148cd5803071ae6f313bc7bbaeec2c40833a1e5758",
-  "reviews-sha256": "9043ee060e79497c4b56829c228d5475cf52d0a0a6581feab2822183fa71f2d4",
+  "recipe-sha256": "f4bab508a8451ecea3d29704dd80cea0e5372349410213c42bbbb64728022d00",
+  "reviews-sha256": "254a0dbf3556fac76ef045fdc0dc3e6fe30ed92773fb653231db368def51fcb4",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -15761,6 +15761,245 @@
         "crates/suss-cli/tests/clojure_nested_associative.rs",
         "crates/suss-cli/tests/usermanager_application.rs"
       ]
+    },
+    {
+      "id": "runtime:*print-fn*:76",
+      "name": "*print-fn*",
+      "kind": "defonce",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 76,
+      "end-line": 80,
+      "byte-start": 2529,
+      "byte-end": 2745,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "21ade17aeec085f0eee205d55b61a9ce037445410fd81f111bb9b4bd5e0ccd38",
+      "extracted": "extracted/0511.cljs",
+      "extracted-sha256": "4ae9f2d760c664cbe480b14d412e0a80434804d92594fed92dab3dd900d9286a",
+      "patch": "docs/compatibility/patches/printing-output-sink.json",
+      "patch-sha256": "b63fa423c3a521354f7f780aa6d19172bf82240f74375f092df625948671e7f7",
+      "adapted-form-sha256": "36b97e2f0b9166dd5233e51587106147f0670163ad746514208a9f0fb5f826ed",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [],
+      "semantic-tests": [
+        "crates/suss-cli/tests/printer_options.rs",
+        "crates/suss-cli/tests/compiled_official_command.rs"
+      ]
+    },
+    {
+      "id": "runtime:*out*:67",
+      "name": "*out*",
+      "kind": "def",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 67,
+      "end-line": 70,
+      "byte-start": 2424,
+      "byte-end": 2485,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "f2c8d95ddc4373c13f1385339d57bfde2ae0208a00c3764aa5687c760a80fa0a",
+      "extracted": "extracted/0512.cljs",
+      "extracted-sha256": "e38dab4eea663735381982a0e7297a0d061edf1db379bcdd0ca2b82616f1fec5",
+      "patch": "docs/compatibility/patches/printing-output-writer.json",
+      "patch-sha256": "ddb5c87f0db23df2390382ced69cf11e859a9f5a80d56bff7a886a8a7e21f653",
+      "adapted-form-sha256": "55607924095aae01b9b19c374b4ddcd4de9fec679e8f1360716808c64da33ec5",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "IWriter",
+        "*print-fn*"
+      ],
+      "semantic-tests": [
+        "crates/suss-cli/tests/printer_options.rs",
+        "crates/suss-cli/tests/compiled_official_command.rs"
+      ]
+    },
+    {
+      "id": "runtime:flush:10416",
+      "name": "flush",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10416,
+      "end-line": 10417,
+      "byte-start": 290823,
+      "byte-end": 290850,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "391cfb3aabc9ac927cb454aa55f30ecd8eeba656fbd2c5bbf69badb5b3411060",
+      "extracted": "extracted/0513.cljs",
+      "extracted-sha256": "0d05d3c7352d46c9959b58ba522e0ed971c35047bf95c6ffdd1eeadf286c890b",
+      "patch": "docs/compatibility/patches/printing-flush.json",
+      "patch-sha256": "e71568fd8dc7b031e1bafc435418ebab263fd716bd389a878810cd4d050922da",
+      "adapted-form-sha256": "f2354b7d9b03cb3254d2235868958229e42a4f0e8d61457b5bbb6bc246eb202b",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "*out*",
+        "IWriter"
+      ],
+      "semantic-tests": [
+        "crates/suss-cli/tests/printer_options.rs",
+        "crates/suss-cli/tests/compiled_official_command.rs"
+      ]
+    },
+    {
+      "id": "runtime:newline:10589",
+      "name": "newline",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10589,
+      "end-line": 10595,
+      "byte-start": 295996,
+      "byte-end": 296145,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "1b7245c0a0b4c9c11d07f8b685b67364705b74a6b944da84d64c2cee22de891c",
+      "extracted": "extracted/0514.cljs",
+      "extracted-sha256": "8ce33303792eb7a96a058e7eeabfe89211a4b9c00a343de1279e3461a733dbe3",
+      "patch": "docs/compatibility/patches/printing-newline.json",
+      "patch-sha256": "b790f4865566cd164134b5dde79cdec92766f7e557e5ff01be7d4331763fdd64",
+      "adapted-form-sha256": "0faf5b40d3930b0c3aa48f41e88f957975d215b9eb8472f48fa89ac692d7ae83",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "*out*",
+        "IWriter"
+      ],
+      "semantic-tests": [
+        "crates/suss-cli/tests/printer_options.rs",
+        "crates/suss-cli/tests/compiled_official_command.rs"
+      ]
+    },
+    {
+      "id": "runtime:pr:10607",
+      "name": "pr",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10607,
+      "end-line": 10613,
+      "byte-start": 296380,
+      "byte-end": 296624,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "b70655e87947361d2da6dacfbffe8bf55bae2726507e044c43deb8fb4adf1ece",
+      "extracted": "extracted/0515.cljs",
+      "extracted-sha256": "48614f87ce510b4496f3503375de988b68c7465931a31d0901dbff1cc814dad4",
+      "patch": "docs/compatibility/patches/printing-pr.json",
+      "patch-sha256": "616b65ef1b956af5d8c7882ae4ab6e8795cbb37670a59cb1ac0b9c755863aaa8",
+      "adapted-form-sha256": "ad647ea24a269cb4056b4352e60e2f62a8ecb9d1c8ab8ef6721adbf0bdc5a6e2",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "*out*",
+        "pr-seq-writer"
+      ],
+      "semantic-tests": [
+        "crates/suss-cli/tests/printer_options.rs",
+        "crates/suss-cli/tests/compiled_official_command.rs"
+      ]
+    },
+    {
+      "id": "runtime:print:10615",
+      "name": "print",
+      "kind": "def",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10615,
+      "end-line": 10621,
+      "byte-start": 296626,
+      "byte-end": 296851,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "2660336a98ab7fc4c1fec59942a6c03a468763db5ea3898e18a625f4497411ae",
+      "extracted": "extracted/0516.cljs",
+      "extracted-sha256": "d22f5107f6bab878668f2a44fb86bb1df1f9e5a6945dd558d565d3146592a753",
+      "patch": "docs/compatibility/patches/printing-print.json",
+      "patch-sha256": "37437855fc669a0e0673e695df3d7868c62534b00e579b70d36dc12a0b1ebf21",
+      "adapted-form-sha256": "11cce484ad3c0ee4efdbccab2d50b42d2e97879ebb94dceb297a4ccbcb20a353",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "*print-readably*",
+        "pr"
+      ],
+      "semantic-tests": [
+        "crates/suss-cli/tests/printer_options.rs",
+        "crates/suss-cli/tests/compiled_official_command.rs"
+      ]
+    },
+    {
+      "id": "runtime:prn:10643",
+      "name": "prn",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10643,
+      "end-line": 10648,
+      "byte-start": 297301,
+      "byte-end": 297429,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "1062146a664c054d128d5ef171b16b822bcee10f478fb233ea5803e4c11cf107",
+      "extracted": "extracted/0517.cljs",
+      "extracted-sha256": "26425be9328f0fb01ad91a5019cb24ca0723ff1afbfec4fbf66eab09213f945e",
+      "patch": "docs/compatibility/patches/printing-prn.json",
+      "patch-sha256": "8379a776eadf15f79ec8d92fe4a721ea226219dd6ef9d80f8ad8cd88b301dfb2",
+      "adapted-form-sha256": "b11478fcdf5619b42d08a089405bd0aa458df46fe97e5d142523e77f09e01f26",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "pr",
+        "newline",
+        "flush",
+        "*flush-on-newline*"
+      ],
+      "semantic-tests": [
+        "crates/suss-cli/tests/printer_options.rs",
+        "crates/suss-cli/tests/compiled_official_command.rs"
+      ]
+    },
+    {
+      "id": "runtime:println:10629",
+      "name": "println",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10629,
+      "end-line": 10635,
+      "byte-start": 296987,
+      "byte-end": 297160,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "8d188e031dbacbc7dcf1223cfbd3d20974e3a8cfeae77eca07753907ad16f9e9",
+      "extracted": "extracted/0518.cljs",
+      "extracted-sha256": "187199009b4612777ec65f3279a5444e15407968b059af99cb686a7abef9e4c3",
+      "patch": "docs/compatibility/patches/printing-println.json",
+      "patch-sha256": "2c0cc90f3efaa06afd2729c5c0954ba398e09c03ecc19da44eff9c5172798c64",
+      "adapted-form-sha256": "f30a7e47fd26404de4f21a812be50c1ea720a58ee6c8c1b7bf9cfb729afffa2e",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "*print-readably*",
+        "prn"
+      ],
+      "semantic-tests": [
+        "crates/suss-cli/tests/printer_options.rs",
+        "crates/suss-cli/tests/compiled_official_command.rs"
+      ]
     }
   ],
   "loader": {
@@ -16291,6 +16530,14 @@
     "extracted/0508.cljs": "890438ae6d9d99f307f1c3b602800aef8f87e80b82ae090388b918b999493db5",
     "extracted/0509.cljs": "d8be0e1e76a8e47c53790bb0a8da687723e8d6ca1070bbd067109324ad229811",
     "extracted/0510.cljs": "1a0b90acfd2d9510ccb3667dc69d2bdbcc0e34396628d4ab4282f9c0bef38d6f",
-    "suss/core.sus": "47f421afbf3d3885a095ffffdc7d04c25dde3cb434584b016ba6af540d7336ac"
+    "extracted/0511.cljs": "4ae9f2d760c664cbe480b14d412e0a80434804d92594fed92dab3dd900d9286a",
+    "extracted/0512.cljs": "e38dab4eea663735381982a0e7297a0d061edf1db379bcdd0ca2b82616f1fec5",
+    "extracted/0513.cljs": "0d05d3c7352d46c9959b58ba522e0ed971c35047bf95c6ffdd1eeadf286c890b",
+    "extracted/0514.cljs": "8ce33303792eb7a96a058e7eeabfe89211a4b9c00a343de1279e3461a733dbe3",
+    "extracted/0515.cljs": "48614f87ce510b4496f3503375de988b68c7465931a31d0901dbff1cc814dad4",
+    "extracted/0516.cljs": "d22f5107f6bab878668f2a44fb86bb1df1f9e5a6945dd558d565d3146592a753",
+    "extracted/0517.cljs": "26425be9328f0fb01ad91a5019cb24ca0723ff1afbfec4fbf66eab09213f945e",
+    "extracted/0518.cljs": "187199009b4612777ec65f3279a5444e15407968b059af99cb686a7abef9e4c3",
+    "suss/core.sus": "784e55e6407fdc92f57f93b5ef9626d81a89a4f776e7e64ea8ed12de66dd0180"
   }
 }

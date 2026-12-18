@@ -9769,6 +9769,51 @@ reduces them without incurring seq initialization"
       (if ks
         (associate m k (assoc-in (lookup m k) ks v))
         (associate m k v)))))
+
+(def ^:dynamic *print-fn*
+  (fn [s] (throw (ex-info "No output stream is installed" {}))))
+
+(def ^:dynamic *out*
+  (reify
+    IWriter
+    (-write [_ s]
+      (when (false? (*print-fn* s))
+        (throw (ex-info "Output write failed" {}))))
+    (-flush [_]
+      (when (false? (*print-fn* ""))
+        (throw (ex-info "Output flush failed" {}))))
+    Object
+    (write [this s] (-write this s))
+    (append [this s] (-write this s) this)
+    (flush [this] (-flush this))))
+
+(def flush
+  (fn [] (-flush *out*) nil))
+
+(def newline
+  (fn [] (-write *out* "\n") nil))
+
+(def pr
+  (fn [& objs]
+    (when (seq objs) (pr-seq-writer objs *out* nil))
+    nil))
+
+(def print
+  (fn [& objs]
+    (binding [*print-readably* false]
+      (apply pr objs))))
+
+(def prn
+  (fn [& objs]
+    (apply pr objs)
+    (newline)
+    (when *flush-on-newline* (flush))
+    nil))
+
+(def println
+  (fn [& objs]
+    (binding [*print-readably* false]
+      (apply prn objs))))
 ;   Copyright (c) Rich Hickey. All rights reserved.
 ;   The use and distribution terms for this software are covered by the
 ;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)

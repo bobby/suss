@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "2660336a98ab7fc4c1fec59942a6c03a468763db5ea3898e18a625f4497411ae",
+  "replacement": "(def print\n  (fn [& objs]\n    (binding [*print-readably* false]\n      (apply pr objs))))",
+  "rationale": "Bind human-readable output for the duration of the call only. The pinned declaration and EPL license are retained in the core import."
+}

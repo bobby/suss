@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "21ade17aeec085f0eee205d55b61a9ce037445410fd81f111bb9b4bd5e0ccd38",
+  "replacement": "(def ^:dynamic *print-fn*\n  (fn [s] (throw (ex-info \"No output stream is installed\" {}))))",
+  "rationale": "Adapt the host string sink to a dynamic binding. An unconfigured component raises a language error without importing stdout. The pinned declaration and EPL license are retained in the core import."
+}

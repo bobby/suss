@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "b70655e87947361d2da6dacfbffe8bf55bae2726507e044c43deb8fb4adf1ece",
+  "replacement": "(def pr\n  (fn [& objs]\n    (when (seq objs) (pr-seq-writer objs *out* nil))\n    nil))",
+  "rationale": "Use the existing sequence printer with dynamic options and no text for zero arguments. The pinned declaration and EPL license are retained in the core import."
+}
