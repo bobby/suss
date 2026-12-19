@@ -14,6 +14,7 @@ use suss_reader::Symbol;
 
 mod resource_contexts;
 mod bindings;
+mod wasi;
 
 /// One resolved world or interface import path exposed as a Runtime source var.
 #[derive(Debug, Clone)]
@@ -28,7 +29,8 @@ pub struct AotOptions {
     /// None preserves the shipped compilation budget. Does not configure artifact execution.
     pub compile_fuel: Option<u64>,
     pub exports: Vec<(String, Symbol)>,
-    /// Explicit synchronous WIT path to qualified Runtime var mappings.
+    /// Explicit synchronous mappings. For pinned WASI interfaces the WIT
+    /// declaration selects synchronous or asynchronous dispatch.
     pub imports: Vec<(String, Symbol)>,
     pub async_imports: Vec<AsyncImportMapping>,
     /// Merge the component's modules and optimize them with Binaryen
@@ -296,20 +298,12 @@ pub(crate) fn compile_inputs_with_options(
     source_paths: &[PathBuf],
     options: &AotOptions,
 ) -> CompileResult<Vec<u8>> {
-    let mut resolve = portable::aot::Resolve::new();
-    // The WIT package, its deps/ directory and every file wit-parser may read.
-    crate::build_cache::inputs::tree(wit_path);
-    let (package, _) = resolve.push_path(wit_path).map_err(|error| {
-        let message = format!("Failed to resolve WIT {}: {error:#}", wit_path.display());
-        if error.downcast_ref::<std::io::Error>().is_some() {
-            CompileError::Io(message)
-        } else {
-            CompileError::Wit(message)
-        }
-    })?;
+    let (mut resolve, package) = wasi::application(wit_path)?;
     let world = resolve
         .select_world(&[package], wit_world)
         .map_err(|error| CompileError::Wit(format!("Failed to select WIT world: {error:#}")))?;
+    let options = wasi::bindings(&resolve, world, options)?;
+    let options = options.as_ref();
     resource_contexts::select_import_identities(&mut resolve, world)?;
     resource_contexts::select_export_identities(&mut resolve, world);
     let resource_symbols = portable::aot::resource_api_symbols(&resolve, world)

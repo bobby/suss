@@ -105,3 +105,54 @@ fn cli_import_flags_and_project_configuration_select_providers_and_invalidate_ca
         }
     }
 }
+
+#[test]
+fn official_wasi_application_resumes_timer_and_observes_arguments_and_random_bytes() {
+    let root = tempfile::tempdir().unwrap();
+    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/wasi/clock");
+    for file in ["app.sus", "api.wit", "deps.sus"] {
+        std::fs::copy(example.join(file), root.path().join(file)).unwrap();
+    }
+    let invoke = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root.path())
+            .env("SUSS_BUILD_DIR", root.path().join("cache"))
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let build = || invoke(&["compile", "--config", "deps.sus"]);
+    let output = build();
+    assert!(output.status.success(), "{output:?}");
+    for (argument, expected) in [("short", "4"), ("normal", "16")] {
+        let output = invoke(&["run", "clock.wasm", argument]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), expected);
+    }
+
+    let config = root.path().join("deps.sus");
+    let original = std::fs::read_to_string(&config).unwrap();
+    let wait = "\"wasi:clocks/monotonic-clock@0.3.1#wait-for\" host/wait-for";
+    std::fs::write(&config, original.replace(wait, "")).unwrap();
+    let output = build();
+    assert!(!output.status.success(), "{output:?}");
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("mapping"),
+        "{output:?}"
+    );
+
+    std::fs::write(&config, original).unwrap();
+    let wit = root.path().join("api.wit");
+    let text = std::fs::read_to_string(&wit).unwrap();
+    std::fs::write(
+        &wit,
+        text.replace("environment@0.3.1", "environment@0.3.99"),
+    )
+    .unwrap();
+    let output = build();
+    assert!(!output.status.success(), "{output:?}");
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("wasi:cli@0.3.99"),
+        "{output:?}"
+    );
+}

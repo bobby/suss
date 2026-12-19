@@ -26,6 +26,8 @@ python3 scripts/wasi_lock.py --wasm-tools /path/to/wasm-tools-1.258.0 \
 The first command verifies tracked file content, identities and dependency
 closure offline. The second uses upstream tooling to resolve each graph and
 validate/decode its binary WIT package. Neither executes WASI capabilities.
-The prototype compiler still uses `crates/suss-compile/src/wasi/`; this source
-lock is the replacement input, pending compiler-tools migration and executing
-binding tests. No bundled prototype WIT is deleted yet.
+The compiler embeds the official CLI distribution with its dependency copies
+for the command world. Application WIT can also reference the six primary
+packages by exact version. The compiler checks these embedded sources against
+the lock and includes their bytes in the compiler identity. See the
+[application example](../../examples/wasi/clock/) for an executing check.

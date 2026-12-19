@@ -1,0 +1,12 @@
+(ns app
+  (:require [host] [suss.async])
+  (:require-macros [suss.async :refer [future await]]))
+
+(defn run []
+  (future
+    (let [start (host/now)
+          size (if (= (second (host/args)) "short") 4 16)]
+      (await (host/wait-for 1000000))
+      (if (< (host/now) start)
+        (throw "monotonic clock went backwards")
+        (count (host/bytes size))))))
