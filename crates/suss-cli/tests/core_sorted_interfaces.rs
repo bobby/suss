@@ -139,6 +139,10 @@ fn sorted_protocol_aliases_retained_values_reload_and_method_arities() {
         let mut session = setup(phase);
         // Reload the actual retained source, preserving old nominal instances and callees.
         session.eval(CORE).unwrap();
+        // Ordinary source sessions have no shipped Var helpers. Install the
+        // test replacement from the namespace that owns the definition.
+        session.enter_namespace("suss.core").unwrap();
+        session.eval("(def install-test-root (fn [v] (def -sorted-seq v)))").unwrap();
         session.enter_namespace("user").unwrap();
         session.collect().unwrap();
         for (protocol, saved) in [
@@ -277,7 +281,7 @@ fn sorted_protocol_aliases_retained_values_reload_and_method_arities() {
         }
         // An explicit public redefinition is visible through both namespace aliases;
         // the previously captured protocol function remains callable after GC.
-        session.eval("(def old-sorted-method cljs.core/-sorted-seq) (alter-var-root #'cljs.core/-sorted-seq (constantly (fn [coll ascending?] 99)))").unwrap();
+        session.eval("(def old-sorted-method cljs.core/-sorted-seq) (suss.core/install-test-root (fn [coll ascending?] 99))").unwrap();
         session.collect().unwrap();
         for namespace in ["cljs.core", "suss.core"] {
             expect_number(
@@ -292,7 +296,7 @@ fn sorted_protocol_aliases_retained_values_reload_and_method_arities() {
             17.0,
         );
         session
-            .eval("(alter-var-root #'suss.core/-sorted-seq (constantly old-sorted-method))")
+            .eval("(suss.core/install-test-root old-sorted-method)")
             .unwrap();
         expect_number(
             &mut session,

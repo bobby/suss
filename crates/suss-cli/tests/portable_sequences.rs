@@ -250,11 +250,15 @@ fn variadic_live_class_failures_are_typed_and_recover_after_gc() {
     session
         .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
+    // Ordinary source sessions have no shipped Var helpers. Install the
+    // test replacement from the namespace that owns the definition.
+    session.enter_namespace("suss.core").unwrap();
+    session.eval("(def install-test-root (fn [v] (def IndexedSeq v)))").unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def saved-class cljs.core/IndexedSeq) (def receiver (fn [& xs] xs)) (def argument-effect 0)").unwrap();
     for value in ["nil", "false", "7", "(fn [& xs] xs)"] {
         session
-            .eval(&format!("(alter-var-root #'cljs.core/IndexedSeq (constantly {value}))"))
+            .eval(&format!("(suss.core/install-test-root {value})"))
             .unwrap();
         assert!(eval_bool(&mut session, "(nil? (receiver))"));
         assert!(
@@ -270,7 +274,7 @@ fn variadic_live_class_failures_are_typed_and_recover_after_gc() {
             RuntimeNumber::Long(17)
         );
         session
-            .eval("(alter-var-root #'cljs.core/IndexedSeq (constantly saved-class))")
+            .eval("(suss.core/install-test-root saved-class)")
             .unwrap();
         assert_eq!(
             eval_number(&mut session, "(first (receiver 29))"),

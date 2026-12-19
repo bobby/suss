@@ -41,6 +41,10 @@ fn ordinary_source_core_loads_and_reads_the_live_get_callback_in_both_phases() {
         session
             .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
             .unwrap();
+        // Ordinary source sessions have no shipped Var helpers. Install the
+        // test replacement from the namespace that owns the definition.
+        session.enter_namespace("suss.core").unwrap();
+        session.eval("(def install-test-root (fn [v] (def get v)))").unwrap();
         session.enter_namespace("user").unwrap();
         assert_eq!(
             printed(
@@ -52,9 +56,9 @@ fn ordinary_source_core_loads_and_reads_the_live_get_callback_in_both_phases() {
            (assoc-in {} [:a :b] 9)
            (let [saved suss.core/get]
              (try
-               (alter-var-root #'suss.core/get (constantly (fn [m k] [:shadow k])))
+               (suss.core/install-test-root (fn [m k] [:shadow k]))
                [(get-in {} [:a :b]) (get-in {:a 11} [:a] :missing)]
-               (finally (alter-var-root #'suss.core/get (constantly saved)))))])"#
+               (finally (suss.core/install-test-root saved))))])"#
             ),
             "[7 false :missing {:a {:b 9}} [[:shadow :b] 11]]"
         );

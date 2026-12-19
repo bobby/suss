@@ -115,9 +115,13 @@ fn small_vector_captures_constructor_and_empty_node_before_entry_redefinition() 
         .unwrap();
     session.enter_namespace("suss.core").unwrap();
     session.eval("(deftype PersistentVector [meta cnt shift root tail __hash]) (set! (.-EMPTY_NODE PersistentVector) 17)").unwrap();
+    // Ordinary source sessions have no shipped Var helpers. Install the
+    // test replacement from the namespace that owns the definition.
+    session.enter_namespace("suss.core").unwrap();
+    session.eval("(def install-test-root (fn [v] (def PersistentVector v)))").unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def literal-original-vector suss.core/PersistentVector) (deftype LiteralReplacement [meta cnt shift root tail __hash]) (set! (.-EMPTY_NODE LiteralReplacement) 23)").unwrap();
-    session.eval("(def literal-before [(do (alter-var-root #'suss.core/PersistentVector (constantly LiteralReplacement)) (set! (.-EMPTY_NODE literal-original-vector) 19) 31)])").unwrap();
+    session.eval("(def literal-before [(do (suss.core/install-test-root LiteralReplacement) (set! (.-EMPTY_NODE literal-original-vector) 19) 31)])").unwrap();
     session.collect().unwrap();
     assert!(boolean(
         &mut session,
