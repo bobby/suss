@@ -193,6 +193,10 @@
     "bindings": {
       "path": "docs/compatibility/bootstrap/checked-bindings.sus",
       "sha256": "17fb166ccf06f56b63d62cef5ecaa5088d6c3fd372b5e92510c7493e0dd14702"
+    },
+    "api": {
+      "path": "docs/compatibility/bootstrap/portable-api.sus",
+      "sha256": "6cab875a1995ec7be8239b08e14d3dae8a6d46797db3eeaddaf396e0d6c0d513"
     }
   }
 }

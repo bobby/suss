@@ -6202,4 +6202,158 @@
    :classification :adapted :rationale "Compiler binding expansion preserves inline field lookup. Clojure 1.13.0-alpha12 supplies checked map patterns and selectors. See docs/runtime/checked-destructuring.md for the independent source pin and runtime projections."
    :status :in-progress :adaptation-path "crates/suss-compile/src/portable/hir/destructuring.rs" :alternative nil
    :tests ["tests/oracle/function-parameter-cases.json"]}
+  "runtime:cloneable?:1275"
+  {:source-sha256 "8925f0f32f30f6aeec3cee4ae689160f5f67f37ae2fea9f2fcc8fa9d62772762"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["ICloneable"]
+   :classification :adapted :rationale "Query the pinned clone protocol for a Suss value."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:reduceable?:2254"
+  {:source-sha256 "8719cac5c6e148349ef53ee88752f6641508e8b058dd4d41e7ad2ab723860ad7"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["IReduce"]
+   :classification :adapted :rationale "Query the reduction protocol using the upstream spelling."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:default-dispatch-val:11688"
+  {:source-sha256 "239853015b889259fcee5ee3b369de33de9416d710490ea6b5d75f914bb2af70"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["IMultiFn"]
+   :classification :adapted :rationale "Read the corresponding public method on the existing multimethod protocol."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:dispatch-fn:11692"
+  {:source-sha256 "38134662fa7dafbf99b28fcd42663072d950b4008a887258d239359146578b60"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["IMultiFn"]
+   :classification :adapted :rationale "Read the corresponding public method on the existing multimethod protocol."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:update-keys:12082"
+  {:source-sha256 "6f37ee96ee4431d1b3e22224d0af28b1c3dacf76f4e35109d013d5a67ca88d29"
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["transient" "reduce-kv" "with-meta"]
+   :classification :adapted :rationale "Clojure 1.12.6 update-keys preserves metadata and builds a new map with transient accumulation."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:update-vals:12067"
+  {:source-sha256 "c10ab0f8a025bba2b1624b5ab68c5053313ba3a4d7d265a6815c6e5fa8b57bcf"
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["transient" "reduce-kv" "with-meta" "IEditableCollection"]
+   :classification :adapted :rationale "Adapt the Clojure 1.12.6 editable collection check to a Suss protocol query."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:memoize:11196"
+  {:source-sha256 "ff370cb6c6604bf9351b49562b0126a9d442973d3eabb186b92bece7aba45331"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["atom" "swap!" "find" "apply"]
+   :classification :adapted :rationale "Clojure 1.12.6 caches argument lists to entries, including nil and false results."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:boolean?:2331"
+  {:source-sha256 "2e7d8541604b7ff408289618a183b890e64d36174b4f357adbd2171069f9925b"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["suss.bootstrap/boolean?"]
+   :classification :adapted :rationale "Use the primitive boolean tag test."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:infinite?:2445"
+  {:source-sha256 "bd707e72e64b84aeed8882df76d8481cb16eba18486fdf92a449674bf6242355"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["double" "=="]
+   :classification :adapted :rationale "Test signed infinities after numeric conversion and reject non-numbers."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:unchecked-char:2856"
+  {:source-sha256 "eeb8715fd09cbf6a13c589b8028da00db2d7664a9b66031dab5f15d3a0466d30"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["char" "unchecked-long" "bit-and"]
+   :classification :adapted :rationale "Truncate to one UTF-16 unit under the Suss platform string contract."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:to-array-2d:3829"
+  {:source-sha256 "f78045139a1d957f4b9eac30a2d9565a97c5579b424fec4a641c5187768bdf86"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["map" "to-array"]
+   :classification :adapted :rationale "Convert the rows and the outer collection to fresh Suss arrays."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:set-from-indexed-seq:9587"
+  {:source-sha256 "9c3e58b35b6087ae2b2a7032ba0adc06658496d6562a2203313945474241822f"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["into"]
+   :classification :adapted :rationale "Consume the supplied sequence without direct access to JS array fields."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:seq-to-map-for-destructuring:9076"
+  {:source-sha256 "f9f87ae0ecd58926cc456e2035ecb730eb5ab8baefd245e42c032e4dce26ae52"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["PersistentArrayMap" "to-array"]
+   :classification :adapted :rationale "Use the normal persistent map implementation for keyword arguments."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:shuffle:2598"
+  {:source-sha256 "832ad5aa0e7fe14a2b03d4ff5d6b6ec2eb2b947b6ac6ee0c032e4e66969cb499"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["rand-int" "vec" "assoc"]
+   :classification :adapted :rationale "A shrinking random prefix selects a uniform permutation without mutating the caller collection."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:parsing-err:12226"
+  {:source-sha256 "0588c524de165562360f96cd6fc2d370db56e4405bf748139d3e257ba0744f64"
+   :visibility :private :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["type" "str"]
+   :classification :adapted :rationale "Report non-string arguments through a Suss language error."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:parse-boolean:12271"
+  {:source-sha256 "82fe353fa945ad468e2d1430e3c2ca4af74e10bf199346b961eb1c8f4c7bcd93"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["case" "string?"]
+   :classification :adapted :rationale "Only exact lowercase strings parse in Clojure 1.12.6."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:parse-uuid:12261"
+  {:source-sha256 "71c8a33986b402a35bc96eac6f487de5ab6019d1a0f731d8ae203b7d2dadd650"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["uuid-read"]
+   :classification :adapted :rationale "Reuse the tagged UUID reader and return nil for malformed text."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:uuid:11727"
+  {:source-sha256 "6453f2bec08ef10572d9bc162051bebd1cfbd79e86f0e83b0913f7a7ad7d02b4"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["uuid-read"]
+   :classification :adapted :rationale "The UUID constructor creates a validated 128-bit value."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:random-uuid:11733"
+  {:source-sha256 "72e58ac1ca81881deb3b5c34fb78f60c6b4b691ec28b3c731b8865d8002a89e4"
+   :visibility :public :arities {:fixed [0] :variadic-min nil}
+   :dependencies ["rand-int" "uuid-from-parts"]
+   :classification :adapted :rationale "Construct a version 4 value with the variant and version bits masked explicitly."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:Inst:1458"
+  {:source-sha256 "f566daba4a7a66a3b2d9df7407a0dc0fa6e466f66dc1eb1e0410abb90c97e50b"
+   :visibility :public :arities nil
+   :dependencies ["BootstrapDate"]
+   :classification :adapted :rationale "Provide the epoch millisecond protocol for the Suss date representation."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:inst?:1470"
+  {:source-sha256 "4b1d1db7dc361fc42dbd7650be1f4c714be9686ea11b713750afda7c63ce49d6"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["Inst"]
+   :classification :adapted :rationale "Test the date protocol."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:inst-ms:1465"
+  {:source-sha256 "e0bb84508534f37db98483c8e0570526fc696b8c00f25f65dcb9e2d92f351fbf"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["Inst"]
+   :classification :adapted :rationale "Read epoch milliseconds from the date protocol."
+   :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
 }}
