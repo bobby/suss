@@ -498,7 +498,7 @@ impl MacroHost<'_> {
 }
 
 // The macro bridge transports metadata as ordinary maps, without byte spans.
-// Recover the spans of written position keys before analysis elides the
+// Only elide unchanged reader entries. Recover written spans before filtering the
 // reader's indexing keys. Use the reader's end coordinates so reordering or
 // copying two equal arguments does not transfer annotations between them.
 fn restore_written_positions(
@@ -528,22 +528,24 @@ fn restore_written_positions(
         Some((line?, column?))
     }
     use crate::portable::hir::position_name;
-    let mut written = std::collections::BTreeMap::new();
+    // Track the winning prefix per key. None denotes explicit metadata.
+    // Remember the actual indexed value so a macro may replace a coordinate
+    // while retaining all other entries from the original metadata map.
+    let mut positions = std::collections::BTreeMap::new();
     let mut pending = vec![input];
     while let Some(node) = pending.pop() {
         charge(1 + node.metadata.len() as u64)?;
         if let Some(coord) = end(&node.metadata) {
-            for prefix in &node.metadata {
+            for prefix in node.metadata.iter().rev() {
                 if let Some(name) = position_name(prefix) {
-                    written.insert((coord, name), prefix.span.clone());
+                    positions.insert((coord, name), (None, &prefix.span));
                 }
                 if let Kind::Map(entries) = &prefix.kind {
                     charge(entries.len() as u64)?;
-                    for key in entries.iter().step_by(2) {
-                        if key.span != prefix.span
-                            && let Some(name) = position_name(key)
-                        {
-                            written.insert((coord, name), key.span.clone());
+                    for pair in entries.chunks_exact(2) {
+                        if let Some(name) = position_name(&pair[0]) {
+                            let indexed = (pair[0].span == prefix.span).then_some(&pair[1].kind);
+                            positions.insert((coord, name), (indexed, &pair[0].span));
                         }
                     }
                 }
@@ -562,19 +564,20 @@ fn restore_written_positions(
         for prefix in &mut node.metadata {
             if let Kind::Map(entries) = &mut prefix.kind {
                 charge(entries.len() as u64)?;
-                for key in entries.iter_mut().step_by(2) {
-                    let Some(name) = position_name(key) else {
+                for pair in entries.chunks_exact_mut(2) {
+                    let Some(name) = position_name(&pair[0]) else {
                         continue;
                     };
-                    match coord {
-                        Some(coord) => {
-                            if let Some(span) = written.get(&(coord, name)) {
-                                key.span = span.clone();
-                            }
+                    match coord.and_then(|coord| positions.get(&(coord, name))) {
+                        Some((Some(Kind::Long(old)), _)) if matches!(&pair[1].kind, Kind::Long(new) if new == old) => {
+                            ()
                         }
-                        // A fresh or filtered metadata map has no reader
-                        // coordinates. Mark the key as written at the call.
-                        None => key.span = prefix.span.start..prefix.span.start,
+                        Some((Some(Kind::String(old)), _)) if matches!(&pair[1].kind, Kind::String(new) if new == old) => {
+                            ()
+                        }
+                        Some((None, span)) => pair[0].span = (*span).clone(),
+                        // A new or modified annotation was written at this call.
+                        _ => pair[0].span = prefix.span.start..prefix.span.start,
                     }
                 }
             }
