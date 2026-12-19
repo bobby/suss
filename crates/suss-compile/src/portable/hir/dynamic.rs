@@ -120,21 +120,28 @@ impl Analyzer<'_> {
             } else { &pair[1] };
             bindings.push((self.assignment_target(&pair[0])?, self.form(value)?));
         }
-        // Keep the source evaluation order, then validate the entire set
-        // before publishing a frame. Save results across the checks so
-        // arbitrary initializers, including suspended ones, execute once.
-        let mut initializers = Vec::new();
-        let mut checks = Vec::new();
+        // Both scope forms evaluate operands left to right before installing
+        // a frame. Check all Vars after the last initializer, preserving its
+        // value across the checks. Keep the scope itself in source position
+        // so a returning binding shares its ^:once captures with its body.
         if !roots && !self.privileged {
-            for (global, value) in &mut bindings {
+            let mut checks = Vec::new();
+            for (global, _) in &bindings {
                 let test = self.binding_flag(form, global.clone(), Bitwise::BindingEligible);
                 let message = format!("Can't dynamically bind non-dynamic var: {}/{}",
                     global.namespace(), global.name());
                 let error = self.binding_error(form, message);
                 checks.push(self.control_if(form, test, self.literal_form(form, Literal::Nil), error));
-                let init = self.fresh_binding(form, value.clone());
-                *value = self.local(form, init.id);
-                initializers.push(init);
+            }
+            if let Some((_, last)) = bindings.last_mut() {
+                let init = self.fresh_binding(form, last.clone());
+                checks.push(self.local(form, init.id));
+                *last = Hir {
+                    source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
+                    kind: std::sync::Arc::new(Expression::Let {
+                        bindings: vec![init], body: Box::new(self.do_hir(form, checks)),
+                    }),
+                };
             }
         }
         let target = self.target.take();
@@ -163,21 +170,12 @@ impl Analyzer<'_> {
             let body = self.exception_region(form, vec![], body);
             Expression::DynamicScope { roots, bindings, body: Box::new(body) }
         };
-        let scope = Hir {
+        Ok(Hir {
             source: None,
             span: form.span.clone(),
             metadata: form.metadata.clone(),
             ty: Type::Value,
             kind: std::sync::Arc::new(kind),
-        };
-        if checks.is_empty() { return Ok(scope); }
-        checks.push(scope);
-        let body = self.do_hir(form, checks);
-        Ok(Hir {
-            source: None, span: form.span.clone(), metadata: form.metadata.clone(), ty: Type::Value,
-            kind: std::sync::Arc::new(Expression::Let {
-                bindings: initializers, body: Box::new(body),
-            }),
         })
     }
 }
