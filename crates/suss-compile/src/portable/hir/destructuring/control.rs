@@ -11,7 +11,7 @@
 use super::*;
 
 impl Analyzer<'_> {
-    fn control_expansion(&self, form: &Form) -> Expansion {
+    pub(super) fn control_expansion(&self, form: &Form) -> Expansion {
         let mut occupied = self
             .locals
             .keys()

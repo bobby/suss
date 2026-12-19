@@ -21,6 +21,8 @@
         (throw (suss.bootstrap/error (str "Missing required key: " k)))
         value))))
 
+(def ^:private --binding-req! req!)
+
 (def some-vals
   (fn [m]
     (when m

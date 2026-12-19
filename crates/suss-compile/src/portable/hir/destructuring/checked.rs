@@ -59,10 +59,21 @@ fn fields(items: &[Form], invalid: &impl Fn() -> Diagnostic) -> Result<Vec<Field
             continue;
         };
         if OUTPUTS.contains(&dir.name.as_str()) || matches!(dir.name.as_str(), "as" | "or") {
+            if dir.namespace.is_some()
+                || (dir.name != "or"
+                    && !matches!(&value.kind, Kind::Symbol(sym) if sym.namespace.is_none()))
+            {
+                return Err(invalid());
+            }
             continue;
         }
         if keyword(binding, "req!") {
             for pair in pairs(value)?.chunks_exact(2).rev() {
+                if !matches!(&pair[0].kind, Kind::Symbol(sym) if sym.namespace.is_none())
+                    && !matches!(&pair[0].kind, Kind::Map(_))
+                {
+                    return Err(invalid());
+                }
                 fields.push(Field {
                     target: Some(pair[0].clone()),
                     lookup: pair[1].clone(),
@@ -71,7 +82,11 @@ fn fields(items: &[Form], invalid: &impl Fn() -> Diagnostic) -> Result<Vec<Field
             }
             continue;
         }
-        let base = dir.name.trim_end_matches('!');
+        let base = dir.name.strip_suffix('!').unwrap_or(&dir.name);
+        if !matches!(base, "keys" | "syms" | "strs") || (base == "strs" && dir.namespace.is_some())
+        {
+            return Err(invalid());
+        }
         let required = dir.name.ends_with('!');
         let Kind::Vector(names) = &value.kind else {
             return Err(invalid());
@@ -91,7 +106,7 @@ fn fields(items: &[Form], invalid: &impl Fn() -> Diagnostic) -> Result<Vec<Field
             let lookup = if bound {
                 let (ns, local) = match &name.kind {
                     Kind::Symbol(sym) => (&sym.namespace, &sym.name),
-                    Kind::Keyword(kw) => (&kw.namespace, &kw.name),
+                    Kind::Keyword(kw) if base == "keys" => (&kw.namespace, &kw.name),
                     _ => return Err(invalid()),
                 };
                 if ns.is_some() && (dir.namespace.is_some() || base == "strs") {
@@ -204,17 +219,18 @@ impl Expansion {
             let k = self.fresh(&lookup, "key");
             out.extend([k.clone(), lookup.clone()]);
             selected.push(k.clone());
-            if target.is_none() && !required {
-                continue;
-            }
-            let mut target = target.unwrap_or_else(|| self.fresh(pattern, "unused"));
-            let local = Self::local(&target);
+            let local = target.as_ref().and_then(Self::local);
             let mut args = vec![map.clone(), k.clone()];
             for (key, name, used) in &mut defaults {
                 if local.as_ref().is_some_and(|l| equal(key, l)) || equal(key, &lookup) {
                     if required {
                         let spelling = match &lookup.kind {
                             Kind::Keyword(kw) => kw.to_string(),
+                            Kind::String(text) => String::from_utf16_lossy(text),
+                            Kind::List(items) if items.len() == 2 => match &items[1].kind {
+                                Kind::Symbol(sym) => format!("(quote {sym})"),
+                                _ => String::from("binding"),
+                            },
                             _ => String::from("binding"),
                         };
                         return Err(fail(
@@ -233,8 +249,14 @@ impl Expansion {
                     args.push(name.clone());
                 }
             }
+            // Keys after & contribute their defaults to projections even
+            // when no local needs to read the selected value.
+            if target.is_none() && !required {
+                continue;
+            }
+            let mut target = target.unwrap_or_else(|| self.fresh(pattern, "unused"));
             let v = if required && missing.is_none() {
-                call(pattern, "suss.core/req!", args)
+                call(pattern, "suss.core/--binding-req!", args)
             } else if let Some(m) = missing.filter(|_| required) {
                 let value = self.fresh(pattern, "value");
                 let absent = self.fresh(pattern, "absent");
@@ -331,25 +353,13 @@ impl Analyzer<'_> {
             return Err(fail(form.span.clone(), "selector requires one map"));
         };
         let mut items = pairs(pattern)?.to_vec();
-        let mut occupied: BTreeSet<_> = self
-            .locals
-            .keys()
-            .chain(self.fields.keys())
-            .cloned()
-            .collect();
-        collect_names(form, &mut occupied);
-        let mut expansion = Expansion {
-            next: self.next,
-            occupied,
-            context: "let",
-        };
+        let mut expansion = self.control_expansion(form);
         let input = expansion.fresh(form, "input");
         let mut outputs = Vec::new();
         for d in OUTPUTS {
-            if let Some(entry) = items
-                .chunks_exact_mut(2)
-                .find(|entry| keyword(&entry[0], d))
-            {
+            if let Some(entry) = items.chunks_exact_mut(2).find(|entry| {
+                keyword(&entry[0], d) && !matches!(entry[1].kind, Kind::Nil | Kind::Bool(false))
+            }) {
                 let name = expansion.fresh(pattern, d);
                 entry[1] = name.clone();
                 outputs.extend([key(pattern, d), name]);

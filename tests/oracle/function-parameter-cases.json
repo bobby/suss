@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "282f30748ac62dcd98bdaccb6fcfcc69d66995e37897e658065c8429d7c1ed07",
+  "cases-sha256": "cde68f6fdd7fc07030bce2277e8f70324f2662cbdcf539acc52d37a7ab922d5d",
   "cases": [
     {
       "id": "vector-missing",
@@ -463,6 +463,96 @@
       "source": "((selector {:keys [id & :kind] :select s}) {:id 7 :kind :ok :extra 9})",
       "clojure": "1.13.0-alpha12",
       "expected": "{:id 7, :kind :ok}"
+    },
+    {
+      "id": "checked-literal-default",
+      "source": "(let [{:keys [& :x] :or {:x 42} :select s :all a} {:other false}] [s a])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[{:x 42} {:x 42, :other false}]"
+    },
+    {
+      "id": "checked-ignore-req-redef",
+      "source": "(with-redefs [req! (fn [_ _] 11)] [(let [{:keys! [a]} {:a 42}] a) (try ((selector {:keys! [x] :select s}) {}) (catch :default _ :missing))])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[42 :missing]"
+    },
+    {
+      "id": "checked-false-output",
+      "source": "(selector {:keys! [a] :select false})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.IllegalArgumentException: form must contain at least one of :select :excess :missing :all"
+    },
+    {
+      "id": "checked-mixed-false",
+      "source": "(selector {:keys [x] :select s :all false})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-extra-bang",
+      "source": "(selector {:keys!! [a] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-empty-defaults",
+      "source": "(selector {:defaults [] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-unknown",
+      "source": "(selector {:foo [] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-sym-keyword",
+      "source": "(selector {:syms! [:foo] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-req-vector",
+      "source": "(selector {:req! {[x] :a} :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-req-qualified",
+      "source": "(selector {:req! {other/a :a} :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-req-keyword",
+      "source": "(selector {:req! {:a :a} :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-ns-strs",
+      "source": "(selector {:x/strs! [a] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-ns-select",
+      "source": "(selector {:foo/select s :missing m})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-required-string-default",
+      "source": "(let [{:strs! [x] :or {x 1}} {}] x)",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.Exception: Can't supply default value for required key: x"
+    },
+    {
+      "id": "checked-required-symbol-default",
+      "source": "(let [{:syms! [x] :or {x 1}} {}] x)",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.Exception: Can't supply default value for required key: (quote x)"
     }
   ]
 }
