@@ -176,13 +176,9 @@ impl Analyzer<'_> {
         };
         *target = Some(Box::new(class_value.clone()));
         let mut parameters = Vec::new();
-        let mut arguments = vec![Hir {
-            source: None,
-            span: args[0].span.clone(),
-            metadata: Vec::new(),
-            ty: Type::Value,
-            kind: std::sync::Arc::new(Expression::Global(class_global)),
-        }];
+        // An old factory still constructs the class it was created for,
+        // even after another declaration replaces the global type name.
+        let mut arguments = vec![class_value.clone()];
         for field in fields {
             let Kind::Symbol(symbol) = &field.kind else {
                 unreachable!()
@@ -210,7 +206,7 @@ impl Analyzer<'_> {
             ty: Type::Closure(parameters.len()),
             kind: std::sync::Arc::new(Expression::Function {
                 parameters,
-                captures: vec![],
+                captures: vec![class_binding.id],
                 body: Box::new(construction),
                 once: None,
             }),

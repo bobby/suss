@@ -269,6 +269,20 @@ impl Analyzer<'_> {
         arity: usize,
         schema: Vec<Hir>,
     ) -> Hir {
+        self.protocol_key_binding(form, protocol, method, arity, schema, true)
+    }
+
+    /// References can precede a core protocol declaration. A user declaration
+    /// instead installs a fresh key, leaving previously captured values intact.
+    fn protocol_key_binding(
+        &mut self,
+        form: &Form,
+        protocol: &Global,
+        method: &str,
+        arity: usize,
+        schema: Vec<Hir>,
+        once: bool,
+    ) -> Hir {
         let global = self.environment.protocol_key(protocol, method, arity);
         // A key is never a type value, so its name is never printed.
         let mut schema = schema;
@@ -285,7 +299,7 @@ impl Analyzer<'_> {
                 name_span: form.span.clone(),
                 docstring: None,
                 initializer: Some(Box::new(descriptor)),
-                once: true,
+                once,
                 linked: None,
             }),
         };
@@ -394,20 +408,23 @@ impl Analyzer<'_> {
                         "satisfies? requires a protocol name and value",
                     ));
                 }
-                let protocol = self.named_global(&args[0])?;
-                // Like the pin's macro, the marker follows the resolved syntactic
-                // protocol name, not a runtime alias of a protocol object.
-                let marker = self.stable_key(&args[0], &protocol, "", 0, vec![]);
+                // Evaluate the protocol expression before the receiver and
+                // keep the same value for the marker test and native fallback.
+                let protocol = self.form(&args[0])?;
+                let protocol_binding = self.fresh_binding(&args[0], protocol);
+                let protocol_value = self.local(&args[0], protocol_binding.id);
                 let value = self.form(&args[1])?;
                 let binding = self.fresh_binding(&args[1], value);
                 let value = self.local(&args[1], binding.id);
-                let condition = self.nominal(form, Nominal::Satisfies, vec![marker, value.clone()]);
-                let protocol_value = Hir {
-                    source: None,
-                    span: args[0].span.clone(),
-                    metadata: args[0].metadata.clone(),
-                    ty: Type::Value,
-                    kind: std::sync::Arc::new(Expression::Global(protocol)),
+                let condition = if self.privileged {
+                    // The bootstrap's stable names permit monomorphic marker sites.
+                    let global = self.named_global(&args[0])?;
+                    let marker = self.stable_key(&args[0], &global, "", 0, vec![]);
+                    self.nominal(form, Nominal::Satisfies, vec![marker, value.clone()])
+                } else {
+                    // A dynamic protocol can vary for the same receiver. The
+                    // descriptor-only inline cache is invalid for these sites.
+                    self.nominal(form, Nominal::ProtocolSatisfies, vec![protocol_value.clone(), value.clone()])
                 };
                 let symbol = suss_reader::Symbol {
                     namespace: Some("suss.core".into()),
@@ -447,7 +464,7 @@ impl Analyzer<'_> {
                     metadata: form.metadata.clone(),
                     ty: Type::Value,
                     kind: std::sync::Arc::new(Expression::Let {
-                        bindings: vec![binding],
+                        bindings: vec![protocol_binding, binding],
                         body: Box::new(body),
                     }),
                 })
@@ -464,9 +481,7 @@ impl Analyzer<'_> {
                 self.check_builtin_extension(class, &args[1..])?;
                 if let Some(kind) = NativeKind::from_form(class) {
                     let mut effects = self.native_protocol_extensions(form, &args[1..], kind)?;
-                    if effects.is_empty() {
-                        effects.push(self.literal_form(form, Literal::Nil));
-                    }
+                    effects.push(self.literal_form(form, Literal::Nil));
                     return Ok(self.do_hir(form, effects));
                 }
                 if matches!(&class.kind, Kind::Symbol(symbol) if symbol.namespace.is_none() && matches!(symbol.name.as_str(), "symbol" | "bigint"))
@@ -498,14 +513,13 @@ impl Analyzer<'_> {
                 }
                 let binding = self.fresh_binding(class, value);
                 let class_value = self.local(class, binding.id);
+                let inline = inline_fields.is_some();
                 let (type_declaration, fields) = inline_fields
                     .map(|(declaration, fields, _)| (declaration, fields))
                     .unwrap_or_else(|| (class.clone(), Vec::new()));
                 let mut effects = self.protocol_extensions(form, &args[1..], class_value,
-                    &fields, false, &type_declaration)?;
-                if effects.is_empty() {
-                    effects.push(self.literal_form(form, Literal::Nil));
-                }
+                    &fields, inline, &type_declaration)?;
+                effects.push(self.literal_form(form, Literal::Nil));
                 let body = self.do_hir(form, effects);
                 Ok(Hir {
                     source: None,

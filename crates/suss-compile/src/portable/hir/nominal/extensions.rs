@@ -460,7 +460,7 @@ impl Analyzer<'_> {
                         signature,
                         true,
                         fields,
-                        true,
+                        in_deftype,
                         false,
                         None,
                         Some(type_declaration),

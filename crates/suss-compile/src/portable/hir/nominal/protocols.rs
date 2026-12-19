@@ -119,7 +119,8 @@ impl Analyzer<'_> {
             unreachable!()
         };
         let mut bindings = Vec::new();
-        let marker = self.stable_key(form, protocol, "", 0, vec![]);
+        let stable = self.privileged || protocol.namespace() == "suss.core";
+        let marker = self.protocol_key_binding(form, protocol, "", 0, vec![], stable);
         bindings.push(self.fresh_binding(form, marker));
         let mut methods = Vec::new();
         let mut definitions = Vec::new();
@@ -202,7 +203,7 @@ impl Analyzer<'_> {
                 }
                 let key_index = bindings.len();
                 let descriptor =
-                    self.stable_key(params, protocol, &symbol.name, parameters.len(), schema);
+                    self.protocol_key_binding(params, protocol, &symbol.name, parameters.len(), schema, stable);
                 let key = self.fresh_binding(params, descriptor);
                 let key_value = self.local(params, key.id);
                 bindings.push(key);
@@ -338,7 +339,7 @@ impl Analyzer<'_> {
         let protocol = protocol.clone();
         let mut effects = vec![
             self.protocol_native_definition(form, &protocol, None, protocol_value.clone()),
-            self.nominal_definition(form, name, protocol_value)?,
+            self.nominal_definition(form, name, protocol_value.clone())?,
         ];
         // Only the last entry for each method is the complete wrapper; preceding
         // entries are the captured dispatcher bindings, initialized in order.
@@ -360,15 +361,17 @@ impl Analyzer<'_> {
                 bindings.push(binding);
             }
         }
-        // Before symbols are available during bootstrap, return nil.
+        // A bare fragment lacks the Symbol type. Preserve the truth of
+        // defprotocol with its protocol value until quoting is available.
         let symbols = suss_reader::Symbol {
             namespace: Some("suss.core".into()),
             name: "Symbol".into(),
         };
         let result = if self.environment.current_namespace(self.phase) == "suss.core"
-            || self.environment.resolve(self.phase, &symbols, name.span.clone()).is_err()
         {
             self.literal_form(form, Literal::Nil)
+        } else if self.environment.resolve(self.phase, &symbols, name.span.clone()).is_err() {
+            protocol_value
         } else {
             let part = |kind| Form {
                 span: name.span.clone(),
