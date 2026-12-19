@@ -333,7 +333,7 @@
 (def ^:private qualified-var
   (fn [sym]
     (let [owner (find-ns (core-ns-alias (symbol (namespace sym))))]
-      (when owner (get (ns-interns owner) (symbol (name sym)))))))
+      (when owner (suss.bootstrap/namespace-var owner (name sym))))))
 (def ns-resolve
   (fn
     ([ns sym] (ns-resolve ns nil sym))
@@ -343,11 +343,11 @@
        (let [scope (the-ns (core-ns-alias ns))]
          (if (namespace sym)
            (qualified-var (binding [*ns* scope] (reader-resolve-symbol sym)))
-           (or (get (ns-interns scope) sym)
+           (or (suss.bootstrap/namespace-var scope (name sym))
                (if-let [target (get (namespace-slot scope ns-refers-slot) (name sym))]
                  (qualified-var target)
                  (when-not (name-list-contains? (namespace-slot scope ns-excluded-slot) (name sym))
-                   (let [v (get (ns-interns 'suss.core) sym)]
+                   (let [v (suss.bootstrap/namespace-var (the-ns 'suss.core) (name sym))]
                      (when-not (:private (meta v)) v)))))))))))
 (def resolve
   (fn

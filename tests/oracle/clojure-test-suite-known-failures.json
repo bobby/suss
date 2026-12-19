@@ -162,7 +162,6 @@
   "clojure.core-test.contains-qmark/test-contains?#76": "verdict:fail",
   "clojure.core-test.contains-qmark/test-contains?#77": "verdict:fail",
   "clojure.core-test.count/test-count#20": "verdict:fail",
-  "clojure.core-test.counted-qmark/test-counted?#14": "verdict:fail",
   "clojure.core-test.dissoc/test-dissoc#17": "observation:undecodable",
   "clojure.core-test.double-qmark/test-double?#10": "verdict:fail",
   "clojure.core-test.double-qmark/test-double?#11": "verdict:fail",
