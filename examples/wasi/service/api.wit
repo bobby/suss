@@ -1,0 +1,4 @@
+package example:service;
+world api {
+  include wasi:http/service@0.3.1;
+}

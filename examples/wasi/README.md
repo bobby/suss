@@ -63,3 +63,37 @@ The first call returns zero for access denied. The second verifies that a
 wildcard bind is denied, then returns the ephemeral port assigned on
 `127.0.0.1`. The socket closes before the call returns. The example does
 not listen for connections or contact a remote system.
+
+## Invoke a service or middleware
+
+From `examples/wasi`, compile the two projects and send one request at a time.
+
+```sh
+(cd service && suss compile --config deps.sus)
+(cd middleware && suss compile --config deps.sus)
+suss run --http /hello service/service.wasm
+suss run --http /hello --next service/service.wasm middleware/middleware.wasm
+suss run --http /missing --next service/service.wasm middleware/middleware.wasm
+```
+
+The [service](service/app.sus) responds to `/hello` with status 200 and the
+body `hello`. The `/outbound` route passes the request to the HTTP client so
+you can observe the local host’s denial. Other paths return 404 with
+`missing`. The
+[middleware](middleware/app.sus) forwards the request to the supplied
+service and changes a successful 200 response to 202. It preserves the body
+and leaves other status codes alone. Both projects include the official HTTP
+world in their WIT file.
+
+`--http` sends an empty GET to the component in process. It accepts an
+absolute path with an optional query. The request uses the authority
+`localhost`. There is no listener or external HTTP connection. The runner
+prints a status line followed by the response bytes as they arrive. It does
+not print headers or trailers. HTTP status codes are ordinary responses.
+Handler errors or body failures make the command fail and can leave partial
+output.
+
+Use `--next` for one downstream service. The runner validates the selected
+handlers and imports before instantiation. Both components share the grants
+provided on the command line. Outbound `wasi:http/client.send` is denied,
+including when the separate loopback socket grant is present.

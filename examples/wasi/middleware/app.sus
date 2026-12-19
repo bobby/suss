@@ -1,0 +1,12 @@
+(ns app
+  (:require [suss.async] [suss.result :as result] [handler] [response])
+  (:require-macros [suss.async :refer [future await]]))
+
+(defn handle [req]
+  (future
+    (let [outcome (await (handler/handle req))]
+      (when (result/ok? outcome)
+        (let [reply (result/value outcome)]
+          (when (= 200 (response/get-status-code reply))
+            (result/unwrap! (response/set-status-code reply 202)))))
+      outcome)))

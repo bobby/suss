@@ -428,6 +428,16 @@ impl<'a> Types<'a, wasm_encoder::InstanceType> {
             name,
             wasm_encoder::ComponentTypeRef::Type(wasm_encoder::TypeBounds::Eq(referenced)),
         );
+        // Resource constructors and methods must still reference the type
+        // exported under their own name. A same-interface alias (for example
+        // HTTP fields -> headers -> trailers) introduces an additional name.
+        if let TypeDefKind::Type(Type::Id(target)) = self.resolve.types[id].kind
+            && self.resolve.types[target].owner == self.resolve.types[id].owner
+            && matches!(self.resolve.types[target].kind, TypeDefKind::Resource)
+        {
+            self.defined.insert(id, created);
+            return Ok(());
+        }
         for index in self.defined.values_mut() {
             if *index == referenced {
                 *index = created;

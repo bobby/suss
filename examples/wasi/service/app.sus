@@ -1,0 +1,27 @@
+(ns app
+  (:require [suss.async] [suss.result :as result] [request] [response] [fields] [client])
+  (:require-macros [suss.async :refer [future await]]))
+
+(defn no-trailers []
+  (let [none (result/ok nil)]
+    (first (suss.wit.future/write
+             "result<option<own<wasi:http/types@0.3.1#fields>>,wasi:http/types@0.3.1#error-code>"
+             none none))))
+
+(defn reply [path]
+  (let [found (= path "/hello")
+        bytes (if found [104 101 108 108 111 10] [109 105 115 115 105 110 103 10])
+        [body writer] (suss.wit.stream/write "u8" bytes)
+        [res sent] (response/new (fields/make) body (no-trailers))]
+    (suss.resource/close! sent)
+    (when-not found
+      (result/unwrap! (response/set-status-code res 404)))
+    (result/ok res)))
+
+(defn handle [req]
+  (future
+    (let [path (request/get-path-with-query req)]
+      (if (= path "/outbound")
+        (await (client/send req))
+        (do (suss.resource/close! req)
+            (reply path))))))

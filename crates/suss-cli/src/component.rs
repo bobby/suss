@@ -1,10 +1,18 @@
 //! Load and run components with the native reference host.
-use crate::args::Grants;
+use crate::args::{Grants, HttpRequest};
+mod web;
 use suss_compile::build_cache;
 
 /// Run a compiled WASM component with WASI support
-pub fn run(path: &str, invoke: &str, command_mode: bool, args: &[String], grants: &Grants) {
-    match run_component_impl(path, invoke, command_mode, args, grants) {
+pub fn run(
+    path: &str,
+    invoke: &str,
+    command_mode: bool,
+    args: &[String],
+    grants: &Grants,
+    http: Option<&HttpRequest>,
+) {
+    match run_component_impl(path, invoke, command_mode, args, grants, http) {
         Ok(()) => {}
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -20,6 +28,7 @@ fn run_component_impl(
     command_mode: bool,
     args: &[String],
     grants: &Grants,
+    http: Option<&HttpRequest>,
 ) -> Result<(), String> {
     use wasmtime::component::{Component, Linker, ResourceTable, Val};
     use wasmtime::{Config, Engine, Store};
@@ -65,6 +74,10 @@ fn run_component_impl(
     }
     let engine = Engine::new(&config).map_err(|e| format!("Failed to create engine: {}", e))?;
 
+    if let Some(request) = http {
+        return web::run(&engine, path, request, grants);
+    }
+
     // Load component from file
     let bytes =
         std::fs::read(path).map_err(|e| format!("Failed to load component '{path}': {e:#}"))?;
@@ -79,6 +92,15 @@ fn run_component_impl(
         && (command_mode
             || invoke == "wasi:cli/run@0.3.1#run"
             || (invoke == "run" && component.get_export_index(None, "run").is_none()));
+    if command_mode
+        && !official_command
+        && component.get_export_index(None, "run").is_none()
+        && component.get_export_index(None, web::HANDLER).is_some()
+    {
+        return Err(
+            "HTTP component requires suss run --http /path [--next SERVICE] COMPONENT".into(),
+        );
+    }
     let invoke = if official_command {
         "wasi:cli/run@0.3.1#run"
     } else {
