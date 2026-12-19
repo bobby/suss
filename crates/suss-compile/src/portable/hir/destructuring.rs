@@ -685,7 +685,7 @@ mod tests {
         let expanded = expand("([{a :a b :b c :c d :d e :e f :f g :g :as all :or {a 0}}] a)");
         let locals = bindings(&expanded)
             .chunks_exact(2)
-            .filter(|pair| call_name(&pair[1]) == Some("get"))
+            .filter(|pair| call_name(&pair[1]) == Some("--binding-get"))
             .map(|pair| {
                 let Kind::Symbol(name) = &pair[0].kind else {
                     panic!("local")
