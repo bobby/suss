@@ -221,7 +221,7 @@ fn effectful_collection_child_retains_analyzed_operands_without_reexpansion() {
             .declare_cell(phase, "suss.core", "PersistentVector")
             .unwrap();
         environment.declare_cell(phase, "user", "effects").unwrap();
-        let source = "(let [copy [(do (def effects (+ (mark 0) (mark 1))) 42)]] (inspect copy))";
+        let source = "(let [copy [(do (set! effects (+ (mark 0) (mark 1))) 42)]] (inspect copy))";
         let mut host = Observe::default();
         portable::prepare_fragment_forms_with_expander(
             read_forms(source).unwrap(),

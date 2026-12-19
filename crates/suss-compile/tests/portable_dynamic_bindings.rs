@@ -35,15 +35,16 @@ fn dynamic_scope_requires_a_fixed_body_and_complete_snapshot_value_pairs() {
     let Expression::Do(items) = malformed.kind_mut() else {
         panic!("fragment")
     };
-    let Expression::Let { body, .. } = items[0].kind_mut() else {
-        panic!("evaluated initializers")
-    };
-    let Expression::Do(checked) = body.kind_mut() else {
-        panic!("dynamic validation")
-    };
-    let Expression::DynamicScope { body, .. } = checked.last_mut().unwrap().kind_mut() else {
+    let Expression::DynamicScope { body, bindings, .. } = items[0].kind_mut() else {
         panic!("scope")
     };
+    let Expression::Let { body: checked, bindings: saved } = &*bindings[0].1.kind else {
+        panic!("evaluated initializer")
+    };
+    let Expression::Do(checks) = &*checked.kind else { panic!("dynamic validation") };
+    assert_eq!(checks.len(), 2);
+    assert!(matches!(&*checks[0].kind, Expression::If { .. }));
+    assert!(matches!(&*checks[1].kind, Expression::Local(id) if *id == saved[0].id));
     **body = Hir {
         source: None,
         span: 1..5,

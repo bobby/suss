@@ -93,7 +93,13 @@ fn async_try_and_dynamic_regions_retain_executable_bodies_and_handler_scope() {
     let Expression::AsyncDynamicScope { bindings, body, .. } = &*single(body).kind else {
         panic!("async dynamic")
     };
-    await_local(&bindings[0].1, x);
+    let Expression::Let { bindings: saved, body: checked } = &*bindings[0].1.kind else {
+        panic!("initializer before eligibility check")
+    };
+    assert_eq!(saved.len(), 1);
+    await_local(&saved[0].value, x);
+    let Expression::Do(checks) = &*checked.kind else { panic!("dynamic validation") };
+    assert!(matches!(&*checks.last().unwrap().kind, Expression::Local(id) if *id == saved[0].id));
     await_local(body, x);
     let payload = payload.as_ref().unwrap();
     let Expression::Let {

@@ -147,9 +147,9 @@ fn retained_export_metadata_reads_mutable_vars_and_runs_initializers_once() {
 (def ticks 0)
 (def ^:export run (fn [value] (def ticks (inc ticks)) (+ value marker)))
 (def ^:export install (fn [mode]
- (def run (if (= mode 0)
+ (alter-var-root #'run (fn [_] (if (= mode 0)
   (fn [value] (def ticks (inc ticks)) (+ value marker))
-  (fn [value] (future (def ticks (inc ticks)) (await (future (+ value 10))))))) nil))
+  (fn [value] (future (def ticks (inc ticks)) (await (future (+ value 10)))))))) nil))
 (def ^:export snapshot (fn [] (list initialized ticks)))"#,
     )
     .unwrap();

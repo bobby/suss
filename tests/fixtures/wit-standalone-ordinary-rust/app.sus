@@ -1,11 +1,11 @@
 (ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(def gates {}) (def bodies 0) (def finished 0) (def caught 0) (def last-ticket 0)
+(def gates (atom {})) (def bodies (atom 0)) (def finished (atom 0)) (def caught (atom 0)) (def last-ticket (atom 0))
 (def ^:dynamic *ticket* 0)
 (defn work [ticket packet mode suffix]
  (future (binding [*ticket* ticket]
   (let [gate (suss.async/completion)]
-   (assert (not (contains? gates [ticket 0])))
-   (def gates (assoc gates [ticket 0] gate))
+   (assert (not (contains? @gates [ticket 0])))
+   (swap! gates assoc [ticket 0] gate)
    (try
     (let [outcome
       (try
@@ -15,22 +15,22 @@
          (if (= mode 2) (throw "source-body-error")
           (suss.result/ok (assoc packet :label (str (:label packet) suffix)
                             :items (conj (:items packet) delta))))))
-       (catch :default error (def caught (inc caught)) (suss.result/err (str "caught-" ticket))))]
-     (def bodies (inc bodies)) outcome)
+       (catch :default error (swap! caught inc) (suss.result/err (str "caught-" ticket))))]
+     (swap! bodies inc) outcome)
     (finally
      (let [cleanup (suss.async/completion)]
-      (def gates (assoc gates [ticket 1] cleanup))
+      (swap! gates assoc [ticket 1] cleanup)
       (await cleanup)
       (assert (= *ticket* ticket))
-      (def gates (dissoc gates [ticket 0] [ticket 1]))
-      (def finished (inc finished)) (def last-ticket ticket))))))))
+      (swap! gates dissoc [ticket 0] [ticket 1])
+      (swap! finished inc) (reset! last-ticket ticket))))))))
 (defn run [ticket packet mode] (work ticket packet mode "|run"))
 (defn run-alt [ticket packet mode] (work ticket packet mode "|alt"))
-(defn ready [ticket phase] (contains? gates [ticket phase]))
+(defn ready [ticket phase] (contains? @gates [ticket phase]))
 (defn signal [ticket phase value reject]
- (if-let [gate (get gates [ticket phase])]
-  (let [before [bodies finished caught]
+ (if-let [gate (get @gates [ticket phase])]
+  (let [before [@bodies @finished @caught]
         done (if reject (suss.async/reject! gate "source-rejection") (suss.async/resolve! gate value))]
-   (assert (= before [bodies finished caught]))
+   (assert (= before [@bodies @finished @caught]))
    (assert (false? (suss.async/resolve! gate 999))) done) false))
-(defn view [] (list bodies finished caught last-ticket (count gates)))
+(defn view [] (list @bodies @finished @caught @last-ticket (count @gates)))
