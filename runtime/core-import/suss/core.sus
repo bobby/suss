@@ -9962,7 +9962,7 @@ reduces them without incurring seq initialization"
          ([] (rf))
          ([result] (rf result))
          ([result input]
-            (let [i (vswap! ia inc)
+            (let [i (vreset! ia (inc @ia))
                   v (f i input)]
               (if (nil? v)
                 result

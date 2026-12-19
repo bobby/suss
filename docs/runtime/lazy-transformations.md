@@ -93,8 +93,8 @@ Since #597 `tests/oracle/lazy-transformation-cases.json` is recorded on JVM
 Clojure by `scripts/oracle.py`; its counters and trace are atoms in
 `tests/oracle/preludes/lazy-transformation.cljc`, lazy inputs are `lazy-seq`s,
 thrown values are `ex-info`s, and redefinitions use `with-redefs`. Two cases
-that called the ClojureScript `-first` protocol method were deleted. Known
-failure: a vector of 32 or fewer elements isn't chunked (#659). Realizing a seq
+that called the ClojureScript `-first` protocol method were deleted.
+Vectors of all nonzero sizes use chunked traversal. Realizing a seq
 again after it threw sees the thunk's captured locals cleared, as in JVM Clojure,
 so a lazy map or filter is then empty: lazy-seq's thunk is a `^:once` fn, which
 clears each captured object local at its last use outside a loop (#660).

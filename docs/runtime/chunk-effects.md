@@ -85,10 +85,11 @@ slice does not reclassify them or imply compiled upstream defprotocol support.
 
 ## Commands and results
 
-Since #597 the corpus is recorded on JVM Clojure by `scripts/oracle.py`; the ClojureScript runner and scripts named below are deleted. JVM Clojure differs on three
-cases, recorded as known failures: `demand-31` and `demand-32` (#618) and
-`with-meta-realizes` (#619). `chunk-retry` no longer decorates the seq with
-metadata, so its retry and caching are compared with JVM Clojure.
+The JVM Clojure cases in `tests/oracle/chunk-effect-cases.json` cover
+31, 32 and 33 elements. A nonempty vector exposes a chunked seq even
+when it fits entirely in the tail. A new metadata wrapper on a lazy
+sequence realizes the original once. The separate retry case checks
+failed thunks without decorating the sequence.
 
 - First pinned run failed because the original fixture incorrectly required
   IChunkedSeq on a31-element IndexedSeq. Retained failure log:

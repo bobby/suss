@@ -80,8 +80,9 @@ The JVM prelude `tests/oracle/preludes/object-arrays.cljc` builds object
 arrays for public array operations.
 
 The JVM cases cover `nth`, `indexed?`, `neg?`, search, operand order and
-macro shadowing. Bootstrap runs the same corpus. Three array sequence
-differences are tracked in #704.
+macro shadowing. Bootstrap runs the same corpus.
+Array and string seqs support traversal and reduction. Direct indexing of
+the underlying array or string remains separate from the seq protocols.
 Both arities of `nth` convert the index to a checked signed int before
 dispatch. Fractional indices truncate toward zero. Invalid conversions
 throw even when a default was supplied.

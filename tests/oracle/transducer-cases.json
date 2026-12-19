@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "5b46cce871b58693af686eeb25777395033c81433f267c5ca34a1fe162114630",
+  "cases-sha256": "05df9b4d8389bfaf2fad85dc2f9d60524f351e2e40667ad249e986946ec1f368",
   "cases": [
     {
       "id": "sequence-nil",
@@ -230,8 +230,8 @@
     },
     {
       "id": "leading-trailing",
-      "source": "[(drop-last [1 2 3]) (drop-last 2 (range 5)) (take-last 3 (range 5)) (take-last 0 [1]) (split-at 2 [1 2 3 4]) (split-with pos? [1 2 0 3]) (splitv-at 2 [1 2 3 4])]",
-      "expected": "[(1 2) (0 1 2) (2 3 4) nil [(1 2) (3 4)] [(1 2) (0 3)] [[1 2] (3 4)]]"
+      "source": "[(replicate 3 :x) (drop-last [1 2 3]) (drop-last 2 (range 5)) (take-last 3 (range 5)) (take-last 0 [1]) (split-at 2 [1 2 3 4]) (split-with pos? [1 2 0 3]) (splitv-at 2 [1 2 3 4])]",
+      "expected": "[(:x :x :x) (1 2) (0 1 2) (2 3 4) nil [(1 2) (3 4)] [(1 2) (0 3)] [[1 2] (3 4)]]"
     },
     {
       "id": "repeated-demand",
