@@ -241,7 +241,9 @@ impl BindingMap {
 impl Expansion {
     fn fresh(&mut self, parent: &Form, stem: &str) -> Form {
         loop {
-            let name = format!("__suss_destructure_{stem}_{}", self.next);
+            // Use the same __<id> suffix as other generated locals so an
+            // emit-form round trip can renumber expansion-specific IDs.
+            let name = format!("__suss_destructure_{stem}__{}", self.next);
             self.next += 1;
             if self.occupied.insert(name.clone()) {
                 return symbol(parent, &name);
@@ -683,7 +685,7 @@ mod tests {
     #[test]
     fn parameter_binding_qualified_shorthand_and_hygiene_preserve_local_metadata() {
         let expanded = expand(
-            "([__suss_destructure_param_0 {:box/keys [^:tag a other/b] :strs [other/c]}] [a b c])",
+            "([__suss_destructure_param__0 {:box/keys [^:tag a other/b] :strs [other/c]}] [a b c])",
         );
         let Kind::Vector(parameters) = &expanded[0].kind else {
             panic!("parameters")
