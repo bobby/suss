@@ -170,3 +170,45 @@ Current Array length support supersedes that rejection; the unchanged pinned
 shrink fixture is now checked as exact Booleanfalse after GC, with new native
 validation pending.
 See [iteration evidence and limits](../runtime/sequence-iteration.md).
+
+## Reproduce the compatibility report
+
+Run the commands from a checkout with the pinned submodule initialized.
+Keep generated reports outside the repository.
+
+```sh
+python3 scripts/cljs_reviews.py --report > /tmp/suss-public.json
+jq '.public[] | select(.status == "excluded") | {id, rationale, alternative}' /tmp/suss-public.json
+jq '.public[] | select(.name == "deref") | {id, upstream, arities, tests}' /tmp/suss-public.json
+python3 scripts/provenance.py
+python3 scripts/core_import.py --check
+```
+
+The JSON report joins the manual reviews to the pinned source. It includes
+the source range and digest, phase, classification, caller arities, adaptation
+path and test references. Look up a protocol or type to see its methods or
+generated factory under `members`. An exclusion records the host dependency
+and how to replace it. The generated [manifest](../../runtime/core-import/manifest.json)
+identifies the source and output hashes of imported forms and loader stages.
+The provenance check also verifies retained source and license notices.
+
+## Run the compatibility gate
+
+`scripts/verify-core-import.sh` checks source generation and runs the focused
+import tests. Use `scripts/verify-core-import.sh --beta` for the review checks,
+frozen oracle cases, upstream lock, reproducible bootstrap without Java or Node,
+and the complete locked Rust workspace baseline with two test threads.
+CI distributes the same workspace tests across jobs.
+
+The core corpus resolves public runtime definitions, protocol methods and
+constructors in value position in both stores. The review tests check that
+this set matches the inventory. Separate cases exercise behavior and calling
+conventions. The [migration guide](../runtime/core-migration.md) is checked
+against the expression corpus. The assembled core is scanned for duplicate
+implementations, including definitions introduced by loader stages.
+
+The vendored suite compares actual observations with a reviewed baseline.
+Inspect `tests/oracle/clojure-test-suite-known-failures.json` for the
+remaining differences. Passing that comparison means the observations
+match, including known failures, namespace diagnostics and guest judgments.
+Use the counts from the executed pipeline test when reporting results.

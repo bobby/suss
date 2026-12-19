@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "e95a6e50e57fb990aee2ed1e798adc36add9c2a525edd17adbbc1252c987dc7c",
+  "cases-sha256": "28411eed43d9c9778657a27a2eb2d0a1ba01ca5a296bd27849542feabece513e",
   "cases": [
     {
       "id": "expression-core-00",
@@ -433,6 +433,41 @@
       "id": "public-macro-macroexpand",
       "source": "[(macroexpand-1 '(->> 4 (+ 2))) (macroexpand '(->> 4 (+ 2))) (macroexpand '(let [x 1] x)) (macroexpand '(f (throw :never))) (macroexpand-1 '[:literal]) (macroexpand '(comment (throw :never)))]",
       "expected": "[(+ 2 4) (+ 2 4) (let* [x 1] x) (f (throw :never)) [:literal] nil]"
+    },
+    {
+      "id": "migration-keyword-values",
+      "source": "(let [settings {:debug false}] [(get settings :debug true) (get settings :verbose true)])",
+      "expected": "[false true]"
+    },
+    {
+      "id": "migration-persistent-data",
+      "source": "(let [m {:a 1 :b 2}] [m (update-vals m inc)])",
+      "expected": "[{:a 1, :b 2} {:a 2, :b 3}]"
+    },
+    {
+      "id": "migration-numbers",
+      "source": "[(+ 9007199254740992 1) (/ 3 2) (= 2 2.0) (== 2 2.0)]",
+      "expected": "[9007199254740993 3/2 false true]"
+    },
+    {
+      "id": "migration-dynamic-scope",
+      "source": "(binding [*print-length* 2] (pr-str [1 2 3]))",
+      "expected": "\"[1 2 ...]\""
+    },
+    {
+      "id": "migration-duplicate-key",
+      "source": "(let [k :tag] (try {k 1 :tag 2} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: :tag\""
+    },
+    {
+      "id": "migration-explicit-update",
+      "source": "(let [k :tag] (assoc {k 1} :tag 2))",
+      "expected": "{:tag 2}"
+    },
+    {
+      "id": "migration-pipeline",
+      "source": "(->> [1 2 3 4] (filter odd?) (map inc) (into []))",
+      "expected": "[2 4]"
     }
   ]
 }
