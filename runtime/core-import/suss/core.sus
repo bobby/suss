@@ -42,6 +42,13 @@
   (fn [milliseconds]
     (BootstrapDate. (suss.bootstrap/f64-time-clip milliseconds))))
 
+;; java.util.Date.hashCode folds the signed epoch milliseconds once.
+(def ^:private date-hash-code
+  (fn [o]
+    (let [ms (suss.bootstrap/cast (.valueOf o) 4)]
+      (suss.bootstrap/int-value
+        (suss.bootstrap/long-bit-xor ms (suss.bootstrap/long-unsigned-bit-shift-right ms 32))))))
+
 (declare PersistentVector MapEntry TransientVector tv-editable-root tv-editable-tail chunked-seq integer?)
 
 (declare array-copy tv-ensure-editable tv-push-tail tv-pop-tail unchecked-editable-array-for transient persistent! conj!)
@@ -1478,9 +1485,7 @@
     (false? o) 1237
 
     (instance? BootstrapDate o)
-    (let [ms (suss.bootstrap/cast (.valueOf o) 4)]
-      (suss.bootstrap/int-value
-        (suss.bootstrap/long-bit-xor ms (suss.bootstrap/long-unsigned-bit-shift-right ms 32))))
+    (date-hash-code o)
 
     (nil? o) 0
 
@@ -1492,13 +1497,22 @@
    collection implementing Iterable.
    See http://clojure.org/data_structures#hash for full algorithms."
   (fn [coll]
-  (when (or (nil? coll) (string? coll) (array? coll))
-    (throw (suss.bootstrap/error "hash-ordered-coll requires an iterable collection")))
-  (loop [n 0 hash-code 1 coll (seq coll)]
-    (if-not (nil? coll)
-      (recur (inc n) (bit-or (+ (imul 31 hash-code) (hash (first coll))) 0)
-        (next coll))
-      (mix-collection-hash hash-code n)))))
+    (cond
+      (or (implements? ICollection coll) (implements? ISeq coll))
+      (loop [n 0 h 1 xs (seq coll)]
+        (if xs
+          (recur (inc n) (bit-or (+ (imul 31 h) (hash (first xs))) 0) (next xs))
+          (mix-collection-hash h n)))
+
+      (implements? IIterable coll)
+      (let [it (-iterator coll)]
+        (loop [n 0 h 1]
+          (if (.hasNext it)
+            (recur (inc n) (bit-or (+ (imul 31 h) (hash (.next it))) 0))
+            (mix-collection-hash h n))))
+
+      :else
+      (throw (suss.bootstrap/error "hash-ordered-coll requires an iterable collection")))))
 
 (def ^number hash-unordered-coll
   "Returns the hash code, consistent with =, for an external unordered
@@ -12556,6 +12570,7 @@ reduces them without incurring seq initialization"
       (suss.bootstrap/keyword? x)
         (cljs.core/int (+ (case-symbol-hash-code x) -1640531527))
       (symbol? x) (case-symbol-hash-code x)
+      (instance? BootstrapDate x) (date-hash-code x)
       (map? x)
         (loop [xs (seq x) h 0]
           (if xs

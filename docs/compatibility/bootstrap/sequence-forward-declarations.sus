@@ -31,6 +31,13 @@
   (fn [milliseconds]
     (BootstrapDate. (suss.bootstrap/f64-time-clip milliseconds))))
 
+;; java.util.Date.hashCode folds the signed epoch milliseconds once.
+(def ^:private date-hash-code
+  (fn [o]
+    (let [ms (suss.bootstrap/cast (.valueOf o) 4)]
+      (suss.bootstrap/int-value
+        (suss.bootstrap/long-bit-xor ms (suss.bootstrap/long-unsigned-bit-shift-right ms 32))))))
+
 (declare PersistentVector MapEntry TransientVector tv-editable-root tv-editable-tail chunked-seq integer?)
 
 (declare array-copy tv-ensure-editable tv-push-tail tv-pop-tail unchecked-editable-array-for transient persistent! conj!)

@@ -153,7 +153,7 @@ def adapt(original, name):
         # Clojure sets take exactly one key. ILookup still accepts a default.
         result = result.replace('\n  (-invoke [coll k not-found]\n    (suss.bootstrap/direct-protocol-call ILookup -lookup coll k not-found))', '')
     if name == 'PersistentTreeMap':
-        # The complete pinned insertion method is shared by the three maps.
+        # Delegate to the Suss insertion helper shared by the three maps.
         methods = Scanner(result).all()[0].children
         method, = [m for m in methods if result[m.start:m.end].startswith('(-conj [coll entry]')]
         result = result[:method.start] + '(-conj [coll entry] (conj-map-entry coll entry))' + result[method.end:]

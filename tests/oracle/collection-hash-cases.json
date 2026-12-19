@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "4c73e2afab162e77b96742a525b7ec707acc6c1ae52d8890547043a1a3deced2",
+  "cases-sha256": "272581c5fd728f01afe2727b78613df9a7dfa904242808ee0c459ad76e5b13a6",
   "cases": [
     {
       "id": "ordered-empty",
@@ -294,6 +294,11 @@
       "id": "ordered-iterable-check",
       "source": "(mapv (fn [x] (try (hash-ordered-coll x) (catch :default e :threw))) [nil false \"foo\" (object-array [1 2]) [] (list 1 2) (range 2)])",
       "expected": "[:threw :threw :threw :threw -2017569654 156247261 802035103]"
+    },
+    {
+      "id": "ordered-requires-iteration",
+      "source": "(let [calls (atom 0)] [(try (hash-ordered-coll (only-seqable calls)) (catch :default e :threw)) @calls (hash-ordered-coll (only-iterable [])) (hash-ordered-coll (only-iterable [1 2]))])",
+      "expected": "[:threw 0 -2017569654 156247261]"
     }
   ]
 }

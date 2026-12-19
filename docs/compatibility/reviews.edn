@@ -1271,7 +1271,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:seq:1282" "runtime:first:1309" "runtime:next:1333" "runtime:hash:1054" "runtime:mix-collection-hash:1394" "compiled macro bootstrap pending"]
    :classification :adapted
-   :rationale "Reject nil and non-Iterable string and array receivers before walking the input, retaining Clojure ordered hashing for sequences and collections."
+   :rationale "Traverse Suss collections and sequences in order. Accept an external IIterable directly, rejecting seqable-only objects before invoking their methods."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/hash-ordered-coll.json"
    :alternative nil
@@ -3058,7 +3058,7 @@
   {:source-sha256 "2ba652546dd2df6915b3c7d18660eb813666166aaab21d7de9512278e729e962"
    :visibility :public
    :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["macro:bit-xor:1243" "macro:bit-shift-left:1260" "macro:bit-shift-right:1263" "binary64 arithmetic"]
+   :dependencies ["combine-hash-bits" "case-hash-code" "suss.bootstrap/cast"]
    :classification :adapted
    :rationale "Check the signed int seed and use the existing Suss implementation of Java hashCode, as Clojure Util.hashCombine does."
    :status :in-progress

@@ -8,8 +8,8 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "d9e36ac2de9aba769ce233ea7690eaacfd6a77e77ece27f2f3793b3eabeada11",
-  "reviews-sha256": "8299bdeff1df038192e04461d376804da26c39a16dc81905d2c6c1bcb944d772",
+  "recipe-sha256": "155d8eeb1cac6ee10aa79c5c5fef0cea930f75ffeb84d66279ac7532cef52d86",
+  "reviews-sha256": "aaab06ea79f538358e5c70b9b9fd417f5deb612fc754bba49a55fc90345b7e73",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -1378,10 +1378,9 @@
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "macro:bit-xor:1243",
-        "macro:bit-shift-left:1260",
-        "macro:bit-shift-right:1263",
-        "binary64 arithmetic"
+        "combine-hash-bits",
+        "case-hash-code",
+        "suss.bootstrap/cast"
       ],
       "semantic-tests": [
         "crates/suss-cli/tests/portable_numeric_hash.rs",
@@ -3028,8 +3027,8 @@
       "extracted": "extracted/0091.cljs",
       "extracted-sha256": "6c770cde666c72a52657bb581e89e64e0f188c0fb978b5b882dbeb19f5526d11",
       "patch": "docs/compatibility/patches/public-hash.json",
-      "patch-sha256": "b1a1eecdd9f68f893e5efaa95d65b1f6ce6ca8c63bf5a2aeee0022f6aad7b780",
-      "adapted-form-sha256": "adfe938ba1367639ad8d0858f89b794a3c2ebfc22453d9199818de70b996c0c8",
+      "patch-sha256": "d92b20756bfc588790fbaab058b9d8f3c56aea19d8e14a9ddbfac06da01a2be9",
+      "adapted-form-sha256": "13ff9ec609cf02d14032e656777bf5bfa170fdc9f81f30cd41b0bedaae668e51",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -3062,8 +3061,8 @@
       "extracted": "extracted/0092.cljs",
       "extracted-sha256": "4d368661b8719dfd64154329b4aabff05ba43168e1a3089c060600d1dc6b0772",
       "patch": "docs/compatibility/patches/hash-ordered-coll.json",
-      "patch-sha256": "226edfd77f48114834193d57e1be5ff52e10d46133c984c4c98d2a8ec36bbace",
-      "adapted-form-sha256": "b879dd34d601bcd6a6e4d5726b7faaac945ea5dbd9810d68fd76fb3fd409b095",
+      "patch-sha256": "431a9d1116d868548d7fce6a7731a2d54557140596a98087296abac4cdf27b3d",
+      "adapted-form-sha256": "db6e1e3fcb29871ea867949b2f26d77653bb5928dc00ae26adb33d5d667fdb3f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -16144,7 +16143,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "b8cc9089b50b6184201eb8d491cb54cf7fc5c3787afe6fc54969c2106135438e"
+      "sha256": "f1cb09c1531220e87c9bc40dce6f2dbc342898b47645986da41ee88ce2c46404"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -16152,7 +16151,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "8486831f4311b4eb21f80ff16cdb3e9d365700807046d6cc9e167eaa094aaa07"
+      "sha256": "b2491b1e5a01804eea02c5685d60246f30f50db645811ecf5734b8e14ab77d25"
     }
   },
   "files": {
@@ -16681,6 +16680,6 @@
     "extracted/0520.cljs": "ad1745962c8205d0e1bb030a26087f9d4610b8be6947f32006ff0be24bbc7610",
     "extracted/0521.cljs": "57e709c7bd3f28ac98fac1155faf5033ec6c33a0e2e0410f9619b84dcdb0b046",
     "extracted/0522.cljs": "5850ff99c585b4e547774738fc7909bd39fb2a31a0e20b454615e1962ce22db3",
-    "suss/core.sus": "d0bad695dde866446973a9c5bf832b4ff05d884306c5a9b2a876f5fbac2515fa"
+    "suss/core.sus": "7db98929e15f49a07e5c43ebbc002a67a6ed9cc8d161c57943407d81fb4e39f7"
   }
 }
