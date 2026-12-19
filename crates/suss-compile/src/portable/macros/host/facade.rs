@@ -323,6 +323,7 @@ pub struct CompiledMacros {
     service: MacroService,
     active: Option<MacroLease>,
     requests: usize,
+    pub(crate) repl_expansion_fuel: Option<u64>,
     interrupt: crate::portable_session::InterruptHandle,
 }
 impl CompiledMacros {
@@ -335,6 +336,7 @@ impl CompiledMacros {
             service: MacroService::new(host),
             active: None,
             requests: 0,
+            repl_expansion_fuel: None,
             interrupt,
         }
     }
@@ -361,6 +363,11 @@ impl CompiledMacros {
     }
     pub fn define(&mut self, source: &str) -> Result<(), SessionError> {
         self.with_host_mut(|host| host.define(source))
+    }
+    /// Limit transformer invocation and transport per evaluate_compiled_value input.
+    /// For other entry points use portable::expansion::Expansion::run.
+    pub fn set_repl_expansion_fuel(&mut self, limit: Option<u64>) {
+        self.repl_expansion_fuel = limit;
     }
     pub fn set_operation_fuel(&mut self, fuel: u64) {
         self.with_host_mut(|host| host.set_operation_fuel(fuel));
@@ -406,7 +413,9 @@ impl CompiledMacros {
         self.with_host_mut(|host| host.define_form_with_origin(form, span, origin))
     }
     pub(crate) fn replacement(&self) -> Result<Self, SessionError> {
-        self.read_host(MacroHost::replacement).map(Self::from_host)
+        let mut replacement = Self::from_host(self.read_host(MacroHost::replacement)?);
+        replacement.repl_expansion_fuel = self.repl_expansion_fuel;
+        Ok(replacement)
     }
     pub(crate) fn retire_for_reset(&mut self) -> Result<(), SessionError> {
         self.with_host_mut(MacroHost::retire_for_reset)

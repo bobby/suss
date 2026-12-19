@@ -74,9 +74,11 @@ fn when_let_invalid_bindings_reject_in_compiled_expansion_and_allow_subsequent_w
             let suss_cli::portable_session::SessionError::Compile(error) = error
                 else { panic!("{source}: expected located expansion diagnostic") };
             assert_eq!(error.span, 0..source.len());
-            assert_eq!(error.message, format!(
-                "Compiled macro expansion failed during compiled macro invocation: {message} at bytes 0..{}",
-                source.len()));
+            let expected = format!(
+                "Compiled macro expansion failed during compiled macro invocation: {message}"
+            );
+            assert_eq!(error.message, expected);
+            assert_eq!(error.to_string(), format!("{expected} at bytes 0..{}", source.len()));
             assert_eq!(observe(&mut session, &mut macros, "(+ 20 22)"), number(42.0));
             assert_eq!(observe(&mut session, &mut macros, "(when-let [x 17] x)"), number(17.0));
         }

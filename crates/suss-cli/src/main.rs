@@ -16,7 +16,13 @@ use rustyline::{error::ReadlineError, DefaultEditor};
 
 fn main() {
     match args::parse_args() {
-        Ok((flags, cmd)) => run_command(flags, cmd),
+        Ok((flags, cmd)) => match flags.expansion_fuel {
+            Some(fuel) if !matches!(cmd, args::Command::Repl { .. }) => {
+                suss_compile::portable::expansion::Expansion::limited(fuel)
+                    .run(|| run_command(flags, cmd));
+            }
+            _ => run_command(flags, cmd),
+        },
         Err(e) => {
             eprintln!("Error: {}", e);
             std::process::exit(1);
@@ -29,7 +35,7 @@ use suss_compile::build_cache;
 /// Select the build directory by the documented precedence. Project
 /// compilation calls this again once deps.sus supplies `:build-dir`.
 fn configure_cache(
-    flags: &args::CacheFlags,
+    flags: &args::GlobalFlags,
     project_build_dir: Option<std::path::PathBuf>,
     start: &std::path::Path,
 ) {
@@ -80,7 +86,7 @@ fn cache_command(action: args::CacheAction) {
     }
 }
 
-fn run_command(flags: args::CacheFlags, cmd: args::Command) {
+fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
     if !matches!(cmd, args::Command::CompileProject { .. }) {
         configure_cache(&flags, None, std::path::Path::new("."));
     }
@@ -92,7 +98,7 @@ fn run_command(flags: args::CacheFlags, cmd: args::Command) {
             }
         }
         args::Command::Repl { fuel, compile_fuel } => {
-            run_repl(fuel, compile_fuel);
+            run_repl(fuel, compile_fuel, flags.expansion_fuel);
         }
         args::Command::Eval { expr } => {
             run_eval(&expr);
@@ -336,7 +342,7 @@ fn compile_source(
 
 /// Direct and on-disk commands share resolution, compilation and cache keys.
 fn build_main(
-    flags: &args::CacheFlags,
+    flags: &args::GlobalFlags,
     source: Option<&str>,
     namespace: &str,
     roots: &[String],
@@ -392,7 +398,7 @@ fn build_main(
 
 /// Compile a project from deps.sus configuration
 fn compile_project(
-    flags: &args::CacheFlags,
+    flags: &args::GlobalFlags,
     world: Option<&str>,
     config_path: Option<&str>,
     optimize: bool,
@@ -596,12 +602,13 @@ fn repl_fuel_limits(fuel: Option<u64>, compile_fuel: Option<u64>) -> (u64, u64) 
 
 /// Run each input in the same Store using independently compiled fragments.
 #[cfg(unix)]
-fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>) {
+fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option<u64>) {
     use std::{io::{self, IsTerminal}, os::fd::AsFd};
     use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
         let mut session = Session::new_repl()?;
         let mut macros = CompiledMacros::new()?;
+        macros.set_repl_expansion_fuel(expansion_fuel);
         apply_repl_fuel_limits(&mut session, &mut macros, fuel, compile_fuel);
         let stdin = io::stdin();
         if stdin.is_terminal() {
@@ -630,7 +637,7 @@ fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>) {
 }
 
 #[cfg(not(unix))]
-fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>) {
+fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option<u64>) {
     use std::io::{self, BufRead, IsTerminal};
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
 
@@ -648,6 +655,7 @@ fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>) {
             return;
         }
     };
+    macros.set_repl_expansion_fuel(expansion_fuel);
     apply_repl_fuel_limits(&mut session, &mut macros, fuel, compile_fuel);
     // Reset replaces both sessions in place and keeps their interrupt handles.
     #[cfg(unix)]
@@ -725,19 +733,9 @@ fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>) {
                     eprintln!("Error: {command} expects one namespace name");
                     continue;
                 };
-                let result = match command {
-                    ":load" => session
-                        .load_namespace_with_macros(namespace, &mut macros)
-                        .map(|_| ()),
-                    ":reload" => session
-                        .reload_namespace_with_macros(namespace, false, &mut macros)
-                        .map(|_| ()),
-                    ":reload-all" => session
-                        .reload_namespace_with_macros(namespace, true, &mut macros)
-                        .map(|_| ()),
-                    ":in-ns" => session.enter_namespace(namespace),
-                    _ => unreachable!(),
-                };
+                let result = portable_repl::namespace_command(
+                    &mut session, &mut macros, command, namespace,
+                );
                 match result {
                     Ok(()) => println!("nil"),
                     Err(error) => eprintln!(

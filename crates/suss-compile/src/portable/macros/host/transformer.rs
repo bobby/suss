@@ -1,0 +1,495 @@
+//! Resolve and invoke compiled transformers at the analyzer's lexical call site.
+use super::*;
+
+impl MacroHost<'_> {
+    pub(super) fn expand_form(
+        &mut self,
+        form: &Form,
+        context: ExpansionContext<'_>,
+    ) -> Result<Option<Form>, Diagnostic> {
+        let Kind::List(items) = &form.kind else {
+            return Ok(None);
+        };
+        let Some(Form {
+            kind: Kind::Symbol(name),
+            ..
+        }) = items.first()
+        else {
+            return Ok(None);
+        };
+        let inline_declaration = {
+            let state = catalog(&self.catalog);
+            state.inline_modules.last().is_some_and(|module| {
+                context
+                    .origin
+                    .is_some_and(|origin| origin.same_input(&module.origin))
+                    && module
+                        .top_level_heads
+                        .get(&(form.span.start, form.span.end))
+                        == Some(name)
+            })
+        };
+        if inline_declaration
+            && context.function_scopes.is_empty()
+            && context.locals.is_empty()
+            && context.fields.is_empty()
+            && context
+                .environment
+                .resolves_bootstrap_name(context.phase, name, "defmacro")
+        {
+            if catalog(&self.catalog)
+                .inline_modules
+                .last()
+                .is_some_and(|module| module.external)
+            {
+                return self.fallback_expand(form, context);
+            }
+            self.define_inline_macro(form, context.environment, context.phase)
+                .map_err(|error| Diagnostic {
+                    span: form.span.clone(),
+                    message: format!("Compiled local macro declaration failed: {error}"),
+                })?;
+            return Ok(Some(Form {
+                span: form.span.clone(),
+                metadata: vec![],
+                kind: Kind::Nil,
+            }));
+        }
+        if name.namespace.is_none()
+            && matches!(
+                name.name.as_str(),
+                "quote"
+                    | "if"
+                    | "do"
+                    | "let"
+                    | "let*"
+                    | "loop"
+                    | "loop*"
+                    | "recur"
+                    | "fn"
+                    | "fn*"
+                    | "def"
+                    | "var"
+                    | "defonce"
+                    | "set!"
+                    | "throw"
+                    | "try"
+                    | "new"
+                    | "ns"
+            )
+        {
+            return Ok(None);
+        }
+        let target = context
+            .environment
+            .resolve_source_macro(context.phase, name)
+            .or_else(|| {
+                // Standalone source definitions are registered in the host
+                // before the Runtime snapshot has a macro-export entry.
+                let own = (
+                    context
+                        .environment
+                        .current_namespace(context.phase)
+                        .to_owned(),
+                    name.name.clone(),
+                );
+                (name.namespace.is_none() && catalog(&self.catalog).definitions.contains_key(&own))
+                    .then_some(own)
+            })
+            .or_else(|| {
+                bootstrap::NAMES.into_iter().find_map(|core_name| {
+                    context
+                        .environment
+                        .resolves_bootstrap_name(context.phase, name, core_name)
+                        .then(|| ("suss.core".into(), core_name.into()))
+                })
+            })
+            .unwrap_or_else(|| {
+                (
+                    name.namespace
+                        .as_deref()
+                        .unwrap_or(context.environment.current_namespace(context.phase))
+                        .into(),
+                    name.name.clone(),
+                )
+            });
+        let native = context.phase == self.session.phase()
+            && (self.fallback.is_some()
+                || context.origin.and_then(|origin| origin.native_owner())
+                    == Some(self.session.native_owner()));
+        let live_status = if native {
+            match context.environment.native_macro_global(
+                context.phase,
+                &target.0,
+                &target.1,
+                self.session.native_owner(),
+            ) {
+                Some(global) => self
+                    .session
+                    .native_macro_enabled(&global)
+                    .map_err(|error| binding_diagnostic(form, error))?,
+                None => None,
+            }
+        } else {
+            None
+        };
+        if live_status == Some(false)
+            || (live_status.is_none()
+                && context
+                    .environment
+                    .source_macro_overridden(context.phase, &target.0, &target.1))
+        {
+            return Ok(None);
+        }
+        let foreign = context
+            .environment
+            .macro_binding_owner(context.phase, &target.0, &target.1)
+            .is_some_and(|owner| owner != self.session.native_owner());
+        let function = if foreign {
+            None
+        } else {
+            catalog(&self.catalog).definitions.get(&target).cloned()
+        };
+        let caller = context.environment.current_namespace(context.phase);
+        let mut binding_override = false;
+        let function = if native {
+            if let Some(global) = context.environment.native_macro_global(
+                context.phase,
+                &target.0,
+                &target.1,
+                self.session.native_owner(),
+            ) && (function.is_some() || live_status == Some(true))
+            {
+                self.session
+                    .check_macro_access(&global, caller, form.span.clone())?;
+                let selected = self
+                    .session
+                    .binding_value(&global)
+                    .map_err(|error| binding_diagnostic(form, error))?;
+                binding_override = match function.as_ref() {
+                    Some(function) => !self
+                        .session
+                        .identical_values(function, &selected)
+                        .map_err(|error| binding_diagnostic(form, error))?,
+                    None => true,
+                };
+                Some(selected)
+            } else {
+                function
+            }
+        } else if let Some(original) = function {
+            let global = crate::portable::resolve::Environment::default().declare_cell(
+                self.session.phase(),
+                &target.0,
+                &target.1,
+            )?;
+            if self
+                .session
+                .native_macro_enabled(&global)
+                .map_err(|error| binding_diagnostic(form, error))?
+                == Some(false)
+            {
+                return Ok(None);
+            }
+            self.session
+                .check_macro_access(&global, caller, form.span.clone())?;
+            let selected = self
+                .session
+                .binding_value(&global)
+                .map_err(|error| binding_diagnostic(form, error))?;
+            binding_override = !self
+                .session
+                .identical_values(&original, &selected)
+                .map_err(|error| binding_diagnostic(form, error))?;
+            Some(selected)
+        } else {
+            None
+        };
+        let Some(function) = function else {
+            if !self
+                .fallback
+                .as_ref()
+                .is_some_and(|service| service.contains_source_macro(&target.0, &target.1))
+            {
+                return Ok(None);
+            }
+            return self.fallback_expand(form, context);
+        };
+        let (mut caller_form_free, mut environment_free, mut compiler_catalog) = {
+            let state = catalog(&self.catalog);
+            (
+                !binding_override && state.caller_form_free.contains(&target),
+                !binding_override && state.environment_free.contains(&target),
+                if binding_override {
+                    None
+                } else {
+                    state.compiler_catalog_macros.get(&target).copied()
+                },
+            )
+        };
+        // A canonical caller Var owns its cell even when its function still
+        // belongs to the isolated source Store. Authenticate the function,
+        // rather than deriving its body proofs from the cell's owner.
+        if native && binding_override {
+            self.session
+                .charge_host_work((target.0.len() + target.1.len()) as u64 * 4 + 32)
+                .map_err(|error| binding_diagnostic(form, error))?;
+            let proof = self
+                .fallback
+                .as_ref()
+                .and_then(|service| service.source_macro_function_proofs(&target));
+            if let Some(proof) = proof {
+                let matches = self
+                    .session
+                    .matches_imported_function_root(&function, &proof.root)
+                    .map_err(|error| binding_diagnostic(form, error))?;
+                if matches {
+                    caller_form_free = proof.caller_form_free;
+                    environment_free = proof.environment_free;
+                    compiler_catalog = proof.compiler_catalog;
+                }
+            }
+        }
+        catalog(&self.catalog).source_expansions += 1;
+        let native_owner = context.origin.and_then(|origin| origin.native_owner());
+        let before = native.then(|| self.session.compilation_snapshot().environment);
+        let mut stage = String::from("caller form provenance");
+        let caller_namespace = context
+            .environment
+            .current_namespace(context.phase)
+            .to_owned();
+        let origin = context.origin;
+        let result = crate::portable::expansion::invoke(
+            &mut self.session,
+            form,
+            |session| -> Result<Form, SessionError> {
+                trace_fuel(session, &target, "start")?;
+                let mut meter = |work| {
+                    session.charge_host_work(work).map_err(|error| Diagnostic {
+                        span: form.span.clone(),
+                        message: error.to_string(),
+                    })
+                };
+                let caller_data = match context.origin {
+                    Some(origin) => origin.macro_form_data_metered(form, &mut meter),
+                    None => crate::portable::clone_form_metered(form, &mut meter),
+                }
+                .map_err(SessionError::Compile)?;
+                trace_fuel(session, &target, "provenance")?;
+                stage = "caller &form input transport".into();
+                // Keep complete provenance for explicit arguments and &env. Only
+                // the unused implicit parameter can be replaced with nil. Any
+                // source expansion while compiling the body disables this proof.
+                let quote = |session: &mut SessionHost<'_>, form: &Form| {
+                    if let Some(owner) = native_owner {
+                        self.bridge.quote_evaluation_ref(session, form, owner)
+                    } else {
+                        self.bridge.quote_ref(session, form)
+                    }
+                };
+                let caller_form = if caller_form_free {
+                    self.bridge.quote(
+                        session,
+                        Form {
+                            span: form.span.clone(),
+                            metadata: vec![],
+                            kind: Kind::Nil,
+                        },
+                    )?
+                } else {
+                    quote(session, &caller_data)?
+                };
+                trace_fuel(session, &target, "caller-form")?;
+                // A macro that cannot read &env receives nil instead of a
+                // materialized analysis graph; nothing else can observe it.
+                stage = "caller &env input transport".into();
+                let caller_environment = if environment_free {
+                    self.bridge.quote(
+                        session,
+                        Form {
+                            span: form.span.clone(),
+                            metadata: vec![],
+                            kind: Kind::Nil,
+                        },
+                    )?
+                } else {
+                    catalog(&self.catalog).environment_materializations += 1;
+                    let mut graph = AnalysisGraph::new(&self.bridge, session);
+                    let mode = compiler_catalog;
+                    match mode {
+                        Some(CompilerCatalogMode::Full) => {
+                            graph.expansion_with_compiler_catalog(context)?
+                        }
+                        Some(CompilerCatalogMode::RecordBindings) => {
+                            graph.expansion_with_record_catalog(context)?
+                        }
+                        None if native_owner.is_some() => {
+                            graph.native_evaluation_locals(context)?
+                        }
+                        None => graph.expansion(context)?,
+                    }
+                };
+                let mut arguments = vec![caller_form, caller_environment];
+                trace_fuel(session, &target, "caller-environment")?;
+                let Kind::List(caller_items) = &caller_data.kind else {
+                    unreachable!("matched macro call")
+                };
+                for (index, argument) in caller_items[1..].iter().enumerate() {
+                    stage = format!("explicit argument {} input transport", index + 1);
+                    arguments.push(quote(session, argument)?);
+                }
+                trace_fuel(session, &target, "arguments")?;
+                let arguments = arguments.iter().collect::<Vec<_>>();
+                stage = "caller namespace".into();
+                let namespace = caller_namespace.as_str();
+                let current_namespace = catalog(&self.catalog).macro_namespace.clone();
+                if !native && current_namespace.as_deref() != Some(namespace) {
+                    let object = catalog(&self.catalog)
+                        .namespace_objects
+                        .get(namespace)
+                        .cloned();
+                    let object = match object {
+                        Some(object) => object,
+                        None => {
+                            let name = self.bridge.quote(
+                                session,
+                                Form {
+                                    span: form.span.clone(),
+                                    metadata: vec![],
+                                    kind: Kind::Symbol(suss_reader::Symbol::new(namespace)),
+                                },
+                            )?;
+                            let object =
+                                session.invoke_compiler_root(&self.namespace_interner, &[&name])?;
+                            catalog(&self.catalog)
+                                .namespace_objects
+                                .insert(namespace.to_owned(), object.clone());
+                            object
+                        }
+                    };
+                    session.invoke_compiler_root(&self.namespace_setter, &[&object])?;
+                    catalog(&self.catalog).macro_namespace = Some(namespace.to_owned());
+                }
+                // A caller-owned macro can also be used while an ordinary source
+                // dependency is compiled. Bind its call-site namespace temporarily;
+                // the caller's root and a native eval's existing frame stay intact.
+                let namespace_checkpoint = if native && native_owner.is_none() {
+                    let object = catalog(&self.catalog)
+                        .namespace_objects
+                        .get(namespace)
+                        .cloned();
+                    let object = match object {
+                        Some(object) => object,
+                        None => {
+                            let name = self.bridge.quote(
+                                session,
+                                Form {
+                                    span: form.span.clone(),
+                                    metadata: vec![],
+                                    kind: Kind::Symbol(suss_reader::Symbol::new(namespace)),
+                                },
+                            )?;
+                            let object =
+                                session.invoke_compiler_root(&self.namespace_interner, &[&name])?;
+                            catalog(&self.catalog)
+                                .namespace_objects
+                                .insert(namespace.to_owned(), object.clone());
+                            object
+                        }
+                    };
+                    Some(session.enter_compilation_namespace(&object)?)
+                } else {
+                    None
+                };
+                stage = "compiled macro invocation".into();
+                let invocation = session.invoke(&function, &arguments);
+                let restoration = match &namespace_checkpoint {
+                    Some(checkpoint) => session.leave_compilation_namespace(checkpoint),
+                    None => Ok(()),
+                };
+                let invocation = match invocation {
+                    Err(error) => Err(error),
+                    Ok(value) => restoration.map(|()| value),
+                };
+                let result = match invocation {
+                    Ok(value) => value,
+                    Err(error) => {
+                        if native || native_owner.is_some() {
+                            return Err(error);
+                        }
+                        if let SessionError::Language(payload) = &error {
+                            // The native accessor reads canonical exception storage;
+                            // arbitrary thrown values return nil. Keep the original
+                            // failure if extraction cannot produce a String.
+                            if let Ok(message) =
+                                session.invoke_compiler_root(&self.exception_message, &[payload])
+                            {
+                                if let Ok(Form {
+                                    kind: Kind::String(ref units),
+                                    ..
+                                }) = self.bridge.read(session, &message, form.span.clone())
+                                {
+                                    return Err(SessionError::Compile(Diagnostic {
+                                        span: form.span.clone(),
+                                        message: String::from_utf16_lossy(units),
+                                    }));
+                                }
+                            }
+                        }
+                        return Err(error);
+                    }
+                };
+                trace_fuel(session, &target, "invoked")?;
+                stage = "expanded result transport".into();
+                let expanded = if let Some(owner) = native_owner {
+                    let expanded =
+                        session.read_native_evaluation(&self.bridge, &result, form.span.clone())?;
+                    session.transport_expansion_constants(expanded, owner)?
+                } else {
+                    self.bridge.read(session, &result, form.span.clone())?
+                };
+                trace_fuel(session, &target, "decoded")?;
+                crate::portable::expansion::record(
+                    session,
+                    &target.0,
+                    &target.1,
+                    origin,
+                    &caller_data,
+                    &expanded,
+                )?;
+                Ok(expanded)
+            },
+        );
+        if let Some(before) = before {
+            let after = self.session.compilation_snapshot().environment;
+            if before.source_generation() != after.source_generation() {
+                self.native_effects.push((before, after));
+            }
+        }
+        match result {
+            Ok(value) => Ok(Some(value)),
+            Err(error) => {
+                let detail = match &error {
+                    SessionError::Compile(diagnostic) if diagnostic.span == form.span => {
+                        diagnostic.message.clone()
+                    }
+                    _ => error.to_string(),
+                };
+                let message = format!("Compiled macro expansion failed during {stage}: {detail}");
+                if native || native_owner.is_some() {
+                    self.invocation_error = Some(match error {
+                        SessionError::Trap(trap) => SessionError::Trap(trap.context(format!(
+                            "Compiled macro expansion failed during {stage} at bytes {:?}",
+                            form.span
+                        ))),
+                        other => other,
+                    });
+                }
+                Err(Diagnostic {
+                    span: form.span.clone(),
+                    message,
+                })
+            }
+        }
+    }
+}

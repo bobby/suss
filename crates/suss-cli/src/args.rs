@@ -126,13 +126,14 @@ pub enum AnalyzeEmit {
 /// Global options, accepted before the command: they select the persistent
 /// build directory for every command (#272).
 #[derive(Debug, Default, PartialEq, Eq)]
-pub struct CacheFlags {
+pub struct GlobalFlags {
+    pub expansion_fuel: Option<u64>,
     pub build_dir: Option<String>,
     pub no_cache: bool,
 }
 
 /// Parse command-line arguments into global options and a Command
-pub fn parse_args() -> Result<(CacheFlags, Command), lexopt::Error> {
+pub fn parse_args() -> Result<(GlobalFlags, Command), lexopt::Error> {
     parse_invocation(lexopt::Parser::from_env())
 }
 
@@ -141,13 +142,14 @@ fn parse_command(parser: lexopt::Parser) -> Result<Command, lexopt::Error> {
     parse_invocation(parser).map(|(_, command)| command)
 }
 
-fn parse_invocation(mut parser: lexopt::Parser) -> Result<(CacheFlags, Command), lexopt::Error> {
-    let mut flags = CacheFlags::default();
+fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlags, Command), lexopt::Error> {
+    let mut flags = GlobalFlags::default();
     // Global options precede the command, so command arguments (such as `-e`
     // expressions or `run` arguments) are never mistaken for them.
     let command = loop {
         match parser.next()? {
             Some(Long("build-dir")) => flags.build_dir = Some(parser.value()?.string()?),
+            Some(Long("expansion-fuel")) => flags.expansion_fuel = Some(parser.value()?.parse()?),
             Some(Long("no-cache")) => flags.no_cache = true,
             None => break Command::Repl { fuel: None, compile_fuel: None },
             Some(Short('h')) | Some(Long("help")) => break Command::Help,
@@ -555,6 +557,7 @@ GLOBAL OPTIONS (before the command):
     --build-dir <DIR>   Persistent build directory (default: SUSS_BUILD_DIR, then a
                         project's :build-dir, then target/suss beside the nearest
                         deps.sus, then the user cache directory)
+    --expansion-fuel <N>  Cap compiled macro calls and transport per command or REPL input
     --no-cache          Neither read nor write the build directory (also SUSS_NO_CACHE=1)
 
 COMMANDS:
