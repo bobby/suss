@@ -120,7 +120,8 @@ fn initializer_and_body_definitions_survive_cleanup_and_failed_initializers_keep
         ),
         num(2.0)
     );
-    assert!(matches!(s.eval("(def ^:dynamic *value* 1)"), Err(SessionError::Language(_))));
+    assert!(matches!(s.eval("(set! *value* 1)"), Err(SessionError::Language(_))));
+    assert_eq!(eval(&mut s, "*value*"), num(2.0));
     s.eval("(def ^:dynamic *value* 1)").unwrap();
     assert_eq!(
         eval(
