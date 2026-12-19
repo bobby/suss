@@ -201,6 +201,7 @@ pub enum Nominal {
     Set,
     Marker,
     Satisfies,
+    ProtocolSatisfies,
     NativeSatisfies,
 }
 impl Nominal {
@@ -225,7 +226,7 @@ impl Nominal {
             | Self::IsClosure
             | Self::Instance
             | Self::Satisfies
-            | Self::NativeSatisfies
+            | Self::ProtocolSatisfies | Self::NativeSatisfies
             | Self::IsLongValue
             | Self::ScalarVectorGuard
             | Self::ScalarMapEntryGuard
@@ -274,7 +275,7 @@ impl Nominal {
                 Self::Descriptor(mutable) => mutable < count && arguments.iter().all(|ty| *ty == Type::String),
                 Self::CoreDescriptor | Self::CoreStaticsDescriptor | Self::CoreClosedDescriptor | Self::CoreConstructibleDescriptor => count >= 1 && arguments.iter().all(|ty| *ty == Type::String),
                 Self::Construct | Self::PrivateConstruct => count >= 1,
-                Self::Instance | Self::Satisfies | Self::NativeSatisfies | Self::Marker => {
+                Self::Instance | Self::Satisfies | Self::ProtocolSatisfies | Self::NativeSatisfies | Self::Marker => {
                     count == 2
                 }
                 Self::Set => count == 3,

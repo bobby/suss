@@ -110,7 +110,8 @@ fn nominal_compiler_keys_are_phase_isolated_stable_and_inaccessible_to_source() 
             .iter()
             .filter(|cell| cell.namespace() == "suss.internal.protocol-keys")
             .collect::<Vec<_>>();
-        assert_eq!(keys.len(), 2);
+        // Protocol value marker, direct-name marker and method key.
+        assert_eq!(keys.len(), 3);
         for key in keys {
             assert!(
                 portable::compile_in(&key.import_name(), &fragment.environment, phase).is_err()

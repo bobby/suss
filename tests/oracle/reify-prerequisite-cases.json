@@ -1,10 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0c9a595b8e84a1d450d4a0fb29516718ae94224cf358b3adf89387c21da4d81f",
-  "known-failures": {
-    "method-head-recur": "#635"
-  },
+  "cases-sha256": "8e6efbf4b0c4453500debc46f21809de446afdd4d80d9df1c5e1344d1bfb0bcb",
   "cases": [
     {
       "id": "captured-local",
@@ -45,6 +42,46 @@
       "id": "method-head-recur",
       "source": "(let [r (reify Summing (sum [_ n acc] (if (zero? n) acc (recur (dec n) (+ acc n)))))] (= (sum r 4 0) 10))",
       "expected": "true"
+    },
+    {
+      "id": "typed-method-recur",
+      "source": "(do (deftype SummingType [seed] Summing (sum [this n acc] (if (zero? n) (+ seed acc) (recur (dec n) (+ acc n))))) (sum (SummingType. 7) 4 0))",
+      "expected": "17"
+    },
+    {
+      "id": "record-method-recur",
+      "source": "(do (defrecord SummingRecord [seed] Summing (sum [this n acc] (if (zero? n) (+ seed acc) (recur (dec n) (+ acc n))))) (sum (->SummingRecord 7) 4 0))",
+      "expected": "17"
+    },
+    {
+      "id": "protocol-alias-dynamic",
+      "source": "(do (defprotocol AltSum) (let [r (reify Summing (sum [_ n a] (+ n a))) test (fn [p] (satisfies? p r))] [(test Summing) (test AltSum) (test Summing)]))",
+      "expected": "[true false true]"
+    },
+    {
+      "id": "protocol-operand-order",
+      "source": "(let [calls (atom []) r (reify Summing (sum [_ n a] a))] [(satisfies? (do (swap! calls conj :p) Summing) (do (swap! calls conj :x) r)) @calls])",
+      "expected": "[true [:p :x]]"
+    },
+    {
+      "id": "protocol-declaration-value",
+      "source": "(= 'OracleReturns (defprotocol OracleReturns))",
+      "expected": "true"
+    },
+    {
+      "id": "protocol-extension-value",
+      "source": "(do (defprotocol OracleEmptyExtension) (deftype OracleTarget []) (nil? (extend-type OracleTarget OracleEmptyExtension)))",
+      "expected": "true"
+    },
+    {
+      "id": "saved-factory-identity",
+      "source": "(do (deftype SavedFactory [x]) (def old-factory ->SavedFactory) (deftype SavedFactory [x]) [(instance? SavedFactory (old-factory 2)) (instance? SavedFactory (->SavedFactory 3))])",
+      "expected": "[false true]"
+    },
+    {
+      "id": "replacement-protocol",
+      "source": "(do (defprotocol Replacement (replaced [x])) (deftype Replaced [] Replacement (replaced [_] :old)) (def old-instance (Replaced.)) (defprotocol Replacement (replaced [x])) [(satisfies? Replacement old-instance) (try (replaced old-instance) (catch :default e :missing))])",
+      "expected": "[false :missing]"
     }
   ]
 }

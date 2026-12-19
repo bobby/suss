@@ -1226,8 +1226,7 @@ impl FunctionPlan<'_> {
             | Nominal::Dispatcher
             | Nominal::ObjectDescriptor
             | Nominal::MethodGet
-            | Nominal::Satisfies
-            | Nominal::NativeSatisfies => {
+            | Nominal::Satisfies | Nominal::ProtocolSatisfies | Nominal::NativeSatisfies => {
                 let named = matches!(operation, Nominal::NamedGet | Nominal::NamedSet);
                 // An unprivileged callable read (owner, name, keys,
                 // caller) runs the same guards on owner and name.
@@ -1284,6 +1283,7 @@ impl FunctionPlan<'_> {
                     Nominal::Dispatcher => "protocol-dispatcher-new",
                     Nominal::ObjectDescriptor => "object-descriptor",
                     Nominal::MethodGet => "protocol-class-method-get",
+                    Nominal::ProtocolSatisfies => "protocol-satisfies",
                     Nominal::NativeSatisfies => "protocol-native-satisfies",
                     _ => "protocol-marker-satisfies",
                 })));

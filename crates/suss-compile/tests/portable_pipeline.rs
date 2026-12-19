@@ -594,6 +594,17 @@ fn compiled_source_cases_match_jvm_and_bootstrap_observations() {
     for case in corpus["cases"].as_array().unwrap() {
         let id = case["id"].as_str().unwrap();
         let source = case["source"].as_str().unwrap();
+        if case["threw"].as_str().is_some_and(|exception| {
+            exception.starts_with("java.lang.IllegalArgumentException: Mismatched argument count to recur")
+        }) {
+            let error = portable::prepare_fragment(
+                source,
+                &portable::resolve::Environment::default(),
+                portable::resolve::Phase::Runtime,
+            ).err().expect("invalid method recur must fail during analysis");
+            assert!(error.message.starts_with("recur arity mismatch:"), "{id}: {error:?}");
+            continue;
+        }
         let actual = match try_execute(source) {
             Ok((mut store, value)) => tagged(&mut store, &value),
             Err(error) => {

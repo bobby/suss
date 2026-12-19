@@ -21,11 +21,10 @@ receiver and store independent descriptor method slots.
 Captured protocol method functions consult the current method cell for native
 fallback tables. Replacing that var with an ordinary function removes its former
 native table. Re-extending the replacement makes an old captured dispatcher call
-the new implementation. Redeclaring defprotocol replaces its protocol/method
-values and native tables; direct methods on existing nominal objects retain their
-stable keys. Native membership reads the current protocol value after the existing
-syntactic marker fast path. Native empty extension returns true, whereas a nominal
-empty extension returns the opaque upstream marker.
+the new implementation. Redeclaring a user protocol installs fresh
+method and membership keys. Saved protocol values and saved methods keep
+their existing direct keys. The separate `implements?` marker tracks the
+name across redeclaration. Both native and nominal extensions return nil.
 
 ## GC ownership and shared ABI
 

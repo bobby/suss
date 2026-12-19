@@ -982,7 +982,7 @@ fn nominal_constructor_aliases_arrows_redefinitions_and_nil_missing_fields() {
     );
     assert_eq!(
         nominal_bool(&mut session, "(instance? old-type (old-arrow 11))"),
-        2
+        4
     );
     assert_eq!(
         nominal_bool(&mut session, "(instance? Changing (->Changing 12))"),
@@ -1016,51 +1016,26 @@ fn nominal_constructor_aliases_arrows_redefinitions_and_nil_missing_fields() {
 }
 
 #[test]
-fn nominal_protocol_membership_and_method_keys_survive_redeclaration() {
+fn nominal_saved_protocol_and_method_retain_their_own_identity() {
     let mut session = Session::new().unwrap();
     session.eval("(defprotocol Redeclared (read-redeclared [this])) (deftype InitialRead [value] Redeclared (read-redeclared [this] value)) (def old-object (InitialRead. 7)) (def old-protocol Redeclared) (def old-method read-redeclared)").unwrap();
     session
         .eval("(defprotocol Redeclared (read-redeclared [this]))")
         .unwrap();
     session.collect().unwrap();
-    assert_eq!(
-        nominal_bool(&mut session, "(satisfies? Redeclared old-object)"),
-        4
-    );
-    // The pin's macro follows the resolved syntactic protocol name, not the value alias.
-    assert_eq!(
-        nominal_bool(&mut session, "(satisfies? old-protocol old-object)"),
-        2
-    );
-    assert_eq!(
-        eval_number(&mut session, "(read-redeclared old-object)"),
-        num(7.0)
-    );
-    assert_eq!(
-        eval_number(&mut session, "(old-method old-object)"),
-        num(7.0)
-    );
+    assert_eq!(nominal_bool(&mut session, "(satisfies? Redeclared old-object)"), 2);
+    assert_eq!(nominal_bool(&mut session, "(satisfies? old-protocol old-object)"), 4);
+    assert!(matches!(session.eval("(read-redeclared old-object)"), Err(SessionError::Language(_))));
+    assert_eq!(eval_number(&mut session, "(old-method old-object)"), num(7.0));
     session
         .eval("(extend-type InitialRead Redeclared (read-redeclared [this] 42))")
         .unwrap();
-    assert_eq!(
-        eval_number(&mut session, "(read-redeclared old-object)"),
-        num(42.0)
-    );
-    assert_eq!(
-        eval_number(&mut session, "(old-method old-object)"),
-        num(42.0)
-    );
-    // Membership uses the canonical marker before consulting the protocol value.
+    assert_eq!(eval_number(&mut session, "(read-redeclared old-object)"), num(42.0));
+    assert_eq!(eval_number(&mut session, "(old-method old-object)"), num(7.0));
     session.eval("(def Redeclared nil)").unwrap();
-    assert_eq!(
-        nominal_bool(&mut session, "(satisfies? Redeclared old-object)"),
-        4
-    );
-    assert!(matches!(
-        session.eval("(satisfies? Redeclared 7)"),
-        Err(SessionError::Language(_))
-    ));
+    for source in ["(satisfies? Redeclared old-object)", "(satisfies? Redeclared 7)"] {
+        assert!(matches!(session.eval(source), Err(SessionError::Language(_))));
+    }
     assert_eq!(eval_number(&mut session, "(+ 20 22)"), num(42.0));
 }
 
@@ -1095,21 +1070,21 @@ fn nominal_protocol_multiple_signatures_empty_partial_membership_and_field_captu
     ));
     assert_eq!(
         eval_number(&mut session, "(if (defprotocol ExpressionProtocol) 7 9)"),
-        num(9.0)
+        num(7.0)
     );
     assert_eq!(
         eval_number(
             &mut session,
             "(if (extend-type Computed ExpressionProtocol) 7 9)"
         ),
-        num(7.0)
+        num(9.0)
     );
 }
 
 #[test]
 fn nominal_method_receiver_fields_and_callable_fields_preserve_recur_and_evaluation_order() {
     let mut session = Session::new().unwrap();
-    session.eval("(def counter 0) (defprotocol RecurProtocol (step [this again]) (call-field [this x])) (deftype RecurType [a unused f] RecurProtocol (step [this again] (if again (recur (do (def counter (+ counter 1)) nil) false) (do (def counter (+ counter 10)) (+ a (if (instance? RecurType this) 100 200))))) (call-field [this x] (f x))) (def recur-object (RecurType. 1 2 (fn [x] (+ x 7))))").unwrap();
+    session.eval("(def counter 0) (defprotocol RecurProtocol (step [this again]) (call-field [this x])) (deftype RecurType [a unused f] RecurProtocol (step [this again] (if again (recur (do (def counter (+ counter 1)) false)) (do (def counter (+ counter 10)) (+ a (if (instance? RecurType this) 100 200))))) (call-field [this x] (f x))) (def recur-object (RecurType. 1 2 (fn [x] (+ x 7))))").unwrap();
     assert_eq!(
         eval_number(&mut session, "(step recur-object true)"),
         num(101.0)
@@ -1174,41 +1149,24 @@ fn nominal_unknown_types_preserve_order_and_failed_analysis_does_not_publish_bin
 }
 
 #[test]
-fn nominal_empty_extensions_return_the_shared_non_boolean_protocol_marker() {
+fn nominal_empty_extensions_return_nil_and_publish_only_valid_markers() {
     let mut session = Session::new().unwrap();
-    session
-        .eval("(defprotocol MarkerProtocol) (deftype MarkerA []) (deftype MarkerB [])")
-        .unwrap();
-    let a = session
-        .eval("(extend-type MarkerA MarkerProtocol)")
-        .unwrap();
-    let b = session
-        .eval("(extend-type MarkerB MarkerProtocol)")
-        .unwrap();
-    session.collect().unwrap();
-    session
-        .inspect(&a, |mut store, value| {
-            assert!(sentinel_tag(&mut store, &value)?.is_none());
-            let reference = value.unwrap_anyref().unwrap();
-            let descriptor = reference.as_struct(&store)?.unwrap();
-            assert_eq!(descriptor.field(&mut store, 0)?.unwrap_i64(), 0);
+    session.eval("(defprotocol MarkerProtocol) (deftype MarkerA []) (deftype MarkerB [])
+        (def a (MarkerA.)) (def b (MarkerB.))").unwrap();
+    for ty in ["MarkerA", "MarkerB"] {
+        let value = session.eval(&format!("(extend-type {ty} MarkerProtocol)")).unwrap();
+        session.inspect(&value, |mut store, value| {
+            assert_eq!(sentinel_tag(&mut store, &value)?, Some(0));
             Ok(())
-        })
-        .unwrap();
-    let a_reference = session
-        .inspect(&a, |store, value| {
-            Ok(value.unwrap_anyref().unwrap().to_owned_rooted(store)?)
-        })
-        .unwrap();
-    assert!(
-        session
-            .inspect(&b, |store, value| wasmtime::Rooted::ref_eq(
-                &store,
-                &a_reference,
-                value.unwrap_anyref().unwrap()
-            ))
-            .unwrap()
-    );
+        }).unwrap();
+    }
+    session.collect().unwrap();
+    for item in ["a", "b"] {
+        assert_eq!(nominal_bool(&mut session, &format!("(satisfies? MarkerProtocol {item})")), 4);
+    }
+    session.eval("(defprotocol Broken) (def Broken nil)").unwrap();
+    assert!(matches!(session.eval("(extend-type MarkerA Broken)"), Err(SessionError::Language(_))));
+    assert_eq!(nominal_bool(&mut session, "(implements? Broken a)"), 2);
 }
 
 #[test]
