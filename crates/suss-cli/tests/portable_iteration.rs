@@ -27,7 +27,7 @@ fn retained_iterators_and_reverse_views_survive_gc_and_explicit_adapter_errors()
     use suss_cli::portable_session::SessionError;
     let mut session = Session::new().unwrap();
     session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def iteration-array (array 17 19)) (def retained-iterator (-iterator (seq iteration-array))) (def retained-reverse (rseq [17 19]))").unwrap();

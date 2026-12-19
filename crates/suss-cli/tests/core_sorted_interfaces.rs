@@ -101,7 +101,7 @@ fn expect_language_error(
 
 fn setup(phase: Phase) -> Session {
     let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
-    session.eval(CORE).unwrap();
+    session.eval_privileged(CORE).unwrap();
     session.enter_namespace("user").unwrap();
     jvm_oracle::load_prelude(&mut session, &mut suss_compile::portable_macros::CompiledMacros::new().unwrap(), PRELUDE);
     session.collect().unwrap();
@@ -138,7 +138,7 @@ fn sorted_protocol_aliases_retained_values_reload_and_method_arities() {
     for phase in [Phase::Runtime, Phase::Macro] {
         let mut session = setup(phase);
         // Reload the actual retained source, preserving old nominal instances and callees.
-        session.eval(CORE).unwrap();
+        session.eval_privileged(CORE).unwrap();
         session.enter_namespace("user").unwrap();
         session.collect().unwrap();
         for (protocol, saved) in [

@@ -155,7 +155,7 @@ fn identity_uid_errors_preserve_effects_and_compile_atomicity() {
 fn explicit_ifn_receiver_preserves_operand_effects_and_unrelated_protocols() {
     let mut session = Session::new().unwrap();
     session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
     session

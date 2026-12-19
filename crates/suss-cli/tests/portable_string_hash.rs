@@ -36,7 +36,7 @@ fn string_number(session: &mut Session, source: &str) -> i64 {
 fn source_core_m3_hash_falls_back_to_redefined_helpers() {
     let mut session = Session::new().unwrap();
     session
-        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
     assert_eq!(string_number(&mut session, "(m3-hash-unencoded-chars \"ABC\")"), 511702703);
