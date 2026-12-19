@@ -662,7 +662,7 @@ class RecordAnalyzerProvenance(unittest.TestCase):
 
 class RuntimeGraphProvenance(unittest.TestCase):
     def setUp(self):
-        self.recipe = json.loads((ROOT / 'docs/compatibility/core-import.json').read_text())
+        self.recipe = provenance.read_recipe(ROOT)
         start = provenance.group_start(provenance.GRAPH_IDS, self.recipe)
         self.patches = {entry['id']:json.loads((ROOT / entry['patch']).read_text()) for entry in self.recipe['forms'][start:start + len(provenance.GRAPH_IDS)]}
 
@@ -688,7 +688,7 @@ class RuntimeGraphProvenance(unittest.TestCase):
 
 class ParameterRuntimeProvenance(unittest.TestCase):
     def setUp(self):
-        self.recipe = json.loads((ROOT / 'docs/compatibility/core-import.json').read_text())
+        self.recipe = provenance.read_recipe(ROOT)
         start = provenance.group_start(provenance.PARAMETER_IDS, self.recipe)
         self.patches = {entry['id']: json.loads((ROOT / entry['patch']).read_text()) for entry in self.recipe['forms'][start:start + len(provenance.PARAMETER_IDS)]}
     def test_complete_group(self):

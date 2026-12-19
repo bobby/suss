@@ -11,7 +11,7 @@ from cljs_inventory import bare, declarations as reader_declarations
 from core_import import exact
 
 from core_import import (PIN, ROOT, Scanner, adapt_form, digest, extract_forms,
-                         json_data, pinned_file, repository_file)
+                         json_data, pinned_file, read_recipe, repository_file)
 from sorted_tree_adaptations import NAMES, CLASSES, adapt
 from tree_node_registration import expand
 
@@ -668,7 +668,7 @@ def verify_transducers():
     files = {entry['retained']: repository_file(ROOT, TRANSDUCERS + '/' + entry['retained']).read_bytes()
              for entry in ledger['forms']}
     verify_retention(ledger, originals, files)
-    recipe = json.loads(repository_file(ROOT, 'docs/compatibility/core-import.json').read_text())
+    recipe = read_recipe(ROOT)
     selections = {entry['id']: entry for entry in recipe['forms']}
     paths = []
     for entry in ledger['forms']:
@@ -991,7 +991,7 @@ def verify():
     for folder in ('runtime/core-import', 'docs/compatibility/error-constructors'):
         if repository_file(ROOT, f'{folder}/epl-v10.html').read_bytes() != license_bytes:
             raise ValueError(f'{folder}: wrong EPL license')
-    selection = read('docs/compatibility/core-import.json')
+    selection = read_recipe(ROOT)
     verify_runtime(PARAMETER_IDS, selection)
     verify_runtime(GRAPH_IDS, selection)
     recipe = {entry['id']: entry for entry in selection['forms']}

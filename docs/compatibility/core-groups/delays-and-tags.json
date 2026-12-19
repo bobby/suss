@@ -1,0 +1,37 @@
+[
+  {
+    "id": "runtime:Delay:10919",
+    "source-sha256": "58ee6002ede6c0476c66ec5b1df21903759611be13404d6b6d8b2e1a4c52b69c",
+    "patch": "docs/compatibility/patches/delay-type.json"
+  },
+  {
+    "id": "runtime:delay?:10937",
+    "source-sha256": "2c77b860cc60b12362342ca8de47e73859bd8ffbee199ecf623c6c6058d196fb",
+    "patch": "docs/compatibility/patches/delay-predicate.json"
+  },
+  {
+    "id": "runtime:force:10941",
+    "source-sha256": "c62eb66a053ff4980982d0de311d16505cd2db9110fa972b96ed6e5b4fb5a9b7",
+    "patch": "docs/compatibility/patches/delay-force.json"
+  },
+  {
+    "id": "runtime:realized?:10948",
+    "source-sha256": "f583583061c1d18fb2c3c60fecccd2f1a1d8b3870a368b36e7c60985c6751d64",
+    "patch": "docs/compatibility/patches/realized.json"
+  },
+  {
+    "id": "runtime:TaggedLiteral:11893",
+    "source-sha256": "dd872b6f497f2a0848a6ba7c04b47c0fdc2ba7c1f228f21edd763e6db2d90396",
+    "patch": null
+  },
+  {
+    "id": "runtime:tagged-literal?:11923",
+    "source-sha256": "90f104dd732a9bb8591e35135277d2d321a2c6f7bc19ddf4a5f16e96a87e972c",
+    "patch": "docs/compatibility/patches/tagged-literal-predicate.json"
+  },
+  {
+    "id": "runtime:tagged-literal:11928",
+    "source-sha256": "f671ceffe005f1611e84e29a667875fa5404b600dd81f674cd3821fe885f86e2",
+    "patch": "docs/compatibility/patches/tagged-literal.json"
+  }
+]

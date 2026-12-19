@@ -4,11 +4,11 @@
   "namespace": "suss.core",
   "phase": "runtime",
   "tool": "scripts/core_import.py",
-  "tool-sha256": "90e944820d5356d1c71808224939af4a865dbeb27cb88fd5b7668ecbc1d05d30",
+  "tool-sha256": "e4fd10f17558da378e81a3a0cd4feaf77772058ff38398b97617b36151e89f57",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "f4bab508a8451ecea3d29704dd80cea0e5372349410213c42bbbb64728022d00",
+  "recipe-sha256": "fe915631f91b9777cd7946119749baf9ffc379f6ef5fde770edafcf900186fe9",
   "reviews-sha256": "254a0dbf3556fac76ef045fdc0dc3e6fe30ed92773fb653231db368def51fcb4",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [

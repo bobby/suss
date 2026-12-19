@@ -2,9 +2,37 @@
 
 `scripts/core_import.py` selects reviewed declaration IDs from the pinned form
 inventory, extracts exact UTF-8 byte ranges, and applies explicit hash-bound
-whole-form patches. The recipe is [core-import.json](core-import.json); the current
-selections are `runtime:identity:2691`, `runtime:not:263` and
-`runtime:boolean:2357`, `runtime:some?:271`, `runtime:inc:1505` and `runtime:dec:2803`. Identity retains its body through a single-arity `defn`
+whole-form patches. Edit the maintained selections in [core-groups](core-groups/)
+and the patches they point to. The [schema 2 recipe](core-import.json) lists
+each group in bootstrap order with its file SHA-256.
+
+## Editing a family of forms
+
+1. Find a declaration with `rg '"runtime:PersistentVector:' docs/compatibility/core-groups`.
+   Follow its patch path to change an adaptation. To select a new form, review
+   it in [reviews.edn](reviews.edn) and add its ID, upstream hash and patch
+   path (or `null` for an unmodified form) to the appropriate group.
+2. If the selection file changed, update its recipe digest using
+   `sha256sum docs/compatibility/core-groups/persistent-vectors.json` for
+   that example. A patch-only edit leaves this digest alone. Register any new
+   family in both the recipe and `GROUP_ORDER` in the importer. This independent
+   check catches accidental omissions, duplicates and reordering even during
+   regeneration.
+3. Run the regeneration and verification commands below. Inspect the packaged
+   diff and execute the affected compiled cases. Never edit generated source.
+
+Groups preserve source order within one namespace. Vector nodes precede
+persistent vectors and transient vectors. Comparison, tree nodes and iterators
+precede sorted collections. The forward declarations still run before the
+selections, followed by standalone initializers and original Suss extensions.
+Group boundaries emit no comments, whitespace or namespace resets. The manifest
+binds the recipe hash and thereby each group hash, so the existing bootstrap
+dependency check invalidates stale images. Changing the recipe schema does
+not change the packaged manifest schema.
+
+## Foundational adaptations
+
+Identity retains its body through a single-arity `defn`
 to `def`/`fn` adaptation. Not and boolean adapt their nil?/false?/cond macro tests
 to the portable `if` branch test, preserving nil/false/internal undefined and
 truthy zero/NaN/empty strings/objects. This also avoids reading redefined public
@@ -31,7 +59,9 @@ No timestamp or local absolute path enters the output. Reader branches and enclo
 as inventory context. Selected declarations must have empty context: the importer
 rejects reader branches and lexical/dynamic containers until context-preserving
 import is implemented; the extractor never removes forms
-because they contain JS interop. The recipe records explicit form order; dependency annotations are retained for review, not automatically resolved or checked for ordering. Executing namespace tests separately verify the current artifact loads.
+because they contain JS interop. Dependency annotations are retained for review.
+The importer checks group order without inferring dependencies from individual
+forms. Executing namespace tests separately verify the current artifact loads.
 
 ```sh
 python3 scripts/core_import.py

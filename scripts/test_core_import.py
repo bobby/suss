@@ -1,3 +1,4 @@
+import json
 import unittest
 from core_import import adapt_form, extract_forms, json_data, verify_outputs
 
@@ -78,15 +79,17 @@ class CoreImportBuildTests(unittest.TestCase):
             p.write_text(source)
         for name in ('LICENSE', 'epl-v10.html'):
             (self.root / 'clojurescript' / name).write_text('fixture EPL')
-        import hashlib, json
+        import hashlib
         self.identity = 'runtime:identity:4'
         self.digest = hashlib.sha256(b'(defn identity [x] x)').hexdigest()
-        self.recipe = {'schema': 1, 'upstream-commit': importer.PIN,
-                       'namespace': 'suss.core', 'phase': 'runtime',
-                       'forms': [{'id': self.identity, 'source-sha256': self.digest, 'patch': None}]}
+        self.recipe = {'schema': 2, 'upstream-commit': importer.PIN,
+                       'namespace': 'suss.core', 'phase': 'runtime'}
+        self.selection = {'id': self.identity, 'source-sha256': self.digest, 'patch': None}
         self.recipe_path = self.root / importer.RECIPE
         self.recipe_path.parent.mkdir(parents=True, exist_ok=True)
-        self.recipe_path.write_text(json.dumps(self.recipe))
+        self.groups = self.recipe_path.parent / 'core-groups'
+        self.groups.mkdir()
+        self.write_groups({'foundation': [self.selection]})
         self.reviews = self.root / 'docs/compatibility/reviews.edn'
         self.reviews.write_text('''{:schema 1 :upstream-commit "%s" :reviews {
           "%s" {:source-sha256 "%s" :visibility :public
@@ -99,6 +102,7 @@ class CoreImportBuildTests(unittest.TestCase):
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text('fixture tool')
         self.addCleanup(patch.stopall)
+        patch.object(importer, 'GROUP_ORDER', ('foundation',)).start()
         patch.object(importer, 'ROOT', self.root).start()
         patch.object(importer, 'inventory_records', return_value=[{
             'id': self.identity, 'kind': 'defn', 'sha256': self.digest}]).start()
@@ -106,11 +110,45 @@ class CoreImportBuildTests(unittest.TestCase):
         patch.object(importer, 'pinned_file', side_effect=lambda root, relative:
                      (root / 'clojurescript' / relative).read_bytes()).start()
 
+    def write_groups(self, groups):
+        self.recipe['groups'] = []
+        for name, forms in groups.items():
+            raw = json.dumps(forms).encode()
+            (self.groups / f'{name}.json').write_bytes(raw)
+            self.recipe['groups'].append({'name': name, 'sha256': self.importer.digest(raw)})
+        self.recipe_path.write_text(json.dumps(self.recipe))
+
+    def test_unregistered_group_is_not_ignored(self):
+        (self.groups / 'forgotten.json').write_text('[]')
+        with self.assertRaisesRegex(ValueError, 'unregistered core groups'):
+            self.build()
+
+    def test_group_order_membership_and_hash_are_mandatory(self):
+        from unittest.mock import patch
+        with patch.object(self.importer, 'GROUP_ORDER', ('foundation', 'dependent')):
+            self.write_groups({'foundation': [self.selection], 'dependent': [self.selection]})
+            a, b = self.recipe['groups']
+            for groups in ([a], [b, a], [a, a], [a, b, b], []):
+                self.recipe_path.write_text(json.dumps(dict(self.recipe, groups=groups)))
+                with self.subTest(groups=groups), self.assertRaisesRegex(ValueError, 'group order'):
+                    self.build()
+            self.recipe_path.write_text(json.dumps(self.recipe))
+            with self.assertRaisesRegex(ValueError, 'duplicate selected ID'):
+                self.build()
+            (self.groups / 'dependent.json').write_text('[]')
+            with self.assertRaisesRegex(ValueError, 'stale group'):
+                self.build()
+            self.write_groups({'foundation': [self.selection], 'dependent': []})
+            with self.assertRaisesRegex(ValueError, 'empty group'):
+                self.build()
+            (self.groups / 'dependent.json').unlink()
+            with self.assertRaisesRegex(ValueError, 'missing'):
+                self.build()
+
     def build(self):
         return self.importer.build(self.root)
 
     def test_reproduction_retains_exact_form_notices_and_licenses(self):
-        import json
         first, second = self.build(), self.build()
         self.assertEqual(first, second)
         self.assertIn(b'Copyright', first['suss/core.sus'])
@@ -121,7 +159,7 @@ class CoreImportBuildTests(unittest.TestCase):
         self.assertIsNone(manifest['forms'][0]['patch'])
 
     def test_original_loader_is_ordered_hashed_and_rejects_unknown_stages(self):
-        import hashlib, json
+        import hashlib
         inputs = {}
         # Deliberately reverse JSON order: execution still follows stage order.
         for stage in ('original', 'after', 'before'):
@@ -148,7 +186,7 @@ class CoreImportBuildTests(unittest.TestCase):
             self.build()
 
     def test_loader_trailing_comments_do_not_swallow_following_stages(self):
-        import hashlib, json
+        import hashlib
         from cljs_inventory import Scanner, declarations
         inputs = {}
         for stage in ('before', 'after', 'original'):
@@ -180,15 +218,14 @@ class CoreImportBuildTests(unittest.TestCase):
             self.build()
 
 
-    def test_recipe_duplicate_phase_stale_hash_and_missing_notice_fail(self):
-        import json
-        for replacement in [dict(self.recipe, forms=self.recipe['forms'] * 2),
-                            dict(self.recipe, phase='macro'),
-                            dict(self.recipe, forms=[dict(self.recipe['forms'][0], **{'source-sha256': '0' * 64})])]:
-            self.recipe_path.write_text(json.dumps(replacement))
-            with self.assertRaises(ValueError):
-                self.build()
-        self.recipe_path.write_text(json.dumps(self.recipe))
+    def test_recipe_phase_stale_hash_and_missing_notice_fail(self):
+        self.recipe_path.write_text(json.dumps(dict(self.recipe, phase='macro')))
+        with self.assertRaisesRegex(ValueError, 'phase mismatch'):
+            self.build()
+        self.write_groups({'foundation': [dict(self.selection, **{'source-sha256': '0' * 64})]})
+        with self.assertRaisesRegex(ValueError, 'stale extraction hash'):
+            self.build()
+        self.write_groups({'foundation': [self.selection]})
         (self.root / 'clojurescript' / self.importer.SOURCES[0]).write_text('(defn identity [x] x)')
         with self.assertRaisesRegex(ValueError, 'missing upstream notice'):
             self.build()
@@ -202,11 +239,11 @@ class CoreImportBuildTests(unittest.TestCase):
                            '(let [captured 42] (defn identity [x] captured))']:
             source_path.write_text(original[:original.index('(defn')] + contextual + '\n')
             if 'captured' in contextual:
-                import hashlib, json
+                import hashlib
                 original_hash = self.digest
                 self.digest = hashlib.sha256(b'(defn identity [x] captured)').hexdigest()
-                self.recipe['forms'][0]['source-sha256'] = self.digest
-                self.recipe_path.write_text(json.dumps(self.recipe))
+                self.selection['source-sha256'] = self.digest
+                self.write_groups({'foundation': [self.selection]})
                 self.reviews.write_text(self.reviews.read_text().replace(original_hash, self.digest))
                 from unittest.mock import patch
                 patch.object(self.importer, 'inventory_records', return_value=[{
@@ -215,7 +252,7 @@ class CoreImportBuildTests(unittest.TestCase):
                 self.build()
 
     def test_loader_inputs_are_ordered_hashed_and_cannot_escape_repository(self):
-        import hashlib, json
+        import hashlib
         before = self.root / 'loader-before.sus'
         after = self.root / 'loader-after.sus'
         before.write_text('(declare identity)\n')
