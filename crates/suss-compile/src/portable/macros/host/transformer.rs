@@ -250,6 +250,7 @@ impl MacroHost<'_> {
         // A canonical caller Var owns its cell even when its function still
         // belongs to the isolated source Store. Authenticate the function,
         // rather than deriving its body proofs from the cell's owner.
+        let mut imported_catalog = false;
         if native && binding_override {
             self.session
                 .charge_host_work((target.0.len() + target.1.len()) as u64 * 4 + 32)
@@ -267,6 +268,7 @@ impl MacroHost<'_> {
                     caller_form_free = proof.caller_form_free;
                     environment_free = proof.environment_free;
                     compiler_catalog = proof.compiler_catalog;
+                    imported_catalog = matches!(compiler_catalog, Some(CompilerCatalogMode::Full));
                 }
             }
         }
@@ -323,20 +325,26 @@ impl MacroHost<'_> {
                 // A macro that cannot read &env receives nil instead of a
                 // materialized analysis graph; nothing else can observe it.
                 stage = "caller &env input transport".into();
-                let caller_environment = if environment_free {
-                    self.bridge.quote(
+                let mut owner_catalog = None;
+                let mut arguments = vec![caller_form];
+                if imported_catalog && !environment_free {
+                    // Keep the analyzer graph shared. Sending the materialized
+                    // catalog back through Form would expand every shared edge.
+                    catalog(&self.catalog).environment_materializations += 1;
+                    owner_catalog = Some(context);
+                } else if environment_free {
+                    arguments.push(self.bridge.quote(
                         session,
                         Form {
                             span: form.span.clone(),
                             metadata: vec![],
                             kind: Kind::Nil,
                         },
-                    )?
+                    )?);
                 } else {
                     catalog(&self.catalog).environment_materializations += 1;
                     let mut graph = AnalysisGraph::new(&self.bridge, session);
-                    let mode = compiler_catalog;
-                    match mode {
+                    arguments.push(match compiler_catalog {
                         Some(CompilerCatalogMode::Full) => {
                             graph.expansion_with_compiler_catalog(context)?
                         }
@@ -347,9 +355,8 @@ impl MacroHost<'_> {
                             graph.native_evaluation_locals(context)?
                         }
                         None => graph.expansion(context)?,
-                    }
-                };
-                let mut arguments = vec![caller_form, caller_environment];
+                    });
+                }
                 trace_fuel(session, &target, "caller-environment")?;
                 let Kind::List(caller_items) = &caller_data.kind else {
                     unreachable!("matched macro call")
@@ -422,7 +429,10 @@ impl MacroHost<'_> {
                     None
                 };
                 stage = "compiled macro invocation".into();
-                let invocation = session.invoke(&function, &arguments);
+                let invocation = match owner_catalog {
+                    Some(context) => session.invoke_catalog_macro(&function, &arguments, context),
+                    None => session.invoke(&function, &arguments),
+                };
                 let restoration = match &namespace_checkpoint {
                     Some(checkpoint) => session.leave_compilation_namespace(checkpoint),
                     None => Ok(()),

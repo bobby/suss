@@ -74,15 +74,46 @@ impl SessionHost<'_> {
             }
             values
         };
+        self.call_foreign(endpoint, values.iter(), None)
+    }
+
+    /// The expander has authenticated this imported function against the
+    /// defining macro root. Construct its full &env in the owning Store.
+    pub(crate) fn invoke_catalog_macro(
+        &mut self,
+        function: &SessionValue,
+        arguments: &[&SessionValue],
+        context: crate::portable::ExpansionContext<'_>,
+    ) -> Result<SessionValue, SessionError> {
+        let endpoint = self.native_value_endpoint(function)?.ok_or(SessionError::ForeignValue)?;
+        if !matches!(endpoint.kind, NativeKind::Function { .. }) {
+            return Err(SessionError::ForeignValue);
+        }
+        self.charge_host_work(arguments.len() as u64 + 3)?;
+        let _values = self.native_values_scope();
+        self.call_foreign(&endpoint, arguments.iter().copied(), Some(context))
+    }
+
+    fn call_foreign<'a>(
+        &mut self,
+        endpoint: &ForeignValue,
+        values: impl ExactSizeIterator<Item = &'a SessionValue>,
+        catalog: Option<crate::portable::ExpansionContext<'_>>,
+    ) -> Result<SessionValue, SessionError> {
         let mut arguments = Vec::with_capacity(values.len());
-        for value in &values {
+        for value in values {
             arguments.push(self.export_value(value)?);
         }
         let namespace = self.export_function_namespace()?;
         let result = endpoint.with_source(self, |source, function| {
-            let mut values = Vec::with_capacity(arguments.len());
+            let mut values = Vec::with_capacity(arguments.len() + usize::from(catalog.is_some()));
             for argument in arguments {
                 values.push(source.import_value(argument)?);
+            }
+            if let Some(context) = catalog {
+                let bridge = endpoint.active_source("Native macro owner has retired")?.bridge(source)?;
+                let mut graph = crate::portable_macro_graph::AnalysisGraph::new(&bridge, source);
+                values.insert(1, graph.expansion_with_compiler_catalog(context)?);
             }
             let checkpoint = source.enter_function_namespace(namespace)?;
             let result = source.invoke_callable(function, &values.iter().collect::<Vec<_>>());
