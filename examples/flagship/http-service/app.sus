@@ -1,0 +1,42 @@
+(ns app
+  (:require [suss.async] [suss.result :as result] [request] [response] [fields])
+  (:require-macros [suss.async :refer [future]]))
+
+(defn ascii-bytes [s]
+  (loop [i 0
+         n (count s)
+         out []]
+    (if (< i n)
+      (recur (inc i) n (conj out (.charCodeAt s i)))
+      out)))
+
+(defn no-trailers []
+  (let [none (result/ok nil)]
+    (first (suss.wit.future/write
+             "result<option<own<wasi:http/types@0.3.1#fields>>,wasi:http/types@0.3.1#error-code>"
+             none none))))
+
+(defn text-response [status body-str]
+  (let [[body _writer] (suss.wit.stream/write "u8" (ascii-bytes body-str))
+        [res sent] (response/new (fields/make) body (no-trailers))]
+    (suss.resource/close! sent)
+    (when-not (= status 200)
+      (result/unwrap! (response/set-status-code res status)))
+    (result/ok res)))
+
+(defn sample-quote-text []
+  (let [subtotal (+ (* 19.99M 3M) (* 0.10M 2M))
+        discount (+ (* subtotal 0.10M) 5.00M)
+        taxable (- subtotal discount)
+        tax (* taxable 0.08M)
+        total (+ taxable tax)]
+    (str "total=" total "\n")))
+
+(defn handle [req]
+  (future
+    (let [path (request/get-path-with-query req)]
+      (suss.resource/close! req)
+      (cond
+        (= path "/health") (text-response 200 "ok\n")
+        (= path "/quote") (text-response 200 (sample-quote-text))
+        :else (text-response 404 "not found\n")))))

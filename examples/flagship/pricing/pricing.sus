@@ -1,0 +1,99 @@
+(ns pricing
+  (:require [suss.wit :as wit]
+            [suss.result :as result]
+            [suss.async])
+  (:require-macros [suss.async :refer [future]]))
+
+(def coupons
+  {"SAVE10" 0.10M
+   "WELCOME5" 5.00M})
+
+(defn parse-decimal [s]
+  (try
+    (let [v (bigdec s)]
+      (if (< v 0M)
+        (result/err [:invalid-amount s])
+        (result/ok v)))
+    (catch :default _
+      (result/err [:invalid-amount (str s)]))))
+
+(defn line-total [item]
+  (let [parsed (parse-decimal (:unit-price item))]
+    (if (result/err? parsed)
+      parsed
+      (result/ok (* (result/unwrap! parsed) (bigdec (:quantity item)))))))
+
+(defn sum-items [items]
+  (loop [xs (seq items)
+         subtotal 0M
+         count-acc 0]
+    (if-not xs
+      (result/ok [subtotal count-acc])
+      (let [item (first xs)
+            lt (line-total item)]
+        (if (result/err? lt)
+          lt
+          (recur (next xs)
+                 (+ subtotal (result/unwrap! lt))
+                 (+ count-acc (:quantity item))))))))
+
+(defn tier-discount [subtotal tier]
+  (let [tag (first tier)]
+    (cond
+      (= tag :none) (result/ok 0M)
+      (= tag :percent)
+      (let [pct (second tier)]
+        (if (> pct 100)
+          (result/err [:invalid-amount (str pct "%")])
+          (result/ok (* subtotal (/ (bigdec pct) 100M)))))
+      (= tag :flat)
+      (parse-decimal (second tier))
+      :else
+      (result/err [:invalid-amount (str tier)]))))
+
+(defn coupon-discount [subtotal coupon]
+  (if (nil? coupon)
+    (result/ok [0M nil])
+    (if-let [spec (get coupons coupon)]
+      (if (= coupon "SAVE10")
+        (result/ok [(* subtotal spec) coupon])
+        (result/ok [spec coupon]))
+      (result/err [:unknown-coupon coupon]))))
+
+(defn clamp-discount [subtotal d]
+  (if (> d subtotal) subtotal d))
+
+(defn quote-order [req]
+  (let [items (:items req)]
+    (if (empty? items)
+      (result/err [:empty-order])
+      (let [tax-res (parse-decimal (:tax-rate req))]
+        (if (result/err? tax-res)
+          tax-res
+          (let [sum-res (sum-items items)]
+            (if (result/err? sum-res)
+              sum-res
+              (let [[subtotal item-count] (result/unwrap! sum-res)
+                    tier-res (tier-discount subtotal (:tier req))]
+                (if (result/err? tier-res)
+                  tier-res
+                  (let [coupon-res (coupon-discount subtotal (:coupon req))]
+                    (if (result/err? coupon-res)
+                      coupon-res
+                      (let [[c-disc applied] (result/unwrap! coupon-res)
+                            raw-disc (+ (result/unwrap! tier-res) c-disc)
+                            discount (clamp-discount subtotal raw-disc)
+                            taxable (- subtotal discount)
+                            tax (* taxable (result/unwrap! tax-res))
+                            total (+ taxable tax)]
+                        (result/ok
+                          (wit/->Quote (str subtotal)
+                                       (str discount)
+                                       (str tax)
+                                       (str total)
+                                       item-count
+                                       applied))))))))))))))
+
+(defn quote-order-async [req]
+  (future
+    (quote-order req)))
