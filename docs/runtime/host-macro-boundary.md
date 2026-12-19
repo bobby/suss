@@ -20,9 +20,8 @@ A single shared Store would reduce cross-heap forwarding but would require a new
 phase-isolation, nested-execution and reset contract. That is not selected by this
 extraction. Serializing all values loses live cells, captures and identity;
 replaying source duplicates effects and cannot reconstruct arbitrary state.
-Neither is a valid substitute for live references. Worker/process isolation and
-comprehensive memory admission require the separate analysis in #253; this
-contract does not promise recovery from allocator abort or an OS kill.
+Neither is a valid substitute for live references. See [compiler memory admission](compiler-memory.md) for process isolation,
+allocation limits and the conditions under which a session can recover.
 
 The cost of retaining separate Stores is an explicit, tested live-value boundary.
 New value categories must declare their representation and lifetime here rather
@@ -61,6 +60,26 @@ UTF-8 conversions. Numeric semantics themselves are defined by ADR-0003.
 The evaluation capability returns a general value. Its compiler result type
 cannot promise a number: an evaluated string, boolean or collection must retain
 its actual category, including when unary arithmetic checks the returned value.
+
+## Following a value between Stores
+
+1. [Transfer](../../crates/suss-compile/src/portable/session/evaluation/native_values/transfer.rs)
+   selects a scalar, materialized immutable graph or live source reference.
+   Nested constants follow the same path.
+2. [Identity](../../crates/suss-compile/src/portable/session/evaluation/native_values.rs)
+   compares rooted references within a UID bucket. The export index holds weak
+   references. A live endpoint owns the actual source root.
+3. [Import](../../crates/suss-compile/src/portable/session/evaluation/native_values/capability.rs)
+   checks retirement before accessing the source, reuses a scoped destination
+   alias when possible and otherwise constructs a wrapper. Unwrapping a
+   capability requires the host's actual endpoint.
+4. [Invocation](../../crates/suss-compile/src/portable/session/evaluation/native_values/callback.rs)
+   borrows the active owner or leases its service. The callback passes along
+   cancellation and settles the nested fuel charge on return.
+5. Dropping the outermost `ValuesScope` releases temporary import roots.
+   Reachable destination wrappers keep their source endpoints alive. The
+   [lifetime tests](../../crates/suss-compile/src/portable/session/evaluation/native_values/tests.rs)
+   exercise aliasing, collisions, GC, forged capabilities and retired owners.
 
 ## Context, errors and resources
 
