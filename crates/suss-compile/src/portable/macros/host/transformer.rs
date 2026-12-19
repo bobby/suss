@@ -2,9 +2,12 @@
 use super::*;
 
 impl MacroHost<'_> {
-    fn fallback_expand(&mut self, form: &Form, context: ExpansionContext<'_>) -> Result<Option<Form>, Diagnostic> {
+    fn fallback_expand(
+        &mut self, form: &Form, context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
+    ) -> Result<Option<Form>, Diagnostic> {
         if self.fallback.is_none() { return Ok(None); }
-        let result = self.fallback_step(form.span.clone(), true, |host| host.expand(form, context));
+        let result = self.fallback_step(form.span.clone(), true, |host| host.expand_with_handler(form, context, on_throw));
         if matches!(&result, Ok(Some(_))) { catalog(&self.catalog).source_expansions += 1; }
         // Context entry and restoration run outside the transformer's
         // own stage tracking. Fuel exhaustion there still belongs to this
@@ -26,6 +29,7 @@ impl MacroHost<'_> {
         &mut self,
         form: &Form,
         context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
     ) -> Result<Option<Form>, Diagnostic> {
         let Kind::List(items) = &form.kind else {
             return Ok(None);
@@ -62,7 +66,7 @@ impl MacroHost<'_> {
                 .last()
                 .is_some_and(|module| module.external)
             {
-                return self.fallback_expand(form, context);
+                return self.fallback_expand(form, context, on_throw);
             }
             self.define_inline_macro(form, context.environment, context.phase)
                 .map_err(|error| Diagnostic {
@@ -233,7 +237,7 @@ impl MacroHost<'_> {
             {
                 return Ok(None);
             }
-            return self.fallback_expand(form, context);
+            return self.fallback_expand(form, context, on_throw);
         };
         let (mut caller_form_free, mut environment_free, mut compiler_catalog) = {
             let state = catalog(&self.catalog);
@@ -281,10 +285,11 @@ impl MacroHost<'_> {
             .current_namespace(context.phase)
             .to_owned();
         let origin = context.origin;
+        let inspecting = on_throw.is_some();
         let result = crate::portable::expansion::invoke(
             &mut self.session,
             form,
-            |session| -> Result<Form, SessionError> {
+            |session| -> Result<Option<Form>, SessionError> {
                 trace_fuel(session, &target, "start")?;
                 let mut meter = |work| {
                     session.charge_host_work(work).map_err(|error| Diagnostic {
@@ -430,19 +435,20 @@ impl MacroHost<'_> {
                 };
                 stage = "compiled macro invocation".into();
                 let invocation = match owner_catalog {
-                    Some(context) => session.invoke_catalog_macro(&function, &arguments, context),
-                    None => session.invoke(&function, &arguments),
+                    Some(context) => session.invoke_catalog_macro(&function, &arguments, context, inspecting),
+                    None => crate::portable::expansion::transformer_result(
+                        session.invoke(&function, &arguments), inspecting),
                 };
                 let restoration = match &namespace_checkpoint {
                     Some(checkpoint) => session.leave_compilation_namespace(checkpoint),
                     None => Ok(()),
                 };
-                let invocation = match invocation {
-                    Err(error) => Err(error),
-                    Ok(value) => restoration.map(|()| value),
-                };
                 let result = match invocation {
-                    Ok(value) => value,
+                    Ok(value) => {
+                        restoration?;
+                        let Some(value) = value else { return Ok(None); };
+                        value
+                    }
                     Err(error) => {
                         if native || native_owner.is_some() {
                             return Err(error);
@@ -490,7 +496,7 @@ impl MacroHost<'_> {
                     &caller_data,
                     &expanded,
                 )?;
-                Ok(expanded)
+                Ok(Some(expanded))
             },
         );
         if let Some(before) = before {
@@ -500,7 +506,12 @@ impl MacroHost<'_> {
             }
         }
         match result {
-            Ok(value) => Ok(Some(value)),
+            Ok(value) => {
+                if let (None, Some(handler)) = (&value, on_throw) {
+                    handler(format!("Error expanding {}/{}", target.0, target.1));
+                }
+                Ok(value)
+            }
             Err(error) => {
                 let detail = match &error {
                     SessionError::Compile(diagnostic) if diagnostic.span == form.span => {

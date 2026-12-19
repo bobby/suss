@@ -45,7 +45,7 @@ impl Analyzer<'_> {
             )),
         }
     }
-    fn binding_error(&self, form: &Form, text: String) -> Hir {
+    pub(super) fn language_error(&self, form: &Form, text: String) -> Hir {
         let message = self.literal_form(form, Literal::String(text.encode_utf16().collect()));
         let exception = self.nominal(form, Nominal::LanguageError, vec![message]);
         Hir {
@@ -61,7 +61,7 @@ impl Analyzer<'_> {
             source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
             kind: std::sync::Arc::new(kind),
         };
-        let error = self.binding_error(form, format!(
+        let error = self.language_error(form, format!(
             "Can't change/establish root binding of: {} with set", global.name()));
         let cell = node(Expression::GlobalCell(global));
         let read = self.local(form, value.id);
@@ -130,7 +130,7 @@ impl Analyzer<'_> {
                 let test = self.binding_flag(form, global.clone(), Bitwise::BindingEligible);
                 let message = format!("Can't dynamically bind non-dynamic var: {}/{}",
                     global.namespace(), global.name());
-                let error = self.binding_error(form, message);
+                let error = self.language_error(form, message);
                 checks.push(self.control_if(form, test, self.literal_form(form, Literal::Nil), error));
             }
             if let Some((_, last)) = bindings.last_mut() {
@@ -157,7 +157,7 @@ impl Analyzer<'_> {
                 let namespace = if duplicate.namespace() == "suss.core" {
                     "clojure.core"
                 } else { duplicate.namespace() };
-                let failure = self.binding_error(form,
+                let failure = self.language_error(form,
                     format!("Duplicate key: #'{namespace}/{}", duplicate.name()));
                 let mut effects = bindings.into_iter().map(|(_, initializer)| initializer).collect::<Vec<_>>();
                 effects.push(failure);

@@ -78,10 +78,6 @@
    "stage": "namespace",
    "diagnostic": "clojure.core-test.taps (Some(\"<root>/clojure/core_test/taps.cljc\")): Unresolved Runtime name clojure.lang.IPending at bytes 222..3465"
   },
-  "clojure.core-test.when-let": {
-   "stage": "compile",
-   "diagnostic": "Compiled macro expansion failed during compiled macro invocation: when-let requires exactly 2 forms in binding vector at bytes 244..2234"
-  },
   "clojure.string-test.blank-qmark": {
    "stage": "namespace",
    "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/blank_qmark.cljc\")): No source for namespace clojure.string at bytes 47..61"
