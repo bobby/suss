@@ -9,8 +9,24 @@ pub(super) struct CompilerState {
     pub linker: Linker<()>,
     pub native_function_cells: Arc<BTreeMap<String, Global>>,
     pub provided: BTreeSet<ModuleIdentity>,
+    pub inline_namespaces: BTreeSet<ModuleIdentity>,
     pub resident: Vec<Instance>,
     pub artifact_bytes: usize,
+}
+
+impl CompilerState {
+    /// Both sources satisfy require. Only initialized modules count in stats.
+    pub(super) fn available_namespaces(&self) -> BTreeSet<ModuleIdentity> {
+        let mut available = self.provided.clone();
+        available.extend(self.inline_namespaces.iter().cloned());
+        available
+    }
+
+    pub(super) fn declare_inline(&mut self, identity: ModuleIdentity) {
+        if !self.provided.contains(&identity) {
+            self.inline_namespaces.insert(identity);
+        }
+    }
 }
 
 pub(super) type SharedCompiler = Arc<Mutex<CompilerState>>;

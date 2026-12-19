@@ -234,3 +234,87 @@ fn namespace_command_rejects_missing_wit_and_project_options_before_routing() {
         assert_eq!(std::fs::read(&artifact).unwrap(), b"prior artifact");
     }
 }
+
+#[test]
+fn transitive_helpers_load_in_a_scalar_world_command_script_and_repl() {
+    use std::io::Write;
+    use std::process::Stdio;
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let source = root.join("src/app");
+    std::fs::create_dir_all(&source).unwrap();
+    std::fs::write(
+        source.join("domain.sus"),
+        r#"
+        (ns app.domain (:require [suss.result :as r] [suss.wit :as w]))
+        (defn plus-one [x] (r/unwrap! (r/ok (w/value (w/present (+ x 1))))))
+    "#,
+    )
+    .unwrap();
+    std::fs::write(
+        source.join("core.sus"),
+        r#"
+        (ns app.core (:require [app.domain :as d]))
+        (defn calculate [x] (d/plus-one x))
+        (defn effects [] 0)
+        (defn -main [] (if (= 42 (calculate 41)) 0 (throw :wrong-answer)))
+    "#,
+    )
+    .unwrap();
+    wit(root);
+    let output = compile(root, "app.core", &[]);
+    assert!(output.status.success(), "{output:?}");
+    let engine = engine();
+    let component = Component::from_file(&engine, root.join("app.wasm")).unwrap();
+    let api = component.get_export_index(None, "api").unwrap();
+    let calculate = component.get_export_index(Some(&api), "calculate").unwrap();
+    let mut store = Store::new(&engine, ());
+    store.set_fuel(40_000_000).unwrap();
+    let instance = Linker::<()>::new(&engine)
+        .instantiate(&mut store, &component)
+        .unwrap();
+    let f = instance
+        .get_typed_func::<(u32,), (u32,)>(&mut store, &calculate)
+        .unwrap();
+    assert_eq!(f.call(&mut store, (41,)).unwrap(), (42,));
+
+    let cli = |args: &[&str]| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_suss"));
+        command.current_dir(root).args(args);
+        command
+    };
+    for args in [
+        &["-m", "app.core"][..],
+        &["compile", "-m", "app.core", "-o", "cmd.wasm"],
+        &["run", "cmd.wasm"],
+    ] {
+        let output = cli(args).output().unwrap();
+        assert!(output.status.success(), "{args:?} {output:?}");
+    }
+    let input = "(ns consumer (:require [app.core :as app]))\n(app/calculate 41)\n";
+    std::fs::write(root.join("script.sus"), input).unwrap();
+    let output = cli(&["script.sus"]).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(output.stdout, b"42\n");
+    let mut repl = cli(&["repl"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = repl.stdin.take().unwrap();
+    stdin.write_all(input.as_bytes()).unwrap();
+    stdin
+        .write_all(b"(app/calculate 42)\n(ns broken (:require app.missing))\n(app/calculate 43)\n:reload-all app.core\n(app/calculate 44)\n:reload suss.result\n")
+        .unwrap();
+    drop(stdin);
+    let output = repl.wait_with_output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let error = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        error.contains("No source for namespace app.missing"),
+        "{error}"
+    );
+    assert!(error.contains("WIT helper libraries are reprovisioned"), "{error}");
+    assert_eq!(output.stdout, b"nil\n42\n43\n44\nnil\n45\n");
+}

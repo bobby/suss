@@ -670,6 +670,12 @@ fn prepare_inputs_with_hints(
         core.cells.push(exit);
     }
     for symbol in imports {
+        if let Some(ns) = symbol.namespace.as_deref().filter(|ns| portable::stdlib::binding_library(ns, Phase::Runtime)) {
+            return Err(SessionError::Compile(portable::Diagnostic {
+                span: 0..0,
+                message: format!("Generated WIT namespace {ns} conflicts with an import"),
+            }));
+        }
         let cell = core
             .environment
             .declare_cell(
@@ -791,8 +797,11 @@ fn prepare_inputs_with_hints(
         if index + 1 == generated.modules.len() {
             // Seal the generated namespaces before preparing application code.
             // The first catalog with this marker supplies the schema environment.
-            snapshot.environment.wit_records = Some(generated.records.clone().into());
-            fragments.last_mut().unwrap().environment.wit_records = snapshot.environment.wit_records.clone();
+            for library in &generated.modules {
+                snapshot.environment.seal_wit_library(library.namespace.as_deref().unwrap());
+            }
+            snapshot.environment.wit.records = Some(generated.records.clone().into());
+            fragments.last_mut().unwrap().environment.wit = snapshot.environment.wit.clone();
             snapshot.environment.enter_namespace(Phase::Runtime, "user").map_err(SessionError::Compile)?;
         }
     }

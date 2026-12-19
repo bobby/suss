@@ -76,16 +76,8 @@ impl SessionHost<'_> {
         }
     }
     pub fn eval(&mut self, source: &str) -> Result<SessionValue, SessionError> {
-        let snapshot = self.compilation_snapshot();
-        let prepared = portable::modules::prepare_input(
-            source,
-            &self.options.source_paths,
-            &snapshot.environment,
-            self.phase,
-            &snapshot.provided,
-        )
-        .map_err(input_error)?;
-        self.eval_prepared(prepared)
+        let inputs = self.compilation_snapshot().prepare_source(source, &mut portable::NoExpansion)?;
+        self.eval_inputs(inputs, |_| Ok(()))
     }
     /// Evaluate host-authored source with access to built-in type internals,
     /// for core-internal structural tests. User input must use [`Self::eval`].
@@ -257,7 +249,7 @@ impl SessionHost<'_> {
             native_owner: Some(self.identity),
             phase: self.phase,
             source_paths: self.options.source_paths.clone(),
-            provided: code.provided.clone(),
+            provided: code.available_namespaces(),
         }
     }
     pub(crate) fn reserve_source_identities(&mut self, prepared: &Environment) {
@@ -281,13 +273,12 @@ impl SessionHost<'_> {
         &mut self,
         expander: &mut dyn portable::ExpansionHost,
         prepare: impl FnOnce(&CompilationSnapshot, &mut dyn portable::ExpansionHost)
-            -> Result<portable::modules::PreparedInput, SessionError>,
+            -> Result<Vec<super::inputs::StagedInput>, SessionError>,
     ) -> Result<(SessionValue, Option<portable::hir::ResultDefinition>), SessionError> {
         let (prepared, preparation) = self.prepare_source_input(expander, prepare)?;
         let mut preparation = Some(preparation);
-        let definition = prepared.fragment.definition.clone();
-        let mut linked = false;
-        let outcome = self.eval_prepared_with_link(prepared, &mut linked, |session| {
+        let definition = prepared.last().and_then(|step| step.input.fragment.definition.clone());
+        let outcome = self.eval_inputs(prepared, |session| {
             session.finish_source_input(preparation.take().expect("source preparation"), expander, true)
         });
         let cleanup = match preparation {
@@ -364,20 +355,8 @@ impl SessionHost<'_> {
         forms: Vec<suss_reader::forms::Form>,
         span: std::ops::Range<usize>,
     ) -> Result<SessionValue, SessionError> {
-        let snapshot = self.compilation_snapshot();
-        let prepared = portable::modules::prepare_input_forms(
-            forms,
-            span,
-            &self.options.source_paths,
-            &snapshot.environment,
-            self.phase,
-            &snapshot.provided,
-        )
-        .map_err(|error| match error {
-            portable::modules::InputDiagnostic::Compile(error) => SessionError::Compile(error),
-            portable::modules::InputDiagnostic::Dependency(error) => SessionError::Module(error),
-        })?;
-        self.eval_prepared(prepared)
+        let inputs = self.compilation_snapshot().prepare_inputs(forms, span, &mut portable::NoExpansion, None)?;
+        self.eval_inputs(inputs, |_| Ok(()))
     }
     pub(crate) fn eval_prepared(
         &mut self,

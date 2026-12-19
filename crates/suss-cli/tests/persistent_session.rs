@@ -402,7 +402,7 @@ fn persistent_session_failed_module_retries_without_replaying_successful_depende
 #[test]
 fn persistent_session_catalog_scopes_cannot_skip_loading_and_core_alias_is_canonical() {
     let (_, mut session) = sources();
-    session.eval("(ns missing)").unwrap();
+    session.enter_namespace("missing").unwrap();
     let error = session.eval("(ns app (:require missing))").unwrap_err();
     let SessionError::Module(error) = error else {
         panic!("expected missing source")
@@ -418,6 +418,14 @@ fn persistent_session_catalog_scopes_cannot_skip_loading_and_core_alias_is_canon
         ),
         num(3.0)
     );
+    assert_eq!(session.stats().loaded_modules, 0);
+    // A successful ns supplies the identity, without loading a file.
+    session.eval("(ns missing) (def answer 42)").unwrap();
+    assert_eq!(
+        eval_number(&mut session, "(ns app (:require [missing :as m])) m/answer"),
+        num(42.0)
+    );
+    assert!(session.load_namespace("missing").unwrap().is_none());
     assert_eq!(session.stats().loaded_modules, 0);
 }
 

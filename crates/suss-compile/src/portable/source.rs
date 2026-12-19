@@ -269,14 +269,16 @@ struct Header<'a> {
     name: &'a Form,
     clauses: Vec<Clause<'a>>,
 }
+pub(crate) fn starts_namespace(form: &Form) -> bool {
+    matches!(&form.kind, Kind::List(items)
+        if matches!(items.first().map(|head| &head.kind), Some(Kind::Symbol(name))
+            if name.namespace.is_none() && name.name == "ns"))
+}
 fn header_with_phases(form: &Form, macro_imports: bool) -> Result<Option<Header<'_>>, Diagnostic> {
-    let Kind::List(items) = &form.kind else {
-        return Ok(None);
-    };
-    if !matches!(items.first().map(|form| &form.kind), Some(Kind::Symbol(name)) if name.namespace.is_none() && name.name == "ns")
-    {
+    if !starts_namespace(form) {
         return Ok(None);
     }
+    let Kind::List(items) = &form.kind else { unreachable!() };
     let Some(name) = items.get(1) else {
         return Err(error(form, "Namespace name is required"));
     };

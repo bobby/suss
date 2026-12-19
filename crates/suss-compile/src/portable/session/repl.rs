@@ -369,6 +369,7 @@ pub fn evaluate_script_compiled(
             PreparedScript::Macro(value, _) if final_form => result = value,
             PreparedScript::Macro(_, _) => {}
             PreparedScript::Runtime(mut input, publication) => {
+                let namespace = input.session_namespace(runtime.phase())?;
                 let definition = input.fragment.definition.clone();
                 let value = {
                 let _budget = runtime.operation_budget_scope()?;
@@ -387,6 +388,9 @@ pub fn evaluate_script_compiled(
                     }
                 })?
                 };
+                if let Some(identity) = namespace {
+                    super::registry_lock(&runtime.compiler).declare_inline(identity);
+                }
                 if final_form {
                     result = match result_var(runtime, definition, &value)? {
                         Some(var) => var,
@@ -492,18 +496,8 @@ fn prepare_script_declarations(
             // Source declarations use the same analyzer/expander path as
             // dependency modules. Their real phase owner enters the snapshot;
             // caller-owned eval declarations remain in their native catalog.
-            let mut selected = snapshot.clone();
-            let capture = snapshot.native_owner.map(|_| selected.environment.begin_publication());
-            let mut input = selected.prepare_with_origin(
-                vec![form], 0..source_len, macros, Some(origin),
-            )?;
-            input.fragment.environment.clear_publication();
-            let publication = capture.map(|capture| capture.finish());
-            if let Some(publication) = &publication {
-                publication.charge(&mut |work| macros.charge_expansion_work(work, 0..source_len)).map_err(SessionError::Compile)?;
-            }
-            snapshot.environment = input.fragment.environment.clone();
-            snapshot.provided.extend(input.modules.iter().map(|module| module.identity.clone()));
+            let super::inputs::StagedInput {input, publication} =
+                snapshot.stage_input(vec![form], 0..source_len, macros, Some(origin))?;
             prepared.push(match var {
                 Some(var) => PreparedScript::Macro(var, publication),
                 None => PreparedScript::Runtime(input, publication),
@@ -552,7 +546,7 @@ fn evaluate_forms_compiled(
         }
     }
     let (value, definition) = runtime.eval_input_with_macros(macros, |snapshot, expander| {
-        snapshot.prepare_with_origin(forms, 0..source_len, expander, Some(origin))
+        snapshot.prepare_inputs(forms, 0..source_len, expander, Some(origin))
     })?;
     Ok(match result_var(runtime, definition, &value)? {
         Some(var) => CompiledValue::Var(var),

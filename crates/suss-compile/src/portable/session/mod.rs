@@ -247,6 +247,7 @@ pub struct SessionStats {
     /// or actual JIT memory usage.
     pub resident_artifact_bytes: usize,
     pub binding_cells: usize,
+    /// Initialized modules excluding the core and inline namespace declarations.
     pub loaded_modules: usize,
     pub external_value_handles: usize,
     /// Native pending-operation roots, independent of caller-owned handles.
@@ -340,69 +341,7 @@ pub(crate) struct SourcePreparation {
     authority: Option<crate::portable_macros::MacroAuthority>,
     _operation: Option<crate::portable_macros::MacroOperation>,
 }
-impl CompilationSnapshot {
-    pub(crate) fn new(
-        environment: Environment,
-        phase: Phase,
-        source_paths: Vec<PathBuf>,
-        provided: BTreeSet<ModuleIdentity>,
-    ) -> Self {
-        Self {
-            environment,
-            native_owner: None,
-            phase,
-            source_paths,
-            provided,
-        }
-    }
-    pub(crate) fn prepare_source(&self, source: &str, expander: &mut dyn portable::ExpansionHost) -> Result<portable::modules::PreparedInput, SessionError> {
-        let mut request = portable::ExpansionRequest::new(expander, 0..source.len()).map_err(SessionError::Compile)?;
-        let forms = crate::portable::memory::read_forms(source, Some(&mut |work| {
-            portable::ExpansionHost::charge_expansion_work(&mut request, work, 0..source.len()).map_err(|error| suss_reader::ParseError {
-                message: error.message, span: error.span, expected: vec![],
-            })
-        })).map_err(|error| {
-            SessionError::Compile(Diagnostic {
-                span: error.span,
-                message: error.message,
-            })
-        })?;
-        portable::ExpansionHost::charge_expansion_work(&mut request, source.len() as u64, 0..source.len()).map_err(SessionError::Compile)?;
-        let prepared = self.prepare_with_origin(
-            forms,
-            0..source.len(),
-            &mut request,
-            Some(&portable::SourceOrigin::new(source, None)),
-        )?;
-        drop(request);
-        Ok(prepared)
-    }
-    pub(crate) fn phase(&self) -> Phase {
-        self.phase
-    }
-    pub(crate) fn prepare_with_origin(
-        &self,
-        forms: Vec<suss_reader::forms::Form>,
-        span: std::ops::Range<usize>,
-        expander: &mut dyn portable::ExpansionHost,
-        origin: Option<&portable::SourceOrigin>,
-    ) -> Result<portable::modules::PreparedInput, SessionError> {
-        portable::modules::prepare_input_forms_with_origin(
-            forms,
-            span,
-            &self.source_paths,
-            &self.environment,
-            self.phase,
-            &self.provided,
-            expander,
-            origin,
-        )
-        .map_err(|error| match error {
-            portable::modules::InputDiagnostic::Compile(error) => SessionError::Compile(error),
-            portable::modules::InputDiagnostic::Dependency(error) => SessionError::Module(error),
-        })
-    }
-}
+mod inputs;
 mod engine;
 pub use engine::{configure_collector, GC_HEAP_INITIAL_SIZE};
 use engine::engine;
@@ -825,6 +764,7 @@ impl SessionHost<'_> {
                 cells: Arc::new(cells),
                 native_function_cells: Arc::new(BTreeMap::new()),
                 provided,
+                inline_namespaces: BTreeSet::new(),
                 resident: Vec::new(),
                 artifact_bytes: 0,
             })),

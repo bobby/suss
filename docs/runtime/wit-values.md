@@ -32,7 +32,11 @@ No namespace declaration or import is required. Use qualified names such as
 
 The compiler supplies the libraries needed by the selected world. Use
 `:require` to load a library for application code when the world itself
-does not use its types. Their types and functions can
+does not use its types. A dependency can require `suss.result` or `suss.wit`
+directly without repeating the requirement at the entry point. This works in
+compiled applications, scripts and the persistent REPL. The base libraries
+supply Result and Present. Record definitions come from the selected WIT world.
+Their types and functions can
 be used as values, but their bindings are reserved. Replacing them with
 `def`, `set!`, `binding` or `with-redefs`, or requesting a mutable Var with
 `#'` or `var`, is a compile error.

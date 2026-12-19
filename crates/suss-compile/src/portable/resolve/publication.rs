@@ -34,6 +34,7 @@ pub(super) enum Change {
     Definition(Global, Arc<DefinitionInfo>),
     Materialize(Global),
     Namespace(Phase, String),
+    SealWit(String),
     Enter(Phase, String),
     Reset(Phase, String),
     Scope(Phase, String, ScopeChange),
@@ -108,6 +109,7 @@ impl Publication {
                     Change::Bind(global, None) => environment.unbind(global),
                     Change::Definition(global, info) => { environment.definitions.entry((global.phase, global.namespace.clone())).or_default().insert(global.clone(), info.clone()); }
                     Change::Materialize(global) => environment.materialize_bootstrap(global.clone()),
+                    Change::SealWit(name) => environment.seal_wit_library(name),
                     Change::Namespace(phase, name) => { environment.namespaces.insert((*phase, name.clone())); }
                     Change::Enter(phase, name) => {
                         environment.scopes.entry((*phase, name.clone())).or_insert_with(|| Scope::new(name));

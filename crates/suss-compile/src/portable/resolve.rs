@@ -373,9 +373,8 @@ pub struct Environment {
     /// This policy is transient; published catalogs clear it and AOT artifacts
     /// carry their own sealed load-scope requirement.
     pub(crate) ordered_namespace_initialization: bool,
-    /// Set after preparing the generated WIT library. Maps resolved record
-    /// IDs to their Suss types and protects the library during source analysis.
-    pub(crate) wit_records: Option<std::sync::Arc<std::collections::BTreeMap<usize, String>>>,
+    /// Generated schemas and independently loaded helper libraries.
+    pub(crate) wit: imports::WitBindings,
     /// Only the root native eval form inherits its caller's dynamic namespace
     /// frame. Dependencies keep ordinary load frames; published catalogs clear it.
     pub(crate) native_evaluation_namespace: bool,
@@ -551,7 +550,7 @@ impl Environment {
             core_protocols: BTreeSet::new(),
             direct_linking: false,
             ordered_namespace_initialization: false,
-            wit_records: None,
+            wit: Default::default(),
             native_evaluation_namespace: false,
             native_compilation_owner: None,
             core_image_links: false,
