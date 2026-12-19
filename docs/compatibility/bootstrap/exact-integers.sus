@@ -30,6 +30,7 @@
     (let [bits (suss.bootstrap/long-bit-xor most least)]
       (suss.bootstrap/int-value (suss.bootstrap/long-bit-xor bits (suss.bootstrap/long-unsigned-bit-shift-right bits 32))))))
 (deftype UUID [most least]
+  IUUID
   Object
   (toString [this] (uuid-text most least))
   IEquiv

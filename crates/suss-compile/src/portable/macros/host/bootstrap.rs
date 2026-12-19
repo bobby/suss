@@ -1,7 +1,7 @@
 //! Install the ordinary compiled macros shared by sessions and AOT.
 use super::*;
 
-pub(super) const NAMES: [&str; 37] = [
+pub(super) const NAMES: [&str; 38] = [
     "->>",
     "assert",
     "defmethod",
@@ -35,6 +35,7 @@ pub(super) const NAMES: [&str; 37] = [
     "memfn",
     "extend-protocol",
     "with-out-str",
+    "dotimes",
     "divide",
     "unsafe-bit-and",
     "unchecked-max",

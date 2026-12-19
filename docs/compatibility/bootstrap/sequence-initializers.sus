@@ -57,6 +57,26 @@
 
 (set! (.-HASHMAP_THRESHOLD PersistentArrayMap) 8)
 
+;; Literal construction is distinct from assoc and the public collection
+;; constructors, which can replace an existing key. Report the first
+;; repeated key in input order, including nil and false.
+(def ^:private duplicate-key!
+  (fn [key]
+    (throw (suss.bootstrap/error (str_ "Duplicate key: " (if (nil? key) "null" key))))))
+
+(set! (.-createWithCheck PersistentArrayMap)
+  (fn [items]
+    (let [len (alength items)]
+      (loop [i 2]
+        (when (< i len)
+          (let [key (aget items i)]
+            (loop [j 0]
+              (when (< j i)
+                (when (key-test key (aget items j)) (duplicate-key! key))
+                (recur (+ j 2)))))
+          (recur (+ i 2))))
+      (PersistentArrayMap. nil (/ len 2) items nil))))
+
 (set! (.-createAsIfByAssoc PersistentArrayMap)
   (fn [init]
     ;; check trailing element
@@ -131,8 +151,8 @@
       (loop [i 0]
         (when (< i len)
           (-assoc! ret (aget arr i) (aget arr (inc i)))
-          (if (not= (-count ret) (inc (/ i 2)))
-            (throw (suss.bootstrap/error (str_ "Duplicate key: " (aget arr i))))
+          (if-not (== (-count ret) (inc (/ i 2)))
+            (duplicate-key! (aget arr i))
             (recur (+ i 2)))))
       (-persistent! ret))))
 
@@ -152,8 +172,8 @@
           (loop [i 0]
             (when (< i len)
               (-conj! t (aget items i))
-              (when-not (= (count t) (inc i))
-                (throw (suss.bootstrap/error (str_ "Duplicate key: " (aget items i)))))
+              (when-not (== (-count t) (inc i))
+                (duplicate-key! (aget items i)))
               (recur (inc i))))
           (-persistent! t))))
 

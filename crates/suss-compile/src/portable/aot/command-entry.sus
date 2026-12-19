@@ -1,0 +1,5 @@
+;; The WASI adapter already omits the executable name.
+(def run
+  (fn* [& argv]
+    (binding [*command-line-args* (seq argv)]
+      (apply command-main argv))))

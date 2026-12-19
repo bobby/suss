@@ -163,7 +163,7 @@ fn thrown_map_and_set_entries_stop_later_effects_and_construction() {
         .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("suss.core").unwrap();
-    session.eval("(deftype PersistentHashMap []) (deftype PersistentHashSet []) (set! (.-fromArrays PersistentHashMap) (fn [_ _] (throw 99))) (set! (.-createAsIfByAssoc PersistentHashSet) (fn [_] (throw 99)))").unwrap();
+    session.eval("(deftype PersistentHashMap []) (deftype PersistentHashSet []) (set! (.-createWithCheck PersistentHashMap) (fn [_] (throw 99))) (set! (.-createWithCheck PersistentHashSet) (fn [_] (throw 99)))").unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def literal-effects 0)").unwrap();
     let mut entries = vec![

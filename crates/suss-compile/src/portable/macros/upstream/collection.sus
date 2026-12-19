@@ -326,3 +326,15 @@
   ([x] x)
   ([x y] `(let [x# ~x y# ~y] (if (< x# y#) x# y#)))
   ([x y & more] `(min (min ~x ~y) ~@more)))
+
+;; clojure/core.clj lines 3335–3350, with explicit argument checks.
+(defmacro dotimes [bindings & body]
+  (when-not (and (vector? bindings) (= 2 (count bindings)))
+    (throw (ex-info "dotimes requires two forms in a binding vector" {})))
+  (let [i (first bindings)
+        n (second bindings)]
+    `(let [n# (long ~n)]
+       (loop [~i 0]
+         (when (< ~i n#)
+           ~@body
+           (recur (unchecked-inc ~i)))))))

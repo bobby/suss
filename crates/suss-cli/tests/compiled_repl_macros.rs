@@ -242,3 +242,22 @@ fn session_namespaces_satisfy_later_requires_within_and_between_submissions() {
         "nil\n#'provider/f\nnil\n1\n42\n41\nnil\n74\n"
     );
 }
+
+#[test]
+fn prompt_history_keeps_runtime_identity_and_the_last_thrown_value() {
+    let output = repl(concat!(
+        "[*1 *2 *3 *e]\n",
+        "(let [a (atom 4)] (fn [] @a))\n",
+        "false\n",
+        "nil\n",
+        "(throw (ex-info \"boom\" {:n 2}))\n",
+        "[*1 *2 (*3) (ex-message *e) (:n (ex-data *e))]\n",
+        ":reset\n",
+        "[*1 *2 *3 *e]\n",
+    ));
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.starts_with("[nil nil nil nil]\n"), "{stdout}");
+    assert!(stdout.contains("[nil false 4 \"boom\" 2]\n"), "{stdout}");
+    assert!(stdout.ends_with("[nil nil nil nil]\n"), "{stdout}");
+    assert!(String::from_utf8(output.stderr).unwrap().contains("boom"));
+}

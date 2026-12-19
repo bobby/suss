@@ -1,6 +1,109 @@
 use super::*;
 
 impl Analyzer<'_> {
+    fn expand_compiled_macro(
+        &mut self,
+        form: &Form,
+        context: super::super::AnalysisContext,
+    ) -> Result<Option<Form>, Diagnostic> {
+        let expansion_context = super::super::ExpansionContext {
+            environment: &self.environment,
+            namespace_snapshot: self
+                .namespace_snapshot
+                .as_ref()
+                .expect("top-level source snapshot"),
+            origin: self.origin.as_ref(),
+            phase: self.phase,
+            context,
+            locals: &self.locals,
+            fields: &self.fields,
+            function_scopes: &self.function_scopes,
+        };
+        let expanded = self.expander.expand(form, expansion_context)?;
+        self.expander.refresh_native_environment(&mut self.environment, form.span.clone())?;
+        Ok(expanded)
+    }
+
+    fn expand_binding_macro(
+        &mut self,
+        form: &Form,
+        symbol: &suss_reader::Symbol,
+    ) -> Result<Option<Form>, Diagnostic> {
+        // Bootstrap binding forms lower before source facts are
+        // recorded. let shares the pinned function-pattern binder;
+        // loop retains one raw recurrence slot per binding.
+        // Pinned EPL-1.0 core.cljc772–813 expands let/loop to their
+        // primitive forms. Analyze that actual expansion before
+        // recording source facts; lexical callees stay untouched.
+        let primitive =
+            match self.environment.resolve_bootstrap_macro(self.phase, symbol) {
+                Some(ResolvedBinding::BootstrapLet(global)) => Some(if global.name() == "letfn" { "letfn*" } else { "let*" }),
+                Some(ResolvedBinding::BootstrapLoop(_)) => Some("loop*"),
+                _ => None,
+            };
+        if let Some(primitive) = primitive {
+            if primitive == "loop*" {
+                if let Some(expanded) = self.destructured_loop(form)? {
+                    return Ok(Some(expanded));
+                }
+            }
+            let mut expanded = if primitive == "let*" {
+                self.destructured_let(form)?
+            } else if primitive == "letfn*" {
+                self.letfn_expansion(form)?
+            } else {
+                form.clone()
+            };
+            let Kind::List(items) = &mut expanded.kind else {
+                unreachable!()
+            };
+            items[0].kind = Kind::Symbol(suss_reader::Symbol {
+                namespace: None,
+                name: primitive.into(),
+            });
+            return Ok(Some(expanded));
+        }
+        Ok(None)
+    }
+
+    /// Like the pinned core.cljc macros, inspect a quoted form in the caller's
+    /// environment. Only the outer call is expanded. Never analyze or execute
+    /// the resulting expression, including an unresolved or throwing operand.
+    fn quoted_expansion(
+        &mut self,
+        form: &Form,
+        args: &[Form],
+        context: super::super::AnalysisContext,
+        repeat: bool,
+    ) -> Result<Hir, Diagnostic> {
+        let invalid = || fail(form.span.clone(), "Macro expansion requires one quoted form");
+        let [Form { kind: Kind::List(quoted), .. }] = args else { return Err(invalid()); };
+        let [Form { kind: Kind::Symbol(head), .. }, original] = quoted.as_slice() else {
+            return Err(invalid());
+        };
+        if head.namespace.is_some() || head.name != "quote" { return Err(invalid()); }
+        let mut current = original.clone();
+        while let Kind::List(call) = &current.kind {
+            let Some(Form { kind: Kind::Symbol(symbol), .. }) = call.first() else { break };
+            if symbol.namespace.is_none()
+                && (self.locals.contains_key(&symbol.name) || self.fields.contains_key(&symbol.name))
+            {
+                break;
+            }
+            self.expander.charge_expansion_work(1, current.span.clone())?;
+            let next = match self.expand_compiled_macro(&current, context)? {
+                Some(next) => next,
+                None => match self.expand_binding_macro(&current, symbol)? {
+                    Some(next) => next,
+                    None => break,
+                },
+            };
+            current = next;
+            if !repeat { break; }
+        }
+        self.quote_data(&current, 0)
+    }
+
     pub(super) fn expand_or_analyze(
         &mut self,
         form: &Form,
@@ -18,21 +121,7 @@ impl Analyzer<'_> {
                     && (self.locals.contains_key(&symbol.name)
                         || self.fields.contains_key(&symbol.name));
                 if !shadowed {
-                    let expansion_context = super::super::ExpansionContext {
-                        environment: &self.environment,
-                        namespace_snapshot: self
-                            .namespace_snapshot
-                            .as_ref()
-                            .expect("top-level source snapshot"),
-                        origin: self.origin.as_ref(),
-                        phase: self.phase,
-                        context,
-                        locals: &self.locals,
-                        fields: &self.fields,
-                        function_scopes: &self.function_scopes,
-                    };
-                    let expanded = self.expander.expand(form, expansion_context)?;
-                    self.expander.refresh_native_environment(&mut self.environment, form.span.clone())?;
+                    let expanded = self.expand_compiled_macro(form, context)?;
                     if let Some(expanded) = expanded {
                         let mut declaration_placeholder = false;
                         if self.environment.resolves_bootstrap_name(self.phase, symbol, "defmacro") {
@@ -56,38 +145,12 @@ impl Analyzer<'_> {
                             value
                         });
                     }
-                    // Bootstrap binding forms lower before source facts are
-                    // recorded. let shares the pinned function-pattern binder;
-                    // loop retains one raw recurrence slot per binding.
-                    // Pinned EPL-1.0 core.cljc772–813 expands let/loop to their
-                    // primitive forms. Analyze that actual expansion before
-                    // recording source facts; lexical callees stay untouched.
-                    let primitive =
-                        match self.environment.resolve_bootstrap_macro(self.phase, symbol) {
-                            Some(ResolvedBinding::BootstrapLet(global)) => Some(if global.name() == "letfn" { "letfn*" } else { "let*" }),
-                            Some(ResolvedBinding::BootstrapLoop(_)) => Some("loop*"),
-                            _ => None,
-                        };
-                    if let Some(primitive) = primitive {
-                        if primitive == "loop*" {
-                            if let Some(expanded) = self.destructured_loop(form)? {
-                                return self.expand_or_analyze(&expanded, context, tail, name_hint);
-                            }
+                    for (name, repeat) in [("macroexpand-1", false), ("macroexpand", true)] {
+                        if self.environment.resolves_bootstrap_name(self.phase, symbol, name) {
+                            return self.quoted_expansion(form, &items[1..], context, repeat);
                         }
-                        let mut expanded = if primitive == "let*" {
-                            self.destructured_let(form)?
-                        } else if primitive == "letfn*" {
-                            self.letfn_expansion(form)?
-                        } else {
-                            form.clone()
-                        };
-                        let Kind::List(items) = &mut expanded.kind else {
-                            unreachable!()
-                        };
-                        items[0].kind = Kind::Symbol(suss_reader::Symbol {
-                            namespace: None,
-                            name: primitive.into(),
-                        });
+                    }
+                    if let Some(expanded) = self.expand_binding_macro(form, symbol)? {
                         // The fixed primitive rewrite is analyzed in this
                         // frame; it cannot form a recursive bootstrap chain.
                         return stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
