@@ -177,6 +177,10 @@
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
       "sha256": "b2491b1e5a01804eea02c5685d60246f30f50db645811ecf5734b8e14ab77d25"
+    },
+    "strings": {
+      "path": "docs/compatibility/bootstrap/string-methods.sus",
+      "sha256": "c8727c4ce9c37e080a9fce9b9d904b2abca124862cc500c5329e0dfa09dddab3"
     }
   }
 }

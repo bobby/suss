@@ -12,6 +12,8 @@
 ;; Core defines IMap after this bootstrap unit. Its direct marker has
 ;; stable identity in each phase, even before map? is available.
 (def IMap nil)
+;; Materialize the forward marker while initializing the bootstrap image.
+(implements? IMap nil)
 (def PersistentArrayMap nil)
 
 (def ex-info
@@ -23,7 +25,7 @@
          (if (if (nil? cause) true
                (if (suss.bootstrap/error? cause) true (instance? ExceptionInfo cause)))
            (if (nil? data)
-             (ExceptionInfo. message (.-EMPTY PersistentArrayMap) cause)
+             (ExceptionInfo. message (if (nil? PersistentArrayMap) nil (.-EMPTY PersistentArrayMap)) cause)
              (ExceptionInfo. message data cause))
            (throw (suss.bootstrap/error "ex-info requires a throwable cause or nil")))
          (throw (suss.bootstrap/error "ex-info requires map data")))

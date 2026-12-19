@@ -385,7 +385,7 @@ fn staged_type_returns_retained_nominal_constructors_in_both_phases() {
         }
         boolean(
             &mut session,
-            "(identical? (retained-type (ex-info \"x\" nil)) suss.core/ExceptionInfo)",
+            "(identical? (retained-type (ExceptionInfo. \"x\" nil nil)) suss.core/ExceptionInfo)",
             true,
         );
     }

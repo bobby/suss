@@ -4,11 +4,11 @@
   "namespace": "suss.core",
   "phase": "runtime",
   "tool": "scripts/core_import.py",
-  "tool-sha256": "7b95efd3a99d00a2d2cfcc9f178447975853fcdb5ab779f7e06d1dabbf01eca9",
+  "tool-sha256": "d6074def187a14965dac148f18677a10a8357c9c7b78dd96f90ce613c21f4e35",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "1007a72d3d852768dcc07d22043ad51762ae2c80af6a8480beaa318f047dbabb",
+  "recipe-sha256": "660ab73de60aca65bb03cc61a653ec6c8abb57a7ba2d3f76bce6d3b920b006c1",
   "reviews-sha256": "e3fc83fc32a90fe456f29a18be8aaa075f3c3f6378fd48703304d0b31d683270",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
@@ -17341,6 +17341,10 @@
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
       "sha256": "b2491b1e5a01804eea02c5685d60246f30f50db645811ecf5734b8e14ab77d25"
+    },
+    "strings": {
+      "path": "docs/compatibility/bootstrap/string-methods.sus",
+      "sha256": "c8727c4ce9c37e080a9fce9b9d904b2abca124862cc500c5329e0dfa09dddab3"
     }
   },
   "files": {
@@ -17905,6 +17909,6 @@
     "extracted/0556.cljs": "bb2a66cbc9bfbe3f99490d2b9177fc5f92167ac5bb919f73a924c981558955c2",
     "extracted/0557.cljs": "d6775bf9567b07a5aef5d73adc94c4575a89d107bc9492d566ec8bbdc5af89b5",
     "extracted/0558.cljs": "463c2026f47d074f2067ffddd1437c21333e059ab83e135f0a51302ea4de453e",
-    "suss/core.sus": "1c940dfefbab8b766631200629009e6480b37056bbc2c860af99c187ea166ecc"
+    "suss/core.sus": "6af160ef4122255fe2b8168094973f4e26cfffbc18e694cc4ae5881f5d49de3e"
   }
 }

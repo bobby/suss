@@ -72,7 +72,7 @@ fn imported_identity_preserves_exact_values_and_object_identity_across_gc() {
         "\"\\uD800😀\"",
         "(fn [] 42)",
         "(Item. 7)",
-        "(ex-info \"saved\" 9)",
+        "(ExceptionInfo. \"saved\" 9 nil)",
     ] {
         let original = session.eval(source).unwrap();
         let root = session
@@ -203,7 +203,7 @@ fn imported_boolean_ports_use_cljs_truthiness_for_primitives_and_objects() {
         ("\"\\uD800😀\"", true),
         ("(fn [] 42)", true),
         ("(Item. 7)", true),
-        ("(ex-info \"m\" 7)", true),
+        ("(ExceptionInfo. \"m\" 7 nil)", true),
         ("(ex-data (new ExceptionInfo \"m\"))", false),
         ("(ExceptionInfo)", false),
         ("(ExceptionInfo. nil nil nil)", true),
@@ -341,7 +341,7 @@ fn imported_some_distinguishes_nil_from_false_and_survives_gc() {
         ("\"\"", true),
         ("\"\\uD800😀\"", true),
         ("(fn [] 42)", true),
-        ("(ex-info \"m\" 7)", true),
+        ("(ExceptionInfo. \"m\" 7 nil)", true),
         ("(ex-data (new ExceptionInfo \"m\"))", false),
     ] {
         let argument = session.eval(source).unwrap();

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "fd6a07cb3ffe37809934877cf1d8d4fbbb5434214b66f4e3365849a2e638b0ca",
+  "cases-sha256": "362a55e6ba1befa6ac03fd1ea016156b2e6420d4e202245c450e33e410915bba",
   "cases": [
     {
       "id": "nil",
@@ -573,6 +573,31 @@
       "id": "ex-info-evaluation-order",
       "source": "(let [a (atom []) f ex-info] (try (f (do (swap! a conj 1) 42) (do (swap! a conj 2) {}) (do (swap! a conj 3) false)) (catch :default e @a)))",
       "expected": "[1 2 3]"
+    },
+    {
+      "id": "string-upper-case-catch",
+      "source": "(let [s \"abc\" f (fn [] (.toUpperCase s))] [(f) (try (.toUpperCase (identity nil)) (catch :default e :caught))])",
+      "expected": "[\"ABC\" :caught]"
+    },
+    {
+      "id": "string-upper-case-unicode",
+      "source": "(mapv (fn [s] (.toUpperCase s)) [\"\" \"stra\u00dfe\" \"\u00e9l\u00e8ve\" \"\u1f40\u03b4\u03c5\u03c3\u03c3\u03b5\u03cd\u03c2\" \"\ufb03\" \"\ud801\udc28\ud83d\ude00\"])",
+      "expected": "[\"\" \"STRASSE\" \"\u00c9L\u00c8VE\" \"\u1f48\u0394\u03a5\u03a3\u03a3\u0395\u038e\u03a3\" \"FFI\" \"\ud801\udc00\ud83d\ude00\"]"
+    },
+    {
+      "id": "string-length-once",
+      "source": "(let [s \"a\ud83d\ude00\" f (^:once fn* [] (.length s))] [(f) (try (f) (catch :default e :caught))])",
+      "expected": "[3 :caught]"
+    },
+    {
+      "id": "string-upper-case-once",
+      "source": "(let [s \"a\" f (^:once fn* [] (.toUpperCase s))] [(f) (try (f) (catch :default e :caught))])",
+      "expected": "[\"A\" :caught]"
+    },
+    {
+      "id": "string-length-receiver",
+      "source": "(let [calls (atom 0)] [(.length (do (swap! calls inc) \"\ud83d\ude00\")) @calls])",
+      "expected": "[2 1]"
     }
   ]
 }

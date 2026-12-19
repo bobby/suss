@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "6e487425856b7d17f16fe25716e62e824aafc16950b2c317aaf47956bfff7a91",
+  "cases-sha256": "96ca74a851c0b42cd3eb71c929e695e85cab6e0f4628aa933e6190419ee5268a",
   "known-failures": {
     "dynamic-snapshot-before-initializers": "#684",
     "dynamic-initializer-throw-keeps-effects": "#684",
@@ -2211,10 +2211,10 @@
     },
     {
       "id": "exception-info-constructor-class-live",
-      "source": "(do (deftype AlternateConstructorInfo [message data cause]) (with-redefs [ExceptionInfo AlternateConstructorInfo] (ex-data (ExceptionInfo. \"message\" 42 9))))",
+      "source": "(do (deftype AlternateConstructorInfo [message data cause]) (with-redefs [ExceptionInfo AlternateConstructorInfo] (ex-message (ex-info \"retained\" nil))))",
       "oracle": "suss",
       "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
-      "expected": "42"
+      "expected": "\"retained\""
     },
     {
       "id": "predicate-nil-nil",
