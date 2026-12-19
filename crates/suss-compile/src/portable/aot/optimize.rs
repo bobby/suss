@@ -94,15 +94,17 @@ pub struct OptimizeConfig {
 }
 
 impl OptimizeConfig {
-    /// Cache key component capturing the optimization level and closed-world
-    /// setting so optimized and unoptimized builds never alias, without
-    /// spawning Binaryen subprocesses on cache hits.
-    pub fn cache_key(self) -> String {
-        format!(
-            "opt-{}-cw{}",
+    /// Cache key component capturing the installed Binaryen version,
+    /// optimization level, and closed-world setting so upgrading Binaryen
+    /// invalidates stale optimized artifacts (#379).
+    #[cfg(suss_host)]
+    pub fn cache_key(self) -> Result<String, String> {
+        let (_, version) = binaryen_status()?;
+        Ok(format!(
+            "binaryen-{version}-{}-cw{}",
             self.level,
             if self.closed_world { 1 } else { 0 }
-        )
+        ))
     }
 }
 

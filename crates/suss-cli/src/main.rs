@@ -264,7 +264,7 @@ fn compile_source(
         let mappings = parse_mappings(exports, "export")?;
         let host_mappings = parse_mappings(imports, "import")?;
         let opt_key = match optimize {
-            Some(cfg) => cfg.cache_key(),
+            Some(cfg) => cfg.cache_key()?,
             None => "none".to_owned(),
         };
         let request = compile_request(&[
@@ -454,9 +454,24 @@ fn compile_project(
     #[cfg(not(target_family = "wasm"))]
     let result = (|| -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
         let opt_key = match optimize {
-            Some(Some(cfg)) => format!("cli-{}", cfg.cache_key()),
+            Some(Some(cfg)) => format!("cli-{}", cfg.cache_key()?),
             Some(None) => "cli-none".to_owned(),
-            None => "config".to_owned(),
+            None => {
+                let any_optimized = config.worlds.iter().any(|(name, w)| {
+                    world.is_none_or(|sel| sel == name)
+                        && match w.optimize {
+                            Some(per_world) => per_world.is_some(),
+                            None => config.optimize.is_some(),
+                        }
+                });
+                if any_optimized {
+                    let (_, version) =
+                        suss_compile::portable::aot::optimize::binaryen_status()?;
+                    format!("config-binaryen-{version}")
+                } else {
+                    "config-none".to_owned()
+                }
+            }
         };
         let request = compile_request(&[
             ("mode", "project".into()),

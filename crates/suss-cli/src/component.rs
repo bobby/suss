@@ -38,7 +38,7 @@ fn optimize_cached(
     cfg: suss_compile::portable::aot::optimize::OptimizeConfig,
 ) -> Result<Vec<u8>, String> {
     use std::collections::BTreeMap;
-    let opt_key = cfg.cache_key();
+    let opt_key = cfg.cache_key()?;
     let mut key = build_cache::Key::new(build_cache::Layer::BuildOutput);
     key.field(bytes);
     let digest = build_cache::hex(&key.finish());
