@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: GitHub Discussions (Q&A, Show & Tell, Announcements)
+    url: https://github.com/bobby/suss/discussions
+    about: Ask questions, share what you're building with Suss, or follow release announcements.
+  - name: Clojurians Slack (#suss)
+    url: https://clojurians.slack.com
+    about: Chat with the Suss community in the #suss channel.
