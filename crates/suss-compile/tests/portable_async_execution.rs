@@ -58,9 +58,10 @@ fn pending_nested_try_binding_and_finally_await_preserve_roots_and_caller() {
     h.bind("cleanup", cleanup.clone());
     let one = h.value("long-box", &[Val::I64(1)]);
     h.bind("v", one);
+    h.source("(def ^:dynamic v v)");
     let zero = h.value("long-box", &[Val::I64(0)]);
     h.bind("trace", zero);
-    let owner = h.source("(suss.async/future* (binding [test/v 7] (try (try (+ (suss.async/await* test/dependency) test/v) (finally (set! test/trace 5))) (finally (suss.async/await* test/cleanup) (set! test/trace test/v)))))");
+    let owner = h.source("(suss.async/future* (binding [test/v 7] (try (try (+ (suss.async/await* test/dependency) test/v) (finally (def trace 5))) (finally (suss.async/await* test/cleanup) (def trace test/v)))))");
     h.turn();
     assert_eq!(h.integer("future-status", &[owner.clone()]), 0);
     // Runtime turn restoration must make the caller's binding observable now.
@@ -122,7 +123,7 @@ fn invalid_await_registration_throws_to_catch_and_finally_executes_once() {
     let mut h = Harness::new();
     let zero = h.value("long-box", &[Val::I64(0)]);
     h.bind("trace", zero);
-    let owner = h.source("(suss.async/future* (try (suss.async/await* 42) (catch :default e 7) (finally (set! test/trace (+ test/trace 1)))))");
+    let owner = h.source("(suss.async/future* (try (suss.async/await* 42) (catch :default e 7) (finally (def trace (+ test/trace 1)))))");
     h.turn();
     assert_eq!(h.ready_number(&owner), 7);
     let trace = h.source("test/trace");
@@ -138,7 +139,7 @@ fn body_throw_is_caught_but_cleanup_throw_overrides_the_pending_result_once() {
     let mut h = Harness::new();
     let zero = h.value("long-box", &[Val::I64(0)]);
     h.bind("trace", zero);
-    let owner = h.source("(suss.async/future* (try (throw 2) (catch :default payload (+ payload 5)) (finally (set! test/trace (+ test/trace 1)) (throw 9))))");
+    let owner = h.source("(suss.async/future* (try (throw 2) (catch :default payload (+ payload 5)) (finally (def trace (+ test/trace 1)) (throw 9))))");
     h.turn();
     assert_eq!(h.integer("future-status", &[owner.clone()]), 2);
     let payload = h.value("future-result", &[owner]);
@@ -163,7 +164,7 @@ fn cancelled_dependency_is_catchable_and_suspended_finally_completes_once() {
     h.bind("cleanup", cleanup.clone());
     let zero = h.value("long-box", &[Val::I64(0)]);
     h.bind("trace", zero);
-    let owner = h.source("(suss.async/future* (try (suss.async/await* test/dependency) (catch :default payload (if (suss.bootstrap/nil? payload) (throw 99) 7)) (finally (suss.async/await* test/cleanup) (set! test/trace (+ test/trace 1)))))");
+    let owner = h.source("(suss.async/future* (try (suss.async/await* test/dependency) (catch :default payload (if (suss.bootstrap/nil? payload) (throw 99) 7)) (finally (suss.async/await* test/cleanup) (def trace (+ test/trace 1)))))");
     h.turn();
     assert_eq!(h.integer("future-cancel", &[dependency]), 1);
     h.turn();
@@ -196,7 +197,7 @@ fn own_cancel_bypasses_catch_and_waits_for_finally_before_terminal_cancel() {
     h.bind("cleanup", cleanup.clone());
     let zero = h.value("long-box", &[Val::I64(0)]);
     h.bind("trace", zero);
-    let owner = h.source("(suss.async/future* (try (suss.async/await* test/dependency) (catch :default payload (set! test/trace 100)) (finally (suss.async/await* test/cleanup) (set! test/trace (+ test/trace 1)))))");
+    let owner = h.source("(suss.async/future* (try (suss.async/await* test/dependency) (catch :default payload (def trace 100)) (finally (suss.async/await* test/cleanup) (def trace (+ test/trace 1)))))");
     h.turn();
     assert_eq!(h.integer("async-task-cancel", &[owner.clone()]), 1);
     assert_eq!(h.integer("async-task-cancel", &[owner.clone()]), 0);
@@ -234,7 +235,7 @@ fn own_cancel_before_first_turn_does_not_execute_body_or_enter_finally() {
     let zero = h.value("long-box", &[Val::I64(0)]);
     h.bind("trace", zero);
     let owner =
-        h.source("(suss.async/future* (try (set! test/trace 10) (finally (set! test/trace 100))))");
+        h.source("(suss.async/future* (try (def trace 10) (finally (def trace 100))))");
     assert_eq!(h.integer("async-task-cancel", &[owner.clone()]), 1);
     assert_eq!(h.integer("future-status", &[owner.clone()]), 0);
     h.store.gc(None).unwrap();
@@ -257,7 +258,7 @@ fn owner_cancellation_waits_for_cleanup_and_retires_old_dependency() {
     h.bind("cleanup", cleanup.clone());
     let zero = h.value("long-box", &[Val::I64(0)]);
     h.bind("trace", zero);
-    let owner = h.source("(suss.async/future* (try (suss.async/await* test/dependency) (catch :default e (set! test/trace 99)) (finally (suss.async/await* test/cleanup) (set! test/trace (+ test/trace 1)))))");
+    let owner = h.source("(suss.async/future* (try (suss.async/await* test/dependency) (catch :default e (def trace 99)) (finally (suss.async/await* test/cleanup) (def trace (+ test/trace 1)))))");
     h.turn();
     assert_eq!(h.integer("async-task-cancel", &[owner.clone()]), 1);
     assert_eq!(h.integer("async-task-cancel", &[owner.clone()]), 0);
@@ -289,7 +290,7 @@ fn cancellation_during_pending_finally_preserves_remaining_cleanup_and_override(
         let zero = h.value("long-box", &[Val::I64(0)]);
         h.bind("trace", zero);
         let end = if throws { "(throw 9)" } else { "nil" };
-        let owner = h.source(&format!("(suss.async/future* (try 42 (finally (suss.async/await* test/cleanup) (set! test/trace (+ test/trace 1)) {end})))"));
+        let owner = h.source(&format!("(suss.async/future* (try 42 (finally (suss.async/await* test/cleanup) (def trace (+ test/trace 1)) {end})))"));
         h.turn();
         assert_eq!(h.integer("future-status", &[owner.clone()]), 0);
         assert_eq!(h.integer("async-task-cancel", &[owner.clone()]), 1);
@@ -351,9 +352,10 @@ fn yields_preserve_catch_payload_cleanup_outcome_and_dynamic_frame() {
     let mut h = Harness::new();
     let one = h.value("long-box", &[Val::I64(1)]);
     h.bind("v", one);
+    h.source("(def ^:dynamic v v)");
     let zero = h.value("long-box", &[Val::I64(0)]);
     h.bind("trace", zero);
-    let owner = h.source("(suss.async/future* (binding [test/v 7] (try (throw 22) (catch :default payload (loop [n 0] (if (< n 20) (recur (+ n 1)) (+ payload n)))) (finally (loop [n 0] (if (< n 10) (recur (+ n 1)) (set! test/trace test/v)))))))");
+    let owner = h.source("(suss.async/future* (binding [test/v 7] (try (throw 22) (catch :default payload (loop [n 0] (if (< n 20) (recur (+ n 1)) (+ payload n)))) (finally (loop [n 0] (if (< n 10) (recur (+ n 1)) (def trace test/v)))))))");
     for _ in 0..36 {
         if h.integer("future-status", &[owner.clone()]) == 1 { break; }
         h.turn();

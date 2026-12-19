@@ -18,7 +18,7 @@ fn sequence_decoding_preserves_pending_effects_and_reports_bounds() {
             .eval(
                 "(def observation-pending
                (new suss.core/LazySeq nil
-                 (fn [] (set! observation-effects (+ observation-effects 1)) (list 7 8))
+                 (fn [] (def observation-effects (+ observation-effects 1)) (list 7 8))
                  nil nil)) observation-pending",
             )
             .unwrap();

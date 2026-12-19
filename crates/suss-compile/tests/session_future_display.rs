@@ -4,7 +4,7 @@ use suss_compile::{portable_repl::NativeDisplay, portable_session::Session};
 fn native_future_display_observes_nominal_status_without_running_or_flattening() {
     let mut session = Session::new().unwrap();
     let future = session
-        .eval("(def effects 0) (suss.async/future* (set! effects (+ effects 1)) 42)")
+        .eval("(def effects 0) (suss.async/future* (def effects (+ effects 1)) 42)")
         .unwrap();
     let mut display = NativeDisplay::default();
     let handles = session.stats().external_value_handles;
@@ -57,7 +57,7 @@ fn native_display_keeps_nested_streams_and_futures_opaque_without_macro_placehol
             )
             .unwrap(),
     );
-    let nested = session.eval_with_macros("(def pair (a/stream-pair 2)) (def effects 0) (def pending (suss.async/future* (set! effects (+ effects 1)) 42)) {:pair pair :future [pending]}", &mut macros).unwrap();
+    let nested = session.eval_with_macros("(def pair (a/stream-pair 2)) (def effects 0) (def pending (suss.async/future* (def effects (+ effects 1)) 42)) {:pair pair :future [pending]}", &mut macros).unwrap();
     let pair = session.eval("pair").unwrap();
     let reader = session.eval("(nth pair 0)").unwrap();
     let writer = session.eval("(nth pair 1)").unwrap();

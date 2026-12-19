@@ -23,7 +23,7 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
    (do (read (get @held 1)) 1) 0)
   (if (and (host/native-ready) (or (not (== cleanup-mode 2)) cleanup-entered)) 1 0)))
 (defn work [owner ticket mode offset]
- (when (== ticket 1) (set! cleanup-mode mode) (set! cleanup-entered false) (reset! unclaimed nil))
+ (when (== ticket 1) (def cleanup-mode mode) (def cleanup-entered false) (reset! unclaimed nil))
  (future
   (swap! held assoc ticket owner)
   (let [before (suss.resource/state owner) request (host/wait ticket)]
@@ -35,7 +35,7 @@ const PROGRAM: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros
     (finally
      (suss.async/cancel! request)
      (when (and (== ticket 1) (> mode 0))
-      (set! cleanup-entered true)
+      (def cleanup-entered true)
       (await (host/wait 301)))
      (when-not (identical? before (suss.resource/state owner)) (throw "canonical local state identity changed")))))))
 (defn run [owner ticket mode] (work owner ticket mode 100))

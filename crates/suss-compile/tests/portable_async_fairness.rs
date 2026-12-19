@@ -18,7 +18,7 @@ fn computing_loop_yields_to_completed_pending_io_before_cpu_finishes() {
     let io = h.source("(suss.async/future* (+ 1 (suss.async/await* test/dependency)))");
     h.turn();
     assert_eq!(h.integer("future-status", &[io.clone()]), 0);
-    let cpu = h.source("(suss.async/future* (loop [n 0] (if (< n 128) (do (set! test/counter (+ test/counter 1)) (recur (+ n 1))) n)))");
+    let cpu = h.source("(suss.async/future* (loop [n 0] (if (< n 128) (do (def counter (+ test/counter 1)) (recur (+ n 1))) n)))");
     let completed = h.value("long-box", &[Val::I64(41)]);
     assert_eq!(h.integer("future-resolve", &[dependency, completed]), 1);
     // CPU was queued first. It must return normally at its first backedge,
@@ -52,7 +52,7 @@ fn loop_yield_preserves_parallel_parameters_capture_dynamic_and_finally_across_g
     h.bind_number("v", 1);
     h.bind_number("trace", 0);
     h.bind_number("cleanup", 0);
-    let owner = h.source("(let [captured 7] (suss.async/future* (binding [test/v 5] (try (loop [n 0 a 1 b 2] (if (< n 4) (do (set! test/trace (+ test/trace test/v)) (recur (+ n 1) b a)) (+ captured (+ (* a 10) b)))) (finally (set! test/cleanup (+ test/cleanup 1)))))))");
+    let owner = h.source("(let [captured 7] (suss.async/future* (binding [test/v 5] (try (loop [n 0 a 1 b 2] (if (< n 4) (do (def trace (+ test/trace test/v)) (recur (+ n 1) b a)) (+ captured (+ (* a 10) b)))) (finally (def cleanup (+ test/cleanup 1)))))))");
     for quantum in 1..=4 {
         h.turn();
         assert_eq!(h.integer("future-status", &[owner.clone()]), 0);
@@ -76,7 +76,7 @@ fn cancellation_at_yield_does_not_replay_loop_and_waits_for_rooted_cleanup() {
     h.bind_number("counter", 0);
     h.bind_number("caught", 0);
     h.bind_number("cleaned", 0);
-    let owner = h.source("(suss.async/future* (try (loop [n 0] (if (< n 128) (do (set! test/counter (+ test/counter 1)) (recur (+ n 1))) n)) (catch :default e (set! test/caught 100)) (finally (suss.async/await* test/cleanup) (set! test/cleaned (+ test/cleaned 1)))))");
+    let owner = h.source("(suss.async/future* (try (loop [n 0] (if (< n 128) (do (def counter (+ test/counter 1)) (recur (+ n 1))) n)) (catch :default e (def caught 100)) (finally (suss.async/await* test/cleanup) (def cleaned (+ test/cleaned 1)))))");
     h.turn();
     assert_eq!(h.number("test/counter"), 1);
     assert_eq!(h.integer("async-task-cancel", &[owner.clone()]), 1);

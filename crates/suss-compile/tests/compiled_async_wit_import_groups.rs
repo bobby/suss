@@ -49,7 +49,7 @@ const SOURCE: &str = r#"(ns host)
 (ns app (:require [host] [suss.async])
  (:require-macros [suss.async :refer [future await]]))
 (defonce initialized 0)
-(def marker (do (set! initialized (+ initialized 1)) initialized))
+(def marker (do (def initialized (+ initialized 1)) initialized))
 (defn replace-label [] (set! host/label nil))
 (def step-guarded
  (try (do (set! host/step nil) false)
@@ -603,7 +603,7 @@ const RETIRE_SOURCE: &str = r#"(ns app (:require [host] [suss.async])
  (:require-macros [suss.async :refer [future await]]))
 (def trace 0)
 (defonce initialized 0)
-(def marker (do (set! initialized (+ initialized 1)) initialized))
+(def marker (do (def initialized (+ initialized 1)) initialized))
 (defn run [packet mode scope]
  (future
   (if (and (== initialized 1) (== marker 1)) nil (throw "initializer replay"))
@@ -622,7 +622,7 @@ const RETIRE_SOURCE: &str = r#"(ns app (:require [host] [suss.async])
       (catch :default error (suss.result/err "cancelled"))
       (finally
        (if (= (await cleanup) (str "returned|" (:label packet))) nil (throw "cleanup provider routing"))
-       (set! trace (+ trace 1)))))))))"#;
+       (def trace (+ trace 1)))))))))"#;
 #[derive(Default)]
 struct Retirement {
     starts: [AtomicUsize; 2],
@@ -1115,12 +1115,12 @@ fn every_group_import_validates_arguments_before_its_frame_allocation() {
     (defn rejected? [thunk] (try (thunk) false (catch :default error true)))
     (defn run [packet valid]
       (future
-        (set! trace "")
-        (let [later (rejected? (fn [] (host/work (do (set! trace (str trace "a")) packet) (do (set! trace (str trace "b")) :bad))))
-              earlier (rejected? (fn [] (host/other (do (set! trace (str trace "c")) (assoc packet :wide -1)) (do (set! trace (str trace "d")) false))))
+        (def trace "")
+        (let [later (rejected? (fn [] (host/work (do (def trace (str trace "a")) packet) (do (def trace (str trace "b")) :bad))))
+              earlier (rejected? (fn [] (host/other (do (def trace (str trace "c")) (assoc packet :wide -1)) (do (def trace (str trace "d")) false))))
               arity-work (rejected? (fn [] (host/work packet)))
               arity-other (rejected? (fn [] (host/other)))
-              nested (rejected? (fn [] (host/other (do (set! trace (str trace "e")) (assoc packet :maybe (list 0))) (do (set! trace (str trace "f")) false))))]
+              nested (rejected? (fn [] (host/other (do (def trace (str trace "e")) (assoc packet :maybe (list 0))) (do (def trace (str trace "f")) false))))]
           (if (and startup-work startup-other later earlier arity-work arity-other nested (= trace "abcdef"))
             (if valid (let [first (host/work packet false) second (host/other packet false)] (await first) (await second))
               (suss.result/ok (assoc packet :label trace)))

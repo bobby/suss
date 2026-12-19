@@ -149,7 +149,7 @@ const DATA: &str = "record packet { wide:u64, signed:s64, label:string, points:l
 const SOURCE: &str = r#"(ns app (:require [host] [suss.async])
  (:require-macros [suss.async :refer [future await]]))
 (defonce initialized 0)
-(def marker (do (set! initialized (+ initialized 1)) initialized))
+(def marker (do (def initialized (+ initialized 1)) initialized))
 (defn run [packet mode]
  (future
   (if (and (== initialized 1) (== marker 1)) nil (throw "initializer replay"))
@@ -453,7 +453,7 @@ fn async_interfaces_keep_zero_argument_void_import_and_distinct_export_signature
         r#"(ns app (:require [host] [suss.async])
       (:require-macros [suss.async :refer [future await]]))
     (defonce initialized 0)
-    (def marker (do (set! initialized (+ initialized 1)) initialized))
+    (def marker (do (def initialized (+ initialized 1)) initialized))
     (defn run [value]
       (future
         (if (and (== marker 1) (== initialized 1)) nil (throw "initializer replay"))
@@ -1428,7 +1428,7 @@ fn binding_initialization_releases_seal_for_ordinary_invocation_rebinding() {
       (ns app (:require [host] [suss.async])
       (:require-macros [suss.async :refer [future await]]))
       (def counter 0)
-      (def marker (do (set! counter 1) counter))
+      (def marker (do (def counter 1) counter))
       (def saved host/step)
       (defn run [mode]
         (future

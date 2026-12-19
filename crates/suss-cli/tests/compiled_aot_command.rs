@@ -50,7 +50,7 @@ fn invoke(root: &Path, export: &str, arguments: &[&str]) -> Output {
 fn compile_file_uses_compiled_macros_dependencies_and_exact_interface_mappings() {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("math.sus"), "(ns math) (def bias 2)").unwrap();
-    std::fs::write(root.path().join("app.sus"), "(ns app (:require [math :as m])) (def seen 0) (defmacro twice [x] `(+ ~x ~x)) (def calculate (fn [x] (do (set! seen (+ seen 1)) (twice (+ x m/bias))))) (def effects (fn [] seen)) (def choose (fn [flag left right] (if flag (+ left right) (- left right)))) (def echo (fn [x] x)) (set! seen (+ seen 1))").unwrap();
+    std::fs::write(root.path().join("app.sus"), "(ns app (:require [math :as m])) (def seen 0) (defmacro twice [x] `(+ ~x ~x)) (def calculate (fn [x] (do (def seen (+ seen 1)) (twice (+ x m/bias))))) (def effects (fn [] seen)) (def choose (fn [flag left right] (if flag (+ left right) (- left right)))) (def echo (fn [x] x)) (def seen (+ seen 1))").unwrap();
     std::fs::create_dir_all(root.path().join("wit/deps")).unwrap();
     std::fs::write(root.path().join("wit/deps/command.wit"), "package test:command@1.2.3; interface api { calculate: func(x: u32) -> u32; effects: func() -> f64; choose: func(flag: bool, left: f32, right: s16) -> f64; }").unwrap();
     std::fs::write(

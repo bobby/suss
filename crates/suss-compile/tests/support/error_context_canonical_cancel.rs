@@ -13,25 +13,25 @@ const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.error-context]) (:r
 (defn message [ticket] (str (get config 3) "/" ticket))
 (defn prepare [scope wide signed label]
  (when-not (and (empty? gates) (or (empty? held) (= finished 2))) (throw "previous context tasks did not retire"))
- (set! config [scope wide signed label]) (set! finished 0) (set! stages {}) (set! held {}) (set! classes {}) (set! reports {}))
+ (def config [scope wide signed label]) (def finished 0) (def stages {}) (def held {}) (def classes {}) (def reports {}))
 (defn work [ticket offset]
  (future
   (let [value (suss.error-context/new (message ticket)) klass (type value) gate (suss.async/completion)]
-   (set! held (assoc held ticket value)) (set! classes (assoc classes ticket klass))
-   (set! gates (assoc gates [ticket 0] gate)) (set! stages (assoc stages ticket 1))
+   (def held (assoc held ticket value)) (def classes (assoc classes ticket klass))
+   (def gates (assoc gates [ticket 0] gate)) (def stages (assoc stages ticket 1))
    (try (+ offset ticket (await gate))
     (finally
      (let [cleanup (suss.async/completion)]
-      (set! gates (assoc gates [ticket 1] cleanup)) (set! stages (assoc stages ticket 2))
+      (def gates (assoc gates [ticket 1] cleanup)) (def stages (assoc stages ticket 2))
       (await cleanup)
       (when-not (and (= (message ticket) (suss.error-context/debug-message value)) (identical? klass (type value)))
        (throw "context changed across canonical cancellation cleanup"))
-      (set! reports (assoc reports ticket (suss.error-context/debug-message value)))
+      (def reports (assoc reports ticket (suss.error-context/debug-message value)))
       (suss.error-context/close! value) (suss.error-context/close! value)
       (when-not (and (identical? klass (type value)) (rejected (fn [] (suss.error-context/debug-message value))))
        (throw "canonical cleanup did not close exactly its local context"))
-      (set! gates (dissoc gates [ticket 0] [ticket 1]))
-      (set! stages (assoc stages ticket 3)) (set! finished (inc finished))))))))
+      (def gates (dissoc gates [ticket 0] [ticket 1]))
+      (def stages (assoc stages ticket 3)) (def finished (inc finished))))))))
 (defn run [ticket] (work ticket 100))
 (defn run-alt [ticket] (work ticket 200))
 (defn status [ticket]

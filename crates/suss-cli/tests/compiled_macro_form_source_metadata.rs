@@ -281,7 +281,7 @@ fn compiled_source_macro_metadata_is_data_and_never_replays_assignment_syntax() 
         session.eval("(def metadata-effects 0)").unwrap();
         let value = session
             .eval_with_macros(
-                "^{:payload (set! metadata-effects 99)} (metadata-data)",
+                "^{:payload (def metadata-effects 99)} (metadata-data)",
                 &mut macros,
             )
             .unwrap();
@@ -316,7 +316,7 @@ fn large_source_metadata_executes_and_exhausted_budget_preserves_bindings_and_re
             .eval("(def metadata-keep 7) (def metadata-effects 0)")
             .unwrap();
         let source = format!(
-            "(def metadata-keep (do (set! metadata-effects (+ metadata-effects 1)) ^{{:payload 42}} (metadata-data)))\nmetadata-keep\n;{}",
+            "(def metadata-keep (do (def metadata-effects (+ metadata-effects 1)) ^{{:payload 42}} (metadata-data)))\nmetadata-keep\n;{}",
             "x".repeat(1_048_576)
         );
         let value = session.eval_with_macros(&source, &mut macros).unwrap();

@@ -81,7 +81,7 @@ fn command_strings_retained_in_source_cells_survive_canonical_reuse_and_gc() {
     let core = portable::bootstrap::shipped(Phase::Runtime)
         .unwrap()
         .clone();
-    let source = "(ns app) (def kept nil) (def -main (fn [x] (if kept (if (= kept \"λ雪🦊\") (if (= x \"second\") 73 (throw 17)) (throw 17)) (do (set! kept x) 73))))";
+    let source = "(ns app) (def kept nil) (def -main (fn [x] (if kept (if (= kept \"λ雪🦊\") (if (= x \"second\") 73 (throw 17)) (throw 17)) (do (def kept x) 73))))";
     let fragment = portable::prepare_fragment(source, &core.environment, Phase::Runtime).unwrap();
     let bytes =
         portable::command::component(&[core, fragment], &Symbol::namespaced("app", "-main"))
@@ -229,12 +229,12 @@ fn command_uses_live_main_and_initializes_fragments_once_in_order() {
         .unwrap()
         .clone();
     let first = portable::prepare_fragment(
-        "(ns app) (def seen 0) (def -main (fn [x] (throw 99))) (set! seen (+ seen 1))",
+        "(ns app) (def seen 0) (def -main (fn [x] (throw 99))) (def seen (+ seen 1))",
         &core.environment,
         Phase::Runtime,
     )
     .unwrap();
-    let second = portable::prepare_fragment("(ns app) (def -main (fn [x] (let [first (= seen 11)] (set! seen (+ seen 1)) (if (= x (if first \"first\" \"later\")) 73 (throw 17))))) (set! seen (+ seen 10))", &first.environment, Phase::Runtime).unwrap();
+    let second = portable::prepare_fragment("(ns app) (def -main (fn [x] (let [first (= seen 11)] (def seen (+ seen 1)) (if (= x (if first \"first\" \"later\")) 73 (throw 17))))) (def seen (+ seen 10))", &first.environment, Phase::Runtime).unwrap();
     let bytes =
         portable::command::component(&[core, first, second], &Symbol::namespaced("app", "-main"))
             .unwrap();
@@ -290,7 +290,7 @@ fn public_command_retains_values_and_does_not_replay_initializers_across_calls_a
               (if (= kept "λ雪🦊")
                 (if (= x "second") (if (> count 2) 73 (throw 17)) (throw 17))
                 (throw 17))
-              (if (= count 2) (do (set! kept x) 73) (throw 17)))))
+              (if (= count 2) (do (def kept x) 73) (throw 17)))))
     "#;
     let bytes = Compiler::new().compile_for_main(source, "app").unwrap();
     let engine = engine();

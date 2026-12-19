@@ -59,10 +59,10 @@ fn engine() -> Engine {
 #[test]
 fn async_exports_complete_once_and_share_live_cells_with_sync_exports_after_gc() {
     let first = portable::prepare_fragment(
-        "(ns app) (def effects 0) (def f (fn [x] (do (set! effects (+ effects 1)) (+ x 1)))) (def old f)",
+        "(ns app) (def effects 0) (def f (fn [x] (do (def effects (+ effects 1)) (+ x 1)))) (def old f)",
         &Environment::default(), Phase::Runtime).unwrap();
     let second = portable::prepare_fragment(
-        "(def f (fn [x] (+ x 100))) (def captured (fn [x] (old x))) (def seen (fn [] effects)) (def invert (fn [x] (if x false true))) (def bump (fn [] (set! effects (+ effects 10)))) (def echo32 (fn [x] x)) (set! effects (+ effects 1))",
+        "(def f (fn [x] (+ x 100))) (def captured (fn [x] (old x))) (def seen (fn [] effects)) (def invert (fn [x] (if x false true))) (def bump (fn [] (def effects (+ effects 10)))) (def echo32 (fn [x] x)) (def effects (+ effects 1))",
         &first.environment, Phase::Runtime).unwrap();
     let mut resolve = portable::aot::Resolve::new();
     let package = resolve.push_str("api.wit", "package test:async-exports; interface calls { current: async func(x: f64) -> f64; invert: async func(x: bool) -> bool; } world api { export captured: async func(x: f64) -> f64; export seen: func() -> f64; export bump: async func(); export callback: async func(x: f32) -> f32; export calls; }").unwrap();
@@ -247,7 +247,7 @@ fn async_errors_preserve_boundary_and_source_language_payloads() {
 #[test]
 fn reviewed_async_aliases_preserve_integer_extrema_mixed_positions_and_live_redefinition() {
     let fragment = portable::prepare_fragment(
-        "(ns app) (def effects 1) (def mixed (fn [a b c d e f flag small wide] (do (set! effects (+ effects 1)) (if flag (+ a b c d e f small wide) -1)))) (def replace (fn [] (do (set! effects (+ effects 10)) (set! mixed (fn [a b c d e f flag small wide] (do (set! effects (+ effects 100)) e)))))) (def seen (fn [] effects))",
+        "(ns app) (def effects 1) (def mixed (fn [a b c d e f flag small wide] (do (def effects (+ effects 1)) (if flag (+ a b c d e f small wide) -1)))) (def replace (fn [] (do (def effects (+ effects 10)) (def mixed (fn [a b c d e f flag small wide] (do (def effects (+ effects 100)) e)))))) (def seen (fn [] effects))",
         &Environment::default(), Phase::Runtime,
     ).unwrap();
     let mut resolve = portable::aot::Resolve::new();

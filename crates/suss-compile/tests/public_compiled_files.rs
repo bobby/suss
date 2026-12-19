@@ -385,7 +385,7 @@ fn public_file_tail_calls_read_live_global_after_redefinition() {
         r#"
       (defn original [n]
         (if (== n 0) 7
-          (do (set! original (fn [m] (+ m 40))) (original (dec n)))))
+          (do (def original (fn [m] (+ m 40))) (original (dec n)))))
       (def saved original)
       (defn ^:export calculate [x] (saved x))
     "#,

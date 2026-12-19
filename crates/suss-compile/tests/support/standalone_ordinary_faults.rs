@@ -30,7 +30,7 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
  (future
   (try
    (let [gate (suss.async/completion)]
-    (set! gates (assoc gates [ticket 0] gate))
+    (def gates (assoc gates [ticket 0] gate))
     (try
      (await gate)
      (if caught (throw "source-body-error") nil)
@@ -38,11 +38,11 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
      (catch :default error (host/probe ticket 1) (packet ticket wide))
      (finally
       (let [cleanup (suss.async/completion)]
-       (set! gates (assoc gates [ticket 1] cleanup))
+       (def gates (assoc gates [ticket 1] cleanup))
        (await cleanup)
-       (set! finished (inc finished))
+       (def finished (inc finished))
        (host/probe ticket 2)
-       (set! gates (dissoc gates [ticket 0] [ticket 1]))))))
+       (def gates (dissoc gates [ticket 0] [ticket 1]))))))
    (catch :default error (host/probe ticket 3) (packet ticket wide)))))
 (defn run [ticket wide caught] (work ticket wide caught))
 (defn run-alt [ticket wide caught] (work ticket wide caught))

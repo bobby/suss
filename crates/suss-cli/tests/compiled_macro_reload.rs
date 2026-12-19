@@ -166,7 +166,7 @@ fn namespace_session_compiled_macro_reload_all_leaves_unreachable_modules_loaded
     let unrelated = project.path().join("unrelated.sus");
     std::fs::write(
         &unrelated,
-        "(ns unrelated) (def count 0) (set! count (+ count 1)) (defmacro calls [] count)",
+        "(ns unrelated) (def count 0) (def count (+ count 1)) (defmacro calls [] count)",
     )
     .unwrap();
     let mut runtime = runtime(project.path());
@@ -250,7 +250,7 @@ fn namespace_session_command_reloads_macro_source_from_libspec_metadata() {
     std::fs::create_dir(project.path().join("src")).unwrap();
     std::fs::write(
         project.path().join("src/tools.sus"),
-        "(ns tools) (defonce count 0) (set! count (+ count 1)) (defmacro answer [] count)",
+        "(ns tools) (defonce count 0) (def count (+ count 1)) (defmacro answer [] count)",
     )
     .unwrap();
     std::fs::write(

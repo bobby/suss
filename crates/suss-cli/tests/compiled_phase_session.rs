@@ -178,7 +178,7 @@ fn compiled_phase_session_load_reload_failure_and_reset_preserve_phase() {
 fn compiled_phase_session_invokes_compiled_transformer_and_failed_reset_keeps_state() {
     let mut macros = Session::new_macro().unwrap();
     macros
-        .eval("(def count 0) (def expand (fn [x] (set! count (+ count 1)) (list '+ x 1)))")
+        .eval("(def count 0) (def expand (fn [x] (def count (+ count 1)) (list '+ x 1)))")
         .unwrap();
     let transformer = macros.eval("expand").unwrap();
     let argument = macros.eval("'x").unwrap();

@@ -34,7 +34,7 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
  (future
   (when-not import-sealed (throw "standalone import binding was not sealed during initialization"))
   (let [ls (:left packet) l (nth ls 0) ll (nth ls 1) r (:right packet) o (:other packet)]
-   (set! saved [l ll r o])
+   (def saved [l ll r o])
    (reject (fn [] (left/read r)))
    (reject (fn [] (right/read l)))
    (reject (fn [] (left/read o)))

@@ -97,13 +97,13 @@ fn bitwise_macro_folds_preserve_throw_order_and_computed_calls_evaluate_all_args
     // Object coercion is explicitly unsupported. Nested macro pair conversion
     // fails before the third operand; computed function arguments precede it.
     for (source, expected) in [
-        ("(bit-or (fn [] 0) 1 (do (set! bitwise_trace 7) 2))", 0.0),
+        ("(bit-or (fn [] 0) 1 (do (def bitwise_trace 7) 2))", 0.0),
         (
-            "(let [f bit-or] (f (fn [] 0) 1 (do (set! bitwise_trace 7) 2)))",
+            "(let [f bit-or] (f (fn [] 0) 1 (do (def bitwise_trace 7) 2)))",
             7.0,
         ),
     ] {
-        session.eval("(set! bitwise_trace 0)").unwrap();
+        session.eval("(def bitwise_trace 0)").unwrap();
         assert!(session.eval(source).is_err());
         assert_eq!(bitwise_number(&mut session, "bitwise_trace"), expected);
         session.collect().unwrap();
@@ -147,7 +147,7 @@ fn captured_variadic_bitwise_body_keeps_core_reducer_under_user_redefinition() {
             assert_eq!(bitwise_number(&mut session, &source), expected, "{source}");
             session.collect().unwrap();
         }
-        let source = "(let [f bit-or] (with-redefs [suss.core/bit-or (fn [x y] (set! suss.core/bit-or (fn [x y] 999)) (+ x y 100))] (f 1 2 4 8)))";
+        let source = "(let [f bit-or] (with-redefs [suss.core/bit-or (fn [x y] (alter-var-root #'suss.core/bit-or (constantly (fn [x y] 999))) (+ x y 100))] (f 1 2 4 8)))";
         assert_eq!(bitwise_number(&mut session, source), 15.0);
         assert_eq!(bitwise_number(&mut session, "(bit-or 1 2 4)"), 7.0);
     }
@@ -166,7 +166,7 @@ fn variadic_bitwise_reducers_ignore_user_redefinition_and_recover_after_gc() {
         ),
         3.0
     );
-    // Direct linking: redefinition or binding of the public var does not reach
+    // Direct linking: redefinition of the public var does not reach
     // the variadic body's reducer.
     for replacement in ["nil", "(fn [x] x)", "(fn [x y] (throw 29))"] {
         let source =
@@ -178,7 +178,7 @@ fn variadic_bitwise_reducers_ignore_user_redefinition_and_recover_after_gc() {
     assert_eq!(
         bitwise_number(
             &mut session,
-            "(binding [cljs.core/bit-or (fn [x y] (+ x y 100))] (bitwise_saved 1 2 4))"
+            "(try (binding [cljs.core/bit-or (fn [x y] (+ x y 100))] 0) (catch :default e (bitwise_saved 1 2 4)))"
         ),
         7.0
     );

@@ -208,7 +208,7 @@ fn session_lifecycle_idle_source_io_progresses_with_stdin_open_and_input_stays_r
     setup(&mut repl);
     repl.send("(def trace 0)");
     repl.send(&format!(
-        "(def task (future (set! trace (await (suss.io/read-byte {}))) (throw 9101)))",
+        "(def task (future (def trace (await (suss.io/read-byte {}))) (throw 9101)))",
         literal(&first)
     ));
     repl.send("(+ 7100 trace)");
@@ -252,7 +252,7 @@ fn session_lifecycle_sigint_cancels_suspended_source_and_awaited_finally_runs_on
     let mut repl = Repl::new();
     setup(&mut repl);
     repl.send("(def cleaned 0)");
-    repl.send(&format!("(def task (future (try (await (suss.io/read-byte {})) (finally (set! cleaned (+ cleaned 1)) (await (suss.io/read-byte {})) (set! cleaned (+ cleaned 1))))))", literal(&body), literal(&cleanup)));
+    repl.send(&format!("(def task (future (try (await (suss.io/read-byte {})) (finally (def cleaned (+ cleaned 1)) (await (suss.io/read-byte {})) (def cleaned (+ cleaned 1))))))", literal(&body), literal(&cleanup)));
     repl.send("(+ 7400 cleaned)");
     repl.line("7400");
     let mut body_writer = writer_only_after_guard(&mut repl, &body, body_guard);
@@ -298,7 +298,7 @@ fn session_lifecycle_reset_retires_old_io_endpoint_before_new_session_accepts_in
     setup(&mut repl);
     repl.send("(def old-effect 0)");
     repl.send(&format!(
-        "(def old-task (future (set! old-effect (await (suss.io/read-byte {})))))",
+        "(def old-task (future (def old-effect (await (suss.io/read-byte {})))))",
         literal(&old)
     ));
     repl.send("(+ 7800 old-effect)");
@@ -313,7 +313,7 @@ fn session_lifecycle_reset_retires_old_io_endpoint_before_new_session_accepts_in
     repl.send("(ns user (:require [suss.async :as async]) (:require-macros [suss.async :refer [future await]]))");
     repl.send("(def fresh-effect 0)");
     repl.send(&format!(
-        "(def fresh-task (future (set! fresh-effect (await (suss.io/read-byte {}))) (throw 9201)))",
+        "(def fresh-task (future (def fresh-effect (await (suss.io/read-byte {}))) (throw 9201)))",
         literal(&old)
     ));
     repl.wait("fresh consumer owns late byte", |child| {
@@ -344,12 +344,12 @@ fn session_lifecycle_source_io_eof_is_nil_and_host_failure_is_catchable_without_
     setup(&mut repl);
     repl.send("(def eof-seen 0) (def error-seen 0)");
     repl.send(&format!(
-        "(def eof-task (future (set! eof-seen (if (nil? (await (suss.io/read-byte {}))) 1 -1))))",
+        "(def eof-task (future (def eof-seen (if (nil? (await (suss.io/read-byte {}))) 1 -1))))",
         literal(&empty)
     ));
     // Both terminal outcomes are independently observed; this test checks
     // recoverability, while the sentinel test above proves idle progression.
-    repl.send(&format!("(def failed-task (future (try (await (suss.io/read-byte {})) (catch :default reason (set! error-seen 1)))))", literal(&missing)));
+    repl.send(&format!("(def failed-task (future (try (await (suss.io/read-byte {})) (catch :default reason (def error-seen 1)))))", literal(&missing)));
     // Poll via source observations under a deadline; success requires effects,
     // never a fixed number of turns or elapsed wall-clock sleep.
     let deadline = Instant::now() + DEADLINE;
@@ -392,7 +392,7 @@ fn session_lifecycle_recovered_async_fuel_trap_reports_once_and_keeps_cli_prompt
     repl.line("9001");
     assert!(repl.err.is_empty(), "startup failed: {}", repl.err);
     repl.send("(def effects 0)");
-    repl.send("(def trapped (suss.async/future* (set! effects (+ effects 1)) ((fn [] (loop [] (recur))))))");
+    repl.send("(def trapped (suss.async/future* (def effects (+ effects 1)) ((fn [] (loop [] (recur))))))");
     // No next command can itself pump the failing turn: its primary fuel error
     // must arrive asynchronously while command stdin remains open and idle.
     repl.wait("primary asynchronous fuel error", |child| {
@@ -512,7 +512,7 @@ fn session_lifecycle_cli_public_stream_writer_awaits_real_io_and_reader_distingu
     setup(&mut repl);
     repl.send("(def pair (async/stream-pair 2)) (def reader (nth pair 0)) (def writer (nth pair 1)) (def observed 0)");
     repl.send(&format!("(def producer (future (let [byte (await (suss.io/read-byte {}))] (await (async/write-chunk writer [nil byte])) (async/close! writer))))", literal(&body)));
-    repl.send("(def consumer (future (let [chunk (await (async/read-chunk reader 2)) eof (await (async/read-chunk reader 2))] (set! observed (if (and (= chunk [nil 65]) (async/stream-eof? eof) (not (async/stream-eof? nil))) 1 -1)) (throw 9601))))");
+    repl.send("(def consumer (future (let [chunk (await (async/read-chunk reader 2)) eof (await (async/read-chunk reader 2))] (def observed (if (and (= chunk [nil 65]) (async/stream-eof? eof) (not (async/stream-eof? nil))) 1 -1)) (throw 9601))))");
     repl.send("(+ 11000 observed)");
     repl.line("11000");
     assert!(repl.err.is_empty(), "stream pending setup: {}", repl.err);
@@ -543,8 +543,8 @@ fn session_lifecycle_cli_public_stream_writer_awaits_real_io_and_reader_distingu
 
 fn submit_pending_streams(repl: &mut Repl, body: &Path, cleanup: &Path) {
     repl.send("(def pair (async/stream-pair 1)) (def reader (nth pair 0)) (def writer (nth pair 1)) (def cleaned 0)");
-    repl.send(&format!("(def producer (future (try (await (async/write-chunk writer [(await (suss.io/read-byte {}))])) (finally (set! cleaned (+ cleaned 1)) (await (suss.io/read-byte {})) (set! cleaned (+ cleaned 1)) (async/close! writer)))))", literal(body), literal(cleanup)));
-    repl.send("(def consumer (future (try (await (async/read-chunk reader 1)) (finally (set! cleaned (+ cleaned 1))))))");
+    repl.send(&format!("(def producer (future (try (await (async/write-chunk writer [(await (suss.io/read-byte {}))])) (finally (def cleaned (+ cleaned 1)) (await (suss.io/read-byte {})) (def cleaned (+ cleaned 1)) (async/close! writer)))))", literal(body), literal(cleanup)));
+    repl.send("(def consumer (future (try (await (async/read-chunk reader 1)) (finally (def cleaned (+ cleaned 1))))))");
 }
 
 #[test]
@@ -615,7 +615,7 @@ fn session_lifecycle_cli_reset_waits_for_pending_stream_cleanup_and_late_bytes_c
     repl.send("(ns user (:require [suss.async :as async]) (:require-macros [suss.async :refer [future await]]))");
     repl.send("(def fresh (async/stream-pair 1)) (def fresh-reader (nth fresh 0)) (def fresh-writer (nth fresh 1)) (def fresh-value 0)");
     repl.send("(def fresh-producer (future (await (async/write-chunk fresh-writer [17])) (async/close! fresh-writer)))");
-    repl.send("(def fresh-consumer (future (let [chunk (await (async/read-chunk fresh-reader 1)) eof (await (async/read-chunk fresh-reader 1))] (set! fresh-value (if (and (= chunk [17]) (async/stream-eof? eof)) 17 -1)) (throw 9701))))");
+    repl.send("(def fresh-consumer (future (let [chunk (await (async/read-chunk fresh-reader 1)) eof (await (async/read-chunk fresh-reader 1))] (def fresh-value (if (and (= chunk [17]) (async/stream-eof? eof)) 17 -1)) (throw 9701))))");
     repl.wait("fresh stream after retirement", |child| {
         child.err.contains("9701")
     });

@@ -25,7 +25,7 @@ const TOOLS: &str = r#"(ns tools)
         (recur (+ i 1) (conj rows [sym (contains? locals sym) properties])))
       rows))))
 (defmacro observe-locals [label names]
-  (set! observations (assoc observations label
+  (def observations (assoc observations label
     [label (get (get &env :ns) :name) (project (get &env :locals) names)]))
   42)
 (defmacro observation [label] (list 'quote (get observations label)))
@@ -233,7 +233,7 @@ fn reviewed_self_shadow_and_duplicate_parameters_retain_both_passes_and_body_ord
              (get self-info :max-fixed-arity)
              (get staged-self :local) (contains? staged-self :fn-var)
              (get duplicate-shadow :arg-id)]]
-    (set! observations (conj observations row))
+    (def observations (conj observations row))
     parameter))
 (defmacro observation [] (list 'quote observations))
 "#;

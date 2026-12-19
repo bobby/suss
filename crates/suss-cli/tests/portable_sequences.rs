@@ -211,7 +211,7 @@ fn variadic_rest_values_survive_gc_and_arity_failures_preserve_effects() {
         RuntimeNumber::Long(29)
     );
     assert!(matches!(
-        session.eval("(variadic-floor (do (set! variadic-trace 1) 7))"),
+        session.eval("(variadic-floor (do (def variadic-trace 1) 7))"),
         Err(SessionError::Language(_))
     ));
     assert_eq!(
@@ -254,12 +254,12 @@ fn variadic_live_class_failures_are_typed_and_recover_after_gc() {
     session.eval("(def saved-class cljs.core/IndexedSeq) (def receiver (fn [& xs] xs)) (def argument-effect 0)").unwrap();
     for value in ["nil", "false", "7", "(fn [& xs] xs)"] {
         session
-            .eval(&format!("(set! cljs.core/IndexedSeq {value})"))
+            .eval(&format!("(alter-var-root #'cljs.core/IndexedSeq (constantly {value}))"))
             .unwrap();
         assert!(eval_bool(&mut session, "(nil? (receiver))"));
         assert!(
             matches!(
-                session.eval("(receiver (do (set! argument-effect 17) 9))"),
+                session.eval("(receiver (do (def argument-effect 17) 9))"),
                 Err(SessionError::Language(_))
             ),
             "{value}"
@@ -270,7 +270,7 @@ fn variadic_live_class_failures_are_typed_and_recover_after_gc() {
             RuntimeNumber::Long(17)
         );
         session
-            .eval("(set! cljs.core/IndexedSeq saved-class)")
+            .eval("(alter-var-root #'cljs.core/IndexedSeq (constantly saved-class))")
             .unwrap();
         assert_eq!(
             eval_number(&mut session, "(first (receiver 29))"),
@@ -295,8 +295,8 @@ fn retained_equality_survives_gc_and_wrong_arity_keeps_operand_effects() {
     ));
     for (source, trace) in [
         ("(retained-equality)", 0i64),
-        ("(equiv-sequential (do (set! equality-arity-trace 17) equality-left))", 17),
-        ("(equiv-sequential equality-left equality-right (do (set! equality-arity-trace 29) nil))", 29),
+        ("(equiv-sequential (do (def equality-arity-trace 17) equality-left))", 17),
+        ("(equiv-sequential equality-left equality-right (do (def equality-arity-trace 29) nil))", 29),
     ] {
         assert!(
             matches!(session.eval(source), Err(SessionError::Language(_))),
@@ -317,7 +317,7 @@ fn retained_equality_survives_gc_and_wrong_arity_keeps_operand_effects() {
         eval_number(&mut session, "equality-arity-trace"),
         RuntimeNumber::Long(29)
     );
-    session.eval("(deftype ThrowEquiv [] IEquiv (-equiv [_ other] (do (set! equality-arity-trace 41) (throw 73))))").unwrap();
+    session.eval("(deftype ThrowEquiv [] IEquiv (-equiv [_ other] (do (def equality-arity-trace 41) (throw 73))))").unwrap();
     let Err(SessionError::Language(value)) = session.eval("(= (list (ThrowEquiv.)) (list nil))")
     else {
         panic!("typed equality throw");

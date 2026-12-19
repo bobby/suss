@@ -20,7 +20,7 @@ fn synchronous_exports_preserve_unused_pending_imports_and_initialize_once() {
         &source,
         r#"(ns app (:require [sync] [host]))
 (defonce initialized 0)
-(def boot (do (set! initialized (+ initialized 1)) (sync/seed)))
+(def boot (do (def initialized (+ initialized 1)) (sync/seed)))
 (defn run [value]
  (if (== initialized 1) nil (throw "initialization replay"))
  (let [input (try (host/step value) 0 (catch :default error value))] (+ boot input)))

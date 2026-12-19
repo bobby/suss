@@ -23,16 +23,16 @@ fn unordered_literal_ast_edges_and_runtime_effects_preserve_textual_order() {
                          (collect (get ast :keys)) (collect (get ast :vals))])))"#).unwrap();
         session.eval("(def ordered-effects [])").unwrap();
         for map in [false, true] {
-            session.eval("(set! ordered-effects [])").unwrap();
+            session.eval("(def ordered-effects [])").unwrap();
             let mut entries = Vec::new();
             for index in 0..9 {
                 let marker = if map { index * 2 } else { index };
                 entries.push(format!(
-                    "(do (set! ordered-effects (conj ordered-effects {marker})) {index})"
+                    "(do (def ordered-effects (conj ordered-effects {marker})) {index})"
                 ));
                 if map {
                     entries.push(format!(
-                        "(do (set! ordered-effects (conj ordered-effects {})) {})",
+                        "(do (def ordered-effects (conj ordered-effects {})) {})",
                         marker + 1,
                         index + 100
                     ));

@@ -112,7 +112,7 @@ const SOURCE: &str = r#"(ns host)
 (ns app (:require [host] [suss.async])
  (:require-macros [suss.async :refer [future await]]))
 (defonce initialized 0)
-(def marker (do (set! initialized (+ initialized 1)) (host/decorate 0 "startup")))
+(def marker (do (def initialized (+ initialized 1)) (host/decorate 0 "startup")))
 (defn replace-sync [] (set! host/decorate nil))
 (def sync-guarded
  (try (do (replace-sync) false)

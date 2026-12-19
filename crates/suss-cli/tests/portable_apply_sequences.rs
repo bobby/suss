@@ -66,7 +66,7 @@ fn retained_apply_sequences_preserve_spread_and_all_list_star_arities() {
 #[test]
 fn retained_bounded_count_keeps_counted_fast_path_and_limits_seq_effects() {
     let mut session = session();
-    session.eval("(def steps 0) (deftype CountProbe [remaining] ISeqable (-seq [this] (if (> remaining 0) this nil)) ISeq (-first [_] remaining) (-rest [_] (do (set! steps (+ steps 1)) (CountProbe. (- remaining 1)))) INext (-next [_] (do (set! steps (+ steps 1)) (if (> remaining 1) (CountProbe. (- remaining 1)) nil))))").unwrap();
+    session.eval("(def steps 0) (deftype CountProbe [remaining] ISeqable (-seq [this] (if (> remaining 0) this nil)) ISeq (-first [_] remaining) (-rest [_] (do (def steps (+ steps 1)) (CountProbe. (- remaining 1)))) INext (-next [_] (do (def steps (+ steps 1)) (if (> remaining 1) (CountProbe. (- remaining 1)) nil))))").unwrap();
     assert_eq!(eval_number(&mut session, "(bounded-count 1 [1 2 3 4])"), num(4.0));
     assert_eq!(eval_number(&mut session, "(bounded-count 2 (CountProbe. 100))"), num(2.0));
     assert_eq!(eval_number(&mut session, "steps"), num(2.0));

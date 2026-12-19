@@ -102,7 +102,7 @@ fn date_hash_normalizes_numeric_milliseconds_and_keeps_protocol_priority() {
         session.eval("(suss.core/date-from-ms \"17\")"),
         Err(SessionError::Language(_))
     ));
-    session.eval("(def date-method-effects 0) (extend-type suss.core/BootstrapDate Object (valueOf [_] (do (set! date-method-effects (+ date-method-effects 1)) 19)))").unwrap();
+    session.eval("(def date-method-effects 0) (extend-type suss.core/BootstrapDate Object (valueOf [_] (do (def date-method-effects (+ date-method-effects 1)) 19)))").unwrap();
     let value = session.eval("(hash hash-date)").unwrap();
     assert_eq!(number(&mut session, &value), Long(19));
     session
@@ -132,7 +132,7 @@ fn time_clip_rejects_wrong_storage_and_preserves_effects_and_compile_atomicity()
     let mut session = Session::new().unwrap();
     session.eval("(def clip-effects 0)").unwrap();
     for source in ["nil", "false", "true", "\"17\"", "(fn [] 17)"] {
-        assert!(matches!(session.eval(&format!("(suss.bootstrap/f64-time-clip (do (set! clip-effects (+ clip-effects 1)) {source}))")), Err(SessionError::Language(_))), "{source}");
+        assert!(matches!(session.eval(&format!("(suss.bootstrap/f64-time-clip (do (def clip-effects (+ clip-effects 1)) {source}))")), Err(SessionError::Language(_))), "{source}");
         session.collect().unwrap();
     }
     let value = session.eval("clip-effects").unwrap();

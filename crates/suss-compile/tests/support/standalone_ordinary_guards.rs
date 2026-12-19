@@ -143,13 +143,13 @@ fn retained_export_metadata_reads_mutable_vars_and_runs_initializers_once() {
     std::fs::write(
         &source,
         r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(def initialized 0) (def marker (do (set! initialized (inc initialized)) initialized))
+(def initialized 0) (def marker (do (def initialized (inc initialized)) initialized))
 (def ticks 0)
-(def ^:export run (fn [value] (set! ticks (inc ticks)) (+ value marker)))
+(def ^:export run (fn [value] (def ticks (inc ticks)) (+ value marker)))
 (def ^:export install (fn [mode]
- (set! run (if (= mode 0)
-  (fn [value] (set! ticks (inc ticks)) (+ value marker))
-  (fn [value] (future (set! ticks (inc ticks)) (await (future (+ value 10))))))) nil))
+ (def run (if (= mode 0)
+  (fn [value] (def ticks (inc ticks)) (+ value marker))
+  (fn [value] (future (def ticks (inc ticks)) (await (future (+ value 10))))))) nil))
 (def ^:export snapshot (fn [] (list initialized ticks)))"#,
     )
     .unwrap();

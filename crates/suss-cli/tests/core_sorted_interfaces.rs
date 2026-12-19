@@ -277,7 +277,7 @@ fn sorted_protocol_aliases_retained_values_reload_and_method_arities() {
         }
         // An explicit public redefinition is visible through both namespace aliases;
         // the previously captured protocol function remains callable after GC.
-        session.eval("(def old-sorted-method cljs.core/-sorted-seq) (set! cljs.core/-sorted-seq (fn [coll ascending?] 99))").unwrap();
+        session.eval("(def old-sorted-method cljs.core/-sorted-seq) (alter-var-root #'cljs.core/-sorted-seq (constantly (fn [coll ascending?] 99)))").unwrap();
         session.collect().unwrap();
         for namespace in ["cljs.core", "suss.core"] {
             expect_number(
@@ -292,7 +292,7 @@ fn sorted_protocol_aliases_retained_values_reload_and_method_arities() {
             17.0,
         );
         session
-            .eval("(set! suss.core/-sorted-seq old-sorted-method)")
+            .eval("(alter-var-root #'suss.core/-sorted-seq (constantly old-sorted-method))")
             .unwrap();
         expect_number(
             &mut session,

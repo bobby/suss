@@ -124,7 +124,7 @@ fn compiled_macro_forms_execute_actual_transformer_output_through_runtime_pipeli
     let mut runtime = Session::new_repl().unwrap();
     let bridge = FormBridge::new(&mut macros).unwrap();
     macros
-        .eval("(def effects 0) (def expand (fn [x] (set! effects (+ effects 1)) (list '+ x 1)))")
+        .eval("(def effects 0) (def expand (fn [x] (def effects (+ effects 1)) (list '+ x 1)))")
         .unwrap();
     let transformer = macros.eval("expand").unwrap();
     let argument = bridge
