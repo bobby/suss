@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "362a55e6ba1befa6ac03fd1ea016156b2e6420d4e202245c450e33e410915bba",
+  "cases-sha256": "bd6df3f7952df7053c6ed27d9032539c304d006f3e69539b42f64ab2747ac38e",
   "cases": [
     {
       "id": "nil",
@@ -598,6 +598,123 @@
       "id": "string-length-receiver",
       "source": "(let [calls (atom 0)] [(.length (do (swap! calls inc) \"\ud83d\ude00\")) @calls])",
       "expected": "[2 1]"
+    },
+    {
+      "id": "matcher-full",
+      "source": "(mapv (fn [s] (re-matches #\"[+-]?\\d+\" s)) [\"14\" \"-1\" \"+2\" \"x2\" \"1a\" \"\"])",
+      "expected": "[\"14\" \"-1\" \"+2\" nil nil nil]"
+    },
+    {
+      "id": "matcher-groups",
+      "source": "(re-matches #\"a(b+)(c)?\" \"abb\")",
+      "expected": "[\"abb\" \"bb\" nil]"
+    },
+    {
+      "id": "matcher-alternate",
+      "source": "(re-matches #\"(a|ab)\" \"ab\")",
+      "expected": "[\"ab\" \"ab\"]"
+    },
+    {
+      "id": "matcher-repeated",
+      "source": "(re-matches #\"(a(b)?)+\" \"aba\")",
+      "expected": "[\"aba\" \"a\" \"b\"]"
+    },
+    {
+      "id": "matcher-empty",
+      "source": "(re-matches #\"(?:a?)*\" \"\")",
+      "expected": "\"\""
+    },
+    {
+      "id": "matcher-range",
+      "source": "(re-matches #\"[a-z]{2,3}[^0-9]+\" \"abcd\")",
+      "expected": "\"abcd\""
+    },
+    {
+      "id": "matcher-escaped",
+      "source": "(re-matches #\"\\(\\w+\\)\\s*\\.\" \"(x_4) .\")",
+      "expected": "\"(x_4) .\""
+    },
+    {
+      "id": "matcher-unicode",
+      "source": "(re-matches #\"(.)\\x21\" \"\ud83d\ude00!\")",
+      "expected": "[\"\ud83d\ude00!\" \"\ud83d\ude00\"]"
+    },
+    {
+      "id": "matcher-flags",
+      "source": "(re-matches #\"(?i:abc)(?s:.)\" \"AbC\\n\")",
+      "expected": "\"AbC\\n\""
+    },
+    {
+      "id": "matcher-backtracking",
+      "source": "(re-matches #\"(a+)(a*?)\" \"aaaa\")",
+      "expected": "[\"aaaa\" \"aaaa\" \"\"]"
+    },
+    {
+      "id": "matcher-backref",
+      "source": "(re-matches #\"(a+)\\1\" \"aaaa\")",
+      "expected": "[\"aaaa\" \"aa\"]"
+    },
+    {
+      "id": "matcher-lookahead",
+      "source": "(re-matches #\"(?=a)(?!ab)..?\" \"ax\")",
+      "expected": "\"ax\""
+    },
+    {
+      "id": "matcher-possessive",
+      "source": "(re-matches #\"a++a\" \"aaa\")",
+      "expected": "nil"
+    },
+    {
+      "id": "matcher-literal",
+      "source": "(re-matches #\"x\\+y\" \"x+y\")",
+      "expected": "\"x+y\""
+    },
+    {
+      "id": "matcher-null",
+      "source": "(try (re-matches #\".\" nil) (catch :default e :caught))",
+      "expected": ":caught"
+    },
+    {
+      "id": "matcher-first",
+      "source": "(re-find #\"(\\d+)([a-z]*)\" \"x42foo,10\")",
+      "expected": "[\"42foo\" \"42\" \"foo\"]"
+    },
+    {
+      "id": "matcher-seq",
+      "source": "(vec (re-seq #\"(\\d+)([a-z]*)\" \"x42foo,10\"))",
+      "expected": "[[\"42foo\" \"42\" \"foo\"] [\"10\" \"10\" \"\"]]"
+    },
+    {
+      "id": "matcher-zero-width",
+      "source": "(vec (re-seq #\"(?=a)|$\" \"aba\"))",
+      "expected": "[\"\" \"\" \"\"]"
+    },
+    {
+      "id": "matcher-line",
+      "source": "(vec (re-seq #\"(?m)^.*$\" \"abc\\r\\nx\"))",
+      "expected": "[\"abc\" \"x\"]"
+    },
+    {
+      "id": "matcher-source",
+      "source": "(re-matches (re-pattern \"[a-z]+\") \"abc\")",
+      "expected": "\"abc\""
+    },
+    {
+      "id": "matcher-identity",
+      "source": "(let [r #\"a\"] (identical? r (re-pattern r)))",
+      "expected": "true"
+    },
+    {
+      "id": "matcher-invalid",
+      "source": "(try (re-pattern \"[\") (catch :default e :caught))",
+      "expected": ":caught"
+    },
+    {
+      "id": "matcher-predicate",
+      "source": "[(regexp? #\"a\") (regexp? (re-pattern \"a\")) (regexp? \"a\") (regexp? nil)]",
+      "oracle": "suss",
+      "why": "ClojureScript regexp? uses the platform Pattern type. JVM Clojure has no regexp? Var.",
+      "expected": "[true true false false]"
     }
   ]
 }

@@ -1,0 +1,281 @@
+;; Original Suss regular expression interpreter for immutable Pattern values.
+;; Instructions use UTF-16 offsets for captures and consume scalar values.
+(def ^:private rx-fail
+  (fn [message] (throw (suss.bootstrap/error (str "Pattern: " message)))))
+(def ^:private rx-unit
+  (fn [s i] (if (and (>= i 0) (< i (.-length s))) (.charCodeAt s i) -1)))
+(def ^:private rx-scalar
+  (fn [s i]
+    (let [hi (rx-unit s i)]
+      (if (<= 55296 hi 56319)
+        (let [lo (rx-unit s (inc i))]
+          (if (<= 56320 lo 57343)
+            (+ 65536 (* (- hi 55296) 1024) (- lo 56320))
+            hi))
+        hi))))
+(def ^:private rx-width (fn [c] (if (> c 65535) 2 1)))
+(def ^:private rx-digit? (fn [c] (<= 48 c 57)))
+(def ^:private rx-space? (fn [c] (or (= c 32) (<= 9 c 13))))
+(def ^:private rx-word?
+  (fn [c] (or (rx-digit? c) (<= 65 c 90) (<= 97 c 122) (= c 95))))
+(def ^:private rx-flag? (fn [flags mask] (not (zero? (bit-and flags mask)))))
+(def ^:private rx-break?
+  (fn [flags c]
+    (or (= c 10) (and (not (rx-flag? flags 1)) (contains? #{13 133 8232 8233} c)))))
+(def ^:private rx-fold
+  (fn [flags c]
+    (cond (not (rx-flag? flags 2)) c
+          (<= 97 c 122) (- c 32)
+          (or (< c 128) (not (rx-flag? flags 64))) c
+          (> c 65535) (upper-supplementary c)
+          :else (let [s (upper-unit c)] (if (= 1 (.-length s)) (.charCodeAt s 0) c)))))
+(def ^:private rx-char
+  (fn [flags c]
+    (let [key (rx-fold flags c)]
+      [:test (fn [unit] (= key (rx-fold flags unit))) c])))
+(def ^:private rx-decimal
+  (fn [s start]
+    (loop [i start value 0]
+      (if (rx-digit? (rx-unit s i))
+        (let [n (+ (* value 10) (- (.charCodeAt s i) 48))]
+          (if (> n 2147483647) (rx-fail "Repetition too large") (recur (inc i) n)))
+        [(if (= i start) nil value) i]))))
+
+(def ^:private rx-escape
+  (fn [s i flags class?]
+    (let [c (rx-unit s i)
+          j (inc i)
+          predicate (get {100 rx-digit? 68 (complement rx-digit?)
+                          115 rx-space? 83 (complement rx-space?)
+                          119 rx-word? 87 (complement rx-word?)} c)
+          anchor (get {65 :start 122 :end 90 :final 98 :boundary 66 :non-boundary 71 :previous} c)
+          control (get {110 10 114 13 116 9 102 12 97 7 101 27} c)]
+      (cond (= c -1) (rx-fail "Trailing escape")
+            predicate [[:test predicate] j]
+            control [(rx-char flags control) j]
+            (and (not class?) anchor) [[:anchor anchor flags] j]
+            (and (not class?) (<= 49 c 57)) [[:backref (- c 48) flags] j]
+            (or (= c 117) (= c 120))
+            (let [end (+ j (if (= c 117) 4 2))]
+              (loop [k j n 0]
+                (if (< k end)
+                  (let [v (rx-unit s k)]
+                    (recur (inc k) (+ (* n 16) (cond (rx-digit? v) (- v 48)
+                                                     (<= 65 v 70) (- v 55)
+                                                     (<= 97 v 102) (- v 87)
+                                                     :else (rx-fail "Malformed hex escape")))))
+                  [(rx-char flags n) end])))
+            (or (<= 65 c 90) (<= 97 c 122) (rx-digit? c))
+            (rx-fail (str "Unsupported escape " (subs s i j)))
+            :else [(rx-char flags c) j]))))
+
+(def ^:private rx-class-item
+  (fn [s i flags]
+    (let [c (rx-scalar s i)]
+      (cond (= c -1) (rx-fail "Unclosed character class")
+            (= c 92) (rx-escape s (inc i) flags true)
+            (= c 91) (rx-fail "Nested character class")
+            :else [(rx-char flags c) (+ i (rx-width c))]))))
+(def ^:private rx-class
+  (fn [s start flags]
+    (let [negated (= 94 (rx-unit s start))]
+      (loop [i (if negated (inc start) start) tests []]
+        (cond
+          (and (seq tests) (= 93 (rx-unit s i)))
+          [[:test (fn [c] (not= negated (boolean (some (fn [p] (p c)) tests))))] (inc i)]
+          (and (= 38 (rx-unit s i)) (= 38 (rx-unit s (inc i)))) (rx-fail "Class intersection")
+          :else
+          (let [[left j] (rx-class-item s i flags)]
+            (if (and (= 45 (rx-unit s j)) (not= 93 (rx-unit s (inc j))))
+              (let [[right k] (rx-class-item s (inc j) flags)
+                    a (get left 2) b (get right 2)]
+                (when (or (nil? a) (nil? b) (> a b)) (rx-fail "Invalid character range"))
+                (recur k (conj tests (fn [c]
+                                       (or (<= a c b)
+                                           (and (rx-flag? flags 2)
+                                                (<= (rx-fold flags a) (rx-fold flags c) (rx-fold flags b))))))))
+              (recur j (conj tests (second left))))))))))
+
+(def ^:private rx-quantify
+  (fn [s start part]
+    (let [c (rx-unit s start)
+          j (inc start)
+          bounds (case c
+                   42 [0 nil j]
+                   43 [1 nil j]
+                   63 [0 1 j]
+                   123 (let [[lo k] (rx-decimal s j)
+                             [hi end] (if (= (rx-unit s k) 44)
+                                        (rx-decimal s (inc k)) [lo k])]
+                         (when (or (nil? lo) (and hi (> lo hi)) (not= 125 (rx-unit s end)))
+                           (rx-fail "Invalid repetition"))
+                         [lo hi (inc end)])
+                   nil)]
+      (if bounds
+        (let [[lo hi end] bounds
+              suffix (rx-unit s end)
+              repeat-op [:repeat part lo hi (= suffix 63) nil]]
+          (case suffix
+            63 [repeat-op (inc end)]
+            43 [[:atomic repeat-op] (inc end)]
+            [repeat-op end]))
+        [part start]))))
+
+(def ^:private rx-flags
+  (fn [s start flags]
+    (loop [i start bits flags remove? false]
+      (let [c (rx-unit s i)
+            mask (get {100 1 105 2 109 8 115 32 117 64} c)]
+        (cond (= c 45) (recur (inc i) bits true)
+              mask (recur (inc i) (if remove? (bit-and bits (bit-not mask)) (bit-or bits mask)) remove?)
+              (= c 41) [:flags (inc i) bits]
+              (= c 58) [:group (inc i) bits]
+              :else (rx-fail "Unsupported group or flag"))))))
+(def ^:private rx-group
+  (fn [s start flags]
+    (if (= 63 (rx-unit s start))
+      (let [j (+ start 2)]
+        (case (rx-unit s (inc start))
+          58 [:group j flags]
+          61 [:ahead j flags]
+          33 [:negative j flags]
+          62 [:atomic j flags]
+          (rx-flags s (inc start) flags)))
+      [:capture start flags])))
+
+(def ^:private rx-parse
+  (fn [s]
+    (when-not (string? s) (rx-fail "Expected pattern source"))
+    (letfn [(parse [start initial groups depth]
+              (when (> depth 128) (rx-fail "Pattern nesting too deep"))
+              (loop [i start flags initial count-groups groups branches [] terms []]
+                (let [c (rx-scalar s i)
+                      j (inc i)]
+                  (cond
+                    (or (= c -1) (= c 41))
+                    (do
+                      (when (not= (zero? depth) (= c -1)) (rx-fail "Unbalanced parentheses"))
+                      (let [term [:sequence terms]]
+                        [(if (seq branches) [:choice (conj branches term)] term)
+                         j count-groups flags]))
+                    (= c 124) (recur j flags count-groups (conj branches [:sequence terms]) [])
+                    (contains? #{42 43 63 123} c) (rx-fail "Dangling quantifier")
+                    (= c 40)
+                    (let [[op k scope] (rx-group s j flags)]
+                      (if (= op :flags)
+                        (recur k scope count-groups branches terms)
+                        (let [number (if (= op :capture) (inc count-groups) count-groups)
+                              [body end total] (parse k scope number (inc depth))
+                              group (case op :capture [:capture body number] :group body [op body])
+                              [part stop] (rx-quantify s end group)]
+                          (recur stop flags total branches (conj terms part)))))
+                    :else
+                    (let [[atom-op end]
+                          (case c
+                            92 (rx-escape s j flags false)
+                            91 (rx-class s j flags)
+                            94 [[:anchor :line-start flags] j]
+                            36 [[:anchor :line-end flags] j]
+                            46 [[:test (fn [v] (or (rx-flag? flags 32) (not (rx-break? flags v))))] j]
+                            [(rx-char flags c) (+ i (rx-width c))])
+                          [part stop] (rx-quantify s end atom-op)]
+                      (recur stop flags count-groups branches (conj terms part)))))))]
+      (parse 0 0 0 0))))
+
+(def ^:private rx-anchor?
+  (fn [s i start kind flags]
+    (let [before (rx-unit s (dec i)) after (rx-unit s i)
+          n (.-length s)
+          crlf (and (= before 13) (= after 10) (not (rx-flag? flags 1)))
+          final? (or (= i n)
+                     (and (not crlf) (rx-break? flags after) (= (inc i) n))
+                     (and (= after 13) (= (+ i 2) n) (= 10 (rx-unit s (inc i))) (not (rx-flag? flags 1))))]
+      (case kind
+        :start (= i 0)
+        :end (= i n)
+        :previous (= i start)
+        :final final?
+        :line-start (if (rx-flag? flags 8)
+                      (and (< i n) (not crlf) (or (= i 0) (rx-break? flags before)))
+                      (= i 0))
+        :line-end (or final? (and (rx-flag? flags 8) (not crlf) (rx-break? flags after)))
+        :boundary (not= (rx-word? before) (rx-word? after))
+        :non-boundary (= (rx-word? before) (rx-word? after))))))
+(def ^:private rx-backref?
+  (fn [s i value flags]
+    (when (and value (<= (+ i (.-length value)) (.-length s)))
+      (loop [j 0]
+        (or (= j (.-length value))
+            (and (= (rx-fold flags (.charCodeAt s (+ i j))) (rx-fold flags (.charCodeAt value j)))
+                 (recur (inc j))))))))
+
+;; The pending alternatives carry persistent capture snapshots. A failed
+;; suffix resumes the most recent alternative, including a shorter greedy
+;; repetition. A zero-width iteration cannot enqueue another optional pass.
+(def ^:private rx-run
+  (fn run [s start root offset captures full?]
+    (let [n (.-length s)]
+      (loop [states (list [(list root) offset captures])]
+        (when (seq states)
+          (let [[tasks i groups] (first states)
+                pending (next states)]
+            (if (seq tasks)
+              (let [[op a b lo-or-max reluctant previous] (first tasks)
+                    tail (next tasks)
+                    more (fn [todo k values] (cons [todo k values] pending))]
+                (recur
+                 (case op
+                   :test (let [c (rx-scalar s i)]
+                           (if (and (>= c 0) (a c))
+                             (more tail (+ i (rx-width c)) groups) pending))
+                   :anchor (if (rx-anchor? s i start a b) (more tail i groups) pending)
+                   :sequence (more (reduce conj tail (rseq a)) i groups)
+                   :choice (reduce (fn [acc branch] (cons [(cons branch tail) i groups] acc))
+                                   pending (rseq a))
+                   :capture (more (cons a (cons [:save b i] tail)) i groups)
+                   :save (more tail i (assoc groups a (subs s b i)))
+                   :backref (let [value (get groups a)]
+                              (if (rx-backref? s i value b)
+                                (more tail (+ i (.-length value)) groups) pending))
+                   :repeat
+                   (let [min-left b max-left lo-or-max
+                         stop [tail i groups]]
+                     (if (or (= 0 max-left) (and (zero? min-left) (= previous i)))
+                       (cons stop pending)
+                       (let [again [:repeat a (max 0 (dec min-left)) (when max-left (dec max-left)) reluctant i]
+                             step [(cons a (cons again tail)) i groups]]
+                         (cond (pos? min-left) (cons step pending)
+                               reluctant (cons stop (cons step pending))
+                               :else (cons step (cons stop pending))))))
+                   :atomic (if-let [hit (run s start a i groups false)]
+                             (more tail (first hit) (second hit)) pending)
+                   :ahead (if-let [hit (run s start a i groups false)]
+                            (more tail i (second hit)) pending)
+                   :negative (if (run s start a i groups false) pending (more tail i groups)))))
+              (if (or (not full?) (= i n)) [i groups] (recur pending)))))))))
+
+(def ^:private rx-find
+  (fn [program s start full?]
+    (let [[root _ total] program
+          blank (vec (repeat (inc total) nil))]
+      (loop [i start]
+        (when (<= i (.-length s))
+          (if-let [hit (rx-run s start root i blank full?)]
+            (let [[end groups] hit text (subs s i end)]
+              [(if (zero? total) text (assoc groups 0 text)) i end])
+            (when-not full?
+              (recur (+ i (rx-width (rx-scalar s i)))))))))))
+(def ^:private rx-program
+  (fn [re s]
+    (when-not (and (instance? Pattern re) (string? s)) (rx-fail "Expected a Pattern and a string"))
+    (rx-parse (.-source re))))
+(def ^:private rx-sequence
+  (fn results [program s start]
+    (when-let [hit (rx-find program s start false)]
+      (let [[value i end] hit]
+        (cons value (lazy-seq (results program s (if (= i end) (inc end) end))))))))
+(def ^:private rx-pattern
+  (fn [s]
+    (if (instance? Pattern s) s
+      (pattern-from-source s (nth (rx-parse s) 3)))))
+(def ^:private rx-pattern? (fn [x] (instance? Pattern x)))
