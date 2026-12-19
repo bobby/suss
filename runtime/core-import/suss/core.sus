@@ -13604,7 +13604,8 @@ reduces them without incurring seq initialization"
                       (= i 0))
         :line-end (or final? (and (rx-flag? flags 8) (not crlf) (rx-break? flags after)))
         :boundary (not= (rx-word? before) (rx-word? after))
-        :non-boundary (= (rx-word? before) (rx-word? after))))))
+        :non-boundary (= (rx-word? before) (rx-word? after))
+        (rx-fail "Unknown anchor")))))
 (def ^:private rx-backref?
   (fn [s i value flags]
     (when (and value (<= (+ i (.-length value)) (.-length s)))
@@ -13655,7 +13656,8 @@ reduces them without incurring seq initialization"
                              (more tail (first hit) (second hit)) pending)
                    :ahead (if-let [hit (run s start a i groups false)]
                             (more tail i (second hit)) pending)
-                   :negative (if (run s start a i groups false) pending (more tail i groups)))))
+                   :negative (if (run s start a i groups false) pending (more tail i groups))
+                   (rx-fail "Unknown instruction"))))
               (if (or (not full?) (= i n)) [i groups] (recur pending)))))))))
 
 (def ^:private rx-find
@@ -13675,9 +13677,10 @@ reduces them without incurring seq initialization"
     (rx-parse (.-source re))))
 (def ^:private rx-sequence
   (fn results [program s start]
-    (when-let [hit (rx-find program s start false)]
+    (if-let [hit (rx-find program s start false)]
       (let [[value i end] hit]
-        (cons value (lazy-seq (results program s (if (= i end) (inc end) end))))))))
+        (cons value (LazySeq. nil (fn* [] (results program s (if (= i end) (inc end) end))) nil nil)))
+      nil)))
 (def ^:private rx-pattern
   (fn [s]
     (if (instance? Pattern s) s

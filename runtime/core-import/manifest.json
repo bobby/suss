@@ -8,7 +8,7 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "7c9adf6ff31152bc35a40bcdddeba432cebef21437c5a1d8ee7be64af42f75e3",
+  "recipe-sha256": "51ab5f470029fadec2127762ab44de2f93daafb8fe815ef16dd4d72377c2c679",
   "reviews-sha256": "d3ed0dfdf158be0f4f04a4323ed80d373639c4ec79b4af5c2c26a8488e5292d4",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
@@ -17493,7 +17493,7 @@
     },
     "patterns": {
       "path": "docs/compatibility/bootstrap/patterns.sus",
-      "sha256": "e0918e4e9969c13958b036f3d45abd38e49b6103ac7490598fd4013d2e4bc645"
+      "sha256": "0bb2f5d276cc6cfcb9567f82c88816595ea160462bb78c7c6a1333df65f7642c"
     }
   },
   "files": {
@@ -18063,6 +18063,6 @@
     "extracted/0561.cljs": "931b86de51286e019a45f049f7e24a4873a07bbf3a27a1540785e4464a654047",
     "extracted/0562.cljs": "6fe8d318f7b0739bb2b79d72a3aa62b3d951f04cccd30f398b6375e544f4960a",
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
-    "suss/core.sus": "5b2e38ed0c0dcb576b035f7a0bc6af97205864bc3af4b20c290c867819141f6d"
+    "suss/core.sus": "8ebad009ff0e9b17f2f33d979f96f6f0d7fd2e3750add440b6dd7a99e257e4c7"
   }
 }
