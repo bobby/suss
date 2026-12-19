@@ -87,7 +87,3 @@ path = "tests/session_live_heap_streams.rs"
 [[test]]
 name = "session_live_heap_suspended_tasks"
 path = "tests/session_live_heap_suspended_tasks.rs"
-
-[[test]]
-name = "optimize_component"
-path = "tests/optimize_component.rs"

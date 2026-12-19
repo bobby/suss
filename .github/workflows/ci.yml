@@ -224,7 +224,7 @@ jobs:
           tar -xzf /tmp/binaryen.tar.gz -C "$HOME/.local"
           export PATH="$HOME/.local/binaryen-version_133/bin:$PATH"
           wasm-opt --version
-          cargo test -p suss-compile --test optimize_component --locked -- --include-ignored --test-threads=1
+          cargo test -p suss-compile --test aot_wit optimize_component:: --locked -- --include-ignored --test-threads=1
       # Keep only the large native modules (the runtime and core images, which
       # every test program shares); per-form modules and components are cheap
       # to rebuild and would make the cache several GB (#403). Entries are keyed
