@@ -56,6 +56,9 @@ pub struct WorldConfig {
     pub exports: Vec<(String, Symbol)>,
     /// Exact synchronous imported WIT paths to qualified Runtime vars.
     pub imports: Vec<(String, Symbol)>,
+    /// Optional per-world Binaryen optimization override (`:optimize`, `#379`).
+    /// `None` inherits the project-level `:optimize`; `Some(None)` disables it.
+    pub optimize: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
 }
 
 impl SussConfig {
@@ -238,6 +241,7 @@ impl SussConfig {
         let mut wit_world = None;
         let mut exports = Vec::new();
         let mut imports = Vec::new();
+        let mut optimize = None;
 
         for (key, val) in map {
             match key {
@@ -271,6 +275,9 @@ impl SussConfig {
                             else { exports.push((path.clone(), var.clone())); }
                         }
                     }
+                    "optimize" => {
+                        optimize = Some(Self::parse_optimize(val)?);
+                    }
                     _ => {}
                 },
                 _ => {}
@@ -285,6 +292,7 @@ impl SussConfig {
             wit_world,
             exports,
             imports,
+            optimize,
         })
     }
 
@@ -461,5 +469,23 @@ mod tests {
         );
         assert!(parse(":invalid").is_err());
         assert!(parse("{:unknown true}").is_err());
+
+        let per_world = SussConfig::parse(
+            r#"{:optimize :release
+                :worlds {:fast {:wit "a.wit" :output "a.wasm"}
+                         :http {:wit "b.wit" :output "b.wasm" :optimize false}
+                         :small {:wit "c.wit" :output "c.wasm" :optimize :Os}}}"#,
+            PathBuf::from("."),
+        )
+        .unwrap();
+        assert_eq!(per_world.worlds[":fast"].optimize, None);
+        assert_eq!(per_world.worlds[":http"].optimize, Some(None));
+        assert_eq!(
+            per_world.worlds[":small"].optimize,
+            Some(Some(OptimizeConfig {
+                level: OptLevel::Os,
+                closed_world: false,
+            }))
+        );
     }
 }

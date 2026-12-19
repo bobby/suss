@@ -94,111 +94,89 @@ pub struct OptimizeConfig {
 }
 
 impl OptimizeConfig {
-    /// Cache key component capturing the installed Binaryen version, opt level,
-    /// and closed-world setting so optimized and unoptimized builds never alias.
-    #[cfg(suss_host)]
-    pub fn cache_key(self) -> Result<String, String> {
-        let (_, version) = binaryen_status()?;
-        Ok(format!(
-            "binaryen-{version}-{}-cw{}",
+    /// Cache key component capturing the optimization level and closed-world
+    /// setting so optimized and unoptimized builds never alias, without
+    /// spawning Binaryen subprocesses on cache hits.
+    pub fn cache_key(self) -> String {
+        format!(
+            "opt-{}-cw{}",
             self.level,
             if self.closed_world { 1 } else { 0 }
-        ))
+        )
     }
 }
-
-#[cfg(suss_host)]
-mod host {
-    use super::*;
-
-    struct Binaryen {
-        opt: PathBuf,
-        merge: PathBuf,
-        version: u32,
-    }
-
-    pub fn binaryen_status() -> Result<(PathBuf, u32), String> {
-        let found = binaryen().map_err(|d| d.message)?;
-        Ok((found.opt, found.version))
-    }
-
-    fn binaryen() -> Result<Binaryen, Diagnostic> {
-        let opt = std::env::var_os("SUSS_WASM_OPT")
-            .filter(|v| !v.is_empty())
-            .map_or_else(|| PathBuf::from("wasm-opt"), PathBuf::from);
-        let merge = match opt.parent().filter(|parent| !parent.as_os_str().is_empty()) {
-            Some(parent) => parent.join("wasm-merge"),
-            None => PathBuf::from("wasm-merge"),
-        };
-        let output = Command::new(&opt).arg("--version").output().map_err(|failure| {
-            error(format!(
-                "--optimize needs Binaryen {MINIMUM_VERSION} or later: running {} failed ({failure}). \
-                 Install Binaryen, or set SUSS_WASM_OPT to its wasm-opt",
-                opt.display()
-            ))
-        })?;
-        if !output.status.success() {
-            return Err(error(format!(
-                "--optimize needs Binaryen {MINIMUM_VERSION} or later: {} --version exited with {}: {}",
-                opt.display(),
-                output.status,
-                String::from_utf8_lossy(&output.stderr).trim()
-            )));
-        }
-        let text = String::from_utf8_lossy(&output.stdout);
-        let version = text
-            .split("version ")
-            .nth(1)
-            .and_then(|rest| rest.split(|c: char| !c.is_ascii_digit()).next())
-            .and_then(|digits| digits.parse::<u32>().ok())
-            .ok_or_else(|| error(format!("Unrecognized wasm-opt version: {}", text.trim())))?;
-        if version < MINIMUM_VERSION {
-            return Err(error(format!(
-                "--optimize needs Binaryen {MINIMUM_VERSION} or later; {} is version {version}",
-                opt.display()
-            )));
-        }
-        let merge_output = Command::new(&merge).arg("--version").output().map_err(|failure| {
-            error(format!(
-                "--optimize needs wasm-merge beside {}: running {} failed ({failure})",
-                opt.display(),
-                merge.display()
-            ))
-        })?;
-        if !merge_output.status.success() {
-            return Err(error(format!(
-                "--optimize needs working wasm-merge beside {}: {} --version exited with {}: {}",
-                opt.display(),
-                merge.display(),
-                merge_output.status,
-                String::from_utf8_lossy(&merge_output.stderr).trim()
-            )));
-        }
-        Ok(Binaryen {
-            opt,
-            merge,
-            version,
-        })
-    }
-}
-
-#[cfg(suss_host)]
-pub use host::binaryen_status;
 
 #[cfg(suss_host)]
 struct Binaryen {
     opt: PathBuf,
     merge: PathBuf,
+    version: u32,
+}
+
+#[cfg(suss_host)]
+pub fn binaryen_status() -> Result<(PathBuf, u32), String> {
+    let found = binaryen().map_err(|d| d.message)?;
+    Ok((found.opt, found.version))
 }
 
 #[cfg(suss_host)]
 fn binaryen() -> Result<Binaryen, Diagnostic> {
-    let (opt, _version) = binaryen_status().map_err(error)?;
+    let opt = std::env::var_os("SUSS_WASM_OPT")
+        .filter(|v| !v.is_empty())
+        .map_or_else(|| PathBuf::from("wasm-opt"), PathBuf::from);
     let merge = match opt.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         Some(parent) => parent.join("wasm-merge"),
         None => PathBuf::from("wasm-merge"),
     };
-    Ok(Binaryen { opt, merge })
+    let output = Command::new(&opt).arg("--version").output().map_err(|failure| {
+        error(format!(
+            "--optimize needs Binaryen {MINIMUM_VERSION} or later: running {} failed ({failure}). \
+             Install Binaryen, or set SUSS_WASM_OPT to its wasm-opt",
+            opt.display()
+        ))
+    })?;
+    if !output.status.success() {
+        return Err(error(format!(
+            "--optimize needs Binaryen {MINIMUM_VERSION} or later: {} --version exited with {}: {}",
+            opt.display(),
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        )));
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let version = text
+        .split("version ")
+        .nth(1)
+        .and_then(|rest| rest.split(|c: char| !c.is_ascii_digit()).next())
+        .and_then(|digits| digits.parse::<u32>().ok())
+        .ok_or_else(|| error(format!("Unrecognized wasm-opt version: {}", text.trim())))?;
+    if version < MINIMUM_VERSION {
+        return Err(error(format!(
+            "--optimize needs Binaryen {MINIMUM_VERSION} or later; {} is version {version}",
+            opt.display()
+        )));
+    }
+    let merge_output = Command::new(&merge).arg("--version").output().map_err(|failure| {
+        error(format!(
+            "--optimize needs wasm-merge beside {}: running {} failed ({failure})",
+            opt.display(),
+            merge.display()
+        ))
+    })?;
+    if !merge_output.status.success() {
+        return Err(error(format!(
+            "--optimize needs working wasm-merge beside {}: {} --version exited with {}: {}",
+            opt.display(),
+            merge.display(),
+            merge_output.status,
+            String::from_utf8_lossy(&merge_output.stderr).trim()
+        )));
+    }
+    Ok(Binaryen {
+        opt,
+        merge,
+        version,
+    })
 }
 
 /// A copy of `module` whose exports are `rename`'s answer for each export
@@ -354,10 +332,11 @@ pub(crate) fn merge_with(
         let input = write("exported.wasm", &exported)?;
         let optimized = directory.join("optimized.wasm");
         let mut opt_cmd = Command::new(&binaryen.opt);
-        opt_cmd.args(FEATURES).arg(config.level.as_flag());
+        opt_cmd.args(FEATURES);
         if config.closed_world {
-            opt_cmd.args(["--type-ssa", "--gufa", "--type-refining"]);
+            opt_cmd.args(["--closed-world", "--type-ssa", "--gufa", "--type-refining"]);
         }
+        opt_cmd.arg(config.level.as_flag());
         run(opt_cmd.arg(&input).arg("-o").arg(&optimized), &binaryen.opt)?;
         std::fs::read(&optimized)
             .map_err(|failure| error(format!("Reading optimized module: {failure}")))
@@ -373,6 +352,13 @@ pub(crate) fn merge_with(
 pub fn optimize_component(component: &[u8], config: OptimizeConfig) -> Result<Vec<u8>, String> {
     use wasmparser::{Encoding, Parser, Payload};
 
+    if config.closed_world {
+        return Err(
+            "--closed-world requires whole-component module merging (use `suss compile --closed-world`), \
+             not per-module `suss run -O`"
+                .into(),
+        );
+    }
     let binaryen = binaryen().map_err(|d| d.message)?;
     if component.len() < 8 || &component[..4] != b"\0asm" {
         return Err("Input is not a valid WebAssembly component".into());
@@ -424,10 +410,11 @@ pub fn optimize_component(component: &[u8], config: OptimizeConfig) -> Result<Ve
                         std::fs::write(&in_path, raw)
                             .map_err(|e| format!("Writing {}: {e}", in_path.display()))?;
                         let mut opt_cmd = Command::new(&binaryen.opt);
-                        opt_cmd.args(FEATURES).arg(config.level.as_flag());
+                        opt_cmd.args(FEATURES);
                         if config.closed_world {
-                            opt_cmd.args(["--type-ssa", "--gufa", "--type-refining"]);
+                            opt_cmd.args(["--closed-world", "--type-ssa", "--gufa", "--type-refining"]);
                         }
+                        opt_cmd.arg(config.level.as_flag());
                         run(
                             opt_cmd.arg(&in_path).arg("-o").arg(&out_path),
                             &binaryen.opt,

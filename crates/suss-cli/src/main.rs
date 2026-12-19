@@ -264,7 +264,7 @@ fn compile_source(
         let mappings = parse_mappings(exports, "export")?;
         let host_mappings = parse_mappings(imports, "import")?;
         let opt_key = match optimize {
-            Some(cfg) => cfg.cache_key()?,
+            Some(cfg) => cfg.cache_key(),
             None => "none".to_owned(),
         };
         let request = compile_request(&[
@@ -407,7 +407,7 @@ fn compile_project(
     flags: &args::GlobalFlags,
     world: Option<&str>,
     config_path: Option<&str>,
-    optimize: Option<suss_compile::portable::aot::optimize::OptimizeConfig>,
+    optimize: Option<Option<suss_compile::portable::aot::optimize::OptimizeConfig>>,
     compile_fuel: Option<u64>,
     check: bool,
 ) {
@@ -453,10 +453,10 @@ fn compile_project(
     let mut config = config;
     #[cfg(not(target_family = "wasm"))]
     let result = (|| -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
-        let effective_opt = optimize.or(config.optimize);
-        let opt_key = match effective_opt {
-            Some(cfg) => cfg.cache_key()?,
-            None => "none".to_owned(),
+        let opt_key = match optimize {
+            Some(Some(cfg)) => format!("cli-{}", cfg.cache_key()),
+            Some(None) => "cli-none".to_owned(),
+            None => "config".to_owned(),
         };
         let request = compile_request(&[
             ("mode", "project".into()),
