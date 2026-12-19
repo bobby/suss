@@ -7804,7 +7804,8 @@ reduces them without incurring seq initialization"
        (if in
          (if (next in)
            (recur (nnext in) (assoc out (first in) (second in)))
-           (throw (suss.bootstrap/error (str_ "No value supplied for key: " (first in)))))
+           (let [k (first in)]
+             (throw (suss.bootstrap/error (str_ "No value supplied for key: " (if (suss.bootstrap/nil? k) "null" k))))))
          out)))))
 
 (def ^{:doc "keyval => key val
@@ -7815,7 +7816,8 @@ reduces them without incurring seq initialization"
        (if in
          (if (next in)
            (recur (nnext in) (assoc out (first in) (second in)))
-           (throw (suss.bootstrap/error (str_ "No value supplied for key: " (first in)))))
+           (let [k (first in)]
+             (throw (suss.bootstrap/error (str_ "No value supplied for key: " (if (suss.bootstrap/nil? k) "null" k))))))
          out)))))
 
 (def ^{:doc "Returns a new sorted set with supplied keys." :arglists '([& keys])} sorted-set

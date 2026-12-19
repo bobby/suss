@@ -58,8 +58,8 @@ fn indexing_errors_preserve_messages_effects_and_gc_recovery() {
         .unwrap();
     session.collect().unwrap();
     for (source, message) in [
-        ("(nth nil \"0\")", "int requires a numeric operand"),
-        ("(nth nil \"0\" 17)", "int requires a numeric operand"),
+        ("(nth nil \"0\")", "int requires a number operand"),
+        ("(nth nil \"0\" 17)", "int requires a number operand"),
         ("(nth (list 1) 9)", "Index out of bounds"),
         ("(nth (array 1) -1)", "Index out of bounds"),
         ("(nth \"A\" 1)", "Index out of bounds"),

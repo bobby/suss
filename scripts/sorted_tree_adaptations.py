@@ -78,7 +78,8 @@ def adapt(original, name):
             raise ValueError('expected sorted map insertion loop')
         result = result.replace(pair, '''(if (next in)
            (recur (nnext in) (assoc out (first in) (second in)))
-           (throw (suss.bootstrap/error (str_ "No value supplied for key: " (first in)))))''')
+           (let [k (first in)]
+             (throw (suss.bootstrap/error (str_ "No value supplied for key: " (if (nil? k) "null" k))))))''')
     if name == 'vals':
         result = result.replace('(when-let [mseq (seq map)]\n    (ValSeq. mseq nil))',
             '(let [__suss_when_let_vals_0 (seq map)]\n    (when __suss_when_let_vals_0\n      (let [mseq __suss_when_let_vals_0]\n        (ValSeq. mseq nil))))')

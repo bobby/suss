@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "7a288e2f3ac503b655049afa1f3fbb327b07f3930328f4d71547a5c333ac5d68",
+  "cases-sha256": "1ecb78f3ab1c1f87d79f3dcfcfa0a676275aab67ab712a87ca3715f97f7e06d0",
   "cases": [
     {
       "id": "map-constructor-order-0",
@@ -709,6 +709,11 @@
       "id": "map-conj-entry-sequence",
       "source": "(mapv (fn [m] (conj m (seq (sorted-map 1 2 3 4)))) [{} (hash-map) (sorted-map)])",
       "expected": "[{1 2, 3 4} {1 2, 3 4} {1 2, 3 4}]"
+    },
+    {
+      "id": "odd-key-nil-or-false",
+      "source": "(mapv (fn [k] [(try (sorted-map k) (catch :default e (ex-message e))) (try (sorted-map-by compare k) (catch :default e (ex-message e)))]) [nil false])",
+      "expected": "[[\"No value supplied for key: null\" \"No value supplied for key: null\"] [\"No value supplied for key: false\" \"No value supplied for key: false\"]]"
     }
   ]
 }

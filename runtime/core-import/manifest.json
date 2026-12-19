@@ -12751,8 +12751,8 @@
       "extracted": "extracted/0410.cljs",
       "extracted-sha256": "6109f52d825ea5a62d39ecb601c1655755b95ed0532304a7306823b961b2f8c6",
       "patch": "docs/compatibility/patches/sorted-tree-sorted-map.json",
-      "patch-sha256": "da973b6913072ccdbcbeb8ac44f6890b14637fa7fa56bfed4b0a31940aa1936d",
-      "adapted-form-sha256": "a2b9921de2516f3f3554e65bc1aabeb315ae875394a8dda95a4b269b7498eec7",
+      "patch-sha256": "21bb5b07c233d74642faf9b6f102816c8826e9ea1b93dc29bead311f0ee00116",
+      "adapted-form-sha256": "b77541ee206bf3b696a0b1ea726c4514644d98e2f31b3a723578ed76be9c76b0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -12787,8 +12787,8 @@
       "extracted": "extracted/0411.cljs",
       "extracted-sha256": "952e890e0b45f26025d2c82ca6d666e745a7f79ae2d80565b8b2804ffbe2854d",
       "patch": "docs/compatibility/patches/sorted-tree-sorted-map-by.json",
-      "patch-sha256": "002863bb48333ebf7f5069da8f6a3edb139cedaee582ff0d73118d71c0923b30",
-      "adapted-form-sha256": "0d9b6eb924657d0680832089e92eeec40f89944a42eac3bb40e839ce62a111ff",
+      "patch-sha256": "16ea2b2b0dae7e19233e6ed281a0c8ec35aa400319cd0a752c97bc699b0a7342",
+      "adapted-form-sha256": "25d675169d5ea2d506e8e161a3985345b386aca492963333c87aecc92a982870",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -16681,6 +16681,6 @@
     "extracted/0520.cljs": "ad1745962c8205d0e1bb030a26087f9d4610b8be6947f32006ff0be24bbc7610",
     "extracted/0521.cljs": "57e709c7bd3f28ac98fac1155faf5033ec6c33a0e2e0410f9619b84dcdb0b046",
     "extracted/0522.cljs": "5850ff99c585b4e547774738fc7909bd39fb2a31a0e20b454615e1962ce22db3",
-    "suss/core.sus": "ba02320b35823a659a7175ed6e67c20fa4cff9c4edbd5640b7b844e751acf9f9"
+    "suss/core.sus": "d0bad695dde866446973a9c5bf832b4ff05d884306c5a9b2a876f5fbac2515fa"
   }
 }
