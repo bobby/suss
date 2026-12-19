@@ -37,7 +37,7 @@ mod interface_exports;
 mod list_schema;
 mod lists;
 #[cfg(suss_host)]
-mod optimize;
+pub mod optimize;
 mod parameters;
 mod provenance;
 mod random;

@@ -43,11 +43,20 @@ fn error(message: impl Into<String>) -> Diagnostic {
 struct Binaryen {
     opt: PathBuf,
     merge: PathBuf,
+    version: u32,
+}
+
+/// Probe Binaryen (`wasm-opt` and sibling `wasm-merge`) availability and version.
+/// Used by both `--optimize` and `suss doctor`.
+pub fn binaryen_status() -> Result<(PathBuf, u32), String> {
+    let found = binaryen().map_err(|d| d.message)?;
+    Ok((found.opt, found.version))
 }
 
 fn binaryen() -> Result<Binaryen, Diagnostic> {
-    let opt =
-        std::env::var_os("SUSS_WASM_OPT").map_or_else(|| PathBuf::from("wasm-opt"), PathBuf::from);
+    let opt = std::env::var_os("SUSS_WASM_OPT")
+        .filter(|v| !v.is_empty())
+        .map_or_else(|| PathBuf::from("wasm-opt"), PathBuf::from);
     let merge = match opt.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         Some(parent) => parent.join("wasm-merge"),
         None => PathBuf::from("wasm-merge"),
@@ -59,6 +68,14 @@ fn binaryen() -> Result<Binaryen, Diagnostic> {
             opt.display()
         ))
     })?;
+    if !output.status.success() {
+        return Err(error(format!(
+            "--optimize needs Binaryen {MINIMUM_VERSION} or later: {} --version exited with {}: {}",
+            opt.display(),
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        )));
+    }
     let text = String::from_utf8_lossy(&output.stdout);
     let version = text
         .split("version ")
@@ -72,7 +89,27 @@ fn binaryen() -> Result<Binaryen, Diagnostic> {
             opt.display()
         )));
     }
-    Ok(Binaryen { opt, merge })
+    let merge_output = Command::new(&merge).arg("--version").output().map_err(|failure| {
+        error(format!(
+            "--optimize needs wasm-merge beside {}: running {} failed ({failure})",
+            opt.display(),
+            merge.display()
+        ))
+    })?;
+    if !merge_output.status.success() {
+        return Err(error(format!(
+            "--optimize needs working wasm-merge beside {}: {} --version exited with {}: {}",
+            opt.display(),
+            merge.display(),
+            merge_output.status,
+            String::from_utf8_lossy(&merge_output.stderr).trim()
+        )));
+    }
+    Ok(Binaryen {
+        opt,
+        merge,
+        version,
+    })
 }
 
 /// A copy of `module` whose exports are `rename`'s answer for each export
