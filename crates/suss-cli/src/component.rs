@@ -12,15 +12,49 @@ pub fn run(
     args: &[String],
     grants: &Grants,
     http: Option<&HttpRequest>,
+    optimize: Option<suss_compile::portable::aot::optimize::OptimizeConfig>,
 ) {
     let result = if let Some(request) = http {
-        engine().and_then(|engine| web::run(&engine, path, request, grants))
+        if optimize.is_some() {
+            Err("--optimize with --http is not yet supported; compile the HTTP component with --optimize instead".into())
+        } else {
+            engine().and_then(|engine| web::run(&engine, path, request, grants))
+        }
     } else {
         std::fs::read(path)
             .map_err(|e| format!("Failed to load component '{path}': {e:#}"))
+            .and_then(|bytes| match optimize {
+                Some(cfg) => optimize_cached(path, &bytes, cfg),
+                None => Ok(bytes),
+            })
             .and_then(|bytes| run_bytes(path, &bytes, invoke, command_mode, args, grants))
     };
     finish(result);
+}
+
+fn optimize_cached(
+    path: &str,
+    bytes: &[u8],
+    cfg: suss_compile::portable::aot::optimize::OptimizeConfig,
+) -> Result<Vec<u8>, String> {
+    use std::collections::BTreeMap;
+    let opt_key = cfg.cache_key()?;
+    let mut key = build_cache::Key::new(build_cache::Layer::BuildOutput);
+    key.field(bytes);
+    let digest = build_cache::hex(&key.finish());
+    let request = [
+        ("mode", "run-optimize".into()),
+        ("component-sha256", digest),
+        ("optimize", opt_key),
+    ];
+    let (mut outputs, _) = build_cache::builds::reuse_or_build(&request, || {
+        build_cache::inputs::file(std::path::Path::new(path), bytes);
+        let optimized = suss_compile::portable::aot::optimize::optimize_component(bytes, cfg)?;
+        Ok::<_, String>(BTreeMap::from([("component".to_owned(), optimized)]))
+    })?;
+    outputs
+        .remove("component")
+        .ok_or_else(|| "Cached optimized component missing output".to_owned())
 }
 
 pub fn run_main(namespace: &str, bytes: &[u8], args: &[String]) {

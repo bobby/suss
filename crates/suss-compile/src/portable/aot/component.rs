@@ -10,6 +10,25 @@ pub fn component_with_imports(
     import_mappings: &[(String, Symbol)],
     optimize: bool,
 ) -> Result<Vec<u8>, Diagnostic> {
+    component_with_imports_and_optimize(
+        fragments,
+        resolve,
+        world,
+        mappings,
+        import_mappings,
+        optimize.then(optimize::OptimizeConfig::default),
+    )
+}
+
+/// Assemble explicitly mapped synchronous host calls with explicit Binaryen settings (#379).
+pub fn component_with_imports_and_optimize(
+    fragments: &[PreparedFragment],
+    resolve: &Resolve,
+    world: WorldId,
+    mappings: &[(String, Symbol)],
+    import_mappings: &[(String, Symbol)],
+    optimize: Option<optimize::OptimizeConfig>,
+) -> Result<Vec<u8>, Diagnostic> {
     validate_import_boundary(resolve, world, import_mappings)?;
     let host_imports = if import_mappings.is_empty() {
         Vec::new()
@@ -17,7 +36,7 @@ pub fn component_with_imports(
         imports::selected(resolve, world, import_mappings)?
     };
     let resource_plan = resources::Plan::selected(resolve, world)?;
-    if (!host_imports.is_empty() || resource_plan.is_some()) && optimize {
+    if (!host_imports.is_empty() || resource_plan.is_some()) && optimize.is_some() {
         return Err(error(
             "Optimized synchronous import adapters remain unimplemented",
         ));
@@ -414,7 +433,7 @@ pub fn component_with_imports(
         .collect::<Vec<_>>();
     // ADR-0005 (#357): optimizing merges these into one module, which keeps
     // only the adapter's exports and imports only the allocator, if any.
-    if optimize {
+    if let Some(opt_config) = optimize {
         #[cfg(suss_host)]
         {
             // A merged module has one name, so a fragment's link and slot
@@ -433,10 +452,16 @@ pub fn component_with_imports(
                 // wasm-merge preserves this instantiation/start order.
                 modules.insert(1, ("suss.random.wire".to_owned(), random::wire()));
             }
-            modules = vec![("suss.aot".to_owned(), optimize::merge(&modules)?)];
+            modules = vec![(
+                "suss.aot".to_owned(),
+                optimize::merge_with(&modules, opt_config)?,
+            )];
         }
         #[cfg(not(suss_host))]
-        return Err(error("--optimize needs the native compiler host"));
+        {
+            let _ = opt_config;
+            return Err(error("--optimize needs the native compiler host"));
+        }
     }
     // Module and instance indices of the two layouts. Unoptimized: runtime,
     // bindings, fragments, adapter, then the allocator and bridge modules;

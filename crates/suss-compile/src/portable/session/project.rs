@@ -139,14 +139,14 @@ pub(crate) fn compile_project_typed(
     config: &SussConfig,
     selected: Option<&str>,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
-    compile_project_typed_with_compile_fuel(config, selected, None, false)
+    compile_project_typed_with_compile_fuel(config, selected, None, config.optimize)
 }
 
 /// Apply the explicit compilation limit to the existing compilation session for each selected world.
 pub fn compile_project_with_compile_fuel(
     config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, false)
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, config.optimize)
         .map_err(|error| error.to_string())
 }
 
@@ -155,12 +155,32 @@ pub fn compile_project_with_compile_fuel(
 pub fn compile_project_with_options(
     config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>, optimize: bool,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, optimize)
+    compile_project_with_optimize(
+        config,
+        selected,
+        compile_fuel,
+        optimize.then(crate::portable::aot::optimize::OptimizeConfig::default),
+    )
+}
+
+/// Compile a project with explicit Binaryen optimization settings (`#379`).
+/// When `optimize` is `None`, falls back to `config.optimize` from `deps.sus`.
+pub fn compile_project_with_optimize(
+    config: &SussConfig,
+    selected: Option<&str>,
+    compile_fuel: Option<u64>,
+    optimize: Option<crate::portable::aot::optimize::OptimizeConfig>,
+) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    let effective = optimize.or(config.optimize);
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, effective)
         .map_err(|error| error.to_string())
 }
 
 fn compile_project_typed_with_compile_fuel(
-    config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>, optimize: bool,
+    config: &SussConfig,
+    selected: Option<&str>,
+    compile_fuel: Option<u64>,
+    optimize_config: Option<crate::portable::aot::optimize::OptimizeConfig>,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
     let _memory = crate::portable::memory::operation().map_err(|e| CompileError::Config(e.message))?;
     if !config.deps.is_empty() {
@@ -249,7 +269,12 @@ fn compile_project_typed_with_compile_fuel(
             world.wit_world.as_deref(),
             &config.src_paths,
             &portable_aot::AotOptions {
-                exports: world.exports.clone(), imports: world.imports.clone(), compile_fuel, optimize, ..Default::default()
+                exports: world.exports.clone(),
+                imports: world.imports.clone(),
+                compile_fuel,
+                optimize: optimize_config.is_some(),
+                optimize_config,
+                ..Default::default()
             },
         )?;
         result.insert(name, bytes);

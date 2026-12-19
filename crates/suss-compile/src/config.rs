@@ -37,6 +37,8 @@ pub struct SussConfig {
     pub base_dir: PathBuf,
     /// Persistent build directory (`:build-dir`), resolved like source roots.
     pub build_dir: Option<PathBuf>,
+    /// Project-level Binaryen optimization default (`:optimize`, `#379`).
+    pub optimize: Option<crate::portable::aot::optimize::OptimizeConfig>,
 }
 
 /// Configuration for a single world
@@ -91,6 +93,7 @@ impl SussConfig {
         let mut src_paths = vec![base_dir.join("src")]; // Default src path
         let mut deps = HashMap::new();
         let mut build_dir = None;
+        let mut optimize = None;
 
         for (key, value) in map {
             match key {
@@ -112,6 +115,9 @@ impl SussConfig {
                             ))
                         }
                     },
+                    "optimize" => {
+                        optimize = Self::parse_optimize(value)?;
+                    }
                     other => {
                         // Ignore unknown keys for forward compatibility
                         eprintln!("Warning: Unknown key in deps.sus: {}", other);
@@ -131,7 +137,68 @@ impl SussConfig {
             deps,
             base_dir,
             build_dir,
+            optimize,
         })
+    }
+
+    fn parse_optimize(
+        value: &Edn,
+    ) -> CompileResult<Option<crate::portable::aot::optimize::OptimizeConfig>> {
+        use crate::portable::aot::optimize::{OptLevel, OptimizeConfig};
+        match value {
+            Edn::Bool(false) | Edn::Nil => Ok(None),
+            Edn::Bool(true) => Ok(Some(OptimizeConfig::default())),
+            Edn::Keyword(kw) => match kw.name.as_str() {
+                "none" | "off" => Ok(None),
+                other => Ok(Some(OptimizeConfig {
+                    level: OptLevel::parse(other).map_err(CompileError::Config)?,
+                    closed_world: false,
+                })),
+            },
+            Edn::Map(pairs) => {
+                let mut cfg = OptimizeConfig::default();
+                for (k, v) in pairs {
+                    let Edn::Keyword(kw) = k else {
+                        return Err(CompileError::Config(
+                            ":optimize map keys must be keywords".into(),
+                        ));
+                    };
+                    match kw.name.as_str() {
+                        "level" => {
+                            let s = match v {
+                                Edn::Keyword(level_kw) => level_kw.name.as_str(),
+                                Edn::String(level_s) => level_s.as_str(),
+                                _ => {
+                                    return Err(CompileError::Config(
+                                        ":optimize :level must be a keyword or string (O2, O3, Os)"
+                                            .into(),
+                                    ));
+                                }
+                            };
+                            cfg.level = OptLevel::parse(s).map_err(CompileError::Config)?;
+                        }
+                        "closed-world" => match v {
+                            Edn::Bool(b) => cfg.closed_world = *b,
+                            _ => {
+                                return Err(CompileError::Config(
+                                    ":optimize :closed-world must be a boolean".into(),
+                                ));
+                            }
+                        },
+                        other => {
+                            return Err(CompileError::Config(format!(
+                                "Unknown :optimize option :{other}"
+                            )));
+                        }
+                    }
+                }
+                Ok(Some(cfg))
+            }
+            _ => Err(CompileError::Config(
+                ":optimize must be a boolean, keyword (:release, :O2, :O3, :Os, :none), or map"
+                    .into(),
+            )),
+        }
     }
 
     fn parse_worlds(value: &Edn) -> CompileResult<HashMap<String, WorldConfig>> {
@@ -351,5 +418,48 @@ mod tests {
         assert_eq!(config.worlds.len(), 2);
         assert!(config.worlds.contains_key(":app/v1"));
         assert!(config.worlds.contains_key(":app/v2"));
+    }
+
+    #[test]
+    fn test_parse_optimize_settings() {
+        use crate::portable::aot::optimize::{OptLevel, OptimizeConfig};
+        let parse = |opt: &str| {
+            let content = format!(
+                "{{:worlds {{:a {{:wit \"a.wit\" :output \"a.wasm\"}}}} :optimize {opt}}}"
+            );
+            SussConfig::parse(&content, PathBuf::from("."))
+        };
+        assert_eq!(parse("false").unwrap().optimize, None);
+        assert_eq!(parse(":none").unwrap().optimize, None);
+        assert_eq!(
+            parse("true").unwrap().optimize,
+            Some(OptimizeConfig {
+                level: OptLevel::O3,
+                closed_world: false,
+            })
+        );
+        assert_eq!(
+            parse(":release").unwrap().optimize,
+            Some(OptimizeConfig {
+                level: OptLevel::O3,
+                closed_world: false,
+            })
+        );
+        assert_eq!(
+            parse(":Os").unwrap().optimize,
+            Some(OptimizeConfig {
+                level: OptLevel::Os,
+                closed_world: false,
+            })
+        );
+        assert_eq!(
+            parse("{:level :O2 :closed-world true}").unwrap().optimize,
+            Some(OptimizeConfig {
+                level: OptLevel::O2,
+                closed_world: true,
+            })
+        );
+        assert!(parse(":invalid").is_err());
+        assert!(parse("{:unknown true}").is_err());
     }
 }
