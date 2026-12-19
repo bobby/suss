@@ -5,7 +5,7 @@ pub(super) struct Imports {
     pub globals: BTreeSet<crate::portable::resolve::Global>,
     pub rest_site_used: bool,
     pub throws: bool,
-    pub descriptor_call_guard: bool,
+    pub callee_guard: bool,
 }
 
 pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&FutureBody]) -> Imports {
@@ -26,7 +26,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
     // Whether a variadic fn here builds a rest seq (#466).
     let mut rest_site_used = false;
     let mut throws = !futures.is_empty();
-    let mut descriptor_call_guard = false;
+    let mut callee_guard = false;
     if !futures.is_empty() { names.extend(r#async::IMPORTS.iter().copied()); }
     if futures.iter().any(|body| !body.continuation.backedges.is_empty()) { names.insert("async-task-yield"); }
     let mut globals = BTreeSet::new();
@@ -35,7 +35,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
             throws |= matches!(&block.terminator, Terminator::Throw(_));
             for inst in &block.instructions {
                 // A hinted array access throws for a wrong hint (#389).
-                throws |= matches!(inst.operation, Operation::Nominal { operation: Nominal::PackedGet(_) | Nominal::PackedSet(_) | Nominal::CheckNumericCallee | Nominal::NumCheck, .. });
+                throws |= matches!(inst.operation, Operation::Nominal { operation: Nominal::PackedGet(_) | Nominal::PackedSet(_) | Nominal::CheckCallee | Nominal::NumCheck, .. });
                 match &inst.operation {
                     Operation::Await { .. } | Operation::MakeFuture { .. } => {}
                     Operation::DynamicScope {
@@ -165,7 +165,10 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         Nominal::BindingRootDefine => { names.insert("binding-root-define"); }
                         Nominal::ApplySpread => { names.insert("apply"); }
                         Nominal::NumericClass(_) => { names.insert("numeric-class-value"); }
-                        Nominal::CheckNumericCallee => { descriptor_call_guard = true; }
+                        Nominal::CheckCallee => {
+                            callee_guard = true;
+                            names.insert("callable-marker-test");
+                        }
                         Nominal::CurrentThis => { names.insert("current-this"); }
                         Nominal::ObjectSet => {
                             names.insert("object-method-set");
@@ -307,5 +310,5 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
             }
         }
     }
-    Imports { names, globals, rest_site_used, throws, descriptor_call_guard }
+    Imports { names, globals, rest_site_used, throws, callee_guard }
 }

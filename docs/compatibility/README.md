@@ -2519,8 +2519,8 @@ Complete declaration schema, AST/inference and actual implicit &env remain open;
 no inventory declaration is reclassified as complete.
 
 Source callable preparation retains actual validated methods before runtime
-wrapping and duplicate-arity elimination, exposed as explicit backend graph
-facts. A focused executing regression checks metadata, signature order, aliases,
+wrapping and exposes them as explicit backend graph facts. Duplicate fixed
+arities are rejected during analysis. A focused executing regression checks metadata, signature order, aliases,
 shared identity and invocation in both Stores after GC. A separate development
 oracle records 32 pinned analyzer observations and 11 executed projections,
 showing why portable inferred tags must be independent of runtime storage types.

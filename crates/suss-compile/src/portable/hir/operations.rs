@@ -191,8 +191,8 @@ pub enum Nominal {
     BuiltinConstructGuard,
     ApplySpread,
     NumericClass(u8),
-    /// Reject a numeric Class callee before evaluating its call arguments.
-    CheckNumericCallee,
+    /// Reject a non-IFn callee before evaluating its call arguments.
+    CheckCallee,
     CurrentThis,
     ObjectSet,
     ObjectInvoke,
@@ -256,7 +256,7 @@ impl Nominal {
                 Self::ObjectArrayCopy(_) => count == 5,
                 Self::MapGetOr => count == 3,
                 Self::PackedSet(_) => count == 3,
-                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsString | Self::IsBoolean | Self::IsFastPathMiss | Self::DisplayLeaf(_) | Self::IsClosure | Self::CheckNumericCallee => count == 1,
+                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsString | Self::IsBoolean | Self::IsFastPathMiss | Self::DisplayLeaf(_) | Self::IsClosure | Self::CheckCallee => count == 1,
                 Self::BindingDefined | Self::BindingGetter | Self::BindingSnapshot | Self::ObjectDescriptor => count == 1,
                 Self::BindingRootSet | Self::BindingRootDefine => count == 2,
                 Self::BindCallable | Self::MethodGet | Self::NativeMethodGet | Self::CallableKeyRegister => count == 2,

@@ -349,14 +349,6 @@ impl Analyzer<'_> {
         }));
         self.data_core_call(form, "with-meta", vec![value, metadata])
     }
-    pub(super) fn attach_constant_metadata(
-        &mut self,
-        form: &Form,
-        value: Hir,
-    ) -> Result<Hir, Diagnostic> {
-        // Empty-list literals are constants, so their metadata remains data.
-        self.attach_data_metadata(form, value, 0, false)
-    }
     fn attach_data_metadata(
         &mut self,
         form: &Form,
@@ -433,7 +425,7 @@ fn merged_metadata_pairs_metered(
         meter(1)?;
         let pairs = metadata_pairs_metered(prefix, meter)?;
         for (pair_index, pair) in pairs.chunks_exact(2).enumerate() {
-            if !reader_data && irrelevant_metadata_key(&pair[0]) {
+            if !reader_data && reader_annotation(prefix, &pair[0]) {
                 continue;
             }
             let mut previous = None;
@@ -639,10 +631,17 @@ fn reader_set_members<'a>(
     Ok(entries)
 }
 
-fn irrelevant_metadata_key(form: &Form) -> bool {
-    matches!(&form.kind, Kind::Keyword(key) if
-        (key.namespace.is_none() && matches!(key.name.as_str(), "file" | "line" | "column" | "end-column" | "end-line" | "source"))
-        || (key.namespace.as_deref() == Some("cljs.analyzer") && key.name == "analyzed"))
+// Indexing keys inserted by the reader share the enclosing metadata
+// map's span. Keys written inside a metadata map have their own spans.
+pub(crate) fn position_name(form: &Form) -> Option<&str> {
+    let Kind::Keyword(key) = &form.kind else {return None};
+    let name = key.name.as_str();
+    (key.namespace.is_none() && matches!(name, "line" | "column" | "file" | "source" | "end-line" | "end-column")).then_some(name)
+}
+
+fn reader_annotation(prefix: &Form, form: &Form) -> bool {
+    (prefix.span == form.span && matches!(&prefix.kind, Kind::Map(_)) && position_name(form).is_some())
+        || matches!(&form.kind, Kind::Keyword(key) if key.namespace.as_deref() == Some("cljs.analyzer") && key.name == "analyzed")
 }
 fn metadata_pairs_metered(
     prefix: &Form,

@@ -30,9 +30,10 @@ The compiler keeps a namespace snapshot separate from the live catalog.
   the completed nested declarations.
 * `declare` publishes `:declared true`; replacing that declaration with a direct
   function publishes its analyzed function facts afterward.
-* Duplicate fixed arities emit a primary warning and execute the last body, but
+* In the pinned ClojureScript observations, duplicate fixed arities emit a primary warning and execute the last body, but
   declaration `:method-params` retains both source parameter lists. Deduplicated
   emitted methods are insufficient evidence for declaration method metadata.
+  Suss follows JVM Clojure and rejects duplicate fixed arities during analysis.
 * Named self locals have `:fn-var`, `:variadic?`, `:max-fixed-arity` and
   `:method-params` within their bodies. These method parameters are analyzed
   binding records, rather than the symbol vectors in global declarations. The

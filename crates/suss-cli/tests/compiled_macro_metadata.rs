@@ -81,9 +81,9 @@ fn compiled_macro_metadata_desugars_and_merges_prefixes_with_outer_precedence() 
         "(= (get (meta '^\"Item\" x) :tag) \"Item\")",
         "(== (get (meta '^{:answer 1} ^{:answer 2 :other 3} x) :answer) 1)",
         "(== (get (meta '^{:answer 1} ^{:answer 2 :other 3} x) :other) 3)",
-        "(nil? (meta '^{:line 10 :column 20 :file \"source\"} x))",
+        "(= (meta '^{:line 10 :column 20 :file \"source\"} x) {:line 10 :column 20 :file \"source\"})",
         "(== (get (meta ^{:line 10 :doc 7} [1]) :doc) 7)",
-        "(nil? (get (meta ^{:line 10 :doc 7} [1]) :line))",
+        "(== (get (meta ^{:line 10 :doc 7} [1]) :line) 10)",
         "(== (get (meta ^{:doc 7} {:x 1}) :doc) 7)",
     ] {
         let value = session
@@ -215,7 +215,7 @@ fn compiled_macro_metadata_evaluates_ordinary_literal_expressions_after_reader_m
             "(let [tag 7] (== (get (meta ^tag [0]) :tag) 7))",
             "(let [value ^{(1 2) 7} ^{[1 2] (throw 29)} []] (== (get (meta value) [1 2]) 7))",
             "(= (get (meta '^{:answer (+ 1 2)} [0]) :answer) '(+ 1 2))",
-            "(= (get (meta ^{:answer (+ 1 2)} ()) :answer) '(+ 1 2))",
+            "(= (get (meta ^{:answer (+ 1 2)} ()) :answer) 3)",
         ] {
             let value = session
                 .eval(source)

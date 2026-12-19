@@ -28,6 +28,7 @@ mod namespaces;
 mod exceptions;
 mod nominal;
 mod quotes;
+pub(crate) use quotes::position_name;
 mod vars;
 mod primitive_returns;
 mod source_tags;
@@ -325,8 +326,8 @@ pub enum SourceBinding {
         declaration: Option<std::sync::Arc<super::resolve::DefinitionInfo>>,
     },
 }
-/// Actual analyzed source methods, before runtime signature wrappers or duplicate
-/// arity elimination. These are compiler facts, not portable inferred tags.
+/// Actual analyzed source methods, before runtime signature wrappers.
+/// Duplicate arities are rejected during analysis. These are compiler facts, not portable inferred tags.
 #[derive(Debug, Clone)]
 pub struct SourceCallable {
     /// Genuine source name scope, including declaration hints without lexical IDs.
@@ -723,7 +724,8 @@ pub(super) struct Analyzer<'a> {
     constant_definitions: super::resolve::DeclarationSnapshot,
     source_callables: Vec<Option<std::sync::Arc<SourceCallable>>>,
     source_nodes: Vec<Option<std::sync::Arc<SourceNode>>>,
-    callable_keys: BTreeMap<Global, Hir>,
+    fragment_initializers: BTreeMap<Global, Hir>,
+    in_once_initializer: bool,
     pattern_sites: Vec<(suss_reader::pattern::PatternLiteral, Global)>,
     catch_aliases: Vec<(Form, std::sync::Arc<LocalBinding>)>,
     target: Option<(LoopId, usize)>,
@@ -820,7 +822,7 @@ impl Analyzer<'_> {
         let initialize = node(Expression::Definition { compiler_root: false, result: None, constant: None, global: cell.clone(),
             name_metadata: vec![], name_span: form.span.clone(), docstring: None,
             initializer: Some(Box::new(construction)), once: true, linked: None });
-        self.callable_keys.insert(cell.clone(), initialize);
+        self.fragment_initializers.insert(cell.clone(), initialize);
         Ok(node(Expression::Global(cell)))
     }
     /// Exact literals retain their integer fields and Decimal's signed scale.
@@ -1202,7 +1204,8 @@ pub(crate) fn prepare_fragment(
         constant_definitions: Default::default(),
         source_callables: Vec::new(),
         source_nodes: Vec::new(),
-        callable_keys: BTreeMap::new(),
+        fragment_initializers: BTreeMap::new(),
+        in_once_initializer: false,
         pattern_sites: Vec::new(),
         catch_aliases: Vec::new(),
         target: None,
@@ -1257,8 +1260,8 @@ pub(crate) fn prepare_fragment(
     if let Some(initializers)=analyzer.native_pool_initializers.pop() {
         hir=Analyzer::initialize_native_pool(hir,initializers);
     }
-    if !analyzer.callable_keys.is_empty() {
-        let mut initializers = analyzer.callable_keys.into_values().collect::<Vec<_>>();
+    if !analyzer.fragment_initializers.is_empty() {
+        let mut initializers = analyzer.fragment_initializers.into_values().collect::<Vec<_>>();
         let ty = hir.ty;
         let span = hir.span.clone();
         let metadata = hir.metadata.clone();

@@ -1,10 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "fd54895c2278d956036b4ee91c5bf702bcb0536ada7de07695c9a1209047dc32",
-  "known-failures": {
-    "skipped-defonce-declaration-is-undefined": "#661"
-  },
+  "cases-sha256": "984fd3b51b4e4dcaf197aa1a4aad0e61960a58c8d430ac6725486042d2eb9f35",
   "cases": [
     {
       "id": "initializerless-definition-is-undefined",
@@ -125,6 +122,16 @@
       "id": "review-runtime-declare-hides-macro-but-core-remains",
       "source": "(do (def declare (fn [x] (+ x 3))) (clojure.core/declare reviewed-qualified) (if (unbound? reviewed-qualified) (declare 11) 0))",
       "expected": "14"
+    },
+    {
+      "id": "skipped-defonce-does-not-run-effects",
+      "source": "(do (def once-saved nil) (def counter-saved (atom 0)) (defonce once-saved (def ^{:doc (do (swap! counter-saved inc) \"ran\")} once-hidden (swap! counter-saved inc))) [(unbound? once-hidden) @counter-saved])",
+      "expected": "[true 0]"
+    },
+    {
+      "id": "nested-defonce-executed-initializer",
+      "source": "(do (defonce once-run (do (def once-nested 42) :ran)) [once-run once-nested])",
+      "expected": "[:ran 42]"
     }
   ]
 }

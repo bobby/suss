@@ -58,7 +58,7 @@ explicit 100,000,000-fuel allowance after the default allowance was exhausted.
 That failed attempt remains failed validation; no fuel trap is called cancellation.
 
 Source function facts now retain the actual validated methods before runtime
-wrapper generation and duplicate fixed-arity elimination. Each method retains
+wrapper generation. Each method retains
 its source parameter names, reader metadata and spans, variadic flag, and analyzed
 body. Nested source functions have separate records. Queued native graph transport
 shares one rooted `:suss/source-function` record between source ASTs and completed

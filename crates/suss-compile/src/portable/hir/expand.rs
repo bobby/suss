@@ -221,7 +221,7 @@ impl Analyzer<'_> {
         let (global, fallback, fresh) = self.environment.reader_sequence_cells(self.phase);
         if fresh {
             let initializer = self.form(&coerced)?;
-            self.callable_keys.insert(
+            self.fragment_initializers.insert(
                 fallback.clone(),
                 Hir {
                     source: None,
@@ -338,7 +338,7 @@ impl Analyzer<'_> {
                     self.literal_form(form, Literal::String("EMPTY".encode_utf16().collect()));
                 // Compiler lowering, not user field access: core's own List.EMPTY.
                 let value = self.nominal(form, Nominal::CoreNamedGet, vec![owner, key]);
-                return self.attach_constant_metadata(form, value);
+                return self.attach_literal_metadata(form, value);
             }
             Kind::Symbol(symbol) => {
                 let (kind, ty) =

@@ -127,6 +127,8 @@ impl Analyzer<'_> {
         if let Some((_, definition)) = early_link {
             self.fragment_links.insert(definition);
         }
+        let outer_once = self.in_once_initializer;
+        self.in_once_initializer |= once;
         let initializer = init
             .map(|init| {
                 self.form_in_named(
@@ -137,7 +139,9 @@ impl Analyzer<'_> {
                 )
                 .map(Box::new)
             })
-            .transpose()?;
+            .transpose();
+        self.in_once_initializer = outer_once;
+        let initializer = initializer?;
         if constant && !initializer.as_deref().is_some_and(|value| match &*value.kind {
             Expression::Literal(_) => true,
             Expression::Global(global) => global.namespace() == "suss.internal.constants",
