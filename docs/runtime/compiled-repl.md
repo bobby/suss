@@ -17,15 +17,14 @@ it in either phase (Runtime evaluation or macro expansion), prints
 `Error: Interrupted` and returns to the prompt; effects before the interrupt are
 not rolled back ([`repl_interrupt.rs`](../../crates/suss-cli/tests/repl_interrupt.rs)).
 `suss repl --fuel <N>` sets both the program-evaluation and compilation operation
-allowances. Both defaults remain 10,000,000. `--compile-fuel <N>` overrides the
+allowances. Both default to unlimited fuel. `--compile-fuel <N>` overrides the
 compilation allowance independently of argument order:
 
 ```sh
 suss repl --compile-fuel 10000000000
 ```
 
-This keeps evaluation at its default while permitting more accounted compilation
-and macro work. Input preparation consumes compilation fuel even when no macro
+This limits compilation and macro work while leaving evaluation at its default. Input preparation consumes compilation fuel even when no macro
 is invoked. These cumulative operation budgets use the existing host/guest
 charges, including allocation work. Engine JIT time is outside that accounting;
 fuel does not bound retained process memory. Increasing an allowance permits more
@@ -33,7 +32,10 @@ work and does not accelerate compilation. A successful
 `:reset` preserves each phase's selected allowance; reset initialization must
 also fit those allowances.
 
-Pending I/O cancellation awaits the design section 9 scheduler.
+On a Unix terminal, SIGINT also wakes the interactive event loop while I/O
+is pending. It discards the partial input and requests cancellation of pending
+work. A `finally` block may itself await I/O during cleanup. The same session
+can accept further input. See the [terminal regression](../../crates/suss-cli/tests/native_repl_async_pty.rs).
 
 The native command now uses `Session::new_repl()`, loading the provenance-tracked
 core artifact once per Store generation. [Atom storage](atoms.md) persists across
@@ -46,15 +48,6 @@ namespace name; see [loading/reload policy](namespace-session.md).
 contract. Language exceptions and source failures leave the REPL usable. A failed
 initializer preserves its previous binding, while preceding arbitrary effects
 remain. Captured function values retain their old behavior after global rebinding.
-
-Evidence: `cargo test -p suss-cli --locked --test persistent_repl -- --test-threads=2`
-passes eight executing command tests, including persistent atom state and old
-captured contents. The original persistence regression failed
-against the legacy frontend with its explicit unsupported global `set!` diagnostic.
-The first multiline probe failed with only `nil/0/0/42` outputs instead of the
-ordered complete-input results; reader continuation then fixed that behavior.
-An initial defonce output expectation was corrected to nil on skipped initialization,
-consistent with the pinned macro; the preserved binding/effect checks were unchanged.
 
 ## Display
 
@@ -108,14 +101,5 @@ Differences from Clojure remain:
 - Lone surrogates in printed text display as `\uXXXX` escapes, since the
   terminal takes UTF-8.
 
-Evidence: `cargo test -p suss-cli --locked --test repl_value_display` drives
-`suss repl` through piped input. Each expected value was compared with Clojure
-1.12.6's REPL, apart from the differences above.
-
-Issue #12 stays open: atom persistence remains unimplemented in this frontend.
-Namespace `require`/`in-ns` commands, reload/cache policy (#13), isolated compiled
-macros/bootstrap (#14), executing-code and I/O cancellation and live GC accounting
-(#15), tab completion, full printer/core support, other command/AOT frontend
-migration and non-native component delivery remain separate work. No M3 issue
-or milestone is complete from these tests. Implementation is original Rust code;
-the pinned upstream defonce form informs semantics without being copied here.
+The [display tests](../../crates/suss-cli/tests/repl_value_display.rs) drive
+`suss repl` through piped input.

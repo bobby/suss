@@ -436,7 +436,7 @@ fn project_command_rejects_ignored_main_and_conflicting_configuration_selection(
         "{:worlds {:bundle {:namespace app.core :wit \"api.wit\" :output \"app.wasm\"}}}",
     );
     for (flags, expected) in [
-        (vec!["--main", "app.core"], "--main requires a source file"),
+        (vec!["--main", "app.core"], "--main uses the official command world and cannot be combined with --wit, --world or --config"),
         (
             vec!["other/deps.sus"],
             "cannot combine a positional configuration with --config",
@@ -487,4 +487,51 @@ fn project_compile_fuel_preserves_failed_output_and_executes_explicit_budget() {
         .output().unwrap();
     success(&output);
     assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), "42");
+}
+
+#[test]
+fn check_project_validates_mappings_without_running_initializers_or_writing_outputs() {
+    let dir = fixture();
+    let root = dir.path();
+    write(
+        root,
+        "src/app/core.sus",
+        "(ns app.core) (throw 42) (defn answer [] 73)",
+    );
+    write(
+        root,
+        "api.wit",
+        "package test:api; world api { export value: func() -> u32; }",
+    );
+    write(
+        root,
+        "deps.sus",
+        r#"{:worlds
+        {:valid {:namespace app.core :wit "api.wit" :exports {"value" app.core/answer} :output "out.wasm"}
+         :invalid {:namespace app.core :wit "api.wit" :exports {"unknown" app.core/answer} :output "bad.wasm"}}}"#,
+    );
+    write(root, "out.wasm", "existing");
+    let check = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(["check", "--config", "project/deps.sus"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let valid = check(&["--world", ":valid"]);
+    success(&valid);
+    assert!(String::from_utf8_lossy(&valid.stdout).contains(":valid"));
+    let invalid = check(&[]);
+    assert!(!invalid.status.success());
+    assert!(
+        String::from_utf8_lossy(&invalid.stderr).contains("Unknown WIT export mapping"),
+        "{invalid:?}"
+    );
+    assert_eq!(invalid.stderr, command(root, &[]).stderr);
+    assert_eq!(
+        std::fs::read(root.join("project/out.wasm")).unwrap(),
+        b"existing"
+    );
+    assert!(!root.join("project/bad.wasm").exists());
 }

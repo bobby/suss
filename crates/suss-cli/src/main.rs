@@ -103,6 +103,10 @@ fn run_command(flags: args::CacheFlags, cmd: args::Command) {
         args::Command::CompileFile { source, world_wit, wit_world, src_paths, exports, imports, output, optimize, compile_fuel } => {
             compile_source(Some(&source), None, &world_wit, wit_world.as_deref(), &src_paths, &exports, &imports, &output, optimize, compile_fuel);
         }
+        args::Command::Main { namespace, args } => {
+            let wasm = build_main(&flags, None, &namespace, &[], None);
+            component::run_main(&namespace, &wasm, &args);
+        }
         args::Command::CompileMain {
             source,
             namespace,
@@ -111,13 +115,23 @@ fn run_command(flags: args::CacheFlags, cmd: args::Command) {
             optimize,
             compile_fuel,
         } => {
-            compile_main(&source, &namespace, &src_paths, &output, optimize, compile_fuel);
+            if optimize {
+                eprintln!("Compilation error: --optimize doesn't support --main command components yet");
+                std::process::exit(1);
+            }
+            let wasm = build_main(&flags, source.as_deref(), &namespace, &src_paths, compile_fuel);
+            if let Err(e) = build_cache::write_output(std::path::Path::new(&output), &wasm) {
+                eprintln!("Error writing output file '{output}': {e}");
+                std::process::exit(1);
+            }
+            println!("Compiled {} -> {output} ({} bytes)", source.as_ref().unwrap_or(&namespace), wasm.len());
+            println!("Run with: suss run {output}");
         }
         args::Command::CompileNamespace { namespace, src_paths, world_wit, wit_world, exports, imports, output, optimize, compile_fuel } => {
             compile_source(None, Some(&namespace), &world_wit, wit_world.as_deref(), &src_paths, &exports, &imports, &output, optimize, compile_fuel);
         }
-        args::Command::CompileProject { world, config_path, optimize, compile_fuel } => {
-            compile_project(&flags, world.as_deref(), config_path.as_deref(), optimize, compile_fuel);
+        args::Command::CompileProject { world, config_path, optimize, compile_fuel, check } => {
+            compile_project(&flags, world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
         }
         args::Command::Cache { action } => cache_command(action),
         args::Command::Analyze { file, namespace, src_paths, emit, pretty, compile_fuel } => {
@@ -320,37 +334,46 @@ fn compile_source(
     }
 }
 
-/// Compile a Suss file with -main function to a CLI command component
-fn compile_main(
-    source_path: &str,
+/// Direct and on-disk commands share resolution, compilation and cache keys.
+fn build_main(
+    flags: &args::CacheFlags,
+    source: Option<&str>,
     namespace: &str,
-    source_paths: &[String],
-    output_path: &str,
-    optimize: bool,
+    roots: &[String],
     compile_fuel: Option<u64>,
-) {
-    if optimize {
-        eprintln!("Compilation error: --optimize doesn't support --main command components yet");
-        std::process::exit(1);
-    }
+) -> Vec<u8> {
     #[cfg(not(target_family = "wasm"))]
     let result = (|| -> Result<Vec<u8>, String> {
+        use std::path::{Path, PathBuf};
+        let config_path = Path::new("deps.sus");
+        let paths = if source.is_some() || !roots.is_empty() {
+            roots.iter().map(PathBuf::from).collect()
+        } else if config_path.try_exists().map_err(|e| e.to_string())? {
+            let config = suss_compile::SussConfig::load(config_path).map_err(|e| e.to_string())?;
+            if !config.deps.is_empty() {
+                return Err("Published project dependency loading remains unimplemented; project :deps cannot be ignored".into());
+            }
+            configure_cache(flags, config.build_dir, &config.base_dir);
+            config.src_paths
+        } else {
+            vec![PathBuf::from("src")]
+        };
+        // Resolve on every invocation so a newly ambiguous entry cannot hit a previous build.
+        let path = match source {
+            Some(path) => PathBuf::from(path),
+            None => suss_compile::portable::resolve::locate_source(namespace, &paths, 0..0)
+                .map_err(|e| e.message)?,
+        };
         let request = compile_request(&[
             ("mode", "main".into()),
-            ("source", source_path.into()),
+            ("source", format!("{path:?}")),
             ("namespace", namespace.into()),
-            ("src", format!("{source_paths:?}")),
+            ("src", format!("{paths:?}")),
             ("compile-fuel", format!("{compile_fuel:?}")),
         ]);
         let (mut outputs, _) = build_cache::builds::reuse_or_build(&request, || {
             suss_cli::portable_aot::compile_main_with_compile_fuel(
-                std::path::Path::new(source_path),
-                namespace,
-                &source_paths
-                    .iter()
-                    .map(std::path::PathBuf::from)
-                    .collect::<Vec<_>>(),
-                compile_fuel,
+                &path, namespace, &paths, compile_fuel,
             )
             .map(|wasm| std::collections::BTreeMap::from([("component".to_owned(), wasm)]))
         })?;
@@ -361,25 +384,10 @@ fn compile_main(
         "Portable official command compilation in the component-host target remains unimplemented"
             .into(),
     );
-    match result {
-        Ok(wasm) => {
-            if let Err(e) = build_cache::write_output(std::path::Path::new(output_path), &wasm) {
-                eprintln!("Error writing output file '{}': {}", output_path, e);
-                std::process::exit(1);
-            }
-            println!(
-                "Compiled {} -> {} ({} bytes)",
-                source_path,
-                output_path,
-                wasm.len()
-            );
-            println!("Run with: suss run {}", output_path);
-        }
-        Err(e) => {
-            eprintln!("Compilation error: {}", e);
-            std::process::exit(1);
-        }
-    }
+    result.unwrap_or_else(|e| {
+        eprintln!("Compilation error: {e}");
+        std::process::exit(1);
+    })
 }
 
 /// Compile a project from deps.sus configuration
@@ -389,6 +397,7 @@ fn compile_project(
     config_path: Option<&str>,
     optimize: bool,
     compile_fuel: Option<u64>,
+    check: bool,
 ) {
     use std::path::Path;
 
@@ -404,6 +413,30 @@ fn compile_project(
     };
 
     configure_cache(flags, config.build_dir.clone(), &config.base_dir);
+    #[cfg(not(target_family = "wasm"))]
+    if check {
+        let validation = (|| -> Result<(), String> {
+            let worlds = suss_cli::portable_project::compile_project_with_options(
+                &config, world, compile_fuel, optimize,
+            )?;
+            if worlds.is_empty() {
+                return Err("No project worlds to check".into());
+            }
+            let engine = component::engine()?;
+            for (name, bytes) in worlds {
+                config.output_path(&name).map_err(|e| e.to_string())?;
+                wasmtime::component::Component::new(&engine, bytes)
+                    .map_err(|e| format!("Invalid component {name}: {e:#}"))?;
+                println!("Checked {name}");
+            }
+            Ok(())
+        })();
+        if let Err(e) = validation {
+            eprintln!("Compilation error: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     #[cfg(not(target_family = "wasm"))]
     let mut config = config;
     #[cfg(not(target_family = "wasm"))]
