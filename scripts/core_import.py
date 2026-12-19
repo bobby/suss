@@ -17,6 +17,7 @@ RECIPE = 'docs/compatibility/core-import.json'
 DESTINATION = 'runtime/core-import'
 VERSION = 1
 RECIPE_VERSION = 2
+EXTENSIONS = ('original', 'strings', 'patterns', 'bindings', 'api')
 
 # Require the complete dependency order even when regenerating from scratch.
 # In particular, vector nodes precede both vector implementations, and the
@@ -232,10 +233,10 @@ def build(root=ROOT):
     loader_sources = {}
     loader_records = {}
     if loader_recipe is not None:
-        exact(loader_recipe, 'before after' + ''.join(' ' + stage for stage in ('original', 'strings', 'patterns', 'bindings', 'api') if stage in loader_recipe), 'loader')
+        exact(loader_recipe, 'before after' + ''.join(' ' + stage for stage in EXTENSIONS if stage in loader_recipe), 'loader')
         # Fixed stage order, independent of JSON key order. Original extensions
         # remain separate from licensed standalone upstream setup forms.
-        for stage in ('before', 'after', 'original', 'strings', 'patterns', 'bindings', 'api'):
+        for stage in ('before', 'after', *EXTENSIONS):
             if stage not in loader_recipe:
                 continue
             selection = loader_recipe[stage]
@@ -256,9 +257,7 @@ def build(root=ROOT):
     # Each independently parsed input needs a lexical boundary: a final line
     # comment must not consume the first declaration of the following stage.
     stages = [loader_sources.get('before', ''), '\n\n'.join(adapted_forms),
-              loader_sources.get('after', ''), loader_sources.get('original', ''),
-              loader_sources.get('strings', ''), loader_sources.get('patterns', ''),
-              loader_sources.get('bindings', ''), loader_sources.get('api', '')]
+              *(loader_sources.get(stage, '') for stage in ('after', *EXTENSIONS))]
     output += ''.join(stage + ('' if stage.endswith('\n') else '\n')
                       for stage in stages if stage)
     outputs[artifact] = output.encode()

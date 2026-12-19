@@ -4,11 +4,11 @@
   "namespace": "suss.core",
   "phase": "runtime",
   "tool": "scripts/core_import.py",
-  "tool-sha256": "0d663a1ac8229698386b2e3745538a185aba83f642b6cba872bdb42a7e07aa2b",
+  "tool-sha256": "5a5869e0545a24770fb9c54800d8901bac4e624610c118bc1689c0898d9a4ab1",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "21ef5267a68c952bb64c73a44222ed7d94f60abea49fd8316a8ff9eea866e19c",
+  "recipe-sha256": "6997fe708a3f3e8f468d8db60ee7dd8f8c22e73110c58b30c344023013bad04e",
   "reviews-sha256": "4b7f39d0ad074c523225c02741a5cb5cbc11452180a7f197563b662d7c298a4a",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
@@ -17501,7 +17501,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "3b7e602b08f0c4f288450f89c9b99bcb45202a4c226808f780757469c3bcc129"
+      "sha256": "c3568578e66df3a8155813a69313ecba55a4342a3a5a401cb99639adc6d5e7e0"
     }
   },
   "files": {
@@ -18071,6 +18071,6 @@
     "extracted/0561.cljs": "931b86de51286e019a45f049f7e24a4873a07bbf3a27a1540785e4464a654047",
     "extracted/0562.cljs": "6fe8d318f7b0739bb2b79d72a3aa62b3d951f04cccd30f398b6375e544f4960a",
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
-    "suss/core.sus": "6570d35f700723339d3986445c17efe58e9427af2fd87fa0596bd2244d8dabba"
+    "suss/core.sus": "851dee69fbda3ace8e4c723399b0739a533bfb0aafe2fdf69a2529b810b5f59d"
   }
 }
