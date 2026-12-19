@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "1734827bb68603f688930a6837ef58ff4109d125f22ce475ac37526fd1854fed",
+  "cases-sha256": "a2aea09ca465a6e132605a6cff93470df38436c3a9897dcc4ff9894305d6a8a5",
   "cases": [
     {
       "id": "double-0",
@@ -261,7 +261,7 @@
     },
     {
       "id": "double-argument-once",
-      "source": "(do (def double_trace 0) (hash-double (do (set! double_trace (+ double_trace 1)) 1.5)) double_trace)",
+      "source": "(do (def double_trace 0) (hash-double (do (def double_trace (+ double_trace 1)) 1.5)) double_trace)",
       "oracle": "suss",
       "why": "hash-double and hash-long are Suss core internals that hash a double's IEEE words; JVM Clojure hashes a double with Double.hashCode.",
       "expected": "1"
@@ -325,7 +325,7 @@
     },
     {
       "id": "double-throwing-argument",
-      "source": "(do (def hash_throw_trace 0) (try (hash-double (do (set! hash_throw_trace 1) (throw 9))) (catch :default e nil)) hash_throw_trace)",
+      "source": "(do (def hash_throw_trace 0) (try (hash-double (do (def hash_throw_trace 1) (throw 9))) (catch :default e nil)) hash_throw_trace)",
       "oracle": "suss",
       "why": "hash-double and hash-long are Suss core internals that hash a double's IEEE words; JVM Clojure hashes a double with Double.hashCode.",
       "expected": "1"
@@ -402,7 +402,7 @@
     },
     {
       "id": "double-dependency-argument-mutation",
-      "source": "(do (def numeric_review_trace 0) (with-redefs [hash-long (fn [high low] 7)] (hash-double (do (set! hash-long (fn [high low] (do (set! numeric_review_trace (+ numeric_review_trace 1)) 83))) 1.5))) numeric_review_trace)",
+      "source": "(do (def numeric_review_trace 0) (with-redefs [hash-long (fn [high low] 7)] (hash-double (do (alter-var-root #'hash-long (constantly (fn [high low] (do (def numeric_review_trace (+ numeric_review_trace 1)) 83)))) 1.5))) numeric_review_trace)",
       "oracle": "suss",
       "why": "hash-double and hash-long are Suss core internals that hash a double's IEEE words; JVM Clojure hashes a double with Double.hashCode. Shipped core is direct-linked, so redefining hash-long reaches only user call sites, not core's own callers (design doc, direct linking).",
       "expected": "0"

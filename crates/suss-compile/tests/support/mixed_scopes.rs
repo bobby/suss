@@ -49,7 +49,7 @@ const MIXED_SCOPE_SOURCE: &str = r#"(ns app (:require [host] [suss.async])
  (:require-macros [suss.async :refer [future await]]))
 (def trace 0)
 (defonce initialized 0)
-(def marker (do (set! initialized (+ initialized 1)) (host/mark "startup")))
+(def marker (do (def initialized (+ initialized 1)) (host/mark "startup")))
 (defn run [packet mode scope]
  (future
   (if (and (== initialized 1) (= marker "sync|startup")) nil (throw "initializer replay"))
@@ -79,7 +79,7 @@ const MIXED_SCOPE_SOURCE: &str = r#"(ns app (:require [host] [suss.async])
        (let [done (host/prepare (assoc packet :label (str (:label packet) "|cleanup")) 2 mode)]
         (if (and (suss.result/ok? done) (= (:label (suss.result/value done)) (str (:label packet) "|cleanup|sync2"))) nil (throw "sync cleanup routing")))
        (if (= (host/mark (str "retired|" scope)) (str "sync|retired|" scope)) nil (throw "sync retirement routing"))
-       (set! trace (+ trace 1)))))))))"#;
+       (def trace (+ trace 1)))))))))"#;
 #[derive(Default)]
 struct Retirement {
     starts: [AtomicUsize; 2],

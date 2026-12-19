@@ -157,7 +157,7 @@ fn compiled_macro_metadata_captures_with_meta_before_literal_entry_effects() {
     session
         .eval("(def prior-with-meta with-meta) (def effects 0)")
         .unwrap();
-    session.eval("(def result ^{:doc 7} [(do (set! effects 1) (set! suss.core/with-meta (fn [value metadata] (throw 29))) 42)])").unwrap();
+    session.eval("(def result ^{:doc 7} [(do (def effects 1) (alter-var-root #'suss.core/with-meta (constantly (fn [value metadata] (throw 29)))) 42)])").unwrap();
     session.collect().unwrap();
     let value = session
         .eval("(and (== effects 1) (== (nth result 0) 42) (== (get (meta result) :doc) 7))")
@@ -170,14 +170,14 @@ fn compiled_macro_metadata_captures_with_meta_before_literal_entry_effects() {
     );
     assert!(session.eval("^:doc [1]").is_err());
     session
-        .eval("(set! suss.core/with-meta prior-with-meta)")
+        .eval("(alter-var-root #'suss.core/with-meta (constantly prior-with-meta))")
         .unwrap();
 }
 
 #[test]
 fn compiled_macro_remainder_preserves_operand_order_arity_errors_and_recovers_after_gc() {
     let mut session = Session::new_macro().unwrap();
-    session.eval("(def trace 0) (def result (rem (do (set! trace (+ (* trace 10) 1)) 7.5) (do (set! trace (+ (* trace 10) 2)) 2)))").unwrap();
+    session.eval("(def trace 0) (def result (rem (do (def trace (+ (* trace 10) 1)) 7.5) (do (def trace (+ (* trace 10) 2)) 2)))").unwrap();
     session.collect().unwrap();
     let value = session.eval("(and (== trace 12) (== result 1.5))").unwrap();
     assert!(
@@ -188,7 +188,7 @@ fn compiled_macro_remainder_preserves_operand_order_arity_errors_and_recovers_af
     );
     assert!(
         session
-            .eval("(rem (do (set! trace 1) 7) (do (set! trace 2) 3) (do (set! trace 3) 1))")
+            .eval("(rem (do (def trace 1) 7) (do (def trace 2) 3) (do (def trace 3) 1))")
             .is_err()
     );
     let value = session.eval("(== trace 3)").unwrap();
@@ -229,7 +229,7 @@ fn compiled_macro_metadata_evaluates_ordinary_literal_expressions_after_reader_m
             );
         }
         session.eval("(def metadata-trace 0)").unwrap();
-        session.eval("(def metadata-result ^{:answer (do (set! metadata-trace (+ (* metadata-trace 10) 2)) 7)} ^{:answer (throw 29) :extra (do (set! metadata-trace (+ (* metadata-trace 10) 3)) 8)} [(do (set! metadata-trace (+ (* metadata-trace 10) 1)) 42)])").unwrap();
+        session.eval("(def metadata-result ^{:answer (do (def metadata-trace (+ (* metadata-trace 10) 2)) 7)} ^{:answer (throw 29) :extra (do (def metadata-trace (+ (* metadata-trace 10) 3)) 8)} [(do (def metadata-trace (+ (* metadata-trace 10) 1)) 42)])").unwrap();
         session.collect().unwrap();
         let value = session.eval("(and (== metadata-trace 123) (== (get (meta metadata-result) :answer) 7) (== (get (meta metadata-result) :extra) 8) (== (nth metadata-result 0) 42))").unwrap();
         assert!(

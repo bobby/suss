@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "af05391c8093c0a1ac4d1d7fba940b43e84c901250ed45b2a31d9da8eae87ab0",
+  "cases-sha256": "7acffcd961c702430cb159182ca712d3fedcb831abdd29e1db05a880e5a1d3fe",
   "cases": [
     {
       "id": "nil",
@@ -745,6 +745,26 @@
       "id": "matcher-unpaired-before-pair",
       "source": "(some? (re-matches #\"\\uD800\\uD83D\\uDE00\" \"\\uD800\\uD83D\\uDE00\"))",
       "expected": "true"
+    },
+    {
+      "id": "dynamic-redeclaration",
+      "source": "(do (def ^:dynamic first-var 1) (def first-f (fn [] (binding [first-var 99] first-var))) (def first-var 2) (def second-var 1) (def second-f (fn [] (binding [second-var 99] 42))) (def ^:dynamic second-var 2) [(try (first-f) (catch :default _ :invalid)) (try (second-f) (catch :default _ :invalid))])",
+      "expected": "[:invalid 42]"
+    },
+    {
+      "id": "dynamic-initializer-redeclaration",
+      "source": "(do (def ^:dynamic live-target 1) (def ^:dynamic other-target 2) (let [trace (atom [])] [(try (binding [live-target (swap! trace conj 1) other-target (do (def live-target 3) (swap! trace conj 2))] :bound) (catch :default _ :invalid)) @trace live-target other-target]))",
+      "expected": "[:bound [1 2] 3 2]"
+    },
+    {
+      "id": "dynamic-ignore-redefs",
+      "source": "(do (def ^:dynamic live-meta 1) (with-redefs [meta (fn [_] {}) get (fn [& _] nil)] (binding [live-meta false] live-meta)))",
+      "expected": "false"
+    },
+    {
+      "id": "dynamic-once-and-declare",
+      "source": "(do (def ^:dynamic once-bound 1) (defonce once-bound 2) (def ordinary-bound 1) (defonce ^:dynamic ordinary-bound 2) (def ^:dynamic declared 1) (declare declared) (declare ^:dynamic once-unbound) (defonce once-unbound 1) [(try (binding [once-bound 5] once-bound) (catch :default _ :invalid)) (try (binding [ordinary-bound 5] ordinary-bound) (catch :default _ :invalid)) (try (binding [declared 5] declared) (catch :default _ :invalid)) (try (binding [once-unbound 5] once-unbound) (catch :default _ :invalid))])",
+      "expected": "[5 5 :invalid 5]"
     }
   ]
 }

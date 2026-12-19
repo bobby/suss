@@ -80,11 +80,11 @@ fn two_wit_exports_can_share_one_live_source_cell() {
 #[test]
 fn portable_component_keeps_source_order_old_captures_live_cells_and_scalar_values() {
     let first = portable::prepare_fragment(
-        "(ns app) (def effects 0) (def f (fn [x] (do (set! effects (+ effects 1)) (+ x 2)))) (def old f)",
+        "(ns app) (def effects 0) (def f (fn [x] (do (def effects (+ effects 1)) (+ x 2)))) (def old f)",
         &Environment::default(), Phase::Runtime,
     ).unwrap();
     let second = portable::prepare_fragment(
-        "(def f (fn [x] (+ x 100))) (def old-call (fn [x] (old x))) (def current (fn [x] (f x))) (def seen (fn [] effects)) (def echo (fn [x] x)) (def echo32 (fn [x] x)) (def round (fn [x] x)) (def invert (fn [x] (if x false true))) (def bump (fn [] (set! effects (+ effects 10)))) (set! effects (+ effects 1))",
+        "(def f (fn [x] (+ x 100))) (def old-call (fn [x] (old x))) (def current (fn [x] (f x))) (def seen (fn [] effects)) (def echo (fn [x] x)) (def echo32 (fn [x] x)) (def round (fn [x] x)) (def invert (fn [x] (if x false true))) (def bump (fn [] (def effects (+ effects 10)))) (def effects (+ effects 1))",
         &first.environment, Phase::Runtime,
     ).unwrap();
     let (resolve, selected) = world(
@@ -512,7 +512,7 @@ fn portable_component_rejects_missing_duplicate_unknown_and_unsupported_mappings
 #[test]
 fn small_integer_boundaries_round_trip_and_check_numeric_results() {
     let fragment = portable::prepare_fragment(
-        "(def calls 0) (def echo (fn [x] (do (set! calls (+ calls 1)) x))) (def seen (fn [] calls))",
+        "(def calls 0) (def echo (fn [x] (do (def calls (+ calls 1)) x))) (def seen (fn [] calls))",
         &Environment::default(),
         Phase::Runtime,
     )
@@ -630,7 +630,7 @@ fn small_integer_boundaries_round_trip_and_check_numeric_results() {
 #[test]
 fn small_integer_parameters_keep_mixed_scalar_positions_and_once_only_calls() {
     let fragment = portable::prepare_fragment(
-        "(def calls 0) (def mixed (fn [a b c d e f flag tiny wide] (do (set! calls (+ calls 1)) (if flag (+ a (* b 2) (* c 4) (* d 8) (* e 16) (* f 32) tiny wide) (- a (* b 2) (* c 4) (* d 8) (* e 16) (* f 32) tiny wide))))) (def seen (fn [] calls))",
+        "(def calls 0) (def mixed (fn [a b c d e f flag tiny wide] (do (def calls (+ calls 1)) (if flag (+ a (* b 2) (* c 4) (* d 8) (* e 16) (* f 32) tiny wide) (- a (* b 2) (* c 4) (* d 8) (* e 16) (* f 32) tiny wide))))) (def seen (fn [] calls))",
         &Environment::default(), Phase::Runtime,
     ).unwrap();
     let (resolve, selected) = world(
@@ -703,7 +703,7 @@ fn small_integer_parameters_keep_mixed_scalar_positions_and_once_only_calls() {
 #[test]
 fn exported_interfaces_keep_names_versions_shared_cells_and_source_effects() {
     let fragment = portable::prepare_fragment(
-        "(def count 0) (def calc (fn [x] (do (set! count (+ count 1)) (+ x 1)))) (def seen (fn [] count))",
+        "(def count 0) (def calc (fn [x] (do (def count (+ count 1)) (+ x 1)))) (def seen (fn [] count))",
         &Environment::default(), Phase::Runtime,
     ).unwrap();
     let (resolve, selected) = world(
@@ -870,7 +870,7 @@ fn exported_interface_mapping_paths_are_exact_and_scalar_type_aliases_execute() 
 #[test]
 fn reviewed_interface_wrappers_preserve_live_cells_void_effects_and_boundary_payloads() {
     let fragment = portable::prepare_fragment(
-        "(def effects 1) (def flip (fn [x] (do (set! effects (+ effects 1)) (if x false true)))) (def replace-flip (fn [] (do (set! effects (+ effects 10)) (set! flip (fn [x] (do (set! effects (+ effects 100)) false)))))) (def count-effects (fn [] effects)) (def bad (fn [] 300))",
+        "(def effects 1) (def flip (fn [x] (do (def effects (+ effects 1)) (if x false true)))) (def replace-flip (fn [] (do (def effects (+ effects 10)) (def flip (fn [x] (do (def effects (+ effects 100)) false)))))) (def count-effects (fn [] effects)) (def bad (fn [] 300))",
         &Environment::default(), Phase::Runtime,
     ).unwrap();
     let (resolve, selected) = world(

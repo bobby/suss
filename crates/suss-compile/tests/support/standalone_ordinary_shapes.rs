@@ -32,7 +32,7 @@ world api {
 }"#;
 const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (defonce initialized 0)
-(def marker (do (set! initialized (inc initialized)) initialized))
+(def marker (do (def initialized (inc initialized)) initialized))
 (defn run [packet sequence]
  (future (assert (= marker 1)) (assert (<= 0 sequence))
   (await (future (assoc packet :text (str (:text packet) "|run"))))))

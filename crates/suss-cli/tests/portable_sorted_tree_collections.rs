@@ -229,7 +229,7 @@ fn tree_map_update_sharing_comparator_identity_and_old_tree_survive_gc() {
         })
         .unwrap();
         let cmp_throw =
-            s.eval("(sorted-map-by (fn [a b] (set! sorted-effects 1) (throw 73)) 1 10 2 20)");
+            s.eval("(sorted-map-by (fn [a b] (def sorted-effects 1) (throw 73)) 1 10 2 20)");
         let Err(SessionError::Language(payload)) = cmp_throw else {
             panic!("original comparator throw")
         };
@@ -303,7 +303,7 @@ fn additional_typed_protocol_pairs_ignore_public_rebinding_and_retain_capture_or
             ),
         ] {
             let source = format!(
-                "(let [saved {method}] (set! {method} (fn [& xs] (throw 73))) (try (suss.bootstrap/direct-protocol-call {protocol} {method} (SortedDispatchProbe. 7) {args}) (finally (set! {method} saved))))"
+                "(with-redefs [{method} (fn [& xs] (throw 73))] (suss.bootstrap/direct-protocol-call {protocol} {method} (SortedDispatchProbe. 7) {args}))"
             );
             let result = session.eval(&source).unwrap();
             session.collect().unwrap();
@@ -316,8 +316,8 @@ fn additional_typed_protocol_pairs_ignore_public_rebinding_and_retain_capture_or
         let value = session
             .eval(
                 "(suss.bootstrap/direct-protocol-call ILookup -lookup
-            (do (set! sorted-effects 1) (SortedDispatchProbe. 7))
-            (do (set! sorted-effects (+ (* sorted-effects 10) 2))
+            (do (def sorted-effects 1) (SortedDispatchProbe. 7))
+            (do (def sorted-effects (+ (* sorted-effects 10) 2))
                 (extend-type SortedDispatchProbe ILookup
                     (-lookup [this k] 9) (-lookup [this k not-found] not-found)) 0))",
             )

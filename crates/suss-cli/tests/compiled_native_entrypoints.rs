@@ -14,7 +14,7 @@ fn eval_and_file_commands_keep_compiled_macro_phases_and_initializer_effects() {
         "(defmacro bump [x] (list '+ x 2))\n",
         "(def old (fn [] (bump 40)))\n",
         "(defmacro bump [x] (list '+ x 3))\n",
-        "(def value (do (set! counter (+ counter 1)) (bump 39)))\n",
+        "(def value (do (def counter (+ counter 1)) (bump 39)))\n",
         "[value (old) counter]\n",
     );
     success(
@@ -125,7 +125,7 @@ fn scripts_do_not_display_discarded_lazy_values() {
         Command::new(env!("CARGO_BIN_EXE_suss"))
             .args(["-e", concat!(
                 "(def effects 0)\n",
-                "(new cljs.core/LazySeq nil (fn [] (do (set! effects (+ effects 1)) (list 42))) nil nil)\n",
+                "(new cljs.core/LazySeq nil (fn [] (do (def effects (+ effects 1)) (list 42))) nil nil)\n",
                 "effects\n",
             )])
             .output().unwrap(),
@@ -230,7 +230,7 @@ fn review_failed_script_preserves_completed_macro_dependencies_and_effects() {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("tools.sus"), concat!(
         "(ns tools) (def effects 0) (def object (atom 0)) ",
-        "(defmacro touch [] (do (set! effects (+ effects 1)) (reset! object (+ (deref object) 1)) 42)) ",
+        "(defmacro touch [] (do (def effects (+ effects 1)) (reset! object (+ (deref object) 1)) 42)) ",
         "(defmacro count [] (+ (* effects 10) (deref object))) ",
             "(defmacro global-count [] effects) (defmacro object-count [] (deref object))"
     )).unwrap();

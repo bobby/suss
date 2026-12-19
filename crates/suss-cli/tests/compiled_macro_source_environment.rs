@@ -30,7 +30,7 @@ fn compiled_source_macro_environment_retains_lexical_initializer_and_shadow_with
                 r#"
           (def effects 0)
           (def result
-            (let [x (do (set! effects (+ effects 1)) 7)]
+            (let [x (do (def effects (+ effects 1)) 7)]
               (let [x 9] (lexical-facts x))))
           result"#,
                 &mut macros,

@@ -70,7 +70,7 @@ fn ranges_preserve_pinned_arities_direction_fractional_steps_and_zero_step() {
         assert_eq!(number(&mut session, "(get (meta (with-meta (range 0.0 3.0 1.0) {:m 43})) :m)"), RuntimeNumber::Long(43));
         assert_eq!(number(&mut session, "(reduce + 0 (range 1 6))"), RuntimeNumber::Long(15));
         session.eval("(def range-reduce-effects 0)").unwrap();
-        assert_eq!(number(&mut session, "(reduce (fn [a b] (set! range-reduce-effects (+ range-reduce-effects 1)) (reduced (+ a b))) 0 (range 1 100))"), RuntimeNumber::Long(1));
+        assert_eq!(number(&mut session, "(reduce (fn [a b] (def range-reduce-effects (+ range-reduce-effects 1)) (reduced (+ a b))) 0 (range 1 100))"), RuntimeNumber::Long(1));
         assert_eq!(number(&mut session, "range-reduce-effects"), RuntimeNumber::Long(1));
     }
 }

@@ -315,7 +315,7 @@ fn tree_reduction_preserves_wrapper_identity_original_throw_and_effect_order() {
         let value = s
             .eval_privileged(
                 "(tree-map-kv-reduce native-tree
-                (fn [acc k v] (set! tree-effects (+ (* tree-effects 10) k))
+                (fn [acc k v] (def tree-effects (+ (* tree-effects 10) k))
                    (if (= k 2) tree-stop acc)) 0)",
             )
             .unwrap();
@@ -337,10 +337,10 @@ fn tree_reduction_preserves_wrapper_identity_original_throw_and_effect_order() {
         let effects = s.eval_privileged("tree-effects").unwrap();
         s.collect().unwrap();
         assert_eq!(number(&mut s, &effects), RuntimeNumber::Long(12));
-        s.eval_privileged("(set! tree-effects 0)").unwrap();
+        s.eval_privileged("(def tree-effects 0)").unwrap();
         let Err(SessionError::Language(payload)) = s.eval_privileged(
             "(tree-map-kv-reduce native-tree
-            (fn [acc k v] (set! tree-effects (+ (* tree-effects 10) k)) (throw 73)) 0)",
+            (fn [acc k v] (def tree-effects (+ (* tree-effects 10) k)) (throw 73)) 0)",
         ) else {
             panic!("original payload")
         };
@@ -370,8 +370,8 @@ fn hyphenated_object_methods_preserve_receiver_lookup_and_argument_order() {
         .unwrap();
         let result = s
             .eval(
-                "(.read-value (do (set! method-effects 1) (TreeMethodProbe. 7))
-                (do (set! method-effects (+ (* method-effects 10) 2)) 9))",
+                "(.read-value (do (def method-effects 1) (TreeMethodProbe. 7))
+                (do (def method-effects (+ (* method-effects 10) 2)) 9))",
             )
             .unwrap();
         s.collect().unwrap();
@@ -394,11 +394,11 @@ fn hyphenated_object_methods_preserve_receiver_lookup_and_argument_order() {
             .unwrap(),
             4
         );
-        s.eval("(set! method-effects 0)").unwrap();
+        s.eval("(def method-effects 0)").unwrap();
         let Err(SessionError::Language(payload)) = s.eval(
             "(.read-value
-            (do (set! method-effects 1) (throw 73))
-            (do (set! method-effects 2) 9))",
+            (do (def method-effects 1) (throw 73))
+            (do (def method-effects 2) 9))",
         ) else {
             panic!("owner throw")
         };
@@ -455,8 +455,8 @@ fn direct_nominal_protocol_call_captures_live_method_before_argument_effects() {
         let value = s
             .eval(
                 "(suss.bootstrap/direct-protocol-call IIndexed -nth
-                (do (set! direct-effects 1) (TreeIndexedProbe. 7))
-                (do (set! direct-effects (+ (* direct-effects 10) 2))
+                (do (def direct-effects 1) (TreeIndexedProbe. 7))
+                (do (def direct-effects (+ (* direct-effects 10) 2))
                     (extend-type TreeIndexedProbe IIndexed
                       (-nth [this n] 9)
                       (-nth [this n not-found] not-found)) 0))",
@@ -482,11 +482,11 @@ fn direct_nominal_protocol_call_captures_live_method_before_argument_effects() {
         ] {
             assert!(s.eval(source).is_err(), "{source}");
         }
-        s.eval("(set! direct-effects 0)").unwrap();
+        s.eval("(def direct-effects 0)").unwrap();
         let Err(SessionError::Language(payload)) = s.eval(
             "(suss.bootstrap/direct-protocol-call IIndexed -nth
-            (do (set! direct-effects 1) (throw 73))
-            (do (set! direct-effects 2) 0))",
+            (do (def direct-effects 1) (throw 73))
+            (do (def direct-effects 2) 0))",
         ) else {
             panic!("owner throw")
         };

@@ -73,7 +73,7 @@ fn sorted_prerequisite_returns_and_original_throw_payload_are_independently_deco
         assert!(matches!(number(&mut session, &value), RuntimeNumber::Double(value) if value.is_nan()));
         session.eval("(def sorted-effect 0)").unwrap();
         let Err(SessionError::Language(payload)) = session.eval(
-            "(ci-reduce [1 2] (fn [_ _] (set! sorted-effect (+ sorted-effect 1)) (throw 73)) 0)",
+            "(ci-reduce [1 2] (fn [_ _] (def sorted-effect (+ sorted-effect 1)) (throw 73)) 0)",
         ) else {
             panic!("original reducer throw required")
         };

@@ -182,7 +182,7 @@ fn generated_scalar_import_resumes_actual_source_future_and_releases_each_transf
 #[test]
 fn source_completion_cancel_drains_canonical_host_operation_before_return() {
     // Compile the shipped public API source, rather than inventing a test stub.
-    let app = "(ns app) (def trace 0) (def run (fn [x] (suss.async/future* (let [dependency (host/increment x)] (suss.async/cancel! dependency) (let [result (try (suss.async/await* dependency) (catch :default payload 42) (finally (set! trace (+ trace 1))))] (+ result trace))))))";
+    let app = "(ns app) (def trace 0) (def run (fn [x] (suss.async/future* (let [dependency (host/increment x)] (suss.async/cancel! dependency) (let [result (try (suss.async/await* dependency) (catch :default payload 42) (finally (def trace (+ trace 1))))] (+ result trace))))))";
     let bytes = generated_fragments(&[include_str!("../src/portable/stdlib/async.sus"), app]);
     let mut config = Config::new();
     config
@@ -265,7 +265,7 @@ fn source_completion_cancel_drains_canonical_host_operation_before_return() {
 
 #[test]
 fn parent_return_drains_cancelled_child_finally_before_retiring_invocation() {
-    let app = "(ns app) (def trace 0) (def run (fn [x] (suss.async/future* (if (== x 0) trace (let [child (suss.async/future* (try (set! trace 1) (suss.async/await* (host/increment 10)) (finally (suss.async/await* (host/increment 20)) (suss.async/await* (host/increment 30)) (set! trace (+ trace 1)))))] (loop [] (if (== trace 0) (recur) nil)) (suss.async/cancel! child) 42)))))";
+    let app = "(ns app) (def trace 0) (def run (fn [x] (suss.async/future* (if (== x 0) trace (let [child (suss.async/future* (try (def trace 1) (suss.async/await* (host/increment 10)) (finally (suss.async/await* (host/increment 20)) (suss.async/await* (host/increment 30)) (def trace (+ trace 1)))))] (loop [] (if (== trace 0) (recur) nil)) (suss.async/cancel! child) 42)))))";
     let bytes = generated_fragments(&[include_str!("../src/portable/stdlib/async.sus"), app]);
     let mut config = Config::new();
     config
@@ -381,7 +381,7 @@ fn retirement_cancel_wave_drains_unawaited_child_spawned_in_finally() {
     // An awaited cleanup child must survive the first cancellation wave. The
     // unawaited child created by finally needs a later wave after its cancelled
     // owner has finished; otherwise invocation retirement waits forever.
-    let app = "(ns app) (def trace 0) (def run (fn [x] (suss.async/future* (if (== x 0) trace (let [child (suss.async/future* (try (set! trace 1) (suss.async/await* (host/increment 10)) (finally (suss.async/future* (try (set! trace 10) (suss.async/await* (suss.async/completion)) (finally (set! trace (+ trace 100))))) (loop [] (if (== trace 1) (recur) nil)) (suss.async/await* (suss.async/future* (do (suss.async/await* (host/increment 20)) (suss.async/await* (host/increment 30))))) (set! trace (+ trace 1)))))] (loop [] (if (== trace 0) (recur) nil)) (suss.async/cancel! child) 42)))))";
+    let app = "(ns app) (def trace 0) (def run (fn [x] (suss.async/future* (if (== x 0) trace (let [child (suss.async/future* (try (def trace 1) (suss.async/await* (host/increment 10)) (finally (suss.async/future* (try (def trace 10) (suss.async/await* (suss.async/completion)) (finally (def trace (+ trace 100))))) (loop [] (if (== trace 1) (recur) nil)) (suss.async/await* (suss.async/future* (do (suss.async/await* (host/increment 20)) (suss.async/await* (host/increment 30))))) (def trace (+ trace 1)))))] (loop [] (if (== trace 0) (recur) nil)) (suss.async/cancel! child) 42)))))";
     let bytes = generated_fragments(&[include_str!("../src/portable/stdlib/async.sus"), app]);
     let mut config = Config::new();
     config
@@ -636,13 +636,13 @@ fn event6_cancellation_regression(real_io: bool) {
         (if (== mode 0) trace
           (try
             (if (== mode 1) (suss.async/await* (host/increment 10)) nil)
-            (catch :default error (set! trace (+ trace 1000)))
+            (catch :default error (def trace (+ trace 1000)))
             (finally
-              (set! trace (+ trace 1))
+              (def trace (+ trace 1))
               (suss.async/await* (suss.async/future*
                 (suss.async/await* (host/increment 20))))
               (suss.async/await* (host/increment 30))
-              (set! trace (+ trace 10))
+              (def trace (+ trace 10))
               (if (== mode 3) (throw 77) nil)))))))"#;
     let generated = generated_fragments(&[include_str!("../src/portable/stdlib/async.sus"), app]);
     let mut config = Config::new();

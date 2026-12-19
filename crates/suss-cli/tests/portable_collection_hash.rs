@@ -101,7 +101,7 @@ fn cached_hash_suppresses_effects_and_recovers_after_a_throw() {
     session
         .eval("(def guarded-list (list 1 2)) (def hash-effects 0)")
         .unwrap();
-    let Err(SessionError::Language(thrown)) = session.eval("(with-redefs [hash-ordered-coll (fn [_] (do (set! hash-effects (+ hash-effects 1)) (throw 17)))] (hash guarded-list))") else { panic!("numeric language exception") };
+    let Err(SessionError::Language(thrown)) = session.eval("(with-redefs [hash-ordered-coll (fn [_] (do (def hash-effects (+ hash-effects 1)) (throw 17)))] (hash guarded-list))") else { panic!("numeric language exception") };
     session
         .inspect(&thrown, |mut store, value| {
             assert_eq!(exact_number(&mut store, &value)?, num(17.0));
@@ -112,7 +112,7 @@ fn cached_hash_suppresses_effects_and_recovers_after_a_throw() {
     assert!(boolean(&mut session, "(= hash-effects 1)"));
     session.eval("(def guarded-hash (hash guarded-list)) (def guarded-meta (with-meta guarded-list nil))").unwrap();
     session.collect().unwrap();
-    assert!(boolean(&mut session,"(with-redefs [hash-ordered-coll (fn [_] (do (set! hash-effects (+ hash-effects 1)) 99))] (= (hash guarded-list) (hash guarded-meta) guarded-hash))"));
+    assert!(boolean(&mut session,"(with-redefs [hash-ordered-coll (fn [_] (do (def hash-effects (+ hash-effects 1)) 99))] (= (hash guarded-list) (hash guarded-meta) guarded-hash))"));
     assert!(boolean(&mut session, "(= hash-effects 1)"));
     let Err(SessionError::Language(error)) = session.eval("(hash-ordered-coll)") else {
         panic!("typed arity exception")
@@ -157,9 +157,9 @@ fn element_throw_stops_next_and_cons_cache_survives_gc() {
         .unwrap();
     for helper in ["hash-ordered-coll", "hash-unordered-coll"] {
         session
-            .eval("(set! element-trace 0) (set! next-trace 0)")
+            .eval("(def element-trace 0) (def next-trace 0)")
             .unwrap();
-        let source = format!("(with-redefs [hash (fn [x] (do (set! element-trace (+ (* element-trace 10) x)) (if (= x 2) (throw 17) x))) next (fn [x] (do (set! next-trace (+ next-trace 1)) (original-next x)))] ({helper} (list 1 2 3)))");
+        let source = format!("(with-redefs [hash (fn [x] (do (def element-trace (+ (* element-trace 10) x)) (if (= x 2) (throw 17) x))) next (fn [x] (do (def next-trace (+ next-trace 1)) (original-next x)))] ({helper} (list 1 2 3)))");
         let Err(SessionError::Language(thrown)) = session.eval(&source) else {
             panic!("exact element exception")
         };

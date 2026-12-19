@@ -18,7 +18,7 @@ impl Harness {
         self.source("(def pair (suss.internal.async/stream-pair 1)) (def reader (suss.internal.async/stream-pair-reader pair)) (def writer (suss.internal.async/stream-pair-writer pair)) (def op nil) (def trace 0) (def cleanup 0) (def gate (suss.internal.async/pending))");
     }
     fn write_task(&mut self, value: i32) {
-        self.source(&format!("(def chunk (suss.internal.async/stream-chunk-new 1)) (suss.internal.async/stream-chunk-set chunk 0 {value}) (def task (suss.async/future* (set! op (suss.internal.async/stream-begin-write writer chunk)) (suss.async/await* (suss.internal.async/stream-operation-future op))))"));
+        self.source(&format!("(def chunk (suss.internal.async/stream-chunk-new 1)) (suss.internal.async/stream-chunk-set chunk 0 {value}) (def task (suss.async/future* (def op (suss.internal.async/stream-begin-write writer chunk)) (suss.async/await* (suss.internal.async/stream-operation-future op))))"));
     }
     fn drain(&mut self) {
         for _ in 0..64 {
@@ -34,7 +34,7 @@ impl Harness {
 fn stream_trapped_owner_orphan_withdraws_write_without_running_finally_or_accepting_data() {
     let mut h = Harness::new();
     h.setup();
-    h.source("(def chunk (suss.internal.async/stream-chunk-new 1)) (suss.internal.async/stream-chunk-set chunk 0 17) (def task (suss.async/future* (try (set! trace (+ trace 1)) (set! op (suss.internal.async/stream-begin-write writer chunk)) ((fn [] (loop [] (recur)))) (finally (set! cleanup (+ cleanup 1))))))");
+    h.source("(def chunk (suss.internal.async/stream-chunk-new 1)) (suss.internal.async/stream-chunk-set chunk 0 17) (def task (suss.async/future* (try (def trace (+ trace 1)) (def op (suss.internal.async/stream-begin-write writer chunk)) ((fn [] (loop [] (recur)))) (finally (def cleanup (+ cleanup 1))))))");
     h.store.set_fuel(50_000).unwrap();
     let mut output = [Val::I32(-1)];
     let error = h
@@ -61,7 +61,7 @@ fn stream_trapped_owner_orphan_withdraws_write_without_running_finally_or_accept
         "engine trap bypasses source finally"
     );
     assert!(!h.run(1), "consumed trapped callback cannot replay");
-    h.source("(def read-op nil) (def read-task (suss.async/future* (set! read-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* (suss.internal.async/stream-operation-future read-op))))");
+    h.source("(def read-op nil) (def read-task (suss.async/future* (def read-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* (suss.internal.async/stream-operation-future read-op))))");
     assert!(h.run(1));
     assert_eq!(
         h.status("read-task"),
@@ -80,7 +80,7 @@ fn stream_trapped_owner_orphan_withdraws_write_without_running_finally_or_accept
 fn stream_consumed_cancel_latch_withdraws_preexisting_operation_before_consumption() {
     let mut h = Harness::new();
     h.setup();
-    h.source("(def task (suss.async/future* (try (set! op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate) (finally (set! cleanup (+ cleanup 1)) (suss.async/await* gate)))))");
+    h.source("(def task (suss.async/future* (try (def op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate) (finally (def cleanup (+ cleanup 1)) (suss.async/await* gate)))))");
     assert!(h.run(1));
     let task = h.source("task");
     assert_eq!(h.integer("async-task-cancel", &[task.clone()]), 1);
@@ -121,7 +121,7 @@ fn stream_consumed_cancel_latch_withdraws_preexisting_operation_before_consumpti
 fn stream_private_future_source_settlement_guards_preserve_pending_and_reset_roots() {
     let mut h = Harness::new();
     h.setup();
-    h.source("(def task (suss.async/future* (set! op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* (suss.internal.async/stream-operation-future op))))");
+    h.source("(def task (suss.async/future* (def op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* (suss.internal.async/stream-operation-future op))))");
     assert!(h.run(1));
     let future = h.source("(suss.internal.async/stream-operation-future op)");
     assert_eq!(h.integer("stream-operation-owned", &[future]), 1);
@@ -142,7 +142,7 @@ fn stream_private_future_source_settlement_guards_preserve_pending_and_reset_roo
     h.drain();
     assert_eq!(h.pending(), 0);
     assert_eq!(h.integer("async-scheduler-pending-task-count", &[]), 0);
-    h.source("(set! op nil) (set! task nil) (set! pair nil) (set! reader nil) (set! writer nil)");
+    h.source("(def op nil) (def task nil) (def pair nil) (def reader nil) (def writer nil)");
     h.store.gc(None).unwrap();
     assert_eq!(h.pending(), 0, "GC is not the cancellation mechanism");
 }
@@ -186,7 +186,7 @@ fn stream_service_fuel_sweep_retains_live_owner_and_delivers_eof_once() {
     for fuel in [0, 1, 8, 32, 128, 512, 2048, 8192, 32768, 131072] {
         let mut h = Harness::new();
         h.setup();
-        h.source("(def task (suss.async/future* (set! op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* (suss.internal.async/stream-operation-future op)) (set! trace (+ trace 1))))");
+        h.source("(def task (suss.async/future* (def op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* (suss.internal.async/stream-operation-future op)) (def trace (+ trace 1))))");
         assert!(h.run(1));
         assert_eq!(h.status("task"), 0);
         assert_eq!(h.pending(), 1);
@@ -246,7 +246,7 @@ fn stream_active_owner_fuel_sweep_recovers_orphan_without_duplicate_acceptance()
     for fuel in [0, 1, 32, 128, 512, 2048, 8192, 32768, 131072] {
         let mut h = Harness::new();
         h.setup();
-        h.source("(def chunk (suss.internal.async/stream-chunk-new 1)) (suss.internal.async/stream-chunk-set chunk 0 17) (def task (suss.async/future* (set! trace (+ trace 1)) (set! op (suss.internal.async/stream-begin-write writer chunk)) ((fn [] (loop [] (recur))))))");
+        h.source("(def chunk (suss.internal.async/stream-chunk-new 1)) (suss.internal.async/stream-chunk-set chunk 0 17) (def task (suss.async/future* (def trace (+ trace 1)) (def op (suss.internal.async/stream-begin-write writer chunk)) ((fn [] (loop [] (recur))))))");
         h.store.set_fuel(fuel).unwrap();
         let mut output = [Val::I32(-1)];
         let result = h
@@ -327,7 +327,7 @@ fn interrupted_read_journal_is_recovered_before_new_close_mutates_snapshot() {
         h.write_task(17);
         h.drain();
         let writer = h.source("writer");
-        h.source("(def task (suss.async/future* (set! op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))");
+        h.source("(def task (suss.async/future* (def op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))");
         h.store.set_fuel(fuel).unwrap();
         let mut output = [Val::I32(-1)];
         let result = h
@@ -384,7 +384,7 @@ fn interrupted_read_journal_is_recovered_before_new_close_mutates_snapshot() {
 fn stream_operation_created_after_cancel_dispatch_finishes_awaited_finally() {
     let mut h = Harness::new();
     h.setup();
-    h.source("(def task (suss.async/future* (try (suss.async/await* gate) (finally (set! op (suss.internal.async/stream-begin-read reader 1)) (let [chunk (suss.async/await* (suss.internal.async/stream-operation-future op))] (set! trace (suss.internal.async/stream-chunk-nth chunk 0))) (set! cleanup (+ cleanup 1))))))");
+    h.source("(def task (suss.async/future* (try (suss.async/await* gate) (finally (def op (suss.internal.async/stream-begin-read reader 1)) (let [chunk (suss.async/await* (suss.internal.async/stream-operation-future op))] (def trace (suss.internal.async/stream-chunk-nth chunk 0))) (def cleanup (+ cleanup 1))))))");
     assert!(h.run(1));
     let owner = h.source("task");
     assert_eq!(h.integer("async-task-cancel", &[owner.clone()]), 1);
@@ -435,9 +435,9 @@ fn later_published_write_receipt_survives_earlier_read_service_or_retirement() {
         for fuel in (256..=49152).step_by(64) {
             let mut h = Harness::new();
             h.setup();
-            h.source("(def read-op nil) (def reading (suss.async/future* (set! read-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))");
+            h.source("(def read-op nil) (def reading (suss.async/future* (def read-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))");
             assert!(h.run(1));
-            h.source("(def write-op nil) (def chunk (suss.internal.async/stream-chunk-new 1)) (suss.internal.async/stream-chunk-set chunk 0 17) (def writing (suss.async/future* (set! write-op (suss.internal.async/stream-begin-write writer chunk)) (suss.async/await* gate)))");
+            h.source("(def write-op nil) (def chunk (suss.internal.async/stream-chunk-new 1)) (suss.internal.async/stream-chunk-set chunk 0 17) (def writing (suss.async/future* (def write-op (suss.internal.async/stream-begin-write writer chunk)) (suss.async/await* gate)))");
             h.store.set_fuel(fuel).unwrap();
             let result = h
                 .core
@@ -489,7 +489,7 @@ fn later_published_write_receipt_survives_earlier_read_service_or_retirement() {
             );
             h.void("async-scheduler-recover", &[]);
             if retire_read {
-                h.source("(def read-after (suss.async/future* (set! read-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))");
+                h.source("(def read-after (suss.async/future* (def read-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))");
                 assert!(h.run(1));
                 h.void("stream-service", &[]);
             }
@@ -503,7 +503,7 @@ fn later_published_write_receipt_survives_earlier_read_service_or_retirement() {
                 suss_compile::portable_session::runtime_number(&mut h.store, &item).unwrap(),
                 Some(suss_compile::portable_session::RuntimeNumber::Long(17))
             );
-            h.source("(def probe-op nil) (def probe (suss.async/future* (set! probe-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))");
+            h.source("(def probe-op nil) (def probe (suss.async/future* (def probe-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))");
             assert!(h.run(1));
             h.void("stream-service", &[]);
             let probe = h.source("probe-op");

@@ -51,7 +51,7 @@ fn configured_entry_world_and_mappings_execute_compiled_phases_without_partial_o
     write(
         root.path(),
         "src/dep.cljs",
-        "(ns dep) (def counter 0) (set! counter (+ counter 1))",
+        "(ns dep) (def counter 0) (def counter (+ counter 1))",
     );
     write(
         root.path(),
@@ -61,7 +61,7 @@ fn configured_entry_world_and_mappings_execute_compiled_phases_without_partial_o
     write(
         root.path(),
         "src/app/core.cljc",
-        "#?(:default (ns app.core (:require [dep :as d]) (:require-macros [tools :refer [twice]])) :suss (ns wrong)) (def seen 0) (def ^{:export 7} calculate (fn [x] (do (set! seen (+ seen 1)) (twice (+ x 2))))) (def ^:export effects (fn [] (+ seen (* 100 (- d/counter 1))))) (set! seen (+ seen 1))",
+        "#?(:default (ns app.core (:require [dep :as d]) (:require-macros [tools :refer [twice]])) :suss (ns wrong)) (def seen 0) (def ^{:export 7} calculate (fn [x] (do (def seen (+ seen 1)) (twice (+ x 2))))) (def ^:export effects (fn [] (+ seen (* 100 (- d/counter 1))))) (def seen (+ seen 1))",
     );
     write(
         root.path(),
@@ -124,12 +124,12 @@ fn retained_world_groups_prepare_shared_roots_once_and_preserve_all_source_effec
     write(
         root.path(),
         "src/b.cljc",
-        "#?(:default (ns b (gen-world :bundle))) (def counter 0) (set! counter (+ counter 1))",
+        "#?(:default (ns b (gen-world :bundle))) (def counter 0) (def counter (+ counter 1)) (def bump (fn [] (def counter (+ counter 10))))",
     );
     write(
         root.path(),
         "src/c.sus",
-        "(ns c (gen-world :bundle) (:require [b :as b])) (set! b/counter (+ b/counter 10))",
+        "(ns c (gen-world :bundle) (:require [b :as b])) (b/bump)",
     );
     write(
         root.path(),

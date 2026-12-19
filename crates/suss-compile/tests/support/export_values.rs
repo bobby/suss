@@ -29,14 +29,14 @@ interface public {
 world api { import provider:wire; import probe:func(ticket:u32,stage:u32); export service:public; export extra:public; }"#;
 const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (defonce initialized 0)
-(def marker (do (set! initialized (+ initialized 1)) initialized))
+(def marker (do (def initialized (+ initialized 1)) initialized))
 (def calls 0) (def completed []) (def ^:dynamic *marker* "root")
 (defn invoke-packet [packet mode offset]
   (future
     (binding [*marker* (:label packet)]
       (try
         (if (== marker 1) nil (throw "initialization replay"))
-        (set! calls (+ calls 1))
+        (def calls (+ calls 1))
         (let [reply (await (host/exchange
                            (assoc packet :wide (+' (:wide packet) 1) :signed (+' (:signed packet) -1)
                                          :label (str (:label packet) "|in")
@@ -49,11 +49,11 @@ const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async]) (:require-
                               :label (str (:label p) "|" *marker* "|" offset)
                               :points (conj (:points p) 42)))))))
         (catch :default error (sync/probe (:ticket packet) 1) (suss.result/err (str "source|" *marker* "|" offset)))
-        (finally (sync/probe (:ticket packet) 0) (set! completed (conj completed (:ticket packet))))))))
+        (finally (sync/probe (:ticket packet) 0) (def completed (conj completed (:ticket packet))))))))
 (defn run [packet mode] (invoke-packet packet mode 10))
 (defn run-alt [packet mode] (invoke-packet packet mode 20))
 (defn peek-packet [packet] (list calls *marker* (assoc packet :label (str (:label packet) "|peek"))))
-(defn status [] (let [result (list calls completed)] (set! completed []) result))"#;
+(defn status [] (let [result (list calls completed)] (def completed []) result))"#;
 
 #[derive(
     Debug,

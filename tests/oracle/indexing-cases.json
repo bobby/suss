@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "503f41495ce60cd4e1e4e512ea65562d53f9a63cbb507c9279460b0ed2a4878d",
+  "cases-sha256": "cfae27fbb76a43e3426b4c2d85017fb51848faabebcb3334fe1fb2bce4fb0ad0",
   "cases": [
     {
       "id": "nth-list",
@@ -188,7 +188,7 @@
     },
     {
       "id": "index-of-effects-once",
-      "source": "(do (def indexing-trace 0) (.indexOf (do (set! indexing-trace 1) (list 1 2)) (do (set! indexing-trace (+ (* indexing-trace 10) 2)) 2) (do (set! indexing-trace (+ (* indexing-trace 10) 3)) 0)) indexing-trace)",
+      "source": "(do (def indexing-trace 0) (.indexOf (do (def indexing-trace 1) (list 1 2)) (do (def indexing-trace (+ (* indexing-trace 10) 2)) 2) (do (def indexing-trace (+ (* indexing-trace 10) 3)) 0)) indexing-trace)",
       "oracle": "suss",
       "why": "The two-argument .indexOf and .lastIndexOf, with a start index, are ClojureScript's JavaScript-style methods, which Suss keeps; JVM Clojure's java.util.List methods take one.",
       "expected": "123"
@@ -285,21 +285,21 @@
     },
     {
       "id": "core-dec-redefinition-search",
-      "source": "(let [saved suss.core/dec] (set! suss.core/dec (fn [x] 99)) (let [result (suss.core/-lastIndexOf (list 1 2) 1)] (set! suss.core/dec saved) result))",
+      "source": "(let [saved suss.core/dec] (alter-var-root #'suss.core/dec (constantly (fn [x] 99))) (let [result (suss.core/-lastIndexOf (list 1 2) 1)] (alter-var-root #'suss.core/dec (constantly saved)) result))",
       "oracle": "suss",
       "why": "The case rebinds a core var with set! and checks that core ignores it: Suss core is direct-linked, as JVM Clojure's is (#278). JVM Clojure can't set! a core var's root.",
       "expected": "0"
     },
     {
       "id": "core-inc-redefinition-search",
-      "source": "(let [saved suss.core/inc] (set! suss.core/inc (fn [x] 99)) (let [result (suss.core/-indexOf (list 1 2) 2)] (set! suss.core/inc saved) result))",
+      "source": "(let [saved suss.core/inc] (alter-var-root #'suss.core/inc (constantly (fn [x] 99))) (let [result (suss.core/-indexOf (list 1 2) 2)] (alter-var-root #'suss.core/inc (constantly saved)) result))",
       "oracle": "suss",
       "why": "The case rebinds a core var with set! and checks that core ignores it: Suss core is direct-linked, as JVM Clojure's is (#278). JVM Clojure can't set! a core var's root.",
       "expected": "1"
     },
     {
       "id": "core-dec-redefinition-nth",
-      "source": "(let [saved suss.core/dec] (set! suss.core/dec (fn [x] 99)) (let [result (nth (list 1 2) 1)] (set! suss.core/dec saved) result))",
+      "source": "(let [saved suss.core/dec] (alter-var-root #'suss.core/dec (constantly (fn [x] 99))) (let [result (nth (list 1 2) 1)] (alter-var-root #'suss.core/dec (constantly saved)) result))",
       "oracle": "suss",
       "why": "The case rebinds a core var with set! and checks that core ignores it: Suss core is direct-linked, as JVM Clojure's is (#278). JVM Clojure can't set! a core var's root.",
       "expected": "2"
@@ -316,21 +316,21 @@
     },
     {
       "id": "nth-direct-indexed-over-seq",
-      "source": "(do (def indexing-dispatch-trace 0) (deftype IndexingBoth [] IIndexed (-nth [x n] (set! indexing-dispatch-trace (+ (* indexing-dispatch-trace 10) 1)) 17) (-nth [x n nf] (set! indexing-dispatch-trace (+ (* indexing-dispatch-trace 10) 2)) 19) ISeqable (-seq [x] (set! indexing-dispatch-trace 99) (list 3))) (+ (nth (IndexingBoth.) 100) (nth (IndexingBoth.) -1 7) indexing-dispatch-trace))",
+      "source": "(do (def indexing-dispatch-trace 0) (deftype IndexingBoth [] IIndexed (-nth [x n] (def indexing-dispatch-trace (+ (* indexing-dispatch-trace 10) 1)) 17) (-nth [x n nf] (def indexing-dispatch-trace (+ (* indexing-dispatch-trace 10) 2)) 19) ISeqable (-seq [x] (def indexing-dispatch-trace 99) (list 3))) (+ (nth (IndexingBoth.) 100) (nth (IndexingBoth.) -1 7) indexing-dispatch-trace))",
       "oracle": "suss",
       "why": "IIndexed, ISeqable, -nth, -seq are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "48"
     },
     {
       "id": "index-search-count-once-stops-at-match",
-      "source": "(do (def indexing-search-trace 0) (deftype IndexingSearch [] ICounted (-count [x] (set! indexing-search-trace 1) 3) IIndexed (-nth [x n] (set! indexing-search-trace (+ (* indexing-search-trace 10) (+ n 2))) (+ n 10)) (-nth [x n nf] (+ n 10))) (suss.core/-indexOf (IndexingSearch.) 11) indexing-search-trace)",
+      "source": "(do (def indexing-search-trace 0) (deftype IndexingSearch [] ICounted (-count [x] (def indexing-search-trace 1) 3) IIndexed (-nth [x n] (def indexing-search-trace (+ (* indexing-search-trace 10) (+ n 2))) (+ n 10)) (-nth [x n nf] (+ n 10))) (suss.core/-indexOf (IndexingSearch.) 11) indexing-search-trace)",
       "oracle": "suss",
       "why": "IIndexed, ICounted, -count, -nth and others are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "123"
     },
     {
       "id": "core-neg-redefinition-negative-nth",
-      "source": "(let [saved suss.core/neg?] (set! suss.core/neg? (fn [x] false)) (let [result (nth (list 1 2) -1 17)] (set! suss.core/neg? saved) result))",
+      "source": "(let [saved suss.core/neg?] (alter-var-root #'suss.core/neg? (constantly (fn [x] false))) (let [result (nth (list 1 2) -1 17)] (alter-var-root #'suss.core/neg? (constantly saved)) result))",
       "oracle": "suss",
       "why": "The case rebinds a core var with set! and checks that core ignores it: Suss core is direct-linked, as JVM Clojure's is (#278). JVM Clojure can't set! a core var's root.",
       "expected": "17"

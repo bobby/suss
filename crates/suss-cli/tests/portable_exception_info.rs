@@ -128,7 +128,7 @@ fn exception_info_functions_are_live_first_class_canonical_core_bindings() {
 fn exception_info_arity_errors_happen_after_ordered_arguments_and_recover() {
     let mut s = Session::new_repl().unwrap();
     s.eval("(def maker ex-info) (def seen 0)").unwrap();
-    let result = s.eval("(maker (do (set! seen 7) \"message\"))");
+    let result = s.eval("(maker (do (def seen 7) \"message\"))");
     assert!(matches!(result, Err(SessionError::Language(_))));
     assert_eq!(eval(&mut s, "seen"), num(7.0));
     assert_eq!(

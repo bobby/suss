@@ -135,7 +135,7 @@ fn native_analysis_graph_retains_source_methods_before_wrappers() {
          (get inner-ast :op)]))"#;
     let source = r#"
       (def effects 0)
-      (def fixed (fn [^number x] (set! effects (+ effects 1)) x))
+      (def fixed (fn [^number x] (def effects (+ effects 1)) x))
       (def multiple (fn self ([x] x) ([x y & more] y)))
       (def overloaded (fn ([x z] 1) ([y] 2)))
       (def alias fixed)
@@ -248,7 +248,7 @@ fn native_analysis_graph_preserves_deep_shared_initializer_scopes_without_source
          (get init :form)
          (get (get init :suss/lowering) :suss/native-operator)
          (identical? (get env :ns) (get (get init :env) :ns))]))"#;
-    let mut bindings = "x (do (set! effects (+ effects 1)) 0)".to_owned();
+    let mut bindings = "x (do (def effects (+ effects 1)) 0)".to_owned();
     for _ in 0..96 {
         bindings.push_str(" x (+ x 1)");
     }
@@ -328,7 +328,7 @@ fn exhausted_analysis_metadata_budget_preserves_effects_and_session_state() {
     let macro_before = host.macros.stats();
     let doc = "a".repeat(1_048_577);
     let source = format!(
-        "(def bad (let [^{{:doc \"{doc}\"}} x (do (set! effects 99) 42)] (inspect-graph)))"
+        "(def bad (let [^{{:doc \"{doc}\"}} x (do (def effects 99) 42)] (inspect-graph)))"
     );
     let error = session.eval_with_macros(&source, &mut host).unwrap_err();
     assert!(matches!(

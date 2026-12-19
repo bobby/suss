@@ -257,7 +257,7 @@ fn session_lifecycle_interactive_utf8_redraw_history_and_pending_sigint_cleanup_
     repl.query("(+ 9000 1)", "9001");
     repl.line("(def trace 0)");
     repl.line(&format!(
-        "(def idle-task (future (set! trace (await (suss.io/read-byte {}))) (throw 9301)))",
+        "(def idle-task (future (def trace (await (suss.io/read-byte {}))) (throw 9301)))",
         literal(&idle)
     ));
     repl.query("(+ 9000 trace)", "9000");
@@ -276,13 +276,13 @@ fn session_lifecycle_interactive_utf8_redraw_history_and_pending_sigint_cleanup_
     repl.query("edited", "\"€\"");
     repl.query("(+ 9400 trace)", "9465");
     repl.line("(def calls 0)");
-    repl.query("(do (set! calls (+ calls 1)) calls)", "1");
+    repl.query("(do (def calls (+ calls 1)) calls)", "1");
     let before_history = repl.transcript.len();
     repl.write(b"\x1b[A\r");
     repl.wait_after(before_history, b"2\r\n");
     repl.query("(+ 9500 calls)", "9502");
     repl.line("(def cleaned 0)");
-    repl.line(&format!("(def cancelled-task (future (try (await (suss.io/read-byte {})) (finally (set! cleaned (+ cleaned 1)) (await (suss.io/read-byte {})) (set! cleaned (+ cleaned 1))))))", literal(&body), literal(&cleanup)));
+    repl.line(&format!("(def cancelled-task (future (try (await (suss.io/read-byte {})) (finally (def cleaned (+ cleaned 1)) (await (suss.io/read-byte {})) (def cleaned (+ cleaned 1))))))", literal(&body), literal(&cleanup)));
     repl.query("(+ 9600 cleaned)", "9600");
     let before_decoded = repl.transcript.len();
     repl.write(b"(def must-not-publish \"\xe2\x82\xac");
@@ -304,7 +304,7 @@ fn session_lifecycle_interactive_utf8_redraw_history_and_pending_sigint_cleanup_
     repl.query("(+ 9900 3)", "9903");
     // A second cancellation covers the distinct unread-kernel-input case.
     // Stop acknowledgement proves these bytes cannot have reached the editor.
-    repl.line(&format!("(def unread-task (future (try (await (suss.io/read-byte {})) (finally (set! cleaned (+ cleaned 1)) (await (suss.io/read-byte {})) (set! cleaned (+ cleaned 1))))))", literal(&body), literal(&cleanup)));
+    repl.line(&format!("(def unread-task (future (try (await (suss.io/read-byte {})) (finally (def cleaned (+ cleaned 1)) (await (suss.io/read-byte {})) (def cleaned (+ cleaned 1))))))", literal(&body), literal(&cleanup)));
     repl.query("(+ 10000 cleaned)", "10002");
     // The new future's first turn has parked it on its read before the stop.
     repl.wait_idle();

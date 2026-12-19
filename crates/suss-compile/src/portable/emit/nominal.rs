@@ -807,12 +807,6 @@ impl FunctionPlan<'_> {
                     .instruction(&LocalGet(arguments[0].0 as u32 + offset))
                     .instruction(&Call(index("keyword-intern")));
             }
-            Nominal::DirectLinkSet(slot) => {
-                function
-                    .instruction(&LocalGet(arguments[0].0 as u32 + offset))
-                    .instruction(&GlobalSet(links.slots[slot]))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels));
-            }
             Nominal::DirectLinkDefine(link) => {
                 function
                     .instruction(&LocalGet(arguments[0].0 as u32 + offset))
@@ -1219,6 +1213,7 @@ impl FunctionPlan<'_> {
             Nominal::Leaf(_)
             | Nominal::Class
             | Nominal::BindingDefined
+            | Nominal::BindingTrySet
             | Nominal::BindingGetter
             | Nominal::BindingSnapshot
             | Nominal::BindingRootSet
@@ -1278,6 +1273,7 @@ impl FunctionPlan<'_> {
                     Nominal::Leaf(leaf) => leaf.export(),
                     Nominal::Class => "class-value-new",
                     Nominal::BindingDefined => "binding-defined",
+                    Nominal::BindingTrySet => "binding-try-set",
                     Nominal::BindingGetter => "binding-getter",
                     Nominal::BindingSnapshot => "binding-snapshot",
                     Nominal::BindingRootSet => "binding-root-set",

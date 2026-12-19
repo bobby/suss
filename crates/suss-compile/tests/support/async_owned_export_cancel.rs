@@ -11,7 +11,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn close-kept []
  (let [owner kept]
   (try (list (host/identity owner) (host/read owner))
-   (finally (suss.resource/close! owner) (set! kept nil)))))
+   (finally (suss.resource/close! owner) (def kept nil)))))
 (defn invoke [owner ticket]
  (let [value (host/read owner) identity (host/identity owner)
        request (host/relay owner ticket)
@@ -24,9 +24,9 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
               (if (and (== value (host/read returned)) (== identity (host/identity returned))
                        (rejected (fn [] (host/read owner))))
                nil (throw "owned export changed identity/value or revived input alias"))
-              (if (== ticket 1) (set! kept returned) nil)
+              (if (== ticket 1) (def kept returned) nil)
               returned))]
-  (if (== ticket 1) (set! target-root task) nil)
+  (if (== ticket 1) (def target-root task) nil)
   task))
 (defn run [owner ticket] (invoke owner ticket))
 (defn run-alt [owner ticket] (invoke owner ticket))"#;

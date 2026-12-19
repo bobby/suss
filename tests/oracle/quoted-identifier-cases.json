@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "2ca8dbfe399d7198abfe09d792f144077b317f33abcab73d1d71986b30071862",
+  "cases-sha256": "6c03228a042189a5a686bb65b29214065c33fff521897cd3a86df93677d7d52b",
   "cases": [
     {
       "id": "symbol-0",
@@ -205,7 +205,7 @@
     },
     {
       "id": "quote-never-runs",
-      "source": "(do (def calls 0) (def data '(set! calls 99)) calls)",
+      "source": "(do (def calls 0) (def data '(def calls 99)) calls)",
       "expected": "0"
     },
     {

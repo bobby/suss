@@ -125,7 +125,7 @@ fn ordinary_collection_calls_use_canonical_ifn_methods() {
 fn ordinary_callable_wrong_arity_runs_operands_once_and_recovers() {
     let mut session = session();
     session.eval("(def lookup [1]) (def call-effects 0)").unwrap();
-    assert!(matches!(session.eval("(lookup (do (set! call-effects 1) 0) (do (set! call-effects (+ call-effects 10)) 1) (do (set! call-effects (+ call-effects 100)) 2))"), Err(suss_cli::portable_session::SessionError::Language(_))));
+    assert!(matches!(session.eval("(lookup (do (def call-effects 1) 0) (do (def call-effects (+ call-effects 10)) 1) (do (def call-effects (+ call-effects 100)) 2))"), Err(suss_cli::portable_session::SessionError::Language(_))));
     assert_eq!(eval_number(&mut session, "call-effects"), num(111.0));
     session.collect().unwrap();
     assert_eq!(eval_number(&mut session, "(lookup 0)"), num(1.0));

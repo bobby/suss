@@ -312,7 +312,7 @@ fn nested_source_futures_execute_without_async_imports_or_owned_signatures() {
 fn manual_source_completion_resumes_through_a_synchronous_export_without_imports() {
     execute(
         "manual-completion",
-        "(future (let [gate (suss.async/completion)] (set! held gate) (+ value (await gate))))",
+        "(future (let [gate (suss.async/completion)] (def held gate) (+ value (await gate))))",
         true,
         77,
         false,
@@ -324,7 +324,7 @@ fn manual_source_completion_resumes_through_a_synchronous_export_without_imports
 fn directly_returned_completion_is_woken_without_an_await_registration() {
     execute(
         "direct-completion",
-        "(let [gate (suss.async/completion)] (set! held gate) gate)",
+        "(let [gate (suss.async/completion)] (def held gate) gate)",
         true,
         4,
         false,
@@ -340,7 +340,7 @@ fn native_caller_signals_pending_source_work_and_retires_wake_endpoints() {
             } else {
                 "native-original"
             },
-            "(future (let [gate (suss.async/completion)] (set! held gate) (let [result (+ value (await gate))] (set! finished (inc finished)) result)))",
+            "(future (let [gate (suss.async/completion)] (def held gate) (let [result (+ value (await gate))] (def finished (inc finished)) result)))",
             true,
             140,
             true,

@@ -129,6 +129,9 @@ impl Analyzer<'_> {
         }
         let outer_once = self.in_once_initializer;
         self.in_once_initializer |= once;
+        let depth = self.evaluation_depth;
+        let evaluated = self.analysis_contexts.len() == depth + 1;
+        if evaluated { self.evaluation_depth += 1; }
         let initializer = init
             .map(|init| {
                 self.form_in_named(
@@ -140,6 +143,7 @@ impl Analyzer<'_> {
                 .map(Box::new)
             })
             .transpose();
+        self.evaluation_depth = depth;
         self.in_once_initializer = outer_once;
         let initializer = initializer?;
         if constant && !initializer.as_deref().is_some_and(|value| match &*value.kind {
@@ -206,6 +210,24 @@ impl Analyzer<'_> {
             self.environment.end_direct_link(&global);
             initializer
         };
+        // A plain defonce leaves existing eligibility intact, even on an
+        // unbound declaration. A top-level declare behaves like def here.
+        // Executed top-level definitions reset eligibility. Nested ordinary
+        // defs publish metadata and a root without revoking it. A dynamic
+        // declaration also marks its cell when the fragment interns names,
+        // even if it occurs in a function that has not run yet.
+        let dynamic = metadata_flag(&args[0], "dynamic")?;
+        let bindable = if dynamic {
+            if !evaluated {
+                let enable = self.binding_flag(form, global.clone(), Bitwise::EnableBinding);
+                self.dynamic_declarations.insert(global.clone(), enable);
+            }
+            Some(true)
+        } else if !self.privileged && !once && evaluated {
+            Some(false)
+        } else {
+            None
+        };
         let native_vars = self.environment.resolve(self.phase, &suss_reader::Symbol::namespaced("suss.core", "make-binding-var"), form.span.clone())
             .ok().and_then(|binding| self.environment.existing_core_link(binding.global())).is_some();
         let result = if !self.privileged && native_vars {
@@ -217,7 +239,7 @@ impl Analyzer<'_> {
             metadata: form.metadata.clone(),
             ty: Type::Value,
             kind: std::sync::Arc::new(Expression::Definition {
-                compiler_root: false,
+                compiler_root: false, bindable,
                 result,
                 constant: constant_cell,
                 global,

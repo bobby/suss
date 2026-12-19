@@ -66,7 +66,7 @@ fn compiled_async_completion_queues_waiter_without_inline_execution() {
     s.eval("(def trace 0) (def completion (suss.async/completion))")
         .unwrap();
     s.eval_with_macros(
-        "(def task (suss.async/future (suss.async/await completion) (set! trace 42)))",
+        "(def task (suss.async/future (suss.async/await completion) (def trace 42)))",
         &mut macros,
     )
     .unwrap();
@@ -84,7 +84,7 @@ fn compiled_async_task_cancel_and_invalid_operands_recover() {
     let (mut s, mut macros) = session();
     s.eval("(def trace 0)").unwrap();
     s.eval_with_macros(
-        "(def task (suss.async/future (set! trace 99)))",
+        "(def task (suss.async/future (def trace 99)))",
         &mut macros,
     )
     .unwrap();
@@ -114,7 +114,7 @@ fn host_settlement_cannot_bypass_cancelled_tasks_pending_cleanup() {
     use suss_compile::portable_session::SessionError;
     let (mut s, mut macros) = session();
     s.eval("(def trace 0) (def dependency (suss.async/completion)) (def cleanup (suss.async/completion))").unwrap();
-    let task = s.eval_with_macros("(def task (suss.async/future (try (suss.async/await dependency) (finally (suss.async/await cleanup) (set! trace (+ trace 1))))))", &mut macros).unwrap();
+    let task = s.eval_with_macros("(def task (suss.async/future (try (suss.async/await dependency) (finally (suss.async/await cleanup) (def trace (+ trace 1))))))", &mut macros).unwrap();
     // A def result need not be its value; obtain the rooted task explicitly.
     drop(task);
     let task = s.eval("task").unwrap();

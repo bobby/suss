@@ -5,13 +5,13 @@ include!("support/async_harness.rs");
 #[test]
 fn invocation_scope_zero_initializer_is_untouched_by_pump_and_cancel_of_one_and_two() {
     let mut h = Harness::new();
-    h.source("(def zero 0) (def one 0) (def two 0) (def clean-one 0) (def clean-two 0) (def initializer (suss.async/future* (set! zero (+ zero 1))))");
+    h.source("(def zero 0) (def one 0) (def two 0) (def clean-one 0) (def clean-two 0) (def initializer (suss.async/future* (def zero (+ zero 1))))");
     let zero = h.counts(0);
     assert_eq!(zero, (1, 1, 0));
     assert_eq!(h.enter(1), 0);
-    h.source("(def dep-one (suss.internal.async/pending)) (def task-one (suss.async/future* (try (set! one (+ one 1)) (suss.async/await* dep-one) (finally (set! clean-one (+ clean-one 1))))))");
+    h.source("(def dep-one (suss.internal.async/pending)) (def task-one (suss.async/future* (try (def one (+ one 1)) (suss.async/await* dep-one) (finally (def clean-one (+ clean-one 1))))))");
     assert_eq!(h.enter(2), 1);
-    h.source("(def dep-two (suss.internal.async/pending)) (def task-two (suss.async/future* (try (set! two (+ two 1)) (suss.async/await* dep-two) (finally (set! clean-two (+ clean-two 1))))))");
+    h.source("(def dep-two (suss.internal.async/pending)) (def task-two (suss.async/future* (try (def two (+ two 1)) (suss.async/await* dep-two) (finally (def clean-two (+ clean-two 1))))))");
     assert_eq!(h.enter(0), 2);
     assert!(h.run(1));
     assert!(h.run(2));
@@ -59,12 +59,12 @@ fn invocation_scope_zero_initializer_is_untouched_by_pump_and_cancel_of_one_and_
 #[test]
 fn invocation_scope_keys_preserve_all_i32_bits_without_aliasing_scope_zero_or_one() {
     let mut h = Harness::new();
-    h.source("(def trace 0) (def initializer (suss.async/future* (set! trace (+ trace 1000))))");
+    h.source("(def trace 0) (def initializer (suss.async/future* (def trace (+ trace 1000))))");
     let keys = [1, i32::MIN, i32::MIN + 1, -1];
     for (index, key) in keys.iter().copied().enumerate() {
         assert_eq!(h.enter(key), 0, "enter returns the exact previous key");
         h.source(&format!(
-            "(def task-{index} (suss.async/future* (set! trace (+ trace {}))))",
+            "(def task-{index} (suss.async/future* (def trace (+ trace {}))))",
             1 << index
         ));
         assert_eq!(h.enter(0), key, "previous key must retain its high bits");
@@ -103,7 +103,7 @@ fn invocation_scope_descendants_cleanup_and_trap_recovery_restore_caller_without
     let mut h = Harness::new();
     h.source("(def trace 0) (def child nil) (def cleanup-child nil)");
     assert_eq!(h.enter(1), 0);
-    h.source("(def dependency (suss.internal.async/pending)) (def parent (suss.async/future* (try (set! trace (+ trace 1)) (set! child (suss.async/future* (set! trace (+ trace 10)))) (suss.async/await* dependency) (finally (set! cleanup-child (suss.async/future* (set! trace (+ trace 100))))))))");
+    h.source("(def dependency (suss.internal.async/pending)) (def parent (suss.async/future* (try (def trace (+ trace 1)) (def child (suss.async/future* (def trace (+ trace 10)))) (suss.async/await* dependency) (finally (def cleanup-child (suss.async/future* (def trace (+ trace 100))))))))");
     assert_eq!(h.enter(2), 1);
     assert!(h.run(1));
     assert_eq!(h.number("trace"), 1);
@@ -139,7 +139,7 @@ fn invocation_scope_descendants_cleanup_and_trap_recovery_restore_caller_without
 
     assert_eq!(h.enter(i32::MIN), 2);
     h.source(
-        "(def trapped (suss.async/future* (set! trace (+ trace 1)) ((fn [] (loop [] (recur))))))",
+        "(def trapped (suss.async/future* (def trace (+ trace 1)) ((fn [] (loop [] (recur))))))",
     );
     assert_eq!(h.enter(2), i32::MIN);
     h.store.set_fuel(50_000).unwrap();
@@ -274,7 +274,7 @@ fn owned_completion_created_during_cancelled_finally_remains_owned_until_termina
     let cell = h.linker.get(&mut h.store, global.import_module(), &global.import_name()).unwrap().into_global().unwrap().get(&mut h.store);
     h.linker.get(&mut h.store, "suss.runtime", "binding-set").unwrap().into_func().unwrap().call(&mut h.store, &[cell, maker[0].clone()], &mut []).unwrap();
     h.enter(7);
-    h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (set! held (owned-maker)) (suss.async/await* cleanup-input)))))");
+    h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (def held (owned-maker)) (suss.async/await* cleanup-input)))))");
     h.enter(17);
     assert!(h.run(7));
     assert_eq!(h.cancel(7), 1);

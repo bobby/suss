@@ -502,7 +502,7 @@ fn memory_admission_measures_work_and_preserves_live_values_across_rejection_and
     let mut repl = Session::new_repl().unwrap();
     let retained = repl
         .eval_with_macros(
-            "(def counter 0) (set! counter (+ 1 counter)) 42",
+            "(def counter 0) (def counter (+ 1 counter)) 42",
             &mut macros,
         )
         .unwrap();

@@ -230,6 +230,9 @@ scalars! {
     RandomDouble "random-double" => "random-double" (0) -> Number effects true;
     EvaluateForm "evaluate-form" => "evaluate-form" (1) -> Value effects true;
     NamespaceInterns "namespace-interns" => "namespace-interns" (1) -> Value effects true;
+    BindingEligible => "binding-eligible" (1) -> Bool effects true;
+    EnableBinding => "binding-enable" (1) -> Value effects true;
+    DisableBinding => "binding-disable" (1) -> Value effects true;
     DeclareBinding => "binding-declare" (1) -> Value effects true;
     HashUnencodedChars "hash-unencoded-chars" => "hash-unencoded-chars" (1) -> Number effects true;
     BindingGetterUnboundInit "binding-getter-unbound-init!" => "binding-getter-unbound-init!" (2) -> Value effects true;

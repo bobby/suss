@@ -27,12 +27,12 @@ world api {
  @external-id("urn:suss:export-meta:change") export change:func(restore:bool);
 }"#;
 const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(defonce initialized 0) (def marker (do (set! initialized (+ initialized 1)) initialized))
+(defonce initialized 0) (def marker (do (def initialized (+ initialized 1)) initialized))
 (def calls 0)
 (defn invoke-work [value label offset]
  (future
   (if (== marker 1) nil (throw "initialization replay"))
-  (set! calls (+ calls 1))
+  (def calls (+ calls 1))
   (let [reply (await (host/exchange value (str label "|request")))]
    (list (+' (nth reply 0) offset) (str (nth reply 1) "|out|" offset)))))
 (defn run [value label] (invoke-work value label 10))
@@ -41,7 +41,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn peek [] calls)
 (def original-run run)
 (defn replacement-run [value label] (invoke-work value label 40))
-(defn change [restore] (set! run (if restore original-run replacement-run)) nil)"#;
+(defn change [restore] (def run (if restore original-run replacement-run)) nil)"#;
 #[derive(Default)]
 struct Trace {
     labels: Vec<String>,

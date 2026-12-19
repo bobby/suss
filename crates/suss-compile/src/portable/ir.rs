@@ -575,6 +575,7 @@ impl<'a> Lowerer<'a> {
             }
             Expression::Definition {
                 compiler_root,
+                bindable,
                 global,
                 result: var,
                 initializer,
@@ -592,6 +593,14 @@ impl<'a> Lowerer<'a> {
                         operation: super::hir::Bitwise::DeclareBinding,
                         arguments: vec![cell],
                     }, Type::Value, hir.span.clone())?;
+                }
+                if let Some(enabled) = bindable {
+                    let global = self.clone_global(global, &hir.span)?;
+                    let cell = self.emit(Operation::GlobalCell(global), Type::Value, hir.span.clone())?;
+                    let operation = if *enabled { super::hir::Bitwise::EnableBinding }
+                        else { super::hir::Bitwise::DisableBinding };
+                    self.emit(Operation::Bitwise { operation, arguments: vec![cell] },
+                        Type::Value, hir.span.clone())?;
                 }
                 if let Some(initializer) = initializer {
                     if *once {

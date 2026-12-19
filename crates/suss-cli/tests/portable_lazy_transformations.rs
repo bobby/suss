@@ -46,7 +46,7 @@ fn unforced_transformations_keep_callbacks_and_captures_across_gc_and_fragments(
         session.set_operation_fuel(100_000_000);
         session.eval(FIXTURE).unwrap();
         let bridge = FormBridge::new(&mut session).unwrap();
-        session.eval("(def retained-map (let [capture [10]] (map (fn [x] (set! lazy-map-count (inc lazy-map-count)) (+ x (nth capture 0))) (list 1 2)))) (def retained-filter (let [capture [2]] (filter (fn [x] (set! lazy-filter-count (inc lazy-filter-count)) (>= x (nth capture 0))) (list 1 2 3))))").unwrap();
+        session.eval("(def retained-map (let [capture [10]] (map (fn [x] (def lazy-map-count (inc lazy-map-count)) (+ x (nth capture 0))) (list 1 2)))) (def retained-filter (let [capture [2]] (filter (fn [x] (def lazy-filter-count (inc lazy-filter-count)) (>= x (nth capture 0))) (list 1 2 3))))").unwrap();
         session.collect().unwrap();
         assert_eq!(
             observe(&mut session, &bridge, "[lazy-map-count lazy-filter-count]"),
@@ -100,8 +100,8 @@ fn unforced_transformations_survive_with_only_host_handles() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         session.eval(FIXTURE).unwrap();
-        let mapped = session.eval("(let [capture [10]] (map (fn [x] (set! lazy-map-count (inc lazy-map-count)) (+ x (nth capture 0))) (list 1 2)))").unwrap();
-        let filtered = session.eval("(let [capture [2]] (filter (fn [x] (set! lazy-filter-count (inc lazy-filter-count)) (>= x (nth capture 0))) (list 1 2 3)))").unwrap();
+        let mapped = session.eval("(let [capture [10]] (map (fn [x] (def lazy-map-count (inc lazy-map-count)) (+ x (nth capture 0))) (list 1 2)))").unwrap();
+        let filtered = session.eval("(let [capture [2]] (filter (fn [x] (def lazy-filter-count (inc lazy-filter-count)) (>= x (nth capture 0))) (list 1 2 3)))").unwrap();
         session.collect().unwrap();
         let project = session.eval("(fn [coll] (into [] coll))").unwrap();
         let bridge = FormBridge::new(&mut session).unwrap();

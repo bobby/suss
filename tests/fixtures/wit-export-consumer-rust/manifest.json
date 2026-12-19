@@ -6,7 +6,7 @@
     "api.wit": "31067b65c46fcf8dc08da35f8e405da27b5d7ed0f4024de44a188d2d576abc4c",
     "src/lib.rs": "12ea349a84939d37d6ecb2c243f126969501ebabb5b5a3ceb8ec38b4536f2365",
     "suss.wit": "927cb4ce612ba33e6c1f933a5d9a5525b18903fc3579812f578db5b35cab1d19",
-    "app.sus": "82ef06f0af67ec790673c31c5a0f1098e9edb6f5e41c31a4e04c0e9a39a02404"
+    "app.sus": "c737978d7f51f094d4c789a830fc22c34938200b06bd08a7f67444cfafa76a66"
   },
   "component_sha256": "1562df6a3c3fd2096d3f489dbe17d243c9612e9bce3c5b3394630aafa0bfe911",
   "component_bytes": 170186,

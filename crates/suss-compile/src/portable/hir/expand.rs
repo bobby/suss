@@ -229,7 +229,7 @@ impl Analyzer<'_> {
                     metadata: Vec::new(),
                     ty: Type::Value,
                     kind: std::sync::Arc::new(Expression::Definition {
-                compiler_root: false,
+                compiler_root: false, bindable: None,
                 result: None,
                 constant: None,
                         global: fallback.clone(),

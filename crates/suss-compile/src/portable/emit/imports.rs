@@ -125,7 +125,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                     Operation::Nominal { operation, arguments } => match operation {
                         Nominal::Leaf(leaf) => { names.insert(leaf.export()); }
                         Nominal::IsNumber | Nominal::IsRatio | Nominal::IsDecimal | Nominal::IsMathContext | Nominal::IsBigInt | Nominal::IsBigInteger | Nominal::IsString | Nominal::Array => {}
-                        Nominal::DirectLinkDefine(_) | Nominal::DirectLinkRead(_) | Nominal::DirectLinkSet(_)
+                        Nominal::DirectLinkDefine(_) | Nominal::DirectLinkRead(_)
                         | Nominal::KeywordCacheGet(_) | Nominal::KeywordCacheSet(_) | Nominal::KeywordCacheEmpty(_) => {}
                         Nominal::KeywordIntern => { names.insert("keyword-intern"); }
                         Nominal::ScalarVectorGuard => { names.insert("scalar-vector-guard"); }
@@ -158,6 +158,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         Nominal::AllSmallIntegers | Nominal::IsLongValue | Nominal::IsObject | Nominal::IsDescriptor | Nominal::SameReference => {}
                         Nominal::NumberHash => { names.insert("number-hash"); }
                         Nominal::BindingDefined => { names.insert("binding-defined"); }
+                        Nominal::BindingTrySet => { names.insert("binding-try-set"); }
                         Nominal::BindingGetter => { names.insert("binding-getter"); }
                         Nominal::VarMetadataDefine { .. } => { names.insert("var-metadata-define"); }
                         Nominal::BindingSnapshot => { names.insert("binding-snapshot"); }

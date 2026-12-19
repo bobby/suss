@@ -109,7 +109,7 @@ fn number(runtime: &mut Session, macros: &mut CompiledMacros, source: &str) -> N
 fn source_artifact_cache_hits_keep_macro_effects_and_runtime_initializers() {
     let project = tempfile::tempdir().unwrap();
     std::fs::write(project.path().join("tools.sus"),
-        "(ns tools) (def calls 0) (defmacro answer [] (do (set! calls (+ calls 1)) 42)) (defmacro observed [] calls)").unwrap();
+        "(ns tools) (def calls 0) (defmacro answer [] (do (def calls (+ calls 1)) 42)) (defmacro observed [] calls)").unwrap();
     let mut runtime = Session::with_options(SessionOptions {
         source_paths: vec![project.path().to_owned()],
         ..Default::default()
@@ -122,7 +122,7 @@ fn source_artifact_cache_hits_keep_macro_effects_and_runtime_initializers() {
             &mut macros,
         )
         .unwrap();
-    let source = "(do (set! counter (+ counter 1)) (t/answer))";
+    let source = "(do (def counter (+ counter 1)) (t/answer))";
     assert_eq!(number(&mut runtime, &mut macros, source), num(42.0));
     let before = macros.artifact_cache_stats();
     assert_eq!(number(&mut runtime, &mut macros, source), num(42.0));
@@ -338,9 +338,9 @@ fn source_artifact_key_admission_keeps_effects_and_executes_uncached_large_input
     let mut runtime = Session::new_repl().unwrap();
     runtime.eval("(def review-cache-runtime-calls 0)").unwrap();
     let mut macros = CompiledMacros::new().unwrap();
-    macros.define("(defmacro review-cache-large [] (defonce review-cache-macro-calls 0) (set! review-cache-macro-calls (+ review-cache-macro-calls 1)) review-cache-macro-calls)").unwrap();
+    macros.define("(defmacro review-cache-large [] (defonce review-cache-macro-calls 0) (def review-cache-macro-calls (+ review-cache-macro-calls 1)) review-cache-macro-calls)").unwrap();
     let source = format!(
-        "(do (set! review-cache-runtime-calls (+ review-cache-runtime-calls 1)) (+ review-cache-runtime-calls (review-cache-large))) ;{}",
+        "(do (def review-cache-runtime-calls (+ review-cache-runtime-calls 1)) (+ review-cache-runtime-calls (review-cache-large))) ;{}",
         "x".repeat(128 * 1024)
     );
     let before = macros.artifact_cache_stats();

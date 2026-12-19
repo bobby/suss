@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "232405623cd61c2aa025ddfb5bc0ab184d24393aceff43983d07c8c67860479f",
+  "cases-sha256": "c0ca910056c6dd2ca383cce27a7d51e1e6f4a238a8be064d7184a623e738cd82",
   "cases": [
     {
       "id": "iterator-type",
@@ -309,7 +309,7 @@
     },
     {
       "id": "iterator-excess-operand-effects",
-      "source": "(do (def iterator-trace 0) (let [it (-iterator (seq (array 1)))] (.next it) (.hasNext it (do (set! iterator-trace 17) 99))) iterator-trace)",
+      "source": "(do (def iterator-trace 0) (let [it (-iterator (seq (array 1)))] (.next it) (.hasNext it (do (def iterator-trace 17) 99))) iterator-trace)",
       "oracle": "suss",
       "why": "array, -iterator are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "17"
@@ -352,7 +352,7 @@
     },
     {
       "id": "rseq-reduced-does-not-read-next-index",
-      "source": "(do (def iteration-index-trace 0) (deftype IterationIndexProbe [] IIndexed (-nth [_ i] (set! iteration-index-trace (+ (* 10 iteration-index-trace) (inc i))) (inc i)) (-nth [_ i not-found] (set! iteration-index-trace (+ (* 10 iteration-index-trace) (inc i))) (inc i))) (reduce (fn [a b] (reduced b)) 0 (RSeq. (IterationIndexProbe.) 2 nil)) iteration-index-trace)",
+      "source": "(do (def iteration-index-trace 0) (deftype IterationIndexProbe [] IIndexed (-nth [_ i] (def iteration-index-trace (+ (* 10 iteration-index-trace) (inc i))) (inc i)) (-nth [_ i not-found] (def iteration-index-trace (+ (* 10 iteration-index-trace) (inc i))) (inc i))) (reduce (fn [a b] (reduced b)) 0 (RSeq. (IterationIndexProbe.) 2 nil)) iteration-index-trace)",
       "oracle": "suss",
       "why": "RSeq, IIndexed, -nth are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "privileged": true,

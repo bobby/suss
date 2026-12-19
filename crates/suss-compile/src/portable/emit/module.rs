@@ -24,7 +24,6 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     // imports from that fragment's `suss.link.n`.
     let mut defined_links = std::collections::BTreeMap::new();
     let mut read_links = BTreeSet::new();
-    let mut set_slots = BTreeSet::new();
     for function in std::iter::once(ir).chain(bodies.iter().map(|body| &body.function))
         .chain(futures.iter().map(|body| &body.continuation.function))
     {
@@ -38,9 +37,6 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                     Operation::Nominal { operation: Nominal::DirectLinkRead(link), .. } => {
                         read_links.insert(*link);
                     }
-                    Operation::Nominal { operation: Nominal::DirectLinkSet(slot), .. } => {
-                        set_slots.insert(*slot);
-                    }
                     _ => {}
                 }
             }
@@ -52,7 +48,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         .collect::<std::collections::BTreeMap<_, _>>();
     let owned_slots = defined_definitions.iter().filter(|(definition, (slot, _))| *definition == slot)
         .map(|(_, (slot, _))| *slot).collect::<BTreeSet<_>>();
-    let mut slots = set_slots.clone();
+    let mut slots = BTreeSet::new();
     let mut called = BTreeSet::new();
     for link in defined_links.keys().chain(&read_links) {
         let (slot, definition) = crate::portable::hir::link_parts(*link);

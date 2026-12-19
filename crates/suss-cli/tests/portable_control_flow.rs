@@ -106,7 +106,7 @@ fn malformed_control_macros_have_located_errors_and_do_not_publish_definitions()
     }).unwrap();
     session.eval("(def finite-and-effects 0)").unwrap();
     let ordered = (1..=257).map(|step| format!(
-        "(do (if (== finite-and-effects {}) (set! finite-and-effects {step}) (throw 91)) true)",
+        "(do (if (== finite-and-effects {}) (def finite-and-effects {step}) (throw 91)) true)",
         step - 1)).collect::<Vec<_>>().join(" ");
     let value = session.eval(&format!("(and {ordered})")).unwrap();
     session.inspect(&value, |mut store, value| {
@@ -211,7 +211,7 @@ fn deep_or_257_operands_execute_in_order_and_short_circuit_in_both_phases() {
             // The late case reaches every operand; the early case must not run
             // any later operand's effect, even though all257 are compiled.
             let operands = (1..=257).map(|step| format!(
-                "(do (if (== deep-control-order {}) (set! deep-control-order {step}) (throw 91)) {})",
+                "(do (if (== deep-control-order {}) (def deep-control-order {step}) (throw 91)) {})",
                 step - 1, if step == selected { "42" } else { "false" },
             )).collect::<Vec<_>>().join(" ");
             let source = format!("(or {operands})");
@@ -237,11 +237,11 @@ fn deep_cond_257_pairs_execute_tests_in_order_and_only_selected_arm_in_both_phas
             session.eval("(def deep-control-order 0) (def deep-control-arms 0)").unwrap();
             let pairs = (1..=257).map(|step| {
                 let predicate = format!(
-                    "(do (if (== deep-control-order {}) (set! deep-control-order {step}) (throw 91)) {})",
+                    "(do (if (== deep-control-order {}) (def deep-control-order {step}) (throw 91)) {})",
                     step - 1, if step == selected { "true" } else { "false" },
                 );
                 let arm = if step == selected {
-                    "(do (set! deep-control-arms (+ deep-control-arms 1)) 42)"
+                    "(do (def deep-control-arms (+ deep-control-arms 1)) 42)"
                 } else {
                     "(throw 92)"
                 };

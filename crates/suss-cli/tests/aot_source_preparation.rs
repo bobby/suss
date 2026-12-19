@@ -43,7 +43,7 @@ fn source_macro_and_runtime_dependency_feed_the_same_component_pipeline() {
     let math_source = "(ns math) (def bias 2)";
     std::fs::write(root.path().join("math.sus"), math_source).unwrap();
     let math_path = root.path().join("math.sus").canonicalize().unwrap();
-    let source = "(ns app (:require [math :as m])) (def seen 0) (defmacro twice [x] `(+ ~x ~x)) (def calculate (fn [x] (twice (do (set! seen (+ seen 1)) (+ x m/bias))))) (def effects (fn [] seen)) (set! seen (+ seen 1))";
+    let source = "(ns app (:require [math :as m])) (def seen 0) (defmacro twice [x] `(+ ~x ~x)) (def calculate (fn [x] (twice (do (def seen (+ seen 1)) (+ x m/bias))))) (def effects (fn [] seen)) (def seen (+ seen 1))";
     let path = root.path().join("app.sus");
     let fragments =
         prepare_source(source, Some(path.clone()), &[root.path().to_path_buf()]).unwrap();
@@ -205,15 +205,15 @@ fn source_preparation_deduplicates_diamond_dependencies_and_isolates_macro_state
     for (name, source) in [
         (
             "common",
-            "(ns common) (def calls 0) (set! calls (+ calls 1))",
+            "(ns common) (def calls 0) (def calls (+ calls 1)) (def bump (fn [n] (def calls (+ calls n))))",
         ),
         (
             "left",
-            "(ns left (:require [common :as c])) (set! c/calls (+ c/calls 10)) (def first c/calls)",
+            "(ns left (:require [common :as c])) (c/bump 10) (def first c/calls)",
         ),
         (
             "right",
-            "(ns right (:require [common :as c])) (set! c/calls (+ c/calls 100)) (def first c/calls)",
+            "(ns right (:require [common :as c])) (c/bump 100) (def first c/calls)",
         ),
         (
             "tools",
@@ -222,7 +222,7 @@ fn source_preparation_deduplicates_diamond_dependencies_and_isolates_macro_state
     ] {
         std::fs::write(root.path().join(format!("{name}.sus")), source).unwrap();
     }
-    let source = "(ns app (:require [left :as l] [right :as r] [common :as c]) (:require-macros [tools :as t])) (set! c/calls (+ c/calls 1)) (ns app (:require [left :as l] [right :as r] [common :as c]) (:require-macros [tools :as t])) (def effects (fn [] c/calls)) (def phase-value (fn [] (t/observed))) (def left-value (fn [] l/first)) (def right-value (fn [] r/first))";
+    let source = "(ns app (:require [left :as l] [right :as r] [common :as c]) (:require-macros [tools :as t])) (c/bump 1) (ns app (:require [left :as l] [right :as r] [common :as c]) (:require-macros [tools :as t])) (def effects (fn [] c/calls)) (def phase-value (fn [] (t/observed))) (def left-value (fn [] l/first)) (def right-value (fn [] r/first))";
     let fragments = prepare_source(source, None, &[root.path().to_owned()]).unwrap();
     let module_paths = fragments
         .iter()
@@ -270,7 +270,7 @@ fn source_preparation_deduplicates_diamond_dependencies_and_isolates_macro_state
 
 #[test]
 fn compiled_source_macro_executes_through_a_versioned_exported_interface() {
-    let source = "(ns app) (def seen 0) (defmacro twice [x] `(+ ~x ~x)) (def calculate (fn [x] (do (set! seen (+ seen 1)) (twice x)))) (def effects (fn [] seen)) (set! seen (+ seen 1))";
+    let source = "(ns app) (def seen 0) (defmacro twice [x] `(+ ~x ~x)) (def calculate (fn [x] (do (def seen (+ seen 1)) (twice x)))) (def effects (fn [] seen)) (def seen (+ seen 1))";
     let fragments = prepare_source(source, None, &[]).unwrap();
     assert!(fragments.iter().any(|fragment| {
         portable::artifact_identity::read(&fragment.wasm)

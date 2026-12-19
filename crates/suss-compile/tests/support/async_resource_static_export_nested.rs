@@ -577,19 +577,19 @@ const ARGUMENT_SOURCE: &str = r#"
          (= row 9) [p (assoc q :owner 17)]
          (= row 13) [p (assoc q :extra true)]
          :else packet)]
-   (set! validation-trace "")
+   (def validation-trace "")
    (let [bad-result
          (cond
           (= row 10) (rejected (fn [] (host/transfer packet 900 :bad)))
           (= row 11) (rejected (fn [] (host/transfer packet -1 0)))
           (= row 12) (rejected (fn [] (host/transfer
-             (do (set! validation-trace (str validation-trace "p")) packet)
-             (do (set! validation-trace (str validation-trace "t")) -1)
-             (do (set! validation-trace (str validation-trace "m")) 0))))
+             (do (def validation-trace (str validation-trace "p")) packet)
+             (do (def validation-trace (str validation-trace "t")) -1)
+             (do (def validation-trace (str validation-trace "m")) 0))))
           (= row 14) (rejected (fn [] (host/transfer
-             (do (set! validation-trace (str validation-trace "p")) packet)
-             (do (set! validation-trace (str validation-trace "t")) (throw "source-later-error"))
-             (do (set! validation-trace (str validation-trace "m")) 0))))
+             (do (def validation-trace (str validation-trace "p")) packet)
+             (do (def validation-trace (str validation-trace "t")) (throw "source-later-error"))
+             (do (def validation-trace (str validation-trace "m")) 0))))
           :else (rejected (fn [] (host/transfer bad 900 0))))]
     (when-not bad-result (throw "invalid nested static arguments were accepted"))
     (when (and (= row 12) (not= validation-trace "ptm")) (throw "nested static argument order changed"))

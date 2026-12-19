@@ -92,7 +92,7 @@ fn indexing_errors_preserve_messages_effects_and_gc_recovery() {
         );
     }
     assert!(matches!(
-        session.eval("(saved-nth (do (set! indexing-effects 17) indexing-values))"),
+        session.eval("(saved-nth (do (def indexing-effects 17) indexing-values))"),
         Err(SessionError::Language(_))
     ));
     session.collect().unwrap();

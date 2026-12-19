@@ -116,7 +116,7 @@ fn repeated_declare_keeps_existing_snapshot_catalog_and_runtime_bindings() {
             .eval(
                 r#"
           (def effects 0)
-          (def ^:private scalar "scalar-doc" (do (set! effects (+ effects 1)) 7))
+          (def ^:private scalar "scalar-doc" (do (def effects (+ effects 1)) 7))
           (def ^:private callable "callable-doc" (fn [x] (+ x 1)))
           (def old-callable callable)
         "#,
