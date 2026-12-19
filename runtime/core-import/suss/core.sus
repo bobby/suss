@@ -13913,3 +13913,213 @@ reduces them without incurring seq initialization"
   (inst-ms* [date] (long (.valueOf date))))
 (def inst? (fn [x] (satisfies? Inst x)))
 (def inst-ms (fn [x] (inst-ms* x)))
+
+;; Clojure reference metadata. reset-meta! replaces the entire metadata
+;; map. The binding cell retains identity independently of :name and :ns.
+(def reset-meta!
+  (fn [reference m]
+    (when-not (or (nil? m) (map? m))
+      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
+    (cond
+      (instance? Atom reference) (set! (.-meta reference) m)
+      (var? reference)
+      (do (set! (.-_meta reference) m)
+          (suss.bootstrap/binding-getter-macro-set! (.-val reference) (boolean (:macro m))))
+      :else (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (meta reference)))
+
+(def alter-meta!
+  (fn [reference f & args]
+    (when-not (or (instance? Atom reference) (var? reference))
+      (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (reset-meta! reference (apply f (meta reference) args))))
+
+(def test
+  (fn [v]
+    (if-let [f (:test (meta v))]
+      (do (f) :ok)
+      :no-test)))
+
+(def special-symbol?
+  (fn [x]
+    (and (symbol? x) (nil? (namespace x))
+         (contains? '#{if let* letfn* do fn* quote var def loop* recur throw try
+                       catch finally new set! . monitor-enter monitor-exit & case*
+                       deftype* reify* import*} x))))
+
+(def create-ns
+  (fn [sym]
+    (if (symbol? sym)
+      (intern-namespace sym)
+      (throw (suss.bootstrap/error "Expected a namespace symbol")))))
+(def ns-interns* (fn [sym] (ns-interns sym)))
+(def ns-publics
+  (fn [ns]
+    (reduce-kv (fn [result sym v]
+                 (if (:private (meta v)) result (assoc result sym v)))
+               {} (ns-interns ns))))
+
+;; The platform does not expose stack frames. Keep the outer phase and
+;; root data, and preserve the cause chain from outermost to innermost.
+(def ^:private cause-summary
+  (fn [t]
+    (let [message (ex-message t)
+          data (ex-data t)
+          base {:type (if (instance? ExceptionInfo t) 'suss.core/ExceptionInfo 'suss.core/Error)}
+          base (if message (assoc base :message message) base)]
+      (if data (assoc base :data data) base))))
+(def Throwable->map
+  (fn [t]
+    (let [phase (:clojure.error/phase (ex-data t))
+          via (loop [result [] cause t]
+                (if cause
+                  (recur (conj result (cause-summary cause)) (ex-cause cause))
+                  result))
+          root (peek via)
+          result {:via via :trace nil}
+          result (if (:message root) (assoc result :cause (:message root)) result)
+          result (if (:data root) (assoc result :data (:data root)) result)]
+      (if phase (assoc result :phase phase) result))))
+
+;; cljs.core's tap executor is an explicit platform hook. A pure component
+;; has no host event loop. Run inline unless the caller installs a scheduler.
+(def ^:dynamic *exec-tap-fn* (fn [run] (run) true))
+(def ^:private tapset (atom #{}))
+(def add-tap (fn [f] (swap! tapset conj f) nil))
+(def remove-tap (fn [f] (swap! tapset disj f) nil))
+(def tap>
+  (fn [x]
+    (*exec-tap-fn*
+      (fn []
+        (loop [taps (seq @tapset)]
+          (when taps
+            (try ((first taps) x) (catch :default _ nil))
+            (recur (next taps))))))))
+
+(def ^:dynamic *print-err-fn* nil)
+(def set-print-fn! (fn [f] (alter-var-root #'*print-fn* (constantly f))))
+(def set-print-err-fn! (fn [f] (alter-var-root #'*print-err-fn* (constantly f))))
+(def string-print (fn [x] (*print-fn* x) nil))
+
+;; Adapt the cljs.core array builder to fixed-length object arrays.
+(deftype ArrayList [^:mutable items]
+  Object
+  (add [_ x] (set! items (conj items x)) (count items))
+  (size [_] (count items))
+  (clear [_] (set! items []))
+  (isEmpty [_] (empty? items))
+  (toArray [_] (to-array items)))
+(def array-list (fn [] (ArrayList. [])))
+
+;; Double.parseDouble accepts signed hexadecimal significands with a
+;; mandatory binary exponent. Retain one guard bit past binary64 precision
+;; and remember any nonzero discarded bits to break ties correctly.
+(def ^:private scale-binary
+  (fn [mantissa exponent]
+    (loop [n (double mantissa) factor (if (neg? exponent) 0.5 2.0)
+           bits (if (neg? exponent) (- exponent) exponent)]
+      (if (zero? bits)
+        n
+        (recur (if (odd? bits) (* n factor) n)
+               (* factor factor) (quot bits 2))))))
+
+(def ^:private rounded-binary
+  (fn [n e sticky]
+    (cond
+      (or (zero? n) (< e -1132)) 0.0
+      (> e 1023) ##Inf
+      :else
+      (loop [n n e e guard false sticky sticky]
+        (if (or (>= n 9007199254740992) (< e -1074))
+          (recur (quot n 2) (inc e) (odd? n) (or sticky guard))
+          (scale-binary (if (and guard (or sticky (odd? n))) (inc n) n) e))))))
+
+(def ^:private binary-exponent
+  (fn [s from end]
+    (when (< from end)
+      (let [c (.charCodeAt s from)
+            start (if (or (== c 43) (== c 45)) (inc from) from)]
+        (when (< start end)
+          (loop [i start value 0]
+            (if (< i end)
+              (let [d (reader-digit (.charCodeAt s i))]
+                (when (< d 10)
+                  ;; Beyond any possible shift from this string's digits.
+                  (recur (inc i) (if (> value 10000000000) value (+ (* value 10) d)))))
+              (if (== c 45) (- value) value))))))))
+
+(def ^:private hex-double
+  (fn [s start end]
+    (loop [i start n 0 e 0 dotted false seen false sticky false]
+      (when (< i end)
+        (let [c (.charCodeAt s i) d (reader-digit c)]
+          (cond
+            (< d 16)
+            (let [drop-digit (>= n 9007199254740992)]
+              (recur (inc i) (if drop-digit n (+ (* n 16) d))
+                     (+ e (if dotted -4 0) (if drop-digit 4 0))
+                     dotted true (or sticky (and drop-digit (pos? d)))))
+            (and (== c 46) (not dotted))
+            (recur (inc i) n e true seen sticky)
+            (and seen (or (== c 80) (== c 112)))
+            (if-let [power (binary-exponent s (inc i) end)]
+              (rounded-binary n (+ e power) sticky) nil)))))))
+
+(def ^:private unsigned-double
+  (fn [s start end]
+    (let [text (subs s start end)]
+      (cond
+        (= text "NaN") ##NaN
+        (= text "Infinity") ##Inf
+        (< start end)
+        (let [suffix (.charCodeAt s (dec end))
+              limit (if (or (== suffix 68) (== suffix 100)
+                            (== suffix 70) (== suffix 102))
+                      (dec end) end)]
+          (when (< start limit)
+            (if (and (< (inc start) limit) (== (.charCodeAt s start) 48)
+                     (or (== (.charCodeAt s (inc start)) 88) (== (.charCodeAt s (inc start)) 120)))
+              (hex-double s (+ 2 start) limit)
+              ;; The private decimal conversion validates point and exponent.
+              ;; Reject non-ASCII padding and radix prefixes it also accepts.
+              (when (loop [i start]
+                      (if (< i limit)
+                        (let [c (.charCodeAt s i)]
+                          (and (or (<= 48 c 57) (== c 46) (== c 43) (== c 45)
+                                   (== c 69) (== c 101))
+                               (recur (inc i))))
+                        true))
+                (let [v (suss.bootstrap/f64-coerce (subs s start limit))]
+                  (when (== v v) v))))))))))
+
+(def parse-double
+  (fn [s]
+    (when-not (string? s) (throw (parsing-err s)))
+    (let [length (.-length s)
+          start (loop [i 0]
+                  (if (and (< i length) (<= (.charCodeAt s i) 32)) (recur (inc i)) i))
+          end (loop [i length]
+                (if (and (< start i) (<= (.charCodeAt s (dec i)) 32)) (recur (dec i)) i))]
+      (when (< start end)
+        (let [c (.charCodeAt s start)
+              first-digit (if (or (== c 43) (== c 45)) (inc start) start)]
+          (when (and (< first-digit end)
+                     (not (contains? #{43 45} (.charCodeAt s first-digit))))
+            (if-let [v (unsigned-double s first-digit end)]
+              (if (== c 45) (- v) v) nil)))))))
+
+;; The primitive array cast functions in clojure.core preserve nil and
+;; identity. Use the packed storage's existing JVM class names.
+(def ^:private array-cast
+  (fn [class x]
+    (if (or (nil? x) (and (suss.bootstrap/packed-array? x) (= class (class-name x))))
+      x
+      (throw (suss.bootstrap/error (str "Cannot cast value to " class))))))
+(def bytes (fn [x] (array-cast "[B" x)))
+(def shorts (fn [x] (array-cast "[S" x)))
+(def ints (fn [x] (array-cast "[I" x)))
+(def longs (fn [x] (array-cast "[J" x)))
+(def floats (fn [x] (array-cast "[F" x)))
+(def doubles (fn [x] (array-cast "[D" x)))
+(def booleans (fn [x] (array-cast "[Z" x)))
+(def chars (fn [x] (array-cast "[C" x)))

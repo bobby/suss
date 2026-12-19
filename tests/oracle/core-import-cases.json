@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "35b04aaeab95f80ad5306eecbdafbb3d7fa5b990aef9d0f9125b3782bf06b925",
+  "cases-sha256": "0917c36d8ba55df32dabcad8b2d47d550a672bda2ec93074705b16d800d244a8",
   "cases": [
     {
       "id": "nil",
@@ -860,6 +860,97 @@
       "oracle": "suss",
       "why": "The Suss UUID constructor validates the same text as its tagged literal reader.",
       "expected": "true"
+    },
+    {
+      "id": "coverage-meta-atom",
+      "source": "(let [a (atom 1 :meta {:before 2})] [(alter-meta! a update :before + 3) (reset-meta! a {:b true}) (meta a) (reset-meta! a nil) (meta a) @a])",
+      "expected": "[{:before 5} {:b true} {:b true} nil nil 1]"
+    },
+    {
+      "id": "coverage-meta-error",
+      "source": "(let [a (atom 1 :meta {:k true})] [(try (alter-meta! a (fn [_] 1)) (catch :default _ :invalid)) (meta a) (try (reset-meta! [] {}) (catch :default _ :invalid))])",
+      "expected": "[:invalid {:k true} :invalid]"
+    },
+    {
+      "id": "coverage-meta-var",
+      "source": "(do (def meta-target 8) (let [v #'meta-target] [(:custom (alter-meta! v assoc :custom 3)) (:name (reset-meta! v {:n false})) (:n (meta v)) @v]))",
+      "expected": "[3 nil false 8]"
+    },
+    {
+      "id": "coverage-test",
+      "source": "(let [calls (atom 0)] [(test (with-meta [] {:test (fn [] (swap! calls inc))})) @calls (test (fn [] nil))])",
+      "expected": "[:ok 1 :no-test]"
+    },
+    {
+      "id": "coverage-special-symbol",
+      "source": "(mapv special-symbol? '[if quote fn fn* do catch finally def var let let* recur case case* . set! & reify* other/if :if nil])",
+      "expected": "[true true false true true true true true true false true true false true true true true true false false false]"
+    },
+    {
+      "id": "coverage-create-ns",
+      "source": "(let [a (create-ns 'api.example)] [(ns-name a) (identical? a (create-ns 'api.example)) (identical? a (find-ns 'api.example))])",
+      "expected": "[api.example true true]"
+    },
+    {
+      "id": "coverage-cause",
+      "source": "(let [t (ex-info \"outer\" {:clojure.error/phase :execution} (ex-info \"inner\" {:i 1})) m (Throwable->map t)] [(:phase m) (:cause m) (:data m) (mapv :message (:via m)) (mapv :data (:via m))])",
+      "expected": "[:execution \"inner\" {:i 1} [\"outer\" \"inner\"] [{:clojure.error/phase :execution} {:i 1}]]"
+    },
+    {
+      "id": "coverage-tap-hook",
+      "source": "(let [events (atom []) f (fn [x] (swap! events conj x)) g (fn [_] (throw (ex-info \"boom\" {})))] (try [(add-tap f) (add-tap f) (add-tap g) (binding [*exec-tap-fn* (fn [_] false)] (tap> :skip)) (tap> nil) (tap> false) (remove-tap f) (tap> 1) @events] (finally (remove-tap f) (remove-tap g))))",
+      "oracle": "suss",
+      "why": "ClojureScript supplies the overridable tap executor. Suss runs callbacks inline by default.",
+      "expected": "[nil nil nil false true true nil true [nil false]]"
+    },
+    {
+      "id": "coverage-print-hook",
+      "source": "(let [old *print-fn* err *print-err-fn* events (atom []) f (fn [x] (swap! events conj x))] (try [(identical? f (set-print-fn! f)) (string-print \"x\") (identical? f (set-print-err-fn! f)) (*print-err-fn* \"y\") @events] (finally (set-print-fn! old) (set-print-err-fn! err))))",
+      "oracle": "suss",
+      "why": "Suss has separate output and error callback roots.",
+      "expected": "[true nil true [\"x\" \"y\"] [\"x\" \"y\"]]"
+    },
+    {
+      "id": "coverage-array-list",
+      "source": "(let [a (array-list)] [(.isEmpty a) (.add a 4) (.add a 9) (.size a) (aget (.toArray a) 1) (do (.clear a) (.isEmpty a))])",
+      "oracle": "suss",
+      "why": "Pinned ClojureScript array builder exposes array push counts and the underlying array.",
+      "expected": "[true 1 2 2 9 true]"
+    },
+    {
+      "id": "coverage-double-decimal",
+      "source": "(mapv parse-double [\"23\" \"+.5\" \"  -1.25e2F \" \"2.d\" \"0E-7\" \"NaN?\" \"Infinity\" \"+Infinity\" \"-Infinity\" \"1e3000\" \"1e-9999\" \"0.1\" \"1.0000000000000002\"])",
+      "expected": "[23.0 0.5 -125.0 2.0 0.0 nil ##Inf ##Inf ##-Inf ##Inf 0.0 0.1 1.0000000000000002]"
+    },
+    {
+      "id": "coverage-double-invalid",
+      "source": "[(mapv parse-double [\"\" \"   \" \"+\" \"-.\" \"++1\" \"--1\" \"+-1\" \"1e\" \"1e 9\" \"0b10\" \"0o10\" \"0x10\" \"4L\" \"1/3\" \"f\" \"NaNf\" \"inf\" \"1_2\" \"0x.p0\" \"0x1p\" \"0x1p+\" \"0x1p1.1\"]) (try (parse-double nil) (catch :default _ :invalid))]",
+      "expected": "[[nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil] :invalid]"
+    },
+    {
+      "id": "coverage-double-sign",
+      "source": "[(mapv (fn [s] (let [x (parse-double s)] (not (== x x)))) [\"NaN\" \"+NaN\" \"-NaN\"]) (mapv (fn [s] (/ 1.0 (parse-double s))) [\"-0\" \"+0.0\" \"-0x0p1\" \"-1e-9999\"])]",
+      "expected": "[[true true true] [##-Inf ##Inf ##-Inf ##-Inf]]"
+    },
+    {
+      "id": "coverage-double-hex",
+      "source": "(mapv parse-double [\"0x1p0\" \"-0X1.8p+2\" \"+0x.1P4f\" \"0x10.p-2\" \"0x1.00000000000008p0\" \"0x1.00000000000008001p0\" \"0x1.fffffffffffffp1023\" \"0x1p1024\" \"0x1p-1075\" \"0x1.01p-1075\" \"0x1p-1074\"])",
+      "expected": "[1.0 -6.0 1.0 4.0 1.0 1.0000000000000002 1.7976931348623157E308 ##Inf 0.0 4.9E-324 4.9E-324]"
+    },
+    {
+      "id": "coverage-casts",
+      "source": "(mapv (fn [f a] [(identical? a (f a)) (nil? (f nil)) (try (f []) (catch :default _ :bad))]) [bytes shorts ints longs floats doubles] [(byte-array 1) (short-array 1) (int-array 1) (long-array 1) (float-array 1) (double-array 1)])",
+      "expected": "[[true true :bad] [true true :bad] [true true :bad] [true true :bad] [true true :bad] [true true :bad]]"
+    },
+    {
+      "id": "coverage-casts-invalid",
+      "source": "[(chars nil) (booleans nil) (try (ints (long-array 1)) (catch :default _ :bad)) (try (booleans []) (catch :default _ :bad)) (try (chars \"a\") (catch :default _ :bad))]",
+      "expected": "[nil nil :bad :bad :bad]"
+    },
+    {
+      "id": "coverage-unchecked-int",
+      "source": "[(unchecked-add-int 2147483647 1) (unchecked-dec-int -2147483648) (unchecked-divide-int -9 2) (unchecked-inc-int 2147483647) (unchecked-multiply-int 65536 65536) (unchecked-negate-int -2147483648) (unchecked-remainder-int -9 2) (unchecked-subtract-int -2147483648 1)]",
+      "expected": "[-2147483648 2147483647 -4 -2147483648 0 -2147483648 -1 2147483647]"
     }
   ]
 }
