@@ -264,7 +264,7 @@ fn implementation_table(b: &mut Builder) -> u32 {
     );
     body = vec![
         LocalGet(2),
-        RefTestNonNull(HeapType::Concrete(4)),
+        RefTestNonNull(HeapType::Concrete(CLOSURE)),
         I32Eqz,
         If(BlockType::Empty),
     ];
@@ -304,14 +304,14 @@ fn satisfaction(b: &mut Builder, kind: u32, base_kind: u32, property_get: u32, p
     }
     body.extend([
         LocalGet(0),
-        RefTestNonNull(HeapType::Concrete(7)),
+        RefTestNonNull(HeapType::Concrete(OBJECT)),
         If(BlockType::Empty),
     ]);
     error(&mut body);
     body.push(End);
     body.extend([
         LocalGet(0),
-        RefTestNonNull(HeapType::Concrete(4)),
+        RefTestNonNull(HeapType::Concrete(CLOSURE)),
         I32Eqz,
         If(BlockType::Empty),
         I32Const(0),

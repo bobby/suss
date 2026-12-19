@@ -372,19 +372,20 @@ impl Analyzer<'_> {
                         "Extension requires a declared protocol",
                     )
                 })?;
-            if global.namespace() != "suss.core" {
-                let marker = self.direct_marker(protocol_name, &global);
-                effects.push(self.nominal(protocol_name, Nominal::Marker, vec![class.clone(), marker]));
-            }
             let protocol = Hir {
                 source: None,
                 span: protocol_name.span.clone(),
                 metadata: protocol_name.metadata.clone(),
                 ty: Type::Value,
-                kind: std::sync::Arc::new(Expression::Global(global)),
+                kind: std::sync::Arc::new(Expression::Global(global.clone())),
             };
             let marker = self.nominal(protocol_name, Nominal::Key(0), vec![protocol.clone()]);
             effects.push(self.nominal(protocol_name, Nominal::Marker, vec![class.clone(), marker]));
+            // Validate the live protocol value before publishing name membership.
+            if global.namespace() != "suss.core" {
+                let marker = self.direct_marker(protocol_name, &global);
+                effects.push(self.nominal(protocol_name, Nominal::Marker, vec![class.clone(), marker]));
+            }
             while index < args.len() && matches!(args[index].kind, Kind::List(_)) {
                 let method_form = &args[index];
                 index += 1;

@@ -99,7 +99,7 @@ pub(super) fn identity(b: &mut Builder) -> u32 {
         RefEq,
         Else,
         LocalGet(1),
-        RefTestNonNull(HeapType::Concrete(8)),
+        RefTestNonNull(HeapType::Concrete(LANGUAGE_ERROR)),
         If(BlockType::Result(ValType::I32)),
     ]);
     get(&mut body, 1, 8, 0);
@@ -143,7 +143,7 @@ pub(super) fn classes(b: &mut Builder, method_get: u32, method_set: u32) -> u32 
         Call(method_get),
         LocalSet(1),
         LocalGet(1),
-        RefTestNonNull(HeapType::Concrete(4)),
+        RefTestNonNull(HeapType::Concrete(CLOSURE)),
         If(BlockType::Empty),
         LocalGet(1),
         Return,
@@ -173,7 +173,7 @@ pub(super) fn classes(b: &mut Builder, method_get: u32, method_set: u32) -> u32 
             LocalGet(0), Call(b.names["numeric-class-index"]), I32Const(0), I32GeS,
             If(BlockType::Empty), I32Const(1), Return, End,
             LocalGet(0),
-            RefTestNonNull(HeapType::Concrete(4)),
+            RefTestNonNull(HeapType::Concrete(CLOSURE)),
             If(BlockType::Result(ValType::I32)),
             LocalGet(0),
             Call(b.names["closure-environment"]),

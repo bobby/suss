@@ -26,8 +26,8 @@ a saved class keep the original descriptor after a new type replaces the Var.
 Undefined is an internal sentinel struct, distinct from source nil, false and true ([ABI v3](abi-v3.md)).
 It is falsey, numerically coerces to NaN and string-coerces to `undefined`; source
 nil still coerces to zero/`null`. Ordinary protocol-object calls also return
-undefined. A `defprotocol` expression also returns undefined; downstream numeric
-and string coercions distinguish it from nil. The scalar development transport categorizes undefined as nil-like,
+undefined. A `defprotocol` expression returns the protocol name as a symbol.
+A bare fragment without Symbol returns the truthy protocol value. The scalar development transport categorizes undefined as nil-like,
 like the pinned encoder, but downstream arithmetic/string/truthiness regressions
 retain its different behavior. Compiler manifests then moved to `0.1.0+portable.2`
 (now format 3, [type names](type-names.md)); earlier artifacts reject before initialization. The recursive ABI/version1,

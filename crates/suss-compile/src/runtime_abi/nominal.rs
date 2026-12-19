@@ -9,7 +9,6 @@ use super::*;
 pub(super) const ID_GLOBAL: u32 = UNDEFINED_GLOBAL + 1;
 pub(super) const ERROR_GLOBAL: u32 = ID_GLOBAL + 1;
 pub(super) const SENTINEL_GLOBAL: u32 = ERROR_GLOBAL + 1;
-const OBJECT: u32 = 7;
 
 // Indices in the shared Wasm GC descriptor and instance layouts.
 const DESCRIPTOR_SCHEMA: u32 = 1;

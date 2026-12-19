@@ -24,7 +24,7 @@ pub(super) fn register(b: &mut Builder) -> (u32, u32, u32) {
         if writing {
             body.extend([
                 LocalGet(2),
-                RefTestNonNull(HeapType::Concrete(4)),
+                RefTestNonNull(HeapType::Concrete(CLOSURE)),
                 I32Eqz,
                 If(BlockType::Empty),
                 LocalGet(2),
@@ -161,7 +161,7 @@ pub(super) fn register(b: &mut Builder) -> (u32, u32, u32) {
                 LocalGet(fresh),
                 StructSet {
                     struct_type_index: DESCRIPTOR,
-                    field_index: 2,
+                    field_index: DESCRIPTOR_METHODS,
                 },
             ]);
         } else {
