@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "aa39aa1b2b96ce98d60ec7b46dcd98f6c32abd4a7e6ea9dd9bde3ab5569d7d9e",
+  "cases-sha256": "1d40b1611024348b7840be4e3f3f4409c1033eb8f17569d9695c3223ffc30350",
   "cases": [
     {
       "id": "mutable-field-read",
