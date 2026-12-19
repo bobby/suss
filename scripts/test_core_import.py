@@ -287,3 +287,25 @@ class CoreImportBuildTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ShippedCoreTests(unittest.TestCase):
+    def test_one_implementation_per_shipped_core_name(self):
+        from pathlib import Path
+        from cljs_inventory import Scanner, bare, declarations
+        root = Path(__file__).resolve().parents[1]
+        source = (root / 'runtime/core-import/suss/core.sus').read_text()
+        definitions = {}
+        for top in Scanner(source).all():
+            for kind, name, form, _ in declarations(top):
+                # The mutually recursive reader functions start with a nil
+                # forward declaration. Neither placeholder implements a body.
+                if (kind == 'def' and name in ('reader-syntax-quote', 'read-form')
+                        and bare(form.children[-1]).text == 'nil'):
+                    continue
+                line = source.count('\n', 0, form.start) + 1
+                self.assertNotIn(name, definitions,
+                                 f'duplicate core definition {name} on lines {definitions.get(name)} and {line}')
+                definitions[name] = line
+        for name in ('read-form', 'reader-syntax-quote', 'compare', 'type'):
+            self.assertIn(name, definitions)
