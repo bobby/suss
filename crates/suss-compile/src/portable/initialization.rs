@@ -247,7 +247,7 @@ mod tests {
             Engine::new(&config).unwrap()
         });
         let fragments = crate::portable_aot::prepare_source(
-            "(ns one) (def visits 0) (def visits 1) (def update-visits (fn [v] (def visits v))) (ns two)\n\
+            "(ns one) (def visits 0) (def visits 1) (def ^:redef update-visits (fn [v] (def visits v))) (ns two)\n\
              (one/update-visits 2) (throw 17) (one/update-visits 3)",
             None,
             &[],
