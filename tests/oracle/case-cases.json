@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "deb0b17b8a7f5e0dda6122653bdc79a1702c8de1e64c4cf07f3e59c1b99af204",
+  "cases-sha256": "4f9a8c59df07e5fd217a226522d7fc691df2c77250ed3a1b483d9349b709c46f",
   "cases": [
     {
       "id": "number-match",
@@ -199,6 +199,36 @@
       "id": "generic-tail-recur",
       "source": "(loop [n false] (case n false (recur true) true 17 19))",
       "expected": "17"
+    },
+    {
+      "id": "implicit-default-match",
+      "source": "(case 1 1 17)",
+      "expected": "17"
+    },
+    {
+      "id": "implicit-default-miss",
+      "source": "(try (case 3 1 :a 2 :b) (catch :default e (ex-message e)))",
+      "expected": "\"No matching clause: 3\""
+    },
+    {
+      "id": "implicit-default-empty",
+      "source": "(try (case :a) (catch :default e (ex-message e)))",
+      "expected": "\"No matching clause: :a\""
+    },
+    {
+      "id": "implicit-default-once",
+      "source": "(let [a (atom 0)] [(try (case (swap! a inc) 0 9) (catch :default e :miss)) @a])",
+      "expected": "[:miss 1]"
+    },
+    {
+      "id": "implicit-default-tail",
+      "source": "(loop [i 1] (case i 1 (recur 0) 0 42))",
+      "expected": "42"
+    },
+    {
+      "id": "implicit-default-mixed-keyword",
+      "source": "(with-redefs [= (fn [a b] false)] (case :a false 0 :a 1 nil 2))",
+      "expected": "1"
     }
   ]
 }

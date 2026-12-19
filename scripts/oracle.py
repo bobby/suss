@@ -134,7 +134,14 @@ def record(entry, clojure, root=ROOT, run=run_clojure, allow_unrunnable=False):
     if problems:
         raise SystemExit(f'{entry["name"]}: ' + '; '.join(problems))
     jvm = [c for c in cases if not suss_only(c)]
-    observed = parse_output(run(root, clojure, entry.get('prelude'), [(c['id'], c['source']) for c in jvm])) if jvm else {}
+    # A case opting into a newer language feature runs in its own JVM
+    # cohort. A version change must not silently re-record older expectations.
+    groups = {}
+    for case in jvm:
+        groups.setdefault(case.get('clojure', clojure), []).append((case['id'], case['source']))
+    observed = {}
+    for version, inputs in groups.items():
+        observed.update(parse_output(run(root, version, entry.get('prelude'), inputs)))
     problems = [f'{c["id"]}: not evaluated' for c in jvm if c['id'] not in observed]
     if not allow_unrunnable:
         problems += [f'{i}: JVM Clojure cannot compile it: {text}' for i, (kind, text) in observed.items()
@@ -144,7 +151,7 @@ def record(entry, clojure, root=ROOT, run=run_clojure, allow_unrunnable=False):
                  for i, (kind, text) in observed.items() if kind == 'V' and IDENTITY.search(text)]
     if problems:
         raise SystemExit(f'{entry["name"]}: ' + '; '.join(problems))
-    recorded = [dict(c) if suss_only(c) else {'id': c['id'], 'source': c['source'], **expected_fields(*observed[c['id']])}
+    recorded = [dict(c) if suss_only(c) else {**{k: c[k] for k in ('id', 'source', 'clojure') if k in c}, **expected_fields(*observed[c['id']])}
                 for c in cases]
     known = corpus.get('known-failures')
     corpus = {'schema': 1, 'clojure': clojure, 'cases-sha256': digest(root, clojure, entry, recorded)}
@@ -167,6 +174,8 @@ def validate_cases(cases):
         seen.add(identifier)
         if not isinstance(case.get('source'), str):
             problems.append(f'{identifier}: source is not a string')
+        if 'clojure' in case and (suss_only(case) or case['clojure'] != '1.13.0-alpha12'):
+            problems.append(f'{identifier}: invalid case-specific Clojure pin')
         recorded = isinstance(case.get('expected'), str) or isinstance(case.get('expected-utf16'), list)
         if suss_only(case) and not (isinstance(case.get('why'), str) and case['why'] and recorded):
             problems.append(f'{identifier}: a Suss-only case needs a why and an expected value')
@@ -199,7 +208,7 @@ def check_entry(entry, clojure, root=ROOT):
     if type(corpus.get('schema')) is not int or corpus['schema'] != 1:
         problems.append('expected corpus schema 1')
     results = {'expected', 'expected-utf16', 'threw'}
-    allowed = results | {'id', 'source', 'oracle', 'why', 'privileged'}
+    allowed = results | {'id', 'source', 'oracle', 'why', 'privileged', 'clojure'}
     for case in cases:
         identifier = case.get('id')
         if case.keys() - allowed:
@@ -250,7 +259,7 @@ def main(argv):
                 jvm += len(cases) - local
         if failed:
             return 1
-        print(f'{len(entries)} corpora, {jvm} JVM Clojure {clojure} cases and {probes} Suss probes current')
+        print(f'{len(entries)} corpora, {jvm} JVM Clojure cases and {probes} Suss probes current')
         return 0
     if argv[:1] == ['record']:
         names = argv[1:] or list(entries)
@@ -258,7 +267,7 @@ def main(argv):
         if unknown:
             raise SystemExit('unknown corpus: ' + ', '.join(unknown))
         for name in names:
-            print(f'{name}: {record(entries[name], clojure)} cases recorded on JVM Clojure {clojure}')
+            print(f'{name}: {record(entries[name], clojure)} cases recorded with pinned oracle versions')
         return 0
     raise SystemExit('usage: oracle.py --check | record [name ...]')
 

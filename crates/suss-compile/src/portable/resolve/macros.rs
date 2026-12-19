@@ -200,6 +200,9 @@ impl Environment {
                 && BOOTSTRAP_MACROS.contains(&&*global.name)
             {
                 Some(&*global.name)
+            } else if matches!(symbol.name.as_str(), "<" | "<=" | ">" | ">=" | "==") {
+                // A referred non-core function owns this call site.
+                None
             } else {
                 (BOOTSTRAP_MACROS.contains(&symbol.name.as_str()) && !scope.excluded_core.contains(&symbol.name))
                 .then_some(symbol.name.as_str())
