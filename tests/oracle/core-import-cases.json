@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "7acffcd961c702430cb159182ca712d3fedcb831abdd29e1db05a880e5a1d3fe",
+  "cases-sha256": "25a42d63e7c2c5ec0fda22af676f4f8e95e1bd30e4dc295163080cacba31cf27",
   "cases": [
     {
       "id": "nil",
@@ -765,6 +765,101 @@
       "id": "dynamic-once-and-declare",
       "source": "(do (def ^:dynamic once-bound 1) (defonce once-bound 2) (def ordinary-bound 1) (defonce ^:dynamic ordinary-bound 2) (def ^:dynamic declared 1) (declare declared) (declare ^:dynamic once-unbound) (defonce once-unbound 1) [(try (binding [once-bound 5] once-bound) (catch :default _ :invalid)) (try (binding [ordinary-bound 5] ordinary-bound) (catch :default _ :invalid)) (try (binding [declared 5] declared) (catch :default _ :invalid)) (try (binding [once-unbound 5] once-unbound) (catch :default _ :invalid))])",
       "expected": "[5 5 :invalid 5]"
+    },
+    {
+      "id": "coverage-memoize",
+      "source": "(let [calls (atom []) f (memoize (fn [& args] (swap! calls conj (vec args)) (first args)))] [(f) (f) (f nil) (f nil) (f false) (f false) (f :a :b) (f :a :b) @calls])",
+      "expected": "[nil nil nil nil false false :a :a [[] [nil] [false] [:a :b]]]"
+    },
+    {
+      "id": "coverage-memoize-throws",
+      "source": "(let [n (atom 0) f (memoize (fn [] (if (= (swap! n inc) 1) (throw (ex-info \"first\" {})) 7)))] [(try (f) (catch :default _ :failed)) (f) (f) @n])",
+      "expected": "[:failed 7 7 2]"
+    },
+    {
+      "id": "coverage-update",
+      "source": "(let [m (with-meta {:a 1 :b 2} {:src 1}) v (update-vals m inc) k (update-keys m name)] [m v (meta v) k (meta k) (update-vals nil inc) (update-keys nil inc)])",
+      "expected": "[{:a 1, :b 2} {:a 2, :b 3} {:src 1} {\"a\" 1, \"b\" 2} {:src 1} {} {}]"
+    },
+    {
+      "id": "coverage-update-order",
+      "source": "(let [calls (atom []) m (sorted-map 2 :a 1 :b)] [(update-vals m (fn [v] (swap! calls conj v) (name v))) @calls])",
+      "expected": "[{1 \"b\", 2 \"a\"} [:b :a]]"
+    },
+    {
+      "id": "coverage-predicates",
+      "source": "[(mapv boolean? [nil 0 false true \"\"]) (mapv infinite? [0 1.0 ##Inf ##-Inf ##NaN]) (try (infinite? \"abc\") (catch :default _ :invalid))]",
+      "expected": "[[false false true true false] [false false true true false] :invalid]"
+    },
+    {
+      "id": "coverage-shuffle",
+      "source": "(let [xs [1 3 2 2] s (shuffle xs)] [xs (vector? s) (sort s) (shuffle []) (shuffle nil) (shuffle [false])])",
+      "threw": "java.lang.NullPointerException: Cannot invoke \"java.util.Collection.toArray()\" because \"c\" is null"
+    },
+    {
+      "id": "coverage-rows",
+      "source": "(let [rows (to-array-2d [[1 2] [] (list false)])] [(alength rows) (aget (aget rows 0) 1) (alength (aget rows 1)) (aget (aget rows 2) 0)])",
+      "expected": "[3 2 0 false]"
+    },
+    {
+      "id": "coverage-char",
+      "source": "[(= (unchecked-char 65601) (char 65)) (= (unchecked-char -1) (char 65535))]",
+      "expected": "[true true]"
+    },
+    {
+      "id": "coverage-parse-boolean",
+      "source": "[(mapv parse-boolean [\"true\" \"false\" \"True\" \" true\" \"yes\" \"\"]) (try (parse-boolean 1) (catch :default _ :invalid))]",
+      "expected": "[[true false nil nil nil nil] :invalid]"
+    },
+    {
+      "id": "coverage-parse-uuid",
+      "source": "[(parse-uuid \"12345678-1234-5678-ABCD-1234567890AB\") (parse-uuid \"0-1-2-3-4\") (parse-uuid \"no\") (try (parse-uuid nil) (catch :default _ :invalid))]",
+      "expected": "[#uuid \"12345678-1234-5678-abcd-1234567890ab\" #uuid \"00000000-0001-0002-0003-000000000004\" nil :invalid]"
+    },
+    {
+      "id": "coverage-random-uuid",
+      "source": "(let [u (random-uuid) s (str u)] [(uuid? u) (= u (parse-uuid s)) (subs s 14 15) (contains? #{\"8\" \"9\" \"a\" \"b\"} (subs s 19 20))])",
+      "expected": "[true true \"4\" true]"
+    },
+    {
+      "id": "coverage-date-negative",
+      "source": "(mapv inst? [nil 0 \"a\" []])",
+      "expected": "[false false false false]"
+    },
+    {
+      "id": "coverage-date",
+      "source": "(let [v (date-from-ms -31)] [(inst? v) (inst-ms v) (inst-ms* v)])",
+      "oracle": "suss",
+      "why": "Suss exposes the epoch-millisecond date constructor and implements the Inst protocol.",
+      "expected": "[true -31 -31]"
+    },
+    {
+      "id": "coverage-cljs-predicates",
+      "source": "[(cloneable? [1]) (reduceable? [1]) (reduceable? 42)]",
+      "oracle": "suss",
+      "why": "Pinned ClojureScript protocol predicates on Suss vectors and scalars.",
+      "expected": "[true true false]"
+    },
+    {
+      "id": "coverage-cljs-destructuring",
+      "source": "[(seq-to-map-for-destructuring (list :a false :b nil)) (seq-to-map-for-destructuring (list {:a 1})) (seq-to-map-for-destructuring nil) (= #{1 2} (set-from-indexed-seq (seq (array 2 1 2))))]",
+      "oracle": "suss",
+      "why": "ClojureScript sequence helpers expose the Suss keyword argument normalization and set contracts.",
+      "expected": "[{:a false, :b nil} {:a 1} {} true]"
+    },
+    {
+      "id": "coverage-cljs-dispatch",
+      "source": "(do (defmulti api-dispatch :type :default :other) [(default-dispatch-val api-dispatch) ((dispatch-fn api-dispatch) {:type :one})])",
+      "oracle": "suss",
+      "why": "ClojureScript multimethod accessors project the dispatch function and fallback key.",
+      "expected": "[:other :one]"
+    },
+    {
+      "id": "coverage-uuid",
+      "source": "(= (uuid \"12345678-1234-5678-abcd-1234567890ab\") (parse-uuid \"12345678-1234-5678-abcd-1234567890ab\"))",
+      "oracle": "suss",
+      "why": "The Suss UUID constructor validates the same text as its tagged literal reader.",
+      "expected": "true"
     }
   ]
 }

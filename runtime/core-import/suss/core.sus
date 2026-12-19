@@ -13797,3 +13797,114 @@ reduces them without incurring seq initialization"
   (fn [m keys nested] (binding-merge (not-empty (apply dissoc m keys)) (some-vals nested))))
 (def ^:private --binding-missing
   (fn [missing nested] (binding-merge missing (some-vals nested))))
+;; Copyright (c) Rich Hickey. All rights reserved.
+;; The use and distribution terms for this software are covered by the
+;; Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;; which can be found in the file epl-v10.html at the root of this distribution.
+;; By using this software in any fashion, you are agreeing to be bound by
+;; the terms of this license.
+;; You must not remove this notice, or any other, from this software.
+;; SPDX-License-Identifier: EPL-1.0
+;;
+;; Adapted from org.clojure/clojure 1.12.6, clojure/core.clj
+;; SHA-256 66952fe1b060c086804cdfd9e9863277a020fb0cfe27167e709ce75e955ed72c
+;; and cljs/core.cljs at c4295f303100bbf5afac449242d30bca1126f1a1.
+;; The import inventory records the upstream definitions and adaptations.
+
+;; Clojure memoize, update-keys and update-vals. Test for a map entry
+;; rather than the cached result so that false and nil are cache hits.
+(def memoize
+  (fn [f]
+    (let [mem (atom {})]
+      (fn [& args]
+        (if-let [entry (find @mem args)]
+          (val entry)
+          (let [ret (apply f args)]
+            (swap! mem assoc args ret)
+            ret))))))
+
+(def update-keys
+  (fn [m f]
+    (let [ret (persistent!
+                (reduce-kv (fn [acc k v] (assoc! acc (f k) v))
+                           (transient {}) m))]
+      (with-meta ret (meta m)))))
+
+(def update-vals
+  (fn [m f]
+    (with-meta
+      (persistent!
+        (reduce-kv (fn [acc k v] (assoc! acc k (f v)))
+                   (if (satisfies? IEditableCollection m)
+                     (transient m)
+                     (transient {}))
+                   m))
+      (meta m))))
+
+;; cljs.core protocol queries and multimethod accessors.
+(def cloneable? (fn [x] (satisfies? ICloneable x)))
+(def reduceable? (fn [x] (satisfies? IReduce x)))
+(def default-dispatch-val (fn [multifn] (-default-dispatch-val multifn)))
+(def dispatch-fn (fn [multifn] (-dispatch-fn multifn)))
+
+(def boolean? (fn [x] (suss.bootstrap/boolean? x)))
+(def infinite?
+  (fn [x]
+    (if (number? x)
+      (let [n (double x)] (or (== n ##Inf) (== n ##-Inf)))
+      (throw (suss.bootstrap/error "infinite? requires a number")))))
+
+(def unchecked-char
+  (fn [x] (if (char? x) x (char (bit-and (unchecked-long x) 65535)))))
+
+(def to-array-2d (fn [coll] (to-array (map to-array coll))))
+(def set-from-indexed-seq (fn [iseq] (into #{} iseq)))
+(def seq-to-map-for-destructuring
+  (fn [s]
+    (if (next s)
+      (.createAsIfByAssoc PersistentArrayMap (to-array s))
+      (if (seq s) (first s) (.-EMPTY PersistentArrayMap)))))
+
+;; Fisher-Yates over a fresh vector. Draw once per nontrivial prefix.
+(def shuffle
+  (fn [coll]
+    (loop [v (vec coll) i (dec (count v))]
+      (if (pos? i)
+        (let [j (rand-int (inc i))]
+          (recur (assoc v i (nth v j) j (nth v i)) (dec i)))
+        v))))
+
+(def ^:private parsing-err
+  (fn [x] (suss.bootstrap/error (str "Expected string, got " (if (nil? x) "nil" (type x))))))
+(def parse-boolean
+  (fn [s]
+    (if (string? s)
+      (case s "true" true "false" false nil)
+      (throw (parsing-err s)))))
+(def parse-uuid
+  (fn [s]
+    (if (string? s)
+      (try (uuid-read s) (catch :default _ nil))
+      (throw (parsing-err s)))))
+(def uuid (fn [s] (uuid-read s)))
+
+;; A version 4 UUID uses six independent random chunks. Keep the version
+;; and variant bits fixed even when the source returns all zeroes.
+(def ^:private uuid-random-word
+  (fn []
+    (bit-or (bit-shift-left (rand-int 4194304) 42)
+            (bit-shift-left (rand-int 2097152) 21)
+            (rand-int 2097152))))
+(def random-uuid
+  (fn []
+    (uuid-from-parts
+      (bit-or 16384 (bit-and -61441 (uuid-random-word)))
+      (bit-or -9223372036854775808 (bit-and 4611686018427387903 (uuid-random-word))))))
+
+(defprotocol Inst
+  (inst-ms* [inst]))
+(extend-type BootstrapDate
+  Inst
+  (inst-ms* [date] (long (.valueOf date))))
+(def inst? (fn [x] (satisfies? Inst x)))
+(def inst-ms (fn [x] (inst-ms* x)))
