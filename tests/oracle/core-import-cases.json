@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0917c36d8ba55df32dabcad8b2d47d550a672bda2ec93074705b16d800d244a8",
+  "cases-sha256": "9153d7afc6df85a9843c16c70bf663a0d3c8d085641fc91bae6500b08ed3f4a8",
   "cases": [
     {
       "id": "nil",
@@ -951,6 +951,23 @@
       "id": "coverage-unchecked-int",
       "source": "[(unchecked-add-int 2147483647 1) (unchecked-dec-int -2147483648) (unchecked-divide-int -9 2) (unchecked-inc-int 2147483647) (unchecked-multiply-int 65536 65536) (unchecked-negate-int -2147483648) (unchecked-remainder-int -9 2) (unchecked-subtract-int -2147483648 1)]",
       "expected": "[-2147483648 2147483647 -4 -2147483648 0 -2147483648 -1 2147483647]"
+    },
+    {
+      "id": "coverage-publics",
+      "source": "(do (def visible-api 81) (def ^:private hidden-api 82) (let [pub (ns-publics *ns*)] [(= #'visible-api (get pub 'visible-api)) (contains? pub 'hidden-api) (= #'hidden-api (get (ns-interns *ns*) 'hidden-api))]))",
+      "expected": "[true false true]"
+    },
+    {
+      "id": "coverage-resolve",
+      "source": "(do (def live-api 13) [(= #'live-api (resolve 'live-api)) (resolve 'missing-api) (resolve 'no.such/name) (= #'live-api (ns-resolve *ns* 'live-api)) (resolve {'live-api 1} 'live-api) (= #'inc (resolve 'clojure.core/inc))])",
+      "expected": "[true nil nil true nil true]"
+    },
+    {
+      "id": "coverage-interns",
+      "source": "(do (def source-api 23) (= #'source-api (get (ns-interns* (ns-name *ns*)) 'source-api)))",
+      "oracle": "suss",
+      "why": "The ClojureScript namespace helper uses the live Suss session catalog.",
+      "expected": "true"
     }
   ]
 }

@@ -324,3 +324,20 @@
 (def doubles (fn [x] (array-cast "[D" x)))
 (def booleans (fn [x] (array-cast "[Z" x)))
 (def chars (fn [x] (array-cast "[C" x)))
+
+;; Resolve through the same aliases, excludes and refers as syntax quote.
+;; The native namespace catalog returns the live Var for this phase.
+(def ns-resolve
+  (fn
+    ([ns sym] (ns-resolve ns nil sym))
+    ([ns env sym]
+     (when-not (contains? env sym)
+       (let [target (binding [*ns* (the-ns ns)] (reader-resolve-symbol sym))
+             scope (namespace target)
+             ns-name (if (= scope "cljs.core") "suss.core" scope)
+             owner (if scope (find-ns (symbol ns-name)) (the-ns ns))]
+         (when owner (get (ns-interns owner) (symbol (name target)))))))))
+(def resolve
+  (fn
+    ([sym] (ns-resolve *ns* sym))
+    ([env sym] (ns-resolve *ns* env sym))))

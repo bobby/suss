@@ -305,3 +305,24 @@
         (recur (seq (drop-while seq? (next remaining)))
                (conj forms `(extend-type ~target ~protocol ~@methods))))
       (cons 'do forms))))
+
+;; Adapted from clojure.core/with-out-str. The Suss string buffer and
+;; writer already implement the print protocol used by *out*.
+(defmacro with-out-str [& body]
+  `(let [buffer# (BootstrapPrinterStringBuffer. nil)]
+     (binding [*out* (StringBufferWriter. buffer#)]
+       ~@body)
+     (.toString buffer#)))
+
+;; Adapted from cljs/core.cljc at c4295f303100bbf5afac449242d30bca1126f1a1,
+;; lines 1159–1162, 1204–1218 and 1231–1233. Use Suss numeric operations.
+(defmacro divide [x & more] (list* `/ x more))
+(defmacro unsafe-bit-and [x y & more] (list* `bit-and x y more))
+(defmacro unchecked-max
+  ([x] x)
+  ([x y] `(let [x# ~x y# ~y] (if (> x# y#) x# y#)))
+  ([x y & more] `(max (max ~x ~y) ~@more)))
+(defmacro unchecked-min
+  ([x] x)
+  ([x y] `(let [x# ~x y# ~y] (if (< x# y#) x# y#)))
+  ([x y & more] `(min (min ~x ~y) ~@more)))

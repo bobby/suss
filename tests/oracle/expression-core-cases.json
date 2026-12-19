@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8aab7aec72f913c5e91b251ed1e6c11b58fde16f8347a572b673bc0fad4025ef",
+  "cases-sha256": "d14944e846e3c3cc2bef5204bf1113eba9bb57a8546e38619e11f3620a6d17b7",
   "cases": [
     {
       "id": "expression-core-00",
@@ -406,6 +406,18 @@
       "id": "public-macro-extend-protocol",
       "source": "(do (defprotocol PublicLabel (get-label [x])) (deftype FirstLabel []) (deftype OtherLabel []) (extend-protocol PublicLabel FirstLabel (get-label [_] :first) OtherLabel (get-label [_] :other)) [(get-label (FirstLabel.)) (get-label (OtherLabel.))])",
       "expected": "[:first :other]"
+    },
+    {
+      "id": "public-macro-capture",
+      "source": "[(with-out-str) (with-out-str (print \"first\") (println :second) (prn [\"x\" 1])) (with-out-str (print \"outer\") (with-out-str (print \"inner\"))) (with-out-str (try (with-out-str (throw (ex-info \"x\" {}))) (catch :default e (print (ex-message e)))))]",
+      "expected": "[\"\" \"first:second\\n[\\\"x\\\" 1]\\n\" \"outer\" \"x\"]"
+    },
+    {
+      "id": "public-macro-numbers",
+      "oracle": "suss",
+      "source": "[(divide 2) (divide 8 2) (divide 8 2 2) (unsafe-bit-and 7 6) (unsafe-bit-and 7 6 5) (unchecked-min 2) (unchecked-min 2 3) (unchecked-min 2 1 0) (unchecked-max 2) (unchecked-max 2 3) (unchecked-max 1 3 5)]",
+      "why": "ClojureScript names expand to operations over the Suss numeric tower.",
+      "expected": "[1/2 4 2 6 4 2 2 0 2 3 5]"
     }
   ]
 }

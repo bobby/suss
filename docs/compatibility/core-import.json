@@ -196,7 +196,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "c3568578e66df3a8155813a69313ecba55a4342a3a5a401cb99639adc6d5e7e0"
+      "sha256": "ab8af1829a8a632e90e8f1f8a84f5db8b9c8e322afe9f91c88dc0d0f611050a9"
     }
   }
 }
