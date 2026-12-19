@@ -34,6 +34,35 @@ impl Analyzer<'_> {
             )),
         }
     }
+    fn binding_error(&self, form: &Form, text: String) -> Hir {
+        let message = self.literal_form(form, Literal::String(text.encode_utf16().collect()));
+        let exception = self.nominal(form, Nominal::LanguageError, vec![message]);
+        Hir {
+            source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
+            kind: std::sync::Arc::new(Expression::Throw(Box::new(exception))),
+        }
+    }
+
+    pub(super) fn assign_dynamic(&mut self, form: &Form, global: Global, value: Hir) -> Hir {
+        // Evaluate the RHS exactly once, even on a failed assignment.
+        let value = self.fresh_binding(form, value);
+        let node = |kind| Hir {
+            source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
+            kind: std::sync::Arc::new(kind),
+        };
+        let error = self.binding_error(form, format!(
+            "Can't change/establish root binding of: {} with set", global.name()));
+        let cell = node(Expression::GlobalCell(global));
+        let read = self.local(form, value.id);
+        let updated = self.nominal(form, Nominal::BindingTrySet, vec![cell, read.clone()]);
+        let body = node(Expression::If {
+            condition: Box::new(updated),
+            consequent: Box::new(read),
+            alternative: Box::new(error),
+        });
+        node(Expression::Let { bindings: vec![value], body: Box::new(body) })
+    }
+
     pub(super) fn dynamic_scope(
         &mut self,
         form: &Form,
@@ -80,10 +109,29 @@ impl Analyzer<'_> {
             } else { &pair[1] };
             bindings.push((self.assignment_target(&pair[0])?, self.form(value)?));
         }
+        let mut invalid = None;
+        if !roots && !self.privileged {
+            for (global, _) in &bindings {
+                let dynamic = self.environment.definition_info(global)
+                    .map(|info| metadata_flag(&info.declaration, "dynamic"))
+                    .transpose()?.unwrap_or(false);
+                if !dynamic {
+                    invalid = Some(format!("Can't dynamically bind non-dynamic var: {}/{}",
+                        global.namespace(), global.name()));
+                    break;
+                }
+            }
+        }
         let target = self.target.take();
         let body = self.body(&args[1..], form.span.clone(), context.returning(), false);
         self.target = target;
         let body = body?;
+        if let Some(message) = invalid {
+            // Clojure validates the completed binding map before installing it.
+            let mut effects: Vec<_> = bindings.into_iter().map(|(_, value)| value).collect();
+            effects.push(self.binding_error(form, message));
+            return Ok(self.do_hir(form, effects));
+        }
         if roots {
             let mut globals = std::collections::BTreeSet::new();
             // Distinct source keys may resolve to the same Var. Clojure
@@ -93,11 +141,8 @@ impl Analyzer<'_> {
                 let namespace = if duplicate.namespace() == "suss.core" {
                     "clojure.core"
                 } else { duplicate.namespace() };
-                let message = self.literal_form(form, Literal::String(
-                    format!("Duplicate key: #'{namespace}/{}", duplicate.name()).encode_utf16().collect()));
-                let exception = self.nominal(form, Nominal::LanguageError, vec![message]);
-                let failure = Hir { source: None, span: form.span.clone(), metadata: vec![],
-                    ty: Type::Value, kind: std::sync::Arc::new(Expression::Throw(Box::new(exception))) };
+                let failure = self.binding_error(form,
+                    format!("Duplicate key: #'{namespace}/{}", duplicate.name()));
                 let mut effects = bindings.into_iter().map(|(_, initializer)| initializer).collect::<Vec<_>>();
                 effects.push(failure);
                 return Ok(self.do_hir(form, effects));

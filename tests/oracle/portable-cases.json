@@ -1,13 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "96ca74a851c0b42cd3eb71c929e695e85cab6e0f4628aa933e6190419ee5268a",
-  "known-failures": {
-    "dynamic-snapshot-before-initializers": "#684",
-    "dynamic-initializer-throw-keeps-effects": "#684",
-    "dynamic-non-dynamic-binding": "#684",
-    "dynamic-set-expression-result": "#684"
-  },
+  "cases-sha256": "c19aaaf605740629ef53eeb8097424d858a30162bb77e986509525b5cd55ada9",
   "cases": [
     {
       "id": "rounding",
@@ -2639,6 +2633,26 @@
       "id": "nullable-product-binary",
       "source": "((fn [x] (* (* x) 2)) nil)",
       "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
+    },
+    {
+      "id": "dynamic-set-right-hand-side",
+      "source": "(do (def plain 1) (def ran 0) (try (set! plain (do (def ran 1) 42)) (catch :default e nil)) (+ plain ran))",
+      "expected": "2"
+    },
+    {
+      "id": "dynamic-reject-after-values",
+      "source": "(do (def plain 1) (def ^:dynamic *b* 0) (def ran 0) (try (binding [plain (do (def ran 1) 2) *b* (do (def ran 3) 4)] (def ran 7)) (catch :default e nil)) (+ plain *b* ran))",
+      "expected": "4"
+    },
+    {
+      "id": "dynamic-set-through-closure",
+      "source": "(do (def ^:dynamic *x* 1) (let [f (fn [] (set! *x* 7))] (+ (binding [*x* 2] (+ (f) *x*)) *x*)))",
+      "expected": "15"
+    },
+    {
+      "id": "dynamic-set-under-redefs",
+      "source": "(do (def ^:dynamic *x* 1) (with-redefs [*x* 2] (try (set! *x* 3) (catch :default e *x*))))",
+      "expected": "2"
     }
   ]
 }
