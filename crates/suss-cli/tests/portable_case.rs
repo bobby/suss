@@ -353,9 +353,11 @@ fn generic_case_many_mixed_constants_keep_order_selector_once_and_duplicate_guar
             assert_eq!(error.span, span);
             // The primary fixture records the JVM root cause; the native
             // compiler retains its stage and exact source location around it.
-            assert_eq!(error.message, format!(
-                "Compiled macro expansion failed during compiled macro invocation: {message} at bytes {}..{}",
-                span.start, span.end));
+            let expected = format!(
+                "Compiled macro expansion failed during compiled macro invocation: {message}"
+            );
+            assert_eq!(error.message, expected);
+            assert_eq!(error.to_string(), format!("{expected} at bytes {span:?}"));
             assert_eq!(caller.stats(), before);
             assert!(caller.eval("large-case-ghost").unwrap_err().to_string().contains("Unresolved"));
         }
