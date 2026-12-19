@@ -216,6 +216,10 @@ jobs:
         run: |
           cargo test --workspace --locked --lib --bins --examples -- --test-threads=2
           cargo test --workspace --locked --doc -- --test-threads=2
+      - name: Verify docsite quickstart and WIT snippets against suss
+        run: |
+          cargo build --profile test --locked -p suss-cli --bin suss
+          python3 website/verify.py --suss target/debug/suss
       # Keep only the large native modules (the runtime and core images, which
       # every test program shares); per-form modules and components are cheap
       # to rebuild and would make the cache several GB (#403). Entries are keyed
@@ -276,16 +280,31 @@ jobs:
           path: target/suss/cache/v1/native-module
           key: suss-native-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-shard${{ matrix.shard }}-${{ github.run_id }}
 
-  # Future M17-04 website/docsite build job plugs in here with:
-  #   needs: changes
-  #   if: needs.changes.outputs.website == 'true'
+  website:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify docsite structure and links
+        run: python3 website/verify.py
+      - name: Install mdBook
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/rust-lang/mdBook/releases/download/v0.4.48/mdbook-v0.4.48-x86_64-unknown-linux-gnu.tar.gz \
+            | tar -xz -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/mdbook" --version
+      - name: Build docsite
+        run: mdbook build website
 
   # Preserve the required check name; skipped/cancelled partitions cannot pass
   # when `code=true`, while docs-only and website-only changes pass once
   # `guardrails` (and any applicable area job) succeeds.
   test:
     if: always()
-    needs: [changes, guardrails, foundation, integration]
+    needs: [changes, guardrails, foundation, integration, website]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -294,8 +313,10 @@ jobs:
           CHANGES_RESULT: ${{ needs.changes.result }}
           GUARDRAILS_RESULT: ${{ needs.guardrails.result }}
           RUN_CODE: ${{ needs.changes.outputs.code }}
+          RUN_WEBSITE: ${{ needs.changes.outputs.website }}
           FOUNDATION_RESULT: ${{ needs.foundation.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
+          WEBSITE_RESULT: ${{ needs.website.result }}
         run: |
           test "$CHANGES_RESULT" = success
           test "$GUARDRAILS_RESULT" = success
@@ -307,5 +328,13 @@ jobs:
             test "$INTEGRATION_RESULT" = skipped
           else
             echo "::error::Unexpected RUN_CODE value: $RUN_CODE"
+            exit 1
+          fi
+          if [ "$RUN_WEBSITE" = "true" ]; then
+            test "$WEBSITE_RESULT" = success
+          elif [ "$RUN_WEBSITE" = "false" ]; then
+            test "$WEBSITE_RESULT" = skipped
+          else
+            echo "::error::Unexpected RUN_WEBSITE value: $RUN_WEBSITE"
             exit 1
           fi
