@@ -231,7 +231,7 @@
       (let [found (registered-namespace name)]
         (if (nil? found)
           (let [created (new-namespace name)]
-            (set! namespace-registry (conj namespace-registry created))
+            (def ^:private namespace-registry (conj namespace-registry created))
             created)
           found))
       (throw (suss.bootstrap/error "Namespace name must be a symbol")))))
@@ -245,7 +245,7 @@
 (def ^:private run-pending-publication!
   (fn []
     (let [publish pending-publication]
-      (if (nil? publish) nil (do (set! pending-publication nil) (publish) nil)))))
+      (if (nil? publish) nil (do (def ^:private pending-publication nil) (publish) nil)))))
 (def ^:private publish-namespace!
   (fn [name scope declared]
     ;; Core's deferred publication replaces its lists, so it runs before any
@@ -444,7 +444,7 @@
 ;; Each #() literal's argument names and each auto-gensym share this counter.
 (def ^:private reader-id 0)
 (def ^:private reader-next-id
-  (fn [] (set! reader-id (inc reader-id)) reader-id))
+  (fn [] (def ^:private reader-id (inc reader-id)) reader-id))
 
 ;; Unit classes, built at the first read: 0 a token constituent, 1 whitespace
 ;; or a comma, 2 another delimiter.
@@ -460,7 +460,7 @@
       (let [delimiters (array 40 41 91 93 123 125 34 59 96 126 64 94 92)]
         (loop [i 0]
           (if (< i (alength delimiters)) (do (aset classes (aget delimiters i) 2) (recur (inc i))) nil)))
-      (set! reader-classes classes))))
+      (def ^:private reader-classes classes))))
 ;; Unicode White_Space outside ASCII, as Rust's char::is_whitespace.
 (def ^:private reader-wide-space?
   (fn [c]
@@ -1063,7 +1063,7 @@
 (def ^:private record-readers {})
 (def ^:private register-record-reader!
   (fn [type positional fields from-map]
-    (set! record-readers
+    (def ^:private record-readers
           (assoc record-readers (suss.bootstrap/type-name type) (array positional fields from-map)))
     nil))
 (def ^:private reader-record
@@ -1403,7 +1403,7 @@
         (list reader-with-meta-symbol result (reader-syntax-quote st start metadata gensyms))
         result))))
 
-(set! reader-syntax-quote
+(def ^:private reader-syntax-quote
   ;; Each nested syntax quote makes its expansion about four times deeper, so
   ;; the expansion counts against the nesting bound too.
   (fn [st start form gensyms]
@@ -1545,14 +1545,14 @@
                             (if (aget st 3)
                               (reader-not-edn st start 2 "Reader conditionals are not EDN")
                               (reader-conditional-form st (aget st 0) (aget st 2) start))))
-      (set! reader-dispatches dispatches)
-      (set! reader-leads leads))))
+      (def ^:private reader-dispatches dispatches)
+      (def ^:private reader-leads leads))))
 (def ^:private reader-too-deep
   (fn [st start]
     (reader-fail st start
                  (if (aget st 3) "EDN nesting exceeds the depth limit" "Reader nesting exceeds the depth limit")
                  false)))
-(set! read-form
+(def ^:private read-form
   (fn [st]
     (let [start (aget st 1) depth (inc (aget st 9))]
       (if (< reader-max-depth depth) (reader-too-deep st start) nil)

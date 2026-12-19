@@ -13,7 +13,7 @@ fn declaration_metadata_merge_and_tag_precedence() {
     for phase in [Phase::Runtime, Phase::Macro] {
         let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
         session
-            .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
+            .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
             .unwrap();
         session.enter_namespace("user").unwrap();
         let mut macros = CompiledMacros::new().unwrap();
@@ -102,7 +102,7 @@ fn raw_function_metadata_is_preserved_before_completed_callable_overlays() {
     for phase in [Phase::Runtime, Phase::Macro] {
         let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
         session
-            .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
+            .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
             .unwrap();
         session.enter_namespace("user").unwrap();
         let mut macros = CompiledMacros::new().unwrap();

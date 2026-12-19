@@ -442,7 +442,7 @@ fn flags(h: &mut Harness, name: &str) -> i32 {
         .unwrap()
         .field(&mut h.store, 1)
         .unwrap()
-        .unwrap_i32()
+        .unwrap_i32() & 3 // Only boundness and frame history determine the read path.
 }
 
 #[test]

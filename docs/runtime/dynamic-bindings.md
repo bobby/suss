@@ -18,6 +18,14 @@ parent-frame entries without writing root cells, so root definitions survive
 normal return, language throws and fuel recovery. Arithmetic macro calls keep
 their compiled meaning while first-class arithmetic values use live cells.
 
+Source `binding` checks each Var's current eligibility after all initializers
+finish and before publishing the frame. A top-level definition sets or clears
+that flag according to its `^:dynamic` declaration. A nested dynamic declaration
+enables binding when its enclosing expression is compiled for evaluation,
+even if the function containing it never runs. A nested ordinary definition
+can replace the root without clearing eligibility. Changing a metadata map
+alone does not change the flag. `with-redefs` can replace ordinary roots.
+
 ## Runtime and recovery
 
 ABI v1's existing Frame type stores a parent and private copied Args entries of
@@ -65,8 +73,7 @@ values. A finer fuel sweep then exposed publication of the parent before restora
 finished (root 2 rather than snapshot 1 at fuel 430). Failures are retained in
 [archived execution notes][execution-archive], rather than skipped or called successful.
 
-Source `binding` requires `^:dynamic` on every target. Validation runs
-after the initializers and before the frame becomes visible. A Var `set!`
+A Var `set!`
 evaluates its right-hand side once, then writes the nearest active binding
 and returns the assigned value. Without a binding it throws and leaves the
 root untouched. Use `alter-var-root` for an explicit root update and
@@ -115,7 +122,7 @@ storage, so descendants cannot restore a parent's roots.
 Twelve actual Clojure1.12.6 controls are retained under
 `results/m12-eval/with-redefs-root-primary`. Both phases and actual compiled
 macros compare them after GC. Native root-lease ownership, pending-await/cancel
-and2000-step fuel tests pass with all earlier binding guards (318 focused tests
+and 2000-step fuel tests pass with all earlier binding guards (318 focused tests
 total). Earlier wrong-value and IR-admission failures remain source-qualified;
 `verify-root-redefs-checkpoint.py` conserves the executed source and receipts.
 Broader/full/review/final-head CI remain required on this compiler change.

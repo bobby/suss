@@ -5,7 +5,7 @@
  (future (binding [*ticket* ticket]
   (let [gate (suss.async/completion)]
    (assert (not (contains? gates [ticket 0])))
-   (set! gates (assoc gates [ticket 0] gate))
+   (def gates (assoc gates [ticket 0] gate))
    (try
     (let [outcome
       (try
@@ -15,15 +15,15 @@
          (if (= mode 2) (throw "source-body-error")
           (suss.result/ok (assoc packet :label (str (:label packet) suffix)
                             :items (conj (:items packet) delta))))))
-       (catch :default error (set! caught (inc caught)) (suss.result/err (str "caught-" ticket))))]
-     (set! bodies (inc bodies)) outcome)
+       (catch :default error (def caught (inc caught)) (suss.result/err (str "caught-" ticket))))]
+     (def bodies (inc bodies)) outcome)
     (finally
      (let [cleanup (suss.async/completion)]
-      (set! gates (assoc gates [ticket 1] cleanup))
+      (def gates (assoc gates [ticket 1] cleanup))
       (await cleanup)
       (assert (= *ticket* ticket))
-      (set! gates (dissoc gates [ticket 0] [ticket 1]))
-      (set! finished (inc finished)) (set! last-ticket ticket))))))))
+      (def gates (dissoc gates [ticket 0] [ticket 1]))
+      (def finished (inc finished)) (def last-ticket ticket))))))))
 (defn run [ticket packet mode] (work ticket packet mode "|run"))
 (defn run-alt [ticket packet mode] (work ticket packet mode "|alt"))
 (defn ready [ticket phase] (contains? gates [ticket phase]))

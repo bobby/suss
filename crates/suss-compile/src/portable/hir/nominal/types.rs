@@ -393,7 +393,7 @@ impl Analyzer<'_> {
             span: form.span.clone(),
             metadata: Vec::new(),
             ty: Type::Value,
-            kind: std::sync::Arc::new(Expression::Definition { compiler_root: false, result: None, constant: None,
+            kind: std::sync::Arc::new(Expression::Definition { compiler_root: false, bindable: None, result: None, constant: None,
                 global: cell.clone(),
                 name_metadata: Vec::new(),
                 name_span: form.span.clone(),

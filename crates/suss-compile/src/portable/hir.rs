@@ -575,6 +575,8 @@ pub enum Expression {
         /// Only the compiler's converted top-level macro declaration preserves
         /// an enrolled staging root. Nested/user definitions are real writes.
         compiler_root: bool,
+        /// Some for a source declaration changing dynamic binding eligibility.
+        bindable: Option<bool>,
         /// Native Var result after a successful write; absent during bootstrap.
         result: Option<Box<Hir>>,
         /// An initialized scalar constant revision, published with its live var.
@@ -719,6 +721,13 @@ pub(super) struct Analyzer<'a> {
     next: usize,
     next_loop: usize,
     analysis_depth: usize,
+    // Count contexts including synthetic function bodies. Those do not
+    // consume source nesting depth but must end top-level evaluation.
+    // Directly evaluated do and def forms preserve top-level declaration
+    // semantics. A compiled expression can intern nested dynamic Vars at
+    // its own evaluation site, even when their function never runs.
+    evaluation_depth: usize,
+    dynamic_declarations: BTreeMap<Global, Hir>,
     analysis_contexts: Vec<super::AnalysisContext>,
     source_namespace: Option<(u64, Phase, String, std::sync::Arc<SourceNamespace>)>,
     namespace_snapshot: Option<std::sync::Arc<SourceNamespace>>,
@@ -820,7 +829,7 @@ impl Analyzer<'_> {
         let construction = node(Expression::Call { callee: Box::new(node(Expression::Global(helper))), arguments });
         let cell = self.environment.constant_cell(self.phase);
         self.pattern_sites.push((value.clone(), cell.clone()));
-        let initialize = node(Expression::Definition { compiler_root: false, result: None, constant: None, global: cell.clone(),
+        let initialize = node(Expression::Definition { compiler_root: false, bindable: None, result: None, constant: None, global: cell.clone(),
             name_metadata: vec![], name_span: form.span.clone(), docstring: None,
             initializer: Some(Box::new(construction)), once: true, linked: None });
         self.fragment_initializers.insert(cell.clone(), initialize);
@@ -963,6 +972,13 @@ impl Analyzer<'_> {
         self.analysis_depth -= 1;
         self.analysis_contexts.pop();
         self.origin = previous_origin;
+        if self.analysis_contexts.len() == self.evaluation_depth && name_hint.is_none()
+            && !self.dynamic_declarations.is_empty() {
+            let mut block = std::mem::take(&mut self.dynamic_declarations)
+                .into_values().collect::<Vec<_>>();
+            block.push(result?);
+            return Ok(self.do_hir(form, block));
+        }
         result
     }
 }
@@ -1198,6 +1214,8 @@ pub(crate) fn prepare_fragment(
         next: ids.0,
         next_loop: ids.1,
         analysis_depth: 0,
+        evaluation_depth: 0,
+        dynamic_declarations: BTreeMap::new(),
         analysis_contexts: Vec::new(),
         source_namespace: None,
         fragment_links: BTreeSet::new(),

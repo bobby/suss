@@ -39,7 +39,7 @@ fn ordinary_source_core_loads_and_reads_the_live_get_callback_in_both_phases() {
         let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
         session.set_operation_fuel(100_000_000);
         session
-            .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
+            .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
             .unwrap();
         session.enter_namespace("user").unwrap();
         assert_eq!(

@@ -265,7 +265,12 @@ fn nested_multi_target_pop_is_restartable_at_every_fuel_boundary() {
     s.eval("(def ^:dynamic *x* 1) (def ^:dynamic *y* 2) (def entered false)")
         .unwrap();
     let mut interrupted = 0;
-    for fuel in 1..=2000 {
+    for fuel in 1..=4000 {
+        // Each eval instantiates a module. Stay within Wasmtime's per-store
+        // instance limit while still sweeping every fuel boundary.
+        if fuel % 1000 == 0 {
+            s = Session::new().unwrap();
+        }
         s.set_operation_fuel(50_000);
         s.eval("(def ^:dynamic *x* 1) (def ^:dynamic *y* 2) (def entered false)")
             .unwrap();
@@ -306,7 +311,12 @@ fn root_redefinition_install_and_pop_are_recoverable_at_every_fuel_boundary() {
     s.eval("(def ^:dynamic *root* 1) (def entered false) (def prefix 0)").unwrap();
     let mut interrupted = 0;
     let mut completed = 0;
-    for fuel in 1..=2000 {
+    for fuel in 1..=4000 {
+        // Each eval instantiates a module. Stay within Wasmtime's per-store
+        // instance limit while still sweeping every fuel boundary.
+        if fuel % 1000 == 0 {
+            s = Session::new().unwrap();
+        }
         s.set_operation_fuel(50_000);
         s.eval("(def ^:dynamic *root* 1) (def entered false) (def prefix 0)").unwrap();
         s.set_operation_fuel(fuel);

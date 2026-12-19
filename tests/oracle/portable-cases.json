@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c19aaaf605740629ef53eeb8097424d858a30162bb77e986509525b5cd55ada9",
+  "cases-sha256": "4ddce6ee7bdf420e6d6db23a5edba517687e858896ed7e42c2bd35f5ec54ab82",
   "cases": [
     {
       "id": "rounding",
@@ -2653,6 +2653,21 @@
       "id": "dynamic-set-under-redefs",
       "source": "(do (def ^:dynamic *x* 1) (with-redefs [*x* 2] (try (set! *x* 3) (catch :default e *x*))))",
       "expected": "2"
+    },
+    {
+      "id": "dynamic-late-check",
+      "source": "(do (def ^:dynamic first-var 1) (def first-f (fn [] (binding [first-var 99] first-var))) (def first-var 2) (def second-var 1) (def second-f (fn [] (binding [second-var 99] 42))) (def ^:dynamic second-var 2) (+ (try (first-f) (catch :default _ 0)) (try (second-f) (catch :default _ -1))))",
+      "expected": "42"
+    },
+    {
+      "id": "dynamic-initializer-def",
+      "source": "(do (def ^:dynamic live-target 1) (def ^:dynamic other-target 2) (def trace 0) (binding [live-target (do (def trace 1) 7) other-target (do (def live-target 3) (def trace (+ trace 1)) 8)] (+ live-target other-target trace)))",
+      "expected": "17"
+    },
+    {
+      "id": "dynamic-compiled-declaration",
+      "source": "(do (def late-dynamic 1) (def set-dynamic (fn [] (def ^:dynamic late-dynamic 2))) (binding [late-dynamic 77] late-dynamic))",
+      "expected": "77"
     }
   ]
 }

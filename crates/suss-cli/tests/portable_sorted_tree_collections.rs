@@ -303,7 +303,7 @@ fn additional_typed_protocol_pairs_ignore_public_rebinding_and_retain_capture_or
             ),
         ] {
             let source = format!(
-                "(let [saved {method}] (set! {method} (fn [& xs] (throw 73))) (try (suss.bootstrap/direct-protocol-call {protocol} {method} (SortedDispatchProbe. 7) {args}) (finally (set! {method} saved))))"
+                "(with-redefs [{method} (fn [& xs] (throw 73))] (suss.bootstrap/direct-protocol-call {protocol} {method} (SortedDispatchProbe. 7) {args}))"
             );
             let result = session.eval(&source).unwrap();
             session.collect().unwrap();

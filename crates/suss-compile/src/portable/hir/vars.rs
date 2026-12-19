@@ -207,7 +207,7 @@ impl Analyzer<'_> {
             vec![getter, namespace, name, initial_metadata],
         )?;
         let initialize = node(Expression::Definition {
-            compiler_root: false,
+            compiler_root: false, bindable: None,
             result: None,
             constant: None,
             global: cell.clone(),

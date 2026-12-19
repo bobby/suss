@@ -94,7 +94,7 @@ fn threading_aliases_exclusions_and_phase_are_explicit() {
 fn retained_murmur_functions_observe_live_globals_and_old_values_survive_gc() {
     let mut session = Session::new().unwrap();
     session
-        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session
         .eval("(def saved_murmur m3-mix-K1) (def saved_zero zero?)")

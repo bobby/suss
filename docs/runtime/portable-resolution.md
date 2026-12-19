@@ -62,6 +62,12 @@ The runtime's checked bound flag distinguishes nil from an uninitialized cell:
 it bound. Arity and unbound errors have separate rooted descriptors. No recursive
 ABI layout or public ABI identifier changed.
 
+The cell's flags distinguish eligibility for `binding` from having previously
+participated in a frame. Compiled readers ignore the eligibility flag when
+selecting the root fast path. The internal `binding-try-set` operation looks up
+an active frame and reports failure when none exists. Source `set!` translates
+that failure to a catchable exception. See [dynamic bindings](dynamic-bindings.md).
+
 Old compiled code reads a cell's new value after `binding-set`. Previously
 returned values remain rooted through later fragment compilation and forced GC.
 This is not a persistent compiled session or source `def` implementation. A

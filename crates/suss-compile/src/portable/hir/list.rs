@@ -951,7 +951,11 @@ impl Analyzer<'_> {
         let (kind, ty) = match (bare, symbol.name.as_str()) {
             (true, "letfn*") => return self.recursive_functions(form, args, context, tail),
             (true, "do") => {
-                let mut body = self.body(args, form.span.clone(), context, tail)?;
+                let depth = self.evaluation_depth;
+                if depth + 1 == self.analysis_contexts.len() { self.evaluation_depth += 1; }
+                let body = self.body(args, form.span.clone(), context, tail);
+                self.evaluation_depth = depth;
+                let mut body = body?;
                 let Expression::Do(children) = &*body.kind else {
                     unreachable!()
                 };

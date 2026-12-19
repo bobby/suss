@@ -22,7 +22,7 @@ fn boolean(session: &mut Session, source: &str) -> bool {
 fn vector_node_clone_owns_outer_array_and_preserves_edit_and_child() {
     let mut session = Session::new().unwrap();
     session
-        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def trie-edit (reify)) (def trie-child (reify)) (def trie-node (suss.core/pv-fresh-node trie-edit)) (suss.core/pv-aset trie-node 0 trie-child) (def trie-copy (suss.core/pv-clone-node trie-node))").unwrap();
@@ -52,7 +52,7 @@ fn source_core_trie_helpers_see_redefined_helpers() {
     let corpus: serde_json::Value = serde_json::from_str(CORPUS).unwrap();
     let mut session = Session::new().unwrap();
     session
-        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(deftype VectorFixture [cnt])").unwrap();
@@ -83,7 +83,7 @@ fn source_core_trie_helpers_see_redefined_helpers() {
 fn association_copies_only_selected_path_across_fragments_and_gc() {
     let mut session = Session::new().unwrap();
     session
-        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def trie-left (suss.core/pv-fresh-node nil)) (def trie-leaf (suss.core/pv-fresh-node nil)) (suss.core/pv-aset trie-leaf 31 17) (def trie-root (suss.core/pv-fresh-node nil)) (suss.core/pv-aset trie-root 0 trie-left) (suss.core/pv-aset trie-root 1 trie-leaf) (def trie-associated (suss.core/do-assoc nil 5 trie-root 63 19))").unwrap();
@@ -101,7 +101,7 @@ fn throwing_live_clone_prevents_source_parent_mutation_and_recovers() {
     use suss_cli::portable_session::SessionError;
     let mut session = Session::new().unwrap();
     session
-        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def trie-guarded (suss.core/pv-fresh-node nil)) (suss.core/pv-aset trie-guarded 31 17) (def trie-effects 0)").unwrap();
@@ -124,7 +124,7 @@ fn throwing_outer_pop_clone_preserves_original_recursive_path_after_gc() {
     use suss_cli::portable_session::SessionError;
     let mut session = Session::new().unwrap();
     session
-        .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
+        .eval(include_str!("../../../runtime/core-import/suss/core.sus"))
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(deftype VectorFixture [cnt]) (def pop-child (suss.core/pv-fresh-node 1)) (def pop-root (suss.core/pv-fresh-node 2)) (suss.core/pv-aset pop-child 1 17) (suss.core/pv-aset pop-root 0 pop-child) (def pop-trace 0) (def pop-clone suss.core/pv-clone-node)").unwrap();

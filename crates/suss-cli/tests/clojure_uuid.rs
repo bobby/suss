@@ -333,7 +333,7 @@ fn ordinary_source_core_loads_uuid_readers_in_both_phases() {
     for phase in [Phase::Runtime, Phase::Macro] {
         let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
         let accessor = session.eval("suss.core/ex-message").unwrap();
-        if let Err(error) = session.eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus")) {
+        if let Err(error) = session.eval(include_str!("../../../runtime/core-import/suss/core.sus")) {
             let text = if let SessionError::Language(payload) = &error {
                 session.invoke(&accessor, &[payload]).and_then(|value| session.inspect(&value, |mut store, value| {
                     let Some(reference) = value.unwrap_anyref() else { return Ok("nil diagnostic".into()); };

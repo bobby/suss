@@ -1,6 +1,17 @@
 //! Original bounded binding/with-redefs bootstrap, informed by the pinned macros.
 use super::*;
 impl Analyzer<'_> {
+    pub(super) fn binding_flag(&self, form: &Form, global: Global, operation: Bitwise) -> Hir {
+        let cell = Hir {
+            source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
+            kind: std::sync::Arc::new(Expression::GlobalCell(global)),
+        };
+        Hir {
+            source: None, span: form.span.clone(), metadata: vec![], ty: operation.result(),
+            kind: std::sync::Arc::new(Expression::Bitwise { operation, arguments: vec![cell] }),
+        }
+    }
+
     pub(super) fn assignment_target(&mut self, form: &Form) -> Result<Global, Diagnostic> {
         let Kind::Symbol(name) = &form.kind else {
             return Err(fail(
@@ -109,29 +120,27 @@ impl Analyzer<'_> {
             } else { &pair[1] };
             bindings.push((self.assignment_target(&pair[0])?, self.form(value)?));
         }
-        let mut invalid = None;
+        // Keep the source evaluation order, then validate the entire set
+        // before publishing a frame. Save results across the checks so
+        // arbitrary initializers, including suspended ones, execute once.
+        let mut initializers = Vec::new();
+        let mut checks = Vec::new();
         if !roots && !self.privileged {
-            for (global, _) in &bindings {
-                let dynamic = self.environment.definition_info(global)
-                    .map(|info| metadata_flag(&info.declaration, "dynamic"))
-                    .transpose()?.unwrap_or(false);
-                if !dynamic {
-                    invalid = Some(format!("Can't dynamically bind non-dynamic var: {}/{}",
-                        global.namespace(), global.name()));
-                    break;
-                }
+            for (global, value) in &mut bindings {
+                let test = self.binding_flag(form, global.clone(), Bitwise::BindingEligible);
+                let message = format!("Can't dynamically bind non-dynamic var: {}/{}",
+                    global.namespace(), global.name());
+                let error = self.binding_error(form, message);
+                checks.push(self.control_if(form, test, self.literal_form(form, Literal::Nil), error));
+                let init = self.fresh_binding(form, value.clone());
+                *value = self.local(form, init.id);
+                initializers.push(init);
             }
         }
         let target = self.target.take();
         let body = self.body(&args[1..], form.span.clone(), context.returning(), false);
         self.target = target;
         let body = body?;
-        if let Some(message) = invalid {
-            // Clojure validates the completed binding map before installing it.
-            let mut effects: Vec<_> = bindings.into_iter().map(|(_, value)| value).collect();
-            effects.push(self.binding_error(form, message));
-            return Ok(self.do_hir(form, effects));
-        }
         if roots {
             let mut globals = std::collections::BTreeSet::new();
             // Distinct source keys may resolve to the same Var. Clojure
@@ -154,12 +163,21 @@ impl Analyzer<'_> {
             let body = self.exception_region(form, vec![], body);
             Expression::DynamicScope { roots, bindings, body: Box::new(body) }
         };
-        Ok(Hir {
+        let scope = Hir {
             source: None,
             span: form.span.clone(),
             metadata: form.metadata.clone(),
             ty: Type::Value,
             kind: std::sync::Arc::new(kind),
+        };
+        if checks.is_empty() { return Ok(scope); }
+        checks.push(scope);
+        let body = self.do_hir(form, checks);
+        Ok(Hir {
+            source: None, span: form.span.clone(), metadata: form.metadata.clone(), ty: Type::Value,
+            kind: std::sync::Arc::new(Expression::Let {
+                bindings: initializers, body: Box::new(body),
+            }),
         })
     }
 }
