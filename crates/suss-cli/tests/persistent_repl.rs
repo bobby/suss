@@ -84,12 +84,12 @@ fn persistent_session_command_repl_displays_utf16_and_binary64_without_reexecuti
 
 #[test]
 fn session_lifecycle_command_repl_reset_discards_bindings_and_allows_new_inputs() {
-    let output = repl("(def keep 17)\n:reset\nkeep\n(+ 20 22)\n:quit\n99\n");
+    let output = repl("(def before-reset 17)\n:reset\nbefore-reset\n(+ 20 22)\n:quit\n99\n");
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(String::from_utf8(output.stdout).unwrap(), "#'user/keep\nnil\n42\n");
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), "#'user/before-reset\nnil\n42\n");
     let errors = String::from_utf8(output.stderr).unwrap();
     assert_eq!(errors.lines().count(), 1, "{errors}");
-    assert!(errors.contains("keep"), "{errors}");
+    assert!(errors.contains("before-reset"), "{errors}");
 }
 
 #[test]
