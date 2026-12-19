@@ -9,10 +9,27 @@
 (def ^{:private true :wasm-export "core-exception-info"} native-exception-info
   (fn [message data] (ExceptionInfo. message data nil)))
 
+;; Core defines IMap after this bootstrap unit. Its direct marker has
+;; stable identity in each phase, even before map? is available.
+(def IMap nil)
+;; Materialize the forward marker while initializing the bootstrap image.
+(implements? IMap nil)
+(def PersistentArrayMap nil)
+
 (def ex-info
   (fn
     ([message data] (ex-info message data nil))
-    ([message data cause] (ExceptionInfo. message data cause))))
+    ([message data cause]
+     (if (if (nil? message) true (suss.bootstrap/string? message))
+       (if (if (nil? data) true (implements? IMap data))
+         (if (if (nil? cause) true
+               (if (suss.bootstrap/error? cause) true (instance? ExceptionInfo cause)))
+           (if (nil? data)
+             (ExceptionInfo. message (if (nil? PersistentArrayMap) nil (.-EMPTY PersistentArrayMap)) cause)
+             (ExceptionInfo. message data cause))
+           (throw (suss.bootstrap/error "ex-info requires a throwable cause or nil")))
+         (throw (suss.bootstrap/error "ex-info requires map data")))
+       (throw (suss.bootstrap/error "ex-info requires a string message or nil"))))))
 
 (def ex-data
   (fn [error] (if (instance? ExceptionInfo error) (.-data error) nil)))

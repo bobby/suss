@@ -4,12 +4,12 @@
   "namespace": "suss.core",
   "phase": "runtime",
   "tool": "scripts/core_import.py",
-  "tool-sha256": "7b95efd3a99d00a2d2cfcc9f178447975853fcdb5ab779f7e06d1dabbf01eca9",
+  "tool-sha256": "60344e77e0c6a942fa1f14756cbceaab9baae0e7cbee9d04d0710e77341c16f3",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "1007a72d3d852768dcc07d22043ad51762ae2c80af6a8480beaa318f047dbabb",
-  "reviews-sha256": "e3fc83fc32a90fe456f29a18be8aaa075f3c3f6378fd48703304d0b31d683270",
+  "recipe-sha256": "907770809edc9a9e9df8b230664960a66d4eb9322cad9c234fa0128a38a49d41",
+  "reviews-sha256": "d3ed0dfdf158be0f4f04a4323ed80d373639c4ec79b4af5c2c26a8488e5292d4",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -17327,12 +17327,157 @@
       "semantic-tests": [
         "tests/oracle/transducer-cases.json"
       ]
+    },
+    {
+      "id": "runtime:regexp?:10316",
+      "name": "regexp?",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10316,
+      "end-line": 10319,
+      "byte-start": 287486,
+      "byte-end": 287587,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "92781173a491eb02a77cb2cd209ea95e3fdafbea999bf147450439405bb85272",
+      "extracted": "extracted/0559.cljs",
+      "extracted-sha256": "352919103113f69e5084e021480b8cc483a4dacec4da8feecc862ca60a896f6d",
+      "patch": "docs/compatibility/patches/pattern-regexp-predicate.json",
+      "patch-sha256": "3f88d82bdb8acd2e827252e8f4d598415a83f94d737d226c9be2022546d7de45",
+      "adapted-form-sha256": "6ff7ce51c3388742af23f8a0eae32e4a7b6e6d17e93d72426c8e9f20a97c42dc",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "rx-pattern?"
+      ],
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
+    },
+    {
+      "id": "runtime:re-matches:10321",
+      "name": "re-matches",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10321,
+      "end-line": 10331,
+      "byte-start": 287589,
+      "byte-end": 287975,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "75d4197bc8953da5273abe7e33aa913c2e1ecd63daf9693b7a12598d2b2cb756",
+      "extracted": "extracted/0560.cljs",
+      "extracted-sha256": "d04a061746032f30c83f75edcaa81b8529017d38d167fc90f295b333c3374a9f",
+      "patch": "docs/compatibility/patches/pattern-re-matches.json",
+      "patch-sha256": "eadeb8195de7bcddb5c28ace670dbfbafcdf23e1dfd49239da2b0e4118a30fac",
+      "adapted-form-sha256": "28d65c95832fca6cdca0d56edab5d34de607fe8691d3d65fdff2d399727cf983",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "first",
+        "rx-find",
+        "rx-program"
+      ],
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
+    },
+    {
+      "id": "runtime:re-find:10334",
+      "name": "re-find",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10334,
+      "end-line": 10346,
+      "byte-start": 287978,
+      "byte-end": 288463,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "73f44074343627a1b76c2bf9d69fb4bf98b2c73bdca12f15866a03ff7fcf32ad",
+      "extracted": "extracted/0561.cljs",
+      "extracted-sha256": "931b86de51286e019a45f049f7e24a4873a07bbf3a27a1540785e4464a654047",
+      "patch": "docs/compatibility/patches/pattern-re-find.json",
+      "patch-sha256": "4275210772bab8e9e4d4818d3192601c73670391f92392e80e39590da5fc849b",
+      "adapted-form-sha256": "c7d64295c5c0a8e969bb623eb5a73f56d69cd32401aa1cf1cfbeb3f01e5aae0e",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "first",
+        "rx-find",
+        "rx-program"
+      ],
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
+    },
+    {
+      "id": "runtime:re-seq:10361",
+      "name": "re-seq",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10361,
+      "end-line": 10366,
+      "byte-start": 288953,
+      "byte-end": 289141,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "d090b74e1bb09c3025f649f6e5821ccbbc53d465afb9df6f7ec2b090ff729864",
+      "extracted": "extracted/0562.cljs",
+      "extracted-sha256": "6fe8d318f7b0739bb2b79d72a3aa62b3d951f04cccd30f398b6375e544f4960a",
+      "patch": "docs/compatibility/patches/pattern-re-seq.json",
+      "patch-sha256": "247dedbad0e8500cb38ad815eed5d63b2fded0b99756bf6a3a502172138c1d41",
+      "adapted-form-sha256": "e0805ec84fe8d5c5895a174c76105b993a056c63d4942477a9ed34c86d1d424a",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "rx-program",
+        "rx-sequence"
+      ],
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
+    },
+    {
+      "id": "runtime:re-pattern:10368",
+      "name": "re-pattern",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 10368,
+      "end-line": 10377,
+      "byte-start": 289143,
+      "byte-end": 289506,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "aaef4c1db367dfbf2a9f9f103d2eaaf6875c4b1792192a0860daee6b14b7c400",
+      "extracted": "extracted/0563.cljs",
+      "extracted-sha256": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
+      "patch": "docs/compatibility/patches/pattern-re-pattern.json",
+      "patch-sha256": "0af6eeb222c1ee6409474bb8a66fd59da36af448a5e5bbf143093eca0307b8e4",
+      "adapted-form-sha256": "3c07997482c67cafa7044e5b1d16ab425956236159bff6dfc1e67a466647cc0d",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "rx-pattern"
+      ],
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
     }
   ],
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "dc02d071b280f8b91d66a5264d63fd48978cbe2942adfc15afb0b5ecb8c14ddf"
+      "sha256": "e6e92af9823f69d6a696dbda290e721488c462f0a2e297d4b3fa368f27c851e0"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -17341,6 +17486,14 @@
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
       "sha256": "b2491b1e5a01804eea02c5685d60246f30f50db645811ecf5734b8e14ab77d25"
+    },
+    "strings": {
+      "path": "docs/compatibility/bootstrap/string-methods.sus",
+      "sha256": "c8727c4ce9c37e080a9fce9b9d904b2abca124862cc500c5329e0dfa09dddab3"
+    },
+    "patterns": {
+      "path": "docs/compatibility/bootstrap/patterns.sus",
+      "sha256": "131da2bf0e25a2f20f08d9fac562ae7baa1a72069df866788a257e4a05bd78e3"
     }
   },
   "files": {
@@ -17905,6 +18058,11 @@
     "extracted/0556.cljs": "bb2a66cbc9bfbe3f99490d2b9177fc5f92167ac5bb919f73a924c981558955c2",
     "extracted/0557.cljs": "d6775bf9567b07a5aef5d73adc94c4575a89d107bc9492d566ec8bbdc5af89b5",
     "extracted/0558.cljs": "463c2026f47d074f2067ffddd1437c21333e059ab83e135f0a51302ea4de453e",
-    "suss/core.sus": "1c940dfefbab8b766631200629009e6480b37056bbc2c860af99c187ea166ecc"
+    "extracted/0559.cljs": "352919103113f69e5084e021480b8cc483a4dacec4da8feecc862ca60a896f6d",
+    "extracted/0560.cljs": "d04a061746032f30c83f75edcaa81b8529017d38d167fc90f295b333c3374a9f",
+    "extracted/0561.cljs": "931b86de51286e019a45f049f7e24a4873a07bbf3a27a1540785e4464a654047",
+    "extracted/0562.cljs": "6fe8d318f7b0739bb2b79d72a3aa62b3d951f04cccd30f398b6375e544f4960a",
+    "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
+    "suss/core.sus": "0ceed8db38e93d8f42029035d9c0f896647882d8bec41304975ce8372331fb54"
   }
 }

@@ -6,6 +6,7 @@ mod calls;
 mod definitions;
 mod functions;
 mod list;
+mod named_methods;
 mod arrays;
 mod letfn;
 mod local_bindings;

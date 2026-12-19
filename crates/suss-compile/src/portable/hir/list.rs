@@ -498,32 +498,7 @@ impl Analyzer<'_> {
             return self.callable_named_get(form, owner, key, &symbol.name[2..]);
         }
         if bare && symbol.name.starts_with('.') && !symbol.name.starts_with(".-") {
-            let Some(owner) = args.first() else {
-                return Err(fail(form.span.clone(), "Method call requires a receiver"));
-            };
-            let key = Self::object_method_name(form, &symbol.name[1..])?;
-            let owner_value = self.form(owner)?;
-            let owner_binding = self.fresh_binding(owner, owner_value);
-            let owner_read = self.local(owner, owner_binding.id);
-            let key = self.literal_form(form, Literal::String(key.encode_utf16().collect()));
-            let lookup =
-                self.callable_named_get(form, owner_read.clone(), key, &symbol.name[1..])?;
-            let method_binding = self.fresh_binding(form, lookup);
-            let mut arguments = vec![self.local(form, method_binding.id), owner_read];
-            for arg in &args[1..] {
-                arguments.push(self.form(arg)?);
-            }
-            let body = self.nominal(form, Nominal::ObjectInvoke, arguments);
-            return Ok(Hir {
-                source: None,
-                span: form.span.clone(),
-                metadata: form.metadata.clone(),
-                ty: Type::Value,
-                kind: std::sync::Arc::new(Expression::Let {
-                    bindings: vec![owner_binding, method_binding],
-                    body: Box::new(body),
-                }),
-            });
+            return self.named_method(form, &symbol.name[1..], args);
         }
         if symbol.name.ends_with('.') && symbol.name.len() > 1 {
             let mut constructor = items[0].clone();

@@ -1,21 +1,12 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8cbd8ee5f81b1c40879db5a9003ff12723a63ef2c4d97613d4e58aee8452741c",
+  "cases-sha256": "96ca74a851c0b42cd3eb71c929e695e85cab6e0f4628aa933e6190419ee5268a",
   "known-failures": {
     "dynamic-snapshot-before-initializers": "#684",
     "dynamic-initializer-throw-keeps-effects": "#684",
     "dynamic-non-dynamic-binding": "#684",
-    "dynamic-set-expression-result": "#684",
-    "exception-info-message-value": "#689",
-    "exception-info-false-message": "#689",
-    "exception-info-false-cause": "#689",
-    "exception-info-data": "#671",
-    "exception-info-cause": "#671",
-    "exception-info-default-cause": "#671",
-    "exception-info-false-data": "#671",
-    "exception-info-first-class": "#671",
-    "exception-info-redefinition": "#671"
+    "dynamic-set-expression-result": "#684"
   },
   "cases": [
     {
@@ -2156,14 +2147,14 @@
     },
     {
       "id": "exception-info-identity",
-      "source": "(if (instance? ExceptionInfo (ex-info \"message\" 7)) 1 0)",
+      "source": "(if (instance? ExceptionInfo (ExceptionInfo. \"message\" 7 nil)) 1 0)",
       "oracle": "suss",
       "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
       "expected": "1"
     },
     {
       "id": "exception-info-typed-catch",
-      "source": "(try (throw (ex-info \"message\" 7)) (catch ExceptionInfo error (ex-data error)))",
+      "source": "(try (throw (ExceptionInfo. \"message\" 7 nil)) (catch ExceptionInfo error (ex-data error)))",
       "oracle": "suss",
       "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
       "expected": "7"
@@ -2213,17 +2204,17 @@
     },
     {
       "id": "exception-info-class-predicate-live",
-      "source": "(do (deftype AlternateInfo [message data cause]) (let [original (ex-info \"message\" 7)] (with-redefs [ExceptionInfo AlternateInfo] (if (ex-data original) 1 0))))",
+      "source": "(do (deftype AlternateInfo [message data cause]) (let [original (ExceptionInfo. \"message\" 7 nil)] (with-redefs [ExceptionInfo AlternateInfo] (if (ex-data original) 1 0))))",
       "oracle": "suss",
       "why": "Compiled core links its original ExceptionInfo class directly. Rebinding its public Var is specific to Suss.",
       "expected": "1"
     },
     {
       "id": "exception-info-constructor-class-live",
-      "source": "(do (deftype AlternateConstructorInfo [message data cause]) (with-redefs [ExceptionInfo AlternateConstructorInfo] (ex-data (ex-info \"message\" 42 9))))",
+      "source": "(do (deftype AlternateConstructorInfo [message data cause]) (with-redefs [ExceptionInfo AlternateConstructorInfo] (ex-message (ex-info \"retained\" nil))))",
       "oracle": "suss",
       "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
-      "expected": "42"
+      "expected": "\"retained\""
     },
     {
       "id": "predicate-nil-nil",

@@ -44,35 +44,21 @@ fn eval(session: &mut Session, source: &str) -> Number {
 }
 #[test]
 fn exception_info_keeps_message_data_cause_and_its_nominal_identity() {
-    let mut s = Session::new().unwrap();
-    s.eval("(def error (ex-info \"message\" 7 9))").unwrap();
-    assert_eq!(
-        eval(&mut s, "(+ (* (ex-data error) 10) (ex-cause error))"),
-        num(79.0)
-    );
-    assert_eq!(
-        eval(&mut s, "(if (instance? ExceptionInfo error) 1 0)"),
-        num(1.0)
-    );
-    assert_eq!(
-        eval(&mut s, "(if (ex-cause (ex-info \"message\" 7)) 1 0)"),
-        num(0.0)
-    );
-    // The pinned constructor retains supplied values, rather than enforcing JVM types.
-    assert_eq!(
-        eval(&mut s, "(ex-message (ex-info 42 nil))"),
-        num(42.0)
-    );
-    assert_eq!(
-        eval(&mut s, "(if (ex-data (ex-info false false false)) 1 0)"),
-        num(0.0)
-    );
+    let mut s = Session::new_repl().unwrap();
+    s.eval(r#"(def error (ex-info "message" {:n 7} (ex-info "cause" {:n 9})))"#).unwrap();
+    assert_eq!(eval(&mut s, "(+ (* (:n (ex-data error)) 10) (:n (ex-data (ex-cause error))))"), num(79.0));
+    assert_eq!(eval(&mut s, "(if (instance? ExceptionInfo error) 1 0)"), num(1.0));
+    assert_eq!(eval(&mut s, r#"(if (ex-cause (ex-info "message" {})) 1 0)"#), num(0.0));
+    for source in [r#"(ex-info "message" 7)"#, "(ex-info 42 nil)", "(ex-info false false false)",
+                   r#"(ex-info "message" {} 9)"#] {
+        assert_eq!(eval(&mut s, &format!("(try {source} 0 (catch :default e 1))")), num(1.0));
+    }
 }
 #[test]
 fn exception_info_payload_and_closure_fields_survive_throw_frame_exit_and_gc() {
     let mut s = Session::new().unwrap();
     s.eval("(def ^:dynamic *value* 1)").unwrap();
-    let error = s.eval("(try (binding [*value* 7] (throw (ex-info \"saved\" (let [x *value*] (fn [] x)) (fn [] *value*)))) (catch ExceptionInfo error error))").unwrap();
+    let error = s.eval("(try (binding [*value* 7] (throw (ExceptionInfo. \"saved\" (let [x *value*] (fn [] x)) (fn [] *value*)))) (catch ExceptionInfo error error))").unwrap();
     s.collect().unwrap();
     let data_getter = s.eval("ex-data").unwrap();
     let cause_getter = s.eval("ex-cause").unwrap();
@@ -122,9 +108,9 @@ fn ordinary_values_and_user_objects_do_not_impersonate_exception_info() {
 }
 #[test]
 fn exception_info_functions_are_live_first_class_canonical_core_bindings() {
-    let mut s = Session::new().unwrap();
-    s.eval("(ns app (:require [cljs.core :as core])) (def maker core/ex-info) (def saved (maker \"message\" 7))").unwrap();
-    assert_eq!(eval(&mut s, "(core/ex-data saved)"), num(7.0));
+    let mut s = Session::new_repl().unwrap();
+    s.eval("(ns app (:require [cljs.core :as core])) (def maker core/ex-info) (def saved (maker \"message\" {:n 7}))").unwrap();
+    assert_eq!(eval(&mut s, "(:n (core/ex-data saved))"), num(7.0));
     assert_eq!(
         eval(
             &mut s,
@@ -132,7 +118,7 @@ fn exception_info_functions_are_live_first_class_canonical_core_bindings() {
         ),
         num(42.0)
     );
-    assert_eq!(eval(&mut s, "(suss.core/ex-data saved)"), num(7.0));
+    assert_eq!(eval(&mut s, "(:n (suss.core/ex-data saved))"), num(7.0));
     assert_eq!(
         eval(&mut s, "(let [ex-data (fn [x] 9)] (ex-data saved))"),
         num(9.0)
@@ -140,13 +126,13 @@ fn exception_info_functions_are_live_first_class_canonical_core_bindings() {
 }
 #[test]
 fn exception_info_arity_errors_happen_after_ordered_arguments_and_recover() {
-    let mut s = Session::new().unwrap();
+    let mut s = Session::new_repl().unwrap();
     s.eval("(def maker ex-info) (def seen 0)").unwrap();
     let result = s.eval("(maker (do (set! seen 7) \"message\"))");
     assert!(matches!(result, Err(SessionError::Language(_))));
     assert_eq!(eval(&mut s, "seen"), num(7.0));
     assert_eq!(
-        eval(&mut s, "(ex-data (ex-info \"next\" 42))"),
+        eval(&mut s, "(:n (ex-data (ex-info \"next\" {:n 42})))"),
         num(42.0)
     );
 }
@@ -155,11 +141,10 @@ fn exception_info_arity_errors_happen_after_ordered_arguments_and_recover() {
 fn exception_info_distinguishes_false_nil_and_missing_constructor_fields() {
     let mut s = Session::new().unwrap();
     for (source, expected) in [
-        ("(ex-data (ex-info \"message\" false))", 2),
-        ("(ex-message (ex-info false nil))", 2),
-        ("(ex-cause (ex-info \"message\" nil false))", 2),
-        ("(ex-data (ex-info \"message\" nil))", 0),
-        ("(ex-cause (ex-info \"message\" 7))", 0),
+        ("(ex-data (ExceptionInfo. nil false nil))", 2),
+        ("(ex-message (ExceptionInfo. false nil nil))", 2),
+        ("(ex-cause (ExceptionInfo. nil nil false))", 2),
+        ("(ex-data (ExceptionInfo. nil nil nil))", 0),
         ("(ex-cause (ExceptionInfo. \"message\" 7))", 0),
         ("(ex-data (ExceptionInfo. \"message\"))", 0),
     ] {
@@ -177,8 +162,8 @@ fn exception_info_distinguishes_false_nil_and_missing_constructor_fields() {
 fn exception_info_constructor_and_predicates_are_direct_linked_to_the_core_class() {
     // Core's own references to ExceptionInfo are direct-linked, as in Clojure:
     // redefining the public class var changes user call sites only.
-    let mut s = Session::new().unwrap();
-    s.eval("(deftype Alternate [message data cause]) (def original (ex-info \"original\" 7))")
+    let mut s = Session::new_repl().unwrap();
+    s.eval("(deftype Alternate [message data cause]) (def original (ex-info \"original\" {:n 7}))")
         .unwrap();
     assert_eq!(
         eval(
@@ -190,11 +175,11 @@ fn exception_info_constructor_and_predicates_are_direct_linked_to_the_core_class
     assert_eq!(
         eval(
             &mut s,
-            "(with-redefs [ExceptionInfo Alternate] (ex-data (ex-info \"changed\" 42 9)))"
+            "(with-redefs [ExceptionInfo Alternate] (:n (ex-data (ex-info \"changed\" {:n 42} nil))))"
         ),
         num(42.0)
     );
-    assert_eq!(eval(&mut s, "(ex-data original)"), num(7.0));
+    assert_eq!(eval(&mut s, "(:n (ex-data original))"), num(7.0));
 }
 
 #[test]
@@ -227,17 +212,17 @@ fn ordinary_exception_info_calls_follow_deftype_semantics() {
 
 #[test]
 fn two_argument_ex_info_is_direct_linked_to_its_three_argument_arity() {
-    let mut s = Session::new().unwrap();
+    let mut s = Session::new_repl().unwrap();
     let saved = s.eval("ex-info").unwrap();
     let message = s.eval("\"message\"").unwrap();
-    let data = s.eval("7").unwrap();
-    let cause = s.eval("9").unwrap();
+    let data = s.eval("{:n 7}").unwrap();
+    let cause = s.eval(r#"(ex-info "cause" {})"#).unwrap();
     s.eval("(ns suss.core) (def ex-info (fn [message data cause] (if cause 99 42)))")
         .unwrap();
     s.collect().unwrap();
     // Core's recursion is direct-linked, as in Clojure, so redefining the
     // var does not change either arity of the original function.
-    let getter = s.eval("ex-data").unwrap();
+    let getter = s.eval("(fn [e] (:n (ex-data e)))").unwrap();
     for args in [&[&message, &data][..], &[&message, &data, &cause][..]] {
         let error = s.invoke(&saved, args).unwrap();
         let result = s.invoke(&getter, &[&error]).unwrap();
@@ -249,25 +234,20 @@ fn two_argument_ex_info_is_direct_linked_to_its_three_argument_arity() {
 fn exception_info_source_arguments_run_once_before_construction() {
     let mut s = Session::new().unwrap();
     s.eval("(def seen 0)").unwrap();
-    assert_eq!(
-        eval(
-            &mut s,
-            "(ex-cause (ex-info (do (set! seen (+ (* seen 10) 1)) seen) (do (set! seen (+ (* seen 10) 2)) seen) (do (set! seen (+ (* seen 10) 3)) seen)))"
-        ),
-        num(123.0)
-    );
+    let source = "(ex-info (do (def seen (+ (* seen 10) 1)) seen) (do (def seen (+ (* seen 10) 2)) seen) (do (def seen (+ (* seen 10) 3)) seen))";
+    assert!(matches!(s.eval(source), Err(SessionError::Language(_))));
     assert_eq!(eval(&mut s, "seen"), num(123.0));
 }
 
 #[test]
 fn error_message_family_remains_original_when_info_class_is_replaced() {
-    let mut s = Session::new().unwrap();
-    s.eval("(def original (ex-info 42 7)) (deftype Other [message data cause])")
+    let mut s = Session::new_repl().unwrap();
+    s.eval("(def original (ex-info \"42\" {})) (deftype Other [message data cause])")
         .unwrap();
     assert_eq!(
         eval(
             &mut s,
-            "(with-redefs [ExceptionInfo Other] (ex-message original))"
+            "(with-redefs [ExceptionInfo Other] (if (= (ex-message original) \"42\") 42 0))"
         ),
         num(42.0)
     );

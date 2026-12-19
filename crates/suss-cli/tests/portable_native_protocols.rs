@@ -37,7 +37,7 @@ fn native_protocols_dispatch_nil_and_scalar_kinds() {
         ("boolean", "false", 30),
         ("string", "\"\"", 40),
         ("function", "(fn [] 1)", 50),
-        ("object", "(ex-info \"m\" 7)", 60),
+        ("object", "(ExceptionInfo. \"m\" 7 nil)", 60),
     ] {
         session
             .eval(&format!("(extend-type {kind} P (read [x] {expected}))"))
