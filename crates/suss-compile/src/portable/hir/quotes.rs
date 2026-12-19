@@ -327,10 +327,15 @@ impl Analyzer<'_> {
         &mut self,
         form: &Form,
         value: Hir,
-        entries: Vec<Form>,
+        mut entries: Vec<Form>,
     ) -> Result<Hir, Diagnostic> {
         if entries.is_empty() {
             return Ok(value);
+        }
+        for key in entries.iter_mut().step_by(2) {
+            normalize_metadata_key(key, false, &mut |work| {
+                self.expander.charge_expansion_work(work, form.span.clone())
+            })?;
         }
         // Analyze the actual merged metadata map in its own source frame. It
         // must not overwrite the enclosing literal's original child records.
@@ -365,10 +370,13 @@ impl Analyzer<'_> {
         let mut retained = reader_data;
         // Reader-data merging precedes construction. Actual source -assoc
         // supplies equality of the resulting compiled runtime keys.
-        let entries = merged_metadata_pairs_metered(form, reader_data, &mut |work| {
+        let mut entries = merged_metadata_pairs_metered(form, reader_data, &mut |work| {
             self.expander.charge_expansion_work(work, form.span.clone())
         })?;
-        for pair in entries.chunks_exact(2) {
+        for pair in entries.chunks_exact_mut(2) {
+            normalize_metadata_key(&mut pair[0], true, &mut |work| {
+                self.expander.charge_expansion_work(work, form.span.clone())
+            })?;
             let key = self.quote_data_impl(&pair[0], depth + 2, reader_data)?;
             let item = self.quote_data_impl(&pair[1], depth + 2, reader_data)?;
             let previous = self.local(form, result.id);
@@ -461,6 +469,46 @@ fn merged_metadata_pairs_metered(
         .into_iter()
         .flat_map(|(key, value, _)| [key, value])
         .collect())
+}
+
+// Metadata keys compare by their reader data, including repeated entries
+// in native forms. Materialize the same canonical keys. In evaluated metadata
+// only fold literal data, so computed entries retain effects and duplicate checks.
+fn normalize_metadata_key(
+    key: &mut Form,
+    quoted: bool,
+    meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,
+) -> Result<bool, Diagnostic> {
+    stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
+        meter(1)?;
+        let map = matches!(key.kind, Kind::Map(_));
+        let set = matches!(key.kind, Kind::Set(_));
+        let items = match &mut key.kind {
+            Kind::Map(items) | Kind::Set(items) | Kind::Vector(items) => items,
+            Kind::List(items) if quoted => items,
+            Kind::Tagged { form, .. } if quoted => return normalize_metadata_key(form, quoted, meter),
+            Kind::Nil | Kind::Bool(_) | Kind::Long(_) | Kind::Number(_)
+            | Kind::String(_) | Kind::Keyword(_) => return Ok(true),
+            _ => return Ok(quoted),
+        };
+        let mut data = quoted || key.metadata.is_empty();
+        for item in items.iter_mut() {
+            data &= normalize_metadata_key(item, quoted, meter)?;
+        }
+        if data && (map || set) {
+            let unique = if map {
+                reader_map_entries(items, 0, meter)?.into_iter()
+                    .flat_map(|(key, value)| [key, value]).collect::<Vec<_>>()
+            } else {
+                reader_set_members(items, 0, meter)?
+            };
+            if unique.len() < items.len() {
+                *items = unique.into_iter().map(|entry| super::super::clone_form_metered(entry, meter))
+                    .collect::<Result<Vec<_>, _>>()?;
+            }
+        }
+        Ok(data)
+    })
 }
 
 // Original reader-data normalization. This comparison is deliberately about
@@ -581,7 +629,7 @@ fn reader_key_equal_inner(
 }
 // Native Forms can contain repeated map/set entries even though the pinned
 // textual reader rejects some such spellings. Compare their canonical data,
-// matching source map construction's last-value and set uniqueness semantics.
+// using last-value map semantics and unique set membership.
 fn reader_map_entries<'a>(
     items: &'a [Form],
     depth: usize,

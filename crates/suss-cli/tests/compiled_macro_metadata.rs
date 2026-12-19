@@ -274,6 +274,12 @@ fn compiled_macro_metadata_merges_data_before_constructing_discarded_values() {
 fn compiled_macro_metadata_keeps_distinct_duplicate_map_syntax_keys() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         for source in [
+            "(== (get (meta '^{{:a 1 :a 2} 7} x) {:a 2}) 7)",
+            "(== (get (meta '^{[{:a 1 :a 2}] 7} x) [{:a 2}]) 7)",
+            "(== (count (meta '^{#queue [{:a 1 :a 2}] 7} x)) 1)",
+            "(== (get (meta '^{{k 1 k 2} 7} x) '{k 2}) 7)",
+            "(== (get (meta '^{#{:a :a} 7} x) #{:a}) 7)",
+            "(let [k :a] (try ^{{k 1 :a 2} 7} [] false (catch :default e (= (ex-message e) \"Duplicate key: :a\"))))",
             "(== (count (meta '^{{:a 1 :a 1} 7} ^{{:a 1 :b 1} 8} x)) 2)",
             "(== (count (meta '^{{:a 1 :b 1} 7} ^{{:a 1 :a 1} 8} x)) 2)",
             "(let [value ^{{:a 1 :a 1} 7} ^{{:a 1 :b 1} 8} []] (and (== (get (meta value) {:a 1}) 7) (== (get (meta value) {:a 1 :b 1}) 8)))",
