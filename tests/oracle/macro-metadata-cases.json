@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c82f6b0f86d6fe7e911bdcf85864213ec1dc978d0c39d5bcf3c66e6b87ce1dce",
+  "cases-sha256": "64b7887576acb599767c2c70976c412b68218042b6a1af539cf470510c345c9f",
   "cases": [
     {
       "id": "symbol-map",
@@ -340,6 +340,11 @@
       "id": "macro-relocated-positions",
       "source": "(meta (relocated-argument [1]))",
       "expected": "{:line 17}"
+    },
+    {
+      "id": "macro-changed-end-position",
+      "source": "(meta (moved-end [1]))",
+      "expected": "{:end-line 100}"
     }
   ]
 }

@@ -506,7 +506,7 @@ fn restore_written_positions(
     output: &mut Form,
     mut charge: impl FnMut(u64) -> Result<(), SessionError>,
 ) -> Result<(), SessionError> {
-    fn end(metadata: &[Form]) -> Option<(i64, i64)> {
+    fn coordinate(metadata: &[Form], end: bool) -> Option<(i64, i64)> {
         let mut line = None;
         let mut column = None;
         for prefix in metadata.iter().rev() {
@@ -516,8 +516,10 @@ fn restore_written_positions(
                     {
                         if key.namespace.is_none() {
                             match key.name.as_str() {
-                                "end-line" => line = Some(*value),
-                                "end-column" => column = Some(*value),
+                                "end-line" if end => line = Some(*value),
+                                "line" if !end => line = Some(*value),
+                                "column" if !end => column = Some(*value),
+                                "end-column" if end => column = Some(*value),
                                 _ => (),
                             }
                         }
@@ -532,10 +534,17 @@ fn restore_written_positions(
     // Remember the actual indexed value so a macro may replace a coordinate
     // while retaining all other entries from the original metadata map.
     let mut positions = std::collections::BTreeMap::new();
+    let mut starts = std::collections::BTreeMap::new();
     let mut pending = vec![input];
     while let Some(node) = pending.pop() {
         charge(1 + node.metadata.len() as u64)?;
-        if let Some(coord) = end(&node.metadata) {
+        if let Some(coord) = coordinate(&node.metadata, true) {
+            if let Some(start) = coordinate(&node.metadata, false) {
+                starts
+                    .entry(start)
+                    .and_modify(|old| *old = None)
+                    .or_insert(Some(coord));
+            }
             for prefix in node.metadata.iter().rev() {
                 if let Some(name) = position_name(prefix) {
                     positions.insert((coord, name), (None, &prefix.span));
@@ -560,7 +569,15 @@ fn restore_written_positions(
     let mut pending = vec![output];
     while let Some(node) = pending.pop() {
         charge(1 + node.metadata.len() as u64)?;
-        let coord = end(&node.metadata);
+        // If a macro moved the end, match by an unambiguous start.
+        let coord = coordinate(&node.metadata, true)
+            .filter(|end| positions.contains_key(&(*end, "end-line")))
+            .or_else(|| {
+                starts
+                    .get(&coordinate(&node.metadata, false)?)
+                    .copied()
+                    .flatten()
+            });
         for prefix in &mut node.metadata {
             if let Kind::Map(entries) = &mut prefix.kind {
                 charge(entries.len() as u64)?;

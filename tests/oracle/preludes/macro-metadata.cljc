@@ -7,3 +7,4 @@
 (defmacro annotated-argument [x] (with-meta x {:line 12 :doc 7}))
 (defmacro located-argument [x] (with-meta x {:line 17 :column 9 :end-line 100 :end-column 101 :doc 42}))
 (defmacro relocated-argument [x] (with-meta x (assoc (meta x) :line 17)))
+(defmacro moved-end [x] (with-meta x (assoc (meta x) :end-line 100)))
