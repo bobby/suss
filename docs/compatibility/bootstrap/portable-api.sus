@@ -69,6 +69,7 @@
 ;; Fisher-Yates over a fresh vector. Draw once per nontrivial prefix.
 (def shuffle
   (fn [coll]
+    (when (nil? coll) (throw (suss.bootstrap/error "Cannot shuffle nil")))
     (loop [v (vec coll) i (dec (count v))]
       (if (pos? i)
         (let [j (rand-int (inc i))]
@@ -93,14 +94,18 @@
 ;; and variant bits fixed even when the source returns all zeroes.
 (def ^:private uuid-random-word
   (fn []
-    (bit-or (bit-shift-left (rand-int 4194304) 42)
-            (bit-shift-left (rand-int 2097152) 21)
-            (rand-int 2097152))))
+    (suss.bootstrap/long-bit-or
+      (suss.bootstrap/long-bit-shift-left (rand-int 4194304) 42)
+      (suss.bootstrap/long-bit-or
+        (suss.bootstrap/long-bit-shift-left (rand-int 2097152) 21)
+        (rand-int 2097152)))))
 (def random-uuid
   (fn []
     (uuid-from-parts
-      (bit-or 16384 (bit-and -61441 (uuid-random-word)))
-      (bit-or -9223372036854775808 (bit-and 4611686018427387903 (uuid-random-word))))))
+      (suss.bootstrap/long-bit-or 16384
+        (suss.bootstrap/long-bit-and -61441 (uuid-random-word)))
+      (suss.bootstrap/long-bit-or -9223372036854775808
+        (suss.bootstrap/long-bit-and 4611686018427387903 (uuid-random-word))))))
 
 (defprotocol Inst
   (inst-ms* [inst]))
