@@ -1,7 +1,7 @@
 //! Install the ordinary compiled macros shared by sessions and AOT.
 use super::*;
 
-pub(super) const NAMES: [&str; 32] = [
+pub(super) const NAMES: [&str; 37] = [
     "->>",
     "assert",
     "defmethod",
@@ -34,6 +34,11 @@ pub(super) const NAMES: [&str; 32] = [
     "..",
     "memfn",
     "extend-protocol",
+    "with-out-str",
+    "divide",
+    "unsafe-bit-and",
+    "unchecked-max",
+    "unchecked-min",
 ];
 
 pub(super) fn install(macros: &mut MacroHost<'_>) -> Result<(), SessionError> {
