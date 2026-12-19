@@ -23,7 +23,7 @@ fn persistent_session_command_repl_keeps_effects_and_captured_functions() {
     let output = repl(concat!(
         "(def counter 0)\n",
         "(def stamp (do (def counter (+ counter 1)) counter))\n",
-        "(def counter 9)\n",
+        "(do (def counter 9) counter)\n",
         "counter\n",
         "(do (def f (fn [] stamp)) (def old f) 0)\n",
         "(do (def f (fn [] 42)) 0)\n",

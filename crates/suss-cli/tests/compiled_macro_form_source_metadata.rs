@@ -281,7 +281,7 @@ fn compiled_source_macro_metadata_is_data_and_never_replays_assignment_syntax() 
         session.eval("(def metadata-effects 0)").unwrap();
         let value = session
             .eval_with_macros(
-                "^{:payload (def metadata-effects 99)} (metadata-data)",
+                "^{:payload (set! metadata-effects 99)} (metadata-data)",
                 &mut macros,
             )
             .unwrap();

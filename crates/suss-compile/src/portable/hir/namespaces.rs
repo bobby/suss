@@ -226,6 +226,9 @@ impl Analyzer<'_> {
             // It must not go through the source set! binding check.
             let target = symbol(&span, Symbol::namespaced("suss.core", "pending-publication"));
             let global = self.assignment_target(&target)?;
+            // The shipped reader reads the linked core cell. Publish the
+            // same thunk there and in the ordinary Var.
+            let linked = self.core_reference_link(&global);
             let deferred = synthetic(&span, Kind::List(vec![
                 symbol(&span, Symbol::new("fn")),
                 synthetic(&span, Kind::Vector(Vec::new())),
@@ -234,7 +237,7 @@ impl Analyzer<'_> {
             let value = Box::new(self.form(&deferred)?);
             effects.push(Hir {
                 source: None, span: span.clone(), metadata: Vec::new(), ty: Type::Value,
-                kind: std::sync::Arc::new(Expression::Assign { global, value, linked: None }),
+                kind: std::sync::Arc::new(Expression::Assign { global, value, linked }),
             });
             let intern = synthetic(&span, Kind::List(vec![
                 symbol(&span, Symbol::namespaced("suss.core", "intern-namespace")), name.clone(),
