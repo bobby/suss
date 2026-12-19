@@ -112,7 +112,7 @@ impl Lowerer<'_> {
             Operation::MakeClosure {
                 body: Box::new(ClosureBody {
                     display_name,
-                    arity_name: super::function_names::arity_name(hir),
+                    arity_name: super::super::function_names::arity_name(hir),
                     variadic: false,
                     capture_types,
                     arity: parameters.len(),
