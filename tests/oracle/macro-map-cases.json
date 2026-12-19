@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "605a8ba1067ebd41994be6c53b99e651de15746700e6c18b462eea9208b1baca",
+  "cases-sha256": "530d08c707e7137f84d5b7bb6703cd2c531786d842de180ec02f70d386ac8286",
   "cases": [
     {
       "id": "count-0",
@@ -162,6 +162,16 @@
       "id": "constructor-replacement",
       "source": "(let [k :a] [(hash-map k 1 :a 2) (hash-set k :a) (assoc {k 1} :a 3)])",
       "expected": "[{:a 2} #{:a} {:a 3}]"
+    },
+    {
+      "id": "duplicate-first-equivalent",
+      "source": "(let [a [1]] (try {a 1 '(1) 2} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: [1]\""
+    },
+    {
+      "id": "duplicate-first-repeated",
+      "source": "(let [a :a b :b] (try {a 1 b 2 :b 3 :a 4} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: :a\""
     }
   ]
 }

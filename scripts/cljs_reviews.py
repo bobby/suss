@@ -190,11 +190,32 @@ def declaration_shape(kind, form, source):
 
 # Pinned array reads js/arguments despite its dummy parameter. The macro
 # definition helper receives two implicit arguments. Clojure newline takes
-# no Closure printer options. Keep both signatures visible in the report.
+# no Closure printer options. The other adaptations follow Clojure for
+# timeout deref, resolution environments and live namespaces. Keep the
+# pinned and caller signatures separately visible in the report.
 CALLER_ARITIES = {
     'runtime:array:477': ([], 0),
+    'runtime:create-ns:12173': ([1], None),
+    'runtime:deref:1537': ([1, 3], None),
+    'macro:defn:3364': ([], 1),
+    'macro:resolve:3486': ([1, 2], None),
     'macro:defmacro:3440': ([], 1),
     'runtime:newline:10589': ([0], None),
+    # JVM unchecked arithmetic uses binary functions for these names.
+    'runtime:unchecked-add:2861': ([2], None),
+    'runtime:unchecked-add-int:2868': ([2], None),
+    'runtime:unchecked-divide-int:2885': ([2], None),
+    'runtime:unchecked-multiply:2898': ([2], None),
+    'runtime:unchecked-multiply-int:2905': ([2], None),
+    'runtime:unchecked-subtract:2923': ([2], None),
+    'runtime:unchecked-subtract-int:2930': ([2], None),
+    'macro:unchecked-add:1101': ([2], None),
+    'macro:unchecked-add-int:1104': ([2], None),
+    'macro:unchecked-divide-int:1113': ([2], None),
+    'macro:unchecked-multiply:1122': ([2], None),
+    'macro:unchecked-multiply-int:1125': ([2], None),
+    'macro:unchecked-subtract:1137': ([2], None),
+    'macro:unchecked-subtract-int:1140': ([2], None),
 }
 
 

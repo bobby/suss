@@ -1,6 +1,6 @@
 ;; Literal construction is distinct from assoc and the public collection
-;; constructors, which can replace an existing key. Report the first
-;; repeated key in input order, including nil and false.
+;; constructors, which can replace an existing key. The JVM small-map
+;; constructor reports the first key that has an equal key later.
 (def ^:private duplicate-key!
   (fn [key]
     (throw (suss.bootstrap/error (str_ "Duplicate key: " (if (nil? key) "null" key))))))
@@ -8,11 +8,11 @@
 (set! (.-createWithCheck PersistentArrayMap)
   (fn [items]
     (let [len (alength items)]
-      (loop [i 2]
+      (loop [i 0]
         (when (< i len)
           (let [key (aget items i)]
-            (loop [j 0]
-              (when (< j i)
+            (loop [j (+ i 2)]
+              (when (< j len)
                 (when (key-test key (aget items j)) (duplicate-key! key))
                 (recur (+ j 2)))))
           (recur (+ i 2))))

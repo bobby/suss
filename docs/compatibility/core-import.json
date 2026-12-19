@@ -184,7 +184,7 @@
     },
     "literals": {
       "path": "docs/compatibility/bootstrap/literal-constructors.sus",
-      "sha256": "1ecb5f4467df0e7b9a9e3b1ed915715aad526abe7c2cf793b3b07db6c760c361"
+      "sha256": "41376db783fd3528c24508e9451befb0aadb00d53ac14599ece644e80b508c45"
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
@@ -204,7 +204,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "79744893a943d84163a3d91ff0091e3ed98b87d094ae66b3d93df4cb22b3a994"
+      "sha256": "701809e376f25b03be65ac43cb1a960c43d4644b205a5aacbced1c0eb17500ad"
     }
   }
 }

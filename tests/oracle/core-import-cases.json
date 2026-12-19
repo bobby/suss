@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "406427214ccc4dd382821130a26a2c6ff283783b1a7305f839f9b3449cf3e028",
+  "cases-sha256": "f0bcf24d1f2a2849a2d2a162706b17a046e35433755f96a1dbbafcccf05caae3",
   "cases": [
     {
       "id": "nil",
@@ -964,8 +964,8 @@
     },
     {
       "id": "coverage-resolve",
-      "source": "(do (def live-api 13) [(= #'live-api (resolve 'live-api)) (resolve 'missing-api) (resolve 'no.such/name) (= #'live-api (ns-resolve *ns* 'live-api)) (resolve {'live-api 1} 'live-api) (= #'inc (resolve 'clojure.core/inc))])",
-      "expected": "[true nil nil true nil true]"
+      "source": "(do (def live-api 13) [(= #'live-api (resolve 'live-api)) (resolve 'missing-api) (resolve 'no.such/name) (= #'live-api (ns-resolve *ns* 'live-api)) (resolve {'live-api 1} 'live-api) (= #'inc (resolve 'clojure.core/inc)) (= #'inc (resolve 'inc)) (= #'inc (ns-resolve 'clojure.core 'inc)) (= #'map (ns-resolve *ns* 'map))])",
+      "expected": "[true nil nil true nil true true true true]"
     },
     {
       "id": "coverage-interns",
