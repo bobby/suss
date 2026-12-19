@@ -2,7 +2,9 @@
 
 Suss ships as a single native binary (`suss`) with an embedded Wasmtime runtime. **No JVM, Node.js, or Rust toolchain is required to run or compile Suss.**
 
-## Quick Install (macOS & Linux)
+## Quick Install (macOS & Linux — Available Once First Release Tag Is Published)
+
+> **Pre-release note:** Until the first tagged Developer Preview release is published on [GitHub Releases](https://github.com/bobby/suss/releases), build from source below. Once a release is published:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh
@@ -10,13 +12,7 @@ curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh 
 
 Or download a versioned release archive and verify its SHA-256 checksum directly from [GitHub Releases](https://github.com/bobby/suss/releases).
 
-### Homebrew (macOS / Linux)
-
-```sh
-brew install bobby/tap/suss
-```
-
-*(Until the tap is published with the first tagged release, you can also install from a local formula in `packaging/homebrew/suss.rb` or build from source below.)*
+*(A Homebrew formula template is maintained in `packaging/homebrew/suss.rb` for future tap publication.)*
 
 ## Verify Your Installation
 
@@ -41,7 +37,7 @@ Unoptimized builds (`suss compile`) need no external tools. To enable whole-comp
 
 ## Building from Source
 
-Building from source requires Rust edition 2024 (Rust 1.96+):
+Building from source requires Rust edition 2024 (Rust 1.98+):
 
 ```sh
 git clone https://github.com/bobby/suss.git

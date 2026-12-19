@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Verify the Suss user-facing docsite structure, internal links, and optional CLI snippets."""
+"""Verify the Suss user-facing docsite structure, internal links, and CLI/WIT snippets."""
 
 import argparse
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / "src"
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+FENCE_RE = re.compile(r"```([a-zA-Z0-9_-]*)\n(.*?)```", re.S)
+
+
+def extract_fences(md_path: pathlib.Path) -> list[tuple[str, str]]:
+    text = md_path.read_text(encoding="utf-8")
+    return [(lang.strip(), body) for lang, body in FENCE_RE.findall(text)]
 
 
 def check_summary_and_links() -> list[str]:
@@ -47,36 +54,121 @@ def check_summary_and_links() -> list[str]:
     return errors
 
 
-def check_quickstart_snippets(suss_bin: str) -> list[str]:
+def check_quickstart_and_wit_snippets(suss_bin: str) -> list[str]:
     errors: list[str] = []
+
+    # 1. Quickstart `-e` expressions
     checks = [
         ("(+ 1 2 3)", "6"),
         ("(= (+ 0.1M 0.2M) 0.3M)", "true"),
         ("(+ 1/3 2/3)", "1N"),
     ]
     for expr, expected in checks:
-        proc = subprocess.run(
-            [suss_bin, "-e", expr],
-            capture_output=True,
-            text=True,
-        )
+        proc = subprocess.run([suss_bin, "-e", expr], capture_output=True, text=True)
         if proc.returncode != 0:
             errors.append(f"suss -e {expr!r} failed ({proc.returncode}): {proc.stderr.strip()}")
             continue
         got = proc.stdout.strip()
         if got != expected:
             errors.append(f"suss -e {expr!r}: expected {expected!r}, got {got!r}")
+
+    # 2. Quickstart REPL block + WIT compile & run (`quickstart.md`)
+    qs_fences = extract_fences(SRC / "quickstart.md")
+    qs_clojure = [body for lang, body in qs_fences if lang == "clojure"]
+    qs_wit = [body for lang, body in qs_fences if lang == "wit"]
+
+    if len(qs_clojure) < 2 or len(qs_wit) < 1:
+        errors.append("quickstart.md missing expected clojure/wit fenced code blocks")
+    else:
+        repl_proc = subprocess.run(
+            [suss_bin, "repl"],
+            input=qs_clojure[0],
+            capture_output=True,
+            text=True,
+        )
+        if repl_proc.returncode != 0 or "60.17M" not in repl_proc.stdout:
+            errors.append(
+                f"quickstart.md REPL snippet failed ({repl_proc.returncode}): "
+                f"stdout={repl_proc.stdout!r} stderr={repl_proc.stderr!r}"
+            )
+
+        with tempfile.TemporaryDirectory(prefix="suss-docsite-qs-") as tmp:
+            tmp_path = pathlib.Path(tmp)
+            (tmp_path / "math.wit").write_text(qs_wit[0], encoding="utf-8")
+            (tmp_path / "math.sus").write_text(qs_clojure[1], encoding="utf-8")
+            comp = subprocess.run(
+                [
+                    suss_bin,
+                    "compile",
+                    str(tmp_path / "math.sus"),
+                    "-w",
+                    str(tmp_path / "math.wit"),
+                    "--wit-world",
+                    "api",
+                    "-o",
+                    str(tmp_path / "math.wasm"),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if comp.returncode != 0:
+                errors.append(f"quickstart.md WIT compile failed: {comp.stderr.strip()}")
+            else:
+                run = subprocess.run(
+                    [suss_bin, "run", str(tmp_path / "math.wasm"), "--invoke", "add", "40", "2"],
+                    capture_output=True,
+                    text=True,
+                )
+                if run.returncode != 0 or run.stdout.strip() != "42":
+                    errors.append(
+                        f"quickstart.md WIT run failed ({run.returncode}): "
+                        f"stdout={run.stdout!r} stderr={run.stderr!r}"
+                    )
+
+    # 3. WIT Interoperability guide (`wit-interop.md`) compile check
+    wit_fences = extract_fences(SRC / "wit-interop.md")
+    wit_blocks = [body for lang, body in wit_fences if lang == "wit"]
+    clj_blocks = [body for lang, body in wit_fences if lang == "clojure"]
+    if len(wit_blocks) < 1 or len(clj_blocks) < 1:
+        errors.append("wit-interop.md missing expected wit/clojure fenced code blocks")
+    else:
+        with tempfile.TemporaryDirectory(prefix="suss-docsite-wit-") as tmp:
+            tmp_path = pathlib.Path(tmp)
+            (tmp_path / "api.wit").write_text(wit_blocks[0], encoding="utf-8")
+            (tmp_path / "pricing.sus").write_text(clj_blocks[0], encoding="utf-8")
+            comp = subprocess.run(
+                [
+                    suss_bin,
+                    "compile",
+                    str(tmp_path / "pricing.sus"),
+                    "-w",
+                    str(tmp_path / "api.wit"),
+                    "--wit-world",
+                    "engine",
+                    "--export",
+                    "suss:flagship/pricing#quote-order=pricing/quote-order",
+                    "--export",
+                    "suss:flagship/pricing#quote-order-async=pricing/quote-order-async",
+                    "-o",
+                    str(tmp_path / "pricing.wasm"),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if comp.returncode != 0:
+                errors.append(f"wit-interop.md WIT compile failed: {comp.stderr.strip()}")
+
     return errors
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suss", help="Optional path to suss binary to execute quickstart snippets")
+    parser.add_argument("--suss", help="Path to suss binary to execute quickstart and WIT snippets")
     args = parser.parse_args()
 
     errors = check_summary_and_links()
     if args.suss:
-        errors.extend(check_quickstart_snippets(args.suss))
+        errors.extend(check_quickstart_and_wit_snippets(args.suss))
 
     if errors:
         for e in errors:

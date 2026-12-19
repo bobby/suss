@@ -216,6 +216,10 @@ jobs:
         run: |
           cargo test --workspace --locked --lib --bins --examples -- --test-threads=2
           cargo test --workspace --locked --doc -- --test-threads=2
+      - name: Verify docsite quickstart and WIT snippets against suss
+        run: |
+          cargo build --profile test --locked -p suss-cli --bin suss
+          python3 website/verify.py --suss target/debug/suss
       # Keep only the large native modules (the runtime and core images, which
       # every test program shares); per-form modules and components are cheap
       # to rebuild and would make the cache several GB (#403). Entries are keyed

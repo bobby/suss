@@ -17,7 +17,7 @@ Suss compiles Clojure ahead-of-time to **WebAssembly GC (WasmGC)** and runs on *
 
 ## M15 Final Whole-Program Benchmarks vs. JVM Clojure 1.12.6
 
-Measured on the final M15 quiet CI run ([run 44821818562](https://github.com/bobby/suss/actions/runs/44821818562), commit `6b794ea04`, tree `cd0d199e5`, release build on `ubuntu-24.04`, Wasmtime/Cranelift vs. JVM Clojure 1.12.6):
+Measured on the final M15 quiet CI run ([run 44821818562](https://github.com/bobby/suss/actions/runs/44821818562), `main` commit `f92e886fd` / PR head `166ed666` / tree `cd0d199e5`, release build on `ubuntu-24.04`, Wasmtime/Cranelift vs. JVM Clojure 1.12.6):
 
 | Whole-Program Benchmark | Suss / JVM Ratio | Gate (≤ 5.0× JVM) |
 | --- | ---: | --- |
@@ -76,6 +76,19 @@ From a repository checkout:
 # 3. Run the Wasmtime call/cast floor experiment
 (cd experiments/call-floor && cargo run --release -- 50000000)
 
-# 4. Run the Suss vs. JVM benchmark harness
-python3 scripts/performance_bench.py --help
+# 4. Run the Suss vs. JVM Clojure 1.12.6 whole-program benchmark harness
+#    (requires Java 21 + Clojure CLI 1.12.6 on PATH, e.g. `clojure -M -e '(clojure-version)'`)
+cargo build --release --locked -p suss-cli --bin suss
+python3 scripts/performance_bench.py wait --output /tmp/suss-idle.json
+python3 scripts/performance_bench.py run \
+  --source . \
+  --executable target/release/suss \
+  --output /tmp/suss-bench \
+  --idle /tmp/suss-idle.json
 ```
+
+In CI, labeling a PR with `performance-programs` runs the full quiet comparison
+harness (`.github/workflows/performance.yml`) on a dedicated `ubuntu-24.04`
+runner against JVM Clojure `1.12.6.1673` on Temurin Java 21. Before cutting the
+public Developer Preview tag, this table will be re-verified against the tagged
+release commit.
