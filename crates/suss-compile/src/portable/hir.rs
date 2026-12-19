@@ -28,6 +28,7 @@ mod namespaces;
 mod exceptions;
 mod nominal;
 mod quotes;
+pub(crate) use quotes::position_name;
 mod vars;
 mod primitive_returns;
 mod source_tags;

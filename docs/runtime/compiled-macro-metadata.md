@@ -14,17 +14,18 @@ depth64 cap. Actual compiled association supplies
 equality of evaluated runtime keys; the reader-data comparison does not replace
 that runtime operation. Ordered HIR temporaries avoid deep association chains.
 
-Ordinary vector/map/set metadata evaluates expressions in the surrounding lexical
+Ordinary vector/map/set and empty-list metadata evaluates expressions in the surrounding lexical
 environment after collection entries. The `with-meta` callee is captured first.
 Reader merging removes overridden expressions before analysis or evaluation.
-Quoted literals, empty-list constants and native form transport retain metadata
+Quoted literals and native form transport retain metadata
 as data. Discarded data values are not constructed, so redefining a public vector
 factory cannot expose discarded metadata. Surviving metadata entries use textual
 order, following the accepted source-order decision instead of the pinned reader's
 incidental hash iteration or prefix insertion order.
 
-Ordinary runtime constants and collection literals elide the six reader-location
-keys and `cljs.analyzer/analyzed`, matching the pinned analyzer/compiler. The
+Ordinary runtime constants and collection literals elide generated reader
+positions and `cljs.analyzer/analyzed`. Explicit annotations survive, including
+position keys written by users or returned in a fresh macro metadata map. The
 internal `suss.bootstrap/quote-form` compiler form shares quoted-data lowering but
 preserves explicit reader metadata for native form transport and `&form`. This
 purpose is explicit; Runtime and Macro phases have the same literal semantics.

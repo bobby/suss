@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "2075ac4aed7389a96ea173c6c813e435e241c835dca640bcfb7cc8e3b327e881",
+  "cases-sha256": "4e55143dfc0fdb82a42975bda00efaee227de65c2f5ba0c9bf0ce9dabed29694",
   "cases": [
     {
       "id": "symbol-map",
@@ -315,6 +315,21 @@
       "id": "macro-reordered-positions",
       "source": "(mapv meta (switch-arguments ^{:line 17} [1] [1]))",
       "expected": "[nil {:line 17}]"
+    },
+    {
+      "id": "macro-filtered-positions",
+      "source": "(meta (filtered-argument ^{:line 12 :doc 7} [1]))",
+      "expected": "{:line 12, :doc 7}"
+    },
+    {
+      "id": "macro-keyword-position",
+      "source": "(meta (preserve-argument ^:file [1]))",
+      "expected": "{:file true}"
+    },
+    {
+      "id": "macro-generated-positions",
+      "source": "(meta (annotated-argument [1]))",
+      "expected": "{:line 12, :doc 7}"
     }
   ]
 }

@@ -527,29 +527,21 @@ fn restore_written_positions(
         }
         Some((line?, column?))
     }
-    fn position(form: &Form) -> Option<&str> {
-        let Kind::Keyword(key) = &form.kind else {
-            return None;
-        };
-        let name = key.name.as_str();
-        (key.namespace.is_none()
-            && matches!(
-                name,
-                "line" | "column" | "file" | "source" | "end-line" | "end-column"
-            ))
-        .then_some(name)
-    }
+    use crate::portable::hir::position_name;
     let mut written = std::collections::BTreeMap::new();
     let mut pending = vec![input];
     while let Some(node) = pending.pop() {
         charge(1 + node.metadata.len() as u64)?;
         if let Some(coord) = end(&node.metadata) {
             for prefix in &node.metadata {
+                if let Some(name) = position_name(prefix) {
+                    written.insert((coord, name), prefix.span.clone());
+                }
                 if let Kind::Map(entries) = &prefix.kind {
                     charge(entries.len() as u64)?;
                     for key in entries.iter().step_by(2) {
                         if key.span != prefix.span
-                            && let Some(name) = position(key)
+                            && let Some(name) = position_name(key)
                         {
                             written.insert((coord, name), key.span.clone());
                         }
@@ -563,22 +555,26 @@ fn restore_written_positions(
             pending.extend(items);
         }
     }
-    if written.is_empty() {
-        return Ok(());
-    }
     let mut pending = vec![output];
     while let Some(node) = pending.pop() {
         charge(1 + node.metadata.len() as u64)?;
-        if let Some(coord) = end(&node.metadata) {
-            for prefix in &mut node.metadata {
-                if let Kind::Map(entries) = &mut prefix.kind {
-                    charge(entries.len() as u64)?;
-                    for key in entries.iter_mut().step_by(2) {
-                        if let Some(name) = position(key)
-                            && let Some(span) = written.get(&(coord, name))
-                        {
-                            key.span = span.clone();
+        let coord = end(&node.metadata);
+        for prefix in &mut node.metadata {
+            if let Kind::Map(entries) = &mut prefix.kind {
+                charge(entries.len() as u64)?;
+                for key in entries.iter_mut().step_by(2) {
+                    let Some(name) = position_name(key) else {
+                        continue;
+                    };
+                    match coord {
+                        Some(coord) => {
+                            if let Some(span) = written.get(&(coord, name)) {
+                                key.span = span.clone();
+                            }
                         }
+                        // A fresh or filtered metadata map has no reader
+                        // coordinates. Mark the key as written at the call.
+                        None => key.span = prefix.span.start..prefix.span.start,
                     }
                 }
             }

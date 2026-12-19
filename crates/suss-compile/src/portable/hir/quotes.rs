@@ -633,13 +633,15 @@ fn reader_set_members<'a>(
 
 // Indexing keys inserted by the reader share the enclosing metadata
 // map's span. Keys written inside a metadata map have their own spans.
+pub(crate) fn position_name(form: &Form) -> Option<&str> {
+    let Kind::Keyword(key) = &form.kind else {return None};
+    let name = key.name.as_str();
+    (key.namespace.is_none() && matches!(name, "line" | "column" | "file" | "source" | "end-line" | "end-column")).then_some(name)
+}
+
 fn reader_annotation(prefix: &Form, form: &Form) -> bool {
-    matches!(&form.kind, Kind::Keyword(key) if
-        (key.namespace.is_none()
-            && matches!(&prefix.kind, Kind::Map(_))
-            && prefix.span == form.span
-            && matches!(key.name.as_str(), "file" | "line" | "column" | "end-column" | "end-line" | "source"))
-        || (key.namespace.as_deref() == Some("cljs.analyzer") && key.name == "analyzed"))
+    (prefix.span == form.span && matches!(&prefix.kind, Kind::Map(_)) && position_name(form).is_some())
+        || matches!(&form.kind, Kind::Keyword(key) if key.namespace.as_deref() == Some("cljs.analyzer") && key.name == "analyzed")
 }
 fn metadata_pairs_metered(
     prefix: &Form,
