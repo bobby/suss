@@ -11,7 +11,7 @@ from cljs_inventory import bare, declarations as reader_declarations
 from core_import import exact
 
 from core_import import (PIN, ROOT, Scanner, adapt_form, digest, extract_forms,
-                         json_data, pinned_file, repository_file)
+                         json_data, pinned_file, read_recipe, repository_file)
 from sorted_tree_adaptations import NAMES, CLASSES, adapt
 from tree_node_registration import expand
 
@@ -668,7 +668,7 @@ def verify_transducers():
     files = {entry['retained']: repository_file(ROOT, TRANSDUCERS + '/' + entry['retained']).read_bytes()
              for entry in ledger['forms']}
     verify_retention(ledger, originals, files)
-    recipe = json.loads(repository_file(ROOT, 'docs/compatibility/core-import.json').read_text())
+    recipe = read_recipe(ROOT)
     selections = {entry['id']: entry for entry in recipe['forms']}
     paths = []
     for entry in ledger['forms']:
@@ -797,8 +797,17 @@ def adapt_graph(raw, name):
             if body.count(shorthand) != 1: raise ValueError('exact juxt shorthand')
             body = body.replace(shorthand, '(fn* [%1 %2] (conj %1 ' + expression + '))')
     if name == 'select-keys':
-        if body.count('::not-found') != 2: raise ValueError('exact sentinel occurrences')
-        body = body.replace('::not-found', ':cljs.core/not-found')
+        # As in JVM Clojure, find returns the stored entry even when a
+        # sorted map considers two distinct keys equivalent.
+        lookup = '(get map key ::not-found)'
+        insert = '(if (not= entry ::not-found)\n             (assoc ret key entry)'
+        if body.count(lookup) != 1 or body.count(insert) != 1:
+            raise ValueError('expected select-keys lookup and insertion')
+        body = body.replace(lookup, '''(cond
+                      (nil? map) nil
+                      (associative? map) (find map key)
+                      :else (throw (suss.bootstrap/error "Expected an associative collection")))''')
+        body = body.replace(insert, '(if entry\n             (conj ret entry)')
     if name == 'gensym':
         if body.count('(nil? gensym_counter)') != 1: raise ValueError('exact nil macro guard')
         body = body.replace('(nil? gensym_counter)', '(suss.bootstrap/nil? gensym_counter)')
@@ -991,7 +1000,7 @@ def verify():
     for folder in ('runtime/core-import', 'docs/compatibility/error-constructors'):
         if repository_file(ROOT, f'{folder}/epl-v10.html').read_bytes() != license_bytes:
             raise ValueError(f'{folder}: wrong EPL license')
-    selection = read('docs/compatibility/core-import.json')
+    selection = read_recipe(ROOT)
     verify_runtime(PARAMETER_IDS, selection)
     verify_runtime(GRAPH_IDS, selection)
     recipe = {entry['id']: entry for entry in selection['forms']}

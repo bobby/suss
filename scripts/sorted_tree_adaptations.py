@@ -72,6 +72,13 @@ DOSEQ = '''(loop [sorted-seq__ (seq coll) sorted-chunk__ nil sorted-count__ 0 so
 def adapt(original, name):
     result = original
     result = lower_definition(result, name)
+    if name in ('sorted-map', 'sorted-map-by'):
+        pair = '(recur (nnext in) (assoc out (first in) (second in)))'
+        if result.count(pair) != 1:
+            raise ValueError('expected sorted map insertion loop')
+        result = result.replace(pair, '''(if (next in)
+           (recur (nnext in) (assoc out (first in) (second in)))
+           (throw (suss.bootstrap/error (str_ "No value supplied for key: " (first in)))))''')
     if name == 'vals':
         result = result.replace('(when-let [mseq (seq map)]\n    (ValSeq. mseq nil))',
             '(let [__suss_when_let_vals_0 (seq map)]\n    (when __suss_when_let_vals_0\n      (let [mseq __suss_when_let_vals_0]\n        (ValSeq. mseq nil))))')

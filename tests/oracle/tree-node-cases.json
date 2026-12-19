@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "fea1c37278b37a2be47c3e6f7ca8c63145ba93f824060f828555fb89d59101d3",
+  "cases-sha256": "eee0280259fdf706631ec068eb8c3f7ecd204b9809121b11a6e949bd10ebd3cd",
   "cases": [
     {
       "id": "balance-left-nonred",
@@ -642,7 +642,7 @@
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
-      "expected": "\"Cannot compare suss.core.BlackNode@b49dc3d3 to x\""
+      "expected": "\"Cannot compare values\""
     },
     {
       "id": "tree-entry-lookup",

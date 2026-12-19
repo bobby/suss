@@ -2,9 +2,37 @@
 
 `scripts/core_import.py` selects reviewed declaration IDs from the pinned form
 inventory, extracts exact UTF-8 byte ranges, and applies explicit hash-bound
-whole-form patches. The recipe is [core-import.json](core-import.json); the current
-selections are `runtime:identity:2691`, `runtime:not:263` and
-`runtime:boolean:2357`, `runtime:some?:271`, `runtime:inc:1505` and `runtime:dec:2803`. Identity retains its body through a single-arity `defn`
+whole-form patches. Edit the maintained selections in [core-groups](core-groups/)
+and the patches they point to. The [schema 2 recipe](core-import.json) lists
+each group in bootstrap order with its file SHA-256.
+
+## Editing a family of forms
+
+1. Find a declaration with `rg '"runtime:PersistentVector:' docs/compatibility/core-groups`.
+   Follow its patch path to change an adaptation. To select a new form, review
+   it in [reviews.edn](reviews.edn) and add its ID, upstream hash and patch
+   path (or `null` for an unmodified form) to the appropriate group.
+2. If the selection file changed, update its recipe digest using
+   `sha256sum docs/compatibility/core-groups/persistent-vectors.json` for
+   that example. A patch-only edit leaves this digest alone. Register any new
+   family in both the recipe and `GROUP_ORDER` in the importer. This independent
+   check catches accidental omissions, duplicates and reordering even during
+   regeneration.
+3. Run the regeneration and verification commands below. Inspect the packaged
+   diff and execute the affected compiled cases. Never edit generated source.
+
+Groups preserve source order within one namespace. Vector nodes precede
+persistent vectors and transient vectors. Comparison, tree nodes and iterators
+precede sorted collections. The forward declarations still run before the
+selections, followed by standalone initializers and original Suss extensions.
+Group boundaries emit no comments, whitespace or namespace resets. The manifest
+binds the recipe hash and thereby each group hash, so the existing bootstrap
+dependency check invalidates stale images. Changing the recipe schema does
+not change the packaged manifest schema.
+
+## Foundational adaptations
+
+Identity retains its body through a single-arity `defn`
 to `def`/`fn` adaptation. Not and boolean adapt their nil?/false?/cond macro tests
 to the portable `if` branch test, preserving nil/false/internal undefined and
 truthy zero/NaN/empty strings/objects. This also avoids reading redefined public
@@ -31,7 +59,9 @@ No timestamp or local absolute path enters the output. Reader branches and enclo
 as inventory context. Selected declarations must have empty context: the importer
 rejects reader branches and lexical/dynamic containers until context-preserving
 import is implemented; the extractor never removes forms
-because they contain JS interop. The recipe records explicit form order; dependency annotations are retained for review, not automatically resolved or checked for ordering. Executing namespace tests separately verify the current artifact loads.
+because they contain JS interop. Dependency annotations are retained for review.
+The importer checks group order without inferring dependencies from individual
+forms. Executing namespace tests separately verify the current artifact loads.
 
 ```sh
 python3 scripts/core_import.py
@@ -61,16 +91,19 @@ capture before an operand rebinds the var. One is a known failure: `ex-info`
 accepts non-map data (#671). Eleven cases that made JavaScript objects,
 `undefined` and cross-realm values through `ExceptionInfo` are deleted; that
 surface goes with #437. `core_import` also checks
-`tests/oracle/expression-core-cases.json`: all 56 cases (`abs`, `NaN?`,
+`tests/oracle/expression-core-cases.json`: all 66 cases (`abs`, `NaN?`, `subs`,
 `integer?`, `max`/`min`, parity, `peek`/`pop` and `str` formatting) run on the
-JVM, and three are known failures: `NaN?` accepts non-numbers (#672). The JVM is
+JVM. `NaN?` rejects non-numbers and checks only doubles for NaN. The JVM is
 needed only to record, not for extraction, verification or Suss execution.
 
-This is prerequisite evidence for issue #16, not completed M4-01 acceptance. Twenty-six
-runtime forms are selected (six adapted functions and twenty unmodified protocols); general core dependency resolution, complete form
-review, upstream macro compilation, namespace privacy/doc metadata, phase bootstrap,
-collection foundations and production automatic core loading remain unfinished.
-The default CLI/REPL still uses prototype paths. Additional foundations remain unported. The private `suss.bootstrap/nil?`
+The [public collection functions](core-groups/public-collection-functions.json)
+use dependencies installed by the preceding groups. `pop!` delegates to
+the transient vector protocol. `subs` narrows indices to checked integers
+and validates the half-open interval against the UTF-16 length. For example,
+`(subs "a😀z" 1 3)` returns `"😀"` and `(subs "abc" 2 1)` throws.
+See [comparing and sorting](comparators/) for the two sorting functions.
+
+The private `suss.bootstrap/nil?`
 syntax is a bounded compiler intrinsic, not a public core function or compiled
 upstream macro: it requires one operand, normalizes that operand to an IR value,
 and yields a Boolean. The namespace is reserved and the intrinsic cannot be read

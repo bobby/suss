@@ -2,14 +2,7 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "076b429e53c2cca8c8b40d9ff9eda8d2f7c6851c1bd75b3819d806d38f38498b",
-  "known-failures": {
-    "symbol-namespace-greater": "#625",
-    "symbol-namespace-tie-name": "#625",
-    "symbol-utf16": "#625",
-    "keyword-namespace-greater": "#625",
-    "keyword-namespace-tie-name": "#625",
-    "keyword-utf16": "#625"
-  },
+  "known-failures": {},
   "cases": [
     {
       "id": "symbol-identity",

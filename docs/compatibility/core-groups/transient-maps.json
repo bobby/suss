@@ -1,0 +1,82 @@
+[
+  {
+    "id": "runtime:ITransientMap:848",
+    "source-sha256": "9aedbc443395aee3bb157f3fbeab91205c89ec8c5234f55ad2b671122b765bfb",
+    "patch": null
+  },
+  {
+    "id": "runtime:second:1833",
+    "source-sha256": "5e122524bf48d266287a92d80e2a47f4fb71e6379f808fc9e3a1e32b6a08f0af",
+    "patch": "docs/compatibility/patches/hash-map-second.json"
+  },
+  {
+    "id": "runtime:nnext:1853",
+    "source-sha256": "3002424f553192208ac5a4da39f27bdaad79e893d671e85f8ff9917d805b87be",
+    "patch": "docs/compatibility/patches/hash-map-nnext.json"
+  },
+  {
+    "id": "runtime:dissoc:2093",
+    "source-sha256": "1b74edd939ab99349407d3a1c18972692aa1fd7b9149d868bcf06959d88a347f",
+    "patch": "docs/compatibility/patches/hash-map-dissoc.json"
+  },
+  {
+    "id": "runtime:assoc!:4012",
+    "source-sha256": "23ce891b8f5d4e5078b51d374143a235ac976c1278805cce1b6794e96c5374a6",
+    "patch": "docs/compatibility/patches/hash-map-assoc-bang.json"
+  },
+  {
+    "id": "runtime:dissoc!:4024",
+    "source-sha256": "aadf9f8f2c1c506fae0290c9ba508e936d3db15404fcde2944e95991d18b2059",
+    "patch": "docs/compatibility/patches/hash-map-dissoc-bang.json"
+  },
+  {
+    "id": "runtime:reduce-kv:2677",
+    "source-sha256": "5df4045846eaa98268236a3c604ca4e887513ff526b28e286257e9a9e1776c8b",
+    "patch": "docs/compatibility/patches/hamt-reduce-kv.json"
+  },
+  {
+    "id": "runtime:every?:4416",
+    "source-sha256": "1c68cfcfbb1b011ef80e5d9b60c1080e42133359addffcf9134ac45ad5ab5567",
+    "patch": "docs/compatibility/patches/hamt-every-predicate.json"
+  },
+  {
+    "id": "runtime:NeverEquiv:6578",
+    "source-sha256": "df8fa56924ce7dfa643aacb4f35ab1f8594bd7197fb97cd110e9686c5518ffaa",
+    "patch": null
+  },
+  {
+    "id": "runtime:never-equiv:6585",
+    "source-sha256": "07f2af8e08e858fc37d7d73c1edef21a5eb6e00c13e925250cc2345e0e0e8e6d",
+    "patch": null
+  },
+  {
+    "id": "runtime:equiv-map:6587",
+    "source-sha256": "f624e155c995687f39e652b97a6e73b2a7ce62705cd970e97fb01ad128a27f22",
+    "patch": "docs/compatibility/patches/hamt-equiv-map.json"
+  },
+  {
+    "id": "runtime:fix:2937",
+    "source-sha256": "c47590843d9d7fa984c09c2f6cffcf8daf054adb8bf113b2c42971e414b02c2e",
+    "patch": "docs/compatibility/patches/hamt-fix.json"
+  },
+  {
+    "id": "runtime:quot:2981",
+    "source-sha256": "c9bbfc736e9ce4ce97512b8daa674f51e3692af2871b3fbd4e0cec38570da662",
+    "patch": "docs/compatibility/patches/hamt-quot.json"
+  },
+  {
+    "id": "runtime:array-copy-downward:2311",
+    "source-sha256": "3f15a3d83e91cf683252e81b6f16640403ccb062823adee70ee2741d8ee2c196",
+    "patch": "docs/compatibility/patches/hamt-array-copy-downward.json"
+  },
+  {
+    "id": "runtime:TransientArrayMap:7210",
+    "source-sha256": "574df686e28daa72c65795b50803ec26d1c356824c1182efb7b5d786236bb865",
+    "patch": "docs/compatibility/patches/hamt-TransientArrayMap.json"
+  },
+  {
+    "id": "runtime:array->transient-hash-map:7292",
+    "source-sha256": "25a564ede2723a88067198b97bb3f3cb7063e672773f2ab471b6adb74a3b3b58",
+    "patch": "docs/compatibility/patches/hamt-array-totransient-hash-map.json"
+  }
+]

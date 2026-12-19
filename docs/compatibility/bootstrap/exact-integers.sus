@@ -2131,7 +2131,7 @@
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (throw (suss.bootstrap/error (str "Cannot compare " x " to " y)))))
+      (throw (suss.bootstrap/error "Cannot compare values"))))
 
   IReduce
   (-reduce [coll f]

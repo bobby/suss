@@ -344,7 +344,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/sorted-map.cljs",
       "retained-file-sha256": "e1197221f82bea3a65d5a22062210f4b921c98c93170f86cbea9b45cc40b2c96",
       "patch": "docs/compatibility/patches/sorted-tree-sorted-map.json",
-      "adapted-form-sha256": "561816786b3e37221f945fc25a4eeaf2e1a1705eb2e5709ea09a33c848fbf510"
+      "adapted-form-sha256": "a2b9921de2516f3f3554e65bc1aabeb315ae875394a8dda95a4b269b7498eec7"
     },
     {
       "id": "runtime:sorted-map-by:9097",
@@ -356,7 +356,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/sorted-map-by.cljs",
       "retained-file-sha256": "4541222cbb660b59454e7bce18434e5fc41e875b340a36ec2e9f06c06ab701d0",
       "patch": "docs/compatibility/patches/sorted-tree-sorted-map-by.json",
-      "adapted-form-sha256": "1f4eff90501fc0c23a5295de4166f8f428d3a96b4f2e4167d12879916e76d715"
+      "adapted-form-sha256": "0d9b6eb924657d0680832089e92eeec40f89944a42eac3bb40e839ce62a111ff"
     },
     {
       "id": "runtime:sorted-set:9618",
