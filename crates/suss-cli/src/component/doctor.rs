@@ -74,21 +74,6 @@ pub fn check() -> wasmtime::Result<()> {
         }
         Err(e) => return Err(e),
     }
-
-    match suss_compile::portable::aot::optimize::binaryen_status() {
-        Ok((path, version)) => {
-            println!(
-                "Binaryen wasm-opt {version} ({}) ready (--optimize available)",
-                path.display()
-            );
-        }
-        Err(reason) => {
-            println!(
-                "Optional Binaryen (--optimize unavailable): {reason} \
-                 (e.g. `brew install binaryen` or `apt install binaryen`)."
-            );
-        }
-    }
     Ok(())
 }
 
