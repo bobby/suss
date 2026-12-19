@@ -51,9 +51,14 @@ large doubles, subnormal values and invalid operands.
 phases. Its prelude, `tests/oracle/preludes/macro-metadata.cljc`, defines the
 `form-tag` and `form-line` macros, which read their call form's metadata.
 
-Of its 50 cases, 46 run on the JVM. Four cases still fail for three reasons.
-- the reader drops `:line`, `:column` and `:file` metadata written in the source (#673).
-- metadata on an empty list literal isn't evaluated (#674).
-- calling a non-function evaluates its arguments before failing (#675).
+Metadata keys written in the source, including `:line`, `:column` and
+`:file`, survive quotation and ordinary literal evaluation. The reader's
+own indexing annotations remain available to macros. Metadata expressions
+on an empty list literal are evaluated like those on a vector. Quoted
+metadata remains data.
 
-Four Suss cases cover `IFn` and the chunked sequence protocol.
+The call-order cases check that the callee is evaluated once. A failed
+cast to IFn occurs before argument evaluation. Nil passes the cast, as on
+the JVM, and fails at invocation after the arguments run. Arity errors
+also occur at invocation. Four Suss cases cover IFn and the chunked
+sequence protocol.

@@ -827,14 +827,14 @@ fn named_function_identity_and_multiple_dispatch_survive_gc_and_rebinding() {
     let result = session.invoke(&original, &[&flag, &two]).unwrap();
     assert_eq!(number(&mut session, &result), num(13.0));
     assert_eq!(eval_number(&mut session, "(dispatch 2)"), num(99.0));
-    for (source, expected) in [
-        ("((fn ([x] 1) ([x] 2)) 0)", 2.0f64),
-        ("((fn local ([x] 1) ([x] 2)) 0)", 2.0),
-        ("(let [f (fn ([x] 1) ([x] 2))] (f 0))", 2.0),
-        ("((fn self [self] self) 7)", 7.0),
+    for source in [
+        "((fn ([x] 1) ([x] 2)) 0)",
+        "((fn local ([x] 1) ([x] 2)) 0)",
+        "(let [f (fn ([x] 1) ([x] 2))] (f 0))",
     ] {
-        assert_eq!(eval_number(&mut session, source), num(expected));
+        assert!(matches!(session.eval(source), Err(SessionError::Compile(_))), "{source}");
     }
+    assert_eq!(eval_number(&mut session, "((fn self [self] self) 7)"), num(7.0));
 }
 
 #[test]
