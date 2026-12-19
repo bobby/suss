@@ -48,8 +48,5 @@
       "source": "(let [m (hash-map :a 20 :a 22 :b 20 nil 42)] [(count (hash-map)) (count m) (+ (get m :a) (get m :b)) (get m nil) (get (apply hash-map (list :answer 42)) :answer) (count (apply hash-map (range 36)))])",
       "expected": "[0 3 42 42 42 18]"
     }
-  ],
-  "known-failures": {
-    "metadata-demand": "#619"
-  }
+  ]
 }

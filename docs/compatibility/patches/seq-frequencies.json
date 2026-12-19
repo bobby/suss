@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "dd75cf315a859b66ed5f71a5a259c85bde5831fc70281306d16325617824af8e",
+  "replacement": "(def ^{:doc \"Returns a map from distinct items in coll to the number of times\n  they appear.\" :arglists '([coll])} frequencies\n  (fn [coll]\n  (persistent!\n   (reduce (fn [counts x]\n             (assoc! counts x (inc (get counts x 0))))\n           (transient {}) coll))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

@@ -1,11 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "66b09965bd6292afadb0f0e9c0d46ec52639c60936bd77cd4e1b3cd6307ac320",
-  "known-failures": {
-    "seq-metadata-rest": "#615",
-    "seq-empty-metadata": "#615"
-  },
+  "cases-sha256": "bc9170b41564752bb0facb6ce7192b6e519c7f3a5dadca35ec478548741f404e",
   "cases": [
     {
       "id": "empty-category",
@@ -200,6 +196,11 @@
       "id": "last-live-next-once",
       "source": "(let [saved-next next] (reset! last-steps 0) (with-redefs [clojure.core/next (fn [s] (swap! last-steps inc) (saved-next s)) clojure.core/nil? (fn [_] false)] (and (= (last [1 2 3]) 3) (= @last-steps 0))))",
       "expected": "true"
+    },
+    {
+      "id": "queue-view-metadata",
+      "source": "(let [s (with-meta (seq q3) {:a 1})] [(meta s) (meta (rest s)) (meta (next s)) (meta (empty s)) (vec (rest s))])",
+      "expected": "[{:a 1} nil nil nil [2 3]]"
     }
   ]
 }

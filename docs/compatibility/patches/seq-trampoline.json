@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "fd60c63479dc215bb06ed3dce87cc8e376c36bd4e71fd0fddc61445484172d28",
+  "replacement": "(def ^{:doc \"trampoline can be used to convert algorithms requiring mutual\n  recursion without stack consumption. Calls f with supplied args, if\n  any. If f returns a fn, calls that fn with no arguments, and\n  continues to repeat, until the return value is not a fn, then\n  returns that non-fn value. Note that if you want to return a fn as a\n  final value, you must wrap it in some data structure and unpack it\n  after trampoline returns.\" :arglists '([f] [f & args])} trampoline\n  (fn ([f]\n     (let [ret (f)]\n       (if (fn? ret)\n         (recur ret)\n         ret)))\n  ([f & args]\n     (trampoline #(apply f args)))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

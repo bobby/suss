@@ -202,3 +202,6 @@
   (fn [seed h]
     (bit-xor seed
       (+ h 0x9e3779b9 (bit-shift-left seed 6) (bit-shift-right seed 2)))))
+
+;; The bootstrap installs rand after the sequence functions.
+(declare rand)

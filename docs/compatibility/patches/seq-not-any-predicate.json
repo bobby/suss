@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "0677ebea5da08e9ed67f1a9f6cf603e2a5ab974d9b6443b993d974aae21ec511",
+  "replacement": "(def ^{:doc \"Returns false if (pred x) is logical true for any x in coll,\n  else true.\" :arglists '([pred coll])} not-any?\n  (fn [pred coll] (not (some pred coll))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

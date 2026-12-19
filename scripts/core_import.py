@@ -31,7 +31,7 @@ GROUP_ORDER = (
     'destructuring-and-conversions', 'comparison', 'tree-nodes', 'iterators',
     'sorted-collections', 'sequence-sources', 'sequence-transforms', 'transducers',
     'delays-and-tags', 'hierarchies-and-multimethods', 'predicates-and-lookup',
-    'stream-printing', 'public-collection-functions',
+    'stream-printing', 'public-collection-functions', 'sequence-functions',
 )
 
 

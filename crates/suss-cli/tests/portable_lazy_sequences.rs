@@ -49,21 +49,22 @@ fn retained_lazy_sequence_realizes_once_and_keeps_state_after_gc() {
 }
 
 #[test]
-fn retained_lazy_sequence_metadata_delays_realization_and_failed_thunks_retry() {
+fn retained_lazy_sequence_metadata_realizes_once_and_failed_thunks_retry() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.eval("(def effects 0) (def fail true)").unwrap();
         session.eval("(def pending (new cljs.core/LazySeq nil (fn [] (do (set! effects (+ effects 1)) (if fail (throw 7) (list 42)))) nil nil))").unwrap();
-        session
-            .eval("(def decorated (with-meta pending {:marker 42}))")
-            .unwrap();
-        assert_eq!(number(&mut session, "(get (meta decorated) :marker)"), 42.0);
-        assert_eq!(number(&mut session, "effects"), 0.0);
         assert_eq!(
-            number(&mut session, "(try (first decorated) (catch :default e e))"),
+            number(&mut session, "(try (with-meta pending {:marker 42}) (catch :default e e))"),
             7.0
         );
         assert_eq!(number(&mut session, "effects"), 1.0);
         session.eval("(set! fail false)").unwrap();
+        session
+            .eval("(def decorated (with-meta pending {:marker 42}))")
+            .unwrap();
+        session.collect().unwrap();
+        assert_eq!(number(&mut session, "effects"), 2.0);
+        assert_eq!(number(&mut session, "(get (meta decorated) :marker)"), 42.0);
         assert_eq!(number(&mut session, "(first decorated)"), 42.0);
         assert_eq!(number(&mut session, "(first pending)"), 42.0);
         assert_eq!(number(&mut session, "effects"), 2.0);

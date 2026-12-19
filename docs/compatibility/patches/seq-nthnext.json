@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "6f54f6f710cf56a79ec38b20bbffb68af582567d98d1b3744d6fe3039337779b",
+  "replacement": "(def ^{:doc \"Returns the nth next of coll, (seq coll) when n is 0.\" :arglists '([coll n])} nthnext\n  (fn [coll n]\n  (if (implements? IDrop coll)\n    (if (pos? n)\n      (-drop coll (suss.bootstrap/to-long (suss.bootstrap/f64-ceil n)))\n      (seq coll))\n    (loop [n n xs (seq coll)]\n      (if (and xs (pos? n))\n        (recur (dec n) (next xs))\n        xs)))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Round a positive drop count up before calling IDrop."
+}

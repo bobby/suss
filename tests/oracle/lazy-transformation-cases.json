@@ -2,10 +2,6 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "f43aa62fa7654d053f412c8b55f369272626c65bc7776ff6406523df957c61f1",
-  "known-failures": {
-    "map-demand-31": "#659",
-    "map-demand-32": "#659"
-  },
   "cases": [
     {
       "id": "map-demand-0",

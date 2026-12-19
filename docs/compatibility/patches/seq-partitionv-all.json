@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "a5e651f4da4d64b075c0e717dc1e8f3d843e92a19a228247ab2318c0871b6693",
+  "replacement": "(def ^{:doc \"Returns a lazy sequence of vector partitions, but may include\n  partitions with fewer than n items at the end.\n  Returns a stateful transducer when no collection is provided.\" :arglists '([n] [n coll] [n step coll])} partitionv-all\n  (fn ([n]\n   (partition-all n))\n  ([n coll]\n   (partitionv-all n n coll))\n  ([n step coll]\n   (LazySeq. nil (fn* []\n     (let [s (seq coll)] (when s\n       (let [seg (into [] (take n) coll)]\n         (cons seg (partitionv-all n step (drop step s))))))) nil nil))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss."
+}

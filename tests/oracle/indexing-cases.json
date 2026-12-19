@@ -2,11 +2,6 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "503f41495ce60cd4e1e4e512ea65562d53f9a63cbb507c9279460b0ed2a4878d",
-  "known-failures": {
-    "nth-rseq": "#704",
-    "index-of-rseq": "#704",
-    "indexed-indexed-seq": "#704"
-  },
   "cases": [
     {
       "id": "nth-list",
