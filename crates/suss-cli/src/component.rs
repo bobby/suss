@@ -1,5 +1,6 @@
 //! Load and run components with the native reference host.
 use crate::args::{Grants, HttpRequest};
+pub mod doctor;
 mod web;
 use suss_compile::build_cache;
 
@@ -30,8 +31,8 @@ fn run_component_impl(
     grants: &Grants,
     http: Option<&HttpRequest>,
 ) -> Result<(), String> {
+    use wasmtime::Store;
     use wasmtime::component::{Component, Linker, ResourceTable, Val};
-    use wasmtime::{Config, Engine, Store};
     use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
     // State for the component store - implements WasiView
@@ -49,31 +50,7 @@ fn run_component_impl(
         }
     }
 
-    // Enable component model and GC
-    let mut config = Config::new();
-    suss_compile::portable_session::configure_collector(&mut config)?;
-    config.wasm_component_model(true);
-    config.wasm_component_model_implements(true);
-    config.wasm_component_model_map(true);
-    config.wasm_component_model_fixed_length_lists(true);
-    config.wasm_component_model_async(true);
-    config.wasm_component_model_more_async_builtins(true);
-    config.wasm_gc(true);
-    config.wasm_function_references(true);
-    config.wasm_tail_call(true);
-    config.wasm_exceptions(true);
-    // `SUSS_PROFILE=perfmap` writes /tmp/perf-<pid>.map, so `perf` can name
-    // compiled functions (#347). It is set here rather than in the compiler,
-    // whose source is part of the bootstrap identity.
-    match std::env::var("SUSS_PROFILE").as_deref() {
-        Err(std::env::VarError::NotPresent) => {}
-        Ok("perfmap") => {
-            config.profiler(wasmtime::ProfilingStrategy::PerfMap);
-        }
-        _ => return Err("SUSS_PROFILE must be perfmap".into()),
-    }
-    let engine = Engine::new(&config).map_err(|e| format!("Failed to create engine: {}", e))?;
-
+    let engine = engine()?;
     if let Some(request) = http {
         return web::run(&engine, path, request, grants);
     }
@@ -332,4 +309,32 @@ fn configure_grants(
         builder.socket_addr_check(|addr, _| Box::pin(async move { addr.ip().is_loopback() }));
     }
     Ok(())
+}
+
+fn engine() -> Result<wasmtime::Engine, String> {
+    use wasmtime::{Config, Engine};
+    // Enable component model and GC
+    let mut config = Config::new();
+    suss_compile::portable_session::configure_collector(&mut config)?;
+    config.wasm_component_model(true);
+    config.wasm_component_model_implements(true);
+    config.wasm_component_model_map(true);
+    config.wasm_component_model_fixed_length_lists(true);
+    config.wasm_component_model_async(true);
+    config.wasm_component_model_more_async_builtins(true);
+    config.wasm_gc(true);
+    config.wasm_function_references(true);
+    config.wasm_tail_call(true);
+    config.wasm_exceptions(true);
+    // `SUSS_PROFILE=perfmap` writes /tmp/perf-<pid>.map, so `perf` can name
+    // compiled functions (#347). It is set here rather than in the compiler,
+    // whose source is part of the bootstrap identity.
+    match std::env::var("SUSS_PROFILE").as_deref() {
+        Err(std::env::VarError::NotPresent) => {}
+        Ok("perfmap") => {
+            config.profiler(wasmtime::ProfilingStrategy::PerfMap);
+        }
+        _ => return Err("SUSS_PROFILE must be perfmap".into()),
+    }
+    Engine::new(&config).map_err(|e| format!("Failed to create engine: {}", e))
 }

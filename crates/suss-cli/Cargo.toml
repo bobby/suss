@@ -20,6 +20,8 @@ serde_json = "1"
 rustyline = { workspace = true }
 wasmtime = { workspace = true }
 wasmtime-wasi = { workspace = true }
+wit-parser = { workspace = true }
+wit-component = { workspace = true, features = ["dummy-module"] }
 wasmtime-wasi-http = { version = "=51.0.0-rc.1", default-features = false, features = ["p3"] }
 http = "1.5"
 http-body-util = "0.1"

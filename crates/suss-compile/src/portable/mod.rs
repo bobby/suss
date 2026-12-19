@@ -28,7 +28,7 @@ pub mod compiler_names;
 pub mod aot;
 mod initialization;
 pub mod command;
-mod wasi;
+pub mod wasi;
 pub use origin::{SourceOrigin, SourcePosition};
 pub(crate) use origin::clone_form_metered;
 use std::ops::Range;

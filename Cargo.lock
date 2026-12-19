@@ -1874,6 +1874,8 @@ dependencies = [
  "wasmtime",
  "wasmtime-wasi",
  "wasmtime-wasi-http",
+ "wit-component 0.258.0",
+ "wit-parser 0.258.0",
 ]
 
 [[package]]
@@ -3005,6 +3007,7 @@ dependencies = [
  "wasm-encoder 0.258.0",
  "wasm-metadata 0.258.0",
  "wasmparser 0.258.0",
+ "wat",
  "wit-parser 0.258.0",
 ]
 
