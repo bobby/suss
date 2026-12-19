@@ -8,6 +8,7 @@ use crate::{
 };
 
 mod macro_function;
+mod stdout;
 mod macro_binding;
 pub(super) mod function_pool;
 mod math_context;

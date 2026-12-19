@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "1b7245c0a0b4c9c11d07f8b685b67364705b74a6b944da84d64c2cee22de891c",
+  "replacement": "(def newline\n  (fn [] (-write *out* \"\\n\") nil))",
+  "rationale": "Follow the Clojure zero-argument newline contract. Automatic flushing belongs to prn and println. The pinned declaration and EPL license are retained in the core import."
+}

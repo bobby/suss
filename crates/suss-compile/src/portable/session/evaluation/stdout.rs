@@ -1,0 +1,88 @@
+//! Native Runtime output is an explicit host capability. Formatting and
+//! *out* dispatch are compiled Suss, including user-supplied IWriter methods.
+use super::*;
+use std::io::Write;
+
+impl SessionHost<'_> {
+    /// Grant stdout to this Runtime and its subsequent resets.
+    pub fn inherit_stdout(&mut self) -> Result<(), SessionError> {
+        if self.phase != Phase::Runtime || !self.bootstrap_core {
+            return Err(wasmtime::Error::msg("stdout requires a bootstrapped Runtime").into());
+        }
+        let target = self.core_cell("*print-fn*")?;
+        let runtime = self.runtime;
+        let mut scope = RootScope::new(&mut self.store);
+        let constructor = runtime.get_func(&mut scope, "closure-new").unwrap();
+        let parameter = constructor.ty(&scope).params().nth(1).unwrap();
+        let wasmtime::HeapType::ConcreteFunc(invoke) = parameter.unwrap_ref().heap_type() else {
+            return Err(wasmtime::Error::msg("Unexpected stdout closure signature").into());
+        };
+        let failure = runtime.get_global(&mut scope, "sentinel-false").unwrap();
+        let sink = Func::try_new(
+            &mut scope,
+            invoke.clone(),
+            move |mut caller, args, results| {
+                let arguments = args[1].unwrap_anyref().unwrap().as_array(&caller)?.unwrap();
+                let written = if arguments.len(&caller)? == 1 {
+                    let text = arguments.get(&mut caller, 0)?;
+                    write_text(caller.as_context_mut(), text)?
+                } else {
+                    false
+                };
+                results[0] = if written {
+                    Val::null_any_ref()
+                } else {
+                    failure.get(&mut caller)
+                };
+                Ok(())
+            },
+        )?;
+        let mut closure = [Val::null_any_ref()];
+        constructor.call(
+            &mut scope,
+            &[
+                Val::null_any_ref(),
+                Val::FuncRef(Some(sink)),
+                Val::I32(1),
+                Val::I32(1),
+            ],
+            &mut closure,
+        )?;
+        let cell = target.get(&mut scope);
+        runtime.get_func(&mut scope, "binding-set").unwrap().call(
+            &mut scope,
+            &[cell, closure[0]],
+            &mut [],
+        )?;
+        registry_lock(&self.compiler).stdout = true;
+        Ok(())
+    }
+}
+
+fn write_text(mut store: StoreContextMut<'_, ()>, value: Val) -> wasmtime::Result<bool> {
+    let Some(text) = value
+        .unwrap_anyref()
+        .and_then(|v| v.as_array(&store).ok().flatten())
+    else {
+        return Ok(false);
+    };
+    if !matches!(text.ty(&store)?.element_type(), wasmtime::StorageType::I16) {
+        return Ok(false);
+    }
+    let mut output = std::io::stdout().lock();
+    if text.len(&store)? == 0 {
+        return Ok(output.flush().is_ok());
+    }
+    let units = text.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16);
+    let mut buffer = String::with_capacity(4096);
+    for scalar in char::decode_utf16(units) {
+        buffer.push(scalar.unwrap_or(char::REPLACEMENT_CHARACTER));
+        if buffer.len() >= 4092 {
+            if output.write_all(buffer.as_bytes()).is_err() {
+                return Ok(false);
+            }
+            buffer.clear();
+        }
+    }
+    Ok(output.write_all(buffer.as_bytes()).is_ok())
+}

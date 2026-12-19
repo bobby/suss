@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "f2c8d95ddc4373c13f1385339d57bfde2ae0208a00c3764aa5687c760a80fa0a",
+  "replacement": "(def ^:dynamic *out*\n  (reify\n    IWriter\n    (-write [_ s]\n      (when (false? (*print-fn* s))\n        (throw (ex-info \"Output write failed\" {}))))\n    (-flush [_]\n      (when (false? (*print-fn* \"\"))\n        (throw (ex-info \"Output flush failed\" {}))))\n    Object\n    (write [this s] (-write this s))\n    (append [this s] (-write this s) this)\n    (flush [this] (-flush this))))",
+  "rationale": "Supply a dynamically bindable writer. Empty output requests a drain of the host sink. A false response denotes a failed transfer. The pinned declaration and EPL license are retained in the core import."
+}

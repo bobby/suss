@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "1062146a664c054d128d5ef171b16b822bcee10f478fb233ea5803e4c11cf107",
+  "replacement": "(def prn\n  (fn [& objs]\n    (apply pr objs)\n    (newline)\n    (when *flush-on-newline* (flush))\n    nil))",
+  "rationale": "Print with the active options, terminate the line and honor the dynamic flush setting. The pinned declaration and EPL license are retained in the core import."
+}

@@ -5,8 +5,7 @@ The printer's dynamic options follow Clojure's `clojure/core_print.clj`
 `str` of a collection, in both phases and in AOT components. `str` of a
 vector, list, map or set prints it as Clojure's `toString` does, under the
 current options. `str` of a lazy seq or a queue also prints its items, where
-Clojure gives the object's class and hash. Printing adds no import to a component (spec
-§8).
+Clojure gives the object's class and hash. String formatting and pure libraries require no host output imports.
 
 | Option | Root | Behaviour |
 | --- | --- | --- |
@@ -17,7 +16,7 @@ Clojure gives the object's class and hash. Printing adds no import to a componen
 | `*print-namespace-maps*` | false | A map whose keys share a namespace prints as `#:ns{...}`. |
 | `*print-dup*` | false | Prints values so they read back as they are. |
 | `*verbose-defrecords*` | false | Under `*print-dup*`, records print as maps. |
-| `*flush-on-newline*` | true | Declared for Clojure compatibility; see below. |
+| `*flush-on-newline*` | true | Flush the bound writer after `prn` and `println`. |
 
 ## Length and level
 
@@ -198,13 +197,31 @@ methods for its own types and `Object` do. Differences from Clojure:
 
 - **Non-numeric limits:** binding `*print-length*` or `*print-level*` to a
   non-number other than nil or false does not throw, as it does in Clojure.
-- **`pr`, `prn`, `print`, `println`, `newline`, `flush` and `*out*`** need an
-  output stream. Suss has no stream yet: its I/O belongs to the WASI command
-  world (#27), and printing must not add an import to every component. They
-  wait for #27 (decision on #302) and are recorded as unimplemented in
-  `docs/compatibility/reviews.edn`.
-  `*flush-on-newline*` exists so code that binds it compiles, and it has no
-  effect until these functions do.
+
+## Writing to a stream
+
+`pr` and `prn` honor the active readable-printing options. `print` and
+`println` bind `*print-readably*` to false. All four functions separate
+arguments with a space and return nil. `prn` and `println` end the line and
+call `flush` when `*flush-on-newline*` is true. Calling `newline` directly
+writes just a line feed. Explicit `flush` works independently of the flag.
+
+```clojure
+(binding [*print-length* 2]
+  (println "items" [1 2 3])) ; items [1 2 ...]
+```
+
+Bind `*out*` to a Suss `IWriter` to redirect writes and flushes. The default
+writer passes strings to `*print-fn*`. It sends an empty string to drain the
+sink. A false return signals an output error. The CLI installs stdout for
+scripts, expressions and the interactive Runtime, including after reset.
+Embedders can grant this with `Session::inherit_stdout`. No host sink is
+installed automatically in Macro sessions or library components. Writing
+there requires a binding, otherwise it raises a catchable error.
+
+[Command components](compiled-official-command.md) use the official CLI
+output stream. A completed write has already drained the stream. Text is
+encoded as UTF-8, with U+FFFD for isolated UTF-16 surrogates.
 
 ## Implementation
 

@@ -49,7 +49,11 @@ The complete pinned CLI dependency graph is embedded and checked against
 [the release lock](../roadmap/wasi-wit-lock.json). Reachable component value and
 canonical function types come from the resolved upstream graph. This command
 imports the environment argument function and, when explicitly bound by command
-preparation, the exit-with-code function. The WIT source and
+preparation, the exit-with-code function. Commands whose application or
+dependency fragments reference [output functions or the output writer](printing.md)
+also import `wasi:cli/stdout@0.3.1#write-via-stream`. Each nonempty write
+waits for the host completion future. A failed write raises a language error.
+The WIT source and
 [upstream license](../../vendor/wasi/LICENSE.md) are recorded in the lock; the
 Rust adapter and allocator are original code.
 

@@ -5,12 +5,45 @@ Julie and Gerald Jay Sussman. It targets **Clojure** semantics, porting
 ClojureScript's portable core, for WASI 0.3.1 commands, WIT libraries and browser
 ES modules.
 
-The current compiler is a prototype. It does not yet implement that target:
-WIT support is partial, the persistent compiled REPL is incomplete, and the core library has
-known semantic gaps. See the [accepted specification](docs/design/suss-0.3.1.md),
-[roadmap](ROADMAP.md) (status in [milestones](https://github.com/bobby/suss/milestones)), [compatibility inventory](docs/compatibility/README.md)
-and [historical run results](results/). Current progress and next work live
-on the relevant [GitHub issues](https://github.com/bobby/suss/issues).
+The native compiler targets Wasmtime. The
+[compiled REPL](docs/runtime/compiled-repl.md) keeps definitions across inputs.
+The [core subset](docs/compatibility/README.md) includes persistent collections
+and has known semantic gaps. See the [accepted specification](docs/design/suss-0.3.1.md)
+and [roadmap](ROADMAP.md) for the broader design. Current work lives in
+[GitHub milestones](https://github.com/bobby/suss/milestones).
+
+## Run a WASI command
+
+Build with `cargo build --locked -p suss-cli` and put `target/debug` on your
+path. In a fresh directory, save this as `src/app/core.sus`.
+
+```clojure
+(ns app.core)
+
+(defn -main [name]
+  (println "Hello" name))
+```
+
+```sh
+suss doctor
+suss -m app.core Ada
+suss compile -m app.core -o app.wasm
+suss run app.wasm Ada
+```
+
+Both invocations print `Hello Ada`. Normal completion succeeds. See
+[command arguments, status and output](docs/runtime/compiled-official-command.md)
+for explicit exit codes and [printing](docs/runtime/printing.md) for redirection.
+
+For a [WIT library](docs/runtime/compiled-aot-projects.md), use `suss check`
+in the project directory to validate the configured worlds and export mappings.
+The [clock example](examples/wasi/clock/) awaits a timer. The
+[WASI examples](examples/wasi/README.md) cover read-only files, loopback
+sockets and in-process HTTP. Host grants are explicit. The native reference
+host lacks the optional timezone interface. See the
+[WIT value conventions](docs/runtime/wit-values.md),
+[stream limits](docs/runtime/wit-streams.md) and
+[compiler memory limits](docs/runtime/compiler-memory.md).
 
 ## Development
 

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "391cfb3aabc9ac927cb454aa55f30ecd8eeba656fbd2c5bbf69badb5b3411060",
+  "replacement": "(def flush\n  (fn [] (-flush *out*) nil))",
+  "rationale": "Flush the current writer and return nil. The pinned declaration and EPL license are retained in the core import."
+}

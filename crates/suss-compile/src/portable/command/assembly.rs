@@ -1,5 +1,5 @@
 //! Assemble reachable official command bindings around the shared source runtime.
-use super::{adapter, diagnostic, exit, memory, official_profile, shape};
+use super::{adapter, diagnostic, exit, memory, official_profile, shape, stdio, writer};
 use crate::{
     portable::{Diagnostic, PreparedFragment, artifact_identity, core_bindings, resolve::Phase},
     runtime_abi,
@@ -118,7 +118,6 @@ fn assemble(
     let initialization = crate::portable::initialization::Plan::new(fragments, 0)?;
     let load_count = u32::from(initialization.module.is_some());
     let adapter_module = 3 + fragments.len() as u32 + load_count;
-    let adapter = adapter::module(&resolve, arguments, run, binding.global(), &initialization.names)?;
     let mut types = shape::Types::new(&resolve);
     let arguments_type = types.function(arguments)?;
     let run_type = types.function(run)?;
@@ -153,6 +152,17 @@ fn assemble(
         types.section.instance(&instance);
         imports.import(name, ComponentTypeRef::Instance(instance_type));
     }
+    let output = stdio::Stdout::import(fragments, &resolve, world, &mut types, &mut imports)?;
+    let output_count = u32::from(output.is_some());
+    let output_index = 1 + exit_count;
+    let adapter = adapter::module(
+        &resolve,
+        arguments,
+        run,
+        binding.global(),
+        &initialization.names,
+        output.is_some(),
+    )?;
     let mut component = Component::new();
     component.section(&types.section).section(&imports);
     let mut aliases = ComponentAliasSection::new();
@@ -168,6 +178,13 @@ fn assemble(
             name: &function.name,
         });
     }
+    if output.is_some() {
+        aliases.alias(Alias::InstanceExport {
+            instance: output_index,
+            kind: ComponentExportKind::Func,
+            name: "write-via-stream",
+        });
+    }
     component.section(&aliases);
     let exit_module = exit
         .as_ref()
@@ -178,7 +195,8 @@ fn assemble(
         .chain(fragments.iter().map(|f| f.wasm.clone()))
         .chain(initialization.module.iter().cloned())
         .chain(std::iter::once(adapter))
-        .chain(exit_module);
+        .chain(exit_module)
+        .chain(output.as_ref().map(|out| writer::module(&out.cell)));
     for module in modules {
         component.section(&RawSection {
             id: ComponentSectionId::CoreModule.into(),
@@ -195,13 +213,18 @@ fn assemble(
             ("suss.runtime".to_owned(), ModuleArg::Instance(0)),
             ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
         ];
-        args.extend(links.into_iter().map(|(name, definer)| {
-            (name, ModuleArg::Instance(3 + definer as u32))
-        }));
+        args.extend(
+            links
+                .into_iter()
+                .map(|(name, definer)| (name, ModuleArg::Instance(3 + definer as u32))),
+        );
         instances.instantiate(3 + index as u32, args);
     }
     if load_count != 0 {
-        instances.instantiate(3 + fragments.len() as u32, initialization.arguments(0, 2, 3));
+        instances.instantiate(
+            3 + fragments.len() as u32,
+            initialization.arguments(0, 2, 3),
+        );
     }
     component.section(&instances);
     let mut aliases = ComponentAliasSection::new();
@@ -234,9 +257,15 @@ fn assemble(
         canonical.lower(1, []);
     }
     canonical.task_return(Some(completion_type), []);
+    let output_start = 4 + exit_count;
+    let entry = output_start + output_count * stdio::FUNCTIONS.len() as u32;
+    if let Some(output) = &output {
+        output.lower(&mut canonical, output_index);
+    }
     component.section(&canonical);
     let shim = adapter_module;
-    let adapter_instance = shim + 1 + exit_count;
+    let writer_instance = shim + 1 + exit_count;
+    let adapter_instance = writer_instance + output_count;
     let mut instances = InstanceSection::new();
     let mut shim_exports = vec![
         ("arguments", ExportKind::Func, 2),
@@ -246,6 +275,14 @@ fn assemble(
     ];
     if exit.is_some() {
         shim_exports.push(("exit", ExportKind::Func, 3));
+    }
+    if output.is_some() {
+        shim_exports.extend(
+            stdio::FUNCTIONS
+                .iter()
+                .enumerate()
+                .map(|(i, name)| (*name, ExportKind::Func, output_start + i as u32)),
+        );
     }
     instances.export_items(shim_exports);
     if exit.is_some() {
@@ -264,6 +301,10 @@ fn assemble(
         ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
         ("suss.canonical".to_owned(), ModuleArg::Instance(shim)),
     ];
+    if output.is_some() {
+        instances.instantiate(adapter_module + 1 + exit_count, args.clone());
+        args.push(("suss.stdout".into(), ModuleArg::Instance(writer_instance)));
+    }
     args.extend((0..fragments.len()).map(|index| {
         (
             format!("suss.fragment.{index}"),
@@ -271,7 +312,10 @@ fn assemble(
         )
     }));
     if load_count != 0 {
-        args.push((crate::portable::initialization::MODULE.to_owned(), ModuleArg::Instance(3 + fragments.len() as u32)));
+        args.push((
+            crate::portable::initialization::MODULE.to_owned(),
+            ModuleArg::Instance(3 + fragments.len() as u32),
+        ));
     }
     instances.instantiate(adapter_module, args);
     component.section(&instances);
@@ -289,22 +333,23 @@ fn assemble(
     component.section(&aliases);
     let mut canonical = CanonicalFunctionSection::new();
     canonical.lift(
-        4 + exit_count,
+        entry,
         run_type,
-        [
-            CanonicalOption::Async,
-            CanonicalOption::Callback(5 + exit_count),
-        ],
+        [CanonicalOption::Async, CanonicalOption::Callback(entry + 1)],
     );
     component.section(&canonical);
     let mut public_instances = ComponentInstanceSection::new();
-    public_instances.export_items([(run.name.as_str(), ComponentExportKind::Func, 1 + exit_count)]);
+    public_instances.export_items([(
+        run.name.as_str(),
+        ComponentExportKind::Func,
+        output_index + output_count,
+    )]);
     component.section(&public_instances);
     let mut exports = ComponentExportSection::new();
     exports.export(
         &run_name,
         ComponentExportKind::Instance,
-        1 + exit_count,
+        output_index + output_count,
         None,
     );
     component.section(&exports);

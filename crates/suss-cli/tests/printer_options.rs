@@ -458,3 +458,28 @@ fn components_print_with_options_and_no_hidden_imports() {
         assert_eq!(printed, expected, "{export}");
     }
 }
+
+#[test]
+fn writer_output_respects_dynamic_options_freshlines_and_writer_rebinding() {
+    check(&[
+        (r#"(let [text (atom "") flushes (atom 0)
+                   w (reify IWriter
+                       (-write [_ s] (swap! text str s))
+                       (-flush [_] (swap! flushes inc)))]
+               (binding [*out* w *print-length* 2]
+                 (pr "x" [1 2 3]) (newline) (print "y" 7)
+                 (prn "z")
+                 (binding [*flush-on-newline* false] (println "end"))
+                 (flush))
+               (str @text @flushes))"#,
+         "\"x\" [1 2 ...]\ny 7\"z\"\nend\n2"),
+        (r#"(let [s (atom "")]
+                (binding [*print-fn* (fn [x] (swap! s str x))]
+                  (pr) (print) (prn) (println)
+                  (str @s (nil? (flush)))))"#, "\n\ntrue"),
+        (r#"(try (println "x") (catch :default e (ex-message e)))"#,
+         "No output stream is installed"),
+        (r#"(binding [*print-fn* (fn [_] false)]
+               (try (println "x") (catch :default e (ex-message e))))"#, "Output write failed"),
+    ]);
+}

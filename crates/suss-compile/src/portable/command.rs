@@ -11,6 +11,8 @@ mod assembly;
 pub mod async_bridge;
 pub mod async_component;
 mod exit;
+mod stdio;
+mod writer;
 pub use assembly::{component, component_with_exit};
 
 /// Resolve the complete official command world and dependency packages without

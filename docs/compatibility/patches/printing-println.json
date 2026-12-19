@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "8d188e031dbacbc7dcf1223cfbd3d20974e3a8cfeae77eca07753907ad16f9e9",
+  "replacement": "(def println\n  (fn [& objs]\n    (binding [*print-readably* false]\n      (apply prn objs))))",
+  "rationale": "Use the same newline and flush policy as prn while disabling readable escaping. The pinned declaration and EPL license are retained in the core import."
+}

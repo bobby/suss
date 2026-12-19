@@ -2245,54 +2245,48 @@ fn test_str_empty() {
     assert_eq!(run_expr_string("(str)"), "");
 }
 
-/// Printing has no compiled-pipeline counterpart yet: println/print/prn are
-/// unresolved and the session has no stdout capture. Execute the expression so
-/// the failure is the real diagnostic, then refuse rather than guess output.
+/// Capture the exact chunks sent to the dynamic output sink. Decode the
+/// resulting guest string independently through the ordinary artifact path.
 fn run_expr_capture_stdout(expr: &str) -> String {
-    let _ = observe(expr);
-    panic!("stdout capture is not available in the compiled pipeline")
+    run_expr_string(&format!(
+        r#"(let [writes (atom "")]
+             (binding [*print-fn* (fn [s] (swap! writes str s))] {expr})
+             @writes)"#
+    ))
 }
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name println; see prototype_cases_awaiting_compiled_support"]
 fn test_println_basic() {
     let output = run_expr_capture_stdout(r#"(println "hello")"#);
     assert_eq!(output, "hello\n");
 }
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name println; see prototype_cases_awaiting_compiled_support"]
 fn test_println_multiple_args() {
     let output = run_expr_capture_stdout(r#"(println "hello" "world")"#);
     assert_eq!(output, "hello world\n");
 }
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name println; see prototype_cases_awaiting_compiled_support"]
 fn test_println_no_args() {
     let output = run_expr_capture_stdout("(println)");
     assert_eq!(output, "\n");
 }
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name println; see prototype_cases_awaiting_compiled_support"]
 fn test_println_number() {
     let output = run_expr_capture_stdout("(println 42)");
     assert_eq!(output, "42\n");
 }
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name print; see prototype_cases_awaiting_compiled_support"]
 fn test_print_no_newline() {
     let output = run_expr_capture_stdout(r#"(print "hello")"#);
     assert_eq!(output, "hello");
 }
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name prn; see prototype_cases_awaiting_compiled_support"]
 fn test_prn_basic() {
-    // prn uses pr-str which should print in readable form
-    // For now, verify it outputs the value followed by newline
     let output = run_expr_capture_stdout("(prn 42)");
     assert_eq!(output, "42\n");
 }
@@ -2562,12 +2556,6 @@ fn legacy_hash_inspects_each_evaluated_operand_once() {
 const AWAITING_COMPILED_SUPPORT: &[(&str, &str, &str)] = &[
     ("test_cond_thread_first", "(cond-> 1 true inc true inc)", "Unresolved Runtime name cond-> at bytes 1..7"),
     ("test_cond_thread_first_false", "(cond-> 1 true inc false inc)", "Unresolved Runtime name cond-> at bytes 1..7"),
-    ("test_print_no_newline", "(print \"hello\")", "Unresolved Runtime name print at bytes 1..6"),
-    ("test_println_basic", "(println \"hello\")", "Unresolved Runtime name println at bytes 1..8"),
-    ("test_println_multiple_args", "(println \"hello\" \"world\")", "Unresolved Runtime name println at bytes 1..8"),
-    ("test_println_no_args", "(println)", "Unresolved Runtime name println at bytes 1..8"),
-    ("test_println_number", "(println 42)", "Unresolved Runtime name println at bytes 1..8"),
-    ("test_prn_basic", "(prn 42)", "Unresolved Runtime name prn at bytes 1..4"),
     ("test_some_thread_first", "(some-> 1 inc inc)", "Unresolved Runtime name some-> at bytes 1..7"),
     ("test_when_first", "(when-first [x [42 1 2]] x)", "Unresolved Runtime name when-first at bytes 1..11"),
 ];
