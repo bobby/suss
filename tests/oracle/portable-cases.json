@@ -3,9 +3,6 @@
   "clojure": "1.12.6",
   "cases-sha256": "8cbd8ee5f81b1c40879db5a9003ff12723a63ef2c4d97613d4e58aee8452741c",
   "known-failures": {
-    "duplicate-anonymous-arity": "#683",
-    "duplicate-named-arity": "#683",
-    "duplicate-higher-order-arity": "#683",
     "dynamic-snapshot-before-initializers": "#684",
     "dynamic-initializer-throw-keeps-effects": "#684",
     "dynamic-non-dynamic-binding": "#684",

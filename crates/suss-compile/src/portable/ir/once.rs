@@ -4,23 +4,49 @@
 //! body is never cleared. The local already holds the value, so a clear only
 //! changes what a later call of the closure sees.
 use super::super::hir::{BindingId, Expression, Hir, LoopId};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use super::super::AnalysisContext;
+
+#[derive(Default)]
+pub(super) struct Plan {
+    pub after: HashMap<usize, Vec<usize>>,
+    pub before: HashMap<usize, Vec<usize>>,
+    // Compiler-created closures implementing a return-position try or
+    // binding share the once fn's ownership of the underlying capture.
+    pub regions: BTreeSet<usize>,
+    pub shared: BTreeMap<usize, BindingId>,
+}
+
+fn region(hir: &Hir, captures: &HashMap<BindingId, usize>, later: &mut BTreeSet<BindingId>, plan: &mut Plan) {
+    if let Expression::Function { body, captures: free, .. } = &*hir.kind {
+        plan.regions.insert(hir as *const Hir as usize);
+        for id in free {
+            if let Some(index) = captures.get(id) {
+                plan.shared.insert(*index, *id);
+            }
+        }
+        walk(body, captures, false, later, plan);
+    }
+}
+
+fn context(hir: &Hir) -> Option<AnalysisContext> {
+    hir.source.as_ref().map(|source| source.context)
+}
+
 
 /// The capture indices to clear after each HIR node is evaluated, keyed by
 /// the node's address in `body`.
-pub(super) fn clear_sites(body: &Hir, captures: &HashMap<BindingId, usize>) -> HashMap<usize, Vec<usize>> {
-    let mut sites = HashMap::new();
+pub(super) fn clear_sites(body: &Hir, captures: &HashMap<BindingId, usize>, sites: &mut Plan) {
     let mut later = BTreeSet::new();
     // A fn body is its own recur target. It only repeats, as a loop does,
     // when the body recurs to it.
     match &*body.kind {
         Expression::Loop { target, bindings, body: inner } => {
-            walk(inner, captures, recurs(inner, *target), &mut later, &mut sites);
-            for binding in bindings.iter().rev() { walk(&binding.value, captures, false, &mut later, &mut sites); }
+            walk(inner, captures, recurs(inner, *target), &mut later, sites);
+            for binding in bindings.iter().rev() { walk(&binding.value, captures, false, &mut later, sites); }
         }
-        _ => walk(body, captures, false, &mut later, &mut sites),
+        _ => walk(body, captures, false, &mut later, sites),
     }
-    sites
 }
 
 /// Whether `hir` recurs to `target`, outside any nested fn.
@@ -48,13 +74,13 @@ fn recurs(hir: &Hir, target: LoopId) -> bool {
 /// after it on some path; a use not in `later` is a last use.
 fn walk(
     hir: &Hir, captures: &HashMap<BindingId, usize>, in_loop: bool,
-    later: &mut BTreeSet<BindingId>, sites: &mut HashMap<usize, Vec<usize>>,
+    later: &mut BTreeSet<BindingId>, sites: &mut Plan,
 ) {
     stacker::maybe_grow(64 * 1024, 1024 * 1024, || {
         let mut used = |id: &BindingId, later: &mut BTreeSet<BindingId>| {
             let Some(&index) = captures.get(id) else { return };
             if !in_loop && !later.contains(id) {
-                sites.entry(hir as *const Hir as usize).or_default().push(index);
+                sites.after.entry(hir as *const Hir as usize).or_default().push(index);
             }
             later.insert(*id);
         };
@@ -72,6 +98,21 @@ fn walk(
                 walk(alternative, captures, in_loop, later, sites);
                 later.extend(taken);
                 walk(condition, captures, in_loop, later, sites);
+            }
+            Expression::Loop { bindings, body, .. }
+                if !in_loop && context(hir) == Some(AnalysisContext::Expression) => {
+                // The JVM lifts this entire expression into a closure. Its
+                // captures are read when entering, even if the loop throws.
+                let mut free = BTreeSet::new();
+                walk(body, captures, true, &mut free, sites);
+                for binding in bindings.iter().rev() {
+                    walk(&binding.value, captures, true, &mut free, sites);
+                }
+                for id in free {
+                    if later.insert(id) {
+                        sites.before.entry(hir as *const Hir as usize).or_default().push(captures[&id]);
+                    }
+                }
             }
             Expression::Loop { bindings, body, .. } => {
                 walk(body, captures, true, later, sites);
@@ -94,10 +135,23 @@ fn walk(
                 }
                 walk(body, captures, in_loop, later, sites);
             }
+            Expression::DynamicScope { bindings, body, roots: false }
+                if !in_loop && context(hir) == Some(AnalysisContext::Return) => {
+                region(body, captures, later, sites);
+                for (_, value) in bindings.iter().rev() { walk(value, captures, in_loop, later, sites); }
+            }
             Expression::DynamicScope { bindings, body, .. }
             | Expression::AsyncDynamicScope { bindings, body, .. } => {
                 walk(body, captures, in_loop, later, sites);
                 for (_, value) in bindings.iter().rev() { walk(value, captures, in_loop, later, sites); }
+            }
+            Expression::Try { regions }
+                if !in_loop && context(hir) == Some(AnalysisContext::Return) => {
+                region(&regions[2], captures, later, sites);
+                let mut handled = later.clone();
+                region(&regions[1], captures, &mut handled, sites);
+                later.extend(handled);
+                region(&regions[0], captures, later, sites);
             }
             Expression::Try { regions } => {
                 for region in regions.iter().rev() { walk(region, captures, in_loop, later, sites); }

@@ -17,7 +17,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let singles = bodies.iter().copied().filter(|body| !dispatchers.iter()
         .any(|general| general.methods.iter().any(|method| std::ptr::eq(method, *body))))
         .collect::<Vec<_>>();
-    let imports::Imports { mut names, mut globals, rest_site_used, throws, descriptor_call_guard } =
+    let imports::Imports { mut names, mut globals, rest_site_used, throws, callee_guard } =
         imports::collect(ir, &bodies, &futures);
     // Direct links (#360): links this fragment defines, and links it calls
     // that an earlier fragment defined, whose closure global and entries it
@@ -338,15 +338,15 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let imported_link_globals = (imported_slots.len() + imported_definitions.len()) as u32;
     let epoch_global = sentinels + 3 + imported_link_globals;
     let imported_link_globals = imported_link_globals + u32::from(epoch_used);
-    let not_callable_global = descriptor_call_guard.then_some(sentinels + 3 + imported_link_globals);
-    if descriptor_call_guard {
+    let not_callable_global = callee_guard.then_some(sentinels + 3 + imported_link_globals);
+    if callee_guard {
         imports.import("suss.runtime", runtime_abi::NOT_CALLABLE_DESCRIPTOR_EXPORT,
             EntityType::Global(GlobalType {
                 val_type: ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::DESCRIPTOR) }),
                 mutable: false, shared: false,
             }));
     }
-    let imported_link_globals = imported_link_globals + u32::from(descriptor_call_guard);
+    let imported_link_globals = imported_link_globals + u32::from(callee_guard);
     let cell_base = if core.is_some() { 3 + imported_link_globals } else { 0 };
     let eval_type = type_count + names.len() as u32;
     types.ty().function([], [VALUE]);
@@ -454,7 +454,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                         exact_literal_sites.entry(std::sync::Arc::as_ptr(site) as usize).or_insert(next);
                     }
                 }
-                Operation::Nominal { operation: Nominal::CheckNumericCallee, .. } => {
+                Operation::Nominal { operation: Nominal::CheckCallee, .. } => {
                     literal_list.insert("Not callable".encode_utf16().collect());
                 }
                 Operation::MakeClosure { body, .. } => literal_list.extend(body.display_name.clone()),

@@ -1,13 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "2875dccdd883b62dca027ccc5eb72653c0d886b11b4b7816ab87dbde422c90eb",
-  "known-failures": {
-    "symbol-reader-elision": "#673",
-    "vector-reader-elision": "#673",
-    "empty-list-metadata-expression-data": "#674",
-    "callable-noncallable-effects": "#675"
-  },
+  "cases-sha256": "10220faa56658cfb44408e83f46e85f94758634f25e564e6ff27be807827eb4c",
   "cases": [
     {
       "id": "symbol-map",
@@ -266,6 +260,46 @@
       "id": "callable-vector-wrong-arity-effects",
       "source": "(do (def metadata-vector-effects (atom 0)) (try ([1] (do (reset! metadata-vector-effects 1) 0) (do (reset! metadata-vector-effects (+ @metadata-vector-effects 10)) 1) (do (reset! metadata-vector-effects (+ @metadata-vector-effects 100)) 2)) (catch :default e @metadata-vector-effects)))",
       "expected": "111"
+    },
+    {
+      "id": "callee-order-nil",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) nil)] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg :error]"
+    },
+    {
+      "id": "callee-order-vector",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) [])] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg :error]"
+    },
+    {
+      "id": "callee-order-keyword",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) :key)] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg]"
+    },
+    {
+      "id": "callee-order-map",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) {})] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg]"
+    },
+    {
+      "id": "callee-order-seq",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) (list 1 2))] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :error]"
+    },
+    {
+      "id": "callee-order-string",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) \"text\")] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :error]"
+    },
+    {
+      "id": "callee-order-boolean",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) true)] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :error]"
+    },
+    {
+      "id": "callee-order-wrong-arity",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) (fn [] 1))] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg :error]"
     }
   ]
 }

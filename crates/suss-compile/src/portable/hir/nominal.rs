@@ -349,7 +349,7 @@ impl Analyzer<'_> {
         let protocol = self.environment.protocols.keys().find(|global| global.phase() == self.phase && global.namespace() == "suss.core" && global.name() == "IFn").cloned();
         let Some(protocol) = protocol else { return Ok(self.nominal(form, Nominal::NamedGet, vec![owner, name])); };
         let table = self.environment.protocol_key(&protocol, "$callable-property-keys", 22);
-        if !self.callable_keys.contains_key(&table) {
+        if !self.fragment_initializers.contains_key(&table) {
             let keys = (1..=22).map(|arity| {
                 let schema = (0..arity).map(|_| self.literal_form(form, Literal::String(vec![]))).collect();
                 self.stable_key(form, &protocol, "-invoke", arity, schema)
@@ -358,7 +358,7 @@ impl Analyzer<'_> {
             let definition = Hir { source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
                 kind: std::sync::Arc::new(Expression::Definition { compiler_root: false, result: None, constant: None, global: table.clone(), name_metadata: vec![], name_span: form.span.clone(), docstring: None,
                     initializer: Some(Box::new(keys)), once: true , linked: None }) };
-            self.callable_keys.insert(table.clone(), definition);
+            self.fragment_initializers.insert(table.clone(), definition);
         }
         let keys = Hir { source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value, kind: std::sync::Arc::new(Expression::Global(table)) };
         Ok(self.nominal(form, Nominal::CallableGet, vec![owner, name, keys]))

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "f43aa62fa7654d053f412c8b55f369272626c65bc7776ff6406523df957c61f1",
+  "cases-sha256": "b747c0c6a52205918c5d1ef4af1f9258ddada6ee7ada2737707a7b8d73b2e863",
   "cases": [
     {
       "id": "map-demand-0",
@@ -227,6 +227,51 @@
       "id": "lazy-seq-without-locals-throws-again",
       "source": "(do (reset! lazy-map-count 0) (let [s (lazy-seq (swap! lazy-map-count inc) (throw (ex-info \"boom\" {})))] [(try (first s) (catch :default e (ex-message e))) @lazy-map-count (try (first s) (catch :default e (ex-message e))) @lazy-map-count]))",
       "expected": "[\"boom\" 1 \"boom\" 2]"
+    },
+    {
+      "id": "once-expression-loop",
+      "source": "(let [x [1] f (^:once fn* [] (let [r (loop [i 0] (if (< i 1) (recur (inc i)) x))] r))] [(f) (f)])",
+      "expected": "[[1] nil]"
+    },
+    {
+      "id": "once-truthy-local",
+      "source": "(let [b true f (^:once fn* [] (if b 1 2))] [(f) (f)])",
+      "expected": "[1 2]"
+    },
+    {
+      "id": "once-boxed-loop",
+      "source": "(loop [n 1] (if (= n 1) (recur (identity 2)) (let [f (^:once fn* [] n)] [(f) (f)])))",
+      "expected": "[2 nil]"
+    },
+    {
+      "id": "once-boolean",
+      "source": "(let [n (boolean [1]) f (^:once fn* [] n)] [(f) (f)])",
+      "expected": "[true true]"
+    },
+    {
+      "id": "once-compare",
+      "source": "(let [n (compare 1 2) f (^:once fn* [] n)] [(f) (f)])",
+      "expected": "[-1 -1]"
+    },
+    {
+      "id": "once-char",
+      "source": "(let [n (.charAt \"abc\" 1) f (^:once fn* [] n)] [(str (f)) (str (f))])",
+      "expected": "[\"b\" \"b\"]"
+    },
+    {
+      "id": "once-try",
+      "source": "(let [x [1] n (atom 0) f (^:once fn* [n] (try (when (= 1 (swap! n inc)) (throw (ex-info \"boom\" {}))) x (finally nil)))] [(try (f n) (catch :default e :err)) (f n) (f n)])",
+      "expected": "[:err [1] nil]"
+    },
+    {
+      "id": "once-binding",
+      "source": "(let [x [1] n (atom 0) f (^:once fn* [n] (binding [*print-length* 1] (when (= 1 (swap! n inc)) (throw (ex-info \"boom\" {}))) x))] [(try (f n) (catch :default e :err)) (f n) (f n)])",
+      "expected": "[:err [1] nil]"
+    },
+    {
+      "id": "once-catch",
+      "source": "(let [x [1] n (atom 0) f (^:once fn* [n] (try (throw (ex-info \"catch\" {})) (catch :default e (when (= 1 (swap! n inc)) (throw (ex-info \"boom\" {}))) x)))] [(try (f n) (catch :default e :err)) (f n) (f n)])",
+      "expected": "[:err [1] nil]"
     }
   ]
 }

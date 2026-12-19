@@ -21,7 +21,7 @@ pub(super) fn annotate(
         source_casts.extend(method.casts.iter().copied());
     }
     let mut pass = Pass { hints: false, validate_methods, methods, source_casts: &source_casts,
-        validate_only: false, needed: HashMap::new(), rewritten: HashMap::new(), meter };
+        validate_only: false, boxed_loop_locals: BTreeSet::new(), needed: HashMap::new(), rewritten: HashMap::new(), meter };
     let hints = pass.features(hir)?.hints;
     pass.hints = hints;
     if hints || validate_methods {
@@ -29,7 +29,7 @@ pub(super) fn annotate(
         // mismatched recur triggers boxing/reanalysis. Include captured fn
         // bodies in that initial validation context.
         Pass { hints, validate_methods, methods, source_casts: &source_casts, validate_only: true,
-            needed: HashMap::new(), rewritten: HashMap::new(), meter: &mut *pass.meter }
+            boxed_loop_locals: BTreeSet::new(), needed: HashMap::new(), rewritten: HashMap::new(), meter: &mut *pass.meter }
             .walk(&mut hir.clone(), &mut SourceFacts::default())?;
     }
     let result = pass.walk(hir, &mut SourceFacts::default());
@@ -38,9 +38,9 @@ pub(super) fn annotate(
 }
 
 #[derive(Clone, Copy, Default)]
-struct Features { overloads: bool, hints: bool, extrema: bool, numeric_core: bool, objects: bool }
+struct Features { once: bool, overloads: bool, hints: bool, extrema: bool, numeric_core: bool, objects: bool }
 impl Features {
-    fn include(&mut self, other: Self) { self.overloads |= other.overloads; self.hints |= other.hints; self.extrema |= other.extrema; self.numeric_core |= other.numeric_core; self.objects |= other.objects; }
+    fn include(&mut self, other: Self) { self.once |= other.once; self.overloads |= other.overloads; self.hints |= other.hints; self.extrema |= other.extrema; self.numeric_core |= other.numeric_core; self.objects |= other.objects; }
 }
 
 struct Pass<'a> {
@@ -49,6 +49,7 @@ struct Pass<'a> {
     methods: &'a HashMap<LoopId, primitive_returns::Method>,
     source_casts: &'a HashMap<BindingId, Primitive>,
     validate_only: bool,
+    boxed_loop_locals: BTreeSet<BindingId>,
     needed: HashMap<usize, Features>,
     rewritten: HashMap<usize, (Arc<Expression>, Type)>,
     meter: &'a mut dyn FnMut(u64) -> Result<(), Diagnostic>,
@@ -113,6 +114,8 @@ impl Pass<'_> {
         needed.objects |= matches!(&*hir.kind, Expression::Call { .. })
             && hir.source.as_ref().is_some_and(|source|
                 !source.origin.as_ref().is_some_and(|origin| origin.is_privileged()));
+        needed.once |= matches!(&*hir.kind,
+            Expression::Function { once: Some(_), .. } | Expression::GeneralFunction { once: Some(_), .. });
         self.needed.insert(key, needed);
         Ok(needed)
     }
@@ -121,7 +124,7 @@ impl Pass<'_> {
         (self.meter)(1)?;
         if !self.hints && !self.validate_methods {
             let needed = self.features(hir)?;
-            if !needed.overloads && !needed.extrema && !needed.numeric_core && !needed.objects { return Ok(()); }
+            if !needed.once && !needed.overloads && !needed.extrema && !needed.numeric_core && !needed.objects { return Ok(()); }
         }
         let key = Arc::as_ptr(&hir.kind) as usize;
         if let Some((rewritten, ty)) = self.rewritten.get(&key) {
@@ -142,6 +145,13 @@ impl Pass<'_> {
                     .and_then(|shape| shape.fixed(arguments.len()).map(|signature| signature.parameters.clone()))
             } else { None };
             use Expression::*;
+            // A later recur can force a previously primitive local to be
+            // boxed. Apply the settled type to once closures in this loop.
+            if !self.validate_only && let (Function { once: Some(once), .. }
+                | GeneralFunction { once: Some(once), .. }) = hir.kind_mut()
+            {
+                once.kept.retain(|id| !self.boxed_loop_locals.contains(id));
+            }
             match hir.kind_mut() {
                 LetFn { bindings, body } => {
                     let previous = bindings.iter().map(|binding|
@@ -187,6 +197,9 @@ impl Pass<'_> {
                             if ty.primitive != Primitive::Boxed { ty.class = ty.primitive; }
                             ty
                         };
+                        if ty.primitive == Primitive::Boxed {
+                            self.boxed_loop_locals.insert(binding.id);
+                        }
                         previous.push((binding.id, facts.insert_type(binding.id, ty)));
                     }
                     let result = self.walk(body, facts);

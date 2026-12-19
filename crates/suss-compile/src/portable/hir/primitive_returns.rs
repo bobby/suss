@@ -66,6 +66,13 @@ pub(super) fn local_primitive(
         LocalKind::Argument { rest: false, .. } =>
             numeric_hint(&local.declaration.metadata, &local.declaration.span, meter)?.unwrap_or(Primitive::Boxed),
         LocalKind::Let | LocalKind::Loop => match &local.initializer {
+            // A JVM String.charAt call returns a primitive char, even
+            // though Suss stores the UTF-16 unit as a one-unit string.
+            Some(initializer) if initializer.source.as_ref().is_some_and(|source| {
+                matches!(&source.form.kind, Kind::List(items) if matches!(items.as_slice(),
+                    [Form { kind: Kind::Symbol(head), .. }, Form { kind: Kind::String(_), .. }, _]
+                        if head.name == ".charAt" && head.namespace.is_none()))
+            }) => Primitive::Int,
             Some(initializer) => match infer(initializer, facts, meter, &mut Vec::new())? {
                 Primitive::Never => Primitive::Boxed,
                 kind => kind,
@@ -266,7 +273,7 @@ fn infer(
             return Ok(match (name, arguments.len()) {
                 ("long" | "unchecked-long", 1) => Long,
                 ("double" | "unchecked-double", 1) => Double,
-                ("int" | "unchecked-int" | "count", 1) => Int,
+                ("int" | "unchecked-int" | "count", 1) | ("compare", 2) => Int,
                 ("byte" | "unchecked-byte", 1) => Byte,
                 ("short" | "unchecked-short", 1) => Short,
                 ("float" | "unchecked-float", 1) => Float,
@@ -281,7 +288,7 @@ fn infer(
                     let b = class_in(&arguments[1], bindings, meter, loops)?;
                     numeric("+", &[a, b])
                 }
-                ("nil?" | "zero?" | "pos?" | "neg?", 1)
+                ("nil?" | "zero?" | "pos?" | "neg?" | "boolean", 1)
                 | ("identical?" | "=" | "==" | "<" | ">" | "<=" | ">=", 2) => Boolean,
                 ("bit-and" | "bit-or" | "bit-xor" | "bit-and-not" | "bit-not"
                     | "bit-shift-left" | "bit-shift-right" | "unsigned-bit-shift-right", _) =>

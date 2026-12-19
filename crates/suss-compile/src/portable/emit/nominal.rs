@@ -975,14 +975,23 @@ impl FunctionPlan<'_> {
                     .instruction(&Call(index("source-construct-from-plan")))
                     .instruction(&End);
             }
-            Nominal::CheckNumericCallee => {
+            Nominal::CheckCallee => {
                 let callee = arguments[0].0 as u32 + offset;
-                // Descriptors are never closures or callable objects.
-                // Reject them before arguments, without changing the
-                // call site's entry-cache-only convention (ADR-0004).
+                // A JVM checkcast permits nil, and an unbound Var supplies
+                // a callable marker. Both fail at invocation, after arguments.
+                // A wrong arity also fails there, so check only IFn membership.
                 let message: Vec<_> = "Not callable".encode_utf16().collect();
                 function.instruction(&LocalGet(callee))
-                    .instruction(&RefTestNonNull(HeapType::Concrete(runtime_abi::DESCRIPTOR)))
+                    .instruction(&RefTestNullable(HeapType::Concrete(runtime_abi::CLOSURE)))
+                    .instruction(&I32Eqz)
+                    .instruction(&If(BlockType::Empty))
+                    .instruction(&LocalGet(callee))
+                    .instruction(&runtime_abi::sentinel_in(runtime_abi::UNDEFINED, sentinels))
+                    .instruction(&RefEq)
+                    .instruction(&LocalGet(callee))
+                    .instruction(&Call(index("callable-marker-test")))
+                    .instruction(&I32Or)
+                    .instruction(&I32Eqz)
                     .instruction(&If(BlockType::Empty))
                     .instruction(&GlobalGet(context.not_callable_global.expect("collected error descriptor")))
                     .instruction(&GlobalGet(literals[&message]))
@@ -991,6 +1000,7 @@ impl FunctionPlan<'_> {
                     .instruction(&I32Const(0)).instruction(&RefI31)
                     .instruction(&StructNew(runtime_abi::LANGUAGE_ERROR))
                     .instruction(&Throw(0)).instruction(&End)
+                    .instruction(&End)
                     .instruction(&LocalGet(callee));
             }
             Nominal::NumericClass(kind) => {

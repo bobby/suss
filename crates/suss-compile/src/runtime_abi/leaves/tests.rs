@@ -35,7 +35,7 @@ builtin-internal-set-guard call-0 call-1 call-2 call-3 call-4 call-5 call-6 call
 call-entry-0 call-entry-1 call-entry-2 call-entry-3 call-entry-4 call-entry-5 call-entry-6
 call-entry-7 call-entry-8 call-fallback-0 call-fallback-1 call-fallback-2 call-fallback-3
 call-fallback-4 call-fallback-5 call-fallback-6 call-fallback-7 call-fallback-8 call-spread
-callable-bind callable-key-register callable-property-get checked-add checked-divide
+callable-bind callable-key-register callable-marker-test callable-property-get checked-add checked-divide
 checked-divide-primitive checked-identity-add checked-identity-multiply checked-multiply
 checked-negate checked-subtract checked-subtract-primitive class-value-new closure-environment
 closure-named-get closure-new closure-property-fields closure-property-get closure-property-set

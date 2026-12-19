@@ -125,6 +125,14 @@ impl Analyzer<'_> {
         let mut methods = Vec::new();
         let mut definitions = Vec::new();
         let mut registrations = Vec::new();
+        if protocol.namespace() == "suss.core" && protocol.name() == "IFn" {
+            // Method keys include a receiver, so slot zero is available
+            // for the arity-independent check of IFn membership.
+            let zero = self.literal_form(form, Literal::Long(0));
+            let marker = self.local(form, bindings[0].id);
+            let register = self.nominal(form, Nominal::CallableKeyRegister, vec![zero, marker]);
+            registrations.push(self.fresh_binding(form, register));
+        }
         let mut method_names = BTreeSet::new();
         let mut declarations = &args[1..];
         if declarations
