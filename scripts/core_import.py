@@ -232,10 +232,10 @@ def build(root=ROOT):
     loader_sources = {}
     loader_records = {}
     if loader_recipe is not None:
-        exact(loader_recipe, 'before after' + ''.join(' ' + stage for stage in ('original', 'strings', 'patterns') if stage in loader_recipe), 'loader')
+        exact(loader_recipe, 'before after' + ''.join(' ' + stage for stage in ('original', 'strings', 'patterns', 'bindings') if stage in loader_recipe), 'loader')
         # Fixed stage order, independent of JSON key order. Original extensions
         # remain separate from licensed standalone upstream setup forms.
-        for stage in ('before', 'after', 'original', 'strings', 'patterns'):
+        for stage in ('before', 'after', 'original', 'strings', 'patterns', 'bindings'):
             if stage not in loader_recipe:
                 continue
             selection = loader_recipe[stage]
@@ -257,7 +257,8 @@ def build(root=ROOT):
     # comment must not consume the first declaration of the following stage.
     stages = [loader_sources.get('before', ''), '\n\n'.join(adapted_forms),
               loader_sources.get('after', ''), loader_sources.get('original', ''),
-              loader_sources.get('strings', ''), loader_sources.get('patterns', '')]
+              loader_sources.get('strings', ''), loader_sources.get('patterns', ''),
+              loader_sources.get('bindings', '')]
     output += ''.join(stage + ('' if stage.endswith('\n') else '\n')
                       for stage in stages if stage)
     outputs[artifact] = output.encode()

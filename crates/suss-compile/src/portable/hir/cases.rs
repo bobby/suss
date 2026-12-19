@@ -85,15 +85,13 @@ impl Analyzer<'_> {
         context: super::super::AnalysisContext,
         tail: bool,
     ) -> Result<Hir, Diagnostic> {
-        if args.len() < 2 || args.len() % 2 != 0 {
-            return Err(fail(
-                form.span.clone(),
-                "case bootstrap requires an expression and explicit default",
-            ));
+        if args.is_empty() {
+            return Err(fail(form.span.clone(), "case requires a selector"));
         }
+        let explicit_default = args.len() % 2 == 0;
         let mut seen = BTreeSet::new();
         let mut groups = vec![];
-        for pair in args[1..args.len() - 1].chunks_exact(2) {
+        for pair in args[1..].chunks_exact(2) {
             let constants = match &pair[0].kind {
                 Kind::List(constants) => constants.as_slice(),
                 _ => std::slice::from_ref(&pair[0]),
@@ -115,20 +113,9 @@ impl Analyzer<'_> {
             }
             groups.push((group, &pair[1]));
         }
-        let primitive = groups.iter().all(|(group, _)| {
-            group.iter().all(|(_, value)| {
-                matches!(
-                    value,
-                    CaseConstant::Scalar(Literal::Number(_) | Literal::Long(_) | Literal::BigInt { .. } | Literal::Ratio { .. } | Literal::Decimal { .. } | Literal::String(_))
-                )
-            })
+        let keywords = !groups.is_empty() && groups.iter().all(|(group, _)| {
+            group.iter().all(|(_, value)| matches!(value, CaseConstant::Keyword(_)))
         });
-        let keywords = !primitive
-            && groups.iter().all(|(group, _)| {
-                group
-                    .iter()
-                    .all(|(_, value)| matches!(value, CaseConstant::Keyword(_)))
-            });
         // Analyze user expressions in source order, then build branching from
         // the already analyzed arms. Selector effects happen exactly once even
         // with no clauses.
@@ -172,53 +159,40 @@ impl Analyzer<'_> {
         for (group, body) in groups {
             arms.push((group, self.form_in(body, context, tail)?));
         }
-        let mut body = self.form_in(args.last().unwrap(), context, tail)?;
+        let mut body = if explicit_default {
+            self.form_in(args.last().unwrap(), context, tail)?
+        } else {
+            // Only a miss formats the original selector. Bare bootstrap
+            // fragments may not have the shipped core string printer.
+            let original = self.local(&args[0], bindings[0].id);
+            let prefix = self.literal_form(form, Literal::String("No matching clause: ".encode_utf16().collect()));
+            let message = self.core_helper_call(form, "str", vec![prefix, original])
+                .unwrap_or_else(|_| self.literal_form(form, Literal::String("No matching clause".encode_utf16().collect())));
+            let error = self.nominal(form, Nominal::LanguageError, vec![message]);
+            Hir { source: None, metadata: vec![], span: form.span.clone(), ty: Type::Value,
+                kind: std::sync::Arc::new(Expression::Throw(Box::new(error))) }
+        };
         for (group, result) in arms.into_iter().rev() {
             let mut condition = self.literal_form(form, Literal::Bool(false));
             for (syntax, value) in group.into_iter().rev() {
-                let comparison = if primitive || keywords || matches!(&value, CaseConstant::Scalar(Literal::Decimal { .. })) {
-                    let value = match value {
-                        CaseConstant::Scalar(value) => value,
-                        CaseConstant::Keyword(name) => {
-                            Literal::String(name.encode_utf16().collect())
-                        }
-                    };
-                    Hir {
-                        source: None,
-                        span: syntax.span.clone(),
-                        metadata: syntax.metadata.clone(),
-                        ty: Type::Bool,
-                        kind: std::sync::Arc::new(Expression::Comparison {
-                            operation: Comparison::CaseEqual,
-                            arguments: vec![selected.clone(), self.literal_form(syntax, value)],
-                        }),
+                // Scalar dispatch never consults the public equality Var.
+                // Only all-keyword tables project the selector to its fqn.
+                let constant = match value {
+                    CaseConstant::Scalar(value) => self.literal_form(syntax, value),
+                    CaseConstant::Keyword(name) if keywords => {
+                        self.literal_form(syntax, Literal::String(name.encode_utf16().collect()))
                     }
-                } else {
-                    // Pin's generic branch uses live qualified core =, with the
-                    // test constant first. Keep that lookup inside each test.
-                    let symbol = Form {
-                        span: syntax.span.clone(),
-                        metadata: vec![],
-                        kind: Kind::Symbol(suss_reader::Symbol {
-                            namespace: Some("suss.core".into()),
-                            name: "=".into(),
-                        }),
-                    };
-                    let callee = self.form(&symbol)?;
-                    let constant = match value {
-                        CaseConstant::Scalar(value) => self.literal_form(syntax, value),
-                        CaseConstant::Keyword(_) => self.form(syntax)?,
-                    };
-                    Hir {
-                        source: None,
-                        span: syntax.span.clone(),
-                        metadata: syntax.metadata.clone(),
-                        ty: Type::Value,
-                        kind: std::sync::Arc::new(Expression::Call {
-                            callee: Box::new(callee),
-                            arguments: vec![constant, selected.clone()],
-                        }),
-                    }
+                    CaseConstant::Keyword(_) => self.form(syntax)?,
+                };
+                let comparison = Hir {
+                    source: None,
+                    span: syntax.span.clone(),
+                    metadata: syntax.metadata.clone(),
+                    ty: Type::Bool,
+                    kind: std::sync::Arc::new(Expression::Comparison {
+                        operation: Comparison::CaseEqual,
+                        arguments: vec![selected.clone(), constant],
+                    }),
                 };
                 condition = self.control_if(
                     form,

@@ -10,9 +10,11 @@ arguments and executes extraction again. Captures remain genuine compiler bindin
 Vector patterns retain nested extraction, missing `nth` defaults, rest via
 `seq`/`first`/`next`, the pinned advancement-before-nested-extraction order, `:as`
 and empty-tail nil. Map patterns retain sequence normalization, alias binding,
-nested patterns, qualified keys/syms/strs, unqualified local identities and eager
-`get` defaults even when a key exists. All runtime operations use live canonical
-source cells. Syntax map planning retains array-map promotion, HAMT encounter
+nested patterns, qualified keyword and symbol keys, unqualified string keys, unqualified local identities and eager
+`get` defaults even when a key exists. Map field lookup captures the original `get` implementation to
+match Clojure's inline lookup. See the [checked binding and selector
+reference](../../runtime/checked-destructuring.md) for directives, JVM
+versions, examples and attribution. Syntax map planning retains array-map promotion, HAMT encounter
 order, stable hash collisions and persistent ordering after removals. Numeric
 syntax data uses the accepted binary64 portable contract.
 

@@ -78,7 +78,7 @@ fn malformed_control_macros_have_located_errors_and_do_not_publish_definitions()
         "(if-let [x 1 y 2] 1)",
         "(if-let [a/b 1] 1)",
         "(if-let [& 1] 1)",
-        "(if-let [[x] 1] x)",
+        "(if-let [[x &] [1]] x)",
         "(if-let [iflet-missing 1] iflet-missing iflet-missing)",
         "(if-let [x true] 1 2 3)",
         "(loop [n 0] (if-let [x (recur 1)] 7 9))",

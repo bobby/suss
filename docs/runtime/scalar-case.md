@@ -8,26 +8,22 @@ bootstrap dependency for public hash, not complete compiled case/case* acceptanc
 The selector is evaluated once into a fresh binding. Grouped scalar constants
 short-circuit their comparisons and execute only the selected result. Number and
 UTF16 string tables use private primitive identity comparison, as the pin's
-case* path does. Tables containing boolean/nil constants use live qualified core
-=, constant first, preserving redefinition and ignoring lexical = shadowing. JVM
-Clojure's case never calls a redefined = for these constants, nor does Suss's
-compiled case; this bootstrap difference is #638.
+case* path does. Boolean and nil constants also compare independently of
+the live core equality Var. Redefining `=` does not change dispatch.
 Results are analyzed in source order and retain tail recur. Runtime aliases,
 exclusions and lexical macro shadowing use ordinary phase namespace resolution.
 
-Explicit defaults and scalar literal constants are required by this bootstrap.
+A scalar table may omit its default. If no clause matches, the bootstrap
+throws a language error with the unmatched value.
 Number/string and generic scalar equality tables have no fixed constant-count
 cap; compilation remains subject to its configured computation allowance.
-Composite/symbol/keyword/const-var tests, full macro maps, no-default printer
-errors and constant-time case* dispatch remain unfinished. The duplicate guard
+Composite/symbol/keyword/const-var tests, full macro maps and constant-time case* dispatch remain unfinished. The duplicate guard
 uses the accepted binary64/UTF16 representation, including signed-zero aliases.
 No unsupported form silently becomes a matching value.
 
-Fresh observations at the time: 40 exact primary/native value matches, preserving
-the first33 certified cases, plus1 separate exact reference boundary. Since #597
-the corpus has 39 cases recorded on JVM Clojure; `portable_case.rs` checks it
-through compiled macros and through this bootstrap, where five redefined-`=`
-cases are known to differ (#638). The empty grouped
+`portable_case.rs` checks the JVM cases through both compiled macros and
+bootstrap evaluation, including equality redefinitions and omitted defaults.
+The empty grouped
 clause `(case 1 () 17 19)` compiles to invalid pinned JavaScript with a return
 before a case label. Node rejects it with SyntaxError: Unexpected token 'return'.
 The reference harness checks exit1, empty stdout, exact diagnostic and source
