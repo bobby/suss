@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8cb88ae4de3fae9b3da2b7f082110baf337b696ef8d208b2bb703fb6c34980fc",
+  "cases-sha256": "7acffcd961c702430cb159182ca712d3fedcb831abdd29e1db05a880e5a1d3fe",
   "cases": [
     {
       "id": "nil",
@@ -760,6 +760,11 @@
       "id": "dynamic-ignore-redefs",
       "source": "(do (def ^:dynamic live-meta 1) (with-redefs [meta (fn [_] {}) get (fn [& _] nil)] (binding [live-meta false] live-meta)))",
       "expected": "false"
+    },
+    {
+      "id": "dynamic-once-and-declare",
+      "source": "(do (def ^:dynamic once-bound 1) (defonce once-bound 2) (def ordinary-bound 1) (defonce ^:dynamic ordinary-bound 2) (def ^:dynamic declared 1) (declare declared) (declare ^:dynamic once-unbound) (defonce once-unbound 1) [(try (binding [once-bound 5] once-bound) (catch :default _ :invalid)) (try (binding [ordinary-bound 5] ordinary-bound) (catch :default _ :invalid)) (try (binding [declared 5] declared) (catch :default _ :invalid)) (try (binding [once-unbound 5] once-unbound) (catch :default _ :invalid))])",
+      "expected": "[5 5 :invalid 5]"
     }
   ]
 }

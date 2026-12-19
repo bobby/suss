@@ -210,6 +210,8 @@ impl Analyzer<'_> {
             self.environment.end_direct_link(&global);
             initializer
         };
+        // A plain defonce leaves existing eligibility intact, even on an
+        // unbound declaration. A top-level declare behaves like def here.
         // Executed top-level definitions reset eligibility. Nested ordinary
         // defs publish metadata and a root without revoking it. A dynamic
         // declaration also marks its cell when the fragment interns names,
@@ -221,7 +223,7 @@ impl Analyzer<'_> {
                 self.dynamic_declarations.insert(global.clone(), enable);
             }
             Some(true)
-        } else if !self.privileged && !preserve_declaration && evaluated {
+        } else if !self.privileged && !once && evaluated {
             Some(false)
         } else {
             None
