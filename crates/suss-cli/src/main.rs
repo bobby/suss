@@ -208,7 +208,7 @@ fn run_eval_compiled(source: &str, path: Option<std::path::PathBuf>) -> Result<(
 
 /// Run a Suss file using WASM compilation
 fn run_file(path: &str) {
-    let contents = match std::fs::read_to_string(path) {
+    let contents = match suss_compile::portable::memory::read_source(std::path::Path::new(path)) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("Error reading file '{}': {}", path, e);
@@ -748,7 +748,7 @@ fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option
         }
         input.push_str(&line);
         input.push('\n');
-        match suss_reader::forms::read_forms(&input) {
+        match suss_compile::portable::memory::read_forms(&input, None) {
             Ok(forms) if forms.is_empty() => {
                 input.clear();
                 continue;

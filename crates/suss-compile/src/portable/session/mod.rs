@@ -131,7 +131,10 @@ impl fmt::Display for SessionError {
             Self::Language(_) => f.write_str("Uncaught language exception"),
             Self::Trap(_) if self.is_interrupt() => f.write_str("Interrupted"),
             Self::Trap(error) => write!(f, "Runtime trap: {error:#}"),
-            Self::Host(error) => write!(f, "Host error: {error}"),
+            Self::Host(error) => match error.downcast_ref::<wasmtime::GcHeapOutOfMemory<()>>() {
+                Some(cause) => write!(f, "Guest {cause} (SUSS_GC_MAX_MIB)"),
+                None => write!(f, "Host error: {error:#}"),
+            },
             Self::ForeignValue => {
                 f.write_str("Value belongs to another session or a previous reset")
             }
@@ -354,11 +357,11 @@ impl CompilationSnapshot {
     }
     pub(crate) fn prepare_source(&self, source: &str, expander: &mut dyn portable::ExpansionHost) -> Result<portable::modules::PreparedInput, SessionError> {
         let mut request = portable::ExpansionRequest::new(expander, 0..source.len()).map_err(SessionError::Compile)?;
-        let forms = suss_reader::forms::read_forms_metered(source, &mut |work| {
+        let forms = crate::portable::memory::read_forms(source, Some(&mut |work| {
             portable::ExpansionHost::charge_expansion_work(&mut request, work, 0..source.len()).map_err(|error| suss_reader::ParseError {
                 message: error.message, span: error.span, expected: vec![],
             })
-        }).map_err(|error| {
+        })).map_err(|error| {
             SessionError::Compile(Diagnostic {
                 span: error.span,
                 message: error.message,
@@ -400,66 +403,12 @@ impl CompilationSnapshot {
         })
     }
 }
-/// Select wasmtime's GC collector for every Suss engine (ADR-0003,
-/// "Collector"): copying by default, set explicitly because
-/// `Collector::Auto` may change; `SUSS_GC=null` opts in to the null
-/// collector, which never frees and traps when the heap is full, for
-/// short-lived runs. Deferred reference counting is not offered: it cannot
-/// collect cycles.
-pub fn configure_collector(config: &mut Config) -> Result<(), String> {
-    let (collector, initial) =
-        collector_settings(std::env::var("SUSS_GC"), std::env::var("SUSS_GC_INITIAL_MIB"))?;
-    config.collector(collector);
-    config.gc_heap_initial_size(initial);
-    Ok(())
-}
-/// The collector and initial heap bytes that `SUSS_GC` and
-/// `SUSS_GC_INITIAL_MIB` select.
-fn collector_settings(
-    gc: Result<String, std::env::VarError>,
-    initial: Result<String, std::env::VarError>,
-) -> Result<(wasmtime::Collector, u64), String> {
-    use std::env::VarError::NotPresent;
-    let collector = match gc.as_deref() {
-        Err(NotPresent) | Ok("copying") => wasmtime::Collector::Copying,
-        Ok("null") => wasmtime::Collector::Null,
-        Ok(other) => return Err(format!("SUSS_GC must be copying or null, not {other:?}")),
-        Err(_) => return Err("SUSS_GC must be copying or null".into()),
-    };
-    let initial = match initial.as_deref() {
-        Err(NotPresent) => GC_HEAP_INITIAL_SIZE,
-        Ok(text) => match text.parse::<u64>() {
-            Ok(mib) if mib <= 1 << 20 => mib << 20,
-            _ => return Err(format!("SUSS_GC_INITIAL_MIB must be a size in MiB, not {text:?}")),
-        },
-        Err(_) => return Err("SUSS_GC_INITIAL_MIB must be a size in MiB".into()),
-    };
-    Ok((collector, initial))
-}
-/// Each store's initial GC heap, unless `SUSS_GC_INITIAL_MIB` sets it.
-/// wasmtime 49 grows the heap only when a collection frees too little, so a
-/// heap that live data nearly fills is collected every few allocations;
-/// starting larger avoids that up to the initial size, at the cost of peak
-/// RSS (ADR-0003).
-pub const GC_HEAP_INITIAL_SIZE: u64 = 64 << 20;
-fn engine() -> Result<Engine, SessionError> {
-    static ENGINE: OnceLock<Result<Engine, String>> = OnceLock::new();
-    ENGINE
-        .get_or_init(|| {
-            let mut config = Config::new();
-            configure_collector(&mut config)?;
-            config
-                .wasm_gc(true)
-                .wasm_function_references(true)
-                .wasm_tail_call(true)
-                .wasm_exceptions(true)
-                .consume_fuel(true)
-                .epoch_interruption(true);
-            Engine::new(&config).map_err(|error| error.to_string())
-        })
-        .clone()
-        .map_err(|message| SessionError::Host(wasmtime::Error::msg(message)))
-}
+mod engine;
+pub use engine::{configure_collector, GC_HEAP_INITIAL_SIZE};
+use engine::engine;
+#[cfg(all(test, not(suss_generator)))]
+use engine::collector_settings;
+
 /// The sentinel tag (`runtime_abi::NIL`, `FALSE`, `TRUE` or `UNDEFINED`) of
 /// nil, a null reference, or of a false, true or undefined struct; `None` for
 /// any other value. A sentinel is the only one-field `i32` struct.
@@ -683,6 +632,7 @@ impl SessionHost<'_> {
         }
         // Preflight the complete bundle before the first initializer. Retain
         // dependency plans instead of flattening away their load-once identities.
+        portable::memory::resident(0, artifact.modules()).map_err(SessionError::Compile)?;
         for bytes in artifact.modules() {
             runtime_abi::verify_artifact(bytes, &runtime_abi::Manifest::default())
                 .map_err(|message| SessionError::Host(wasmtime::Error::msg(message)))?;

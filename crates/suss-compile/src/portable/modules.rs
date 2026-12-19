@@ -10,7 +10,7 @@ use std::{
     ops::Range,
     path::{Path, PathBuf},
 };
-use suss_reader::forms::{read_forms_metered, resolve_conditionals_metered};
+use suss_reader::forms::resolve_conditionals_metered;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ModuleIdentity {
@@ -162,7 +162,7 @@ fn parse_source(
     meter: &mut DiscoveryWorkMeter<'_>,
 ) -> Result<Vec<suss_reader::forms::Form>, Diagnostic> {
     let mut reader = |work| charge_reader(meter, work);
-    read_forms_metered(text, &mut reader)
+    super::memory::read_forms(text, Some(&mut reader))
         .and_then(|forms| resolve_conditionals_metered(forms, &mut reader))
         .map_err(|error| Diagnostic {
             span: error.span,
@@ -396,6 +396,9 @@ impl<P: AsRef<Path>> Discovery<'_, '_, '_, P> {
                                 Some(&path),
                                 bytes.len()..bytes.len() + count,
                             )?;
+                            super::memory::charge(super::memory::Stage::Source, count, bytes.len()..bytes.len()+count)
+                                .map_err(|e| located(&identity, Some(&path), e))?;
+                            bytes.try_reserve(count).map_err(|e| io_error(std::io::Error::other(e)))?;
                             bytes.extend_from_slice(&buffer[..count]);
                         }
                         crate::build_cache::inputs::file(&path, &bytes);

@@ -3,6 +3,7 @@
 //! component assembly (`aot`, `command`). Native sessions, expression bundles
 //! and AOT components all compile through it.
 pub mod macros;
+pub mod memory;
 #[cfg(suss_host)]
 pub mod session;
 #[cfg(suss_host)]
@@ -34,7 +35,7 @@ pub mod wasi;
 pub use origin::{SourceOrigin, SourcePosition};
 pub(crate) use origin::clone_form_metered;
 use std::ops::Range;
-use suss_reader::forms::{read_forms, resolve_conditionals};
+use suss_reader::forms::resolve_conditionals;
 
 #[derive(Clone, Debug, thiserror::Error)]
 #[error("{message} at bytes {span:?}")]
@@ -206,7 +207,8 @@ pub fn analyze_in(
     environment: &resolve::Environment,
     phase: resolve::Phase,
 ) -> Result<hir::Hir, Diagnostic> {
-    let forms = read_forms(source)
+    let _memory = memory::operation()?;
+    let forms = memory::read_forms(source, None)
         .and_then(resolve_conditionals)
         .map_err(|error| Diagnostic {
             span: error.span,
@@ -272,7 +274,8 @@ pub fn prepare_fragment(
     environment: &resolve::Environment,
     phase: resolve::Phase,
 ) -> Result<PreparedFragment, Diagnostic> {
-    let forms = read_forms(source).map_err(|error| Diagnostic {
+    let _memory = memory::operation()?;
+    let forms = memory::read_forms(source, None).map_err(|error| Diagnostic {
         span: error.span,
         message: error.message,
     })?;
@@ -284,7 +287,8 @@ pub(crate) fn prepare_privileged_fragment(
     environment: &resolve::Environment,
     phase: resolve::Phase,
 ) -> Result<PreparedFragment, Diagnostic> {
-    let forms = read_forms(source).map_err(|error| Diagnostic {
+    let _memory = memory::operation()?;
+    let forms = memory::read_forms(source, None).map_err(|error| Diagnostic {
         span: error.span,
         message: error.message,
     })?;
@@ -378,6 +382,7 @@ pub(crate) fn prepare_selected_fragment_with_origin(
     let dependencies = request.artifact_dependencies();
     let wasm = artifact_identity::annotate_source(&wasm, phase, origin, dependencies.as_deref())
         .map_err(|message| Diagnostic { span: function.span.clone(), message })?;
+    memory::charge(memory::Stage::Artifacts, wasm.len(), function.span.clone())?;
     let mut environment = analyzed.environment;
     environment.native_evaluation_namespace = false;
     environment.clear_native_macro_status();
@@ -393,14 +398,16 @@ pub(crate) struct AnalyzedFragment {
     pub namespace_directive: Option<suss_reader::forms::Form>,
 }
 pub(crate) struct ExpansionRequest<'a> {
+    _memory: memory::Scope,
     host: &'a mut dyn ExpansionHost,
     remaining: u64,
 }
 impl<'a> ExpansionRequest<'a> {
     pub(crate) fn new(host: &'a mut dyn ExpansionHost, span: Range<usize>) -> Result<Self, Diagnostic> {
+        let _memory = memory::operation()?;
         host.begin_expansion_request(span)?;
         let remaining = host.expansion_work_fuel();
-        Ok(Self { host, remaining })
+        Ok(Self { host, remaining, _memory })
     }
 }
 impl ExpansionHost for ExpansionRequest<'_> {

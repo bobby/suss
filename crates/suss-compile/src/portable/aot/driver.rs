@@ -49,7 +49,7 @@ pub fn compile_file_with_options(
     options: &AotOptions,
 ) -> Result<Vec<u8>, String> {
     (|| -> CompileResult<Vec<u8>> {
-        let source = std::fs::read_to_string(source_path).map_err(|error| {
+        let source = crate::portable::memory::read_source(source_path).map_err(|error| {
             CompileError::Io(format!("Failed to read {}: {error}", source_path.display()))
         })?;
         crate::build_cache::inputs::file(source_path, source.as_bytes());
@@ -137,7 +137,7 @@ pub fn compile_main_with_compile_fuel(
     source_paths: &[PathBuf],
     compile_fuel: Option<u64>,
 ) -> Result<Vec<u8>, String> {
-    let source = std::fs::read_to_string(source_path)
+    let source = crate::portable::memory::read_source(source_path)
         .map_err(|error| format!("Failed to read {}: {error}", source_path.display()))?;
     crate::build_cache::inputs::file(source_path, source.as_bytes());
     compile_main_source_with_compile_fuel(
@@ -244,7 +244,7 @@ fn compile_input_with_options(
     options: &AotOptions,
     namespace: Option<&str>,
 ) -> CompileResult<Vec<u8>> {
-    let source = std::fs::read_to_string(source_path).map_err(|error| {
+    let source = crate::portable::memory::read_source(source_path).map_err(|error| {
         CompileError::Io(format!("Failed to read {}: {error}", source_path.display()))
     })?;
     crate::build_cache::inputs::file(source_path, source.as_bytes());
@@ -651,6 +651,7 @@ fn prepare_inputs_with_hints(
     param_hints: std::collections::BTreeMap<(String, String), Vec<Option<bool>>>,
     wit: Option<(&wit_parser::Resolve, wit_parser::WorldId)>,
 ) -> Result<Vec<PreparedFragment>, SessionError> {
+    let _memory = portable::memory::operation().map_err(SessionError::Compile)?;
     let generated = match wit {
         Some((resolve, world)) => bindings::select(inputs, source_paths, imports, resolve, world)?,
         None => bindings::Bindings::default(),
