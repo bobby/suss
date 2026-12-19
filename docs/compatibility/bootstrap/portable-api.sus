@@ -345,6 +345,8 @@
 
 ;; cljs.core helpers. The truth predicate uses Clojure truth semantics,
 ;; including for empty strings and zero.
+;; Reuse the raw UTF-16 hash without the Closure property cache.
+(def hash-string hash-string*)
 (def truth_ (fn [x] (boolean x)))
 (def missing-protocol
   (fn [proto obj]
@@ -353,15 +355,19 @@
 
 ;; Compiler.CHAR_MAP from Clojure 1.12.6 and the corresponding table in
 ;; cljs/core.cljs lines 378–404. Use UTF-16 units and preserve symbols.
+;; Fixed tables also initialize in a bare session before internal mutable
+;; HAMT fields are accessible to the privileged bootstrap.
 (def CHAR_MAP
-  {"-" "_" ":" "_COLON_" "+" "_PLUS_" ">" "_GT_" "<" "_LT_"
+  (array-map "-" "_" ":" "_COLON_" "+" "_PLUS_" ">" "_GT_" "<" "_LT_"
    "=" "_EQ_" "~" "_TILDE_" "!" "_BANG_" "@" "_CIRCA_" "#" "_SHARP_"
    "'" "_SINGLEQUOTE_" "\"" "_DOUBLEQUOTE_" "%" "_PERCENT_" "^" "_CARET_"
    "&" "_AMPERSAND_" "*" "_STAR_" "|" "_BAR_" "{" "_LBRACE_"
    "}" "_RBRACE_" "[" "_LBRACK_" "]" "_RBRACK_" "/" "_SLASH_"
-   "\\" "_BSLASH_" "?" "_QMARK_"})
+   "\\" "_BSLASH_" "?" "_QMARK_"))
 (def DEMUNGE_MAP
-  (reduce-kv (fn [m c token] (assoc m token c)) {"$" "/"} CHAR_MAP))
+  (apply array-map
+    (reduce-kv (fn [pairs c token] (cons token (cons c pairs)))
+      (list "$" "/") CHAR_MAP)))
 
 (def munge-str
   (fn [s]
@@ -413,3 +419,8 @@
     nil))
 (def ^:private record-repl-error! (fn [e] (set! *e e) nil))
 (def ^:dynamic *command-line-args* nil)
+
+;; Capture the nominal primitive before installing a first-class function.
+;; This also allows aliases and apply to use a runtime class descriptor.
+(def ^:private instance-predicate (fn [ty x] (instance? ty x)))
+(def instance? instance-predicate)

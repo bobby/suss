@@ -207,3 +207,36 @@ evaluation. Evaluations of one literal share its string, so
 `(identical? s s)` holds for two evaluations of the same literal. Strings are
 written only while they're built (`string-new` and `string-set-unit`, in the
 host adapters), never afterwards.
+
+## Referring to selected names
+
+The compiler processes dependency clauses in the leading `ns` declaration.
+`:use` and `:use-macros` require `:only` and accept `:rename`. They share
+the resolver and source loading order with `:require` and `:require-macros`.
+
+```clojure
+(ns consumer
+  (:use [helper :only [bias]])
+  (:use-macros [tools :only [add-two] :rename {add-two plus}]))
+(def result (plus bias))
+```
+
+After loading, `ns-publics`, `ns-interns`, `ns-resolve` and `resolve` inspect
+the live phase catalog. Imports are a source declaration feature. There is no
+runtime JavaScript loader or `ns-unmap` operation to delete a linked global.
+Use `:refer-clojure :exclude`, rename an import or create a fresh namespace.
+
+## Expansion and REPL values
+
+Pass a quoted form to `macroexpand-1` for a single outer expansion or
+`macroexpand` for repeated outer expansions. Neither evaluates the operands.
+These forms run during analysis with the caller's macro bindings and lexical
+shadowing. They expand compiled macros and binding forms. Compiler primitives
+keep their original heads. A form constructed at run time cannot be inspected
+this way.
+
+The native prompt retains the last three successful runtime values in
+`*1`, `*2` and `*3` and the most recent thrown language value in `*e`.
+Resetting the store clears the history. Macro-store values and diagnostics
+stay out of the runtime history. A WASI command binds `*command-line-args*`
+to the sequence passed to `-main`, or nil when there are no arguments.

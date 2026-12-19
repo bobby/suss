@@ -81,3 +81,35 @@ class SuiteReferenceTests(unittest.TestCase):
         self.assertIn('clojure.core-test.conj/test-conj', ids)
         self.assertIn('clojure.core-test.conj/test-conj#1', ids)
 
+
+
+class PublicEvidenceTests(unittest.TestCase):
+    def shape(self, kind, source):
+        from cljs_inventory import Scanner
+        from cljs_reviews import declaration_shape, printable
+        return printable(list(declaration_shape(kind, Scanner(source).all()[0], source)))
+
+    def test_overloads_variadics_and_visibility(self):
+        public, arities, members = self.shape(
+            'defn', '(defn ^:private f "doc" {:added "1"} ([x] x) ([x y & more] more))')
+        self.assertFalse(public)
+        self.assertEqual(arities, {'fixed': [1], 'variadic-min': 2})
+        self.assertEqual(members, {})
+
+    def test_protocol_and_type_members(self):
+        _, _, methods = self.shape('defprotocol', '(defprotocol P (-f [v] [v x] "doc"))')
+        self.assertEqual(methods['-f']['fixed'], [1, 2])
+        _, _, constructors = self.shape('deftype', '(deftype Foo [a ^:mutable b])')
+        self.assertEqual(constructors['->Foo']['fixed'], [2])
+
+    def test_moved_evidence_and_missing_test_names_fail(self):
+        from cljs_reviews import check_reference
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'tests.rs').write_text('fn example() {}')
+            check_reference('tests.rs::example', root)
+            for stale in ['missing.rs', 'tests.rs::old', '../outside.rs']:
+                with self.subTest(stale=stale), self.assertRaises(ValueError):
+                    check_reference(stale, root)

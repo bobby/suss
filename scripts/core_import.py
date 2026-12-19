@@ -17,7 +17,7 @@ RECIPE = 'docs/compatibility/core-import.json'
 DESTINATION = 'runtime/core-import'
 VERSION = 1
 RECIPE_VERSION = 2
-EXTENSIONS = ('original', 'strings', 'patterns', 'bindings', 'api')
+EXTENSIONS = ('literals', 'original', 'strings', 'patterns', 'bindings', 'api')
 
 # Require the complete dependency order even when regenerating from scratch.
 # In particular, vector nodes precede both vector implementations, and the

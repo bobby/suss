@@ -261,3 +261,17 @@ fn prompt_history_keeps_runtime_identity_and_the_last_thrown_value() {
     assert!(stdout.ends_with("[nil nil nil nil]\n"), "{stdout}");
     assert!(String::from_utf8(output.stderr).unwrap().contains("boom"));
 }
+
+#[test]
+fn quoted_macroexpand_uses_compiled_macros_and_respects_lexical_shadowing() {
+    let output = repl(concat!(
+        "(defmacro inner [x] (list '+ x 1))\n",
+        "(defmacro outer [x] (list 'inner x))\n",
+        "(= '(inner unbound) (macroexpand-1 '(outer unbound)))\n",
+        "(= '(+ unbound 1) (macroexpand '(outer unbound)))\n",
+        "(let [outer 0] (= '(outer unbound) (macroexpand '(outer unbound))))\n",
+    ));
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
+    assert!(String::from_utf8(output.stdout).unwrap().ends_with("true\ntrue\ntrue\n"));
+}

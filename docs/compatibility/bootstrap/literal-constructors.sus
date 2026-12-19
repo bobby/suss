@@ -1,0 +1,19 @@
+;; Literal construction is distinct from assoc and the public collection
+;; constructors, which can replace an existing key. Report the first
+;; repeated key in input order, including nil and false.
+(def ^:private duplicate-key!
+  (fn [key]
+    (throw (suss.bootstrap/error (str_ "Duplicate key: " (if (nil? key) "null" key))))))
+
+(set! (.-createWithCheck PersistentArrayMap)
+  (fn [items]
+    (let [len (alength items)]
+      (loop [i 2]
+        (when (< i len)
+          (let [key (aget items i)]
+            (loop [j 0]
+              (when (< j i)
+                (when (key-test key (aget items j)) (duplicate-key! key))
+                (recur (+ j 2)))))
+          (recur (+ i 2))))
+      (PersistentArrayMap. nil (/ len 2) items nil))))
