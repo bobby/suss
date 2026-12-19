@@ -1,12 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "f1f8a7fe632aa6e5d319faaeca62dc7f0c38cea470daf9a5e7bcfe8829bbc606",
-  "known-failures": {
-    "duplicate-dynamic": "#642",
-    "duplicate-count": "#642",
-    "equivalent-symbols": "#642"
-  },
+  "cases-sha256": "530d08c707e7137f84d5b7bb6703cd2c531786d842de180ec02f70d386ac8286",
   "cases": [
     {
       "id": "count-0",
@@ -127,6 +122,56 @@
       "id": "kv-reduce",
       "source": "(reduce-kv (fn [a k v] (+ a v)) 10 {:a 1 :b 2})",
       "expected": "13"
+    },
+    {
+      "id": "duplicate-set",
+      "source": "(let [k :a] #{k :a})",
+      "threw": "java.lang.IllegalArgumentException: Duplicate key: :a"
+    },
+    {
+      "id": "duplicate-nil",
+      "source": "(let [k nil] (try {k 0 nil 1} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: null\""
+    },
+    {
+      "id": "duplicate-false",
+      "source": "(let [k false] (try #{k false} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: false\""
+    },
+    {
+      "id": "duplicate-large",
+      "source": "(let [k 7] (try {k 1 0 2 1 3 2 4 3 5 4 6 5 7 6 8 7 9} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: 7\""
+    },
+    {
+      "id": "duplicate-sequential",
+      "source": "(let [k (list 1 2)] (try #{k [1 2]} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: [1 2]\""
+    },
+    {
+      "id": "duplicate-effects",
+      "source": "(let [log (atom []) f (fn [x] (swap! log conj x) x) k :a] [(try {(f k) (f 1) (f :a) (f 2) (f :z) (f 3)} (catch :default e (ex-message e))) @log])",
+      "expected": "[\"Duplicate key: :a\" [:a 1 :a 2 :z 3]]"
+    },
+    {
+      "id": "duplicate-later-throw",
+      "source": "(let [k :a] (try #{k :a (throw (ex-info \"later\" {}))} (catch :default e (ex-message e))))",
+      "expected": "\"later\""
+    },
+    {
+      "id": "constructor-replacement",
+      "source": "(let [k :a] [(hash-map k 1 :a 2) (hash-set k :a) (assoc {k 1} :a 3)])",
+      "expected": "[{:a 2} #{:a} {:a 3}]"
+    },
+    {
+      "id": "duplicate-first-equivalent",
+      "source": "(let [a [1]] (try {a 1 '(1) 2} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: [1]\""
+    },
+    {
+      "id": "duplicate-first-repeated",
+      "source": "(let [a :a b :b] (try {a 1 b 2 :b 3 :a 4} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: :a\""
     }
   ]
 }

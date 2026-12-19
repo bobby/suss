@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "7acffcd961c702430cb159182ca712d3fedcb831abdd29e1db05a880e5a1d3fe",
+  "cases-sha256": "ef76769f86874fc7c428b6bd876091a6ecf8af985350ec2da1620cc1c93f20c4",
   "cases": [
     {
       "id": "nil",
@@ -765,6 +765,524 @@
       "id": "dynamic-once-and-declare",
       "source": "(do (def ^:dynamic once-bound 1) (defonce once-bound 2) (def ordinary-bound 1) (defonce ^:dynamic ordinary-bound 2) (def ^:dynamic declared 1) (declare declared) (declare ^:dynamic once-unbound) (defonce once-unbound 1) [(try (binding [once-bound 5] once-bound) (catch :default _ :invalid)) (try (binding [ordinary-bound 5] ordinary-bound) (catch :default _ :invalid)) (try (binding [declared 5] declared) (catch :default _ :invalid)) (try (binding [once-unbound 5] once-unbound) (catch :default _ :invalid))])",
       "expected": "[5 5 :invalid 5]"
+    },
+    {
+      "id": "coverage-memoize",
+      "source": "(let [calls (atom []) f (memoize (fn [& args] (swap! calls conj (vec args)) (first args)))] [(f) (f) (f nil) (f nil) (f false) (f false) (f :a :b) (f :a :b) @calls])",
+      "expected": "[nil nil nil nil false false :a :a [[] [nil] [false] [:a :b]]]"
+    },
+    {
+      "id": "coverage-memoize-throws",
+      "source": "(let [n (atom 0) f (memoize (fn [] (if (= (swap! n inc) 1) (throw (ex-info \"first\" {})) 7)))] [(try (f) (catch :default _ :failed)) (f) (f) @n])",
+      "expected": "[:failed 7 7 2]"
+    },
+    {
+      "id": "coverage-update",
+      "source": "(let [m (with-meta {:a 1 :b 2} {:src 1}) v (update-vals m inc) k (update-keys m name)] [m v (meta v) k (meta k) (update-vals nil inc) (update-keys nil inc)])",
+      "expected": "[{:a 1, :b 2} {:a 2, :b 3} {:src 1} {\"a\" 1, \"b\" 2} {:src 1} {} {}]"
+    },
+    {
+      "id": "coverage-update-order",
+      "source": "(let [calls (atom []) m (sorted-map 2 :a 1 :b)] [(update-vals m (fn [v] (swap! calls conj v) (name v))) @calls])",
+      "expected": "[{1 \"b\", 2 \"a\"} [:b :a]]"
+    },
+    {
+      "id": "coverage-predicates",
+      "source": "[(mapv boolean? [nil 0 false true \"\"]) (mapv infinite? [0 1.0 ##Inf ##-Inf ##NaN]) (try (infinite? \"abc\") (catch :default _ :invalid))]",
+      "expected": "[[false false true true false] [false false true true false] :invalid]"
+    },
+    {
+      "id": "coverage-shuffle",
+      "source": "(let [xs [1 3 2 2] s (shuffle xs)] [xs (vector? s) (sort s) (shuffle []) (try (shuffle nil) (catch :default _ :invalid)) (shuffle [false])])",
+      "expected": "[[1 3 2 2] true (1 2 2 3) [] :invalid [false]]"
+    },
+    {
+      "id": "coverage-shuffle-contract",
+      "source": "[(mapv (fn [x] (try (shuffle x) (catch :default _ :invalid))) [nil 1 \"abc\" {}]) (sort (shuffle #{2 3 1})) (sort (shuffle (list 2 1 3)))]",
+      "expected": "[[:invalid :invalid :invalid :invalid] (1 2 3) (1 2 3)]"
+    },
+    {
+      "id": "coverage-rows",
+      "source": "(let [rows (to-array-2d [[1 2] [] (list false)])] [(alength rows) (aget (aget rows 0) 1) (alength (aget rows 1)) (aget (aget rows 2) 0)])",
+      "expected": "[3 2 0 false]"
+    },
+    {
+      "id": "coverage-char",
+      "source": "[(= (unchecked-char 65601) (char 65)) (= (unchecked-char -1) (char 65535))]",
+      "expected": "[true true]"
+    },
+    {
+      "id": "coverage-parse-boolean",
+      "source": "[(mapv parse-boolean [\"true\" \"false\" \"True\" \" true\" \"yes\" \"\"]) (try (parse-boolean 1) (catch :default _ :invalid))]",
+      "expected": "[[true false nil nil nil nil] :invalid]"
+    },
+    {
+      "id": "coverage-parse-uuid",
+      "source": "[(parse-uuid \"12345678-1234-5678-ABCD-1234567890AB\") (parse-uuid \"0-1-2-3-4\") (parse-uuid \"no\") (try (parse-uuid nil) (catch :default _ :invalid))]",
+      "expected": "[#uuid \"12345678-1234-5678-abcd-1234567890ab\" #uuid \"00000000-0001-0002-0003-000000000004\" nil :invalid]"
+    },
+    {
+      "id": "coverage-random-uuid",
+      "source": "(let [u (random-uuid) s (str u)] [(uuid? u) (= u (parse-uuid s)) (subs s 14 15) (contains? #{\"8\" \"9\" \"a\" \"b\"} (subs s 19 20))])",
+      "expected": "[true true \"4\" true]"
+    },
+    {
+      "id": "coverage-date-negative",
+      "source": "(mapv inst? [nil 0 \"a\" []])",
+      "expected": "[false false false false]"
+    },
+    {
+      "id": "coverage-date",
+      "source": "(let [v (date-from-ms -31)] [(inst? v) (inst-ms v) (inst-ms* v)])",
+      "oracle": "suss",
+      "why": "Suss exposes the epoch-millisecond date constructor and implements the Inst protocol.",
+      "expected": "[true -31 -31]"
+    },
+    {
+      "id": "coverage-cljs-predicates",
+      "source": "[(cloneable? [1]) (reduceable? [1]) (reduceable? 42)]",
+      "oracle": "suss",
+      "why": "Pinned ClojureScript protocol predicates on Suss vectors and scalars.",
+      "expected": "[true true false]"
+    },
+    {
+      "id": "coverage-cljs-destructuring",
+      "source": "[(seq-to-map-for-destructuring (list :a false :b nil)) (seq-to-map-for-destructuring (list {:a 1})) (seq-to-map-for-destructuring nil) (= #{1 2} (set-from-indexed-seq (seq (array 2 1 2))))]",
+      "oracle": "suss",
+      "why": "ClojureScript sequence helpers expose the Suss keyword argument normalization and set contracts.",
+      "expected": "[{:a false, :b nil} {:a 1} {} true]"
+    },
+    {
+      "id": "coverage-cljs-dispatch",
+      "source": "(do (defmulti api-dispatch :type :default :other) [(default-dispatch-val api-dispatch) ((dispatch-fn api-dispatch) {:type :one})])",
+      "oracle": "suss",
+      "why": "ClojureScript multimethod accessors project the dispatch function and fallback key.",
+      "expected": "[:other :one]"
+    },
+    {
+      "id": "coverage-uuid",
+      "source": "(= (uuid \"12345678-1234-5678-abcd-1234567890ab\") (parse-uuid \"12345678-1234-5678-abcd-1234567890ab\"))",
+      "oracle": "suss",
+      "why": "The Suss UUID constructor validates the same text as its tagged literal reader.",
+      "expected": "true"
+    },
+    {
+      "id": "coverage-meta-atom",
+      "source": "(let [a (atom 1 :meta {:before 2})] [(alter-meta! a update :before + 3) (reset-meta! a {:b true}) (meta a) (reset-meta! a nil) (meta a) @a])",
+      "expected": "[{:before 5} {:b true} {:b true} nil nil 1]"
+    },
+    {
+      "id": "coverage-meta-error",
+      "source": "(let [a (atom 1 :meta {:k true})] [(try (alter-meta! a (fn [_] 1)) (catch :default _ :invalid)) (meta a) (try (reset-meta! [] {}) (catch :default _ :invalid))])",
+      "expected": "[:invalid {:k true} :invalid]"
+    },
+    {
+      "id": "coverage-meta-var",
+      "source": "(do (def meta-target 8) (let [v #'meta-target] [(:custom (alter-meta! v assoc :custom 3)) (:name (reset-meta! v {:n false})) (:n (meta v)) @v]))",
+      "expected": "[3 nil false 8]"
+    },
+    {
+      "id": "coverage-test",
+      "source": "(let [calls (atom 0)] [(test (with-meta [] {:test (fn [] (swap! calls inc))})) @calls (test (fn [] nil))])",
+      "expected": "[:ok 1 :no-test]"
+    },
+    {
+      "id": "coverage-special-symbol",
+      "source": "(mapv special-symbol? '[if quote fn fn* do catch finally def var let let* recur case case* . set! & reify* other/if :if nil])",
+      "expected": "[true true false true true true true true true false true true false true true true true true false false false]"
+    },
+    {
+      "id": "coverage-create-ns",
+      "source": "(let [a (create-ns 'api.example)] [(ns-name a) (identical? a (create-ns 'api.example)) (identical? a (find-ns 'api.example))])",
+      "expected": "[api.example true true]"
+    },
+    {
+      "id": "coverage-cause",
+      "source": "(let [t (ex-info \"outer\" {:clojure.error/phase :execution} (ex-info \"inner\" {:i 1})) m (Throwable->map t)] [(:phase m) (:cause m) (:data m) (mapv :message (:via m)) (mapv :data (:via m))])",
+      "expected": "[:execution \"inner\" {:i 1} [\"outer\" \"inner\"] [{:clojure.error/phase :execution} {:i 1}]]"
+    },
+    {
+      "id": "coverage-tap-hook",
+      "source": "(let [events (atom []) f (fn [x] (swap! events conj x)) g (fn [_] (throw (ex-info \"boom\" {})))] (try [(add-tap f) (add-tap f) (add-tap g) (binding [*exec-tap-fn* (fn [_] false)] (tap> :skip)) (tap> nil) (tap> false) (remove-tap f) (tap> 1) @events] (finally (remove-tap f) (remove-tap g))))",
+      "oracle": "suss",
+      "why": "ClojureScript supplies the overridable tap executor. Suss runs callbacks inline by default.",
+      "expected": "[nil nil nil false true true nil true [nil false]]"
+    },
+    {
+      "id": "coverage-print-hook",
+      "source": "(let [old *print-fn* err *print-err-fn* events (atom []) f (fn [x] (swap! events conj x))] (try [(identical? f (set-print-fn! f)) (string-print \"x\") (identical? f (set-print-err-fn! f)) (*print-err-fn* \"y\") @events] (finally (set-print-fn! old) (set-print-err-fn! err))))",
+      "oracle": "suss",
+      "why": "Suss has separate output and error callback roots.",
+      "expected": "[true nil true [\"x\" \"y\"] [\"x\" \"y\"]]"
+    },
+    {
+      "id": "coverage-array-list",
+      "source": "(let [a (array-list)] [(.isEmpty a) (.add a 4) (.add a 9) (.size a) (aget (.toArray a) 1) (do (.clear a) (.isEmpty a))])",
+      "oracle": "suss",
+      "why": "Pinned ClojureScript array builder exposes array push counts and the underlying array.",
+      "expected": "[true 1 2 2 9 true]"
+    },
+    {
+      "id": "coverage-double-decimal",
+      "source": "(mapv parse-double [\"23\" \"+.5\" \"  -1.25e2F \" \"2.d\" \"0E-7\" \"NaN?\" \"Infinity\" \"+Infinity\" \"-Infinity\" \"1e3000\" \"1e-9999\" \"0.1\" \"1.0000000000000002\"])",
+      "expected": "[23.0 0.5 -125.0 2.0 0.0 nil ##Inf ##Inf ##-Inf ##Inf 0.0 0.1 1.0000000000000002]"
+    },
+    {
+      "id": "coverage-double-invalid",
+      "source": "[(mapv parse-double [\"\" \"   \" \"+\" \"-.\" \"++1\" \"--1\" \"+-1\" \"1e\" \"1e 9\" \"0b10\" \"0o10\" \"0x10\" \"4L\" \"1/3\" \"f\" \"NaNf\" \"inf\" \"1_2\" \"0x.p0\" \"0x1p\" \"0x1p+\" \"0x1p1.1\"]) (try (parse-double nil) (catch :default _ :invalid))]",
+      "expected": "[[nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil] :invalid]"
+    },
+    {
+      "id": "coverage-double-sign",
+      "source": "[(mapv (fn [s] (let [x (parse-double s)] (not (== x x)))) [\"NaN\" \"+NaN\" \"-NaN\"]) (mapv (fn [s] (/ 1.0 (parse-double s))) [\"-0\" \"+0.0\" \"-0x0p1\" \"-1e-9999\"])]",
+      "expected": "[[true true true] [##-Inf ##Inf ##-Inf ##-Inf]]"
+    },
+    {
+      "id": "coverage-double-hex",
+      "source": "(mapv parse-double [\"0x1p0\" \"-0X1.8p+2\" \"+0x.1P4f\" \"0x10.p-2\" \"0x1.00000000000008p0\" \"0x1.00000000000008001p0\" \"0x1.fffffffffffffp1023\" \"0x1p1024\" \"0x1p-1075\" \"0x1.01p-1075\" \"0x1p-1074\"])",
+      "expected": "[1.0 -6.0 1.0 4.0 1.0 1.0000000000000002 1.7976931348623157E308 ##Inf 0.0 4.9E-324 4.9E-324]"
+    },
+    {
+      "id": "coverage-casts",
+      "source": "(mapv (fn [f a] [(identical? a (f a)) (nil? (f nil)) (try (f []) (catch :default _ :bad))]) [bytes shorts ints longs floats doubles] [(byte-array 1) (short-array 1) (int-array 1) (long-array 1) (float-array 1) (double-array 1)])",
+      "expected": "[[true true :bad] [true true :bad] [true true :bad] [true true :bad] [true true :bad] [true true :bad]]"
+    },
+    {
+      "id": "coverage-casts-invalid",
+      "source": "[(chars nil) (booleans nil) (try (ints (long-array 1)) (catch :default _ :bad)) (try (booleans []) (catch :default _ :bad)) (try (chars \"a\") (catch :default _ :bad))]",
+      "expected": "[nil nil :bad :bad :bad]"
+    },
+    {
+      "id": "coverage-unchecked-int",
+      "source": "[(unchecked-add-int 2147483647 1) (unchecked-dec-int -2147483648) (unchecked-divide-int -9 2) (unchecked-inc-int 2147483647) (unchecked-multiply-int 65536 65536) (unchecked-negate-int -2147483648) (unchecked-remainder-int -9 2) (unchecked-subtract-int -2147483648 1)]",
+      "expected": "[-2147483648 2147483647 -4 -2147483648 0 -2147483648 -1 2147483647]"
+    },
+    {
+      "id": "coverage-publics",
+      "source": "(do (def visible-api 81) (def ^:private hidden-api 82) (let [pub (ns-publics *ns*)] [(= #'visible-api (get pub 'visible-api)) (contains? pub 'hidden-api) (= #'hidden-api (get (ns-interns *ns*) 'hidden-api))]))",
+      "expected": "[true false true]"
+    },
+    {
+      "id": "coverage-resolve-utf16",
+      "source": "(resolve (symbol (subs \"\ud83d\ude00\" 0 1)))",
+      "expected": "nil"
+    },
+    {
+      "id": "coverage-resolve",
+      "source": "(do (def live-api 13) [(= #'live-api (resolve 'live-api)) (resolve 'missing-api) (resolve 'no.such/name) (= #'live-api (ns-resolve *ns* 'live-api)) (resolve {'live-api 1} 'live-api) (= #'inc (resolve 'clojure.core/inc)) (= #'inc (resolve 'inc)) (= #'inc (ns-resolve 'clojure.core 'inc)) (= #'map (ns-resolve *ns* 'map))])",
+      "expected": "[true nil nil true nil true true true true]"
+    },
+    {
+      "id": "coverage-interns",
+      "source": "(do (def source-api 23) (= #'source-api (get (ns-interns* (ns-name *ns*)) 'source-api)))",
+      "oracle": "suss",
+      "why": "The ClojureScript namespace helper uses the live Suss session catalog.",
+      "expected": "true"
+    },
+    {
+      "id": "coverage-munge",
+      "source": "[(munge \"hello-world?\") (munge 'a/b+) (munge \"..\") (munge \"a@<:{#~}*!=%&|[]^\") (symbol? (munge 'foo-bar))]",
+      "expected": "[\"hello_world_QMARK_\" a_SLASH_b_PLUS_ \"..\" \"a_CIRCA__LT__COLON__LBRACE__SHARP__TILDE__RBRACE__STAR__BANG__EQ__PERCENT__AMPERSAND__BAR__LBRACK__RBRACK__CARET_\" true]"
+    },
+    {
+      "id": "coverage-demunge",
+      "source": "[(demunge (munge \"my-name?\")) (demunge (munge 'a/b+)) (demunge \"_DOT__DOT_\") (demunge \"a$b_BANG_\") (demunge (munge-str \"hi!~@#\"))]",
+      "oracle": "suss",
+      "why": "Pinned symbol-preserving inverse, including JVM-style enclosing class separators.",
+      "expected": "[\"my-name?\" a/b+ \"..\" \"a/b!\" \"hi!~@#\"]"
+    },
+    {
+      "id": "coverage-timeout",
+      "source": "(do (deftype TimedValue [x] IDeref (-deref [_] x) IDerefWithTimeout (-deref-with-timeout [_ ms fallback] (if (pos? ms) x fallback))) (let [v (TimedValue. :value)] [@v (deref v 0 :timeout) (deref v 10 nil) (-deref-with-timeout v 0 false) (satisfies? IDerefWithTimeout v)]))",
+      "oracle": "suss",
+      "why": "Suss exposes the pinned protocol for custom timeout behavior.",
+      "expected": "[:value :timeout :value false true]"
+    },
+    {
+      "id": "coverage-uuid-marker",
+      "source": "[(satisfies? IUUID (random-uuid)) (satisfies? IUUID 5)]",
+      "oracle": "suss",
+      "why": "UUID is the built-in implementation of the pinned marker protocol.",
+      "expected": "[true false]"
+    },
+    {
+      "id": "coverage-truth",
+      "source": "[(mapv truth_ [nil false true 0 \"\" []]) (string? (ex-message (missing-protocol \"IExample.-sample\" 9)))]",
+      "oracle": "suss",
+      "why": "Internal ClojureScript compatibility helpers use Suss truth and error representations.",
+      "expected": "[[false false true true true true] true]"
+    },
+    {
+      "id": "coverage-older-public-functions",
+      "source": "[(vector) (vector nil false :a) (some odd? [2 3]) (reverse [1 2]) (vec (to-array (list 3 4))) (str) (str 4) (str nil false 2)]",
+      "expected": "[[] [nil false :a] true (2 1) [3 4] \"\" \"4\" \"false2\"]"
+    },
+    {
+      "id": "coverage-map-normalization",
+      "source": "[LITE_MODE (--destructure-map (list :a 1 :b 2)) (--destructure-map (list {:a 1}))]",
+      "oracle": "suss",
+      "why": "The imported destructuring helper uses persistent array maps when Closure lite mode is disabled.",
+      "expected": "[false {:a 1, :b 2} {:a 1}]"
+    },
+    {
+      "id": "coverage-predicate-arities",
+      "source": "(mapv (fn [x] [(counted? x) (coll? x) (associative? x) (sorted? x) (pos-int? x) (neg-int? x) (nat-int? x)]) [nil -1 0 2 2.0 [] {} (sorted-set)])",
+      "expected": "[[false false false false false false false] [false false false false false true false] [false false false false false false true] [false false false false true false true] [false false false false false false false] [true true true false false false false] [true true true false false false false] [true true false true false false false]]"
+    },
+    {
+      "id": "coverage-butlast",
+      "source": "[(butlast []) (butlast [1]) (butlast [1 nil 3]) (butlast [1 2 3])]",
+      "expected": "[nil nil (1 nil) (1 2)]"
+    },
+    {
+      "id": "coverage-raw-hash",
+      "source": "[(hash-string nil) (hash-string \"\") (hash-string \"abc\") (hash-string \"\ud83d\ude00\") m3-C2]",
+      "oracle": "suss",
+      "why": "Raw UTF-16 polynomial hash and the Murmur mix constant, independent of the hash cache.",
+      "expected": "[0 0 96354 1772899 461845907]"
+    },
+    {
+      "id": "coverage-raw-seqs",
+      "source": "[(vec (prim-seq (array 1 2))) (vec (prim-seq (array 1 2) 1)) (nil? (prim-seq (array))) (identical? INIT START)]",
+      "oracle": "suss",
+      "why": "The pinned primitive sequence adapter has two arities. Iterator sentinels must be distinct.",
+      "expected": "[[1 2] [2] true false]"
+    },
+    {
+      "id": "coverage-raw-iterators",
+      "source": "(let [s (string-iter \"ab\") a (array-iter (array 3)) r (ranged-iterator [0 1 2] 1 3) t (transformer-iterator (map inc) (array-iter (array 5)) false)] [(.next s) (.next a) (.hasNext a) (.next r) (.next r) (.hasNext r) (.next t)])",
+      "oracle": "suss",
+      "why": "The pinned iterator adapters expose hasNext and next on Suss collections.",
+      "expected": "[\"a\" 3 false 1 2 false 6]"
+    },
+    {
+      "id": "coverage-raw-map",
+      "source": "(let [arr (array :a 1 :b 2)] [(equiv-map {:a 1} {:a 1}) (keyword-identical? :a (keyword \"a\")) (symbol-identical? (symbol \"a\") (symbol \"a\")) (key-test :a :b) (array-index-of arr :b) (vec (persistent-array-map-seq arr 2 nil)) (ifind? {}) (iterable? [])])",
+      "oracle": "suss",
+      "why": "Exercise the pinned array map, identifier, traversal and protocol helpers.",
+      "expected": "[true true true false 2 [[:b 2]] true true]"
+    },
+    {
+      "id": "coverage-raw-protocols",
+      "source": "(let [a (atom 1) v (volatile! 0) t (-as-transient #{1})] [(satisfies? IWatchable a) (satisfies? IAtom a) (satisfies? IVolatile v) (satisfies? IRecord {}) (satisfies? IEditableCollection []) (satisfies? ITransientVector (transient [])) (satisfies? ITransientSet t) (satisfies? IFind {}) (-find {:a 1} :a) (-namespace :a/b) (-vreset! v 4) (-disjoin #{1} 1) (persistent! (-disjoin! t 1)) (-kv-reduce {:x 3} (fn [acc k v] (+ acc v)) 0)])",
+      "oracle": "suss",
+      "why": "Exercise direct pinned protocol methods with their declared receiver types.",
+      "expected": "[true true true false true true true true [:a 1] \"a\" 4 #{} #{} 3]"
+    },
+    {
+      "id": "coverage-raw-watches",
+      "source": "(let [a (atom 1) calls (atom [])] (-add-watch a :k (fn [k ref old new] (swap! calls conj [k old new]))) (-notify-watches a 1 2) (-remove-watch a :k) (-notify-watches a 2 3) @calls)",
+      "oracle": "suss",
+      "why": "Watch protocol dispatch must retain keys, event order and removal.",
+      "expected": "[[:k 1 2]]"
+    },
+    {
+      "id": "coverage-butlast-characters",
+      "source": "(butlast \"abc\")",
+      "oracle": "suss",
+      "why": "Each Suss character is a one-unit UTF-16 string under design section 4.",
+      "expected": "(\"a\" \"b\")"
+    },
+    {
+      "id": "coverage-instance-function",
+      "source": "(let [p instance?] [(p PersistentVector [1]) (p PersistentVector nil) (apply instance? (list PersistentVector [1]))])",
+      "oracle": "suss",
+      "why": "Pass the Suss vector class descriptor through an aliased and an applied instance? call.",
+      "expected": "[true false true]"
+    },
+    {
+      "id": "coverage-counted-end",
+      "source": "[(counted? nil) (count nil) (count (map identity [1 2 3])) (count (filter odd? []))]",
+      "expected": "[false 0 3 0]"
+    },
+    {
+      "id": "coverage-native-types",
+      "source": "[(instance? UUID (parse-uuid \"12345678-1234-5678-abcd-1234567890ab\")) (mapv boolean? [(boolean nil) (boolean \"yes\") (boolean false) \"true\"]) (parse-boolean \\a) (parse-double \\a)]",
+      "oracle": "suss",
+      "why": "Suss has an intrinsic UUID and Boolean values. One-unit strings are also the character representation in design section 4.",
+      "expected": "[true [true true true false] nil nil]"
+    },
+    {
+      "id": "coverage-export-defn0",
+      "source": "(alength (array *exec-tap-fn* set-print-fn! set-print-err-fn! truth_ identical? nil? array? number? not some? string? char? any? native-satisfies? type missing-protocol type->str make-array aclone array aget aset alength into-array pr-str* int-rotate-left m3-mix-K1 m3-mix-H1 m3-fmix m3-hash-int))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn1",
+      "source": "(alength (array hash-long hash-double m3-hash-unencoded-chars hash-string* hash-string hash hash-combine instance? symbol? var? symbol iterable? clone cloneable? seq first rest next = mix-collection-hash hash-ordered-coll hash-unordered-coll inst-ms inst? inc reduced reduced? ensure-reduced unreduced deref))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn2",
+      "source": "(alength (array counted? indexed? prim-seq array-seq second ffirst nfirst fnext nnext last conj empty count nth nthrest get assoc dissoc fn? with-meta meta peek pop disj empty? coll? set? associative? ifind? sequential?))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn3",
+      "source": "(alength (array sorted? reduceable? map? record? vector? chunked-seq? false? true? boolean? seq? seqable? boolean ifn? integer? int? pos-int? neg-int? nat-int? float? double? infinite? contains? find distinct? compare sort sort-by shuffle reduce reduce-kv))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn4",
+      "source": "(alength (array identity completing transduce + - * / < <= > >= dec abs NaN? max min byte char short float double unchecked-byte unchecked-char unchecked-short unchecked-float unchecked-double unchecked-add unchecked-add-int unchecked-dec unchecked-dec-int))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn5",
+      "source": "(alength (array unchecked-divide-int unchecked-inc unchecked-inc-int unchecked-multiply unchecked-multiply-int unchecked-negate unchecked-negate-int unchecked-remainder-int unchecked-subtract unchecked-subtract-int int unchecked-int long unchecked-long booleans bytes chars shorts ints floats doubles longs mod quot rem bit-xor bit-and bit-or bit-and-not bit-clear))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn6",
+      "source": "(alength (array bit-flip bit-not bit-set bit-test bit-shift-left bit-shift-right bit-shift-right-zero-fill unsigned-bit-shift-right bit-count == pos? zero? neg? nthnext str subs list? reversible? rseq reverse list cons hash-keyword keyword? keyword-identical? symbol-identical? namespace ident? simple-ident? qualified-ident?))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn7",
+      "source": "(alength (array simple-symbol? qualified-symbol? simple-keyword? qualified-keyword? keyword chunk-buffer array-chunk chunk-cons chunk-append chunk chunk-first chunk-rest chunk-next to-array to-array-2d int-array long-array double-array object-array bounded-count spread concat list* transient persistent! conj! assoc! dissoc! pop! disj!))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn8",
+      "source": "(alength (array apply --destructure-map vary-meta not= not-empty nil-iter string-iter array-iter seq-iter iter transformer-iterator sequence every? not-every? some not-any? even? odd? complement constantly comp partial fnil map-indexed keep atom reset! reset-vals! swap! swap-vals!))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn9",
+      "source": "(alength (array compare-and-set! set-validator! get-validator volatile! volatile? vreset! keep-indexed every-pred some-fn map take drop drop-last take-last drop-while cycle split-at repeat replicate repeatedly iterate interleave interpose mapcat filter remove tree-seq flatten into mapv))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn10",
+      "source": "(alength (array filterv partition get-in assoc-in update-in update ranged-iterator vec vector chunked-seq subvec equiv-map array-index-of map-entry? persistent-array-map-seq key-test hash-map array-map seq-to-map-for-destructuring sorted-map sorted-map-by keys key vals val merge merge-with select-keys set-from-indexed-seq set))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn11",
+      "source": "(alength (array hash-set sorted-set sorted-set-by replace distinct butlast name zipmap max-key min-key array-list partition-all splitv-at partitionv partitionv-all take-while mk-bound-fn subseq rsubseq range take-nth split-with partition-by frequencies reductions juxt dorun doall regexp? re-matches))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn12",
+      "source": "(alength (array re-find re-seq re-pattern pr-sequential-writer write-all string-print flush print-meta? pr-seq-writer pr-str-with-opts prn-str-with-opts newline pr-str prn-str pr print-str println println-str prn print-prefix-map print-map alter-meta! reset-meta! add-watch remove-watch gensym delay? force realized? cat))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn13",
+      "source": "(alength (array halt-when dedupe random-sample eduction run! iteration memoize trampoline rand rand-int rand-nth group-by make-hierarchy isa? parents ancestors descendants derive underive remove-all-methods remove-method prefer-method methods get-method prefers default-dispatch-val dispatch-fn uuid random-uuid uuid?))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defn14",
+      "source": "(alength (array ExceptionInfo ex-info ex-data ex-message ex-cause Throwable->map comparator special-symbol? test tagged-literal? tagged-literal munge-str munge demunge add-tap remove-tap tap> update-vals update-keys ns-interns* create-ns parse-long parse-double parse-uuid parse-boolean eval))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "26"
+    },
+    {
+      "id": "coverage-export-defprotocol0",
+      "source": "(alength (array Fn IFn ICloneable ICounted IEmptyableCollection ICollection IIndexed ASeq ISeq INext ILookup IAssociative IFind IMap IMapEntry ISet IStack IVector IDeref IDerefWithTimeout IMeta IWithMeta IReduce IKVReduce IEquiv IHash ISeqable ISequential IList IRecord))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-defprotocol1",
+      "source": "(alength (array IReversible ISorted IWriter IPrintWithWriter IPending IWatchable IEditableCollection ITransientCollection ITransientAssociative ITransientMap ITransientVector ITransientSet IComparable IChunk IChunkedSeq IChunkedNext INamed IAtom IReset ISwap IVolatile IIterable IDrop Inst APersistentVector IMultiFn IUUID))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "27"
+    },
+    {
+      "id": "coverage-export-deftype0",
+      "source": "(alength (array StringBufferWriter Symbol Var Reduced IndexedSeqIterator IndexedSeq RSeq MetaFn List EmptyList Cons Keyword LazySeq ChunkBuffer ArrayChunk ChunkedCons StringIter ArrayIter SeqIter Many Single Empty MultiIterator TransformerIterator Atom Volatile Cycle Repeat Iterate VectorNode))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-deftype1",
+      "source": "(alength (array RangedIterator PersistentVector ChunkedSeq Subvec TransientVector PersistentQueueIter PersistentQueueSeq PersistentQueue NeverEquiv RecordIter MapEntry PersistentArrayMapSeq PersistentArrayMapIterator PersistentArrayMap TransientArrayMap Box NodeIterator BitmapIndexedNode ArrayNodeIterator ArrayNode HashCollisionNode NodeSeq ArrayNodeSeq HashMapIter PersistentHashMap TransientHashMap PersistentTreeMapSeq BlackNode RedNode PersistentTreeMap))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-deftype2",
+      "source": "(alength (array KeySeq ValSeq HashSetIter PersistentHashSet TransientHashSet PersistentTreeSet ArrayList IntegerRangeChunk RangeIterator IntegerRange Range Delay Eduction MultiFn UUID TaggedLiteral Namespace))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "17"
+    },
+    {
+      "id": "coverage-export-def0",
+      "source": "(alength (array LITE_MODE *out* *assert* *print-fn* *print-err-fn* *flush-on-newline* *print-readably* *print-meta* *print-dup* *print-namespace-maps* *print-length* *print-level* *print-fn-bodies* *1 *2 *3 *e *command-line-args* CHAR_MAP DEMUNGE_MAP m3-seed m3-C1 m3-C2 INIT START print gensym_counter))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "27"
+    },
+    {
+      "id": "coverage-export-member0",
+      "source": "(alength (array -invoke -clone -count -empty -conj -nth -first -rest -next -lookup -contains-key? -assoc -find -dissoc -key -val -disjoin -peek -pop -assoc-n -deref -deref-with-timeout -meta -with-meta -reduce -kv-reduce -equiv -hash -seq -rseq))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-member1",
+      "source": "(alength (array -sorted-seq -sorted-seq-from -entry-key -comparator -write -flush -pr-writer -realized? -notify-watches -add-watch -remove-watch -as-transient -conj! -persistent! -assoc! -dissoc! -assoc-n! -pop! -disjoin! -compare -drop-first -chunked-first -chunked-rest -chunked-next -name -namespace -reset! -swap! -vreset! -iterator))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-member2",
+      "source": "(alength (array -drop ->StringBufferWriter ->Symbol ->Var inst-ms* ->Reduced ->IndexedSeqIterator ->IndexedSeq ->RSeq ->MetaFn ->List ->EmptyList ->Cons ->Keyword ->LazySeq ->ChunkBuffer ->ArrayChunk ->ChunkedCons ->StringIter ->ArrayIter ->SeqIter ->Many ->Single ->Empty ->MultiIterator ->TransformerIterator ->Atom ->Volatile ->Cycle ->Repeat))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-member3",
+      "source": "(alength (array ->Iterate ->VectorNode ->RangedIterator ->PersistentVector ->ChunkedSeq ->Subvec ->TransientVector ->PersistentQueueIter ->PersistentQueueSeq ->PersistentQueue ->NeverEquiv ->RecordIter ->MapEntry ->PersistentArrayMapSeq ->PersistentArrayMapIterator ->PersistentArrayMap ->TransientArrayMap ->Box ->NodeIterator ->BitmapIndexedNode ->ArrayNodeIterator ->ArrayNode ->HashCollisionNode ->NodeSeq ->ArrayNodeSeq ->HashMapIter ->PersistentHashMap ->TransientHashMap ->PersistentTreeMapSeq ->BlackNode))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "30"
+    },
+    {
+      "id": "coverage-export-member4",
+      "source": "(alength (array ->RedNode ->PersistentTreeMap ->KeySeq ->ValSeq ->HashSetIter ->PersistentHashSet ->TransientHashSet ->PersistentTreeSet ->ArrayList ->IntegerRangeChunk ->RangeIterator ->IntegerRange ->Range ->Delay ->Eduction -reset -add-method -remove-method -prefer-method -get-method -methods -prefers -default-dispatch-val -dispatch-fn ->MultiFn ->UUID ->TaggedLiteral ->Namespace))",
+      "oracle": "suss",
+      "why": "Resolve the pinned runtime declarations, protocol methods and generated constructors in value position in both stores.",
+      "expected": "28"
     }
   ]
 }

@@ -4,10 +4,12 @@
 Reads a strict EDN data subset. It does not execute forms or infer portability.
 """
 import argparse
+import hashlib
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from cljs_inventory import PIN, ROOT, Scanner, inventory_records
+from cljs_inventory import PIN, ROOT, SOURCES, Scanner, bare, declarations, inventory_records
 
 
 @dataclass(frozen=True)
@@ -147,11 +149,148 @@ def validate(source, records, suite_ids=None):
     return len(reviews), len(definitions) - len(reviews)
 
 
+def signature(vectors):
+    fixed = set()
+    minimum = None
+    for vector in vectors:
+        if vector.kind != 'vector':
+            raise ValueError('expected parameter vector')
+        args = [bare(arg).text for arg in vector.children]
+        if '&' in args:
+            minimum = args.index('&')
+        else:
+            fixed.add(len(args))
+    return {keyword('fixed'): sorted(fixed), keyword('variadic-min'): minimum}
+
+
+def declaration_shape(kind, form, source):
+    """Read top-level declarations only, excluding strings and attributes."""
+    params = list(form.children[2:])
+    attributes = source[form.start:form.children[1].end]
+    while params and bare(params[0]).kind in ('map', 'string'):
+        attr = params.pop(0)
+        if bare(attr).kind == 'map':
+            attributes += source[attr.start:attr.end]
+    public = not (kind.endswith('-') or ':private' in attributes)
+    arities = None
+    members = {}
+    if kind in ('defn', 'defmacro', 'defn-', 'defmacro-'):
+        first = bare(params[0])
+        arities = signature([first] if first.kind == 'vector' else
+                            [bare(p.children[0]) for p in params if p.kind == 'list'])
+    elif kind == 'defprotocol':
+        for method in params:
+            if method.kind == 'list':
+                members[bare(method.children[0]).text] = signature(
+                    bare(v) for v in method.children[1:] if bare(v).kind == 'vector')
+    elif kind in ('deftype', 'defrecord'):
+        members['->' + bare(form.children[1]).text] = signature([bare(params[0])])
+    return public, arities, members
+
+
+# Pinned array reads js/arguments despite its dummy parameter. The macro
+# definition helper receives two implicit arguments. Clojure newline takes
+# no Closure printer options. The other adaptations follow Clojure for
+# timeout deref, resolution environments and live namespaces. Keep the
+# pinned and caller signatures separately visible in the report.
+CALLER_ARITIES = {
+    'runtime:array:477': ([], 0),
+    'runtime:create-ns:12173': ([1], None),
+    'runtime:deref:1537': ([1, 3], None),
+    'macro:defn:3364': ([], 1),
+    'macro:resolve:3486': ([1, 2], None),
+    'macro:defmacro:3440': ([], 1),
+    'runtime:newline:10589': ([0], None),
+    # JVM unchecked arithmetic uses binary functions for these names.
+    'runtime:unchecked-add:2861': ([2], None),
+    'runtime:unchecked-add-int:2868': ([2], None),
+    'runtime:unchecked-divide-int:2885': ([2], None),
+    'runtime:unchecked-multiply:2898': ([2], None),
+    'runtime:unchecked-multiply-int:2905': ([2], None),
+    'runtime:unchecked-subtract:2923': ([2], None),
+    'runtime:unchecked-subtract-int:2930': ([2], None),
+    'macro:unchecked-add:1101': ([2], None),
+    'macro:unchecked-add-int:1104': ([2], None),
+    'macro:unchecked-divide-int:1113': ([2], None),
+    'macro:unchecked-multiply:1122': ([2], None),
+    'macro:unchecked-multiply-int:1125': ([2], None),
+    'macro:unchecked-subtract:1137': ([2], None),
+    'macro:unchecked-subtract-int:1140': ([2], None),
+}
+
+
+def check_reference(reference, root=ROOT):
+    if reference.startswith(SUITE_PREFIX):
+        return  # Already checked against pinned assertion IDs in validate.
+    path, _, test = reference.partition('::')
+    target = (root / path).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        raise ValueError(f'missing evidence file: {reference}')
+    if test and f'fn {test}(' not in target.read_text():
+        raise ValueError(f'missing test: {reference}')
+
+
+def public_report(source, records):
+    """Check evidence links and declaration shapes, without claiming tests ran."""
+    reviews = data(Scanner(source).all()[0])[keyword('reviews')]
+    shapes = {}
+    for path in SOURCES:
+        upstream = (ROOT / 'clojurescript' / path).read_text()
+        for top in Scanner(upstream).all():
+            for kind, name, form, _ in declarations(top):
+                digest = hashlib.sha256(upstream[form.start:form.end].encode()).hexdigest()
+                shapes[digest] = declaration_shape(kind, form, upstream)
+    rows = []
+    for record in records:
+        identity = record['id']
+        if identity not in reviews:
+            raise ValueError(f'unassessed declaration: {identity}')
+        review = {k.name[1:]: v for k, v in reviews[identity].items()}
+        public, arities, members = shapes[record['sha256']]
+        if public != (review['visibility'] == keyword('public')):
+            raise ValueError(f'visibility differs from source: {identity}')
+        if not public:
+            continue
+        expected = arities
+        if identity in CALLER_ARITIES:
+            fixed, minimum = CALLER_ARITIES[identity]
+            expected = {keyword('fixed'): fixed, keyword('variadic-min'): minimum}
+        if expected and expected != review['arities']:
+            raise ValueError(f'caller arities differ from review: {identity}')
+        if review['status'] != keyword('excluded'):
+            if not review['tests'] or review['status'] == keyword('unimplemented'):
+                raise ValueError(f'public declaration lacks evidence: {identity}')
+            for reference in review['tests']:
+                check_reference(reference)
+            if review['adaptation-path']:
+                check_reference(review['adaptation-path'])
+        rows.append(dict(record, **review, upstream=arities, members=members))
+    return rows
+
+
+def printable(value):
+    if isinstance(value, dict):
+        return {printable(k): printable(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [printable(v) for v in value]
+    return value.name[1:] if isinstance(value, Keyword) else value
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reviews', type=Path, default=ROOT / 'docs/compatibility/reviews.edn')
+    parser.add_argument('--check-public', action='store_true', help='verify all public evidence links and arities')
+    parser.add_argument('--report', action='store_true', help='emit the checked public inventory as JSON')
     args = parser.parse_args()
-    reviewed, unassessed = validate(args.reviews.read_text(), inventory_records())
+    source, records = args.reviews.read_text(), inventory_records()
+    reviewed, unassessed = validate(source, records)
+    if args.check_public or args.report:
+        rows = public_report(source, records)
+        if args.report:
+            print(json.dumps(printable(dict(pin=PIN, public=rows)), ensure_ascii=False, indent=2))
+            return
+        excluded = sum(row['status'] == keyword('excluded') for row in rows)
+        print(f'{len(rows)} public declarations, {excluded} host exclusions')
     print(f'Review overlay verified: {reviewed} reviewed, {unassessed} unassessed declarations')
 
 

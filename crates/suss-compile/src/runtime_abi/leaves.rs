@@ -229,6 +229,7 @@ scalars! {
     /// Execution-time entropy; never a compiler constant or a pure operation.
     RandomDouble "random-double" => "random-double" (0) -> Number effects true;
     EvaluateForm "evaluate-form" => "evaluate-form" (1) -> Value effects true;
+    NamespaceVar "namespace-var" => "namespace-var" (2) -> Value effects true;
     NamespaceInterns "namespace-interns" => "namespace-interns" (1) -> Value effects true;
     BindingEligible => "binding-eligible" (1) -> Bool effects true;
     EnableBinding => "binding-enable" (1) -> Value effects true;

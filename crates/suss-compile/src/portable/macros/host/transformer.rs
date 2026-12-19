@@ -2,9 +2,12 @@
 use super::*;
 
 impl MacroHost<'_> {
-    fn fallback_expand(&mut self, form: &Form, context: ExpansionContext<'_>) -> Result<Option<Form>, Diagnostic> {
+    fn fallback_expand(
+        &mut self, form: &Form, context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
+    ) -> Result<Option<Form>, Diagnostic> {
         if self.fallback.is_none() { return Ok(None); }
-        let result = self.fallback_step(form.span.clone(), true, |host| host.expand(form, context));
+        let result = self.fallback_step(form.span.clone(), true, |host| host.expand_with_handler(form, context, on_throw));
         if matches!(&result, Ok(Some(_))) { catalog(&self.catalog).source_expansions += 1; }
         // Context entry and restoration run outside the transformer's
         // own stage tracking. Fuel exhaustion there still belongs to this
@@ -26,6 +29,7 @@ impl MacroHost<'_> {
         &mut self,
         form: &Form,
         context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
     ) -> Result<Option<Form>, Diagnostic> {
         let Kind::List(items) = &form.kind else {
             return Ok(None);
@@ -62,7 +66,7 @@ impl MacroHost<'_> {
                 .last()
                 .is_some_and(|module| module.external)
             {
-                return self.fallback_expand(form, context);
+                return self.fallback_expand(form, context, on_throw);
             }
             self.define_inline_macro(form, context.environment, context.phase)
                 .map_err(|error| Diagnostic {
@@ -233,7 +237,7 @@ impl MacroHost<'_> {
             {
                 return Ok(None);
             }
-            return self.fallback_expand(form, context);
+            return self.fallback_expand(form, context, on_throw);
         };
         let (mut caller_form_free, mut environment_free, mut compiler_catalog) = {
             let state = catalog(&self.catalog);
@@ -250,6 +254,7 @@ impl MacroHost<'_> {
         // A canonical caller Var owns its cell even when its function still
         // belongs to the isolated source Store. Authenticate the function,
         // rather than deriving its body proofs from the cell's owner.
+        let mut imported_catalog = false;
         if native && binding_override {
             self.session
                 .charge_host_work((target.0.len() + target.1.len()) as u64 * 4 + 32)
@@ -267,6 +272,7 @@ impl MacroHost<'_> {
                     caller_form_free = proof.caller_form_free;
                     environment_free = proof.environment_free;
                     compiler_catalog = proof.compiler_catalog;
+                    imported_catalog = matches!(compiler_catalog, Some(CompilerCatalogMode::Full));
                 }
             }
         }
@@ -279,10 +285,11 @@ impl MacroHost<'_> {
             .current_namespace(context.phase)
             .to_owned();
         let origin = context.origin;
+        let inspecting = on_throw.is_some();
         let result = crate::portable::expansion::invoke(
             &mut self.session,
             form,
-            |session| -> Result<Form, SessionError> {
+            |session| -> Result<Option<Form>, SessionError> {
                 trace_fuel(session, &target, "start")?;
                 let mut meter = |work| {
                     session.charge_host_work(work).map_err(|error| Diagnostic {
@@ -323,20 +330,26 @@ impl MacroHost<'_> {
                 // A macro that cannot read &env receives nil instead of a
                 // materialized analysis graph; nothing else can observe it.
                 stage = "caller &env input transport".into();
-                let caller_environment = if environment_free {
-                    self.bridge.quote(
+                let mut owner_catalog = None;
+                let mut arguments = vec![caller_form];
+                if imported_catalog && !environment_free {
+                    // Keep the analyzer graph shared. Sending the materialized
+                    // catalog back through Form would expand every shared edge.
+                    catalog(&self.catalog).environment_materializations += 1;
+                    owner_catalog = Some(context);
+                } else if environment_free {
+                    arguments.push(self.bridge.quote(
                         session,
                         Form {
                             span: form.span.clone(),
                             metadata: vec![],
                             kind: Kind::Nil,
                         },
-                    )?
+                    )?);
                 } else {
                     catalog(&self.catalog).environment_materializations += 1;
                     let mut graph = AnalysisGraph::new(&self.bridge, session);
-                    let mode = compiler_catalog;
-                    match mode {
+                    arguments.push(match compiler_catalog {
                         Some(CompilerCatalogMode::Full) => {
                             graph.expansion_with_compiler_catalog(context)?
                         }
@@ -347,9 +360,8 @@ impl MacroHost<'_> {
                             graph.native_evaluation_locals(context)?
                         }
                         None => graph.expansion(context)?,
-                    }
-                };
-                let mut arguments = vec![caller_form, caller_environment];
+                    });
+                }
                 trace_fuel(session, &target, "caller-environment")?;
                 let Kind::List(caller_items) = &caller_data.kind else {
                     unreachable!("matched macro call")
@@ -422,17 +434,21 @@ impl MacroHost<'_> {
                     None
                 };
                 stage = "compiled macro invocation".into();
-                let invocation = session.invoke(&function, &arguments);
+                let invocation = match owner_catalog {
+                    Some(context) => session.invoke_catalog_macro(&function, &arguments, context, inspecting),
+                    None => crate::portable::expansion::transformer_result(
+                        session.invoke(&function, &arguments), inspecting),
+                };
                 let restoration = match &namespace_checkpoint {
                     Some(checkpoint) => session.leave_compilation_namespace(checkpoint),
                     None => Ok(()),
                 };
-                let invocation = match invocation {
-                    Err(error) => Err(error),
-                    Ok(value) => restoration.map(|()| value),
-                };
                 let result = match invocation {
-                    Ok(value) => value,
+                    Ok(value) => {
+                        restoration?;
+                        let Some(value) = value else { return Ok(None); };
+                        value
+                    }
                     Err(error) => {
                         if native || native_owner.is_some() {
                             return Err(error);
@@ -480,7 +496,7 @@ impl MacroHost<'_> {
                     &caller_data,
                     &expanded,
                 )?;
-                Ok(expanded)
+                Ok(Some(expanded))
             },
         );
         if let Some(before) = before {
@@ -490,7 +506,12 @@ impl MacroHost<'_> {
             }
         }
         match result {
-            Ok(value) => Ok(Some(value)),
+            Ok(value) => {
+                if let (None, Some(handler)) = (&value, on_throw) {
+                    handler(format!("Error expanding {}/{}", target.0, target.1));
+                }
+                Ok(value)
+            }
             Err(error) => {
                 let detail = match &error {
                     SessionError::Compile(diagnostic) if diagnostic.span == form.span => {

@@ -242,3 +242,54 @@ fn session_namespaces_satisfy_later_requires_within_and_between_submissions() {
         "nil\n#'provider/f\nnil\n1\n42\n41\nnil\n74\n"
     );
 }
+
+#[test]
+fn prompt_history_keeps_runtime_identity_and_the_last_thrown_value() {
+    let output = repl(concat!(
+        "[*1 *2 *3 *e]\n",
+        "(let [a (atom 4)] (fn [] @a))\n",
+        "false\n",
+        "nil\n",
+        "(throw (ex-info \"boom\" {:n 2}))\n",
+        "[*1 *2 (*3) (ex-message *e) (:n (ex-data *e))]\n",
+        ":reset\n",
+        "[*1 *2 *3 *e]\n",
+    ));
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.starts_with("[nil nil nil nil]\n"), "{stdout}");
+    assert!(stdout.contains("[nil false 4 \"boom\" 2]\n"), "{stdout}");
+    assert!(stdout.ends_with("[nil nil nil nil]\n"), "{stdout}");
+    assert!(String::from_utf8(output.stderr).unwrap().contains("boom"));
+}
+
+#[test]
+fn quoted_macroexpand_uses_compiled_macros_and_respects_lexical_shadowing() {
+    let output = repl(concat!(
+        "(defmacro inner [x] (list '+ x 1))\n",
+        "(defmacro outer [x] (list 'inner x))\n",
+        "(= '(inner unbound) (macroexpand-1 '(outer unbound)))\n",
+        "(= '(+ unbound 1) (macroexpand '(outer unbound)))\n",
+        "(let [outer 0] (= '(outer unbound) (macroexpand '(outer unbound))))\n",
+    ));
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
+    assert!(String::from_utf8(output.stdout).unwrap().ends_with("true\ntrue\ntrue\n"));
+}
+
+#[test]
+fn prompt_resolves_live_core_and_local_vars_with_aliases_and_exclusions() {
+    let output = repl(concat!(
+        "(ns demo.origin)\n",
+        "(def field 42)\n",
+        "(ns demo.lookup (:refer-clojure :exclude [map]) ",
+        "(:require [demo.origin :as o :refer [field] :rename {field renamed}]))\n",
+        "(def inc 55)\n",
+        "[(= #'inc (resolve 'inc)) (nil? (resolve 'map)) ",
+        "(= #'demo.origin/field (resolve 'o/field) (resolve 'renamed)) ",
+        "(= #'clojure.core/inc (ns-resolve 'user 'inc)) ",
+        "(= #'clojure.core/map (resolve 'clojure.core/map))]\n",
+    ));
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
+    assert!(String::from_utf8(output.stdout).unwrap().ends_with("[true true true true true]\n"));
+}

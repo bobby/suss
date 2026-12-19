@@ -101,7 +101,14 @@ fn main_receives_only_user_strings_in_order_and_uncaught_exception_fails() {
     let root = tempfile::tempdir().unwrap();
     compile(
         root.path(),
-        "(ns app) (def -main (fn [first second third] (if (= first \"\") (if (= second \"λ雪🦊\") (if (= third \"--x\") 73 (throw 17)) (throw 17)) (throw 17))))",
+        r#"(ns app)
+           (def read-args (fn [] *command-line-args*))
+           (def -main
+             (fn [first second third]
+               (if (and (= [first second third] ["" "λ雪🦊" "--x"])
+                        (= (read-args) [first second third]))
+                 73
+                 (throw 17))))"#,
     );
     let output = run(root.path(), &["", "λ雪🦊", "--x"]);
     assert!(

@@ -31,6 +31,15 @@ fn namespace_session_compiled_macro_imports_execute_phase_dependencies_and_alias
         ),
     )
     .unwrap();
+    std::fs::write(
+        sources.join("consumer.sus"),
+        concat!(
+            "(ns consumer (:use [helper :only [bias]]) ",
+            "(:use-macros [tools :only [add-two] :rename {add-two plus}])) ",
+            "(def result (plus bias))"
+        ),
+    )
+    .unwrap();
     let mut child = Command::new(env!("CARGO_BIN_EXE_suss"))
         .arg("repl")
         .current_dir(root.path())
@@ -53,7 +62,9 @@ fn namespace_session_compiled_macro_imports_execute_phase_dependencies_and_alias
                 "(helper/set-bias 100)\n",
                 ":reload app\n",
                 "(app/first)\n",
-                "(app/second)\n"
+                "(app/second)\n",
+                ":load consumer\n",
+                "consumer/result\n"
             )
             .as_bytes(),
         )
@@ -63,7 +74,7 @@ fn namespace_session_compiled_macro_imports_execute_phase_dependencies_and_alias
     assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
-        "nil\n42\n42\nnil\n100\nnil\n42\n42\n"
+        "nil\n42\n42\nnil\n100\nnil\n42\n42\nnil\n102\n"
     );
 }
 

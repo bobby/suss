@@ -545,9 +545,26 @@ fn evaluate_forms_compiled(
             }
         }
     }
-    let (value, definition) = runtime.eval_input_with_macros(macros, |snapshot, expander| {
+    let result = runtime.eval_input_with_macros(macros, |snapshot, expander| {
         snapshot.prepare_inputs(forms, 0..source_len, expander, Some(origin))
-    })?;
+    });
+    // Only values owned by the Runtime store can enter its history. A
+    // compile error or an expansion in the separate Macro store leaves it
+    // alone. Keep the actual value, never its display string.
+    if runtime.bootstrap_core {
+        match &result {
+            Ok((value, _)) => {
+                let record = runtime.data_core_root("record-repl-value!")?;
+                runtime.invoke(&record, &[value])?;
+            }
+            Err(SessionError::Language(error)) => {
+                let record = runtime.data_core_root("record-repl-error!")?;
+                runtime.invoke(&record, &[error])?;
+            }
+            Err(_) => {}
+        }
+    }
+    let (value, definition) = result?;
     Ok(match result_var(runtime, definition, &value)? {
         Some(var) => CompiledValue::Var(var),
         None => CompiledValue::Runtime(value),
