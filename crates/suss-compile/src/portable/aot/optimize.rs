@@ -6,15 +6,19 @@
 //! and `wasm-opt -O3` optimizes the result. Binaryen is a separately installed
 //! tool: `wasm-opt` from `SUSS_WASM_OPT` or `PATH`, with `wasm-merge` beside it.
 use super::Diagnostic;
+#[cfg(suss_host)]
 use std::path::{Path, PathBuf};
+#[cfg(suss_host)]
 use std::process::Command;
 
 /// The oldest Binaryen release whose output has been checked against Suss's
 /// baseline and wasmtime 49.
+#[cfg(suss_host)]
 pub(crate) const MINIMUM_VERSION: u32 = 133;
 /// Every proposal wasmtime 49 accepts. Newer ones stay off: Binaryen would
 /// otherwise narrow exported types to exact references (custom descriptors)
 /// or write imports in the compact encoding, which wasmtime 49 rejects.
+#[cfg(suss_host)]
 const FEATURES: &[&str] = &[
     "--all-features",
     "--disable-custom-descriptors",
@@ -31,8 +35,10 @@ const FEATURES: &[&str] = &[
 ];
 /// The adapter's exports, renamed so that merging can't rename them for a
 /// conflict with another module's export.
+#[cfg(suss_host)]
 const PREFIX: &str = "suss.out.";
 
+#[cfg(suss_host)]
 fn error(message: impl Into<String>) -> Diagnostic {
     Diagnostic {
         span: 0..0,
@@ -40,14 +46,84 @@ fn error(message: impl Into<String>) -> Diagnostic {
     }
 }
 
+/// Optimization level passed to `wasm-opt` (#379).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OptLevel {
+    O2,
+    #[default]
+    O3,
+    Os,
+}
+
+impl OptLevel {
+    pub fn as_flag(self) -> &'static str {
+        match self {
+            Self::O2 => "-O2",
+            Self::O3 => "-O3",
+            Self::Os => "-Os",
+        }
+    }
+
+    pub fn parse(value: &str) -> Result<Self, String> {
+        match value.trim() {
+            "O2" | "-O2" | "2" | "o2" => Ok(Self::O2),
+            "O3" | "-O3" | "3" | "o3" | "release" => Ok(Self::O3),
+            "Os" | "-Os" | "s" | "os" | "size" => Ok(Self::Os),
+            other => Err(format!(
+                "unknown optimization level {other:?}; expected O2, O3, or Os"
+            )),
+        }
+    }
+}
+
+impl std::fmt::Display for OptLevel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::O2 => "O2",
+            Self::O3 => "O3",
+            Self::Os => "Os",
+        })
+    }
+}
+
+/// Binaryen optimization configuration shared across CLI subcommands and `deps.sus` (#379).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct OptimizeConfig {
+    pub level: OptLevel,
+    pub closed_world: bool,
+}
+
+impl OptimizeConfig {
+    /// Cache key component capturing the optimization level and closed-world
+    /// setting so optimized and unoptimized builds never alias, without
+    /// spawning Binaryen subprocesses on cache hits.
+    pub fn cache_key(self) -> String {
+        format!(
+            "opt-{}-cw{}",
+            self.level,
+            if self.closed_world { 1 } else { 0 }
+        )
+    }
+}
+
+#[cfg(suss_host)]
 struct Binaryen {
     opt: PathBuf,
     merge: PathBuf,
+    version: u32,
 }
 
+#[cfg(suss_host)]
+pub fn binaryen_status() -> Result<(PathBuf, u32), String> {
+    let found = binaryen().map_err(|d| d.message)?;
+    Ok((found.opt, found.version))
+}
+
+#[cfg(suss_host)]
 fn binaryen() -> Result<Binaryen, Diagnostic> {
-    let opt =
-        std::env::var_os("SUSS_WASM_OPT").map_or_else(|| PathBuf::from("wasm-opt"), PathBuf::from);
+    let opt = std::env::var_os("SUSS_WASM_OPT")
+        .filter(|v| !v.is_empty())
+        .map_or_else(|| PathBuf::from("wasm-opt"), PathBuf::from);
     let merge = match opt.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         Some(parent) => parent.join("wasm-merge"),
         None => PathBuf::from("wasm-merge"),
@@ -59,6 +135,14 @@ fn binaryen() -> Result<Binaryen, Diagnostic> {
             opt.display()
         ))
     })?;
+    if !output.status.success() {
+        return Err(error(format!(
+            "--optimize needs Binaryen {MINIMUM_VERSION} or later: {} --version exited with {}: {}",
+            opt.display(),
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        )));
+    }
     let text = String::from_utf8_lossy(&output.stdout);
     let version = text
         .split("version ")
@@ -72,11 +156,32 @@ fn binaryen() -> Result<Binaryen, Diagnostic> {
             opt.display()
         )));
     }
-    Ok(Binaryen { opt, merge })
+    let merge_output = Command::new(&merge).arg("--version").output().map_err(|failure| {
+        error(format!(
+            "--optimize needs wasm-merge beside {}: running {} failed ({failure})",
+            opt.display(),
+            merge.display()
+        ))
+    })?;
+    if !merge_output.status.success() {
+        return Err(error(format!(
+            "--optimize needs working wasm-merge beside {}: {} --version exited with {}: {}",
+            opt.display(),
+            merge.display(),
+            merge_output.status,
+            String::from_utf8_lossy(&merge_output.stderr).trim()
+        )));
+    }
+    Ok(Binaryen {
+        opt,
+        merge,
+        version,
+    })
 }
 
 /// A copy of `module` whose exports are `rename`'s answer for each export
 /// name, dropping those it maps to None. Other sections are copied as they are.
+#[cfg(suss_host)]
 fn rewrite_exports(
     module: &[u8],
     rename: impl Fn(&str) -> Option<String>,
@@ -120,6 +225,7 @@ fn rewrite_exports(
 
 /// A copy of `module` whose imports take `rename`'s module name where it
 /// gives one. Other sections are copied as they are.
+#[cfg(suss_host)]
 pub(crate) fn rename_import_modules(
     module: &[u8],
     rename: impl Fn(&str) -> Option<String>,
@@ -155,6 +261,7 @@ pub(crate) fn rename_import_modules(
     Ok(output)
 }
 
+#[cfg(suss_host)]
 fn run(command: &mut Command, tool: &Path) -> Result<(), Diagnostic> {
     let output = command
         .output()
@@ -174,7 +281,17 @@ fn run(command: &mut Command, tool: &Path) -> Result<(), Diagnostic> {
 /// order, the last being the adapter, and optimize the result. The merged
 /// module exports what the adapter exported, and imports only what no module
 /// in the list provides.
+#[cfg(suss_host)]
 pub(crate) fn merge(modules: &[(String, Vec<u8>)]) -> Result<Vec<u8>, Diagnostic> {
+    merge_with(modules, OptimizeConfig::default())
+}
+
+/// Merge and optimize `modules` with explicit Binaryen settings (#379).
+#[cfg(suss_host)]
+pub(crate) fn merge_with(
+    modules: &[(String, Vec<u8>)],
+    config: OptimizeConfig,
+) -> Result<Vec<u8>, Diagnostic> {
     let binaryen = binaryen()?;
     let directory = std::env::temp_dir().join(format!(
         "suss-optimize-{}-{}",
@@ -214,17 +331,128 @@ pub(crate) fn merge(modules: &[(String, Vec<u8>)]) -> Result<Vec<u8>, Diagnostic
         })?;
         let input = write("exported.wasm", &exported)?;
         let optimized = directory.join("optimized.wasm");
-        run(
-            Command::new(&binaryen.opt)
-                .args(FEATURES)
-                .arg("-O3")
-                .arg(&input)
-                .arg("-o")
-                .arg(&optimized),
-            &binaryen.opt,
-        )?;
+        let mut opt_cmd = Command::new(&binaryen.opt);
+        opt_cmd.args(FEATURES);
+        if config.closed_world {
+            opt_cmd.args(["--closed-world", "--type-ssa", "--gufa", "--type-refining"]);
+        }
+        opt_cmd.arg(config.level.as_flag());
+        run(opt_cmd.arg(&input).arg("-o").arg(&optimized), &binaryen.opt)?;
         std::fs::read(&optimized)
             .map_err(|failure| error(format!("Reading optimized module: {failure}")))
+    })();
+    let _ = std::fs::remove_dir_all(&directory);
+    result
+}
+
+/// Optimize every top-level embedded core Wasm module inside an already-built
+/// component using Binaryen `wasm-opt`, preserving all component structure,
+/// imports, and exports (#379).
+#[cfg(suss_host)]
+pub fn optimize_component(component: &[u8], config: OptimizeConfig) -> Result<Vec<u8>, String> {
+    use wasmparser::{Encoding, Parser, Payload};
+
+    if config.closed_world {
+        return Err(
+            "--closed-world requires whole-component module merging (use `suss compile --closed-world`), \
+             not per-module `suss run -O`"
+                .into(),
+        );
+    }
+    let binaryen = binaryen().map_err(|d| d.message)?;
+    if component.len() < 8 || &component[..4] != b"\0asm" {
+        return Err("Input is not a valid WebAssembly component".into());
+    }
+    let directory = std::env::temp_dir().join(format!(
+        "suss-opt-component-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos())
+    ));
+    std::fs::create_dir_all(&directory)
+        .map_err(|failure| format!("Creating {}: {failure}", directory.display()))?;
+
+    let result = (|| -> Result<Vec<u8>, String> {
+        let mut output = component[..8].to_vec();
+        let mut depth: usize = 0;
+        let mut saw_outer_version = false;
+        let mut module_index: usize = 0;
+        for payload in Parser::new(0).parse_all(component) {
+            let payload = payload.map_err(|e| format!("Invalid component: {e}"))?;
+            match payload {
+                Payload::Version { encoding, .. } => {
+                    if !saw_outer_version {
+                        saw_outer_version = true;
+                        if encoding != Encoding::Component {
+                            return Err(
+                                "Input is a core WebAssembly module, not a component".into()
+                            );
+                        }
+                    }
+                }
+                Payload::End(_) => {
+                    if depth > 0 {
+                        depth -= 1;
+                    }
+                }
+                Payload::ModuleSection {
+                    unchecked_range, ..
+                } => {
+                    let outer = depth == 0;
+                    depth += 1;
+                    if outer {
+                        let raw =
+                            &component[unchecked_range.start as usize..unchecked_range.end as usize];
+                        let in_path = directory.join(format!("mod-{module_index}.wasm"));
+                        let out_path = directory.join(format!("mod-{module_index}.opt.wasm"));
+                        module_index += 1;
+                        std::fs::write(&in_path, raw)
+                            .map_err(|e| format!("Writing {}: {e}", in_path.display()))?;
+                        let mut opt_cmd = Command::new(&binaryen.opt);
+                        opt_cmd.args(FEATURES);
+                        if config.closed_world {
+                            opt_cmd.args(["--closed-world", "--type-ssa", "--gufa", "--type-refining"]);
+                        }
+                        opt_cmd.arg(config.level.as_flag());
+                        run(
+                            opt_cmd.arg(&in_path).arg("-o").arg(&out_path),
+                            &binaryen.opt,
+                        )
+                        .map_err(|d| d.message)?;
+                        let optimized = std::fs::read(&out_path)
+                            .map_err(|e| format!("Reading {}: {e}", out_path.display()))?;
+                        // Component section id 1 is CoreModuleSection.
+                        output.push(1);
+                        wasm_encoder::Encode::encode(&(optimized.len() as u32), &mut output);
+                        output.extend_from_slice(&optimized);
+                    }
+                }
+                Payload::ComponentSection { .. } => {
+                    let outer = depth == 0;
+                    let section = payload.as_section();
+                    depth += 1;
+                    if outer {
+                        if let Some((id, range)) = section {
+                            let range = range.start as usize..range.end as usize;
+                            output.push(id);
+                            wasm_encoder::Encode::encode(&(range.len() as u32), &mut output);
+                            output.extend_from_slice(&component[range]);
+                        }
+                    }
+                }
+                other if depth == 0 => {
+                    if let Some((id, range)) = other.as_section() {
+                        let range = range.start as usize..range.end as usize;
+                        output.push(id);
+                        wasm_encoder::Encode::encode(&(range.len() as u32), &mut output);
+                        output.extend_from_slice(&component[range]);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(output)
     })();
     let _ = std::fs::remove_dir_all(&directory);
     result

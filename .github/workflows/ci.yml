@@ -216,6 +216,15 @@ jobs:
         run: |
           cargo test --workspace --locked --lib --bins --examples -- --test-threads=2
           cargo test --workspace --locked --doc -- --test-threads=2
+      - name: Install Binaryen 133 and execute optimized component tests
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz" -o /tmp/binaryen.tar.gz
+          mkdir -p "$HOME/.local"
+          tar -xzf /tmp/binaryen.tar.gz -C "$HOME/.local"
+          export PATH="$HOME/.local/binaryen-version_133/bin:$PATH"
+          wasm-opt --version
+          cargo test -p suss-compile --test aot_wit optimize_component:: --locked -- --include-ignored --test-threads=1
       # Keep only the large native modules (the runtime and core images, which
       # every test program shares); per-form modules and components are cheap
       # to rebuild and would make the cache several GB (#403). Entries are keyed

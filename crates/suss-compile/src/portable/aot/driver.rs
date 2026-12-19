@@ -36,6 +36,16 @@ pub struct AotOptions {
     /// Merge the component's modules and optimize them with Binaryen
     /// (ADR-0005). Needs a separately installed Binaryen.
     pub optimize: bool,
+    /// Optional explicit Binaryen settings (`--opt-level`, `--closed-world`, `#379`).
+    /// When `Some`, takes precedence over `optimize`.
+    pub optimize_config: Option<portable::aot::optimize::OptimizeConfig>,
+}
+
+impl AotOptions {
+    pub fn effective_optimize(&self) -> Option<portable::aot::optimize::OptimizeConfig> {
+        self.optimize_config
+            .or_else(|| self.optimize.then(portable::aot::optimize::OptimizeConfig::default))
+    }
 }
 
 /// Compile through the normal staged source pipeline with canonical imports.
@@ -99,6 +109,7 @@ pub fn compile_file(
             async_imports: Vec::new(),
             compile_fuel: None,
             optimize: false,
+            optimize_config: None,
         },
     )
 }
@@ -287,6 +298,7 @@ pub(crate) fn compile_inputs_typed(
             async_imports: Vec::new(),
             compile_fuel: None,
             optimize: false,
+            optimize_config: None,
         },
     )
 }
@@ -331,13 +343,14 @@ pub(crate) fn compile_inputs_with_options(
             )));
         }
     }
+    let opt_config = options.effective_optimize();
     let standalone_owned = options.async_imports.is_empty()
         && portable::aot::has_owned_async_exports(&resolve, world)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
     // Preserve the supported optimized non-suspending route. Pending source
     // tasks use the unoptimized continuation profile, as async imports do.
     let standalone_ordinary = options.async_imports.is_empty() && !standalone_owned
-        && !options.optimize && portable::aot::has_async_exports(&resolve, world);
+        && opt_config.is_none() && portable::aot::has_async_exports(&resolve, world);
     let standalone_async = standalone_owned || standalone_ordinary;
     if options.async_imports.is_empty() && !standalone_async {
         // Root export shorthand may still be inferred after source preparation,
@@ -354,7 +367,7 @@ pub(crate) fn compile_inputs_with_options(
                 )));
             }
         }
-        if options.optimize && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
+        if opt_config.is_some() && (!options.imports.is_empty() || !resource_symbols.is_empty()) {
             return Err(CompileError::Unsupported("Synchronous import mappings currently require the unoptimized synchronous-import route".into()));
         }
         portable::aot::validate_import_boundary(&resolve, world, &options.imports)
@@ -380,12 +393,12 @@ pub(crate) fn compile_inputs_with_options(
             .map_err(|error| CompileError::Semantic(error.to_string()))?;
         let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
             .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
-        return portable::aot::component_with_imports(
-            &fragments, &resolve, world, &mappings, &options.imports, options.optimize,
+        return portable::aot::component_with_imports_and_optimize(
+            &fragments, &resolve, world, &mappings, &options.imports, opt_config,
         )
         .map_err(|error| CompileError::Component(error.to_string()));
     }
-    if options.optimize {
+    if opt_config.is_some() {
         return Err(CompileError::Unsupported(
             "--optimize doesn't support async imports yet".into(),
         ));
