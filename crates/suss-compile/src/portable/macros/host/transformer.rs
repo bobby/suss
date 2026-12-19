@@ -2,6 +2,26 @@
 use super::*;
 
 impl MacroHost<'_> {
+    fn fallback_expand(&mut self, form: &Form, context: ExpansionContext<'_>) -> Result<Option<Form>, Diagnostic> {
+        if self.fallback.is_none() { return Ok(None); }
+        let result = self.fallback_step(form.span.clone(), true, |host| host.expand(form, context));
+        if matches!(&result, Ok(Some(_))) { catalog(&self.catalog).source_expansions += 1; }
+        // Context entry and restoration run outside the transformer's
+        // own stage tracking. Fuel exhaustion there still belongs to this
+        // source invocation. Keep cancellation and guest payloads intact.
+        if result.is_err()
+            && let Some(error) = self.invocation_error.take_if(|error| {
+                matches!(error, SessionError::Trap(trap)
+                    if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel))
+            })
+        {
+            return Err(Diagnostic {
+                span: form.span.clone(),
+                message: format!("Compiled macro expansion failed during isolated invocation: {error}"),
+            });
+        }
+        result
+    }
     pub(super) fn expand_form(
         &mut self,
         form: &Form,

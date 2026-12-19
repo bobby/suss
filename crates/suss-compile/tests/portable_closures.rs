@@ -571,7 +571,7 @@ fn verifier_rejects_malformed_closure_shapes_calls_and_capture_facts() {
 }
 
 #[test]
-fn non_callable_errors_happen_after_argument_effects() {
+fn non_callable_errors_precede_argument_effects() {
     use portable::resolve::{Environment, Phase};
     use wasmtime::Func;
     let engine = support::engine();
@@ -599,8 +599,12 @@ fn non_callable_errors_happen_after_argument_effects() {
     linker.instance(&mut store, "target", target).unwrap();
     let catch = load_catcher(&mut store, &linker, catcher(0, "target", "eval"));
     let error = call(&mut store, catch, "call", &[]);
-    assert_eq!(store.data(), &["argument"]);
+    assert!(store.data().is_empty());
     exception(&mut store, &error, 3, "Not callable");
+    // Prove the observer sees this same operand when the callee is callable.
+    let callable = fragment(&mut store, &linker, "((fn [x] x) app/arg)", &env);
+    call(&mut store, callable, "eval", &[]);
+    assert_eq!(store.data(), &["argument"]);
 }
 
 #[test]
