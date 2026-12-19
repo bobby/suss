@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "69bc45fe603df10e206f3d0a882f2086dacac0edc435ca04155a93ffc85c639d",
+  "cases-sha256": "503f41495ce60cd4e1e4e512ea65562d53f9a63cbb507c9279460b0ed2a4878d",
   "known-failures": {
     "nth-rseq": "#704",
     "index-of-rseq": "#704",
@@ -357,8 +357,8 @@
     },
     {
       "id": "nth-invalid-index",
-      "source": "(mapv (fn [i] (try (nth [1] i :missing) (catch :default e :threw))) [nil false \"0\" 2147483648 -2147483649 0.9 1.2 -1.1])",
-      "expected": "[:threw :threw :threw :threw :threw 1 :missing :missing]"
+      "source": "(mapv (fn [i] (try (nth [1] i :missing) (catch :default e :threw))) [nil false \"0\" 2147483648 -2147483649 0.9 1.2 -1.1 ##NaN ##Inf ##-Inf])",
+      "expected": "[:threw :threw :threw :threw :threw 1 :missing :missing 1 :threw :threw]"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c5b427486236752572c9a974ac6c085a24fcc6499cb8e26f496c59df3bdca2c1",
+  "cases-sha256": "5396cbe8e0a255950231cebdd04d31523f847d1bc2b87a45d6fb3820e065bee2",
   "cases": [
     {
       "id": "balance-left-nonred",
@@ -509,7 +509,7 @@
     },
     {
       "id": "blacknode-typed-nth-ignores-public-rebind",
-      "source": "(let [n (BlackNode. 7 9 nil nil nil) saved -nth] (set! -nth (fn [& xs] (throw 73))) (try (and (= (get n 0) 7) (= (get n 1 :missing) 9) (= (n 0) 7) (= (n 1 :missing) 9)) (finally (set! -nth saved))))",
+      "source": "(let [n (BlackNode. 7 9 nil nil nil) saved -nth] (set! -nth (fn [& xs] (throw 73))) (try (and (= (get n 0) 7) (= (get n 1 :missing) 9) (= (n 0) 7) (= (n 1) 9)) (finally (set! -nth saved))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
@@ -525,7 +525,7 @@
     },
     {
       "id": "rednode-typed-nth-ignores-public-rebind",
-      "source": "(let [n (RedNode. 7 9 nil nil nil) saved -nth] (set! -nth (fn [& xs] (throw 73))) (try (and (= (get n 0) 7) (= (get n 1 :missing) 9) (= (n 0) 7) (= (n 1 :missing) 9)) (finally (set! -nth saved))))",
+      "source": "(let [n (RedNode. 7 9 nil nil nil) saved -nth] (set! -nth (fn [& xs] (throw 73))) (try (and (= (get n 0) 7) (= (get n 1 :missing) 9) (= (n 0) 7) (= (n 1) 9)) (finally (set! -nth saved))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
