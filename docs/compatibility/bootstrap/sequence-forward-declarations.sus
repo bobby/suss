@@ -4,7 +4,7 @@
 (declare ^:private object-string)
 (declare List EmptyList Cons IndexedSeq seq first rest next prim-seq array-seq cons count
   counted? list? sequential? seqable? accumulating-seq-count empty-ordered-hash
-  Reduced reduced reduced? ensure-reduced unreduced deref iterable? iter-reduce reduce
+  Reduced reduced reduced? ensure-reduced unreduced deref -deref-with-timeout iterable? iter-reduce reduce
   pr-str* -indexOf -lastIndexOf equiv-sequential = hash-ordered-coll seq-reduce
   array-reduce IndexedSeqIterator RSeq to-array indexed? neg? linear-traversal-nth nth str_ type type->str MetaFn apply with-meta meta Symbol Keyword hash-symbol hash-keyword get -write)
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "9153d7afc6df85a9843c16c70bf663a0d3c8d085641fc91bae6500b08ed3f4a8",
+  "cases-sha256": "5cd938104d4195c24261a15e72e798d5bf00e2a8b79e6dc234ab80e22f612005",
   "cases": [
     {
       "id": "nil",
@@ -797,6 +797,11 @@
       "expected": "[[1 3 2 2] true (1 2 2 3) [] :invalid [false]]"
     },
     {
+      "id": "coverage-shuffle-contract",
+      "source": "[(mapv (fn [x] (try (shuffle x) (catch :default _ :invalid))) [nil 1 \"abc\" {}]) (sort (shuffle #{2 3 1})) (sort (shuffle (list 2 1 3)))]",
+      "expected": "[[:invalid :invalid :invalid :invalid] (1 2 3) (1 2 3)]"
+    },
+    {
       "id": "coverage-rows",
       "source": "(let [rows (to-array-2d [[1 2] [] (list false)])] [(alength rows) (aget (aget rows 0) 1) (alength (aget rows 1)) (aget (aget rows 2) 0)])",
       "expected": "[3 2 0 false]"
@@ -968,6 +973,39 @@
       "oracle": "suss",
       "why": "The ClojureScript namespace helper uses the live Suss session catalog.",
       "expected": "true"
+    },
+    {
+      "id": "coverage-munge",
+      "source": "[(munge \"hello-world?\") (munge 'a/b+) (munge \"..\") (munge \"a@<:{#~}*!=%&|[]^\") (symbol? (munge 'foo-bar))]",
+      "expected": "[\"hello_world_QMARK_\" a_SLASH_b_PLUS_ \"..\" \"a_CIRCA__LT__COLON__LBRACE__SHARP__TILDE__RBRACE__STAR__BANG__EQ__PERCENT__AMPERSAND__BAR__LBRACK__RBRACK__CARET_\" true]"
+    },
+    {
+      "id": "coverage-demunge",
+      "source": "[(demunge (munge \"my-name?\")) (demunge (munge 'a/b+)) (demunge \"_DOT__DOT_\") (demunge \"a$b_BANG_\") (demunge (munge-str \"hi!~@#\"))]",
+      "oracle": "suss",
+      "why": "Pinned symbol-preserving inverse, including JVM-style enclosing class separators.",
+      "expected": "[\"my-name?\" a/b+ \"..\" \"a/b!\" \"hi!~@#\"]"
+    },
+    {
+      "id": "coverage-timeout",
+      "source": "(do (deftype TimedValue [x] IDeref (-deref [_] x) IDerefWithTimeout (-deref-with-timeout [_ ms fallback] (if (pos? ms) x fallback))) (let [v (TimedValue. :value)] [@v (deref v 0 :timeout) (deref v 10 nil) (-deref-with-timeout v 0 false) (satisfies? IDerefWithTimeout v)]))",
+      "oracle": "suss",
+      "why": "Suss exposes the pinned protocol for custom timeout behavior.",
+      "expected": "[:value :timeout :value false true]"
+    },
+    {
+      "id": "coverage-uuid-marker",
+      "source": "[(satisfies? IUUID (random-uuid)) (satisfies? IUUID 5)]",
+      "oracle": "suss",
+      "why": "UUID is the built-in implementation of the pinned marker protocol.",
+      "expected": "[true false]"
+    },
+    {
+      "id": "coverage-truth",
+      "source": "[(mapv truth_ [nil false true 0 \"\" []]) (string? (ex-message (missing-protocol \"IExample.-sample\" 9)))]",
+      "oracle": "suss",
+      "why": "Internal ClojureScript compatibility helpers use Suss truth and error representations.",
+      "expected": "[[false false true true true true] true]"
     }
   ]
 }

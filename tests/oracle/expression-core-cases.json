@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d14944e846e3c3cc2bef5204bf1113eba9bb57a8546e38619e11f3620a6d17b7",
+  "cases-sha256": "e7676ed454f5f295ae98a4215d461af6a1452479d9e4c2f993d8d851c31d1c15",
   "cases": [
     {
       "id": "expression-core-00",
@@ -418,6 +418,16 @@
       "source": "[(divide 2) (divide 8 2) (divide 8 2 2) (unsafe-bit-and 7 6) (unsafe-bit-and 7 6 5) (unchecked-min 2) (unchecked-min 2 3) (unchecked-min 2 1 0) (unchecked-max 2) (unchecked-max 2 3) (unchecked-max 1 3 5)]",
       "why": "ClojureScript names expand to operations over the Suss numeric tower.",
       "expected": "[1/2 4 2 6 4 2 2 0 2 3 5]"
+    },
+    {
+      "id": "public-macro-dotimes",
+      "source": "(let [seen (atom [])] [(dotimes [i (do (swap! seen conj :n) 3)] (swap! seen conj i)) (dotimes [i -1] (swap! seen conj i)) @seen])",
+      "expected": "[nil nil [:n 0 1 2]]"
+    },
+    {
+      "id": "public-macro-macroexpand",
+      "source": "[(macroexpand-1 '(->> 4 (+ 2))) (macroexpand '(->> 4 (+ 2))) (macroexpand '(let [x 1] x)) (macroexpand '(f (throw :never))) (macroexpand-1 '[:literal]) (macroexpand '(comment (throw :never)))]",
+      "expected": "[(+ 2 4) (+ 2 4) (let* [x 1] x) (f (throw :never)) [:literal] nil]"
     }
   ]
 }

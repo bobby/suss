@@ -167,20 +167,24 @@
     {
       "name": "pattern-functions",
       "sha256": "d2f777a98210419ce071cdbe68354a2e5044e73ef75f5efd9d8ff057a6caa61b"
+    },
+    {
+      "name": "reference-protocols",
+      "sha256": "3f04b60a0ceda3bb575235551b67a0572d705197c5d612b3f7c641086203dba4"
     }
   ],
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "e6e92af9823f69d6a696dbda290e721488c462f0a2e297d4b3fa368f27c851e0"
+      "sha256": "c77ef206d13d8cfea4169092b947de39a0a6f7e1e276bc048ca1133a5dac5b7d"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
-      "sha256": "72ca3e18721c784a2bb3c08444a7503e4b3007e233b9ec1f57d1184cf234affd"
+      "sha256": "0c09ae9a726c2d9505d4d37fac434a60d787e4ae402882d4178f1423aaa90e6a"
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "c66b693eab2af10cbc1470eeee21c38380f9499d8d4a426be02fb68c6d65ec49"
+      "sha256": "5c2b21bb1fbc3eabd81db33a573f164bde4f0c555318fdb9405ee6142fd3e5f7"
     },
     "strings": {
       "path": "docs/compatibility/bootstrap/string-methods.sus",
@@ -196,7 +200,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "ab8af1829a8a632e90e8f1f8a84f5db8b9c8e322afe9f91c88dc0d0f611050a9"
+      "sha256": "fc3863ada777e88a8bf64282eb4a1a2073c430efec2ccc2c63f153aa7cadda5e"
     }
   }
 }

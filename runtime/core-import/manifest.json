@@ -4,12 +4,12 @@
   "namespace": "suss.core",
   "phase": "runtime",
   "tool": "scripts/core_import.py",
-  "tool-sha256": "5a5869e0545a24770fb9c54800d8901bac4e624610c118bc1689c0898d9a4ab1",
+  "tool-sha256": "75e8c9d27b8656ce1e017587aac555faa89b973baee0d92b9ec7cd3b4929b711",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "ede9e0ec33a87cbbc440208ecea20507064aa9e7b63c60be5a7503eec288c25f",
-  "reviews-sha256": "4b7f39d0ad074c523225c02741a5cb5cbc11452180a7f197563b662d7c298a4a",
+  "recipe-sha256": "7c5bf2fbe8fec9224e3d8ec04b997f9b2da6f0d14b88c39e71589cf18dce94ac",
+  "reviews-sha256": "be4095d85c66deff486044b1c30923cece1163ab8cdee6dd2589640b46cfad5c",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -2359,8 +2359,8 @@
       "extracted": "extracted/0071.cljs",
       "extracted-sha256": "6b89e35b8ccaaac922a7f0710b6519cbe79fd50ddbb7b0e19d0e114b7126636f",
       "patch": "docs/compatibility/patches/sequence-deref.json",
-      "patch-sha256": "ff7bd8ab8b5240222854c0740995c05fa3c8eecee2d25548e0eaeaa35c6bb1ad",
-      "adapted-form-sha256": "3b8b59e8471e73edcabf41ecb581d891dc0f299a8a66ceec73deaf34b9111584",
+      "patch-sha256": "fa999d8e7516073b3c6804ab793dbfa2031ceef3178654c4e13de1ea873b4da7",
+      "adapted-form-sha256": "7172739956f639c1e43b9b7f864d8252aeb40af5bcd1056b7e34665385af8783",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -17472,20 +17472,73 @@
       "semantic-tests": [
         "tests/oracle/core-import-cases.json"
       ]
+    },
+    {
+      "id": "runtime:IDerefWithTimeout:725",
+      "name": "IDerefWithTimeout",
+      "kind": "defprotocol",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 725,
+      "end-line": 726,
+      "byte-start": 20709,
+      "byte-end": 20785,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "20a60e28646cb25bbb570fb4d7ee3225a7d1ddcb85e6332d561ad065a9d5c455",
+      "extracted": "extracted/0564.cljs",
+      "extracted-sha256": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
+      "patch": null,
+      "patch-sha256": null,
+      "adapted-form-sha256": "20a60e28646cb25bbb570fb4d7ee3225a7d1ddcb85e6332d561ad065a9d5c455",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":portable",
+      "review-status": ":in-progress",
+      "dependencies": [],
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
+    },
+    {
+      "id": "runtime:IUUID:11697",
+      "name": "IUUID",
+      "kind": "defprotocol",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 11697,
+      "end-line": 11697,
+      "byte-start": 333963,
+      "byte-end": 334012,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "d86a2addd52ebd7df3a885d93833c28ccab84792129e22d6ff935807a5c7f170",
+      "extracted": "extracted/0565.cljs",
+      "extracted-sha256": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
+      "patch": null,
+      "patch-sha256": null,
+      "adapted-form-sha256": "d86a2addd52ebd7df3a885d93833c28ccab84792129e22d6ff935807a5c7f170",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":portable",
+      "review-status": ":in-progress",
+      "dependencies": [],
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json",
+        "crates/suss-cli/tests/clojure_uuid.rs"
+      ]
     }
   ],
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "e6e92af9823f69d6a696dbda290e721488c462f0a2e297d4b3fa368f27c851e0"
+      "sha256": "c77ef206d13d8cfea4169092b947de39a0a6f7e1e276bc048ca1133a5dac5b7d"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
-      "sha256": "72ca3e18721c784a2bb3c08444a7503e4b3007e233b9ec1f57d1184cf234affd"
+      "sha256": "0c09ae9a726c2d9505d4d37fac434a60d787e4ae402882d4178f1423aaa90e6a"
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "c66b693eab2af10cbc1470eeee21c38380f9499d8d4a426be02fb68c6d65ec49"
+      "sha256": "5c2b21bb1fbc3eabd81db33a573f164bde4f0c555318fdb9405ee6142fd3e5f7"
     },
     "strings": {
       "path": "docs/compatibility/bootstrap/string-methods.sus",
@@ -17501,7 +17554,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "ab8af1829a8a632e90e8f1f8a84f5db8b9c8e322afe9f91c88dc0d0f611050a9"
+      "sha256": "fc3863ada777e88a8bf64282eb4a1a2073c430efec2ccc2c63f153aa7cadda5e"
     }
   },
   "files": {
@@ -18071,6 +18124,8 @@
     "extracted/0561.cljs": "931b86de51286e019a45f049f7e24a4873a07bbf3a27a1540785e4464a654047",
     "extracted/0562.cljs": "6fe8d318f7b0739bb2b79d72a3aa62b3d951f04cccd30f398b6375e544f4960a",
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
-    "suss/core.sus": "87e2e593e4dec2c55c938c652c67a5ef3cd86b08ce47c220b1d151f96e5176d7"
+    "extracted/0564.cljs": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
+    "extracted/0565.cljs": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
+    "suss/core.sus": "19ba500ff6b6889930bb633d6bdcb83d5d9d4f079e29db57c14f81d00f97bb9e"
   }
 }

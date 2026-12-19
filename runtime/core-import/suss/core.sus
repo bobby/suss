@@ -15,7 +15,7 @@
 (declare ^:private object-string)
 (declare List EmptyList Cons IndexedSeq seq first rest next prim-seq array-seq cons count
   counted? list? sequential? seqable? accumulating-seq-count empty-ordered-hash
-  Reduced reduced reduced? ensure-reduced unreduced deref iterable? iter-reduce reduce
+  Reduced reduced reduced? ensure-reduced unreduced deref -deref-with-timeout iterable? iter-reduce reduce
   pr-str* -indexOf -lastIndexOf equiv-sequential = hash-ordered-coll seq-reduce
   array-reduce IndexedSeqIterator RSeq to-array indexed? neg? linear-traversal-nth nth str_ type type->str MetaFn apply with-meta meta Symbol Keyword hash-symbol hash-keyword get -write)
 
@@ -982,8 +982,9 @@
    most-recently-committed value of ref. When applied to a var
    or atom, returns its current state. When applied to a delay, forces
    it if not already forced. See also - realized?."
-  (fn [o]
-  (-deref o)))
+  (fn
+    ([o] (-deref o))
+    ([o msec timeout-val] (-deref-with-timeout o msec timeout-val))))
 
 (def array-reduce
   (fn ([arr f]
@@ -10391,6 +10392,11 @@ reduces them without incurring seq initialization"
 
 (def ^{:doc "Return an existing Pattern or parse a pattern string." :arglists '([s])} re-pattern
   (fn [s] (rx-pattern s)))
+
+(defprotocol IDerefWithTimeout
+  (-deref-with-timeout [o msec timeout-val]))
+
+(defprotocol IUUID "A marker protocol for UUIDs")
 ;   Copyright (c) Rich Hickey. All rights reserved.
 ;   The use and distribution terms for this software are covered by the
 ;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
@@ -10449,6 +10455,26 @@ reduces them without incurring seq initialization"
 (set! (.-EMPTY PersistentArrayMap) (PersistentArrayMap. nil 0 (make-array 0) empty-unordered-hash))
 
 (set! (.-HASHMAP_THRESHOLD PersistentArrayMap) 8)
+
+;; Literal construction is distinct from assoc and the public collection
+;; constructors, which can replace an existing key. Report the first
+;; repeated key in input order, including nil and false.
+(def ^:private duplicate-key!
+  (fn [key]
+    (throw (suss.bootstrap/error (str_ "Duplicate key: " (if (nil? key) "null" key))))))
+
+(set! (.-createWithCheck PersistentArrayMap)
+  (fn [items]
+    (let [len (alength items)]
+      (loop [i 2]
+        (when (< i len)
+          (let [key (aget items i)]
+            (loop [j 0]
+              (when (< j i)
+                (when (key-test key (aget items j)) (duplicate-key! key))
+                (recur (+ j 2)))))
+          (recur (+ i 2))))
+      (PersistentArrayMap. nil (/ len 2) items nil))))
 
 (set! (.-createAsIfByAssoc PersistentArrayMap)
   (fn [init]
@@ -10524,8 +10550,8 @@ reduces them without incurring seq initialization"
       (loop [i 0]
         (when (< i len)
           (-assoc! ret (aget arr i) (aget arr (inc i)))
-          (if (not= (-count ret) (inc (/ i 2)))
-            (throw (suss.bootstrap/error (str_ "Duplicate key: " (aget arr i))))
+          (if-not (== (-count ret) (inc (/ i 2)))
+            (duplicate-key! (aget arr i))
             (recur (+ i 2)))))
       (-persistent! ret))))
 
@@ -10545,8 +10571,8 @@ reduces them without incurring seq initialization"
           (loop [i 0]
             (when (< i len)
               (-conj! t (aget items i))
-              (when-not (= (count t) (inc i))
-                (throw (suss.bootstrap/error (str_ "Duplicate key: " (aget items i)))))
+              (when-not (== (-count t) (inc i))
+                (duplicate-key! (aget items i)))
               (recur (inc i))))
           (-persistent! t))))
 
@@ -10758,6 +10784,7 @@ reduces them without incurring seq initialization"
     (let [bits (suss.bootstrap/long-bit-xor most least)]
       (suss.bootstrap/int-value (suss.bootstrap/long-bit-xor bits (suss.bootstrap/long-unsigned-bit-shift-right bits 32))))))
 (deftype UUID [most least]
+  IUUID
   Object
   (toString [this] (uuid-text most least))
   IEquiv
@@ -13868,7 +13895,8 @@ reduces them without incurring seq initialization"
 ;; Fisher-Yates over a fresh vector. Draw once per nontrivial prefix.
 (def shuffle
   (fn [coll]
-    (when (nil? coll) (throw (suss.bootstrap/error "Cannot shuffle nil")))
+    (when-not (and (coll? coll) (not (map? coll)))
+      (throw (suss.bootstrap/error "shuffle requires a collection other than a map")))
     (loop [v (vec coll) i (dec (count v))]
       (if (pos? i)
         (let [j (rand-int (inc i))]
@@ -13997,8 +14025,8 @@ reduces them without incurring seq initialization"
             (recur (next taps))))))))
 
 (def ^:dynamic *print-err-fn* nil)
-(def set-print-fn! (fn [f] (alter-var-root #'*print-fn* (constantly f))))
-(def set-print-err-fn! (fn [f] (alter-var-root #'*print-err-fn* (constantly f))))
+(def set-print-fn! (fn [f] (set! *print-fn* f)))
+(def set-print-err-fn! (fn [f] (set! *print-err-fn* f)))
 (def string-print (fn [x] (*print-fn* x) nil))
 
 ;; Adapt the cljs.core array builder to fixed-length object arrays.
@@ -14140,3 +14168,74 @@ reduces them without incurring seq initialization"
   (fn
     ([sym] (ns-resolve *ns* sym))
     ([env sym] (ns-resolve *ns* env sym))))
+
+;; cljs.core helpers. The truth predicate uses Clojure truth semantics,
+;; including for empty strings and zero.
+(def truth_ (fn [x] (boolean x)))
+(def missing-protocol
+  (fn [proto obj]
+    (suss.bootstrap/error
+      (str "No protocol method " proto " defined for type " (class-name obj) ": " obj))))
+
+;; Compiler.CHAR_MAP from Clojure 1.12.6 and the corresponding table in
+;; cljs/core.cljs lines 378–404. Use UTF-16 units and preserve symbols.
+(def CHAR_MAP
+  {"-" "_" ":" "_COLON_" "+" "_PLUS_" ">" "_GT_" "<" "_LT_"
+   "=" "_EQ_" "~" "_TILDE_" "!" "_BANG_" "@" "_CIRCA_" "#" "_SHARP_"
+   "'" "_SINGLEQUOTE_" "\"" "_DOUBLEQUOTE_" "%" "_PERCENT_" "^" "_CARET_"
+   "&" "_AMPERSAND_" "*" "_STAR_" "|" "_BAR_" "{" "_LBRACE_"
+   "}" "_RBRACE_" "[" "_LBRACK_" "]" "_RBRACK_" "/" "_SLASH_"
+   "\\" "_BSLASH_" "?" "_QMARK_"})
+(def DEMUNGE_MAP
+  (reduce-kv (fn [m c token] (assoc m token c)) {"$" "/"} CHAR_MAP))
+
+(def munge-str
+  (fn [s]
+    (let [buf (BootstrapPrinterStringBuffer. nil)]
+      (loop [i 0]
+        (if (< i (.-length s))
+          (let [c (subs s i (inc i))]
+            (.append buf (get CHAR_MAP c c))
+            (recur (inc i)))
+          (.toString buf))))))
+(def munge
+  (fn [x]
+    (let [text (munge-str (str x))]
+      (if (symbol? x) (symbol text) text))))
+
+;; Consume a complete escape before treating a bare underscore as a dash.
+;; This avoids depending on JavaScript RegExp.lastIndex.
+(def ^:private demunge-str
+  (fn [s]
+    (let [buf (BootstrapPrinterStringBuffer. nil) end (.-length s)]
+      (loop [i 0]
+        (if (< i end)
+          (let [c (subs s i (inc i))
+                stop (when (= c "_")
+                       (loop [j (inc i)]
+                         (when (and (< j end) (< j (+ i 14)))
+                           (if (== (.charCodeAt s j) 95) (inc j) (recur (inc j))))))
+                decoded (when stop (get DEMUNGE_MAP (subs s i stop)))]
+            (.append buf (or decoded (get DEMUNGE_MAP c c)))
+            (recur (if decoded stop (inc i))))
+          (.toString buf))))))
+(def demunge
+  (fn [x]
+    (let [s (str x)
+          text (if (= s "_DOT__DOT_") ".." (demunge-str s))]
+      (if (symbol? x) (symbol text) text))))
+
+;; Per-session REPL history. The host supplies only the just-evaluated
+;; Runtime value or thrown payload. Keep the objects rooted across inputs.
+(def ^:dynamic *1 nil)
+(def ^:dynamic *2 nil)
+(def ^:dynamic *3 nil)
+(def ^:dynamic *e nil)
+(def ^:private record-repl-value!
+  (fn [v]
+    (set! *3 *2)
+    (set! *2 *1)
+    (set! *1 v)
+    nil))
+(def ^:private record-repl-error! (fn [e] (set! *e e) nil))
+(def ^:dynamic *command-line-args* nil)
