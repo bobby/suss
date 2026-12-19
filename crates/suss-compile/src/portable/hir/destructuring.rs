@@ -15,6 +15,7 @@ use super::*;
 use suss_reader::{Keyword, Symbol};
 
 mod checked;
+mod control;
 struct Expansion {
     context: &'static str,
     next: usize,

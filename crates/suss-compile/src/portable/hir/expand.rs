@@ -58,7 +58,7 @@ impl Analyzer<'_> {
                     }
                     // Bootstrap binding forms lower before source facts are
                     // recorded. let shares the pinned function-pattern binder;
-                    // loop keeps its existing primitive lowering.
+                    // loop retains one raw recurrence slot per binding.
                     // Pinned EPL-1.0 core.cljc772–813 expands let/loop to their
                     // primitive forms. Analyze that actual expansion before
                     // recording source facts; lexical callees stay untouched.
@@ -69,6 +69,11 @@ impl Analyzer<'_> {
                             _ => None,
                         };
                     if let Some(primitive) = primitive {
+                        if primitive == "loop*" {
+                            if let Some(expanded) = self.destructured_loop(form)? {
+                                return self.expand_or_analyze(&expanded, context, tail, name_hint);
+                            }
+                        }
                         let mut expanded = if primitive == "let*" {
                             self.destructured_let(form)?
                         } else if primitive == "letfn*" {
