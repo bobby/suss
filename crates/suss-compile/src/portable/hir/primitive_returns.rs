@@ -68,11 +68,7 @@ pub(super) fn local_primitive(
         LocalKind::Let | LocalKind::Loop => match &local.initializer {
             // A JVM String.charAt call returns a primitive char, even
             // though Suss stores the UTF-16 unit as a one-unit string.
-            Some(initializer) if initializer.source.as_ref().is_some_and(|source| {
-                matches!(&source.form.kind, Kind::List(items) if matches!(items.as_slice(),
-                    [Form { kind: Kind::Symbol(head), .. }, Form { kind: Kind::String(_), .. }, _]
-                        if head.name == ".charAt" && head.namespace.is_none()))
-            }) => Primitive::Int,
+            Some(initializer) if string_char_at(initializer) => Primitive::Int,
             Some(initializer) => match infer(initializer, facts, meter, &mut Vec::new())? {
                 Primitive::Never => Primitive::Boxed,
                 kind => kind,
@@ -81,6 +77,18 @@ pub(super) fn local_primitive(
         },
         _ => Primitive::Boxed,
     })
+}
+
+fn string_char_at(initializer: &Hir) -> bool {
+    // Method lowering binds the evaluated receiver before looking up
+    // the method. A local or alias can have the same proof as a literal.
+    let Expression::Let { bindings, .. } = &*initializer.kind else { return false };
+    bindings.first().is_some_and(|owner| owner.value.ty == Type::String)
+        && initializer.source.as_ref().is_some_and(|source| {
+            matches!(&source.form.kind, Kind::List(items) if matches!(items.as_slice(),
+                [Form { kind: Kind::Symbol(head), .. }, _, _]
+                    if head.name == ".charAt" && head.namespace.is_none()))
+        })
 }
 
 pub(super) fn binding_type(

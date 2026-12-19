@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "10220faa56658cfb44408e83f46e85f94758634f25e564e6ff27be807827eb4c",
+  "cases-sha256": "2075ac4aed7389a96ea173c6c813e435e241c835dca640bcfb7cc8e3b327e881",
   "cases": [
     {
       "id": "symbol-map",
@@ -300,6 +300,21 @@
       "id": "callee-order-wrong-arity",
       "source": "(let [a (atom []) f (do (swap! a conj :callee) (fn [] 1))] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
       "expected": "[:callee :arg :error]"
+    },
+    {
+      "id": "macro-written-positions",
+      "source": "(meta (preserve-argument ^{:line 12 :column 42 :file \"user\" :doc 7} [1]))",
+      "expected": "{:line 12, :column 42, :file \"user\", :doc 7}"
+    },
+    {
+      "id": "macro-implicit-positions",
+      "source": "(meta (preserve-argument [1]))",
+      "expected": "nil"
+    },
+    {
+      "id": "macro-reordered-positions",
+      "source": "(mapv meta (switch-arguments ^{:line 17} [1] [1]))",
+      "expected": "[nil {:line 17}]"
     }
   ]
 }

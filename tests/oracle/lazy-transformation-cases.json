@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "b747c0c6a52205918c5d1ef4af1f9258ddada6ee7ada2737707a7b8d73b2e863",
+  "cases-sha256": "b58636e8aebc327011afe0dd1b976d4ec5120087a474edb7333117cbd3002b0f",
   "cases": [
     {
       "id": "map-demand-0",
@@ -272,6 +272,21 @@
       "id": "once-catch",
       "source": "(let [x [1] n (atom 0) f (^:once fn* [n] (try (throw (ex-info \"catch\" {})) (catch :default e (when (= 1 (swap! n inc)) (throw (ex-info \"boom\" {}))) x)))] [(try (f n) (catch :default e :err)) (f n) (f n)])",
       "expected": "[:err [1] nil]"
+    },
+    {
+      "id": "once-char-alias",
+      "source": "(let [s \"abc\" t s c (.charAt t 1) f (^:once fn* [] c)] [(str (f)) (str (f))])",
+      "expected": "[\"b\" \"b\"]"
+    },
+    {
+      "id": "once-finally-statement",
+      "source": "(let [x [1] f (^:once fn* [] (try x (finally x)))] [(f) (f)])",
+      "expected": "[[1] [1]]"
+    },
+    {
+      "id": "once-finally-invocation",
+      "source": "(let [x [1] f (^:once fn* [] (try x (finally (identity x))))] [(f) (f)])",
+      "expected": "[[1] nil]"
     }
   ]
 }

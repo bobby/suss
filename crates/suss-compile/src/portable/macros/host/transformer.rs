@@ -441,7 +441,7 @@ impl MacroHost<'_> {
                 };
                 trace_fuel(session, &target, "invoked")?;
                 stage = "expanded result transport".into();
-                let expanded = if let Some(owner) = native_owner {
+                let mut expanded = if let Some(owner) = native_owner {
                     let expanded =
                         session.read_native_evaluation(&self.bridge, &result, form.span.clone())?;
                     session.transport_expansion_constants(expanded, owner)?
@@ -449,6 +449,9 @@ impl MacroHost<'_> {
                     self.bridge.read(session, &result, form.span.clone())?
                 };
                 trace_fuel(session, &target, "decoded")?;
+                restore_written_positions(&caller_data, &mut expanded, |work| {
+                    session.charge_host_work(work)
+                })?;
                 crate::portable::expansion::record(
                     session,
                     &target.0,
@@ -492,4 +495,99 @@ impl MacroHost<'_> {
             }
         }
     }
+}
+
+// The macro bridge transports metadata as ordinary maps, without byte spans.
+// Recover the spans of written position keys before analysis elides the
+// reader's indexing keys. Use the reader's end coordinates so reordering or
+// copying two equal arguments does not transfer annotations between them.
+fn restore_written_positions(
+    input: &Form,
+    output: &mut Form,
+    mut charge: impl FnMut(u64) -> Result<(), SessionError>,
+) -> Result<(), SessionError> {
+    fn end(metadata: &[Form]) -> Option<(i64, i64)> {
+        let mut line = None;
+        let mut column = None;
+        for prefix in metadata.iter().rev() {
+            if let Kind::Map(entries) = &prefix.kind {
+                for pair in entries.chunks_exact(2) {
+                    if let (Kind::Keyword(key), Kind::Long(value)) = (&pair[0].kind, &pair[1].kind)
+                    {
+                        if key.namespace.is_none() {
+                            match key.name.as_str() {
+                                "end-line" => line = Some(*value),
+                                "end-column" => column = Some(*value),
+                                _ => (),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Some((line?, column?))
+    }
+    fn position(form: &Form) -> Option<&str> {
+        let Kind::Keyword(key) = &form.kind else {
+            return None;
+        };
+        let name = key.name.as_str();
+        (key.namespace.is_none()
+            && matches!(
+                name,
+                "line" | "column" | "file" | "source" | "end-line" | "end-column"
+            ))
+        .then_some(name)
+    }
+    let mut written = std::collections::BTreeMap::new();
+    let mut pending = vec![input];
+    while let Some(node) = pending.pop() {
+        charge(1 + node.metadata.len() as u64)?;
+        if let Some(coord) = end(&node.metadata) {
+            for prefix in &node.metadata {
+                if let Kind::Map(entries) = &prefix.kind {
+                    charge(entries.len() as u64)?;
+                    for key in entries.iter().step_by(2) {
+                        if key.span != prefix.span
+                            && let Some(name) = position(key)
+                        {
+                            written.insert((coord, name), key.span.clone());
+                        }
+                    }
+                }
+            }
+        }
+        if let Kind::List(items) | Kind::Vector(items) | Kind::Map(items) | Kind::Set(items) =
+            &node.kind
+        {
+            pending.extend(items);
+        }
+    }
+    if written.is_empty() {
+        return Ok(());
+    }
+    let mut pending = vec![output];
+    while let Some(node) = pending.pop() {
+        charge(1 + node.metadata.len() as u64)?;
+        if let Some(coord) = end(&node.metadata) {
+            for prefix in &mut node.metadata {
+                if let Kind::Map(entries) = &mut prefix.kind {
+                    charge(entries.len() as u64)?;
+                    for key in entries.iter_mut().step_by(2) {
+                        if let Some(name) = position(key)
+                            && let Some(span) = written.get(&(coord, name))
+                        {
+                            key.span = span.clone();
+                        }
+                    }
+                }
+            }
+        }
+        if let Kind::List(items) | Kind::Vector(items) | Kind::Map(items) | Kind::Set(items) =
+            &mut node.kind
+        {
+            pending.extend(items);
+        }
+    }
+    Ok(())
 }

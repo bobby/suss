@@ -325,8 +325,8 @@ pub enum SourceBinding {
         declaration: Option<std::sync::Arc<super::resolve::DefinitionInfo>>,
     },
 }
-/// Actual analyzed source methods, before runtime signature wrappers or duplicate
-/// arity elimination. These are compiler facts, not portable inferred tags.
+/// Actual analyzed source methods, before runtime signature wrappers.
+/// Duplicate arities are rejected during analysis. These are compiler facts, not portable inferred tags.
 #[derive(Debug, Clone)]
 pub struct SourceCallable {
     /// Genuine source name scope, including declaration hints without lexical IDs.

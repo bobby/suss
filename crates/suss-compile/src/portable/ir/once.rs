@@ -85,6 +85,11 @@ fn walk(
             later.insert(*id);
         };
         match &*hir.kind {
+            // The analyzer counts the use, but a discarded bare local
+            // emits no JVM load and therefore no field clear.
+            Expression::Local(id) if context(hir) == Some(AnalysisContext::Statement) => {
+                if captures.contains_key(id) { later.insert(*id); }
+            }
             Expression::Local(id) => used(id, later),
             // A nested closure, future or try region reads its captures when made.
             Expression::Function { captures: inner, .. }
