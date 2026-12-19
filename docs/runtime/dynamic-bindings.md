@@ -1,9 +1,6 @@
 # Rooted dynamic binding scope
 
-This is bounded M2-02/M2-04 progress (issues #9/#11), not completion of the
-portable core, compiled macro bootstrap, session frontend or async scheduler.
-
-Original Rust HIR bootstrap handles `binding`, `with-redefs` and global `set!`.
+The compiler handles `binding`, `with-redefs` and Var assignment.
 Definition names retain `^:dynamic`/map metadata. Initializers run once in source order in the existing context. After all
 initializers finish, the compiler snapshots selected outer values and publishes
 the new values together through one frame. Duplicate targets use their last value;
@@ -68,10 +65,13 @@ values. A finer fuel sweep then exposed publication of the parent before restora
 finished (root 2 rather than snapshot 1 at fuel 430). Failures are retained in
 [archived execution notes][execution-archive], rather than skipped or called successful.
 
-The pinned analyzer warns for binding a var without dynamic metadata but still
-executes it; this bootstrap permits the behavior but does not yet emit that warning.
-Full source-backed macro expansion, metadata policy, field assignment, ExceptionInfo,
-public Error classes and async context remain unfinished. Neither issue closes here.
+Source `binding` requires `^:dynamic` on every target. Validation runs
+after the initializers and before the frame becomes visible. A Var `set!`
+evaluates its right-hand side once, then writes the nearest active binding
+and returns the assigned value. Without a binding it throws and leaves the
+root untouched. Use `alter-var-root` for an explicit root update and
+`with-redefs` for a temporary replacement. Privileged bootstrap code can
+initialize cells directly. Mutable field assignment has a separate path.
 
 ## Clojure binding-effect correction
 
@@ -121,16 +121,8 @@ total). Earlier wrong-value and IR-admission failures remain source-qualified;
 Broader/full/review/final-head CI remain required on this compiler change.
 
 
-Supplementary scope controls retain the original397-case ClojureScript corpus.
-The native bootstrap currently permits root set! outside a thread binding;
-Clojure1.12.6 rejects that spelling. The pinned legal outer-thread-binding
-control in results/m12-eval/portable-dynamic-primary observes initializer effect2;
-the exact original definition-in-binding source observes root9. Both original
-native spellings and the two legal primary controls execute. This is an explicit
-existing root-set extension, not a general Clojure error/compatibility waiver.
-The module initialization trace observes binding-root-set with all original
-order, partial-effect and module-publication assertions unchanged. Complete
-portable22 and module11 targets pass; verify-portable-reference-checkpoint.py
-relates these test-only deltas to the unchanged318-tested production source.
+The portable compiler corpus checks the Clojure 1.12.6 outcomes for
+assignment in initializers, rejected non-dynamic targets, attempted root
+writes and the effects visible after a caught error.
 
 [execution-archive]: https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md

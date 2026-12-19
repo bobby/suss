@@ -461,7 +461,7 @@ fn a_cell_becomes_dynamic_when_first_framed_and_stays_dynamic() {
     // Pop leaves the root untouched and keeps the dynamic bit,
     // as does a later root write.
     assert_eq!(flags(&mut h, "*x*"), 3);
-    assert_eq!(h.eval("(set! *x* 5)"), 5);
+    assert_eq!(h.eval("(do (def ^:dynamic *x* 5) *x*)"), 5);
     assert_eq!(flags(&mut h, "*x*"), 3);
     assert_eq!((h.eval(reader), h.read("*x*")), (5, 5));
     assert_eq!(h.eval("(binding [*y* 7] *y*)"), 7);

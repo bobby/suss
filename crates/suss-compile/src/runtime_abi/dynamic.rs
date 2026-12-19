@@ -309,10 +309,11 @@ pub(super) fn binding_set(b: &mut Builder, lookup: u32) -> u32 {
     ]);
     // The slot lookup is shared with dynamic reads. Report a miss to the
     // compiler without mutating the root or dereferencing the absent frame.
-    let mut update = vec![
+    let mut update = import_initialization_guard(0, 1);
+    update.extend([
         LocalGet(0), GlobalGet(CURRENT), Call(lookup), LocalSet(3), LocalSet(2),
         LocalGet(3), I32Const(0), I32GeS, If(BlockType::Result(ValType::I32)),
-    ];
+    ]);
     array(&mut update, 2);
     update.extend([
         LocalGet(3), LocalGet(1), ArraySet(ARGS), I32Const(1),

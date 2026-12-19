@@ -1436,7 +1436,10 @@ fn binding_initialization_releases_seal_for_ordinary_invocation_rebinding() {
           (if (== mode 1)
             (with-redefs [host/step (fn [] (future 41))] (await (host/step)))
             (if (== mode 2)
-              (do (set! host/step (fn [] (future 43))) (await (host/step)))
+              (do (try (set! host/step (fn [] (future 42)))
+                       (catch :default _
+                         (alter-var-root #'host/step (fn [_] (fn [] (future 43))))))
+                  (await (host/step)))
               (if (== mode 4)
                 (do (alter-var-root #'host/step (fn [_] (fn [] (future 47)))) (await (host/step)))
                 (do (if (== mode 3) (alter-var-root #'host/step (fn [_] saved)) nil) (await (host/step))))))))"#,

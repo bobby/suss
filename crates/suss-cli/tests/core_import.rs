@@ -537,11 +537,14 @@ fn imported_inc_dec_reject_objects_and_recover() {
 fn imported_inc_dec_alias_calls_capture_callee_before_mutating_operand() {
     let mut session = loaded();
     session
-        .eval("(ns review (:require [cljs.core :as core]))")
+        .eval("(ns suss.core)
+               (def replace-inc (fn [v] (def inc v)))
+               (def replace-dec (fn [v] (def dec v)))
+               (ns review (:require [cljs.core :as core]))")
         .unwrap();
     for (name, expected) in [("inc", 3.0f64), ("dec", 1.0f64)] {
         let source = format!(
-            "(ns suss.core) (def replace-{name} (fn [v] (def {name} v))) (ns review) (with-redefs [core/{name} core/{name}] ((if true core/{name} core/identity) (do (core/replace-{name} (fn [x] 90)) 2)))"
+            "(with-redefs [core/{name} core/{name}] ((if true core/{name} core/identity) (do (core/replace-{name} (fn [x] 90)) 2)))"
         );
         let value = session.eval(&source).unwrap();
         assert_eq!(number(&mut session, &value), num(expected));

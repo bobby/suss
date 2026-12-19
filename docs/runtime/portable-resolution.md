@@ -112,8 +112,8 @@ without the flag has no frame entry. A source read whose flags are exactly
 yields the unbound Var marker, and a dynamic one calls `binding-get`, which searches the
 frames. `binding-get` skips the search for a cell that isn't dynamic. So a
 var's reads cost the same however many `binding`s enclose them, unless the
-var itself has been bound (#354). Suss doesn't require `^:dynamic` to bind a
-var, so the flag follows what is bound rather than its metadata.
+var itself has been bound (#354). The compiler checks `^:dynamic` for source `binding`. The runtime flag
+records whether the cell has ever been pushed into a frame.
 Fresh [forward-declaration evidence](forward-declarations.md) supersedes the old
 source-read assumption while preserving the ABI cell distinction.
 

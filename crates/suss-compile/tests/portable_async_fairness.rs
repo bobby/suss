@@ -50,6 +50,7 @@ fn computing_loop_yields_to_completed_pending_io_before_cpu_finishes() {
 fn loop_yield_preserves_parallel_parameters_capture_dynamic_and_finally_across_gc() {
     let mut h = Harness::new();
     h.bind_number("v", 1);
+    h.source("(def ^:dynamic v v)");
     h.bind_number("trace", 0);
     h.bind_number("cleanup", 0);
     let owner = h.source("(let [captured 7] (suss.async/future* (binding [test/v 5] (try (loop [n 0 a 1 b 2] (if (< n 4) (do (def trace (+ test/trace test/v)) (recur (+ n 1) b a)) (+ captured (+ (* a 10) b)))) (finally (def cleanup (+ test/cleanup 1)))))))");

@@ -10,7 +10,7 @@ fn namespace_session_compiled_macro_imports_execute_phase_dependencies_and_alias
     std::fs::create_dir(&sources).unwrap();
     std::fs::write(
         sources.join("helper.sus"),
-        "(ns helper) (def bias 2) (def set-bias (fn [n] (def bias n))) (def bump (fn [x] (+ x bias)))",
+        "(ns helper) (def bias 2) (def set-bias (fn [n] (def bias n) bias)) (def bump (fn [x] (+ x bias)))",
     )
     .unwrap();
     std::fs::write(
