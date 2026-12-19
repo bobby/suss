@@ -6,10 +6,10 @@
   "tool": "scripts/core_import.py",
   "tool-sha256": "0c2585ec1f363b3719d06ad7fa597b2b7b2ce75eef809f4724b8f36999860f88",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
-  "review-validator-sha256": "762905aafeff9159f0efc5e783f764cec85c4cbf5f8ce808bc726b2c521eb475",
+  "review-validator-sha256": "9b40024309f0348c3468ef591f2dc6790cd915a64b3abc63091c00fd95eabf74",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "bec611e1da31e086c1558106e533a08753836c1fe03ffb6ef8b8027fd051931c",
-  "reviews-sha256": "c1c7db742742aec16818b8bd5a8a0271aeeb3ac1e03cbb9a6d15a4cbe6e0d077",
+  "recipe-sha256": "5ec1c15c1c090554c289a2ecc32ae033dbbb1ae7328db1affcbd02aab749c0ac",
+  "reviews-sha256": "5892cc91331e67918802eeb5b33c478c28a908d5342cb187526a9fb4ec84d3e2",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -2368,6 +2368,7 @@
         "runtime:IDeref:720"
       ],
       "semantic-tests": [
+        "tests/oracle/core-import-cases.json",
         "crates/suss-cli/tests/portable_sequences.rs",
         "tests/oracle/sequence-cases.json",
         "docs/runtime/sequence-reduction.md"
@@ -17550,7 +17551,7 @@
     },
     "literals": {
       "path": "docs/compatibility/bootstrap/literal-constructors.sus",
-      "sha256": "1ecb5f4467df0e7b9a9e3b1ed915715aad526abe7c2cf793b3b07db6c760c361"
+      "sha256": "41376db783fd3528c24508e9451befb0aadb00d53ac14599ece644e80b508c45"
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
@@ -17570,7 +17571,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "79744893a943d84163a3d91ff0091e3ed98b87d094ae66b3d93df4cb22b3a994"
+      "sha256": "701809e376f25b03be65ac43cb1a960c43d4644b205a5aacbced1c0eb17500ad"
     }
   },
   "files": {
@@ -18142,6 +18143,6 @@
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
     "extracted/0564.cljs": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
     "extracted/0565.cljs": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
-    "suss/core.sus": "44dea1ab9262299ec289b15d028bb2a564f7741fe4c2c711bb63b58e82afc707"
+    "suss/core.sus": "c54b804a429e0082a0c7f782965efce98a6617f1d90e6cd23ec3e8f1603eb0db"
   }
 }

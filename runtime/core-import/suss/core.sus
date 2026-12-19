@@ -10733,8 +10733,8 @@ reduces them without incurring seq initialization"
   (fn [xform sources]
     (transformer-iterator xform (MultiIterator. (to-array sources)) true)))
 ;; Literal construction is distinct from assoc and the public collection
-;; constructors, which can replace an existing key. Report the first
-;; repeated key in input order, including nil and false.
+;; constructors, which can replace an existing key. The JVM small-map
+;; constructor reports the first key that has an equal key later.
 (def ^:private duplicate-key!
   (fn [key]
     (throw (suss.bootstrap/error (str_ "Duplicate key: " (if (nil? key) "null" key))))))
@@ -10742,11 +10742,11 @@ reduces them without incurring seq initialization"
 (set! (.-createWithCheck PersistentArrayMap)
   (fn [items]
     (let [len (alength items)]
-      (loop [i 2]
+      (loop [i 0]
         (when (< i len)
           (let [key (aget items i)]
-            (loop [j 0]
-              (when (< j i)
+            (loop [j (+ i 2)]
+              (when (< j len)
                 (when (key-test key (aget items j)) (duplicate-key! key))
                 (recur (+ j 2)))))
           (recur (+ i 2))))
@@ -14151,18 +14151,29 @@ reduces them without incurring seq initialization"
 (def booleans (fn [x] (array-cast "[Z" x)))
 (def chars (fn [x] (array-cast "[C" x)))
 
-;; Resolve through the same aliases, excludes and refers as syntax quote.
-;; The native namespace catalog returns the live Var for this phase.
+;; The syntax-quote catalog can name an unbound symbol and can omit
+;; bootstrap Vars. Consult the live namespace table for actual bindings.
+(def ^:private core-ns-alias
+  (fn [ns] (if (or (= ns 'clojure.core) (= ns 'cljs.core)) 'suss.core ns)))
+(def ^:private qualified-var
+  (fn [sym]
+    (let [owner (find-ns (core-ns-alias (symbol (namespace sym))))]
+      (when owner (get (ns-interns owner) (symbol (name sym)))))))
 (def ns-resolve
   (fn
     ([ns sym] (ns-resolve ns nil sym))
     ([ns env sym]
      (when-not (contains? env sym)
-       (let [target (binding [*ns* (the-ns ns)] (reader-resolve-symbol sym))
-             scope (namespace target)
-             ns-name (if (= scope "cljs.core") "suss.core" scope)
-             owner (if scope (find-ns (symbol ns-name)) (the-ns ns))]
-         (when owner (get (ns-interns owner) (symbol (name target)))))))))
+       (run-pending-publication!)
+       (let [scope (the-ns (core-ns-alias ns))]
+         (if (namespace sym)
+           (qualified-var (binding [*ns* scope] (reader-resolve-symbol sym)))
+           (or (get (ns-interns scope) sym)
+               (if-let [target (get (namespace-slot scope ns-refers-slot) (name sym))]
+                 (qualified-var target)
+                 (when-not (name-list-contains? (namespace-slot scope ns-excluded-slot) (name sym))
+                   (let [v (get (ns-interns 'suss.core) sym)]
+                     (when-not (:private (meta v)) v)))))))))))
 (def resolve
   (fn
     ([sym] (ns-resolve *ns* sym))

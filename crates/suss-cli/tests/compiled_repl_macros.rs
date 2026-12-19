@@ -275,3 +275,21 @@ fn quoted_macroexpand_uses_compiled_macros_and_respects_lexical_shadowing() {
     assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
     assert!(String::from_utf8(output.stdout).unwrap().ends_with("true\ntrue\ntrue\n"));
 }
+
+#[test]
+fn prompt_resolves_live_core_and_local_vars_with_aliases_and_exclusions() {
+    let output = repl(concat!(
+        "(ns demo.origin)\n",
+        "(def field 42)\n",
+        "(ns demo.lookup (:refer-clojure :exclude [map]) ",
+        "(:require [demo.origin :as o :refer [field] :rename {field renamed}]))\n",
+        "(def inc 55)\n",
+        "[(= #'inc (resolve 'inc)) (nil? (resolve 'map)) ",
+        "(= #'demo.origin/field (resolve 'o/field) (resolve 'renamed)) ",
+        "(= #'clojure.core/inc (ns-resolve 'user 'inc)) ",
+        "(= #'clojure.core/map (resolve 'clojure.core/map))]\n",
+    ));
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
+    assert!(String::from_utf8(output.stdout).unwrap().ends_with("[true true true true true]\n"));
+}

@@ -1549,14 +1549,14 @@
    :tests ["crates/suss-cli/tests/portable_sequences.rs" "tests/oracle/sequence-cases.json" "docs/runtime/sequence-reduction.md"]}
   "runtime:deref:1537"
   {:source-sha256 "1a48edff54f4b80c350d42444d235926178b95cb9acc856225b42432930cb822" :visibility :public
-   :arities {:fixed [1] :variadic-min nil}
+   :arities {:fixed [1 3] :variadic-min nil}
    :dependencies ["runtime:IDeref:720"]
    :classification :adapted
-   :rationale "Retained complete pinned reduction source and protocol/type declarations. Source list/array/string/iterator reduction and reduced termination execute; full persistent types, lazy/chunked/transducer/compiled macro acceptance remain unfinished."
+   :rationale "Accept a reference alone or dispatch a timeout and fallback through IDerefWithTimeout. Retained complete pinned reduction source and protocol/type declarations. Source list/array/string/iterator reduction and reduced termination execute; full persistent types, lazy/chunked/transducer/compiled macro acceptance remain unfinished."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/sequence-deref.json"
    :alternative nil
-   :tests ["crates/suss-cli/tests/portable_sequences.rs" "tests/oracle/sequence-cases.json" "docs/runtime/sequence-reduction.md"]}
+   :tests ["tests/oracle/core-import-cases.json" "crates/suss-cli/tests/portable_sequences.rs" "tests/oracle/sequence-cases.json" "docs/runtime/sequence-reduction.md"]}
   "runtime:array-reduce:1569"
   {:source-sha256 "a4f125c771a0710768362df19a35a0ebe6a9e1d0b3a439c670a152bb7d338fa8" :visibility :private
    :arities {:fixed [2 3 4] :variadic-min nil}
@@ -6758,16 +6758,16 @@
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "crates/suss-cli/tests/clojure_char.rs"]}
   "runtime:unchecked-add:2861"
   {:source-sha256 "bde68a16c15e01bc9fa7ab225ee16921d3b86b8d9bff09c42f9ea719f17b93a9"
-   :visibility :public :arities {:fixed [0 1 2] :variadic-min 2}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["long"]
-   :classification :adapted :rationale "Exact long arithmetic wraps on overflow. Preserve Clojure numeric dispatch for other operands."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Exact long arithmetic wraps on overflow. Preserve Clojure numeric dispatch for other operands."
    :status :in-progress :adaptation-path "docs/compatibility/bootstrap/exact-integers.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/clojure_unchecked_ratios.rs"]}
   "runtime:unchecked-add-int:2868"
   {:source-sha256 "9ec6511932af0665c3e94ecc6263fa128321424e6c6d531b3ed05f9f23e3feeb"
-   :visibility :public :arities {:fixed [0 1 2] :variadic-min 2}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["int"]
-   :classification :adapted :rationale "Signed 32-bit wrapping operations use the internal int conversion after arithmetic."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Signed 32-bit wrapping operations use the internal int conversion after arithmetic."
    :status :in-progress :adaptation-path "docs/compatibility/bootstrap/exact-integers.sus" :alternative nil
    :tests ["tests/oracle/core-import-cases.json"]}
   "runtime:unchecked-dec:2875"
@@ -6786,9 +6786,9 @@
    :tests ["tests/oracle/core-import-cases.json"]}
   "runtime:unchecked-divide-int:2885"
   {:source-sha256 "3fbd2334a4aee93057eae9d67e344285fa76543030bca869992557aca81bdf6d"
-   :visibility :public :arities {:fixed [1 2] :variadic-min 2}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["int"]
-   :classification :adapted :rationale "Signed 32-bit wrapping operations use the internal int conversion after arithmetic."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Signed 32-bit wrapping operations use the internal int conversion after arithmetic."
    :status :in-progress :adaptation-path "docs/compatibility/bootstrap/exact-integers.sus" :alternative nil
    :tests ["tests/oracle/core-import-cases.json"]}
   "runtime:unchecked-inc:2892"
@@ -6807,16 +6807,16 @@
    :tests ["tests/oracle/core-import-cases.json"]}
   "runtime:unchecked-multiply:2898"
   {:source-sha256 "4fcced5dbfbfe19589a628fadb4fe90c8d15629a2266a76fdc6f56b76434fb2c"
-   :visibility :public :arities {:fixed [0 1 2] :variadic-min 2}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["long"]
-   :classification :adapted :rationale "Exact long arithmetic wraps on overflow. Preserve Clojure numeric dispatch for other operands."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Exact long arithmetic wraps on overflow. Preserve Clojure numeric dispatch for other operands."
    :status :in-progress :adaptation-path "docs/compatibility/bootstrap/exact-integers.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/clojure_unchecked_ratios.rs"]}
   "runtime:unchecked-multiply-int:2905"
   {:source-sha256 "90da17ad0ca16741843bdac3a2364ca32f8c47bb55405d843505a94594778a1e"
-   :visibility :public :arities {:fixed [0 1 2] :variadic-min 2}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["int"]
-   :classification :adapted :rationale "Signed 32-bit wrapping operations use the internal int conversion after arithmetic."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Signed 32-bit wrapping operations use the internal int conversion after arithmetic."
    :status :in-progress :adaptation-path "docs/compatibility/bootstrap/exact-integers.sus" :alternative nil
    :tests ["tests/oracle/core-import-cases.json"]}
   "runtime:unchecked-negate:2912"
@@ -6842,16 +6842,16 @@
    :tests ["tests/oracle/core-import-cases.json"]}
   "runtime:unchecked-subtract:2923"
   {:source-sha256 "8f32e616cc535f2b6ba0da1ef4ad3f11a83463194428ab0d08c2d3b47a0c85ca"
-   :visibility :public :arities {:fixed [1 2] :variadic-min 2}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["long"]
-   :classification :adapted :rationale "Exact long arithmetic wraps on overflow. Preserve Clojure numeric dispatch for other operands."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Exact long arithmetic wraps on overflow. Preserve Clojure numeric dispatch for other operands."
    :status :in-progress :adaptation-path "docs/compatibility/bootstrap/exact-integers.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/clojure_unchecked_ratios.rs"]}
   "runtime:unchecked-subtract-int:2930"
   {:source-sha256 "ca8076cdb0e755ac169c0261142aa343ac58985ce7d5da9db88525c84050a68e"
-   :visibility :public :arities {:fixed [1 2] :variadic-min 2}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["int"]
-   :classification :adapted :rationale "Signed 32-bit wrapping operations use the internal int conversion after arithmetic."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Signed 32-bit wrapping operations use the internal int conversion after arithmetic."
    :status :in-progress :adaptation-path "docs/compatibility/bootstrap/exact-integers.sus" :alternative nil
    :tests ["tests/oracle/core-import-cases.json"]}
   "runtime:unchecked-int:2947"
@@ -7297,7 +7297,7 @@
    :tests ["tests/oracle/core-import-cases.json"]}
   "runtime:create-ns:12173"
   {:source-sha256 "c369293804f41f67c1b64cb80ed0c9f4360cc4e1ac9d684d43091f123119f47d"
-   :visibility :public :arities {:fixed [1 2] :variadic-min nil}
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
    :dependencies ["intern-namespace" "ns-interns"]
    :classification :adapted :rationale "Use the native session catalog and intern names by symbol. The second create-ns argument is a JavaScript namespace object and has no counterpart."
    :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
@@ -7955,16 +7955,16 @@
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-add:1101"
   {:source-sha256 "0d835d61268b9275aea0e3366e1c20d380af970e61ea257153ed7414c1e16912"
-   :visibility :public :arities {:fixed [] :variadic-min 0}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["ADR-0003"]
-   :classification :adapted :rationale "Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
    :status :in-progress :adaptation-path "runtime/core-import/suss/core.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-add-int:1104"
   {:source-sha256 "824ccb8d912cbfbcfdaafd0ca992edd378cd67fcfbdc648625c30a945affac76"
-   :visibility :public :arities {:fixed [] :variadic-min 0}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["ADR-0003"]
-   :classification :adapted :rationale "Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
    :status :in-progress :adaptation-path "runtime/core-import/suss/core.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-dec:1107"
@@ -7983,9 +7983,9 @@
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-divide-int:1113"
   {:source-sha256 "2063d36b7afba3b56fd69183e012360a68e13446a1a5a27d98a9fa2480944af0"
-   :visibility :public :arities {:fixed [] :variadic-min 0}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["ADR-0003"]
-   :classification :adapted :rationale "Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
    :status :in-progress :adaptation-path "runtime/core-import/suss/core.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-inc:1116"
@@ -8004,16 +8004,16 @@
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-multiply:1122"
   {:source-sha256 "cc2b66ff81f331029b559a1100dd6496f73a76faea3f8009b8e6adaa9ab16d4d"
-   :visibility :public :arities {:fixed [] :variadic-min 0}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["ADR-0003"]
-   :classification :adapted :rationale "Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
    :status :in-progress :adaptation-path "runtime/core-import/suss/core.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-multiply-int:1125"
   {:source-sha256 "179b7891c81499c18ebfcd67326f4a22c13bd3bc2076c85634f47c1efba7c661"
-   :visibility :public :arities {:fixed [] :variadic-min 0}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["ADR-0003"]
-   :classification :adapted :rationale "Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
    :status :in-progress :adaptation-path "runtime/core-import/suss/core.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-negate:1128"
@@ -8039,16 +8039,16 @@
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-subtract:1137"
   {:source-sha256 "1ab94354fbb3ca4821075e3fd3d59318936829606effc939be3303a37cde89d5"
-   :visibility :public :arities {:fixed [] :variadic-min 0}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["ADR-0003"]
-   :classification :adapted :rationale "Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
    :status :in-progress :adaptation-path "runtime/core-import/suss/core.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:unchecked-subtract-int:1140"
   {:source-sha256 "074f860423ba01f79a3d976becc5a6a2c311680c57e060691116b406597fc472"
-   :visibility :public :arities {:fixed [] :variadic-min 0}
+   :visibility :public :arities {:fixed [2] :variadic-min nil}
    :dependencies ["ADR-0003"]
-   :classification :adapted :rationale "Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
+   :classification :adapted :rationale "Use the binary arity from Clojure 1.12.6 for unchecked arithmetic. Use Clojure numeric operators and casts. Numeric dispatch replaces JavaScript operator expansion and private operator builders."
    :status :in-progress :adaptation-path "runtime/core-import/suss/core.sus" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_longs_doubles.rs" "crates/suss-cli/tests/compiled_core_casts.rs" "tests/oracle/core-import-cases.json"]}
   "macro:-:1143"
@@ -8732,16 +8732,16 @@
    :tests ["tests/oracle/function-parameter-cases.json" "crates/suss-compile/tests/portable_calling_convention.rs"]}
   "macro:defn:3364"
   {:source-sha256 "4d995757211382988acf3fedfe1dc07bf302c924bea2ca917043a0222e718679"
-   :visibility :public :arities nil
+   :visibility :public :arities {:fixed [] :variadic-min 1}
    :dependencies ["fn" "def"]
-   :classification :adapted :rationale "Compile the upstream definition macro using the Suss Macro session."
+   :classification :adapted :rationale "The compiler provides form and environment before the name and declaration forms. Compile the upstream definition macro using the Suss Macro session."
    :status :in-progress :adaptation-path "crates/suss-compile/src/portable/macros/upstream/defn.rs" :alternative nil
    :tests ["crates/suss-cli/tests/compiled_macro_declaration_functions.rs" "crates/suss-cli/tests/compiled_source_macros.rs"]}
   "macro:resolve:3486"
   {:source-sha256 "a4992c8496855a343e00c1f22189b6f0b35ed18b62fae1804e5d1fb953464e0f"
-   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :visibility :public :arities {:fixed [1 2] :variadic-min nil}
    :dependencies ["ns-interns"]
-   :classification :adapted :rationale "Query actual interned Vars through the native phase catalog and compiled namespace resolver."
+   :classification :adapted :rationale "Accept a symbol or an explicit local environment followed by a symbol. Query actual interned Vars through the native phase catalog and compiled namespace resolver."
    :status :in-progress :adaptation-path "docs/compatibility/bootstrap/portable-api.sus" :alternative nil
    :tests ["tests/oracle/core-import-cases.json" "crates/suss-cli/tests/clojure_eval.rs"]}
  }}

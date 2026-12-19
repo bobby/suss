@@ -326,18 +326,29 @@
 (def booleans (fn [x] (array-cast "[Z" x)))
 (def chars (fn [x] (array-cast "[C" x)))
 
-;; Resolve through the same aliases, excludes and refers as syntax quote.
-;; The native namespace catalog returns the live Var for this phase.
+;; The syntax-quote catalog can name an unbound symbol and can omit
+;; bootstrap Vars. Consult the live namespace table for actual bindings.
+(def ^:private core-ns-alias
+  (fn [ns] (if (or (= ns 'clojure.core) (= ns 'cljs.core)) 'suss.core ns)))
+(def ^:private qualified-var
+  (fn [sym]
+    (let [owner (find-ns (core-ns-alias (symbol (namespace sym))))]
+      (when owner (get (ns-interns owner) (symbol (name sym)))))))
 (def ns-resolve
   (fn
     ([ns sym] (ns-resolve ns nil sym))
     ([ns env sym]
      (when-not (contains? env sym)
-       (let [target (binding [*ns* (the-ns ns)] (reader-resolve-symbol sym))
-             scope (namespace target)
-             ns-name (if (= scope "cljs.core") "suss.core" scope)
-             owner (if scope (find-ns (symbol ns-name)) (the-ns ns))]
-         (when owner (get (ns-interns owner) (symbol (name target)))))))))
+       (run-pending-publication!)
+       (let [scope (the-ns (core-ns-alias ns))]
+         (if (namespace sym)
+           (qualified-var (binding [*ns* scope] (reader-resolve-symbol sym)))
+           (or (get (ns-interns scope) sym)
+               (if-let [target (get (namespace-slot scope ns-refers-slot) (name sym))]
+                 (qualified-var target)
+                 (when-not (name-list-contains? (namespace-slot scope ns-excluded-slot) (name sym))
+                   (let [v (get (ns-interns 'suss.core) sym)]
+                     (when-not (:private (meta v)) v)))))))))))
 (def resolve
   (fn
     ([sym] (ns-resolve *ns* sym))
