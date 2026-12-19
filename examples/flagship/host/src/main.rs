@@ -97,11 +97,11 @@ fn main() -> wasmtime::Result<()> {
         );
         // 3 * 19.99 + 2 * 0.10 = 59.97 + 0.20 = 60.17
         // 10% tier (6.017) + WELCOME5 (5.00) = 11.017 -> 11.02
-        // taxable = 49.153, tax @ 8% = 3.93224 -> 3.93, total = 53.08524 -> 53.09
+        // taxable = 60.17 - 11.02 = 49.15, tax @ 8% = 3.932 -> 3.93, total = 49.15 + 3.93 = 53.08
         assert_eq!(quote.subtotal, "60.17");
         assert_eq!(quote.discount, "11.02");
         assert_eq!(quote.tax, "3.93");
-        assert_eq!(quote.total, "53.09");
+        assert_eq!(quote.total, "53.08");
         assert_eq!(quote.item_count, 5);
         assert_eq!(quote.applied_coupon.as_deref(), Some("WELCOME5"));
 

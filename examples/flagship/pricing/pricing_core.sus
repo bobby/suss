@@ -5,9 +5,11 @@
   {"SAVE10" 0.10M
    "WELCOME5" 5.00M})
 
-(defn format-cents [amount]
-  (let [cents (long (quot (+ (* amount 100M) 0.5M) 1M))
-        whole (quot cents 100)
+(defn to-cents [amount]
+  (long (quot (+ (* amount 100M) 0.5M) 1M)))
+
+(defn format-cents [cents]
+  (let [whole (quot cents 100)
         frac (rem cents 100)]
     (str whole "." (when (< frac 10) "0") frac)))
 
@@ -85,14 +87,15 @@
                       coupon-res
                       (let [[c-disc applied] (result/unwrap! coupon-res)
                             raw-disc (+ (result/unwrap! tier-res) c-disc)
-                            discount (clamp-discount subtotal raw-disc)
-                            taxable (- subtotal discount)
-                            tax (* taxable (result/unwrap! tax-res))
-                            total (+ taxable tax)]
+                            subtotal-c (to-cents subtotal)
+                            discount-c (to-cents (clamp-discount subtotal raw-disc))
+                            taxable-c (- subtotal-c discount-c)
+                            tax-c (to-cents (* (/ (bigdec taxable-c) 100M) (result/unwrap! tax-res)))
+                            total-c (+ taxable-c tax-c)]
                         (result/ok
-                          {:subtotal (format-cents subtotal)
-                           :discount (format-cents discount)
-                           :tax (format-cents tax)
-                           :total (format-cents total)
+                          {:subtotal (format-cents subtotal-c)
+                           :discount (format-cents discount-c)
+                           :tax (format-cents tax-c)
+                           :total (format-cents total-c)
                            :item-count item-count
                            :applied-coupon applied})))))))))))))

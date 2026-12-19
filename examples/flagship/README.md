@@ -20,7 +20,7 @@ to WebAssembly GC and the Component Model with zero JVM dependency:
 - **WASI HTTP response body size ([#772](https://github.com/bobby/suss/issues/772)):**
   `suss.wit.stream/write` currently writes a single chunk of at most 16 items,
   so this HTTP service keeps response bodies under 16 bytes (`ok\n`,
-  `total=53.09\n`, `not found\n`). Multi-chunk streaming writes are tracked in
+  `total=53.08\n`, `not found\n`). Multi-chunk streaming writes are tracked in
   `#772`.
 - **`--optimize` and async exports:** Binaryen `--optimize` currently runs
   synchronous exports only (`--sync-only` on `suss-flagship-host`); async WIT
