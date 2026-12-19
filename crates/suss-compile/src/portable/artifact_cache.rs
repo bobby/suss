@@ -328,6 +328,22 @@ mod tests {
         assert_eq!(cache.stats().hits, before.hits + 1);
     }
     #[test]
+    fn extended_macro_catalog_keeps_fragments_reusable_without_ignoring_dependencies() {
+        let mut cache = ArtifactCache::default();
+        let function = graph("42");
+        let mut deps = vec![("record-source".into(), "a".repeat(64))];
+        deps.extend((0..210).map(|i| (format!("macro:suss.core/m{i:03}"), "b".repeat(64))));
+        deps.push(("macro:suss.core/m209".into(), "c".repeat(64)));
+        let original = emit(&mut cache, &function, "42", Some(&deps));
+        deps.rotate_left(1);
+        deps.swap(208, 209);
+        assert_eq!(emit(&mut cache, &function, "42", Some(&deps)), original);
+        assert_eq!(cache.stats().hits, 1);
+        deps[1].1 = "d".repeat(64);
+        emit(&mut cache, &function, "42", Some(&deps));
+        assert_eq!(cache.stats().misses, 2);
+    }
+    #[test]
     fn source_cache_distinguishes_source_dependency_phase_and_origin() {
         let mut cache = ArtifactCache::default();
         let function = graph("42");
@@ -686,6 +702,29 @@ fn probe_key_work<T>(
         None => result.map(Some),
     }
 }
+// Compare names before hashes and charge only the bytes examined. Charging
+// both entire hashes for every unequal name crowds out ordinary source units
+// as the shipped macro catalog grows.
+fn dependency_order(
+    left: &(String, String),
+    right: &(String, String),
+    meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,
+) -> Result<std::cmp::Ordering, Diagnostic> {
+    for (a, b) in [(&left.0, &right.0), (&left.1, &right.1)] {
+        meter(1)?;
+        for (x, y) in a.bytes().zip(b.bytes()) {
+            meter(2)?;
+            if x != y {
+                return Ok(x.cmp(&y));
+            }
+        }
+        if a.len() != b.len() {
+            return Ok(a.len().cmp(&b.len()));
+        }
+    }
+    Ok(std::cmp::Ordering::Equal)
+}
+
 fn artifact_key(
     function: &ir::Function,
     phase: Phase,
@@ -726,10 +765,7 @@ fn artifact_key(
         while current > 0 {
             let left = dependencies[current - 1];
             let right = dependencies[current];
-            for text in [&left.0, &left.1, &right.0, &right.1] {
-                meter(text.len() as u64)?;
-            }
-            if left <= right {
+            if !dependency_order(left, right, meter)?.is_gt() {
                 break;
             }
             dependencies.swap(current - 1, current);
