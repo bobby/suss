@@ -1927,9 +1927,17 @@ notices and must have reproducible extraction/patch provenance.
 `python3 scripts/cljs_reviews.py` validates the pinned source and the strict EDN
 data overlay. It rejects stale source hashes, unknown/duplicate IDs, missing or
 unknown fields, invalid arities and unsupported schema versions. It parses data
-only. The initial empty overlay reports **0 reviewed, 1,065 unassessed**.
-A review is not an executing test result; `:tests` lists evidence references for
-reviewers to inspect. Full compatibility requires the separate executing suites.
+only. Run `python3 scripts/cljs_reviews.py --check-public` to require an
+assessment for every pinned declaration and check public visibility, callable
+arities and evidence paths. Use `--report` to emit JSON containing the upstream
+and caller signatures, protocol members, generated constructors, adaptations,
+exclusions, alternatives and evidence links. Read the declaration's rationale
+for differences such as the implicit form and environment in `defmacro`.
+
+A signature and a test reference establish what to run. The actual outcomes
+come from the named tests and the vendored suite.
+An in-progress review may include a tested Suss API and unfinished upstream
+implementation details. Check its stated scope before relying on it.
 
 Each `:reviews` entry is keyed by the exact generated declaration ID and contains:
 

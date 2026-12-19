@@ -14,10 +14,6 @@
    "stage": "namespace",
    "diagnostic": "clojure.core-test.binding (Some(\"<root>/clojure/core_test/binding.cljc\")): Unresolved Runtime name future at bytes 225..2775"
   },
-  "clojure.core-test.boolean-qmark": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.boolean-qmark (Some(\"<root>/clojure/core_test/boolean_qmark.cljc\")): Unresolved Runtime name boolean? at bytes 279..941"
-  },
   "clojure.core-test.bound-fn": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.bound-fn (Some(\"<root>/clojure/core_test/bound_fn.cljc\")): Unresolved Runtime name bound-fn at bytes 262..1891"
@@ -25,10 +21,6 @@
   "clojure.core-test.bound-fn-star": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.bound-fn-star (Some(\"<root>/clojure/core_test/bound_fn_star.cljc\")): Unresolved Runtime name bound-fn* at bytes 290..1947"
-  },
-  "clojure.core-test.comment": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.comment (Some(\"<root>/clojure/core_test/comment.cljc\")): Unresolved Runtime name comment at bytes 237..443"
   },
   "clojure.core-test.format": {
    "stage": "namespace",
@@ -58,18 +50,6 @@
    "stage": "namespace",
    "diagnostic": "clojure.core-test.parents (Some(\"<root>/clojure/core_test/parents.cljc\")): Unresolved Runtime name clojure.core_test.parents.TestParentsProtocol at bytes 244..8534"
   },
-  "clojure.core-test.parse-boolean": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.parse-boolean (Some(\"<root>/clojure/core_test/parse_boolean.cljc\")): Unresolved Runtime name parse-boolean at bytes 246..1526"
-  },
-  "clojure.core-test.parse-double": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.parse-double (Some(\"<root>/clojure/core_test/parse_double.cljc\")): Unresolved Runtime name parse-double at bytes 245..1751"
-  },
-  "clojure.core-test.parse-uuid": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.parse-uuid (Some(\"<root>/clojure/core_test/parse_uuid.cljc\")): Unresolved Runtime name parse-uuid at bytes 259..2057"
-  },
   "clojure.core-test.rand": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.rand (Some(\"<root>/clojure/core_test/rand.cljc\")): Unresolved Runtime name p/when-var-exists at bytes 178..195"
@@ -94,33 +74,13 @@
    "stage": "namespace",
    "diagnostic": "clojure.core-test.remove-watch (Some(\"<root>/clojure/core_test/remove_watch.cljc\")): Unresolved Runtime name ref at bytes 238..8527"
   },
-  "clojure.core-test.shuffle": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.shuffle (Some(\"<root>/clojure/core_test/shuffle.cljc\")): Unresolved Runtime name shuffle at bytes 239..1519"
-  },
-  "clojure.core-test.special-symbol-qmark": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.special-symbol-qmark (Some(\"<root>/clojure/core_test/special_symbol_qmark.cljc\")): Unresolved Runtime name special-symbol? at bytes 241..1558"
-  },
   "clojure.core-test.taps": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.taps (Some(\"<root>/clojure/core_test/taps.cljc\")): Unresolved Runtime name clojure.lang.IPending at bytes 222..3465"
   },
-  "clojure.core-test.uuid-qmark": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.uuid-qmark (Some(\"<root>/clojure/core_test/uuid_qmark.cljc\")): Unresolved Runtime name parse-uuid at bytes 231..1206"
-  },
-  "clojure.core-test.when-first": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.when-first (Some(\"<root>/clojure/core_test/when_first.cljc\")): Unresolved Runtime name when-first at bytes 241..1445"
-  },
   "clojure.core-test.when-let": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.when-let (Some(\"<root>/clojure/core_test/when_let.cljc\")): Unresolved Runtime name macroexpand at bytes 244..2234"
-  },
-  "clojure.core-test.with-out-str": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.with-out-str (Some(\"<root>/clojure/core_test/with_out_str.cljc\")): Unresolved Runtime name with-out-str at bytes 588..1478"
+   "stage": "compile",
+   "diagnostic": "Compiled macro expansion failed during compiled macro invocation: when-let requires exactly 2 forms in binding vector at bytes 244..2234"
   },
   "clojure.string-test.blank-qmark": {
    "stage": "namespace",
@@ -169,6 +129,27 @@
   "clojure.core-test.assoc/test-assoc#32": "verdict:fail",
   "clojure.core-test.assoc/test-assoc#34": "verdict:fail",
   "clojure.core-test.assoc/test-assoc#35": "verdict:fail",
+  "clojure.core-test.boolean-qmark/test-boolean?#1": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#10": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#11": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#12": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#13": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#14": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#15": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#16": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#17": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#18": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#19": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#2": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#20": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#21": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#3": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#4": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#5": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#6": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#7": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#8": "count:18/21",
+  "clojure.core-test.boolean-qmark/test-boolean?#9": "count:18/21",
   "clojure.core-test.char-qmark/test-char?#33": "verdict:fail",
   "clojure.core-test.char-qmark/test-char?#34": "verdict:fail",
   "clojure.core-test.contains-qmark/test-contains?#69": "verdict:fail",
@@ -242,7 +223,27 @@
   "clojure.core-test.num/test-num#7": "count:26/18",
   "clojure.core-test.num/test-num#8": "count:26/18",
   "clojure.core-test.num/test-num#9": "count:26/18",
+  "clojure.core-test.parse-boolean/test-parse-boolean#21": "verdict:fail",
+  "clojure.core-test.parse-double/test-parse-double#33": "verdict:fail",
   "clojure.core-test.parse-long/test-parse-long#28": "verdict:fail",
+  "clojure.core-test.parse-uuid/test-parse-uuid#1": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#10": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#11": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#12": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#13": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#14": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#15": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#16": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#17": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#18": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#2": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#3": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#4": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#5": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#6": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#7": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#8": "count:17/18",
+  "clojure.core-test.parse-uuid/test-parse-uuid#9": "count:17/18",
   "clojure.core-test.pr-str/test-pr-str#2": "verdict:fail",
   "clojure.core-test.prn-str/test-prn-str#2": "verdict:fail",
   "clojure.core-test.remove/test-remove#18": "verdict:fail",

@@ -4,12 +4,12 @@
   "namespace": "suss.core",
   "phase": "runtime",
   "tool": "scripts/core_import.py",
-  "tool-sha256": "75e8c9d27b8656ce1e017587aac555faa89b973baee0d92b9ec7cd3b4929b711",
+  "tool-sha256": "0c2585ec1f363b3719d06ad7fa597b2b7b2ce75eef809f4724b8f36999860f88",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
-  "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
+  "review-validator-sha256": "762905aafeff9159f0efc5e783f764cec85c4cbf5f8ce808bc726b2c521eb475",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "7c5bf2fbe8fec9224e3d8ec04b997f9b2da6f0d14b88c39e71589cf18dce94ac",
-  "reviews-sha256": "be4095d85c66deff486044b1c30923cece1163ab8cdee6dd2589640b46cfad5c",
+  "recipe-sha256": "bec611e1da31e086c1558106e533a08753836c1fe03ffb6ef8b8027fd051931c",
+  "reviews-sha256": "c1c7db742742aec16818b8bd5a8a0271aeeb3ac1e03cbb9a6d15a4cbe6e0d077",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -1836,8 +1836,8 @@
       "extracted": "extracted/0056.cljs",
       "extracted-sha256": "e874f64beb23c4b37ce0c7bfc25261a8895f9301bc5552f7747e4c2661615ae3",
       "patch": "docs/compatibility/patches/sequence-counted-predicate.json",
-      "patch-sha256": "c2bc3150bf4cfef47d621feb3425f75aa418670cea9f788ed35b5b1243fc6e4a",
-      "adapted-form-sha256": "b69d901795418149e1b53474baf5bf0d80d906781f63e84c4915b2728e532190",
+      "patch-sha256": "5fad9ae43784f82d457b3cc5fc19e7fa2e6a828602a34118068b3658d9361b83",
+      "adapted-form-sha256": "f6c33eaaffdd564696cb2d8f04e0e794e0a5301661640cdc45f8841a7a6f8488",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -1950,8 +1950,8 @@
       "extracted": "extracted/0059.cljs",
       "extracted-sha256": "ce8b9d65f4b449f1b61c20adda90290a3300efbac36ec8cbf7d26155f582a8e0",
       "patch": "docs/compatibility/patches/sequence-accumulating-seq-count.json",
-      "patch-sha256": "2c1bae5f3d5fb2fb9e71c005dfb30b2098053d5b8de4f8a19d395e46707543ed",
-      "adapted-form-sha256": "92600956749d198935dc0fe03deec3624d1c196489380d28507d1f6b94c42a07",
+      "patch-sha256": "4908014f5f56aff1a6c5a7707d0626bf3c60afa5a2be368272d638ab64d4d6bb",
+      "adapted-form-sha256": "8f5c871a65e5de452752e3feeab0da8066804c78b63a9464920857bffaec8ad2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -10595,7 +10595,7 @@
       "semantic-tests": [
         "tests/oracle/lazy-transformation-cases.json",
         "crates/suss-cli/tests/portable_lazy_transformations.rs",
-        "crates/suss-cli/tests/clojure_chunk_effects.rs (JVM Clojure 1.12.6 return/effect-order and filter capture regressions)"
+        "crates/suss-cli/tests/clojure_chunk_effects.rs"
       ]
     },
     {
@@ -10762,7 +10762,7 @@
       "semantic-tests": [
         "tests/oracle/lazy-transformation-cases.json",
         "crates/suss-cli/tests/portable_lazy_transformations.rs",
-        "crates/suss-cli/tests/clojure_chunk_effects.rs (JVM Clojure 1.12.6 return/effect-order and filter capture regressions)"
+        "crates/suss-cli/tests/clojure_chunk_effects.rs"
       ]
     },
     {
@@ -10988,8 +10988,8 @@
         "runtime:apply"
       ],
       "semantic-tests": [
-        "tests/oracle/record-helper-cases.json (33 fresh pinned matches; native matches verified)",
-        "crates/suss-cli/tests/portable_record_helpers.rs (3 tests pass in both phases after GC; 0 failed/ignored/filtered)"
+        "tests/oracle/record-helper-cases.json",
+        "crates/suss-cli/tests/portable_record_helpers.rs"
       ]
     },
     {
@@ -11020,8 +11020,8 @@
         "runtime:apply"
       ],
       "semantic-tests": [
-        "tests/oracle/record-helper-cases.json (33 fresh pinned matches; native matches verified)",
-        "crates/suss-cli/tests/portable_record_helpers.rs (3 tests pass in both phases after GC; 0 failed/ignored/filtered)"
+        "tests/oracle/record-helper-cases.json",
+        "crates/suss-cli/tests/portable_record_helpers.rs"
       ]
     },
     {
@@ -11053,8 +11053,8 @@
         "compiler vector/rest destructuring"
       ],
       "semantic-tests": [
-        "tests/oracle/record-helper-cases.json (33 fresh pinned matches; native matches verified)",
-        "crates/suss-cli/tests/portable_record_helpers.rs (3 tests pass in both phases after GC; 0 failed/ignored/filtered)"
+        "tests/oracle/record-helper-cases.json",
+        "crates/suss-cli/tests/portable_record_helpers.rs"
       ]
     },
     {
@@ -11090,8 +11090,8 @@
         "runtime:TransientHashMap:8202"
       ],
       "semantic-tests": [
-        "tests/oracle/record-helper-cases.json (33 fresh pinned matches; native matches verified)",
-        "crates/suss-cli/tests/portable_record_helpers.rs (3 tests pass in both phases after GC; 0 failed/ignored/filtered)"
+        "tests/oracle/record-helper-cases.json",
+        "crates/suss-cli/tests/portable_record_helpers.rs"
       ]
     },
     {
@@ -11126,9 +11126,9 @@
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)",
-        "crates/suss-compile/tests/compile_expr.rs (reactivated originals and re-enabled str cases pass; 291 pass/0 fail/25 unsupported ignores retained)",
-        "tests/oracle/compiled-support-reactivation-cases.json (fresh pinned raw values/effects)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs",
+        "crates/suss-compile/tests/compile_expr.rs",
+        "tests/oracle/compiled-support-reactivation-cases.json"
       ]
     },
     {
@@ -11159,9 +11159,9 @@
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)",
-        "crates/suss-compile/tests/compile_expr.rs (reactivated originals and re-enabled str cases pass; 291 pass/0 fail/25 unsupported ignores retained)",
-        "tests/oracle/compiled-support-reactivation-cases.json (fresh pinned raw values/effects)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs",
+        "crates/suss-compile/tests/compile_expr.rs",
+        "tests/oracle/compiled-support-reactivation-cases.json"
       ]
     },
     {
@@ -11195,7 +11195,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs"
       ]
     },
     {
@@ -11230,7 +11230,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs"
       ]
     },
     {
@@ -11270,7 +11270,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs"
       ]
     },
     {
@@ -11302,7 +11302,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs"
       ]
     },
     {
@@ -11338,7 +11338,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs"
       ]
     },
     {
@@ -11374,7 +11374,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs"
       ]
     },
     {
@@ -11401,7 +11401,7 @@
       "dependencies": [],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs"
       ]
     },
     {
@@ -11438,7 +11438,7 @@
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
-        "crates/suss-cli/tests/portable_record_graph_runtime.rs (2 tests pass in both phases after GC; 84 pinned raw values/traces match; 0 failed/ignored/filtered)"
+        "crates/suss-cli/tests/portable_record_graph_runtime.rs"
       ]
     },
     {
@@ -11463,7 +11463,9 @@
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [],
-      "semantic-tests": []
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
     },
     {
       "id": "runtime:to-array:3819",
@@ -11494,7 +11496,9 @@
         "runtime:first:1309",
         "runtime:next:1333"
       ],
-      "semantic-tests": []
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
     },
     {
       "id": "runtime:--destructure-map:4154",
@@ -11528,7 +11532,9 @@
         "runtime:PersistentArrayMap:6912",
         "runtime:ObjMap:12612"
       ],
-      "semantic-tests": []
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
     },
     {
       "id": "runtime:reverse:3367",
@@ -11558,7 +11564,9 @@
         "runtime:reduce:2628",
         "runtime:conj:1870"
       ],
-      "semantic-tests": []
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
     },
     {
       "id": "runtime:vector:5959",
@@ -11588,7 +11596,9 @@
         "runtime:vec:5939",
         "runtime:array?:251"
       ],
-      "semantic-tests": []
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
     },
     {
       "id": "runtime:some:4430",
@@ -11618,7 +11628,9 @@
         "runtime:first:1309",
         "runtime:next:1333"
       ],
-      "semantic-tests": []
+      "semantic-tests": [
+        "tests/oracle/core-import-cases.json"
+      ]
     },
     {
       "id": "runtime:str:3129",
@@ -11647,7 +11659,7 @@
       ],
       "semantic-tests": [
         "crates/suss-cli/tests/object_printing.rs",
-        "crates/suss-cli/tests/portable_string_fields.rs (2 tests pass in both phases after GC; 0 failed/ignored/filtered)",
+        "crates/suss-cli/tests/portable_string_fields.rs",
         "tests/oracle/string-field-cases.json"
       ]
     },
@@ -14584,7 +14596,7 @@
       "semantic-tests": [
         "crates/suss-cli/tests/portable_transducers.rs",
         "tests/oracle/array-initializer-cases.json",
-        "scripts/check_transducer_provenance.py"
+        "scripts/provenance.py"
       ]
     },
     {
@@ -14616,7 +14628,7 @@
       "semantic-tests": [
         "crates/suss-cli/tests/portable_transducers.rs",
         "tests/oracle/array-initializer-cases.json",
-        "scripts/check_transducer_provenance.py"
+        "scripts/provenance.py"
       ]
     },
     {
@@ -14648,7 +14660,7 @@
       "semantic-tests": [
         "crates/suss-cli/tests/portable_transducers.rs",
         "tests/oracle/array-initializer-cases.json",
-        "scripts/check_transducer_provenance.py"
+        "scripts/provenance.py"
       ]
     },
     {
@@ -17530,11 +17542,15 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "c77ef206d13d8cfea4169092b947de39a0a6f7e1e276bc048ca1133a5dac5b7d"
+      "sha256": "85fd881e339ed70f3e47e1868cc13cd639008be507dbd593bc17f1b8a164db04"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
-      "sha256": "0c09ae9a726c2d9505d4d37fac434a60d787e4ae402882d4178f1423aaa90e6a"
+      "sha256": "bc1fe987e6f90bed29c53b3a80132f02ce3fa2f70090e74e812bed98467b68d8"
+    },
+    "literals": {
+      "path": "docs/compatibility/bootstrap/literal-constructors.sus",
+      "sha256": "1ecb5f4467df0e7b9a9e3b1ed915715aad526abe7c2cf793b3b07db6c760c361"
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
@@ -17554,7 +17570,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "fc3863ada777e88a8bf64282eb4a1a2073c430efec2ccc2c63f153aa7cadda5e"
+      "sha256": "79744893a943d84163a3d91ff0091e3ed98b87d094ae66b3d93df4cb22b3a994"
     }
   },
   "files": {
@@ -18126,6 +18142,6 @@
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
     "extracted/0564.cljs": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
     "extracted/0565.cljs": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
-    "suss/core.sus": "19ba500ff6b6889930bb633d6bdcb83d5d9d4f079e29db57c14f81d00f97bb9e"
+    "suss/core.sus": "44dea1ab9262299ec289b15d028bb2a564f7741fe4c2c711bb63b58e82afc707"
   }
 }

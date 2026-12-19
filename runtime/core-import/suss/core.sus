@@ -12,7 +12,7 @@
 ;; Original loader declarations for retained source's mutual references.
 ;; Pending helpers remain uninitialized and fail if invoked; no fake implementations.
 ;; Every deftype's default toString calls this (#304).
-(declare ^:private object-string)
+(declare ^:private object-string ^:private duplicate-key!)
 (declare List EmptyList Cons IndexedSeq seq first rest next prim-seq array-seq cons count
   counted? list? sequential? seqable? accumulating-seq-count empty-ordered-hash
   Reduced reduced reduced? ensure-reduced unreduced deref -deref-with-timeout iterable? iter-reduce reduce
@@ -835,7 +835,7 @@
 
 (def counted?
   "Returns true if coll implements count in constant time"
-  (fn [x] (satisfies? ICounted x)))
+  (fn [x] (and (some? x) (satisfies? ICounted x))))
 
 (def list?
   "Returns true if x implements IList"
@@ -848,7 +848,7 @@
 
 (def accumulating-seq-count (fn [coll]
   (loop [s (seq coll) acc 0]
-    (if (counted? s) ; assumes nil is counted, which it currently is
+    (if (or (nil? s) (counted? s))
       (+ acc (-count s))
       (recur (next s) (inc acc))))))
 
@@ -10456,26 +10456,6 @@ reduces them without incurring seq initialization"
 
 (set! (.-HASHMAP_THRESHOLD PersistentArrayMap) 8)
 
-;; Literal construction is distinct from assoc and the public collection
-;; constructors, which can replace an existing key. Report the first
-;; repeated key in input order, including nil and false.
-(def ^:private duplicate-key!
-  (fn [key]
-    (throw (suss.bootstrap/error (str_ "Duplicate key: " (if (nil? key) "null" key))))))
-
-(set! (.-createWithCheck PersistentArrayMap)
-  (fn [items]
-    (let [len (alength items)]
-      (loop [i 2]
-        (when (< i len)
-          (let [key (aget items i)]
-            (loop [j 0]
-              (when (< j i)
-                (when (key-test key (aget items j)) (duplicate-key! key))
-                (recur (+ j 2)))))
-          (recur (+ i 2))))
-      (PersistentArrayMap. nil (/ len 2) items nil))))
-
 (set! (.-createAsIfByAssoc PersistentArrayMap)
   (fn [init]
     ;; check trailing element
@@ -10752,6 +10732,25 @@ reduces them without incurring seq initialization"
 (set! (.-createMulti TransformerIterator)
   (fn [xform sources]
     (transformer-iterator xform (MultiIterator. (to-array sources)) true)))
+;; Literal construction is distinct from assoc and the public collection
+;; constructors, which can replace an existing key. Report the first
+;; repeated key in input order, including nil and false.
+(def ^:private duplicate-key!
+  (fn [key]
+    (throw (suss.bootstrap/error (str_ "Duplicate key: " (if (nil? key) "null" key))))))
+
+(set! (.-createWithCheck PersistentArrayMap)
+  (fn [items]
+    (let [len (alength items)]
+      (loop [i 2]
+        (when (< i len)
+          (let [key (aget items i)]
+            (loop [j 0]
+              (when (< j i)
+                (when (key-test key (aget items j)) (duplicate-key! key))
+                (recur (+ j 2)))))
+          (recur (+ i 2))))
+      (PersistentArrayMap. nil (/ len 2) items nil))))
 ;; Original native MathContext integration. The getter uses the same dynamic
 ;; Var lookup as source code; Runtime and Macro instances own separate roots.
 (def ^:dynamic *math-context* nil)
@@ -14171,6 +14170,8 @@ reduces them without incurring seq initialization"
 
 ;; cljs.core helpers. The truth predicate uses Clojure truth semantics,
 ;; including for empty strings and zero.
+;; Reuse the raw UTF-16 hash without the Closure property cache.
+(def hash-string hash-string*)
 (def truth_ (fn [x] (boolean x)))
 (def missing-protocol
   (fn [proto obj]
@@ -14179,15 +14180,19 @@ reduces them without incurring seq initialization"
 
 ;; Compiler.CHAR_MAP from Clojure 1.12.6 and the corresponding table in
 ;; cljs/core.cljs lines 378–404. Use UTF-16 units and preserve symbols.
+;; Fixed tables also initialize in a bare session before internal mutable
+;; HAMT fields are accessible to the privileged bootstrap.
 (def CHAR_MAP
-  {"-" "_" ":" "_COLON_" "+" "_PLUS_" ">" "_GT_" "<" "_LT_"
+  (array-map "-" "_" ":" "_COLON_" "+" "_PLUS_" ">" "_GT_" "<" "_LT_"
    "=" "_EQ_" "~" "_TILDE_" "!" "_BANG_" "@" "_CIRCA_" "#" "_SHARP_"
    "'" "_SINGLEQUOTE_" "\"" "_DOUBLEQUOTE_" "%" "_PERCENT_" "^" "_CARET_"
    "&" "_AMPERSAND_" "*" "_STAR_" "|" "_BAR_" "{" "_LBRACE_"
    "}" "_RBRACE_" "[" "_LBRACK_" "]" "_RBRACK_" "/" "_SLASH_"
-   "\\" "_BSLASH_" "?" "_QMARK_"})
+   "\\" "_BSLASH_" "?" "_QMARK_"))
 (def DEMUNGE_MAP
-  (reduce-kv (fn [m c token] (assoc m token c)) {"$" "/"} CHAR_MAP))
+  (apply array-map
+    (reduce-kv (fn [pairs c token] (cons token (cons c pairs)))
+      (list "$" "/") CHAR_MAP)))
 
 (def munge-str
   (fn [s]
@@ -14239,3 +14244,8 @@ reduces them without incurring seq initialization"
     nil))
 (def ^:private record-repl-error! (fn [e] (set! *e e) nil))
 (def ^:dynamic *command-line-args* nil)
+
+;; Capture the nominal primitive before installing a first-class function.
+;; This also allows aliases and apply to use a runtime class descriptor.
+(def ^:private instance-predicate (fn [ty x] (instance? ty x)))
+(def instance? instance-predicate)
