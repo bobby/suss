@@ -26,7 +26,7 @@
   "runtime:sort:2557"
   {:source-sha256 "aaf20b5cf4cc0a8dc3007cd36d1636e52351226373009a2b6d2744c4f0379660"
    :visibility :public :arities {:fixed [1 2] :variadic-min nil}
-   :dependencies ["runtime:compare" "runtime:seq:1282" "runtime:to-array:3819" "runtime:with-meta" "runtime:meta" "suss.bootstrap/object-array?" "suss.bootstrap/packed-array" "suss.bootstrap/int-value"]
+   :dependencies ["compare-with" "runtime:compare" "runtime:seq:1282" "runtime:to-array:3819" "runtime:with-meta" "runtime:meta" "suss.bootstrap/object-array?" "suss.bootstrap/packed-array" "suss.bootstrap/int-value"]
    :classification :adapted :rationale "Retain the complete pinned sort docstring, both arities, default live compare/sort reads, eager to-array staging, sequence result and metadata handling. Replace Closure stableSort with an original adaptive stable merge sort with natural runs, stable binary insertion and balanced run-stack merging over fixed WasmGC object arrays. Preserve the JVM's object-array mutation and primitive-array copy distinction. Comparator calls follow actual Clojure1.12.6 AFunction.compare: Boolean result branches/reverse truthiness, otherwise Number.intValue with exact unchecked low-bit/truncation conversion and canonical class/null errors. No Java code is shipped. Runtime/Macro/actual AOT regression controls come from the pinned JVM, not JavaScript recordings."
    :status :in-progress :adaptation-path "docs/compatibility/patches/core-stable-sort.json" :alternative nil
    :tests ["crates/suss-cli/tests/clojure_stable_sort.rs"]}
@@ -176,9 +176,9 @@
   {:source-sha256 "69a9eea1a2c747d38ae5619ebdf414285f88336c2496c1291099e23b0fda9790"
    :visibility :public
    :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["macro:defn:3364" "runtime:seq" "runtime:first" "runtime:next" "runtime:get" "runtime:not=" "runtime:assoc" "runtime:-with-meta" "runtime:meta"]
+   :dependencies ["seq" "first" "next" "find" "associative?" "conj" "-with-meta" "meta"]
    :classification :adapted
-   :rationale "Complete pinned declaration, all docs/arities/branches retained. Expand only defn to def/fn; all public calls/recursive calls/callbacks remain live and source ordered. This is record compiler source graph dependency authoring, not reify or native completion. Preserve actual pinned ::not-found as :cljs.core/not-found to avoid changing observable sentinel collision behavior in canonical suss.core."
+   :rationale "Look up the stored entry like Clojure 1.12.6 select-keys. Keep equivalent stored keys and every possible value, preserve metadata, and reject a non-associative input when a key is requested."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/record-graph-select-keys.json"
    :alternative nil
@@ -4422,13 +4422,13 @@
   {:source-sha256 "54323d6088584a272d40861fba10ebb4ed166fb04afaf6f141e44621bada3dca"
    :visibility :public
    :arities {:fixed [1] :variadic-min nil}
-   :dependencies ["private scalar coercion/comparison" "not"]
+   :dependencies ["suss.bootstrap/number?" "suss.bootstrap/double?" "not" "=="]
    :classification :adapted
-   :rationale "Explicit defn-to-def/fn bootstrap retains the pinned declaration metadata, documentation, every signature and source branch. Public core compatibility remains in progress; this is a prerequisite for the unchanged compiled expression corpus. Global JavaScript isNaN coerces scalar input before its NaN test; use the existing private coercion once and primitive numeric self-comparison."
+   :rationale "Reject non-numbers before testing numeric self-equality, as in Clojure. Coercing arbitrary values with JavaScript isNaN changes both exceptions and results."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/expression-NaN-predicate.json"
    :alternative nil
-   :tests ["crates/suss-compile/tests/portable_expression_conformance.rs"]}
+   :tests ["tests/oracle/expression-core-cases.json" "crates/suss-compile/tests/portable_core_expression_dependencies.rs"]}
   "runtime:integer?:2370"
   {:source-sha256 "74e5ab5c584965506e3382864c3e43c33d3cf67ce65ce2e881369b23c2fd505f"
    :visibility :public
@@ -4598,9 +4598,9 @@
   {:source-sha256 "9f7d9f48983e13389705d5883db9910a21146c05b3d16c530cbef44dcd05b7f6"
    :visibility :public
    :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["macro:defn" "macro:cond/and/or/number?/string?/nil?/identical?/true?/false?" "IComparable/satisfies?/-compare" "live type/array?/str_/count/nth/=/compare" "ordered runtime relations and Array join/ToPrimitive" "complete constructor/property and coercion contracts (pending)"]
+   :dependencies ["IComparable" "-compare" "compare-utf16" "type" "array?" "suss.bootstrap/error"]
    :classification :adapted
-   :rationale "Retain the complete pinned declaration, exact documentation, metadata, every arity and branch. Explicit def/fn expands defn; primitive macro tests and arithmetic use immutable bootstrap/qualified macro paths. All source-level callable dependencies remain live, including type, array?, -compare, =, compare, count, nth and str_. Closure defaultCompare is re-expressed as an original private binary > then < helper with repeated ordered conversions, never a scalar gate or subtraction. Error macro expansion calls live single-argument str_ for x then y, then joins the four original macro pieces with an empty separator using canonical Array literal storage, preserving later conversion of arbitrary values returned by a rebound str_. No branch is omitted. Runtime dependency gaps (constructor overrides, string conversion defaults/prototypes, inherited Array indices, exotic hooks and exact TypeError) remain explicit; generated source is not executed acceptance."
+   :rationale "Preserve nil, numeric, protocol and array dispatch. Return UTF-16 differences for strings. Reject incomparable operands without invoking either user formatter."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/comparator-compare.json"
    :alternative nil
@@ -4638,17 +4638,17 @@
   "runtime:compare-symbols:1115"
   {:source-sha256 "1ceea0a6c83a8e80c7ae74eb757acc11105fb71b36d39bd81489ac1292f5666f" :visibility :private
    :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["macro:defn-/cond/and/if-not/identical?/==" "live not" "stored identifier fields" "Closure defaultCompare algorithm (original re-expression)" "immutable >/< lowering"]
+   :dependencies ["compare-utf16" "not" "stored identifier fields"]
    :classification :adapted
-   :rationale "Retain the entire pinned private declaration and every identity/namespace/name branch with original field-read and conversion order. Expand defn- to private def/let/fn; strict identity and numeric == use qualified immutable lowering. Re-express Closure defaultCompare with an original private lexical > then < helper using immutable qualified comparison lowering and repeated ordered conversion. Never call public compare or capture mutable >/< cells. Namespace presence, live not call, if-not branch and namespace tie/name fallback are preserved. No IComparable registrations are substituted; all seven targets remain deferred until BlackNode/RedNode exist. Native/bootstrap validation remains pending."
+   :rationale "Preserve identity, namespace presence and name ordering. Compare both string fields by their UTF-16 differences, independently of public comparator redefinition."
    :status :in-progress :adaptation-path "docs/compatibility/patches/sorted-prerequisite-compare-symbols.json" :alternative nil
    :tests ["tests/oracle/sorted-prerequisite-cases.json" "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs"]}
   "runtime:compare-keywords:3462"
   {:source-sha256 "5d54576135cf94e63e0e0184ca60dd6c879b0592bca7d1a20fcf4c8d38dbc42b" :visibility :private
    :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["macro:defn-/cond/and/if-not/identical?/==" "live not" "stored identifier fields" "Closure defaultCompare algorithm (original re-expression)" "immutable >/< lowering"]
+   :dependencies ["compare-utf16" "not" "stored identifier fields"]
    :classification :adapted
-   :rationale "Retain the entire pinned private declaration and every identity/namespace/name branch with original field-read and conversion order. Expand defn- to private def/let/fn; strict identity and numeric == use qualified immutable lowering. Re-express Closure defaultCompare with an original private lexical > then < helper using immutable qualified comparison lowering and repeated ordered conversion. Never call public compare or capture mutable >/< cells. Namespace presence, live not call, if-not branch and namespace tie/name fallback are preserved. No IComparable registrations are substituted; all seven targets remain deferred until BlackNode/RedNode exist. Native/bootstrap validation remains pending."
+   :rationale "Preserve identity, namespace presence and name ordering. Compare both string fields by their UTF-16 differences, independently of public comparator redefinition."
    :status :in-progress :adaptation-path "docs/compatibility/patches/sorted-prerequisite-compare-keywords.json" :alternative nil
    :tests ["tests/oracle/sorted-prerequisite-cases.json" "crates/suss-cli/tests/portable_sorted_comparator_prerequisites.rs"]}
   "runtime:balance-left:8404"
@@ -4899,15 +4899,15 @@
   "runtime:sorted-map:9088"
   {:source-sha256 "b7b96c95467b457faf314fd571c5d2389a22ece95af13586d2d95dc5f4d77909" :visibility :public
    :arities {:fixed [] :variadic-min 0}
-   :dependencies ["complete sorted tree nodes/comparators" "whole cursors/iterators and protocol dispatch" "full macro, typed catch, reify, ES6/printer parent ledger"]
-   :classification :adapted :rationale "Retain the entire pinned declaration, all documentation/arities/fields/metadata/protocol markers/methods/branches and original ordering. Enumerated expansions only: private defn, canonical owned #js storage and Error construction, immutable call-site predicate/arithmetic/array macros, complete caching hash and complete single-binding doseq chunk/nonchunk paths/destructuring/discard result. Match statically nominal calls with canonical direct method capture before argument effects, preserving untyped public calls as live. Set forEach retains original pair destructuring even for scalar members; set kv reducer retains its real three callback arguments with unused accumulator/value. Keep typed js/Error catch and nil iterator reify verbatim as explicit unresolved prerequisites; never replace catch with an unsupported subset or remove branches. Range operator membership retains actual function identities, lazy demand and both arities. Native/bootstrap validation pending; complete source selection is not support."
+   :dependencies ["seq" "next" "nnext" "assoc" "first" "second" "str_" "PersistentTreeMap"]
+   :classification :adapted :rationale "Keep the insertion loop and comparator. Reject an unpaired final key before association, as Clojure does."
    :status :in-progress :adaptation-path "docs/compatibility/patches/sorted-tree-sorted-map.json" :alternative nil
    :tests ["tests/oracle/sorted-tree-cases.json" "crates/suss-cli/tests/portable_sorted_tree_collections.rs"]}
   "runtime:sorted-map-by:9097"
   {:source-sha256 "33de20939236eed237ae13c40c25788ead716d9abc07894adc8f939481ba8960" :visibility :public
    :arities {:fixed [] :variadic-min 1}
-   :dependencies ["complete sorted tree nodes/comparators" "whole cursors/iterators and protocol dispatch" "full macro, typed catch, reify, ES6/printer parent ledger"]
-   :classification :adapted :rationale "Retain the entire pinned declaration, all documentation/arities/fields/metadata/protocol markers/methods/branches and original ordering. Enumerated expansions only: private defn, canonical owned #js storage and Error construction, immutable call-site predicate/arithmetic/array macros, complete caching hash and complete single-binding doseq chunk/nonchunk paths/destructuring/discard result. Match statically nominal calls with canonical direct method capture before argument effects, preserving untyped public calls as live. Set forEach retains original pair destructuring even for scalar members; set kv reducer retains its real three callback arguments with unused accumulator/value. Keep typed js/Error catch and nil iterator reify verbatim as explicit unresolved prerequisites; never replace catch with an unsupported subset or remove branches. Range operator membership retains actual function identities, lazy demand and both arities. Native/bootstrap validation pending; complete source selection is not support."
+   :dependencies ["seq" "next" "nnext" "assoc" "first" "second" "str_" "PersistentTreeMap" "fn->comparator"]
+   :classification :adapted :rationale "Keep the insertion loop and comparator. Reject an unpaired final key before association, as Clojure does."
    :status :in-progress :adaptation-path "docs/compatibility/patches/sorted-tree-sorted-map-by.json" :alternative nil
    :tests ["tests/oracle/sorted-tree-cases.json" "crates/suss-cli/tests/portable_sorted_tree_collections.rs"]}
   "runtime:sorted-set:9618"
@@ -4990,9 +4990,9 @@
   "runtime:find:2471"
   {:source-sha256 "00529eaa753954f87e61a05f2f9fc105353e15d6067eb8ccc4fac0f8f68650db"
    :visibility :public :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["macro:defn:3364" "runtime:ifind?:2242" "IFind/-find" "runtime:associative?:2238" "runtime:contains?:2451" "runtime:MapEntry:6722" "runtime:get:2031"]
+   :dependencies ["vector?" "integer?" "macro:defn:3364" "runtime:ifind?:2242" "IFind/-find" "runtime:associative?:2238" "runtime:contains?:2451" "runtime:MapEntry:6722" "runtime:get:2031"]
    :classification :adapted
-   :rationale "Retain the complete pinned IFind fast path and associative fallback with its original nil/contains behavior and MapEntry result. Expand only defn to def/fn. Native map lookup and missing-key behavior must be checked against pinned observations."
+   :rationale "Keep the IFind and associative fallback paths. A noninteger vector key is absent. Check it before dispatching to the indexed method, which expects a numeric argument."
    :status :in-progress :adaptation-path "docs/compatibility/patches/find.json"
    :alternative nil :tests ["crates/suss-cli/tests/portable_sorted_tree_collections.rs"]}
   "runtime:seqable?:2347"
@@ -5873,4 +5873,32 @@
    :rationale "Expand the complete pinned defn to def/fn, retaining its documentation (#30)."
    :adaptation-path "docs/compatibility/patches/multimethod-prefers-fn.json" :alternative nil
    :tests ["crates/suss-compile/tests/core_state.rs"]}
+  "runtime:subs:3143"
+  {:source-sha256 "d3ccc496ed6a5bc910fa4e0d92bcfb96b688ae1801656a396f0309d46a3dba0f" :visibility :public
+   :arities {:fixed [2 3] :variadic-min nil}
+   :dependencies ["suss.bootstrap/cast" "suss.bootstrap/string-slice" "suss.bootstrap/string?"]
+   :classification :adapted :rationale "Use checked int narrowing and Clojure bounds on UTF-16 units before slicing. Preserve both arities and reject invalid receivers."
+   :status :implemented :adaptation-path "docs/compatibility/patches/core-subs.json" :alternative nil
+   :tests ["tests/oracle/expression-core-cases.json"]}
+  "runtime:pop!:4034"
+  {:source-sha256 "d340180acedd309f71b26c199544d499053d46be010cc9c2a16bd1f0e97bf5f3" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["ITransientVector/-pop!"]
+   :classification :adapted :rationale "Expand defn and retain the transient vector protocol call and lifecycle checks."
+   :status :implemented :adaptation-path "docs/compatibility/patches/core-pop-bang.json" :alternative nil
+   :tests ["tests/oracle/macro-vector-cases.json"]}
+  "runtime:comparator:11862"
+  {:source-sha256 "64009e21276ba7f195ea3e3d8e0327c0a1f5624d9123f0a79bc566a53776e412" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["macro:cond"]
+   :classification :adapted :rationale "Expand defn, retain short-circuit order and describe the portable comparator contract."
+   :status :implemented :adaptation-path "docs/compatibility/patches/core-comparator.json" :alternative nil
+   :tests ["tests/oracle/comparator-cases.json"]}
+  "runtime:sort-by:2571"
+  {:source-sha256 "8bd6a140a5fc4c4eb56336ddf424521f382ca6da2ee8ab2dcd4e61fc44256c9a" :visibility :public
+   :arities {:fixed [2 3] :variadic-min nil}
+   :dependencies ["sort" "compare" "compare-with"]
+   :classification :adapted :rationale "Use the same numeric and boolean comparison as sort, computing each key once per pair even when the predicate is called in reverse."
+   :status :implemented :adaptation-path "docs/compatibility/patches/core-sort-by.json" :alternative nil
+   :tests ["tests/oracle/comparator-cases.json"]}
 }}

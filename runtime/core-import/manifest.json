@@ -4,12 +4,12 @@
   "namespace": "suss.core",
   "phase": "runtime",
   "tool": "scripts/core_import.py",
-  "tool-sha256": "e4fd10f17558da378e81a3a0cd4feaf77772058ff38398b97617b36151e89f57",
+  "tool-sha256": "6db381c31cbff38af0579b75cff61a5c6f14d187195a37f8919e3fc2c11491e4",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "fe915631f91b9777cd7946119749baf9ffc379f6ef5fde770edafcf900186fe9",
-  "reviews-sha256": "254a0dbf3556fac76ef045fdc0dc3e6fe30ed92773fb653231db368def51fcb4",
+  "recipe-sha256": "06b7991fd1ce76faa33823479458b0d3761de563d1c2b1114f61dac30bd978b2",
+  "reviews-sha256": "e9fb1c1df02e367269710e2e64b28eb03295a447c2b12d71b1240b686d1c6538",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -8755,17 +8755,20 @@
       "extracted": "extracted/0282.cljs",
       "extracted-sha256": "a77e75849bc4547a8e2518a3cf1761bdb53119ac4bb864d2e7c9d746de4b1bd1",
       "patch": "docs/compatibility/patches/expression-NaN-predicate.json",
-      "patch-sha256": "15038134b3e5377f284c6a064eb185978dbd9762b408dba61f29027b83bf3391",
-      "adapted-form-sha256": "08d004d711481439e960193b1e6fc45c2b99f26fcb6a9751ea4b3bb8bd64a798",
+      "patch-sha256": "2d0ccce5a35d4636aebda63001aba7d6d23bc91c1658a75d1db7f2344590130d",
+      "adapted-form-sha256": "e91ff97e0fab693b50838193fe023381d6c5b736b354af93fde0cbebf96656cc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "private scalar coercion/comparison",
-        "not"
+        "suss.bootstrap/number?",
+        "suss.bootstrap/double?",
+        "not",
+        "=="
       ],
       "semantic-tests": [
-        "crates/suss-compile/tests/portable_expression_conformance.rs"
+        "tests/oracle/expression-core-cases.json",
+        "crates/suss-compile/tests/portable_core_expression_dependencies.rs"
       ]
     },
     {
@@ -11304,21 +11307,20 @@
       "extracted": "extracted/0365.cljs",
       "extracted-sha256": "72374a9e8f9face4fa7e580914f15a6ee073206d68aa70228efb953870b02ffa",
       "patch": "docs/compatibility/patches/record-graph-select-keys.json",
-      "patch-sha256": "9bba4dd9b35b2b0fc58fdfbca11e6cf95e40217f9919f0925474e0f3182d5ff7",
-      "adapted-form-sha256": "988d61851cb73b23a50f2fda5543e39d0e8ef330b6e8185ef4446a8ab72930ce",
+      "patch-sha256": "b22099aa91443b01423da7a8cfd4a1251baf25a77f6d89892faf14680e939256",
+      "adapted-form-sha256": "bf053a0313967fbb98e68b28520f061fd1519e0fe8099d97d0b80f2ecab74f41",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "macro:defn:3364",
-        "runtime:seq",
-        "runtime:first",
-        "runtime:next",
-        "runtime:get",
-        "runtime:not=",
-        "runtime:assoc",
-        "runtime:-with-meta",
-        "runtime:meta"
+        "seq",
+        "first",
+        "next",
+        "find",
+        "associative?",
+        "conj",
+        "-with-meta",
+        "meta"
       ],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
@@ -11651,18 +11653,18 @@
       "extracted": "extracted/0376.cljs",
       "extracted-sha256": "cdc08b5c9eafaa9ca8018c15e4a3ade8772da8b23bc2b5bfbb5bf79dcb9c2b99",
       "patch": "docs/compatibility/patches/comparator-compare.json",
-      "patch-sha256": "8cf8d42bca637f3509c2cf306c6da80c744cb66287ca3b7d77d5493ef2770e48",
-      "adapted-form-sha256": "7165afca15350c07a2fa833d2e6de2a04230c07ab479256f0bd6ec3efa0c4634",
+      "patch-sha256": "22f1e9075b79c86cda0140829659540d490d846830f55a8c9c796664f0adf58f",
+      "adapted-form-sha256": "38aed716a08e6d05c5fca7d5c90ff5be6af7c3b1988bc80f75901406615e0b0f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "macro:defn",
-        "macro:cond/and/or/number?/string?/nil?/identical?/true?/false?",
-        "IComparable/satisfies?/-compare",
-        "live type/array?/str_/count/nth/=/compare",
-        "ordered runtime relations and Array join/ToPrimitive",
-        "complete constructor/property and coercion contracts (pending)"
+        "IComparable",
+        "-compare",
+        "compare-utf16",
+        "type",
+        "array?",
+        "suss.bootstrap/error"
       ],
       "semantic-tests": [
         "tests/oracle/comparator-cases.json",
@@ -11787,17 +11789,15 @@
       "extracted": "extracted/0380.cljs",
       "extracted-sha256": "50be9605c7717f1d3e8dfee335020289beeae4fcf593511d9a1edf702e187eb5",
       "patch": "docs/compatibility/patches/sorted-prerequisite-compare-symbols.json",
-      "patch-sha256": "84c0d33115d5a491a0c9ef160f4202d771b3034ed5c3cb5eb36d64fb41fc6f30",
-      "adapted-form-sha256": "04b57dd9f4c9717e79c8e14518fed2e05896be1d6785e2b1411ed4d22e1a1dc1",
+      "patch-sha256": "b9c10d85ea62056cb02bb2022c9aff2c2c035e5696a845c4d30c33020980ad06",
+      "adapted-form-sha256": "9c8d3246dafddef252a9b1811297f312d90b529fe36f0c566e6c8d57c098d8a6",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "macro:defn-/cond/and/if-not/identical?/==",
-        "live not",
-        "stored identifier fields",
-        "Closure defaultCompare algorithm (original re-expression)",
-        "immutable >/< lowering"
+        "compare-utf16",
+        "not",
+        "stored identifier fields"
       ],
       "semantic-tests": [
         "tests/oracle/sorted-prerequisite-cases.json",
@@ -11820,17 +11820,15 @@
       "extracted": "extracted/0381.cljs",
       "extracted-sha256": "39d732ae33e91e8313e9225a8eff68b5af8066ebf7d26de4ba4369b3e5764b63",
       "patch": "docs/compatibility/patches/sorted-prerequisite-compare-keywords.json",
-      "patch-sha256": "66e2d09e26a372574cfafe9fd6d54cf68e8e39ba78864ffcb18eceaa8a9f200c",
-      "adapted-form-sha256": "cea916358d1e182f7046c664eb18532227a33e543cbd94cee3e9b28d2858d4f0",
+      "patch-sha256": "044bddbc993319695c2b947d11711d5a1478e30b267360aa101a09f54832bd4a",
+      "adapted-form-sha256": "4b74969fd4bc50f67cead25d0ebd6d8aa13e4ab73fb0da562643777f9343ab6c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "macro:defn-/cond/and/if-not/identical?/==",
-        "live not",
-        "stored identifier fields",
-        "Closure defaultCompare algorithm (original re-expression)",
-        "immutable >/< lowering"
+        "compare-utf16",
+        "not",
+        "stored identifier fields"
       ],
       "semantic-tests": [
         "tests/oracle/sorted-prerequisite-cases.json",
@@ -12742,15 +12740,20 @@
       "extracted": "extracted/0410.cljs",
       "extracted-sha256": "6109f52d825ea5a62d39ecb601c1655755b95ed0532304a7306823b961b2f8c6",
       "patch": "docs/compatibility/patches/sorted-tree-sorted-map.json",
-      "patch-sha256": "40ff28404f91a6b835f5898c9f889897761b76bf2266ec7b1260a07d33993960",
-      "adapted-form-sha256": "561816786b3e37221f945fc25a4eeaf2e1a1705eb2e5709ea09a33c848fbf510",
+      "patch-sha256": "da973b6913072ccdbcbeb8ac44f6890b14637fa7fa56bfed4b0a31940aa1936d",
+      "adapted-form-sha256": "a2b9921de2516f3f3554e65bc1aabeb315ae875394a8dda95a4b269b7498eec7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "complete sorted tree nodes/comparators",
-        "whole cursors/iterators and protocol dispatch",
-        "full macro, typed catch, reify, ES6/printer parent ledger"
+        "seq",
+        "next",
+        "nnext",
+        "assoc",
+        "first",
+        "second",
+        "str_",
+        "PersistentTreeMap"
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
@@ -12773,15 +12776,21 @@
       "extracted": "extracted/0411.cljs",
       "extracted-sha256": "952e890e0b45f26025d2c82ca6d666e745a7f79ae2d80565b8b2804ffbe2854d",
       "patch": "docs/compatibility/patches/sorted-tree-sorted-map-by.json",
-      "patch-sha256": "06c4a7803cf3efc8383cedc2f7aeaf2feedff8931080356ec431776d745072ab",
-      "adapted-form-sha256": "1f4eff90501fc0c23a5295de4166f8f428d3a96b4f2e4167d12879916e76d715",
+      "patch-sha256": "002863bb48333ebf7f5069da8f6a3edb139cedaee582ff0d73118d71c0923b30",
+      "adapted-form-sha256": "0d9b6eb924657d0680832089e92eeec40f89944a42eac3bb40e839ce62a111ff",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
-        "complete sorted tree nodes/comparators",
-        "whole cursors/iterators and protocol dispatch",
-        "full macro, typed catch, reify, ES6/printer parent ledger"
+        "seq",
+        "next",
+        "nnext",
+        "assoc",
+        "first",
+        "second",
+        "str_",
+        "PersistentTreeMap",
+        "fn->comparator"
       ],
       "semantic-tests": [
         "tests/oracle/sorted-tree-cases.json",
@@ -13082,12 +13091,14 @@
       "extracted": "extracted/0421.cljs",
       "extracted-sha256": "c2407a36e022a6bfdd995bd61ff096ef1a483344434f4b8a7e112481ab305e86",
       "patch": "docs/compatibility/patches/find.json",
-      "patch-sha256": "32e0a250421d80d1f7f059c0bc259be48d5a0c641c515afe36dadaa06c27de98",
-      "adapted-form-sha256": "da37f30f678619c9a71ad3980d56c1784c2ad41157e0fa4a1ffd2887d987115b",
+      "patch-sha256": "134d141190279fab5edd86f2ed6f8f14460650784eec7742eab380237af901b6",
+      "adapted-form-sha256": "3539746717bab55960624e82a5f2aac4dbfeb2ab81d2d8baca2849d4f903f924",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
+        "vector?",
+        "integer?",
         "macro:defn:3364",
         "runtime:ifind?:2242",
         "IFind/-find",
@@ -15649,12 +15660,13 @@
       "extracted": "extracted/0507.cljs",
       "extracted-sha256": "4b1a77bb0f37cd6cb4e74dd708b1226a2a56defd6bab87e589a138e269191c71",
       "patch": "docs/compatibility/patches/core-stable-sort.json",
-      "patch-sha256": "9f820fd4f4c6dd6e54a6b2d506f20dfeeda05989b3576ed9fbc4ca9ab9d3bf56",
-      "adapted-form-sha256": "66c3bc1f047ed923b03af7b85730abe9a7459e572fda843b024622255d1688c1",
+      "patch-sha256": "a22e35d15ee18bc783d7dcd751337b1e56babc071bb1043412ce304ee95715a4",
+      "adapted-form-sha256": "949af82ce0e34ee9fad5db0e9c7333064d2412f36cec8bc383522a69fc624c88",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
       "dependencies": [
+        "compare-with",
         "runtime:compare",
         "runtime:seq:1282",
         "runtime:to-array:3819",
@@ -16000,20 +16012,136 @@
         "crates/suss-cli/tests/printer_options.rs",
         "crates/suss-cli/tests/compiled_official_command.rs"
       ]
+    },
+    {
+      "id": "runtime:subs:3143",
+      "name": "subs",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 3143,
+      "end-line": 3147,
+      "byte-start": 84182,
+      "byte-end": 84411,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "d3ccc496ed6a5bc910fa4e0d92bcfb96b688ae1801656a396f0309d46a3dba0f",
+      "extracted": "extracted/0519.cljs",
+      "extracted-sha256": "9c93e9a9f836f42dc4f21bbb07e4e49998dde3562882698aede941316ab1a680",
+      "patch": "docs/compatibility/patches/core-subs.json",
+      "patch-sha256": "b4c584386608ff4f777d1535eeba00708d685ff2b204ab56bc825cd95dc9d534",
+      "adapted-form-sha256": "ace4b4c9043642347238f7321e89f9c8cb9384c21577f24e6eb5dde8323f4e2c",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "suss.bootstrap/cast",
+        "suss.bootstrap/string-slice",
+        "suss.bootstrap/string?"
+      ],
+      "semantic-tests": [
+        "tests/oracle/expression-core-cases.json"
+      ]
+    },
+    {
+      "id": "runtime:pop!:4034",
+      "name": "pop!",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 4034,
+      "end-line": 4038,
+      "byte-start": 105795,
+      "byte-end": 105948,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "d340180acedd309f71b26c199544d499053d46be010cc9c2a16bd1f0e97bf5f3",
+      "extracted": "extracted/0520.cljs",
+      "extracted-sha256": "ad1745962c8205d0e1bb030a26087f9d4610b8be6947f32006ff0be24bbc7610",
+      "patch": "docs/compatibility/patches/core-pop-bang.json",
+      "patch-sha256": "c60694ad65beae376349c1d26ad8f58e0b2953bf1405ba4dfff9d1be320b25e2",
+      "adapted-form-sha256": "c09cfd11495af29f7269f985c2c9b252ba248302a3d079b78734beedc6647ecf",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "ITransientVector/-pop!"
+      ],
+      "semantic-tests": [
+        "tests/oracle/macro-vector-cases.json"
+      ]
+    },
+    {
+      "id": "runtime:comparator:11862",
+      "name": "comparator",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 11862,
+      "end-line": 11866,
+      "byte-start": 338990,
+      "byte-end": 339140,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "64009e21276ba7f195ea3e3d8e0327c0a1f5624d9123f0a79bc566a53776e412",
+      "extracted": "extracted/0521.cljs",
+      "extracted-sha256": "57e709c7bd3f28ac98fac1155faf5033ec6c33a0e2e0410f9619b84dcdb0b046",
+      "patch": "docs/compatibility/patches/core-comparator.json",
+      "patch-sha256": "1cab29425900488bfeef2ecfc8ea33ed1be8f6a572ec0ed019868f8d5f79b664",
+      "adapted-form-sha256": "ad5c3615c21b9c8d1ea6bc6a09ed650a151c0f5116bdc7ba4512e4300da61c88",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "macro:cond"
+      ],
+      "semantic-tests": [
+        "tests/oracle/comparator-cases.json"
+      ]
+    },
+    {
+      "id": "runtime:sort-by:2571",
+      "name": "sort-by",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 2571,
+      "end-line": 2579,
+      "byte-start": 69157,
+      "byte-end": 69542,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "8bd6a140a5fc4c4eb56336ddf424521f382ca6da2ee8ab2dcd4e61fc44256c9a",
+      "extracted": "extracted/0522.cljs",
+      "extracted-sha256": "5850ff99c585b4e547774738fc7909bd39fb2a31a0e20b454615e1962ce22db3",
+      "patch": "docs/compatibility/patches/core-sort-by.json",
+      "patch-sha256": "0c6dc5389154db27e005043e9d6d543862312a64d16fc0e3628056ac37e81dd8",
+      "adapted-form-sha256": "96f9b01c886be201b5224571825668927cfb9ab72e9135c09859d656b6ca6e80",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "sort",
+        "compare",
+        "compare-with"
+      ],
+      "semantic-tests": [
+        "tests/oracle/comparator-cases.json"
+      ]
     }
   ],
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "3e1ee17dec1dbe7edc51d860b92a5d0e95977e155d4951e548d48fad823d42c6"
+      "sha256": "2a487d6de335af05fd0c4eeb129942330fffdb53c7ff622301d4326648a7de31"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
-      "sha256": "a85696905223dcffef462372753b68af0eaa12388d39a38f9959304f0fbcfab6"
+      "sha256": "72ca3e18721c784a2bb3c08444a7503e4b3007e233b9ec1f57d1184cf234affd"
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "e9561da70cd08bfc80b110150862c1e28d5a84ceebfc230cdfe7434205461609"
+      "sha256": "696fdc6844fd3b5bd2ea20a63c8fde811623038f6ded14904a5b3412e5ffdf89"
     }
   },
   "files": {
@@ -16538,6 +16666,10 @@
     "extracted/0516.cljs": "d22f5107f6bab878668f2a44fb86bb1df1f9e5a6945dd558d565d3146592a753",
     "extracted/0517.cljs": "26425be9328f0fb01ad91a5019cb24ca0723ff1afbfec4fbf66eab09213f945e",
     "extracted/0518.cljs": "187199009b4612777ec65f3279a5444e15407968b059af99cb686a7abef9e4c3",
-    "suss/core.sus": "784e55e6407fdc92f57f93b5ef9626d81a89a4f776e7e64ea8ed12de66dd0180"
+    "extracted/0519.cljs": "9c93e9a9f836f42dc4f21bbb07e4e49998dde3562882698aede941316ab1a680",
+    "extracted/0520.cljs": "ad1745962c8205d0e1bb030a26087f9d4610b8be6947f32006ff0be24bbc7610",
+    "extracted/0521.cljs": "57e709c7bd3f28ac98fac1155faf5033ec6c33a0e2e0410f9619b84dcdb0b046",
+    "extracted/0522.cljs": "5850ff99c585b4e547774738fc7909bd39fb2a31a0e20b454615e1962ce22db3",
+    "suss/core.sus": "1317c6aba932c77b75c7f8265f02d8376096bc0674f7f569c0e2ef7cff5e0f4f"
   }
 }

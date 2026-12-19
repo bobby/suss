@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "d3ccc496ed6a5bc910fa4e0d92bcfb96b688ae1801656a396f0309d46a3dba0f",
+  "replacement": "(def subs\n  \"Returns the substring of s beginning at start inclusive, and ending\n  at end (defaults to length of string), exclusive.\"\n  (fn\n    ([s start]\n     (if (suss.bootstrap/string? s)\n       (subs s start (.-length s))\n       (throw (suss.bootstrap/error \"subs requires a string\"))))\n    ([s start end]\n     (if (suss.bootstrap/string? s)\n       (let [lo (suss.bootstrap/cast start 1) hi (suss.bootstrap/cast end 1)]\n         (if (and (<= 0 lo) (<= lo hi) (<= hi (.-length s)))\n           (suss.bootstrap/string-slice s lo hi)\n           (throw (suss.bootstrap/error \"String index out of range\"))))\n       (throw (suss.bootstrap/error \"subs requires a string\"))))))",
+  "rationale": "Use checked int narrowing and Clojure bounds on UTF-16 units before slicing. Preserve both arities and reject invalid receivers."
+}

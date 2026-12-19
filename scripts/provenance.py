@@ -797,8 +797,17 @@ def adapt_graph(raw, name):
             if body.count(shorthand) != 1: raise ValueError('exact juxt shorthand')
             body = body.replace(shorthand, '(fn* [%1 %2] (conj %1 ' + expression + '))')
     if name == 'select-keys':
-        if body.count('::not-found') != 2: raise ValueError('exact sentinel occurrences')
-        body = body.replace('::not-found', ':cljs.core/not-found')
+        # As in JVM Clojure, find returns the stored entry even when a
+        # sorted map considers two distinct keys equivalent.
+        lookup = '(get map key ::not-found)'
+        insert = '(if (not= entry ::not-found)\n             (assoc ret key entry)'
+        if body.count(lookup) != 1 or body.count(insert) != 1:
+            raise ValueError('expected select-keys lookup and insertion')
+        body = body.replace(lookup, '''(cond
+                      (nil? map) nil
+                      (associative? map) (find map key)
+                      :else (throw (suss.bootstrap/error "Expected an associative collection")))''')
+        body = body.replace(insert, '(if entry\n             (conj ret entry)')
     if name == 'gensym':
         if body.count('(nil? gensym_counter)') != 1: raise ValueError('exact nil macro guard')
         body = body.replace('(nil? gensym_counter)', '(suss.bootstrap/nil? gensym_counter)')

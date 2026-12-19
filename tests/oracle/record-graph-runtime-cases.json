@@ -1,10 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "423468492c3ffff8025af18dfac1001882003081dec25f0dbccee4cbfdd9bc7b",
-  "known-failures": {
-    "select-keys-pinned-sentinel": "#613"
-  },
+  "cases-sha256": "5f5f1e5478034bedfe1929a4ce7aee829331857218ab1f56bf7981782239d0ac",
   "cases": [
     {
       "id": "comp-zero",
@@ -446,6 +443,31 @@
       "id": "gensym-distinct",
       "source": "(not= (gensym) (gensym))",
       "expected": "true"
+    },
+    {
+      "id": "select-keys-present",
+      "source": "(let [m (with-meta {:a nil :b false :c :cljs.core/not-found} {:m true}) r (select-keys m [:a :b :a :missing :c])] [(contains? r :a) (:b r) (:c r) (contains? r :missing) (meta r)])",
+      "expected": "[true false :cljs.core/not-found false {:m true}]"
+    },
+    {
+      "id": "select-keys-invalid-input",
+      "source": "(mapv (fn [m] (try (select-keys m [:k]) (catch :default e :threw))) [nil \"\" 1 false #{} []])",
+      "expected": "[{} :threw :threw :threw :threw {}]"
+    },
+    {
+      "id": "select-keys-no-lookup",
+      "source": "(mapv (fn [m] (select-keys m [])) [nil \"\" 1 false #{} []])",
+      "expected": "[{} {} {} {} {} {}]"
+    },
+    {
+      "id": "select-keys-stored-key",
+      "source": "(let [m (sorted-map-by (fn [x y] (- (quot x 10) (quot y 10))) 11 :stored)] (select-keys m [12]))",
+      "expected": "{11 :stored}"
+    },
+    {
+      "id": "select-vector-keys",
+      "source": "[(select-keys [10 20] [0 1 :absent 2 0.5]) (find [1] :x) (find [2] 0.5)]",
+      "expected": "[{0 10, 1 20} nil nil]"
     }
   ]
 }

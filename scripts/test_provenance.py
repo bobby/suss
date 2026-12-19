@@ -424,7 +424,7 @@ class SequenceProvenance(unittest.TestCase):
         mutations += ['(do ' + ' '.join(reversed(stanzas)) + ')',
                       '(do ' + ' '.join(stanzas + [stanzas[-1]]) + ')',
                       original['replacement'].replace('compare-indexed x y', 'compare-indexed y x', 1),
-                      original['replacement'].replace('" to "', '" against "', 1),
+                      original['replacement'].replace('Cannot compare values', 'changed', 1),
                       original['replacement'].replace('RedNode', 'InventedNode', 1)]
         decode = provenance.json_data
         for replacement in mutations:

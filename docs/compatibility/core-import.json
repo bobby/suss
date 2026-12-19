@@ -155,20 +155,24 @@
     {
       "name": "stream-printing",
       "sha256": "0213a84093ed95e9600d221fc6d07680123f289df277c1d6d802ddc7aa18cc71"
+    },
+    {
+      "name": "public-collection-functions",
+      "sha256": "b55706d768afe48dd6246b457993acbe4904eb474c185518c96d8cec0711586d"
     }
   ],
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "3e1ee17dec1dbe7edc51d860b92a5d0e95977e155d4951e548d48fad823d42c6"
+      "sha256": "2a487d6de335af05fd0c4eeb129942330fffdb53c7ff622301d4326648a7de31"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
-      "sha256": "a85696905223dcffef462372753b68af0eaa12388d39a38f9959304f0fbcfab6"
+      "sha256": "72ca3e18721c784a2bb3c08444a7503e4b3007e233b9ec1f57d1184cf234affd"
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "e9561da70cd08bfc80b110150862c1e28d5a84ceebfc230cdfe7434205461609"
+      "sha256": "696fdc6844fd3b5bd2ea20a63c8fde811623038f6ded14904a5b3412e5ffdf89"
     }
   }
 }

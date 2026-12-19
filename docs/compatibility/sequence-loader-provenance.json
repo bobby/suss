@@ -174,7 +174,7 @@
       "end-line": 10854,
       "sha256": "95b269ad270220dd84f6a25b3c2ec48f0307a90a18d7bc7626aa04939d398f03",
       "patch": "docs/compatibility/patches/sorted-node-full-IComparable.json",
-      "patch-sha256": "1acdf24e5f3e6bb9996687804d55691043dd75bad606307efdc8d4b5681dcbc8"
+      "patch-sha256": "4a39ff83d7c9b1c81b4d2d8a3b08b4a300ebe06c89d342030d128868d9f5d2f3"
     },
     {
       "source": "clojurescript/src/main/cljs/cljs/core.cljs",

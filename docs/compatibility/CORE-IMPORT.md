@@ -91,16 +91,19 @@ capture before an operand rebinds the var. One is a known failure: `ex-info`
 accepts non-map data (#671). Eleven cases that made JavaScript objects,
 `undefined` and cross-realm values through `ExceptionInfo` are deleted; that
 surface goes with #437. `core_import` also checks
-`tests/oracle/expression-core-cases.json`: all 56 cases (`abs`, `NaN?`,
+`tests/oracle/expression-core-cases.json`: all 66 cases (`abs`, `NaN?`, `subs`,
 `integer?`, `max`/`min`, parity, `peek`/`pop` and `str` formatting) run on the
-JVM, and three are known failures: `NaN?` accepts non-numbers (#672). The JVM is
+JVM. `NaN?` rejects non-numbers and checks only doubles for NaN. The JVM is
 needed only to record, not for extraction, verification or Suss execution.
 
-This is prerequisite evidence for issue #16, not completed M4-01 acceptance. Twenty-six
-runtime forms are selected (six adapted functions and twenty unmodified protocols); general core dependency resolution, complete form
-review, upstream macro compilation, namespace privacy/doc metadata, phase bootstrap,
-collection foundations and production automatic core loading remain unfinished.
-The default CLI/REPL still uses prototype paths. Additional foundations remain unported. The private `suss.bootstrap/nil?`
+The [public collection functions](core-groups/public-collection-functions.json)
+use dependencies installed by the preceding groups. `pop!` delegates to
+the transient vector protocol. `subs` narrows indices to checked integers
+and validates the half-open interval against the UTF-16 length. For example,
+`(subs "a😀z" 1 3)` returns `"😀"` and `(subs "abc" 2 1)` throws.
+See [comparing and sorting](comparators/) for the two sorting functions.
+
+The private `suss.bootstrap/nil?`
 syntax is a bounded compiler intrinsic, not a public core function or compiled
 upstream macro: it requires one operand, normalizes that operand to an IR value,
 and yields a Boolean. The namespace is reserved and the intrinsic cannot be read

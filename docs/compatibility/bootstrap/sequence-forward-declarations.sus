@@ -145,3 +145,26 @@
         (if (< i n)
           (do (aset a i (aget arr i)) (recur (inc i)))
           a))))))
+
+;; select-keys needs the stored entry from later associative collections.
+(declare find associative?)
+
+;; A boolean comparator may need a second call with the same two keys.
+;; In sort-by, extract the keys before deciding whether to reverse the test.
+(def ^:private compare-with
+  (fn [comp x y]
+    (let [result (comp x y)]
+      (if (suss.bootstrap/boolean? result)
+        (if result -1 (if (comp y x) 1 0))
+        (suss.bootstrap/int-value result)))))
+
+;; Clojure compares strings by the first unequal UTF-16 units, then length.
+;; Identifiers share this comparison for both namespaces and names.
+(def ^:private compare-utf16
+  (fn [a b]
+    (let [na (.-length a) nb (.-length b)]
+      (loop [i 0]
+        (if (and (< i na) (< i nb))
+          (let [x (.charCodeAt a i) y (.charCodeAt b i)]
+            (if (== x y) (recur (inc i)) (suss.bootstrap/cast (- x y) 1)))
+          (suss.bootstrap/cast (- na nb) 1))))))
