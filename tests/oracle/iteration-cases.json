@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8112068052309191c7140c63177d9373e8cb43fe6fb49ddca71d5dff1d002c67",
+  "cases-sha256": "232405623cd61c2aa025ddfb5bc0ab184d24393aceff43983d07c8c67860479f",
   "cases": [
     {
       "id": "iterator-type",
@@ -341,8 +341,9 @@
       "id": "rseq-clone-shares-live-storage-and-meta",
       "source": "(let [a (array 1 2) indexed (reify IIndexed (-nth [_ i] (aget a i)) (-nth [_ i nf] (get a i nf))) r (RSeq. indexed 1 17) c (-clone r)] (aset a 1 9) (+ (* 10 (-meta c)) (first c)))",
       "oracle": "suss",
-      "why": "The probe calls the Suss -clone protocol method directly.",
-      "expected": "179"
+      "why": "Build the private RSeq over a mutable indexed fixture to check that cloning preserves its backing storage and metadata.",
+      "expected": "179",
+      "privileged": true
     },
     {
       "id": "rseq-rest-live-storage",
