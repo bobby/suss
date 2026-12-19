@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "921abe8fb6e9aa5bf5f46cea96eaa848b8955eb08ed58ee1b7b323383b1e5835",
+  "replacement": "(def ^{:doc \"Takes a function of no args, presumably with side effects, and\n  returns an infinite (or length n if supplied) lazy sequence of calls\n  to it\" :arglists '([f] [n f])} repeatedly\n  (fn ([f] (LazySeq. nil (fn* [] (cons (f) (repeatedly f))) nil nil))\n  ([n f] (take n (repeatedly f)))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss."
+}

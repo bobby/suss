@@ -98,7 +98,7 @@
     },
     {
       "name": "queues",
-      "sha256": "068f4da09d222ea2f0d5821024503dbefbaf2ad45e58a7462fdac51b08b27694"
+      "sha256": "86dc724ef6d9ca96ac60cc457381615e796bd7618026f2a1ba34051cc8e74fd4"
     },
     {
       "name": "chunk-transforms",
@@ -159,12 +159,16 @@
     {
       "name": "public-collection-functions",
       "sha256": "b55706d768afe48dd6246b457993acbe4904eb474c185518c96d8cec0711586d"
+    },
+    {
+      "name": "sequence-functions",
+      "sha256": "3c5f909b3942045ddc69939c795b4005772304d12d808dab442a9a42d3877827"
     }
   ],
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "f1cb09c1531220e87c9bc40dce6f2dbc342898b47645986da41ee88ce2c46404"
+      "sha256": "dc02d071b280f8b91d66a5264d63fd48978cbe2942adfc15afb0b5ecb8c14ddf"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",

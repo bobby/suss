@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "df12866eaef57b6ed0e732f940ee2f51a150d46b45467d0b16cfcee5f86a5a1a",
+  "replacement": "(def ^{:doc \"Returns true if given any argument.\" :arglists '([x])} any?\n  (fn [x] true))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

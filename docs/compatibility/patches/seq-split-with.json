@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "7de71f913d89bfcd963ea1c25f7003fc1d878e99f14c000446e212da46e42bc3",
+  "replacement": "(def ^{:doc \"Returns a vector of [(take-while pred coll) (drop-while pred coll)]\" :arglists '([pred coll])} split-with\n  (fn [pred coll]\n  [(take-while pred coll) (drop-while pred coll)]))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

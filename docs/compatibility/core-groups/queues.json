@@ -7,7 +7,7 @@
   {
     "id": "runtime:PersistentQueueSeq:6447",
     "source-sha256": "75a6613c0f64b78e5639d57a9775c78671e92d7d669a6bb8721ede7308b39636",
-    "patch": null
+    "patch": "docs/compatibility/patches/queue-seq.json"
   },
   {
     "id": "runtime:PersistentQueue:6505",

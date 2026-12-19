@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "fc59d70022d5ed2953e073d292b1cd45e02ae77d7d10d73ff6ae811e5a5cc93b",
+  "replacement": "(def ^{:doc \"Same as (first (first x))\" :arglists '([coll])} ffirst\n  (fn [coll]\n  (first (first coll))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

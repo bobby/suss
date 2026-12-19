@@ -50,14 +50,17 @@ fn public_realized_inspects_lazy_values_without_forcing_in_both_phases_after_gc(
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.eval("(def effects 0)").unwrap();
         session.eval("(def pending (new cljs.core/LazySeq nil (fn [] (do (set! effects (+ effects 1)) (list 42))) nil nil))").unwrap();
+        for _ in 0..2 {
+            assert!(!status(&mut session, "(realized? pending)"));
+            assert_eq!(number(&mut session, "(if (realized? pending) 1 0)"), 0.0);
+            assert_eq!(number(&mut session, "effects"), 0.0);
+        }
         session
             .eval("(def decorated (with-meta pending {:marker 73}))")
             .unwrap();
-        for _ in 0..2 {
-            assert!(!status(&mut session, "(realized? decorated)"));
-            assert_eq!(number(&mut session, "(if (realized? decorated) 1 0)"), 0.0);
-            assert_eq!(number(&mut session, "effects"), 0.0);
-        }
+        assert!(status(&mut session, "(realized? pending)"));
+        assert!(status(&mut session, "(realized? decorated)"));
+        assert_eq!(number(&mut session, "effects"), 1.0);
         assert_eq!(number(&mut session, "(get (meta decorated) :marker)"), 73.0);
         assert_eq!(number(&mut session, "(first decorated)"), 42.0);
         for _ in 0..2 {

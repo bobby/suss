@@ -1,0 +1,182 @@
+[
+  {
+    "id": "runtime:ffirst:1838",
+    "source-sha256": "fc59d70022d5ed2953e073d292b1cd45e02ae77d7d10d73ff6ae811e5a5cc93b",
+    "patch": "docs/compatibility/patches/seq-ffirst.json"
+  },
+  {
+    "id": "runtime:nfirst:1843",
+    "source-sha256": "e40582d4e3ad95cbe529f236ccc166c5064a11b2a0d891d403a290205f1c9332",
+    "patch": "docs/compatibility/patches/seq-nfirst.json"
+  },
+  {
+    "id": "runtime:fnext:1848",
+    "source-sha256": "4bb2e3d1f2aa39d257d3d47fa47068ea8290c8aaef71d21a00ea4b83e5af0940",
+    "patch": "docs/compatibility/patches/seq-fnext.json"
+  },
+  {
+    "id": "runtime:nthnext:3092",
+    "source-sha256": "6f54f6f710cf56a79ec38b20bbffb68af582567d98d1b3744d6fe3039337779b",
+    "patch": "docs/compatibility/patches/seq-nthnext.json"
+  },
+  {
+    "id": "runtime:chunk-next:3812",
+    "source-sha256": "46e701ca52261b9b173a3b736b0ca618fece8b5fc042c6d035b69e7eef8ae9da",
+    "patch": "docs/compatibility/patches/seq-chunk-next.json"
+  },
+  {
+    "id": "runtime:any?:317",
+    "source-sha256": "df12866eaef57b6ed0e732f940ee2f51a150d46b45467d0b16cfcee5f86a5a1a",
+    "patch": "docs/compatibility/patches/seq-any-predicate.json"
+  },
+  {
+    "id": "runtime:not-every?:4425",
+    "source-sha256": "95f096b6314863ef9ed26f4cb16659111f800e5e94e85b814eb8a2154c560e81",
+    "patch": "docs/compatibility/patches/seq-not-every-predicate.json"
+  },
+  {
+    "id": "runtime:not-any?:4439",
+    "source-sha256": "0677ebea5da08e9ed67f1a9f6cf603e2a5ab974d9b6443b993d974aae21ec511",
+    "patch": "docs/compatibility/patches/seq-not-any-predicate.json"
+  },
+  {
+    "id": "runtime:map-indexed:4551",
+    "source-sha256": "f021adf00b692f31878f34e3eb80bb8b92619a21cefd35df20ee676d34f30fd0",
+    "patch": "docs/compatibility/patches/seq-map-indexed.json"
+  },
+  {
+    "id": "runtime:keep:4579",
+    "source-sha256": "1701fb23770f50e2d95ce8c6c66c2d9925583c77b98b5d57b4be0f9b645e36b5",
+    "patch": "docs/compatibility/patches/seq-keep.json"
+  },
+  {
+    "id": "runtime:keep-indexed:4788",
+    "source-sha256": "0a74c3f58ddb232660302de1f030f645a6a95c47c65b1452a6938656e07ce2f3",
+    "patch": "docs/compatibility/patches/seq-keep-indexed.json"
+  },
+  {
+    "id": "runtime:every-pred:4824",
+    "source-sha256": "782c8f32cc51fec186e73084cf5488ef9dc132c7fa41c7a298a25cb89de2f08a",
+    "patch": "docs/compatibility/patches/seq-every-pred.json"
+  },
+  {
+    "id": "runtime:drop-last:5007",
+    "source-sha256": "4391de35e882fe3af9770b9eb5282a943a7be45c775f83f570fd6ba0897828d8",
+    "patch": "docs/compatibility/patches/seq-drop-last.json"
+  },
+  {
+    "id": "runtime:take-last:5012",
+    "source-sha256": "bda26dbd84b8a00bda6a11ea0703e652eeaafc1a34611f90370c3bc6761702f1",
+    "patch": "docs/compatibility/patches/seq-take-last.json"
+  },
+  {
+    "id": "runtime:split-at:5113",
+    "source-sha256": "944afe03e02e2a2ca934ebb0934109002f3640e03070f8077c00c9fac84b84da",
+    "patch": "docs/compatibility/patches/seq-split-at.json"
+  },
+  {
+    "id": "runtime:replicate:5230",
+    "source-sha256": "4d59a8811f596641d2f23dc3d8fcfb2eca2a7b7cfbc29ae61289b83ac2df9a09",
+    "patch": "docs/compatibility/patches/seq-replicate.json"
+  },
+  {
+    "id": "runtime:repeatedly:5235",
+    "source-sha256": "921abe8fb6e9aa5bf5f46cea96eaa848b8955eb08ed58ee1b7b323383b1e5835",
+    "patch": "docs/compatibility/patches/seq-repeatedly.json"
+  },
+  {
+    "id": "runtime:filterv:5466",
+    "source-sha256": "a326c499c78786f5cff5cb6f82ab06a980c209214b6e8fa39ee8d49693cfa584",
+    "patch": "docs/compatibility/patches/seq-filterv.json"
+  },
+  {
+    "id": "runtime:distinct?:2481",
+    "source-sha256": "09062bdb161d8453fb077ff3341cca56258fff797e01dc3c687e7c437fba0ca3",
+    "patch": "docs/compatibility/patches/seq-distinct-predicate.json"
+  },
+  {
+    "id": "runtime:distinct:9647",
+    "source-sha256": "ecf17944984ddb617b34b61613cba80bb9fd2517e1629ec86410a21a43274786",
+    "patch": "docs/compatibility/patches/seq-distinct.json"
+  },
+  {
+    "id": "runtime:max-key:9702",
+    "source-sha256": "9687aae5cd807272553a16a4fc1e07ac29900883d8e37457374515bacf6e6050",
+    "patch": "docs/compatibility/patches/seq-max-key.json"
+  },
+  {
+    "id": "runtime:partition-all:9731",
+    "source-sha256": "45d781600fe715c0dc3c5e7400b8a47634e02d98d3fb8887939c6d9d0103aec7",
+    "patch": "docs/compatibility/patches/seq-partition-all.json"
+  },
+  {
+    "id": "runtime:splitv-at:9762",
+    "source-sha256": "81ed93bbede19af35e9b44ea5e3d2b6fe36685f4206ba5f99e897247f46f4811",
+    "patch": "docs/compatibility/patches/seq-splitv-at.json"
+  },
+  {
+    "id": "runtime:partitionv:9767",
+    "source-sha256": "f9d1b2621a007c686aad3d5d8eaa5dc9198c10a8b788b4e57de8141ca9157b69",
+    "patch": "docs/compatibility/patches/seq-partitionv.json"
+  },
+  {
+    "id": "runtime:partitionv-all:9789",
+    "source-sha256": "a5e651f4da4d64b075c0e717dc1e8f3d843e92a19a228247ab2318c0871b6693",
+    "patch": "docs/compatibility/patches/seq-partitionv-all.json"
+  },
+  {
+    "id": "runtime:split-with:10180",
+    "source-sha256": "7de71f913d89bfcd963ea1c25f7003fc1d878e99f14c000446e212da46e42bc3",
+    "patch": "docs/compatibility/patches/seq-split-with.json"
+  },
+  {
+    "id": "runtime:partition-by:10185",
+    "source-sha256": "44b856cc2f5fce93eeb10037b61373f0fea4cacaa5a6723ea5344aa203155aba",
+    "patch": "docs/compatibility/patches/seq-partition-by.json"
+  },
+  {
+    "id": "runtime:frequencies:10226",
+    "source-sha256": "dd75cf315a859b66ed5f71a5a259c85bde5831fc70281306d16325617824af8e",
+    "patch": "docs/compatibility/patches/seq-frequencies.json"
+  },
+  {
+    "id": "runtime:reductions:10235",
+    "source-sha256": "a4416d2133c1ca5725d6ce7cbc87d6fa64b72d58d1d7d9086ad825d8d50f8019",
+    "patch": "docs/compatibility/patches/seq-reductions.json"
+  },
+  {
+    "id": "runtime:halt-when:10972",
+    "source-sha256": "fc0ef95c8c78c5d608fd0da1d8f8fc6dbeb904e6d7ca2267416fb7b55393fcde",
+    "patch": "docs/compatibility/patches/seq-halt-when.json"
+  },
+  {
+    "id": "runtime:dedupe:10996",
+    "source-sha256": "c939f4e290c5810543707c022f65254da91bec878a91d8dc4bdc98434e466f01",
+    "patch": "docs/compatibility/patches/seq-dedupe.json"
+  },
+  {
+    "id": "runtime:random-sample:11015",
+    "source-sha256": "acf31e5aca136510de30eef2e28f6a99f004694e01eae085e2c73974495ede3f",
+    "patch": "docs/compatibility/patches/seq-random-sample.json"
+  },
+  {
+    "id": "runtime:run!:11062",
+    "source-sha256": "9490aeaa1d1ec425680594d5158cddf2186c6f3c6b9cb83fbc853c611b534da7",
+    "patch": "docs/compatibility/patches/seq-run-bang.json"
+  },
+  {
+    "id": "runtime:iteration:11069",
+    "source-sha256": "63c63d0eb3b126a9a76dd9116679f40d5c444895fceeb5e8f0893305d00f2dc2",
+    "patch": "docs/compatibility/patches/seq-iteration.json"
+  },
+  {
+    "id": "runtime:trampoline:11211",
+    "source-sha256": "fd60c63479dc215bb06ed3dce87cc8e376c36bd4e71fd0fddc61445484172d28",
+    "patch": "docs/compatibility/patches/seq-trampoline.json"
+  },
+  {
+    "id": "runtime:rand-nth:11237",
+    "source-sha256": "dcdafef2502c88f677a3dee837c96686624765fe12fc876e80838088c96a5932",
+    "patch": "docs/compatibility/patches/seq-rand-nth.json"
+  }
+]
