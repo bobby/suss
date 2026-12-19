@@ -48,6 +48,7 @@ rustyline = "14"
 pretty_assertions = "1.4"
 wasmtime = "=51.0.0-rc.1"
 wasmtime-wasi = "=51.0.0-rc.1"
+tokio = { version = "1.53", features = ["rt"] }
 tempfile = "3"
 
 # Wasmtime/Cranelift debug information can exhaust a small development volume.

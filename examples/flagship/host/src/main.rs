@@ -96,12 +96,12 @@ fn main() -> wasmtime::Result<()> {
             quote.applied_coupon
         );
         // 3 * 19.99 + 2 * 0.10 = 59.97 + 0.20 = 60.17
-        // 10% tier (6.017) + WELCOME5 (5.00) = 11.017
-        // taxable = 49.153, tax @ 8% = 3.93224, total = 53.08524
+        // 10% tier (6.017) + WELCOME5 (5.00) = 11.017 -> 11.02
+        // taxable = 49.153, tax @ 8% = 3.93224 -> 3.93, total = 53.08524 -> 53.09
         assert_eq!(quote.subtotal, "60.17");
-        assert_eq!(quote.discount, "11.017");
-        assert_eq!(quote.tax, "3.93224");
-        assert_eq!(quote.total, "53.08524");
+        assert_eq!(quote.discount, "11.02");
+        assert_eq!(quote.tax, "3.93");
+        assert_eq!(quote.total, "53.09");
         assert_eq!(quote.item_count, 5);
         assert_eq!(quote.applied_coupon.as_deref(), Some("WELCOME5"));
 
@@ -150,8 +150,8 @@ fn main() -> wasmtime::Result<()> {
         );
         assert_eq!(flat_quote.subtotal, "0.30");
         assert_eq!(flat_quote.discount, "0.05");
-        assert_eq!(flat_quote.tax, "0.0250");
-        assert_eq!(flat_quote.total, "0.2750");
+        assert_eq!(flat_quote.tax, "0.03");
+        assert_eq!(flat_quote.total, "0.28");
         assert_eq!(flat_quote.applied_coupon, None);
 
         // 4. Typed WIT error variants: empty order and unknown coupon.

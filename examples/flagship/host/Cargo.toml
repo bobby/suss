@@ -6,4 +6,4 @@ license.workspace = true
 
 [dependencies]
 wasmtime = { workspace = true }
-tokio = { version = "=1.53.1", features = ["rt"] }
+tokio = { workspace = true }

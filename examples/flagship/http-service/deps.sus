@@ -1,4 +1,4 @@
-{:src-paths ["."]
+{:src-paths ["." "../pricing"]
  :worlds
  {:app
   {:namespace app

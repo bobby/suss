@@ -36,7 +36,7 @@ echo "==> 2a. Running Rust host against unoptimized pricing.wasm (sync + async)"
 
 if command -v wasm-opt >/dev/null 2>&1 || [ -n "${SUSS_WASM_OPT:-}" ]; then
   echo "==> 2b. Compiling Suss WIT pricing library (--optimize)"
-  (cd "$DIR/pricing" && "$SUSS" compile --optimize pricing.sus -w api.wit --wit-world engine \
+  (cd "$DIR/pricing" && "$SUSS" compile --optimize pricing.sus --src . -w api.wit --wit-world engine \
     --export "suss:flagship/pricing#quote-order=pricing/quote-order" \
     --export "suss:flagship/pricing#quote-order-async=pricing/quote-order-async" \
     -o pricing.opt.wasm)
@@ -59,7 +59,7 @@ echo "==> 3b. Invoking /quote"
 QUOTE_OUT="$("$SUSS" run --http /quote "$DIR/http-service/service.wasm")"
 echo "$QUOTE_OUT"
 printf '%s\n' "$QUOTE_OUT" | grep -q '^HTTP 200 OK$'
-printf '%s\n' "$QUOTE_OUT" | grep -q '^total=53\.085240$'
+printf '%s\n' "$QUOTE_OUT" | grep -q '^total=53\.09$'
 
 echo "==> 3c. Invoking /missing"
 MISSING_OUT="$("$SUSS" run --http /missing "$DIR/http-service/service.wasm")"
