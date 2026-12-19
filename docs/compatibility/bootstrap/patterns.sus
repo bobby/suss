@@ -86,8 +86,20 @@
           (if (> n 2147483647) (rx-fail "Repetition too large") (recur (inc i) n)))
         [(if (= i start) nil value) i]))))
 
+(def ^:private rx-hex-unit
+  (fn [s start end]
+    (loop [i start n 0]
+      (if (< i end)
+        (let [v (rx-unit s i)
+              d (cond (rx-digit? v) (- v 48)
+                      (<= 65 v 70) (- v 55)
+                      (<= 97 v 102) (- v 87)
+                      :else (rx-fail "Malformed hex escape"))]
+          (recur (inc i) (+ (* n 16) d)))
+        n))))
+
 (def ^:private rx-escape
-  (fn escape [s i flags class?]
+  (fn [s i flags class?]
     (let [c (rx-unit s i)
           j (inc i)
           predicate (get {100 rx-digit? 68 (complement rx-digit?)
@@ -101,22 +113,18 @@
             (and (not class?) anchor) [[:anchor anchor flags] j]
             (and (not class?) (<= 49 c 57)) [[:backref (- c 48) flags] j]
             (or (= c 117) (= c 120))
-            (let [end (+ j (if (= c 117) 4 2))]
-              (loop [k j n 0]
-                (if (< k end)
-                  (let [v (rx-unit s k)]
-                    (recur (inc k) (+ (* n 16) (cond (rx-digit? v) (- v 48)
-                                                     (<= 65 v 70) (- v 55)
-                                                     (<= 97 v 102) (- v 87)
-                                                     :else (rx-fail "Malformed hex escape")))))
-                  (if (and (<= 55296 n 56319) (= 92 (rx-unit s end))
-                           (= 117 (rx-unit s (inc end))))
-                    (let [[low stop] (escape s (inc end) flags class?)
-                          unit (get low 2)]
-                      (if (<= 56320 unit 57343)
-                        [(rx-char flags (+ 65536 (* 1024 (- n 55296)) (- unit 56320))) stop]
-                        [(rx-char flags n) end]))
-                    [(rx-char flags n) end]))))
+            (let [end (+ j (if (= c 117) 4 2))
+                  n (rx-hex-unit s j end)]
+              ;; Inspect at most one following unit, even for a run of
+              ;; unpaired high surrogates. Only consume it on a match.
+              (if (and (<= 55296 n 56319) (= 92 (rx-unit s end))
+                       (= 117 (rx-unit s (inc end))))
+                (let [stop (+ end 6)
+                      unit (rx-hex-unit s (+ end 2) stop)]
+                  (if (<= 56320 unit 57343)
+                    [(rx-char flags (+ 65536 (* 1024 (- n 55296)) (- unit 56320))) stop]
+                    [(rx-char flags n) end]))
+                [(rx-char flags n) end]))
             (or (<= 65 c 90) (<= 97 c 122) (rx-digit? c))
             (rx-fail (str "Unsupported escape " (subs s i j)))
             :else [(rx-char flags c) j]))))

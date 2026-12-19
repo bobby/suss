@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "bee5ae46156192d77c44d6d08b8f43bf38f5710b37559d77950be15b7645da8f",
+  "cases-sha256": "af05391c8093c0a1ac4d1d7fba940b43e84c901250ed45b2a31d9da8eae87ab0",
   "cases": [
     {
       "id": "nil",
@@ -740,6 +740,11 @@
       "oracle": "suss",
       "why": "ClojureScript regexp? uses the platform Pattern type. JVM Clojure has no regexp? Var.",
       "expected": "[true true false false]"
+    },
+    {
+      "id": "matcher-unpaired-before-pair",
+      "source": "(some? (re-matches #\"\\uD800\\uD83D\\uDE00\" \"\\uD800\\uD83D\\uDE00\"))",
+      "expected": "true"
     }
   ]
 }
