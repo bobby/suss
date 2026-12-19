@@ -1,12 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "81d35c77768e310288c3d4088af4f01d892a23345d9b847e83e16d42839af3cd",
-  "known-failures": {
-    "nested-extends-parent": "#616",
-    "nested-negative-relative": "#616",
-    "invoke-not-found": "#617"
-  },
+  "cases-sha256": "e9107741d22ed8bddf71d8ef2639c4b39557e9dba9a821cbceedfc639d164c85",
   "cases": [
     {
       "id": "bounds-31-31",
@@ -244,6 +239,16 @@
       "oracle": "suss",
       "why": "Deliberate deviation, design doc section 12 (2026-12-05): JVM Clojure's SubVector.assocN has no lower bound check, so it writes index 30 of the backing vector and returns the view unchanged; Suss throws.",
       "expected": ":threw"
+    },
+    {
+      "id": "invoke-entry-arity",
+      "source": "(mapv (fn [v] [(v 0) (try (v 0 :nf) (catch :default e :threw)) (try (apply v [0 :nf]) (catch :default e :threw)) (get v 4 :nf)]) [(subvec [7 8 9] 1 2) (first {1 2}) (first (sorted-map 1 2)) (first (sorted-map 1 2 3 4)) (vector-of :long 4 5)])",
+      "expected": "[[8 :threw :threw :nf] [1 :threw :threw :nf] [1 :threw :threw :nf] [1 :threw :threw :nf] [4 :threw :threw :nf]]"
+    },
+    {
+      "id": "nested-subvector-bounds",
+      "source": "(let [v (subvec [0 1 2 3 4] 1 4) w (subvec v 1 2)] (mapv (fn [[a b]] (try (subvec w a b) (catch :default e :threw))) [[0 1] [1 1] [0 2] [-1 1] [1 0]]))",
+      "expected": "[[2] [] :threw :threw :threw]"
     }
   ]
 }

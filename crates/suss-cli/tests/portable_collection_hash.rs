@@ -62,7 +62,7 @@ fn sequential_hash_agrees_across_retained_types_after_gc() {
     ));
     assert!(boolean(
         &mut session,
-        "(= (hash (list)) (hash-ordered-coll nil))"
+        "(= (hash (list)) (hash-ordered-coll (list)))"
     ));
 }
 
@@ -84,7 +84,7 @@ fn collection_hash_matches_jvm_clojure_and_keeps_its_pinned_suss_values_in_both_
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         jvm_oracle::assert_matches_jvm(
             include_str!("../../../tests/oracle/collection-hash-cases.json"),
-            None,
+            Some(include_str!("../../../tests/oracle/preludes/collection-hash.cljc")),
             &mut session,
         );
     }

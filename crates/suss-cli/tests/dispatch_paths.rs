@@ -151,7 +151,7 @@ fn callable_objects_and_apply_answer_as_calls() {
                 // cache holds.
                 ("(mapv (fn [f] (call1 f 2)) [(->Adder 1) {2 :two} #{2} [:a :b :c] (->Adder 10) (fn [x] [x])])", "[3 :two 2 :c 12 [2]]"),
                 ("(mapv (fn [f] (call1 f {:a 1})) [kw :a :b])", "[1 1 nil]"),
-                ("[(call2 (->Adder 1) 2 3) (call2 kw {} :nf) (call2 {:x 1} :y :nf) (call2 #{1} 2 :nf)]", "[6 :nf :nf :nf]"),
+                ("[(call2 (->Adder 1) 2 3) (call2 kw {} :nf) (call2 {:x 1} :y :nf) (try (call2 #{1} 2 :nf) (catch :default e :arity))]", "[6 :nf :nf :arity]"),
                 // Arities a type lacks, and values that aren't callable.
                 ("(try (call0 (->Adder 1)) (catch :default e :threw))", ":threw"),
                 ("(try (call1 (->Plain) 1) (catch :default e :threw))", ":threw"),

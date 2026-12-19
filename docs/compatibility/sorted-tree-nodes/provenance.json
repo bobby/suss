@@ -68,7 +68,7 @@
       "retained": "docs/compatibility/sorted-tree-nodes/BlackNode.cljs",
       "retained-file-sha256": "2a2df645e7e6152f2c7b684eea8483fb0f3bf4f3eb693d7b155c0e4843f18845",
       "patch": "docs/compatibility/patches/sorted-node-BlackNode.json",
-      "adapted-form-sha256": "a6726516980c41b8063d7de9cb3e6990eb23278cc908eb3c21a2d4c783ada958"
+      "adapted-form-sha256": "503b6370db9effb96d27b6347d249981a8efd8adddb904943f7ddfc4f583ea38"
     },
     {
       "id": "runtime:RedNode:8627",
@@ -79,7 +79,7 @@
       "retained": "docs/compatibility/sorted-tree-nodes/RedNode.cljs",
       "retained-file-sha256": "619a3fdef04189936ae8cf8a56aabf29cc00ceec12ae2d591f58f3720affa2a6",
       "patch": "docs/compatibility/patches/sorted-node-RedNode.json",
-      "adapted-form-sha256": "f2646efb9b237cf9427c444697ef86c64d35c160cae208ad572e2c7428b19999"
+      "adapted-form-sha256": "9670fc210212c24958b0e055f7de697e578ab9686eb3b92cc36ccc4d736ce70b"
     }
   ],
   "anonymous-parents": [

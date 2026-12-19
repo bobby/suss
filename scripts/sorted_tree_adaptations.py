@@ -78,7 +78,8 @@ def adapt(original, name):
             raise ValueError('expected sorted map insertion loop')
         result = result.replace(pair, '''(if (next in)
            (recur (nnext in) (assoc out (first in) (second in)))
-           (throw (suss.bootstrap/error (str_ "No value supplied for key: " (first in)))))''')
+           (let [k (first in)]
+             (throw (suss.bootstrap/error (str_ "No value supplied for key: " (if (nil? k) "null" k))))))''')
     if name == 'vals':
         result = result.replace('(when-let [mseq (seq map)]\n    (ValSeq. mseq nil))',
             '(let [__suss_when_let_vals_0 (seq map)]\n    (when __suss_when_let_vals_0\n      (let [mseq __suss_when_let_vals_0]\n        (ValSeq. mseq nil))))')
@@ -148,9 +149,14 @@ def adapt(original, name):
         result = result.replace('(-equiv this other)', '(suss.bootstrap/direct-protocol-call IEquiv -equiv this other)')
     if name in ['PersistentTreeMap', 'PersistentTreeSet']:
         result = result.replace('(-lookup coll ', '(suss.bootstrap/direct-protocol-call ILookup -lookup coll ')
+    if name == 'PersistentTreeSet':
+        # Clojure sets take exactly one key. ILookup still accepts a default.
+        result = result.replace('\n  (-invoke [coll k not-found]\n    (suss.bootstrap/direct-protocol-call ILookup -lookup coll k not-found))', '')
     if name == 'PersistentTreeMap':
-        # ret/e and untyped entry nth remain public, as emitted by the pin.
-        result = result.replace('(-assoc coll ', '(suss.bootstrap/direct-protocol-call IAssociative -assoc coll ')
+        # Delegate to the Suss insertion helper shared by the three maps.
+        methods = Scanner(result).all()[0].children
+        method, = [m for m in methods if result[m.start:m.end].startswith('(-conj [coll entry]')]
+        result = result[:method.start] + '(-conj [coll entry] (conj-map-entry coll entry))' + result[method.end:]
     if name == 'ValSeq':
         result = result.replace('(-first mseq)', '(suss.bootstrap/direct-protocol-call ISeq -first mseq)')
         result = result.replace('(-next mseq)', '(suss.bootstrap/direct-protocol-call INext -next mseq)')
@@ -168,3 +174,63 @@ def adapt(original, name):
         # JS iterator accessors were removed with the ES6 iterator classes.
         result = re.sub(r'(?m)^  \((?:keys|values|entries) \[coll\]\n    \(es6-[^\n]+\n', '', result)
     return result
+
+
+def methods(raw):
+    top = Scanner(raw).all()[0]
+    result, section = [], None
+    for child in top.children[3:]:
+        if child.kind == 'atom': section = child.text
+        elif child.kind == 'list':
+            result.append({'section': section, 'name': child.children[0].text,
+                           'arguments': raw[child.children[1].start:child.children[1].end]})
+    return result
+
+def complete_adaptation(original, name):
+    """Apply the enumerated node adaptations to the pinned source."""
+    adapted = original
+    if adapted.startswith('(defn- ' + name + ' '):
+        adapted = adapted.replace('(defn- ' + name + ' ', '(def ^:private ' + name + '\n  (fn ', 1) + ')'
+    def chain(match):
+        value = match.group(1)
+        for field in match.group(2).split(): value = '(.' + field + ' ' + value + ')'
+        return value
+    adapted = re.sub(r'\(\.\. ([a-zA-Z-]+) ((?:-[a-zA-Z]+ ?)+)\)', chain, adapted)
+    adapted = adapted.replace('(js/Error.', '(suss.bootstrap/error')
+    adapted = adapted.replace('#js [key val]', '(cljs.core/array key val)').replace('#js [val key]', '(cljs.core/array val key)')
+    adapted = adapted.replace('(nil? ', '(suss.bootstrap/nil? ').replace('(== ', '(cljs.core/== ')
+    adapted = adapted.replace('(caching-hash coll hash-ordered-coll __hash)',
+        '(let [cached-hash__ __hash]\n                   (if (suss.bootstrap/nil? cached-hash__)\n                     (let [computed-hash__ (hash-ordered-coll coll)]\n                       (set! __hash computed-hash__)\n                       computed-hash__)\n                     cached-hash__))')
+    if name in ('BlackNode', 'RedNode'):
+        adapted = adapted.replace('\n\n  (-invoke [node k not-found]\n    (-nth node k not-found))', '')
+    adapted = adapted.replace('(-nth node ', '(suss.bootstrap/direct-protocol-call IIndexed -nth node ')
+    return adapted.replace('(-assoc-n [key val] ', '(suss.bootstrap/direct-protocol-call IVector -assoc-n [key val] ')
+
+
+def structure(text):
+    top, = Scanner(text).all()
+    fields = top.children[2]
+    return {'fields': text[fields.start:fields.end], 'methods': methods(text),
+            'protocol-markers': [c.text for c in top.children[3:] if c.kind == 'atom']}
+
+
+def check_class(inventory, name, raw, adapted):
+    expected = structure(raw)
+    if 'node-structure' in inventory:
+        fields = inventory['node-structure'][name]
+        recorded = {'fields': fields['fields'], 'protocol-markers': fields['sections'],
+                    'methods': inventory['node-method-inventory'][name]}
+    else:
+        recorded = inventory['class-structure'][name]
+    if expected != recorded:
+        raise ValueError(f'stale upstream class structure for {name}')
+    if name in ('PersistentTreeMap', 'PersistentTreeSet'):
+        expected['methods'] = [m for m in expected['methods']
+                               if m['name'] not in ('keys', 'values', 'entries')]
+    if name in ('PersistentTreeSet', 'BlackNode', 'RedNode'):
+        # Only the extra invocation signature goes away. Preserve every
+        # lookup and indexed arity, including the explicit default.
+        args = '[coll k not-found]' if name == 'PersistentTreeSet' else '[node k not-found]'
+        expected['methods'].remove({'section': 'IFn', 'name': '-invoke', 'arguments': args})
+    if structure(adapted) != expected:
+        raise ValueError(f'changed fields, protocols or method signatures for {name}')

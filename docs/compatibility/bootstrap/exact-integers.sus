@@ -2143,7 +2143,6 @@
 
   IFn
   (-invoke [coll k] (-nth coll k))
-  (-invoke [coll k not-found] (-nth coll k not-found))
 
   IPrintWithWriter
   (-pr-writer [coll writer opts]
@@ -2372,6 +2371,7 @@
       (suss.bootstrap/keyword? x)
         (cljs.core/int (+ (case-symbol-hash-code x) -1640531527))
       (symbol? x) (case-symbol-hash-code x)
+      (instance? BootstrapDate x) (date-hash-code x)
       (map? x)
         (loop [xs (seq x) h 0]
           (if xs

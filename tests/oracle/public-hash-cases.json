@@ -1,13 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "9ddfc6ce4526cfbe19e552814baa44509b1c8a340f5c69cb9fad1b32da9436c1",
-  "known-failures": {
-    "date-negative-fraction": "#658",
-    "date-wrap": "#658",
-    "date-max": "#658",
-    "date-min": "#658"
-  },
+  "cases-sha256": "d8c8334210bce330ed3b4356fbe899562e269aa0a6daee61a1f5f9dc4a0fb045",
   "cases": [
     {
       "id": "nil",
@@ -256,6 +250,16 @@
       "id": "review-negative-date-submillisecond",
       "source": "(hash (date-ms -0.9))",
       "expected": "0"
+    },
+    {
+      "id": "epoch-fold",
+      "source": "(mapv (fn [x] (hash (date-ms x))) [-1 1 -4294967296 4294967296 1700000000000])",
+      "expected": "[0 1 -1 1 -807048821]"
+    },
+    {
+      "id": "epoch-hash-combine",
+      "source": "(let [d (date-ms -17) other (date-ms -17)] [(hash d) (hash-combine 0 d) (hash-combine 0 other) (hash-combine 7 [d (date-ms 4294967297)]) (hash-combine 7 {:d other})])",
+      "expected": "[16 -1640531511 -1640531511 -1640529620 -626620418]"
     }
   ]
 }
