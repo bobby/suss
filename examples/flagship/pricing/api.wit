@@ -1,0 +1,44 @@
+package suss:flagship;
+
+interface pricing {
+  record line-item {
+    sku: string,
+    unit-price: string,
+    quantity: u32,
+  }
+
+  variant discount-tier {
+    none,
+    percent(u32),
+    flat(string),
+  }
+
+  record quote-request {
+    items: list<line-item>,
+    tier: discount-tier,
+    coupon: option<string>,
+    tax-rate: string,
+  }
+
+  record quote {
+    subtotal: string,
+    discount: string,
+    tax: string,
+    total: string,
+    item-count: u32,
+    applied-coupon: option<string>,
+  }
+
+  variant pricing-error {
+    empty-order,
+    invalid-amount(string),
+    unknown-coupon(string),
+  }
+
+  quote-order: func(req: quote-request) -> result<quote, pricing-error>;
+  quote-order-async: async func(req: quote-request) -> result<quote, pricing-error>;
+}
+
+world engine {
+  export pricing;
+}
