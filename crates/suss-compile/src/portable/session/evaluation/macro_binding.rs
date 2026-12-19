@@ -51,7 +51,7 @@ impl CallerExpansion<'_, '_> {
             Diagnostic { span, message }
         })
     }
-    fn invoke(&mut self, global: &CellIdentity, form: &Form, context: ExpansionContext<'_>) -> Result<Form, SessionError> {
+    fn invoke(&mut self, global: &CellIdentity, form: &Form, context: ExpansionContext<'_>, inspecting: bool) -> Result<Option<Form>, SessionError> {
         let bridge = &self.bridge;
         let origin = context.origin;
         crate::portable::expansion::invoke(self.caller, form, |caller| {
@@ -72,10 +72,12 @@ impl CallerExpansion<'_, '_> {
                 arguments.push(bridge.quote_evaluation_ref(caller, argument, owner)?);
             }
             let references = arguments.iter().collect::<Vec<_>>();
-            let result = caller.invoke(&function, &references)?;
+            let Some(result) = crate::portable::expansion::transformer_result(
+                caller.invoke(&function, &references), inspecting,
+            )? else { return Ok(None); };
             let expanded = caller.read_native_evaluation(bridge, &result, form.span.clone())?;
             crate::portable::expansion::record(caller, global.namespace(), global.name(), origin, &caller_data, &expanded)?;
-            Ok(expanded)
+            Ok(Some(expanded))
         })
     }
 }
@@ -133,14 +135,25 @@ impl ExpansionHost for CallerExpansion<'_, '_> {
         self.step(span.clone(), true, |host| host.load_macro_namespace_with_policy(namespace, policy, span))
     }
     fn expand(&mut self, form: &Form, context: ExpansionContext<'_>) -> Result<Option<Form>, Diagnostic> {
+        self.expand_with_handler(form, context, None)
+    }
+    fn expand_with_handler(
+        &mut self, form: &Form, context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
+    ) -> Result<Option<Form>, Diagnostic> {
         if let Kind::List(items) = &form.kind {
             if let Some(Form { kind: Kind::Symbol(symbol), .. }) = items.first() {
                 if let Some((namespace, name)) = context.environment.resolve_source_macro(context.phase, symbol) {
                     if let Some(global) = context.environment.native_macro_global(context.phase, &namespace, &name, self.caller.native_owner()) {
                         if !context.environment.source_macro_overridden(context.phase, &namespace, &name)
                             && self.caller.native_macro_binding_differs(&global).map_err(|e| diagnostic(form.span.clone(), e))? {
-                            return match self.invoke(&global, form, context) {
-                                Ok(expanded) => Ok(Some(expanded)),
+                            return match self.invoke(&global, form, context, on_throw.is_some()) {
+                                Ok(value) => {
+                                    if let (None, Some(handler)) = (&value, on_throw) {
+                                        handler(format!("Error expanding {namespace}/{name}"));
+                                    }
+                                    Ok(value)
+                                }
                                 Err(error) => {
                                     let failure = diagnostic(form.span.clone(), &error);
                                     self.invocation_error = Some(error);
@@ -152,7 +165,7 @@ impl ExpansionHost for CallerExpansion<'_, '_> {
                 }
             }
         }
-        self.step(form.span.clone(), true, |host| host.expand(form, context))
+        self.step(form.span.clone(), true, |host| host.expand_with_handler(form, context, on_throw))
     }
 }
 pub(super) fn prepare(caller: &mut SessionHost<'_>, service: &MacroService, bridge: &Arc<FormBridge>,

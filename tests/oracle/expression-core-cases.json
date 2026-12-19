@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "e7676ed454f5f295ae98a4215d461af6a1452479d9e4c2f993d8d851c31d1c15",
+  "cases-sha256": "e95a6e50e57fb990aee2ed1e798adc36add9c2a525edd17adbbc1252c987dc7c",
   "cases": [
     {
       "id": "expression-core-00",
@@ -423,6 +423,11 @@
       "id": "public-macro-dotimes",
       "source": "(let [seen (atom [])] [(dotimes [i (do (swap! seen conj :n) 3)] (swap! seen conj i)) (dotimes [i -1] (swap! seen conj i)) @seen])",
       "expected": "[nil nil [:n 0 1 2]]"
+    },
+    {
+      "id": "quoted-transformer-throws",
+      "source": "[(try (macroexpand-1 '(when-let [x 1 y 2] x)) (catch :default e :caught)) (try (macroexpand '(when-let [x 1 y 2] x)) (catch :default e :caught)) (if false (macroexpand '(when-let [] x)) :unused) (macroexpand '(-> 1 inc))]",
+      "expected": "[:caught :caught :unused (inc 1)]"
     },
     {
       "id": "public-macro-macroexpand",

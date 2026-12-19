@@ -230,9 +230,14 @@ Use `:refer-clojure :exclude`, rename an import or create a fresh namespace.
 Pass a quoted form to `macroexpand-1` for a single outer expansion or
 `macroexpand` for repeated outer expansions. Neither evaluates the operands.
 These forms run during analysis with the caller's macro bindings and lexical
-shadowing. They expand compiled macros and binding forms. Compiler primitives
-keep their original heads. A form constructed at run time cannot be inspected
+shadowing. They expand compiled macros, binding forms and `->`. Other compiler
+primitives keep their original heads. A form constructed at run time cannot be inspected
 this way.
+
+If a compiled transformer throws during explicit expansion, the call throws
+a catchable language error when evaluated. The error names the transformer.
+Its original payload stays in the macro store. An invalid ordinary macro call
+still fails compilation, as do fuel exhaustion and cancellation.
 
 The native prompt retains the last three successful runtime values in
 `*1`, `*2` and `*3` and the most recent thrown language value in `*e`.

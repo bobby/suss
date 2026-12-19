@@ -5,6 +5,7 @@ impl Analyzer<'_> {
         &mut self,
         form: &Form,
         context: super::super::AnalysisContext,
+        on_throw: Option<&mut dyn FnMut(String)>,
     ) -> Result<Option<Form>, Diagnostic> {
         let expansion_context = super::super::ExpansionContext {
             environment: &self.environment,
@@ -19,7 +20,7 @@ impl Analyzer<'_> {
             fields: &self.fields,
             function_scopes: &self.function_scopes,
         };
-        let expanded = self.expander.expand(form, expansion_context)?;
+        let expanded = self.expander.expand_with_handler(form, expansion_context, on_throw)?;
         self.expander.refresh_native_environment(&mut self.environment, form.span.clone())?;
         Ok(expanded)
     }
@@ -91,8 +92,17 @@ impl Analyzer<'_> {
                 break;
             }
             self.expander.charge_expansion_work(1, current.span.clone())?;
-            let next = match self.expand_compiled_macro(&current, context)? {
+            let mut thrown = None;
+            let expansion = self.expand_compiled_macro(&current, context, Some(&mut |message| thrown = Some(message)))?;
+            if let Some(message) = thrown {
+                return Ok(self.language_error(form, message));
+            }
+            let next = match expansion {
                 Some(next) => next,
+                None if matches!(self.environment.resolve_bootstrap_macro(self.phase, symbol),
+                    Some(ResolvedBinding::BootstrapControl {
+                        operation: crate::portable::resolve::ControlForm::ThreadFirst, ..
+                    })) => Self::thread_first(&current, &call[1..])?,
                 None => match self.expand_binding_macro(&current, symbol)? {
                     Some(next) => next,
                     None => break,
@@ -121,7 +131,7 @@ impl Analyzer<'_> {
                     && (self.locals.contains_key(&symbol.name)
                         || self.fields.contains_key(&symbol.name));
                 if !shadowed {
-                    let expanded = self.expand_compiled_macro(form, context)?;
+                    let expanded = self.expand_compiled_macro(form, context, None)?;
                     if let Some(expanded) = expanded {
                         let mut declaration_placeholder = false;
                         if self.environment.resolves_bootstrap_name(self.phase, symbol, "defmacro") {

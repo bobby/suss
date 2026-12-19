@@ -541,6 +541,12 @@ impl ExpansionHost for CompiledMacros {
     ) -> Result<Option<Form>, Diagnostic> {
         self.with_host_mut(|host| host.expand(form, context))
     }
+    fn expand_with_handler(
+        &mut self, form: &Form, context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
+    ) -> Result<Option<Form>, Diagnostic> {
+        self.with_host_mut(|host| host.expand_with_handler(form, context, on_throw))
+    }
 }
 
 #[cfg(all(test, not(suss_generator)))]
