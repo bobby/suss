@@ -9,7 +9,7 @@
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "1007a72d3d852768dcc07d22043ad51762ae2c80af6a8480beaa318f047dbabb",
-  "reviews-sha256": "953bd3e90786ac825c5e6a7e5dfddd7282d0668155289417e2eaee4ed506836e",
+  "reviews-sha256": "e3fc83fc32a90fe456f29a18be8aaa075f3c3f6378fd48703304d0b31d683270",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -16248,22 +16248,25 @@
       "extracted": "extracted/0526.cljs",
       "extracted-sha256": "64c1826ca87f436d56543b35123d8b5ce2295ba41a7d779d0de29fcac49050c0",
       "patch": "docs/compatibility/patches/seq-nthnext.json",
-      "patch-sha256": "f05e7afce62e2713743976e2d7e566f4628a0502f659d92f1b22d686e30a3b72",
-      "adapted-form-sha256": "07d265c4a2fbad0d88d7c6405823baddfcce052177793682982819e58127dedb",
+      "patch-sha256": "678a56dad208265b7360ae0eecdfbccc285377fb1d43315fcc3dfd4b4cedde58",
+      "adapted-form-sha256": "ed0d130e2d5c4f9ffd729f412661ee4e76819d239eeb817812746b658c05d962",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":implemented",
       "dependencies": [
         "-drop",
+        "IndexedSeq",
         "dec",
         "implements?",
+        "instance?",
         "next",
         "number?",
-        "suss.bootstrap/error",
         "pos?",
         "seq",
+        "suss.bootstrap/cast",
+        "suss.bootstrap/error",
         "suss.bootstrap/f64-ceil",
-        "suss.bootstrap/to-long"
+        "suss.bootstrap/string?"
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json"
@@ -17244,23 +17247,19 @@
       "extracted": "extracted/0556.cljs",
       "extracted-sha256": "bb2a66cbc9bfbe3f99490d2b9177fc5f92167ac5bb919f73a924c981558955c2",
       "patch": "docs/compatibility/patches/seq-iteration.json",
-      "patch-sha256": "bdf35f7ccb661eab3ceab4209a50fd0f808f5cc2a516b5d08846575612b95098",
-      "adapted-form-sha256": "1dd9c5c973e5081b862571eaa907e05e3a666eb3b4185deb1b779dbd753dc2cb",
+      "patch-sha256": "b892ba0d44b4cab0391bac4aeb0a297b2cb31c8bc5b0a53448aae8e89e1778a8",
+      "adapted-form-sha256": "04c234a880ae675b3f0904da879b6d0fa4c59ac1695eba9da5a562da536c993d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":implemented",
       "dependencies": [
+        "--destructure-map",
         "-reduce",
         "-seq",
         "LazySeq.",
-        "apply",
         "cons",
-        "hash-map",
-        "identity",
-        "first",
         "get",
-        "map?",
-        "next",
+        "identity",
         "nil?",
         "reduced?",
         "reify",
@@ -17906,6 +17905,6 @@
     "extracted/0556.cljs": "bb2a66cbc9bfbe3f99490d2b9177fc5f92167ac5bb919f73a924c981558955c2",
     "extracted/0557.cljs": "d6775bf9567b07a5aef5d73adc94c4575a89d107bc9492d566ec8bbdc5af89b5",
     "extracted/0558.cljs": "463c2026f47d074f2067ffddd1437c21333e059ab83e135f0a51302ea4de453e",
-    "suss/core.sus": "17418d944d9d8664e7296899212cc290d4949cf0744a4b99f6e08610efec90cf"
+    "suss/core.sus": "1c940dfefbab8b766631200629009e6480b37056bbc2c860af99c187ea166ecc"
   }
 }

@@ -9868,14 +9868,16 @@ reduces them without incurring seq initialization"
 
 (def ^{:doc "Returns the nth next of coll, (seq coll) when n is 0." :arglists '([coll n])} nthnext
   (fn [coll n]
-    (let [fast? (implements? IDrop coll)
+    (let [fast? (if (instance? IndexedSeq coll)
+                  (suss.bootstrap/string? (.-arr coll))
+                  (implements? IDrop coll))
           xs (when-not fast? (seq coll))]
       (when (or fast? xs)
         (when-not (number? n)
           (throw (suss.bootstrap/error "nthnext requires a numeric offset")))
         (if fast?
           (if (pos? n)
-            (-drop coll (suss.bootstrap/to-long (suss.bootstrap/f64-ceil n)))
+            (-drop coll (suss.bootstrap/cast (suss.bootstrap/f64-ceil n) 1))
             (seq coll))
           (loop [left n more xs]
             (if (and more (pos? left))
@@ -10321,9 +10323,7 @@ reduces them without incurring seq initialization"
   It is presumed that step with non-initk is unreproducible/non-idempotent.
   If step with initk is unreproducible it is on the consumer to not consume twice." :arglists '([step & options])} iteration
   (fn [step & options]
-  (let [opts (if (and (map? (first options)) (nil? (next options)))
-               (first options)
-               (apply hash-map options))
+  (let [opts (--destructure-map options)
         somef (get opts :somef some?)
         vf (get opts :vf identity)
         kf (get opts :kf identity)

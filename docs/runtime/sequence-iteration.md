@@ -1,20 +1,14 @@
 # Retained sequence iteration and reversal
 
-Current #230 follow-up: Array length assignment is supported. The unchanged
-`iterator-array-shrink` pinned fixture expects Boolean false; its native test now
-checks that exact result after GC. The original59 shared observations, wrong-rseq
-arity error, retained iterator/reverse handles and subsequent growth assertions
-remain unchanged. Native execution of this correction is pending while the frozen
-7f71 baseline runs. Historical rejection evidence below is retained as historical,
-not current behavior or a newly passing observation.
+Array length assignment is supported. The iterator reads the current length
+after growth and shrinkage, even across garbage collection.
 
 The canonical import selects complete pinned IndexedSeqIterator1644 and RSeq1768
 type forms, preserving every upstream Object/protocol method and mutable field.
 It also retains reversible?3356 and rseq3361 with explicit source-hash-bound defn
 patches preserving name metadata/docstrings/arity and dispatch algorithms. Original
 extracted source, patch hashes and EPL notices/packaging reproduce from
-c4295f303100bbf5afac449242d30bca1126f1a1. Import86/artifacts90 and176 partial/
-889 unassessed remain bounded evidence, not compatibility completion.
+c4295f303100bbf5afac449242d30bca1126f1a1.
 
 IndexedSeqIterator reads live underlying array/string values with a mutable offset.
 It checks current length on hasNext, advances after next and supplies exact UTF-16
@@ -22,9 +16,14 @@ units. Separate iterator objects have independent offsets. RSeq carries the
 indexed collection, fixed reverse offset and metadata; its retained methods now
 execute source equality and reduction over live indexed values. It shares storage,
 clears tail metadata as upstream requires, retains metadata on cloning and stops
-reduction on Reduced. rseq preserves direct protocol dispatch and returns nil for
-an empty IndexedSeq. RSeq itself is not IReversible. No runtime intrinsic algorithm,
-shared ABI/type/bootstrap-cell change or fake dependency is introduced.
+reduction on Reduced. `rseq` dispatches through IReversible. Neither
+IndexedSeq nor RSeq implements that protocol. Use `reverse` for a general
+sequence or call `rseq` on the original vector.
+
+`nthnext` checks the positive drop count as a rounded-up int for vectors and
+string sequences. Array sequences and lists walk the requested number of
+links or stop at the end. `iteration` accepts keyword pairs, a map, or
+keyword pairs followed by a map whose keys take precedence.
 
 The corpus (see Oracle below) covers actual iterator
 methods, offset/exhaustion, array growth/current values, UTF-16/nil/false values,

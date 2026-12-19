@@ -5925,8 +5925,8 @@
   "runtime:nthnext:3092"
   {:source-sha256 "6f54f6f710cf56a79ec38b20bbffb68af582567d98d1b3744d6fe3039337779b" :visibility :public
    :arities {:fixed [2] :variadic-min nil}
-   :dependencies ["-drop" "dec" "implements?" "next" "number?" "suss.bootstrap/error" "pos?" "seq" "suss.bootstrap/f64-ceil" "suss.bootstrap/to-long"]
-   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Round a positive drop count up before calling IDrop."
+   :dependencies ["-drop" "IndexedSeq" "dec" "implements?" "instance?" "next" "number?" "pos?" "seq" "suss.bootstrap/cast" "suss.bootstrap/error" "suss.bootstrap/f64-ceil" "suss.bootstrap/string?"]
+   :classification :adapted :rationale "Check offsets only on demand. Round positive IDrop counts up and check int bounds. Use IDrop for string sequences and ordinary traversal for array sequences, which share Suss IndexedSeq storage."
    :status :implemented :adaptation-path "docs/compatibility/patches/seq-nthnext.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json"]}
   "runtime:chunk-next:3812"
@@ -6135,8 +6135,8 @@
   "runtime:iteration:11069"
   {:source-sha256 "63c63d0eb3b126a9a76dd9116679f40d5c444895fceeb5e8f0893305d00f2dc2" :visibility :public
    :arities {:fixed [] :variadic-min 1}
-   :dependencies ["-reduce" "-seq" "LazySeq." "apply" "cons" "hash-map" "identity" "first" "get" "map?" "next" "nil?" "reduced?" "reify" "some?"]
-   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Bind optional keys explicitly. Stop on nil keys and avoid requesting another key after reduction stops."
+   :dependencies ["--destructure-map" "-reduce" "-seq" "LazySeq." "cons" "get" "identity" "nil?" "reduced?" "reify" "some?"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Use the same map destructuring as keyword arguments, including a trailing map. Stop on nil keys and avoid requesting another key after reduction stops."
    :status :implemented :adaptation-path "docs/compatibility/patches/seq-iteration.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json"]}
   "runtime:trampoline:11211"

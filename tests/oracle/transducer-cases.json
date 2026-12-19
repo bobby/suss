@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8f0c926cbffdd6ca983c7cbfa0a5677c0e7ce4dc5c224b38c03d2cab1e0c2e0c",
+  "cases-sha256": "b088ea86e796809228f601bb6bc31097b0e3e79217092e0caa96746d2b38e141",
   "cases": [
     {
       "id": "sequence-nil",
@@ -322,6 +322,16 @@
       "id": "random-sample-bad-probability",
       "source": "(try (seq (random-sample nil [1 2])) (catch :default e :threw))",
       "expected": ":threw"
+    },
+    {
+      "id": "iteration-trailing-map",
+      "source": "[(vec (iteration identity :initk 4 {:kf (constantly nil)})) (vec (iteration identity :initk 4 {:initk 5 :kf (constantly nil)}))]",
+      "expected": "[[4] [5]]"
+    },
+    {
+      "id": "nthnext-checked-drop-count",
+      "source": "(let [xs [[1] (seq [1]) \"a\" (seq \"a\") (seq (object-array [1])) (list 1) (range 1) {:k 1} (seq {:k 1})]] (mapv (fn [n] (mapv (fn [s] (try (boolean (nthnext s n)) (catch :default e :threw))) xs)) [2147483648 2147483647.2 -2147483649]))",
+      "expected": "[[:threw :threw false :threw false false :threw :threw :threw] [:threw :threw false :threw false false :threw :threw :threw] [true true true true true true true true true]]"
     }
   ]
 }
