@@ -249,7 +249,7 @@ impl SessionHost<'_> {
             native_owner: Some(self.identity),
             phase: self.phase,
             source_paths: self.options.source_paths.clone(),
-            provided: code.provided.clone(),
+            provided: code.available_namespaces(),
         }
     }
     pub(crate) fn reserve_source_identities(&mut self, prepared: &Environment) {

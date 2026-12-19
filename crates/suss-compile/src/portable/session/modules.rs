@@ -7,7 +7,7 @@ impl SessionHost<'_> {
         &mut self,
         namespace: &str,
     ) -> Result<Option<SessionValue>, SessionError> {
-        let provided = registry_lock(&self.compiler).provided.clone();
+        let provided = registry_lock(&self.compiler).available_namespaces();
         self.load_namespace_with_provided(namespace, provided, false, None)
     }
     pub fn load_namespace_with_macros(
@@ -15,7 +15,7 @@ impl SessionHost<'_> {
         namespace: &str,
         expander: &mut dyn portable::ExpansionHost,
     ) -> Result<Option<SessionValue>, SessionError> {
-        let provided = registry_lock(&self.compiler).provided.clone();
+        let provided = registry_lock(&self.compiler).available_namespaces();
         self.load_namespace_with_provided(namespace, provided, false, Some(expander))
     }
     /// Recompile and initialize a namespace using its existing live cells. When
@@ -55,17 +55,16 @@ impl SessionHost<'_> {
                 message: "The supplied core profile is reprovisioned by session reset".into(),
             }));
         }
-        let provided = registry_lock(&self.compiler).provided
-            .iter()
+        let provided = registry_lock(&self.compiler).available_namespaces()
+            .into_iter()
             .filter(|module| {
                 if dependencies {
                     module.namespace() == "suss.core" || module.phase() != self.phase
                         || portable::stdlib::binding_library(module.namespace(), module.phase())
                 } else {
-                    **module != identity
+                    *module != identity
                 }
             })
-            .cloned()
             .collect();
         self.load_namespace_with_provided(namespace, provided, true, expander)
     }
@@ -120,7 +119,9 @@ impl SessionHost<'_> {
             // After linking, every selected unit must initialize successfully
             // before it can be considered loaded again. Prefix effects remain.
             for module in &plan.modules {
-                registry_lock(&self.compiler).provided.remove(&module.identity);
+                let mut code = registry_lock(&self.compiler);
+                code.provided.remove(&module.identity);
+                code.inline_namespaces.remove(&module.identity);
             }
         }
         // Finish journals and release compiler operations before dependency

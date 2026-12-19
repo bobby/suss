@@ -9,7 +9,8 @@ existing Session options (the command default is `src`).
 
 A successful top-level `ns` in an interactive submission provides that namespace
 to subsequent `:require` clauses in the same session and phase. No backing file
-is necessary. Multiple top-level namespace forms in one input switch the scope
+is necessary. Inline declarations do not increment the loaded module count.
+Multiple top-level namespace forms in one input switch the scope
 of the following forms in source order. The compiler prepares the whole input
 before running the first initializer. A compilation failure publishes none of
 its namespaces. A namespace switch does not reset the evaluation fuel allowance.

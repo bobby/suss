@@ -247,6 +247,7 @@ pub struct SessionStats {
     /// or actual JIT memory usage.
     pub resident_artifact_bytes: usize,
     pub binding_cells: usize,
+    /// Initialized modules excluding the core and inline namespace declarations.
     pub loaded_modules: usize,
     pub external_value_handles: usize,
     /// Native pending-operation roots, independent of caller-owned handles.
@@ -763,6 +764,7 @@ impl SessionHost<'_> {
                 cells: Arc::new(cells),
                 native_function_cells: Arc::new(BTreeMap::new()),
                 provided,
+                inline_namespaces: BTreeSet::new(),
                 resident: Vec::new(),
                 artifact_bytes: 0,
             })),

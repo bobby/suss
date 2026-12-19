@@ -245,7 +245,7 @@ impl SessionHost<'_> {
                 link.take().map_or(Ok(()), |link| link(session))
             })?;
             if let Some(identity) = namespace {
-                registry_lock(&self.compiler).provided.insert(identity);
+                registry_lock(&self.compiler).declare_inline(identity);
             }
             result = Some(value);
         }

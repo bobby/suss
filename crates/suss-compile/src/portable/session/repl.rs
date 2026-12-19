@@ -389,7 +389,7 @@ pub fn evaluate_script_compiled(
                 })?
                 };
                 if let Some(identity) = namespace {
-                    runtime.initialized_source_namespace(identity.namespace())?;
+                    super::registry_lock(&runtime.compiler).declare_inline(identity);
                 }
                 if final_form {
                     result = match result_var(runtime, definition, &value)? {
