@@ -1,6 +1,6 @@
 {
   "schema": 1,
   "source-sha256": "d090b74e1bb09c3025f649f6e5821ccbbc53d465afb9df6f7ec2b090ff729864",
-  "replacement": "(def ^{:doc \"Return successive non-overlapping matches and their captures.\" :arglists '([re s])} re-seq\n  (fn [re s] (rx-sequence (rx-program re s) s 0)))",
+  "replacement": "(def ^{:doc \"Return successive non-overlapping matches and their captures.\" :arglists '([re s])} re-seq\n  (fn [re s] (rx-sequence (rx-program re s) s 0 0)))",
   "rationale": "Replace the JavaScript RegExp dependency with the Suss Pattern interpreter and JVM match and capture semantics. Return successive non-overlapping matches and their captures."
 }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "bd6df3f7952df7053c6ed27d9032539c304d006f3e69539b42f64ab2747ac38e",
+  "cases-sha256": "bee5ae46156192d77c44d6d08b8f43bf38f5710b37559d77950be15b7645da8f",
   "cases": [
     {
       "id": "nil",
@@ -703,6 +703,31 @@
       "id": "matcher-identity",
       "source": "(let [r #\"a\"] (identical? r (re-pattern r)))",
       "expected": "true"
+    },
+    {
+      "id": "matcher-fold-range",
+      "source": "(mapv (fn [s] (re-matches #\"(?i)[Z-a]\" s)) [\"A\" \"z\" \"b\" \"_\"])",
+      "expected": "[\"A\" \"z\" nil \"_\"]"
+    },
+    {
+      "id": "matcher-unicode-fold",
+      "source": "(mapv (fn [s] [(re-matches #\"(?iu)[a-z]\" s) (re-matches #\"(?iu)[A-Z]\" s)]) [\"\u212a\" \"\u0130\" \"\u0131\" \"\ud801\udc28\"])",
+      "expected": "[[\"\u212a\" nil] [\"\u0130\" nil] [\"\u0131\" \"\u0131\"] [nil nil]]"
+    },
+    {
+      "id": "matcher-unicode-literals",
+      "source": "[(re-matches #\"(?iu)k\" \"\u212a\") (re-matches #\"(?iu)I\" \"\u0130\") (re-matches #\"(?iu)\ud801\udc00\" \"\ud801\udc28\")]",
+      "expected": "[\"\u212a\" \"\u0130\" \"\ud801\udc28\"]"
+    },
+    {
+      "id": "matcher-escaped-pair",
+      "source": "(re-matches #\"\\uD83D\\uDE00\" \"\ud83d\ude00\")",
+      "expected": "\"\ud83d\ude00\""
+    },
+    {
+      "id": "matcher-previous",
+      "source": "(vec (re-seq #\"\\G\" \"abc\"))",
+      "expected": "[\"\"]"
     },
     {
       "id": "matcher-invalid",
