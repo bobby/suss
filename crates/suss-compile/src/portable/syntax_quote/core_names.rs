@@ -449,6 +449,7 @@ pub(crate) static CORE_READER_NAMES: &[&str] = &[
     "bytes",
     "caching-hash",
     "case",
+    "selector",
     "cat",
     "char",
     "char-escapes",

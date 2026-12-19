@@ -14,7 +14,9 @@
 use super::*;
 use suss_reader::{Keyword, Symbol};
 
+mod checked;
 struct Expansion {
+    context: &'static str,
     next: usize,
     occupied: BTreeSet<String>,
 }
@@ -239,6 +241,9 @@ impl BindingMap {
     }
 }
 impl Expansion {
+    fn invalid_pattern(&self, form: &Form) -> Diagnostic {
+        fail(form.span.clone(), format!("Call to clojure.core/{} did not conform to spec.", self.context))
+    }
     fn fresh(&mut self, parent: &Form, stem: &str) -> Form {
         loop {
             // Use the same __<id> suffix as other generated locals so an
@@ -366,6 +371,19 @@ impl Expansion {
                 "Map destructuring requires paired entries",
             ));
         }
+        for entry in items.chunks_exact(2) {
+            if keyword(&entry[0], "strs") && matches!(&entry[1].kind, Kind::Vector(names)
+                if names.iter().any(|form| matches!(&form.kind, Kind::Symbol(sym) if sym.namespace.is_some()))) {
+                return Err(self.invalid_pattern(pattern));
+            }
+            if keyword(&entry[0], "or") && matches!(&entry[1].kind, Kind::Map(defaults)
+                if defaults.iter().step_by(2).any(|k| matches!(&k.kind, Kind::Map(_) | Kind::Vector(_)))) {
+                return Err(self.invalid_pattern(pattern));
+            }
+        }
+        if checked::checked(items) {
+            return self.checked_map(bindings, pattern, items, value);
+        }
         let map = self.fresh(pattern, "map");
         bindings.extend([
             map.clone(),
@@ -475,7 +493,7 @@ impl Expansion {
                 // get's third argument is eager, even when the key exists.
                 arguments.push(default);
             }
-            self.bind(bindings, &local, call(&target, "cljs.core/get", arguments))?;
+            self.bind(bindings, &local, call(&target, "cljs.core/--binding-get", arguments))?;
         }
         Ok(())
     }
@@ -539,6 +557,7 @@ impl Analyzer<'_> {
             return Ok(form.clone());
         }
         let mut expansion = Expansion {
+            context: "let",
             next: self.next,
             occupied: self.locals.keys().cloned().collect(),
         };
@@ -570,6 +589,7 @@ impl Analyzer<'_> {
         args: &[Form],
     ) -> Result<Vec<Form>, Diagnostic> {
         let mut expansion = Expansion {
+            context: "fn",
             next: self.next,
             occupied: self.locals.keys().cloned().collect(),
         };
@@ -619,7 +639,7 @@ mod tests {
         };
         let mut occupied = BTreeSet::new();
         collect_names(&form, &mut occupied);
-        Expansion { next: 0, occupied }
+        Expansion { next: 0, occupied, context: "fn" }
             .method(&form, parts)
             .unwrap()
     }
@@ -685,7 +705,7 @@ mod tests {
     #[test]
     fn parameter_binding_qualified_shorthand_and_hygiene_preserve_local_metadata() {
         let expanded = expand(
-            "([__suss_destructure_param__0 {:box/keys [^:tag a other/b] :strs [other/c]}] [a b c])",
+            "([__suss_destructure_param__0 {:box/keys [^:tag a other/b] :strs [c]}] [a b c])",
         );
         let Kind::Vector(parameters) = &expanded[0].kind else {
             panic!("parameters")
@@ -706,7 +726,7 @@ mod tests {
         for phase in [Phase::Runtime, Phase::Macro] {
             let mut environment = Environment::default();
             environment.enter_namespace(phase, "cljs.core").unwrap();
-            let source = "(declare nth seq first next get --destructure-map Keyword PersistentVector PersistentArrayMap) (fn again [[n total] {:keys [step]}] (if (< n 3) (recur [(inc n) (+ total step)] {:step step}) total))";
+            let source = "(declare nth seq first next get --binding-get --destructure-map Keyword PersistentVector PersistentArrayMap) (fn again [[n total] {:keys [step]}] (if (< n 3) (recur [(inc n) (+ total step)] {:step step}) total))";
             let forms = resolve_conditionals(read_forms(source).unwrap()).unwrap();
             let (hir, _) = prepare(&forms, 0..source.len(), &environment, phase).unwrap();
             let Expression::Do(items) = &*hir.kind else {

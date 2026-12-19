@@ -1,14 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "946f83848e437f354b57d2033c970e23e9142da36320007a926ae2cb55d5666e",
-  "known-failures": {
-    "map-strs-qualified": "#631",
-    "nested-vector-collision-promotion-removal": "#631",
-    "nested-map-pattern-key-hash-order": "#631",
-    "redefs-get-map": "#632",
-    "redefs-get-map-default": "#632"
-  },
+  "cases-sha256": "282f30748ac62dcd98bdaccb6fcfcc69d66995e37897e658065c8429d7c1ed07",
   "cases": [
     {
       "id": "vector-missing",
@@ -404,6 +397,72 @@
       "source": "[(some-vals {:a nil :b false :c 1}) (some-vals {:a nil})]",
       "clojure": "1.13.0-alpha12",
       "expected": "[{:b false, :c 1} nil]"
+    },
+    {
+      "id": "checked-qualified-keys",
+      "source": "(let [{:ns/keys! [a b] :missing m} {:ns/a false}] [a b m])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[false nil {:ns/b nil}]"
+    },
+    {
+      "id": "checked-qualified-local",
+      "source": "(let [{:keys! [other/b] :missing m} {:other/b 23}] [b m])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[23 nil]"
+    },
+    {
+      "id": "checked-defaults-selector",
+      "source": "((selector {:keys [a] :defaults {:a 1} :select s}) {})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-simple-selector",
+      "source": "((selector {:keys [a] :or {a 5} :all full}) {:b nil})",
+      "clojure": "1.13.0-alpha12",
+      "expected": "{:a 5, :b nil}"
+    },
+    {
+      "id": "checked-nested-default",
+      "source": "(let [{{:keys [x] :or {x 17}} :slot :select s :all a} {}] [s a])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[{:slot {:x 17}} {:slot {:x 17}}]"
+    },
+    {
+      "id": "checked-scalar-results",
+      "source": "(let [pick (selector {:keys [a] :select s :all whole})] (mapv pick [false 42 \"abc\" nil]))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[nil {:select {}, :all 42} {:select {}, :all \"abc\"} nil]"
+    },
+    {
+      "id": "checked-meta",
+      "source": "(meta ((selector {:keys [a] :select s}) (with-meta {:a false} {:tag 1})))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "{:tag 1}"
+    },
+    {
+      "id": "checked-if-let",
+      "source": "(if-let [{:keys! [id]} {:id false}] id :empty)",
+      "clojure": "1.13.0-alpha12",
+      "expected": "false"
+    },
+    {
+      "id": "checked-loop",
+      "source": "(loop [{:keys! [id]} {:id 0}] (if (= id 1) id (recur {:id 1})))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "1"
+    },
+    {
+      "id": "checked-defn",
+      "source": "(do (defn checked-id [{:keys! [id]}] id) (checked-id {:id 42}))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "42"
+    },
+    {
+      "id": "checked-docs",
+      "source": "((selector {:keys [id & :kind] :select s}) {:id 7 :kind :ok :extra 9})",
+      "clojure": "1.13.0-alpha12",
+      "expected": "{:id 7, :kind :ok}"
     }
   ]
 }

@@ -67,6 +67,9 @@ def digest(root, clojure, entry, cases):
             'prelude': (root / prelude).read_text() if prelude else None,
             'cases': [[case['id'], case['source'], case.get('expected'), case.get('expected-utf16'), case.get('threw'),
                        case.get('oracle'), case.get('why'), case.get('privileged')] for case in cases]}
+    pins = [[case['id'], case['clojure']] for case in cases if 'clojure' in case]
+    if pins:
+        data['case-versions'] = pins
     if entry.get('sources'):
         data['sources'] = [[path, (root / path).read_text()] for path in entry['sources']]
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(',', ':')).encode()).hexdigest()

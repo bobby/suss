@@ -239,6 +239,7 @@ impl Environment {
                     | "or"
                     | "cond"
                     | "case"
+                    | "selector"
                     | "declare"
                     | "caching-hash"
                     | "->"

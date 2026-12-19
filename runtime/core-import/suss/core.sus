@@ -13743,3 +13743,55 @@ reduces them without incurring seq initialization"
     (if (instance? Pattern s) s
       (pattern-from-source s (nth (rx-parse s) 3)))))
 (def ^:private rx-pattern? (fn [x] (instance? Pattern x)))
+;; Copyright (c) Rich Hickey. All rights reserved.
+;; The use and distribution terms for this software are covered by the
+;; Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;; which can be found in the file epl-v10.html at the root of this distribution.
+;; By using this software in any fashion, you are agreeing to be bound by
+;; the terms of this license.
+;; You must not remove this notice, or any other, from this software.
+;; SPDX-License-Identifier: EPL-1.0
+;;
+;; Adapted from clojure/core.clj in org.clojure/clojure 1.13.0-alpha12,
+;; req!, some-vals, merge, select-keys and destmap*. The compiler supplies the selected keys
+;; and nested maps. Use a private sentinel instead of clojure.lang.RT/req.
+
+(def ^:private --binding-get get)
+(def ^:private binding-absent (fn [] nil))
+
+(def req!
+  (fn [m k]
+    (let [value (--binding-get m k binding-absent)]
+      (if (identical? value binding-absent)
+        (throw (suss.bootstrap/error (str "Missing required key: " k)))
+        value))))
+
+(def some-vals
+  (fn [m]
+    (when m
+      (reduce-kv (fn [result k v] (if (some? v) (assoc result k v) result))
+                 nil m))))
+
+;; Clojure 1.13 merge preserves a sole non-nil input. select-keys uses
+;; get on any value, including a scalar. Keep those contracts local to
+;; the checked projections while ordinary core retains its 1.12 semantics.
+(def ^:private binding-merge
+  (fn [a b] (if (and a b) (into a b) (or a b))))
+(def ^:private --binding-all
+  (fn [m defaults nested]
+    (binding-merge (binding-merge defaults m) (some-vals nested))))
+(def ^:private --binding-select
+  (fn [m keys defaults nested]
+    (let [values (--binding-all m defaults nested)]
+      (when values
+        (let [result (reduce (fn [result k]
+                               (let [v (--binding-get values k binding-absent)]
+                                 (if (identical? v binding-absent)
+                                   result
+                                   (assoc result k v))))
+                             {} (set keys))]
+          (if-let [md (meta values)] (with-meta result md) result))))))
+(def ^:private --binding-excess
+  (fn [m keys nested] (binding-merge (not-empty (apply dissoc m keys)) (some-vals nested))))
+(def ^:private --binding-missing
+  (fn [missing nested] (binding-merge missing (some-vals nested))))

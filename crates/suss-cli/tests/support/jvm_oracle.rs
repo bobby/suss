@@ -135,7 +135,15 @@ fn compare(corpus: &str, session: &mut Session, mut macros: Option<&mut Compiled
         // specific diagnostic denotes a compile error, never a runtime throw.
         let private_var = threw.and_then(|text| text.strip_prefix("java.lang.IllegalStateException: "))
             .filter(|message| message.starts_with("var: #'") && message.ends_with(" is not public"));
+        // Syntax errors must fail during analysis with the same diagnostic,
+        // never via an unrelated exception at runtime.
+        let syntax = threw.and_then(|text| text.split_once(": ")).map(|(_,message)| message)
+            .filter(|message| message.starts_with("Call to clojure.core/") && message.ends_with(" did not conform to spec.")
+                || message.starts_with("Can't supply default value for required key:")
+                || message.ends_with("binding symbols can only appear before '&', use keys after")
+                || matches!(*message, "form must contain at least one of :select :excess :missing :all" | "expected a map"));
         let matches = match &actual {
+            Err(failure) if syntax.is_some() => failure.diagnostic.as_deref() == syntax,
             Err(failure) if private_var.is_some() => failure.diagnostic.as_deref() == private_var,
             Ok(actual) => threw.is_none() && *actual == expected,
             Err(failure) => threw.is_some() && failure.thrown,

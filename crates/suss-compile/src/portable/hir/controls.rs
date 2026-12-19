@@ -41,6 +41,7 @@ impl Analyzer<'_> {
         self.expander.charge_expansion_work(args.len() as u64, form.span.clone())?;
         let nil = self.literal_form(form, Literal::Nil);
         match operation {
+            ControlForm::Selector => self.selector_form(form, args),
             ControlForm::Case => self.case_form(form, args, context, tail),
             ControlForm::Increment | ControlForm::Decrement => {
                 if args.len() != 1 {
