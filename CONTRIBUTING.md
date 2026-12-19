@@ -10,7 +10,7 @@ Before changing architecture or compiler boundaries, please read:
 
 ## Development Setup
 
-Rust 1.96+ (edition 2024) is required; always use the checked-in `Cargo.lock`.
+Rust 1.98+ (edition 2024) is required; always use the checked-in `Cargo.lock`.
 Initialize the pinned ClojureScript reference submodule if you are working on core compatibility or running inventory checks:
 
 ```sh
