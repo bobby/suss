@@ -5,6 +5,13 @@
 
 use lexopt::prelude::*;
 
+#[derive(Debug, Default)]
+pub struct Grants {
+    pub directories: Vec<(String, String)>,
+    pub environment: Vec<String>,
+    pub loopback: bool,
+}
+
 /// Commands supported by the Suss CLI
 #[derive(Debug)]
 pub enum Command {
@@ -62,6 +69,7 @@ pub enum Command {
     },
     /// Run a compiled WASM component
     Run {
+        grants: Grants,
         /// Path to the WASM component
         component_path: String,
         /// Function to invoke
@@ -422,12 +430,35 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
 }
 
 fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
+    let mut grants = Grants::default();
     let mut component_path: Option<String> = None;
     let mut invoke: Option<String> = None;
     let mut args: Vec<String> = Vec::new();
 
     while let Some(arg) = parser.next()? {
         match arg {
+            Long("dir") if component_path.is_none() => {
+                let value = parser.value()?.string()?;
+                let Some((host, guest)) = value.split_once("::") else {
+                    return Err(lexopt::Error::Custom("--dir expects HOST::/GUEST".into()));
+                };
+                if host.is_empty() || !guest.starts_with('/') || guest.contains("::")
+                    || guest.contains("//") || (guest != "/" && guest.ends_with('/'))
+                    || guest.split('/').any(|part| matches!(part, "." | ".."))
+                    || grants.directories.iter().any(|(_, path)| path == guest)
+                {
+                    return Err(lexopt::Error::Custom(format!("Invalid or duplicate --dir mapping {value:?}").into()));
+                }
+                grants.directories.push((host.into(), guest.into()));
+            }
+            Long("env") if component_path.is_none() => {
+                let name = parser.value()?.string()?;
+                if name.is_empty() || name.contains('=') || grants.environment.contains(&name) {
+                    return Err(lexopt::Error::Custom(format!("Invalid or duplicate --env name {name:?}").into()));
+                }
+                grants.environment.push(name);
+            }
+            Long("allow-loopback") if component_path.is_none() => grants.loopback = true,
             Long("invoke") => {
                 invoke = Some(parser.value()?.string()?);
             }
@@ -450,6 +481,7 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let invoke = invoke.unwrap_or_else(|| "run".to_string());
 
     Ok(Command::Run {
+        grants,
         component_path,
         invoke,
         command_mode,
@@ -527,7 +559,10 @@ COMMANDS:
         --import <PATH=VAR>  Explicit WIT import path to Runtime var (repeatable)
         -o, --output <FILE>  Output WASM file path
 
-    run - Execute a WASM component:
+    run - Execute a WASM component (grants precede the component path):
+        --dir HOST::/GUEST   Preopen a read-only directory (repeatable)
+        --env NAME           Pass one host environment variable (repeatable)
+        --allow-loopback     Permit loopback socket addresses
         --invoke <FUNC>      Function or INTERFACE#FUNCTION to invoke
         [ARGS...]            Scalar parameters; use -- before negative values
 
@@ -548,6 +583,28 @@ EXAMPLES:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn run_grants_must_be_explicit_and_precede_guest_arguments() {
+        let parse = |args: &[&str]| parse_command(lexopt::Parser::from_args(args.iter().copied()));
+        for args in [
+            &["run", "--dir", "a::/folder/../b", "app"][..],
+            &["run", "--dir", "a::/dir", "--dir", "b::/dir", "app"],
+            &["run", "--dir", "a:://dir", "app"],
+            &["run", "--env", "NAME=VALUE", "app"],
+            &["run", "--env", "NAME", "--env", "NAME", "app"],
+            &["run", "app", "--allow-loopback"],
+        ] {
+            assert!(parse(args).is_err(), "{args:?}");
+        }
+        let Command::Run { grants, args, .. } =
+            parse(&["run", "app", "--", "--env", "SECRET", "--allow-loopback"]).unwrap()
+        else {
+            panic!("expected run")
+        };
+        assert!(grants.environment.is_empty() && !grants.loopback);
+        assert_eq!(args, ["--env", "SECRET", "--allow-loopback"]);
+    }
 
     fn budgets(args: &[&str]) -> (Option<u64>, Option<u64>) {
         match parse_command(lexopt::Parser::from_args(args.iter().copied())).unwrap() {

@@ -1,0 +1,23 @@
+(ns app
+  (:require [suss.async] [suss.result :as result] [suss.wit :as wit] [tcp-socket :as tcp])
+  (:require-macros [suss.async :refer [future]]))
+
+(defn bind-port [ip]
+  (let [created (tcp/create :ipv4)]
+    (if (and (result/err? created) (= (result/value created) [:access-denied]))
+      0
+      (let [socket (result/unwrap! created)]
+        (try
+          (let [bound (tcp/bind socket [:ipv4 (wit/->Ipv4SocketAddress 0 ip)])]
+            (if (and (result/err? bound) (= (result/value bound) [:access-denied]))
+              0
+              (do
+                (result/unwrap! bound)
+                (:port (second (result/unwrap! (tcp/get-local-address socket)))))))
+          (finally (suss.resource/close! socket)))))))
+
+(defn run []
+  (future
+    (if (zero? (bind-port '(0 0 0 0)))
+      (bind-port '(127 0 0 1))
+      (throw "unexpected wildcard bind grant"))))

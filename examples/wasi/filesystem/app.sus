@@ -1,0 +1,34 @@
+(ns app
+  (:require [suss.async] [suss.result :as result] [preopens] [descriptor] [host])
+  (:require-macros [suss.async :refer [future await]]))
+
+(defn byte-count [file]
+  (future
+    (let [[input done] (descriptor/read-via-stream file 0)]
+      (loop [reader input total 0]
+        (let [[items more] (await (suss.wit.stream/read reader 16))
+              n (+ total (count items))]
+          (if (= more [:none])
+            (do (result/unwrap! (await (suss.wit.future/read done))) n)
+            (recur (second more) n)))))))
+
+(defn input-path []
+  (or (some (fn [[key value]] (when (= key "SUSS_INPUT") value)) (host/env))
+      "input.txt"))
+
+(defn run []
+  (future
+    (let [dirs (preopens/get-directories)]
+      (try
+        (if (empty? dirs)
+          0
+          (let [[dir name] (first dirs)
+                opened (await (descriptor/open-at dir #{} (input-path) #{} #{:read}))]
+            (if (result/err? opened)
+              0
+              (let [file (result/unwrap! opened)]
+                (try
+                  (await (byte-count file))
+                  (finally (suss.resource/close! file)))))))
+        (finally
+          (doseq [[dir name] dirs] (suss.resource/close! dir)))))))
