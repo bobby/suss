@@ -106,10 +106,6 @@
    "stage": "namespace",
    "diagnostic": "clojure.core-test.parse-uuid (Some(\"<root>/clojure/core_test/parse_uuid.cljc\")): Unresolved Runtime name parse-uuid at bytes 259..2057"
   },
-  "clojure.core-test.pop-bang": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.pop-bang (Some(\"<root>/clojure/core_test/pop_bang.cljc\")): Unresolved Runtime name pop! at bytes 238..1274"
-  },
   "clojure.core-test.rand": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.rand (Some(\"<root>/clojure/core_test/rand.cljc\")): Unresolved Runtime name p/when-var-exists at bytes 178..195"
@@ -154,17 +150,9 @@
    "stage": "namespace",
    "diagnostic": "clojure.core-test.shuffle (Some(\"<root>/clojure/core_test/shuffle.cljc\")): Unresolved Runtime name shuffle at bytes 239..1519"
   },
-  "clojure.core-test.sort-by": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.sort-by (Some(\"<root>/clojure/core_test/sort_by.cljc\")): Unresolved Runtime name sort-by at bytes 243..5303"
-  },
   "clojure.core-test.special-symbol-qmark": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.special-symbol-qmark (Some(\"<root>/clojure/core_test/special_symbol_qmark.cljc\")): Unresolved Runtime name special-symbol? at bytes 241..1558"
-  },
-  "clojure.core-test.subs": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.subs (Some(\"<root>/clojure/core_test/subs.cljc\")): Unresolved Runtime name subs at bytes 228..2414"
   },
   "clojure.core-test.take-last": {
    "stage": "namespace",
@@ -239,7 +227,6 @@
   "clojure.core-test.assoc/test-assoc#35": "verdict:fail",
   "clojure.core-test.char-qmark/test-char?#33": "verdict:fail",
   "clojure.core-test.char-qmark/test-char?#34": "verdict:fail",
-  "clojure.core-test.compare/test-compare#12": "observation:value",
   "clojure.core-test.contains-qmark/test-contains?#69": "verdict:fail",
   "clojure.core-test.contains-qmark/test-contains?#70": "verdict:fail",
   "clojure.core-test.contains-qmark/test-contains?#71": "verdict:fail",
@@ -279,8 +266,6 @@
   "clojure.core-test.map/test-map#68": "verdict:fail",
   "clojure.core-test.mapcat/test-mapcat#12": "observation:undecodable",
   "clojure.core-test.mapcat/test-mapcat#3": "observation:undecodable",
-  "clojure.core-test.nan-qmark/test-NaN?#1": "verdict:fail",
-  "clojure.core-test.nan-qmark/test-NaN?#2": "verdict:fail",
   "clojure.core-test.not-empty/test-not-empty#11": "verdict:fail",
   "clojure.core-test.nthrest/test-nthrest#11": "verdict:fail",
   "clojure.core-test.nthrest/test-nthrest#12": "verdict:fail",
@@ -324,8 +309,6 @@
   "clojure.core-test.repeat/test-repeat#9": "verdict:fail",
   "clojure.core-test.reverse/test-reverse#9": "verdict:fail",
   "clojure.core-test.reversible-qmark/test-reversible?#19": "verdict:fail",
-  "clojure.core-test.select-keys/test-select-keys#11": "verdict:fail",
-  "clojure.core-test.select-keys/test-select-keys#12": "verdict:fail",
   "clojure.core-test.seqable-qmark/test-seqable?#17": "verdict:fail",
   "clojure.core-test.set/test-set#13": "verdict:fail",
   "clojure.core-test.string-qmark/test-string?#42": "verdict:fail",
