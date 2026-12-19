@@ -215,7 +215,7 @@
       (+ h 0x9e3779b9 (bit-shift-left seed 6) (bit-shift-right seed 2)))))
 
 ;; The bootstrap installs rand after the sequence functions.
-(declare rand)
+(declare rand rand-int)
 (def identity "Returns its argument." (fn [x] x))
 
 (def not (fn [x] (if x false true)))
@@ -9868,14 +9868,19 @@ reduces them without incurring seq initialization"
 
 (def ^{:doc "Returns the nth next of coll, (seq coll) when n is 0." :arglists '([coll n])} nthnext
   (fn [coll n]
-  (if (implements? IDrop coll)
-    (if (pos? n)
-      (-drop coll (suss.bootstrap/to-long (suss.bootstrap/f64-ceil n)))
-      (seq coll))
-    (loop [n n xs (seq coll)]
-      (if (and xs (pos? n))
-        (recur (dec n) (next xs))
-        xs)))))
+    (let [fast? (implements? IDrop coll)
+          xs (when-not fast? (seq coll))]
+      (when (or fast? xs)
+        (when-not (number? n)
+          (throw (suss.bootstrap/error "nthnext requires a numeric offset")))
+        (if fast?
+          (if (pos? n)
+            (-drop coll (suss.bootstrap/to-long (suss.bootstrap/f64-ceil n)))
+            (seq coll))
+          (loop [left n more xs]
+            (if (and more (pos? left))
+              (recur (dec left) (next more))
+              more)))))))
 
 (def ^{:arglists '([s])} chunk-next
   (fn [s]
@@ -10286,10 +10291,14 @@ reduces them without incurring seq initialization"
 
 (def ^{:doc "Returns items from coll with random probability of prob (0.0 -
   1.0).  Returns a transducer when no collection is provided." :arglists '([prob] [prob coll])} random-sample
-  (fn ([prob]
-     (filter (fn [_] (< (rand) prob))))
-  ([prob coll]
-     (filter (fn [_] (< (rand) prob)) coll))))
+  (let [draw (fn [prob]
+               (fn [_]
+                 (let [r (rand)]
+                   (if (number? prob)
+                     (< r prob)
+                     (throw (suss.bootstrap/error "random-sample requires a numeric probability"))))))]
+    (fn ([prob] (filter (draw prob)))
+        ([prob coll] (filter (draw prob) coll)))))
 
 (def ^{:doc "Runs the supplied procedure (via reduce), for purposes of side
   effects, on successive items in the collection. Returns nil" :arglists '([proc coll])} run!
@@ -10357,6 +10366,12 @@ reduces them without incurring seq initialization"
          ret)))
   ([f & args]
      (trampoline #(apply f args)))))
+
+(def ^{:doc "Return a random element of the (sequential) collection. Will have
+  the same performance characteristics as nth for the given
+  collection." :arglists '([coll])} rand-nth
+  (fn [coll]
+  (nth coll (rand-int (count coll)))))
 ;   Copyright (c) Rich Hickey. All rights reserved.
 ;   The use and distribution terms for this software are covered by the
 ;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)

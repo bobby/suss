@@ -162,13 +162,13 @@
     },
     {
       "name": "sequence-functions",
-      "sha256": "a6163b81c2c8f353f9101b1d3c066b9b448c09c3e4186eeeb3df125515fa7f6e"
+      "sha256": "3c5f909b3942045ddc69939c795b4005772304d12d808dab442a9a42d3877827"
     }
   ],
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "ee1ce769feb1776fcbc36007815aa84e9f19e9acc961e8a89656e40c95706bb6"
+      "sha256": "dc02d071b280f8b91d66a5264d63fd48978cbe2942adfc15afb0b5ecb8c14ddf"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",

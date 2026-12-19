@@ -8,8 +8,8 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "1194555c74e2f5fb27d8188257f57d513713f061d3633162057b6fe8ccf2c891",
-  "reviews-sha256": "adbd537477cbfe7f196db9325e0522ff3b31fb2e78e513611465c97f8fd5dfd4",
+  "recipe-sha256": "1007a72d3d852768dcc07d22043ad51762ae2c80af6a8480beaa318f047dbabb",
+  "reviews-sha256": "953bd3e90786ac825c5e6a7e5dfddd7282d0668155289417e2eaee4ed506836e",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -16248,8 +16248,8 @@
       "extracted": "extracted/0526.cljs",
       "extracted-sha256": "64c1826ca87f436d56543b35123d8b5ce2295ba41a7d779d0de29fcac49050c0",
       "patch": "docs/compatibility/patches/seq-nthnext.json",
-      "patch-sha256": "30176435be5efa688bda16f8f2f8ea925da181d16b0a139f59a3ddd90deab31e",
-      "adapted-form-sha256": "325abbbfa2ffd293b5be85ab617ccd11ae3bc3bdbee9bb962985c85132dda8d5",
+      "patch-sha256": "f05e7afce62e2713743976e2d7e566f4628a0502f659d92f1b22d686e30a3b72",
+      "adapted-form-sha256": "07d265c4a2fbad0d88d7c6405823baddfcce052177793682982819e58127dedb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":implemented",
@@ -16258,6 +16258,8 @@
         "dec",
         "implements?",
         "next",
+        "number?",
+        "suss.bootstrap/error",
         "pos?",
         "seq",
         "suss.bootstrap/f64-ceil",
@@ -16513,7 +16515,7 @@
         "rest",
         "seq",
         "volatile!",
-        "vswap!"
+        "vreset!"
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json"
@@ -16571,7 +16573,6 @@
       "review-classification": ":adapted",
       "review-status": ":implemented",
       "dependencies": [
-        "default",
         "drop",
         "map"
       ],
@@ -17095,7 +17096,6 @@
       "review-status": ":implemented",
       "dependencies": [
         "LazySeq.",
-        "as",
         "cons",
         "first",
         "list",
@@ -17129,11 +17129,9 @@
       "review-classification": ":adapted",
       "review-status": ":implemented",
       "dependencies": [
-        "completed",
         "contains?",
         "map?",
-        "reduced",
-        "retf"
+        "reduced"
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json"
@@ -17186,16 +17184,17 @@
       "extracted": "extracted/0554.cljs",
       "extracted-sha256": "f4a1c233bcf9a8e82c832e0f31309a381bbe89e15e04ce3aaf4514a8f7feb014",
       "patch": "docs/compatibility/patches/seq-random-sample.json",
-      "patch-sha256": "3453d06f5f827d832e9d489e4529ae377450b40091ca14c3df1f149d30d887e7",
-      "adapted-form-sha256": "ee837fe22e3c3c06c913a9be4724c35eac78178564ba268d6fb209a09e136efa",
+      "patch-sha256": "d6457c4cb0f47065c7a70fbc7cace6993d984f5c328958f80a8e6d8c8e2349c0",
+      "adapted-form-sha256": "3f205e655cd0332b6325ac67b5f52d3ae60ad35fc96d3ef28a2b03e1104ba8b2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":implemented",
       "dependencies": [
-        "0.0",
         "<",
         "filter",
-        "rand"
+        "number?",
+        "rand",
+        "suss.bootstrap/error"
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json"
@@ -17223,8 +17222,7 @@
       "review-classification": ":adapted",
       "review-status": ":implemented",
       "dependencies": [
-        "reduce",
-        "via"
+        "reduce"
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json"
@@ -17255,22 +17253,18 @@
         "-reduce",
         "-seq",
         "LazySeq.",
-        "advance",
         "apply",
         "cons",
-        "continuation",
+        "hash-map",
+        "identity",
         "first",
         "get",
-        "kf",
         "map?",
         "next",
         "nil?",
-        "possibly",
         "reduced?",
         "reify",
-        "signaling",
-        "somef",
-        "vf"
+        "some?"
       ],
       "semantic-tests": [
         "tests/oracle/transducer-cases.json"
@@ -17304,12 +17298,42 @@
       "semantic-tests": [
         "tests/oracle/transducer-cases.json"
       ]
+    },
+    {
+      "id": "runtime:rand-nth:11237",
+      "name": "rand-nth",
+      "kind": "defn",
+      "phase": "runtime",
+      "source": "clojurescript/src/main/cljs/cljs/core.cljs",
+      "line": 11237,
+      "end-line": 11242,
+      "byte-start": 315996,
+      "byte-end": 316201,
+      "context": [],
+      "source-file-sha256": "d59e4703d36788b0ec562a778ec2e41188358aa964dee23a9b91e91fee26a80b",
+      "source-sha256": "dcdafef2502c88f677a3dee837c96686624765fe12fc876e80838088c96a5932",
+      "extracted": "extracted/0558.cljs",
+      "extracted-sha256": "463c2026f47d074f2067ffddd1437c21333e059ab83e135f0a51302ea4de453e",
+      "patch": "docs/compatibility/patches/seq-rand-nth.json",
+      "patch-sha256": "6ba39beb60759366815739187af67c17a19243546e54d324616c7aa20ad3c124",
+      "adapted-form-sha256": "1beac21dfed84dccce15431439e045039cbcf831ef83c27392537018c3b74668",
+      "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
+      "review-classification": ":adapted",
+      "review-status": ":implemented",
+      "dependencies": [
+        "nth",
+        "rand-int",
+        "count"
+      ],
+      "semantic-tests": [
+        "tests/oracle/transducer-cases.json"
+      ]
     }
   ],
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "ee1ce769feb1776fcbc36007815aa84e9f19e9acc961e8a89656e40c95706bb6"
+      "sha256": "dc02d071b280f8b91d66a5264d63fd48978cbe2942adfc15afb0b5ecb8c14ddf"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -17881,6 +17905,7 @@
     "extracted/0555.cljs": "d18c3fc14a789c6e9f2b2d9b695b9d25c94165b51ad93594f880e097adec39c4",
     "extracted/0556.cljs": "bb2a66cbc9bfbe3f99490d2b9177fc5f92167ac5bb919f73a924c981558955c2",
     "extracted/0557.cljs": "d6775bf9567b07a5aef5d73adc94c4575a89d107bc9492d566ec8bbdc5af89b5",
-    "suss/core.sus": "c198a649687436b296a1ac12b3cd63d0fbf85baf49681212ff841d4f04930838"
+    "extracted/0558.cljs": "463c2026f47d074f2067ffddd1437c21333e059ab83e135f0a51302ea4de453e",
+    "suss/core.sus": "17418d944d9d8664e7296899212cc290d4949cf0744a4b99f6e08610efec90cf"
   }
 }

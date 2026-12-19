@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "05df9b4d8389bfaf2fad85dc2f9d60524f351e2e40667ad249e986946ec1f368",
+  "cases-sha256": "8f0c926cbffdd6ca983c7cbfa0a5677c0e7ce4dc5c224b38c03d2cab1e0c2e0c",
   "cases": [
     {
       "id": "sequence-nil",
@@ -307,6 +307,21 @@
       "id": "iteration-early-stop",
       "source": "(let [seen (atom []) xs (iteration (fn [x] (swap! seen conj x) (if (nil? x) false :end)) :kf (fn [x] (when (= x false) false)))] [(reduce (fn [r x] (reduced x)) nil xs) @seen (vec (seq xs)) @seen])",
       "expected": "[false [nil] [false :end] [nil nil false]]"
+    },
+    {
+      "id": "nthnext-offset-demand",
+      "source": "(mapv (fn [xs] (try (nthnext xs nil) (catch :default e :threw))) [nil [] [1] () (list 1) \"hi\" (range 1)])",
+      "expected": "[nil :threw :threw nil :threw :threw :threw]"
+    },
+    {
+      "id": "rand-nth-bounds",
+      "source": "[(rand-nth nil) (rand-nth [:only]) (contains? #{:a :b} (rand-nth [:a :b])) (try (rand-nth 1) (catch :default e :threw))]",
+      "expected": "[nil :only true :threw]"
+    },
+    {
+      "id": "random-sample-bad-probability",
+      "source": "(try (seq (random-sample nil [1 2])) (catch :default e :threw))",
+      "expected": ":threw"
     }
   ]
 }

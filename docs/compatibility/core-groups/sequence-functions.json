@@ -173,5 +173,10 @@
     "id": "runtime:trampoline:11211",
     "source-sha256": "fd60c63479dc215bb06ed3dce87cc8e376c36bd4e71fd0fddc61445484172d28",
     "patch": "docs/compatibility/patches/seq-trampoline.json"
+  },
+  {
+    "id": "runtime:rand-nth:11237",
+    "source-sha256": "dcdafef2502c88f677a3dee837c96686624765fe12fc876e80838088c96a5932",
+    "patch": "docs/compatibility/patches/seq-rand-nth.json"
   }
 ]
