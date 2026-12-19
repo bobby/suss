@@ -48,7 +48,8 @@ impl SessionHost<'_> {
                         let mut roots = RootScope::new(&mut view.store);
                         own(&mut roots, args[0], view.identity, &view.handles)?
                     };
-                    view.namespace_interns(&namespace)
+                    let key = (args[2].unwrap_i32() != 0).then_some(args[3]);
+                    view.namespace_interns(&namespace, key)
                 } else {
                     let endpoint = capability(view.store.as_context_mut(), args[0])?
                         .ok_or_else(|| wasmtime::Error::msg("Invalid native operation capability"))?;

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "f0bcf24d1f2a2849a2d2a162706b17a046e35433755f96a1dbbafcccf05caae3",
+  "cases-sha256": "ef76769f86874fc7c428b6bd876091a6ecf8af985350ec2da1620cc1c93f20c4",
   "cases": [
     {
       "id": "nil",
@@ -961,6 +961,11 @@
       "id": "coverage-publics",
       "source": "(do (def visible-api 81) (def ^:private hidden-api 82) (let [pub (ns-publics *ns*)] [(= #'visible-api (get pub 'visible-api)) (contains? pub 'hidden-api) (= #'hidden-api (get (ns-interns *ns*) 'hidden-api))]))",
       "expected": "[true false true]"
+    },
+    {
+      "id": "coverage-resolve-utf16",
+      "source": "(resolve (symbol (subs \"\ud83d\ude00\" 0 1)))",
+      "expected": "nil"
     },
     {
       "id": "coverage-resolve",
