@@ -39,10 +39,9 @@ hash, relative lookup/invocation/reduction, pop/conj/assoc, and argument order.
 11 additional pinned error-message observations cover invalid ranges, nil bounds,
 nonvectors, empty pop, association bounds/key, and nth bounds.
 
-Nested offsets are flattened *before* backing bounds validation in the pinned
-implementation. A nested end beyond its parent view, or a negative relative start,
-can therefore be accepted if the flattened range is valid in the backing vector.
-The explicit observations preserve that behavior. Conj/assoc at a view's count
+Each `subvec` checks the relative range against its immediate parent before
+flattening offsets. A negative start, reversed range or end past the parent
+throws even when the backing vector has room. Conj/assoc at a view's count
 replace the next backing element when present, extending the view while leaving
 the old vector/view unchanged; at the backing end they append.
 
@@ -63,9 +62,10 @@ sufficiency. No default production budget is changed.
 
 ## Evidence and remaining gates
 
-Since #597 the corpus is recorded on JVM Clojure by `scripts/oracle.py`; the ClojureScript runner and scripts named below are deleted. The bounds errors are now corpus cases
-that must throw; their ClojureScript messages are no longer pinned. Known failures:
-nested subvector bounds (#616) and invoking with a not-found argument (#617).
+The JVM corpus in `tests/oracle/subvector-cases.json` covers nested bounds
+errors and one-argument invocation for subvectors and map entries. Use
+`(get view k fallback)` for a missing index. Passing a fallback to the view
+itself throws, including through `apply`.
 
 - `sh scripts/test-subvector-oracle.sh`: 45 complete pinned observations match
   exactly, including error messages. Log: `/private/tmp/suss-m4-subvector-oracle.log`.

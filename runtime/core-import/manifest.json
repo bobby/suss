@@ -8,8 +8,8 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "713c29ff4bccc49dd0eac98f5b8b36ed65b0f559142d5fc19b26b814bb436585",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "06b7991fd1ce76faa33823479458b0d3761de563d1c2b1114f61dac30bd978b2",
-  "reviews-sha256": "e9fb1c1df02e367269710e2e64b28eb03295a447c2b12d71b1240b686d1c6538",
+  "recipe-sha256": "d9e36ac2de9aba769ce233ea7690eaacfd6a77e77ece27f2f3793b3eabeada11",
+  "reviews-sha256": "8299bdeff1df038192e04461d376804da26c39a16dc81905d2c6c1bcb944d772",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -1215,8 +1215,8 @@
       "extracted": "extracted/0039.cljs",
       "extracted-sha256": "b7c3047411733e4ea4d456d7e40fc0b36e256a895bb467427ca186ae8fa6b802",
       "patch": "docs/compatibility/patches/mix-collection-hash.json",
-      "patch-sha256": "659db375e0942860a82ea36f8a651cc39d9760070254b276e82747020dce9f73",
-      "adapted-form-sha256": "0fc45e3055c25caa6ef6189c2ec536528f8ac107637357d562daed6a68f2b454",
+      "patch-sha256": "b8b378d727fa4d1182f9cfa9b4302bd636fe37859359c27f9054a397761d4f69",
+      "adapted-form-sha256": "5c08041ad3feb505d3e68710e5aa088d3a1c718c612744229877dddb91102e8b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -1372,8 +1372,8 @@
       "extracted": "extracted/0044.cljs",
       "extracted-sha256": "3ed8d84b19976589c1f9ad695caa4794f17f31887abdf9b89885e4debe92978b",
       "patch": "docs/compatibility/patches/hash-combine.json",
-      "patch-sha256": "5c4936739b3308c79cd1788254fd4dfac40d51ff0ff2db19b8beb3d96c3c9c2b",
-      "adapted-form-sha256": "54af05205d0daa20434823fcf84f26df9eb2b64db4750ec7f535de716f4b35df",
+      "patch-sha256": "2c433e976363eef02af5883ffbc1d451ebdb07a066370b67146695c21c82dbaa",
+      "adapted-form-sha256": "496bfaf8fcf764650686965bcebb096812d8cb3a1d13b87d3997ed865175069c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -2777,8 +2777,8 @@
       "extracted": "extracted/0084.cljs",
       "extracted-sha256": "6f9872a8ef9f571881dc643d865c4814bdb873dddeb7773888524a71f36ec130",
       "patch": "docs/compatibility/patches/sequence-nth.json",
-      "patch-sha256": "e1aad55b0b7448c9b04f581de4c13aacbc1ac5f11bd08e9137f159275a719a7c",
-      "adapted-form-sha256": "2a34b9fd2035dd26f217240efa2c928839bd9211ddc2c779d9f48de92841a404",
+      "patch-sha256": "ddfacddfca7e4eff61a9e187b104bf47a2ae08ac301007d2881e1218aa1ca6a2",
+      "adapted-form-sha256": "6a42ef3c72aaf3b2cdc565d5f7426eade763c0e098848ddbf408c46234d0ae09",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -3028,8 +3028,8 @@
       "extracted": "extracted/0091.cljs",
       "extracted-sha256": "6c770cde666c72a52657bb581e89e64e0f188c0fb978b5b882dbeb19f5526d11",
       "patch": "docs/compatibility/patches/public-hash.json",
-      "patch-sha256": "184b447a6e4c3740b93b5073853c803669cfb05eca17311fccff6f68d1806693",
-      "adapted-form-sha256": "0770cc17f77e260d423cdcf4c78be71c88e397cdc763a764b2ff1bee3a52b5a1",
+      "patch-sha256": "b1a1eecdd9f68f893e5efaa95d65b1f6ce6ca8c63bf5a2aeee0022f6aad7b780",
+      "adapted-form-sha256": "adfe938ba1367639ad8d0858f89b794a3c2ebfc22453d9199818de70b996c0c8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -3062,8 +3062,8 @@
       "extracted": "extracted/0092.cljs",
       "extracted-sha256": "4d368661b8719dfd64154329b4aabff05ba43168e1a3089c060600d1dc6b0772",
       "patch": "docs/compatibility/patches/hash-ordered-coll.json",
-      "patch-sha256": "2bc82e99943a14ccde2228d8adb4c2ed9f3fc97f7899e905b0c5448a0ce43bbc",
-      "adapted-form-sha256": "b28b91e52e7de0a44e8065434a66cf495654b74b6c1db16427621989589900c0",
+      "patch-sha256": "226edfd77f48114834193d57e1be5ff52e10d46133c984c4c98d2a8ec36bbace",
+      "adapted-form-sha256": "b879dd34d601bcd6a6e4d5726b7faaac945ea5dbd9810d68fd76fb3fd409b095",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -4122,8 +4122,8 @@
       "extracted": "extracted/0127.cljs",
       "extracted-sha256": "85148decd53060e3f57658d250d377543c3194d783886d7586d66ef8d66d390a",
       "patch": "docs/compatibility/patches/identifier-hash-symbol.json",
-      "patch-sha256": "23bcf10b82c0cb545aefda9d89cb670db5b65733931bb986efda037ee9fe0c50",
-      "adapted-form-sha256": "579932aafdcd44e8ffa68b1f9e135638b857ae228ae7195fd7e8396d5030ad28",
+      "patch-sha256": "8f22a26a42caef6d5704875ef78d8fe83d374d6b06cad53d221ace451a52c4c8",
+      "adapted-form-sha256": "295b57cdafee2329ff4301e6dd32e9d42dfe6c186e9eb76622df1ac59576c17d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -4134,6 +4134,7 @@
         "pending get/str_/writer functions"
       ],
       "semantic-tests": [
+        "tests/oracle/numeric-hash-cases.json",
         "crates/suss-cli/tests/portable_quoted_identifiers.rs",
         "docs/runtime/quoted-identifiers.md"
       ]
@@ -5850,8 +5851,8 @@
       "extracted": "extracted/0186.cljs",
       "extracted-sha256": "4f87e92127eb7dfd9757bb19370114eae0fc5ef67b9f89f71ac95133d0d7a63d",
       "patch": "docs/compatibility/patches/array-map-MapEntry.json",
-      "patch-sha256": "25215805ac17ada98d47677d2b75731d25257aec764b6ee0fbd78669603925e9",
-      "adapted-form-sha256": "472c55490417d20fe45e266c1159bedfc6739e1dd1cc37cc93f9ffa5b4fbdbc0",
+      "patch-sha256": "d1b3adc2a17f31bf1dc6e06fcd4a70cbe8b13571f7fa3d12ea678c3ad7e5cde3",
+      "adapted-form-sha256": "7b64873a430983fe03a5dafb2b84cfb1bc5812e5d0191e4cd59465c6db799538",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -5860,6 +5861,7 @@
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
       ],
       "semantic-tests": [
+        "tests/oracle/subvector-cases.json",
         "crates/suss-cli/tests/compiled_macro_maps.rs"
       ]
     },
@@ -5995,8 +5997,8 @@
       "extracted": "extracted/0191.cljs",
       "extracted-sha256": "dd90ed709251498973cb3fb29961d6f8b7d67dd88bb6a7fe5b3890539dba09f9",
       "patch": "docs/compatibility/patches/array-map-PersistentArrayMap.json",
-      "patch-sha256": "fe79366fe153292cc46b82b02089f9e42bdd3a85663960d77ec42026114ba7a8",
-      "adapted-form-sha256": "6b45944137a032c1fd0c2fab95ac3f45a0a8ceef7ee72593ef60103e92a6416e",
+      "patch-sha256": "ef5b8227e95a1799222b6c25b7d96b7c44fe8c29ebb07c5b3f69294c7c455261",
+      "adapted-form-sha256": "716f6f3b90d11ba7c3eeabd22dc32420a22a60647967ca40b305926098391ad8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -6005,6 +6007,7 @@
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
       ],
       "semantic-tests": [
+        "tests/oracle/sorted-tree-cases.json",
         "crates/suss-cli/tests/compiled_macro_maps.rs"
       ]
     },
@@ -7617,8 +7620,8 @@
       "extracted": "extracted/0245.cljs",
       "extracted-sha256": "2dfa082e1128c1856ef25c45ab706a3a4d7e0d42ab772cd9b218eaf7802364ea",
       "patch": "docs/compatibility/patches/hamt-PersistentHashMap.json",
-      "patch-sha256": "31702ff638f19a949abedfb81e4bf4a7fe6870fd00cb0b87fba23172299b65df",
-      "adapted-form-sha256": "6f5f556bd51824e18f89706148e0121f80bc816763fd529f33958c2ff9d518b6",
+      "patch-sha256": "3051ee63a9806c080213e2cfbe1cfafe71ff323a9880a41bd48c9da3257a9e92",
+      "adapted-form-sha256": "9e28528b91fb80c25c8c827c5906920810243a65731bb8d54d50183776c0c03f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -7628,6 +7631,7 @@
         "HAMT mutually recursive node types and helpers"
       ],
       "semantic-tests": [
+        "tests/oracle/sorted-tree-cases.json",
         "crates/suss-cli/tests/compiled_macro_hash_maps.rs",
         "tests/oracle/hash-map-cases.json"
       ]
@@ -8008,8 +8012,8 @@
       "extracted": "extracted/0258.cljs",
       "extracted-sha256": "1a33fde1ed706853f81765fa28e56b8010da627ab67cfa0c03426843bd533616",
       "patch": "docs/compatibility/patches/hash-set-PersistentHashSet.json",
-      "patch-sha256": "30ee48e1d69cda93808abcc1cede7ab2d260a221dc3540f2fe7f98a1dd6a84d7",
-      "adapted-form-sha256": "366d939fab4dfcb2a0d547d3f7652cf3e03ac88ccc66a4ecf9fe9e1a1b63e3c4",
+      "patch-sha256": "678d11fa8d749ea3027085ba2137ae789428a5d3499a386c008bf85539ec5061",
+      "adapted-form-sha256": "7b87349493376599f19a91c68db38233b0a0f5009f8df745943ea136a38e0b07",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -8018,6 +8022,7 @@
         "rooted native Error predicate; pending generic ES6 helpers"
       ],
       "semantic-tests": [
+        "tests/oracle/set-data-cases.json",
         "crates/suss-cli/tests/compiled_macro_sets.rs",
         "crates/suss-cli/tests/portable_error_predicate.rs"
       ]
@@ -8600,8 +8605,8 @@
       "extracted": "extracted/0277.cljs",
       "extracted-sha256": "42f5ecb356593f48edfe0428996f37f50e35c0f5c3867175283046bb495c9f85",
       "patch": "docs/compatibility/patches/vector-subvec-type.json",
-      "patch-sha256": "074991e7f593a0a638a6c07178fad98f011fa3dec8298d9fd55fc47d729618fd",
-      "adapted-form-sha256": "40a973f33004d00386b7e7fc85d6ae984a933a66890a3fea3f9cbfd73c222d48",
+      "patch-sha256": "34bb5671ae67c4678bba4adb72bb723fd24d1619e084bcc7151ae540029d726b",
+      "adapted-form-sha256": "8964d4e6f28ae22ba18a2466918b39dcc7d010fbfbf51d1b3a0c6866332fa1c7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -8613,6 +8618,7 @@
         "pending seq-iter"
       ],
       "semantic-tests": [
+        "tests/oracle/subvector-cases.json",
         "crates/suss-compile/tests/portable_aot_lists.rs"
       ]
     },
@@ -8632,8 +8638,8 @@
       "extracted": "extracted/0278.cljs",
       "extracted-sha256": "d921e850b3b8d49e530640e91acd8631410a57afc78adb69e9788386e77bf0c8",
       "patch": "docs/compatibility/patches/vector-build-subvec.json",
-      "patch-sha256": "b46e99e45bb70c461923f8c9d736e5f1572627d1ddb2d6a9557935c9730fed51",
-      "adapted-form-sha256": "532f66b50cd3f5a0923b53c8632de0514a39d19728bfc36fd82baf2dda3b6348",
+      "patch-sha256": "e9f4a1eb38ea86763154f43be6ed1f2df17a0f9068c8b5d3b7e16da0f01e04f1",
+      "adapted-form-sha256": "8b43db54a78ca256e26abd9793193a9220cc0672c2eef767e1b2d69d27572265",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -8645,6 +8651,7 @@
         "pending seq-iter"
       ],
       "semantic-tests": [
+        "tests/oracle/subvector-cases.json",
         "crates/suss-compile/tests/portable_aot_lists.rs"
       ]
     },
@@ -8664,8 +8671,8 @@
       "extracted": "extracted/0279.cljs",
       "extracted-sha256": "20b34070e72d8766f1ad9037b18199054814cc72535c2671fcf5bae82e075fbe",
       "patch": "docs/compatibility/patches/vector-subvec.json",
-      "patch-sha256": "67ee9482fecf404bb0f02286944dfacb4f4fa91b2e8c185d70d688a9481a6ef9",
-      "adapted-form-sha256": "ac3b8ac0d96a3a15144f7f7314df4e37bc6083eb094b2c3a8776fe97a0879457",
+      "patch-sha256": "8c3ade716d182b7804ffb00204d89526a9715238b0f8904585e0f19c4a003895",
+      "adapted-form-sha256": "7ac9863500cc07127982b8dbe8ba525868c6f94e5e4bdbe180812c4fbe215bb0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -8677,6 +8684,7 @@
         "pending seq-iter"
       ],
       "semantic-tests": [
+        "tests/oracle/subvector-cases.json",
         "crates/suss-compile/tests/portable_aot_lists.rs"
       ]
     },
@@ -12021,8 +12029,8 @@
       "extracted": "extracted/0387.cljs",
       "extracted-sha256": "2a0d79af35b54c921a828f4d6bf1904044d95fa9d5dcd867e1b4e79433e6102b",
       "patch": "docs/compatibility/patches/sorted-node-BlackNode.json",
-      "patch-sha256": "501f476e93f8bbcd2690f979e31a3ba89d8876cef6ff5370b8182db5c35af86f",
-      "adapted-form-sha256": "a6726516980c41b8063d7de9cb3e6990eb23278cc908eb3c21a2d4c783ada958",
+      "patch-sha256": "b793b1be836c5ccf07e88618dd87cc1b250ff31bdb437828dd4f970f1aec0b8b",
+      "adapted-form-sha256": "503b6370db9effb96d27b6347d249981a8efd8adddb904943f7ddfc4f583ea38",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -12035,6 +12043,7 @@
         "ES6/IComparable/printer anonymous parents (pending integration)"
       ],
       "semantic-tests": [
+        "tests/oracle/subvector-cases.json",
         "tests/oracle/tree-node-cases.json",
         "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
@@ -12055,8 +12064,8 @@
       "extracted": "extracted/0388.cljs",
       "extracted-sha256": "b544549dad4a76b29707e1f5f12a4211c8af793dbaf4ea9f855bb91af762476f",
       "patch": "docs/compatibility/patches/sorted-node-RedNode.json",
-      "patch-sha256": "96e020d42d818d169ccacb8da655e0800bd720df8d141891c04f1cff6f76a20c",
-      "adapted-form-sha256": "f2646efb9b237cf9427c444697ef86c64d35c160cae208ad572e2c7428b19999",
+      "patch-sha256": "5d57e4b00de56f363f3a5b2ddfad43938d0559835aa35404b23e8748f64869a2",
+      "adapted-form-sha256": "9670fc210212c24958b0e055f7de697e578ab9686eb3b92cc36ccc4d736ce70b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -12069,6 +12078,7 @@
         "ES6/IComparable/printer anonymous parents (pending integration)"
       ],
       "semantic-tests": [
+        "tests/oracle/subvector-cases.json",
         "tests/oracle/tree-node-cases.json",
         "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"
       ]
@@ -12678,8 +12688,8 @@
       "extracted": "extracted/0408.cljs",
       "extracted-sha256": "92adb44d5d70bd57fb874c1fdc539e1b0b06515c5f975f7ba1f4bf6700732c18",
       "patch": "docs/compatibility/patches/sorted-tree-PersistentTreeMap.json",
-      "patch-sha256": "02a0cdbed79e9b65646ec7ab1e9de7182ed2a5556b4642b82635417b4a6fd9c3",
-      "adapted-form-sha256": "7ca248f39e945ef3574038d262387b327c48054f05e578d9428336cf5fe159f1",
+      "patch-sha256": "b932d6548b388d2924428eaf1d914bb0b306cd796ee059bd6b79ed2ba45ff6bc",
+      "adapted-form-sha256": "bef85e30f81e304475d9c6f4d399966d2507be557ba4c2ab1bc00f38a59efbe1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -12709,8 +12719,8 @@
       "extracted": "extracted/0409.cljs",
       "extracted-sha256": "be9da93aaa7b9a22cb4774a93abb2577c8762b82b3109b65f15bc0985a384cfc",
       "patch": "docs/compatibility/patches/sorted-tree-PersistentTreeSet.json",
-      "patch-sha256": "5dd171d5d5111a3a97c19beed323f3ba823042c0f39e2fed121e641f7db584de",
-      "adapted-form-sha256": "ef9a377dc44131c468436b412f29d89fcd457871f2e3b8ec762f25e13bf5b97f",
+      "patch-sha256": "ef7ba4ce3e45815b273e667d291025b2e26dba79ac26a58bb6253251b93881e3",
+      "adapted-form-sha256": "f56802e21f53778110686d357ab5ccc701a330ee38b5a86ba9b4888ebd044c7d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -12720,6 +12730,7 @@
         "full macro, typed catch, reify, ES6/printer parent ledger"
       ],
       "semantic-tests": [
+        "tests/oracle/set-data-cases.json",
         "tests/oracle/sorted-tree-cases.json",
         "crates/suss-cli/tests/portable_sorted_tree_collections.rs"
       ]
@@ -16133,7 +16144,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "2a487d6de335af05fd0c4eeb129942330fffdb53c7ff622301d4326648a7de31"
+      "sha256": "b8cc9089b50b6184201eb8d491cb54cf7fc5c3787afe6fc54969c2106135438e"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -16141,7 +16152,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "696fdc6844fd3b5bd2ea20a63c8fde811623038f6ded14904a5b3412e5ffdf89"
+      "sha256": "8486831f4311b4eb21f80ff16cdb3e9d365700807046d6cc9e167eaa094aaa07"
     }
   },
   "files": {
@@ -16670,6 +16681,6 @@
     "extracted/0520.cljs": "ad1745962c8205d0e1bb030a26087f9d4610b8be6947f32006ff0be24bbc7610",
     "extracted/0521.cljs": "57e709c7bd3f28ac98fac1155faf5033ec6c33a0e2e0410f9619b84dcdb0b046",
     "extracted/0522.cljs": "5850ff99c585b4e547774738fc7909bd39fb2a31a0e20b454615e1962ce22db3",
-    "suss/core.sus": "1317c6aba932c77b75c7f8265f02d8376096bc0674f7f569c0e2ef7cff5e0f4f"
+    "suss/core.sus": "ba02320b35823a659a7175ed6e67c20fa4cff9c4edbd5640b7b844e751acf9f9"
   }
 }

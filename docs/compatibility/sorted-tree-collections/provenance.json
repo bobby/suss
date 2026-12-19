@@ -320,7 +320,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/PersistentTreeMap.cljs",
       "retained-file-sha256": "a7b2a7710b5b44140e398c5e6be94f9318c58dd07f2c6083125ff5bac7f50540",
       "patch": "docs/compatibility/patches/sorted-tree-PersistentTreeMap.json",
-      "adapted-form-sha256": "7ca248f39e945ef3574038d262387b327c48054f05e578d9428336cf5fe159f1"
+      "adapted-form-sha256": "bef85e30f81e304475d9c6f4d399966d2507be557ba4c2ab1bc00f38a59efbe1"
     },
     {
       "id": "runtime:PersistentTreeSet:9482",
@@ -332,7 +332,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/PersistentTreeSet.cljs",
       "retained-file-sha256": "c4b2b9bb1f0bd0d4cfcc0e7c9484dac38beb5fe47d883d86dc1c0ca929431389",
       "patch": "docs/compatibility/patches/sorted-tree-PersistentTreeSet.json",
-      "adapted-form-sha256": "ef9a377dc44131c468436b412f29d89fcd457871f2e3b8ec762f25e13bf5b97f"
+      "adapted-form-sha256": "f56802e21f53778110686d357ab5ccc701a330ee38b5a86ba9b4888ebd044c7d"
     },
     {
       "id": "runtime:sorted-map:9088",

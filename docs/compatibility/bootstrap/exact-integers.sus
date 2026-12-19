@@ -2143,7 +2143,6 @@
 
   IFn
   (-invoke [coll k] (-nth coll k))
-  (-invoke [coll k not-found] (-nth coll k not-found))
 
   IPrintWithWriter
   (-pr-writer [coll writer opts]

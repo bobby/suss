@@ -62,7 +62,7 @@ fn sequential_hash_agrees_across_retained_types_after_gc() {
     ));
     assert!(boolean(
         &mut session,
-        "(= (hash (list)) (hash-ordered-coll nil))"
+        "(= (hash (list)) (hash-ordered-coll (list)))"
     ));
 }
 

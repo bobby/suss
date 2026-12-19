@@ -35,13 +35,13 @@ fn maps_and_sets_called_as_functions() {
             ("(mapv (fn [k] (call1 hm k)) [0 99 100 -1 :a])", "[0 990 nil nil nil]"),
             ("(mapv (fn [k] (call2 hk k :nf)) [5 :k \"t\" [1] 100 :z])", "[50 5 6 7 :nf :nf]"),
             ("(mapv (fn [k] (call1 st k)) [1 :a \"s\" [1 2] nil 2 :b 1000000000000])", "[1 :a \"s\" [1 2] nil nil nil 1000000000000]"),
-            ("(mapv (fn [k] (call2 st k :nf)) [1 2 nil :a :z])", "[1 :nf nil :a :nf]"),
+            ("(mapv (fn [k] (try (call2 st k :nf) (catch :default e :threw))) [1 2 nil :a :z])", "[:threw :threw :threw :threw :threw]"),
             // A set answers its own element, which may be equal and not
             // identical to the key.
             ("(let [e [1 2] k (vec (list 1 2))] [(identical? (#{e} k) e) (identical? (#{e} k) k)])", "[true false]"),
             ("(let [s (set (range 50))] (mapv s [0 49 50 :a]))", "[0 49 nil nil]"),
             // The same calls through the var's own invoke paths.
-            ("[(km :a) (km :z 0) (hm 3) (st 1) (st 3 :x) ({} :a) (#{} :a :x)]", "[1 0 30 1 :x nil :x]"),
+            ("[(km :a) (km :z 0) (hm 3) (st 1) (try (st 3 :x) (catch :default e :threw)) ({} :a) (try (#{} :a :x) (catch :default e :threw))]", "[1 0 30 1 :threw nil :threw]"),
             ("(try ({:a 1}) (catch :default e :threw))", ":threw"),
             // Other callables at the same call sites miss the direct lookup.
             ("[(call1 [10 20] 1) (try (call1 [10 20] 5) (catch :default e :threw)) (call1 :a {:a 9}) (call2 :b {:a 9} :nf)]", "[20 :threw 9 :nf]"),

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "eee0280259fdf706631ec068eb8c3f7ecd204b9809121b11a6e949bd10ebd3cd",
+  "cases-sha256": "c5b427486236752572c9a974ac6c085a24fcc6499cb8e26f496c59df3bdca2c1",
   "cases": [
     {
       "id": "balance-left-nonred",
@@ -157,7 +157,7 @@
     },
     {
       "id": "blacknode-nth-get-invoke",
-      "source": "(let [n (BlackNode. 2 20 nil nil nil)] (and (= (nth n 0) 2) (= (nth n 1) 20) (= (nth n 2 17) 17) (nil? (get n 2)) (= (get n 2 17) 17) (= (n 0) 2) (= (n 9 17) 17)))",
+      "source": "(let [n (BlackNode. 2 20 nil nil nil)] (and (= (nth n 0) 2) (= (nth n 1) 20) (= (nth n 2 17) 17) (nil? (get n 2)) (= (get n 2 17) 17) (= (n 0) 2) (try (n 9 17) false (catch :default e true))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
@@ -261,7 +261,7 @@
     },
     {
       "id": "rednode-nth-get-invoke",
-      "source": "(let [n (RedNode. 2 20 nil nil nil)] (and (= (nth n 0) 2) (= (nth n 1) 20) (= (nth n 2 17) 17) (nil? (get n 2)) (= (get n 2 17) 17) (= (n 0) 2) (= (n 9 17) 17)))",
+      "source": "(let [n (RedNode. 2 20 nil nil nil)] (and (= (nth n 0) 2) (= (nth n 1) 20) (= (nth n 2 17) 17) (nil? (get n 2)) (= (get n 2 17) 17) (= (n 0) 2) (try (n 9 17) false (catch :default e true))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,

@@ -168,3 +168,30 @@
           (let [x (.charCodeAt a i) y (.charCodeAt b i)]
             (if (== x y) (recur (inc i)) (suss.bootstrap/cast (- x y) 1)))
           (suss.bootstrap/cast (- na nb) 1))))))
+
+;; A map consumes one pair or a sequence of entries. Check each entry before
+;; asking for the next one so rejection does not realize a lazy tail.
+(def ^:private conj-map-entry
+  (fn [m item]
+    (cond
+      (map-entry? item) (assoc m (key item) (val item))
+      (vector? item)
+      (if (== (count item) 2)
+        (assoc m (nth item 0) (nth item 1))
+        (throw (suss.bootstrap/error "Vector arg to map conj must be a pair")))
+      :else
+      (loop [ret m entries (seq item)]
+        (if entries
+          (let [entry (first entries)]
+            (if (map-entry? entry)
+              (recur (assoc ret (key entry) (val entry)) (next entries))
+              (throw (suss.bootstrap/error "Expected a map entry"))))
+          ret)))))
+
+;; hash-combine hashes its second argument using Java hashCode. The Symbol
+;; implementation already has the namespace hash and combines those bits.
+(declare ^:private case-hash-code)
+(def ^:private combine-hash-bits
+  (fn [seed h]
+    (bit-xor seed
+      (+ h 0x9e3779b9 (bit-shift-left seed 6) (bit-shift-right seed 2)))))

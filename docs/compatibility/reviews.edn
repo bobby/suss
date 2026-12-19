@@ -1011,11 +1011,11 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:INamed:888" "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter" "retained hash-combine/m3/string helpers" "pending get/str_/writer functions"]
    :classification :adapted
-   :rationale "Retain complete pinned identifier types and named/equality/hash protocols as real GC-owned values needed by compiled macro forms. Fixed defn bootstrap adaptation preserves every source branch; general constructor conversions, IFn lookup/get, writer printing, runtime collection metadata, private Var policy and compiled macro bootstrap remain unfinished. All declarations remain in-progress; quoted literals use source-compatible constant hashes and canonical core classes, never string substitutes or constructor fixtures."
+   :rationale "Combine the already computed namespace hash directly so it is never hashed a second time."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/identifier-hash-symbol.json"
    :alternative nil
-   :tests ["crates/suss-cli/tests/portable_quoted_identifiers.rs" "docs/runtime/quoted-identifiers.md"]}
+   :tests ["tests/oracle/numeric-hash-cases.json" "crates/suss-cli/tests/portable_quoted_identifiers.rs" "docs/runtime/quoted-identifiers.md"]}
   "runtime:hash-keyword:3459"
   {:source-sha256 "5e19ad5fa2fb73e843315ad558788ca8e1c5805cd8bdfe9662df8a05a9840f4d"
    :visibility :public
@@ -1271,7 +1271,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:seq:1282" "runtime:first:1309" "runtime:next:1333" "runtime:hash:1054" "runtime:mix-collection-hash:1394" "compiled macro bootstrap pending"]
    :classification :adapted
-   :rationale "Explicit fixed defn bootstrap retains complete source algorithm, metadata and docstring. Retained seq/first/next/hash/Murmur calls and source loop preserve element order and count. No native hash shortcut, copied JVM algorithm, collection-order normalization or general map/set acceptance is introduced. Compiled upstream macros remain unfinished."
+   :rationale "Reject nil and non-Iterable string and array receivers before walking the input, retaining Clojure ordered hashing for sequences and collections."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/hash-ordered-coll.json"
    :alternative nil
@@ -1396,7 +1396,7 @@
    :arities {:fixed [2 3] :variadic-min nil}
    :dependencies ["runtime:linear-traversal-nth:1927" "macro:neg?:1201" "runtime:native-satisfies?:322" "runtime:IIndexed:641" "pending str_ type type->str formatting"]
    :classification :adapted
-   :rationale "Complete pinned indexing/search algorithms retained with explicit source-bound bootstrap/UTF-16/error/numeric min-max adaptations. Fresh pinned/native indexing62 and typed error/effect/GC checks pass; formatting, runtime Var metadata/privacy, other collection types and compiled macro acceptance remain unfinished."
+   :rationale "Apply the checked int conversion once at the entry of each arity, before vector specialization or dispatch. This truncates fractional indices toward zero and rejects invalid inputs even with a default."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/sequence-nth.json"
    :alternative nil
@@ -2952,7 +2952,7 @@
    :arities {:fixed [2] :variadic-min nil}
    :dependencies ["runtime:m3-seed:967" "runtime:m3-mix-K1:971" "runtime:m3-mix-H1:974" "runtime:m3-fmix:977"]
    :classification :adapted
-   :rationale "Retained pinned scalar Murmur algorithms and constants use explicit fixed defn patches with original algorithms and EPL provenance. Bounded original threading/strict-zero expansion is a dependency, not full compiled macro acceptance. Shared scalar and control probes must be freshly certified against the pin and independently decoded native artifacts; complete collection/string/numeric hashing remains unfinished."
+   :rationale "Validate both signed int parameters before applying the retained Murmur collection mixing steps."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/mix-collection-hash.json"
    :alternative nil
@@ -3060,7 +3060,7 @@
    :arities {:fixed [2] :variadic-min nil}
    :dependencies ["macro:bit-xor:1243" "macro:bit-shift-left:1260" "macro:bit-shift-right:1263" "binary64 arithmetic"]
    :classification :adapted
-   :rationale "Retained numeric hashing source uses fixed defn adaptation and original composition with EPL provenance. Nonescaping typed byte storage is adapted to original checked scalar binary64 primitives that preserve single ToNumber conversion and explicit Float64Array/DataView byte order; live hash-long lookup is retained. General typed buffers/object coercion/public numeric hashing remain incomplete."
+   :rationale "Check the signed int seed and use the existing Suss implementation of Java hashCode, as Clojure Util.hashCombine does."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/hash-combine.json"
    :alternative nil
@@ -3335,7 +3335,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["runtime:IHash:758" "runtime:hash-double:996" "runtime:hash-string:1043" "runtime:m3-hash-int:986" "macro:case:2405" "private numeric guards and descriptor-backed Date"]
    :classification :adapted
-   :rationale "Complete source branches retained with explicit host-storage adaptation. Binary64/UTF16, boolean/nil, direct protocol and default identity paths require fresh differential evidence. Numeric-only Date storage uses an original descriptor-backed class and TimeClip guard; complete Inst, Date equality/comparison, parsing and printing remain pending. Full persistent collection and compiled macro acceptance remain unfinished."
+   :rationale "Fold both halves of the signed epoch milliseconds as java.util.Date.hashCode does. Invalid clipped dates retain zero. Keep remaining public hash dispatch in Suss."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/public-hash.json"
    :alternative nil
@@ -3823,9 +3823,9 @@
    :arities nil
    :dependencies ["canonical sequence/vector/identifier protocols and array storage" "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"]
    :classification :adapted
-   :rationale "Retain complete pinned declarations needed by actual map/metadata macro data. Source methods and error branches remain present. Focused executing proof is required; this in-progress review does not establish complete public core/collection acceptance."
+   :rationale "Keep one-argument invocation as in Clojure. The optional not-found argument belongs to lookup only. Other argument counts follow the ordinary IFn arity error path."
    :status :in-progress :adaptation-path "docs/compatibility/patches/array-map-MapEntry.json" :alternative nil
-   :tests ["crates/suss-cli/tests/compiled_macro_maps.rs"]}
+   :tests ["tests/oracle/subvector-cases.json" "crates/suss-cli/tests/compiled_macro_maps.rs"]}
 
   "runtime:map-entry?:6822"
   {:source-sha256 "9b9f01680256f6fafea985504d8d97d3db349eb3f567b6d801ecbdbe9b49e9f3" :visibility :public
@@ -3868,9 +3868,9 @@
    :arities nil
    :dependencies ["canonical sequence/vector/identifier protocols and array storage" "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"]
    :classification :adapted
-   :rationale "Retain complete pinned declarations needed by actual map/metadata macro data. Source methods and error branches remain present. Focused executing proof is required; this in-progress review does not establish complete public core/collection acceptance."
+   :rationale "Adapt the persistent map insertion method to the shared Suss conj-map-entry. A single pair can be a vector of length two, while a sequence must contain real map entries. Retain the other storage and dispatch methods."
    :status :in-progress :adaptation-path "docs/compatibility/patches/array-map-PersistentArrayMap.json" :alternative nil
-   :tests ["crates/suss-cli/tests/compiled_macro_maps.rs"]}
+   :tests ["tests/oracle/sorted-tree-cases.json" "crates/suss-cli/tests/compiled_macro_maps.rs"]}
 
   "runtime:key-test:7120"
   {:source-sha256 "7975ffe7d82e3a5c9e910a9c9be664d83a3e07ace8149c68ef5ab022320e43f0" :visibility :public
@@ -4251,9 +4251,9 @@
   "runtime:PersistentHashMap:8024"
   {:source-sha256 "fd205b0bbc0e4f983b5b4c76666e00eb1496f8ca5a3d1b9072fbe1624a8454f5" :visibility :public :arities nil
    :dependencies ["retained canonical map/sequence/transient protocols" "retained arrays/hash/equality and compiled Object methods" "HAMT mutually recursive node types and helpers"]
-   :classification :adapted :rationale "Complete pinned HAMT/transient/sequence algorithm retained. Explicit defn, doto, if-let and exact forEach bootstrap preserve all branches and evaluation order; Error construction uses the typed adapter and threshold spelling follows the pinned emitter. Native execution/transport and broader compatibility remain unfinished."
+   :classification :adapted :rationale "Adapt the persistent map insertion method to the shared Suss conj-map-entry. A single pair can be a vector of length two, while a sequence must contain real map entries. Retain the other storage and dispatch methods."
    :status :in-progress :adaptation-path "docs/compatibility/patches/hamt-PersistentHashMap.json" :alternative nil
-   :tests ["crates/suss-cli/tests/compiled_macro_hash_maps.rs" "tests/oracle/hash-map-cases.json"]}
+   :tests ["tests/oracle/sorted-tree-cases.json" "crates/suss-cli/tests/compiled_macro_hash_maps.rs" "tests/oracle/hash-map-cases.json"]}
   "runtime:TransientHashMap:8202"
   {:source-sha256 "f6a272f0f422e96395efc5082da2d8a7ca6d258185c8d30954e33628560bf1f4" :visibility :public :arities nil
    :dependencies ["retained canonical map/sequence/transient protocols" "retained arrays/hash/equality and compiled Object methods" "HAMT mutually recursive node types and helpers"]
@@ -4355,9 +4355,9 @@
   "runtime:PersistentHashSet:9317"
   {:source-sha256 "223ce116c5b9eb5ff3fa294781d76e048edec6215cb6bc467177ece4ac86dfe5" :visibility :public :arities nil
    :dependencies ["retained canonical HAMT/map/sequence and transient protocols" "rooted native Error predicate; pending generic ES6 helpers"]
-   :classification :adapted :rationale "Retained pinned set/KeySeq prerequisites with explicit bootstrap adapters; all acceptance remains in-progress until executing regressions and primary comparison pass."
+   :classification :adapted :rationale "Keep one-argument invocation as in Clojure. The optional not-found argument belongs to lookup only. Other argument counts follow the ordinary IFn arity error path."
    :status :in-progress :adaptation-path "docs/compatibility/patches/hash-set-PersistentHashSet.json" :alternative nil
-   :tests ["crates/suss-cli/tests/compiled_macro_sets.rs" "crates/suss-cli/tests/portable_error_predicate.rs"]}
+   :tests ["tests/oracle/set-data-cases.json" "crates/suss-cli/tests/compiled_macro_sets.rs" "crates/suss-cli/tests/portable_error_predicate.rs"]}
   "runtime:TransientHashSet:9445"
   {:source-sha256 "5f3d2b88ceb343ed24e5087e8763b2d64849fd7dcb3de835e1184abae8a8663a" :visibility :public :arities nil
    :dependencies ["retained canonical HAMT/map/sequence and transient protocols" "rooted native Error predicate; pending generic ES6 helpers"]
@@ -4391,21 +4391,21 @@
   "runtime:Subvec:6077"
   {:source-sha256 "461779bbd85a1a3e838660672bbe389a182a3330b7409c888e5706c7f4cd3754" :visibility :public :arities nil
    :dependencies ["PersistentVector" "IVector" "retained sequence, metadata, hash and reduction protocols" "build-subvec" "pending seq-iter"]
-   :classification :adapted :rationale "Retain the complete pinned declaration and all methods. Replace JavaScript Error construction with the typed portable runtime error adapter. Expand unchecked-max over already evaluated locals into an equivalent ordered conditional; lazy sequence, reduction and iterator dependencies remain explicit and require separate execution evidence."
+   :classification :adapted :rationale "Keep one-argument invocation as in Clojure. The optional not-found argument belongs to lookup only. Other argument counts follow the ordinary IFn arity error path."
    :status :in-progress :adaptation-path "docs/compatibility/patches/vector-subvec-type.json" :alternative nil
-   :tests ["crates/suss-compile/tests/portable_aot_lists.rs"]}
+   :tests ["tests/oracle/subvector-cases.json" "crates/suss-compile/tests/portable_aot_lists.rs"]}
   "runtime:build-subvec:6218"
   {:source-sha256 "489934fa5fb6315cca595b2cfcef0f0f345f61dfe0efab6a0c63bcc9647e9498" :visibility :private :arities {:fixed [5] :variadic-min nil}
    :dependencies ["PersistentVector" "IVector" "retained sequence, metadata, hash and reduction protocols" "build-subvec" "pending seq-iter"]
-   :classification :adapted :rationale "Retain the complete pinned declaration and all methods. Replace JavaScript Error construction with the typed portable runtime error adapter. Use the explicit def/fn bootstrap while preserving tail recurrence, nested view offsets, vector validation and range diagnostics."
+   :classification :adapted :rationale "Check each view against its immediate parent before flattening the offsets. This also bounds the sum by the size of the backing vector."
    :status :in-progress :adaptation-path "docs/compatibility/patches/vector-build-subvec.json" :alternative nil
-   :tests ["crates/suss-compile/tests/portable_aot_lists.rs"]}
+   :tests ["tests/oracle/subvector-cases.json" "crates/suss-compile/tests/portable_aot_lists.rs"]}
   "runtime:subvec:6230"
   {:source-sha256 "afe5c911525ef228ccd942a2774ab5d33ab6d980e46166bf5b29606046d3921a" :visibility :public :arities {:fixed [2 3] :variadic-min nil}
    :dependencies ["PersistentVector" "IVector" "retained sequence, metadata, hash and reduction protocols" "build-subvec" "pending seq-iter"]
-   :classification :adapted :rationale "Retain the complete pinned declaration and all methods. Replace JavaScript Error construction with the typed portable runtime error adapter. Use the explicit def/fn bootstrap, replace assert with an explicit typed failure on nil bounds, and replace the pinned int coercion with equivalent bit-or-zero coercion. Keep both public arities."
+   :classification :adapted :rationale "Narrow both endpoints with Clojure checked int semantics before validating the parent range."
    :status :in-progress :adaptation-path "docs/compatibility/patches/vector-subvec.json" :alternative nil
-   :tests ["crates/suss-compile/tests/portable_aot_lists.rs"]}
+   :tests ["tests/oracle/subvector-cases.json" "crates/suss-compile/tests/portable_aot_lists.rs"]}
 
   "runtime:abs:2807"
   {:source-sha256 "769da73fd0eb759e012a484e5b6df7003a56139f65e383fb5107048f3785e25b"
@@ -4696,17 +4696,17 @@
    :arities nil
    :dependencies ["BlackNode/RedNode complete mutually recursive source" "instance?/cond/and/if-not/../==/nil? macro paths" "live balancing and tree-map-kv-reduce cells" "all original protocol dispatch and vector entry dependencies" "caching-hash whole macro expansion" "ES6/IComparable/printer anonymous parents (pending integration)"]
    :classification :adapted
-   :rationale "Retain the entire pinned declaration, all fields, mutable hash, methods/protocols, arities and algorithm branches. Expand private defn to private def/fn; expand each .. chain into ordered nested property reads; replace only host Error allocation with canonical portable Error construction. Qualified strict == and immutable nil tests reproduce macro paths. #js key/value literal arrays lower through qualified canonical array construction. Expand whole caching-hash algorithm: read cache once, return any nonnil value including zero/false, call live hash-ordered-coll once only on nil, cache only after successful return. Preserve branch priority, child sharing, fresh/recolored nodes, invalid invariant throws, all entry/vector/sequence/lookup/reduction behavior and live callable dependencies. No method is removed for compiler/iterator/printing/prototype limitations; native/bootstrap validation remains pending. Full anonymous ES6/IComparable/printer parents are retained separately with explicit pending dependency ledgers."
+   :rationale "Keep one-argument invocation as in Clojure. The optional not-found argument belongs to lookup only. Other argument counts follow the ordinary IFn arity error path."
    :status :in-progress :adaptation-path "docs/compatibility/patches/sorted-node-BlackNode.json" :alternative nil
-   :tests ["tests/oracle/tree-node-cases.json" "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"]}
+   :tests ["tests/oracle/subvector-cases.json" "tests/oracle/tree-node-cases.json" "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"]}
   "runtime:RedNode:8627"
   {:source-sha256 "f6d8df1d1582177aa1303e86784d8e408f620d0e5b131beba87cce37fbe80554" :visibility :public
    :arities nil
    :dependencies ["BlackNode/RedNode complete mutually recursive source" "instance?/cond/and/if-not/../==/nil? macro paths" "live balancing and tree-map-kv-reduce cells" "all original protocol dispatch and vector entry dependencies" "caching-hash whole macro expansion" "ES6/IComparable/printer anonymous parents (pending integration)"]
    :classification :adapted
-   :rationale "Retain the entire pinned declaration, all fields, mutable hash, methods/protocols, arities and algorithm branches. Expand private defn to private def/fn; expand each .. chain into ordered nested property reads; replace only host Error allocation with canonical portable Error construction. Qualified strict == and immutable nil tests reproduce macro paths. #js key/value literal arrays lower through qualified canonical array construction. Expand whole caching-hash algorithm: read cache once, return any nonnil value including zero/false, call live hash-ordered-coll once only on nil, cache only after successful return. Preserve branch priority, child sharing, fresh/recolored nodes, invalid invariant throws, all entry/vector/sequence/lookup/reduction behavior and live callable dependencies. No method is removed for compiler/iterator/printing/prototype limitations; native/bootstrap validation remains pending. Full anonymous ES6/IComparable/printer parents are retained separately with explicit pending dependency ledgers."
+   :rationale "Keep one-argument invocation as in Clojure. The optional not-found argument belongs to lookup only. Other argument counts follow the ordinary IFn arity error path."
    :status :in-progress :adaptation-path "docs/compatibility/patches/sorted-node-RedNode.json" :alternative nil
-   :tests ["tests/oracle/tree-node-cases.json" "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"]}
+   :tests ["tests/oracle/subvector-cases.json" "tests/oracle/tree-node-cases.json" "crates/suss-cli/tests/portable_sorted_tree_nodes.rs"]}
   "runtime:StringIter:4205"
   {:source-sha256 "9adfe7e716f9e37f54150f0ce25edd5f3e770803eec6d561bf868cc526574985" :visibility :public
    :arities nil
@@ -4886,16 +4886,16 @@
   {:source-sha256 "32aa9efe4de44109a884a3a1db55946951440a45050ac48f5a104f165f642e41" :visibility :public
    :arities nil
    :dependencies ["complete sorted tree nodes/comparators" "whole cursors/iterators and protocol dispatch" "full macro, typed catch, reify, ES6/printer parent ledger"]
-   :classification :adapted :rationale "Retain the entire pinned declaration, all documentation/arities/fields/metadata/protocol markers/methods/branches and original ordering. Enumerated expansions only: private defn, canonical owned #js storage and Error construction, immutable call-site predicate/arithmetic/array macros, complete caching hash and complete single-binding doseq chunk/nonchunk paths/destructuring/discard result. Match statically nominal calls with canonical direct method capture before argument effects, preserving untyped public calls as live. Set forEach retains original pair destructuring even for scalar members; set kv reducer retains its real three callback arguments with unused accumulator/value. Keep typed js/Error catch and nil iterator reify verbatim as explicit unresolved prerequisites; never replace catch with an unsupported subset or remove branches. Range operator membership retains actual function identities, lazy demand and both arities. Native/bootstrap validation pending; complete source selection is not support."
+   :classification :adapted :rationale "Adapt the persistent map insertion method to the shared Suss conj-map-entry. A single pair can be a vector of length two, while a sequence must contain real map entries. Retain the other storage and dispatch methods."
    :status :in-progress :adaptation-path "docs/compatibility/patches/sorted-tree-PersistentTreeMap.json" :alternative nil
    :tests ["tests/oracle/sorted-tree-cases.json" "crates/suss-cli/tests/portable_sorted_tree_collections.rs"]}
   "runtime:PersistentTreeSet:9482"
   {:source-sha256 "1b34f2ea2007a00692a2dc7b3bc355bd2049ec855f75a4738810d0606548d125" :visibility :public
    :arities nil
    :dependencies ["complete sorted tree nodes/comparators" "whole cursors/iterators and protocol dispatch" "full macro, typed catch, reify, ES6/printer parent ledger"]
-   :classification :adapted :rationale "Retain the entire pinned declaration, all documentation/arities/fields/metadata/protocol markers/methods/branches and original ordering. Enumerated expansions only: private defn, canonical owned #js storage and Error construction, immutable call-site predicate/arithmetic/array macros, complete caching hash and complete single-binding doseq chunk/nonchunk paths/destructuring/discard result. Match statically nominal calls with canonical direct method capture before argument effects, preserving untyped public calls as live. Set forEach retains original pair destructuring even for scalar members; set kv reducer retains its real three callback arguments with unused accumulator/value. Keep typed js/Error catch and nil iterator reify verbatim as explicit unresolved prerequisites; never replace catch with an unsupported subset or remove branches. Range operator membership retains actual function identities, lazy demand and both arities. Native/bootstrap validation pending; complete source selection is not support."
+   :classification :adapted :rationale "Keep one-argument invocation as in Clojure. The optional not-found argument belongs to lookup only. Other argument counts follow the ordinary IFn arity error path."
    :status :in-progress :adaptation-path "docs/compatibility/patches/sorted-tree-PersistentTreeSet.json" :alternative nil
-   :tests ["tests/oracle/sorted-tree-cases.json" "crates/suss-cli/tests/portable_sorted_tree_collections.rs"]}
+   :tests ["tests/oracle/set-data-cases.json" "tests/oracle/sorted-tree-cases.json" "crates/suss-cli/tests/portable_sorted_tree_collections.rs"]}
   "runtime:sorted-map:9088"
   {:source-sha256 "b7b96c95467b457faf314fd571c5d2389a22ece95af13586d2d95dc5f4d77909" :visibility :public
    :arities {:fixed [] :variadic-min 0}
