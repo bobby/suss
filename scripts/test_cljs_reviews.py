@@ -113,3 +113,32 @@ class PublicEvidenceTests(unittest.TestCase):
             for stale in ['missing.rs', 'tests.rs::old', '../outside.rs']:
                 with self.subTest(stale=stale), self.assertRaises(ValueError):
                     check_reference(stale, root)
+
+
+class RuntimeExposureTests(unittest.TestCase):
+    def test_executed_export_cases_cover_the_public_runtime_inventory(self):
+        import json
+        from cljs_inventory import ROOT, Scanner, inventory_records
+        from cljs_reviews import keyword, public_report
+        source = (ROOT / 'docs/compatibility/reviews.edn').read_text()
+        entries = public_report(source, inventory_records())
+        expected = set()
+        for entry in entries:
+            if entry['phase'] == 'runtime' and entry['status'] != keyword('excluded'):
+                expected.add(entry['name'])
+                expected.update(entry['members'])
+
+        corpus = json.loads((ROOT / 'tests/oracle/core-import-cases.json').read_text())
+        observed = set()
+        for case in corpus['cases']:
+            if not case['id'].startswith('coverage-export-'):
+                continue
+            # Resolve every name in value position in the existing two-store
+            # corpus. Keep this check independent of the grouping and ordering.
+            (form,) = Scanner(case['source']).all()
+            length, array = form.children
+            self.assertEqual(length.text, 'alength')
+            self.assertEqual(array.children[0].text, 'array')
+            self.assertEqual(str(len(array.children) - 1), case['expected'])
+            observed.update(item.text for item in array.children[1:])
+        self.assertEqual(expected, observed)
