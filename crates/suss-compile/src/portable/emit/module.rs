@@ -249,35 +249,36 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let globals = globals.into_iter().collect::<Vec<_>>();
     let mut types = runtime_abi::prelude();
     let mut imports = ImportSection::new();
-    let type_count = runtime_abi::TYPE_COUNT;
-    for (i, name) in names.iter().enumerate() {
+    let mut next_import_type = runtime_abi::TYPE_COUNT;
+    for name in &names {
         // An arity error or a call fallback is an entry, of the shared
         // group's `$callk` type.
         let entry = runtime_abi::ARITY_ERROR_EXPORTS.iter().position(|error| error == name)
             .or_else(|| runtime_abi::CALL_FALLBACK_EXPORTS.iter().position(|fallback| fallback == name));
         let scheduler = r#async::scheduler_import(name);
-        if let Some((params, result)) = scheduler {
-            types.ty().function(params.iter().copied(), [result]);
-        } else if let Some(signature) = typed_links.get(name) {
-            let mut parameters = vec![VALUE];
-            parameters.extend(signature.parameters.iter().copied().map(primitive::value_type));
-            types.ty().function(parameters, [primitive::value_type(signature.result)]);
-        } else if entry.is_some() || link_entry(name).is_some() {
-            // Preserve the type slot for these imports. The actual type is
-            // CALL + k, shared with the callee and selected below.
-            types.ty().function([VALUE, VALUE], [VALUE]);
+        // Reuse the ABI type directly. Dummy type slots for every arity
+        // would be repeated in every top-level fragment.
+        let ty = if let Some(k) = entry {
+            runtime_abi::CALL + k as u32
+        } else if let Some((_, k)) = link_entry(name) {
+            runtime_abi::CALL + k
         } else {
-            let (params, results) = runtime_abi::signature(name);
-            types.ty().function(params.iter().copied(), results.iter().copied());
-        }
-        let ty = match entry {
-            Some(k) => runtime_abi::CALL + k as u32,
-            None => type_count + i as u32,
+            if let Some((params, result)) = scheduler {
+                types.ty().function(params.iter().copied(), [result]);
+            } else if let Some(signature) = typed_links.get(name) {
+                let mut parameters = vec![VALUE];
+                parameters.extend(signature.parameters.iter().copied().map(primitive::value_type));
+                types.ty().function(parameters, [primitive::value_type(signature.result)]);
+            } else {
+                let (params, results) = runtime_abi::signature(name);
+                types.ty().function(params.iter().copied(), results.iter().copied());
+            }
+            let index = next_import_type;
+            next_import_type += 1;
+            index
         };
-        if let Some((link, _)) = name.strip_suffix(".typed").and_then(link_entry) {
+        if let Some((link, _)) = link_entry(name.strip_suffix(".typed").unwrap_or(name)) {
             imports.import(&format!("suss.link.{link}"), name, EntityType::Function(ty));
-        } else if let Some((link, k)) = link_entry(name) {
-            imports.import(&format!("suss.link.{link}"), name, EntityType::Function(runtime_abi::CALL + k));
         } else {
             let module = if scheduler.is_some() { "suss.bindings.runtime" } else { "suss.runtime" };
             imports.import(module, name, EntityType::Function(ty));
@@ -348,7 +349,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     }
     let imported_link_globals = imported_link_globals + u32::from(callee_guard);
     let cell_base = if core.is_some() { 3 + imported_link_globals } else { 0 };
-    let eval_type = type_count + names.len() as u32;
+    let eval_type = next_import_type;
     types.ty().function([], [VALUE]);
     if throws {
         types.ty().function([VALUE], []);
