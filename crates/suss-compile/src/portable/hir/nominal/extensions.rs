@@ -173,29 +173,29 @@ impl Analyzer<'_> {
         args: &[Form],
         class: Hir,
         fields: &[Form],
-        in_deftype: bool,
+        context: MethodContext,
         type_declaration: &Form,
     ) -> Result<Vec<Hir>, Diagnostic> {
         // Inline methods of a type (deftype, or extend-type of the type inside
         // its own intrinsic body) own its mutable fields. Other extensions keep
         // the enclosing owner, so closures created in method bodies keep it.
         let outer = self.field_owner;
-        if in_deftype || !fields.is_empty() {
+        if context != MethodContext::Extension {
             if let Expression::Local(owner) = *class.kind {
                 self.field_owner = Some(owner);
             }
         }
-        let effects = self.protocol_extension_effects(form, args, class, fields, in_deftype, type_declaration);
+        let effects = self.protocol_extension_effects(form, args, class, fields, context, type_declaration);
         self.field_owner = outer;
         effects
     }
-    pub(super) fn protocol_extension_effects(
+    fn protocol_extension_effects(
         &mut self,
         form: &Form,
         args: &[Form],
         class: Hir,
         fields: &[Form],
-        in_deftype: bool,
+        context: MethodContext,
         type_declaration: &Form,
     ) -> Result<Vec<Hir>, Diagnostic> {
         let mut effects = Vec::new();
@@ -250,7 +250,7 @@ impl Analyzer<'_> {
                     {
                         vec![&items[1..]]
                     } else {
-                        if in_deftype {
+                        if context == MethodContext::Inline {
                             return Err(fail(
                                 method_form.span.clone(),
                                 "deftype overloads require separate method forms with parameter vectors",
@@ -372,6 +372,10 @@ impl Analyzer<'_> {
                         "Extension requires a declared protocol",
                     )
                 })?;
+            if global.namespace() != "suss.core" {
+                let marker = self.direct_marker(protocol_name, &global);
+                effects.push(self.nominal(protocol_name, Nominal::Marker, vec![class.clone(), marker]));
+            }
             let protocol = Hir {
                 source: None,
                 span: protocol_name.span.clone(),
@@ -412,7 +416,7 @@ impl Analyzer<'_> {
                 {
                     signatures.push(&items[1..]);
                 } else {
-                    if in_deftype {
+                    if context == MethodContext::Inline {
                         return Err(fail(
                             method_form.span.clone(),
                             "deftype overloads require separate method forms with parameter vectors",
@@ -460,7 +464,7 @@ impl Analyzer<'_> {
                         signature,
                         true,
                         fields,
-                        in_deftype,
+                        context != MethodContext::Extension,
                         false,
                         None,
                         Some(type_declaration),

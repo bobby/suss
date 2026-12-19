@@ -1109,7 +1109,7 @@ fn nominal_protocol_multiple_signatures_empty_partial_membership_and_field_captu
 #[test]
 fn nominal_method_receiver_fields_and_callable_fields_preserve_recur_and_evaluation_order() {
     let mut session = Session::new().unwrap();
-    session.eval("(def counter 0) (defprotocol RecurProtocol (step [this again]) (call-field [this x])) (deftype RecurType [a unused f] RecurProtocol (step [this again] (if again (recur (do (def counter (+ counter 1)) nil) false) (do (def counter (+ counter 10)) (+ a (if (instance? RecurType this) 100 200))))) (call-field [this x] (f x))) (def recur-object (RecurType. 1 2 (fn [x] (+ x 7))))").unwrap();
+    session.eval("(def counter 0) (defprotocol RecurProtocol (step [this again]) (call-field [this x])) (deftype RecurType [a unused f] RecurProtocol (step [this again] (if again (recur (do (def counter (+ counter 1)) false)) (do (def counter (+ counter 10)) (+ a (if (instance? RecurType this) 100 200))))) (call-field [this x] (f x))) (def recur-object (RecurType. 1 2 (fn [x] (+ x 7))))").unwrap();
     assert_eq!(
         eval_number(&mut session, "(step recur-object true)"),
         num(101.0)

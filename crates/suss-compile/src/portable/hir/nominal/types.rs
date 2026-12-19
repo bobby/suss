@@ -148,7 +148,7 @@ impl Analyzer<'_> {
         let outer_fields = std::mem::take(&mut self.fields);
         let impls = self.with_default_to_string(&args[2..]);
         let extensions =
-            self.protocol_extensions(form, &impls, class_value.clone(), fields, true, &args[0]);
+            self.protocol_extensions(form, &impls, class_value.clone(), fields, MethodContext::Inline, &args[0]);
         self.locals = outer_locals;
         self.fields = outer_fields;
         let mut effects = extensions?;
@@ -371,7 +371,7 @@ impl Analyzer<'_> {
         let outer_locals = std::mem::take(&mut self.locals);
         let outer_fields = std::mem::take(&mut self.fields);
         let extensions =
-            self.protocol_extensions(form, &impls, class_value.clone(), &field_forms, true, &type_declaration);
+            self.protocol_extensions(form, &impls, class_value.clone(), &field_forms, MethodContext::Inline, &type_declaration);
         self.locals = outer_locals;
         self.fields = outer_fields;
         let mut effects = extensions?;

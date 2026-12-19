@@ -5,6 +5,16 @@ mod protocols;
 mod schema;
 mod types;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MethodContext {
+    // Public type and reify forms require separate method declarations.
+    Inline,
+    // Generated extend-type inside an intrinsic type uses grouped arities
+    // but owns its fields and keeps the receiver across recur.
+    Intrinsic,
+    Extension,
+}
+
 use super::*;
 use crate::portable::resolve::{NominalForm, ProtocolMethod};
 
@@ -261,6 +271,14 @@ impl Analyzer<'_> {
             kind: std::sync::Arc::new(Expression::Global(global)),
         }
     }
+    // Unlike satisfies?, the Suss implements? macro tests a syntactic
+    // name even after the protocol Var has been redefined. The empty
+    // method name is reserved for markers. Core has a single identity.
+    fn direct_marker(&mut self, form: &Form, protocol: &Global) -> Hir {
+        let slot = usize::from(protocol.namespace() != "suss.core");
+        self.stable_key(form, protocol, "", slot, vec![])
+    }
+
     pub(super) fn stable_key(
         &mut self,
         form: &Form,
@@ -397,7 +415,7 @@ impl Analyzer<'_> {
                 // The pin resolves the protocol syntactically and tests direct
                 // implementation only. Native/default fallback is satisfies?.
                 let protocol = self.named_global(&args[0])?;
-                let marker = self.stable_key(&args[0], &protocol, "", 0, vec![]);
+                let marker = self.direct_marker(&args[0], &protocol);
                 let value = self.form(&args[1])?;
                 Ok(self.nominal(form, Nominal::Satisfies, vec![marker, value]))
             }
@@ -513,12 +531,16 @@ impl Analyzer<'_> {
                 }
                 let binding = self.fresh_binding(class, value);
                 let class_value = self.local(class, binding.id);
-                let inline = inline_fields.is_some();
+                let context = if inline_fields.is_some() {
+                    MethodContext::Intrinsic
+                } else {
+                    MethodContext::Extension
+                };
                 let (type_declaration, fields) = inline_fields
                     .map(|(declaration, fields, _)| (declaration, fields))
                     .unwrap_or_else(|| (class.clone(), Vec::new()));
                 let mut effects = self.protocol_extensions(form, &args[1..], class_value,
-                    &fields, inline, &type_declaration)?;
+                    &fields, context, &type_declaration)?;
                 effects.push(self.literal_form(form, Literal::Nil));
                 let body = self.do_hir(form, effects);
                 Ok(Hir {
