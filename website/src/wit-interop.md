@@ -86,7 +86,7 @@ In Suss (`pricing.sus`), generated `defrecord` constructors (`suss.wit/->Quote`)
   (if (empty? (:items req))
     (result/err [:empty-order])
     (result/ok
-      (wit/->Quote "60.17" "11.02" "3.93" "53.09" 5 (:coupon req)))))
+      (wit/->Quote "60.17" "11.02" "3.93" "53.08" 5 (:coupon req)))))
 
 (defn quote-order-async [req]
   (future (quote-order req)))

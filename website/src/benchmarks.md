@@ -17,7 +17,7 @@ Suss compiles Clojure ahead-of-time to **WebAssembly GC (WasmGC)** and runs on *
 
 ## M15 Final Whole-Program Benchmarks vs. JVM Clojure 1.12.6
 
-Measured on the final M15 quiet CI run ([run 44821818562](https://github.com/bobby/suss/actions/runs/44821818562), `main` commit `f92e886fd` / PR head `166ed666` / tree `cd0d199e5`, release build on `ubuntu-24.04`, Wasmtime/Cranelift vs. JVM Clojure 1.12.6):
+Measured on the final M15 quiet CI run ([run 44821818562](https://github.com/bobby/suss/actions/runs/44821818562), PR head commit `166ed666` / tree `cd0d199e5`, merged to `main` as `f92e886fd`; release build on `ubuntu-24.04`, Wasmtime/Cranelift vs. JVM Clojure 1.12.6):
 
 | Whole-Program Benchmark | Suss / JVM Ratio | Gate (≤ 5.0× JVM) |
 | --- | ---: | --- |

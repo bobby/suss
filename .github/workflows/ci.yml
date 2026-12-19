@@ -216,10 +216,6 @@ jobs:
         run: |
           cargo test --workspace --locked --lib --bins --examples -- --test-threads=2
           cargo test --workspace --locked --doc -- --test-threads=2
-      - name: Verify docsite quickstart and WIT snippets against suss
-        run: |
-          cargo build --profile test --locked -p suss-cli --bin suss
-          python3 website/verify.py --suss target/debug/suss
       # Keep only the large native modules (the runtime and core images, which
       # every test program shares); per-form modules and components are cheap
       # to rebuild and would make the cache several GB (#403). Entries are keyed
@@ -284,11 +280,19 @@ jobs:
     needs: changes
     if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Verify docsite structure and links
-        run: python3 website/verify.py
+        with:
+          submodules: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: workspace-tests
+      - name: Build suss CLI and verify docsite links and snippets
+        run: |
+          cargo build --profile test --locked -p suss-cli --bin suss
+          python3 website/verify.py --suss target/debug/suss
       - name: Install mdBook
         run: |
           mkdir -p "$HOME/.local/bin"
