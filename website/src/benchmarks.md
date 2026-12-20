@@ -27,7 +27,9 @@ Hardware, engine version and workload all affect the ratios.
    Suss defines language behavior. Rust handles analysis, lowering and WIT
    bindings. Direct Wasm emission covers low-level primitives and ABI glue.
 
-## M15 Final Whole-Program Benchmarks vs. JVM Clojure 1.12.6
+## Whole Programs vs. JVM Clojure 1.12.6
+
+### M15 measurements
 
 A ratio of 2× means the Suss program took twice as long. The
 [original run](https://github.com/bobby/suss/actions/runs/44821818562) measured
@@ -56,6 +58,37 @@ The comparison measures execution, excluding source compilation.
 The same run measured keyword equality at 2.2 ns in Suss and 5.35 ns on
 the JVM. Vector `nth` took 27.1 ns and 6.54 ns respectively. The relative
 cost depends on which operations dominate a workload.
+
+### Developer Preview measurements
+
+The [December 20 comparison](https://github.com/bobby/suss/actions/runs/50670345842)
+ran the same seven programs on an Ubuntu 24.04 runner with four x86-64
+vCPUs (Intel Xeon 6975P-C), Wasmtime/Cranelift 51.0.0-rc.1 and Clojure
+1.12.6 on Temurin 21.0.13.1+2 with a 512 MiB heap. Both checkouts were
+clean and passed the idle check. The base was
+[`33c79e09f8a43a9f7868d1db8aaef65fa51c7bf3`](https://github.com/bobby/suss/commit/33c79e09f8a43a9f7868d1db8aaef65fa51c7bf3)
+and the candidate was
+[`e93e19486c2193aeadc148dba582c5f4766fa1f1`](https://github.com/bobby/suss/commit/e93e19486c2193aeadc148dba582c5f4766fa1f1).
+
+| Program | Base / JVM | Candidate / JVM |
+| --- | ---: | ---: |
+| `fib` | 3.40× | 3.79× |
+| `word-frequencies` | 7.99× | 7.31× |
+| `transduce` | 15.84× | 15.27× |
+| `lazy-pipeline` | 9.34× | 9.52× |
+| `into-vector` | 9.02× | 8.86× |
+| `into-map` | 5.29× | 5.30× |
+| `string-build` | 3.70× | 3.90× |
+
+**Five programs exceeded the 5× target on both revisions.** The comparison
+failed that check. All seven changes in Suss execution time were within
+each pair’s combined timing spread, and `string-build` allocated about 57 KB per
+run, below the 200 KB limit.
+
+The preview measurements used a different CPU and newer compiler revisions than M15. For
+example, `transduce` took about 37 µs in Suss and 8.7 µs on the JVM in
+M15, compared with 100 µs and 6.5 µs on the candidate. These measurements
+alone cannot isolate the effect of the compiler from that of the machine.
 
 ## Platform Floor Experiments (WasmGC on Wasmtime)
 
