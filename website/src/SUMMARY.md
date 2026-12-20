@@ -14,5 +14,7 @@
 
 # Deep Dives & Status
 - [Performance & WasmGC Benchmarks](benchmarks.md)
-- [Compatibility & Limitations](compatibility.md)
+- [Compatibility and known limitations](compatibility.md)
+  - [Core migration guide](core-migration.md)
+  - [Compatibility report](core-compatibility.md)
 - [Community & Contributing](community.md)

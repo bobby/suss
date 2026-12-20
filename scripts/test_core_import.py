@@ -285,10 +285,6 @@ class CoreImportBuildTests(unittest.TestCase):
                 self.original_pinned_file(self.root, 'LICENSE')
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class ShippedCoreTests(unittest.TestCase):
     def test_one_implementation_per_shipped_core_name(self):
         from pathlib import Path
@@ -309,3 +305,7 @@ class ShippedCoreTests(unittest.TestCase):
                 definitions[name] = line
         for name in ('read-form', 'reader-syntax-quote', 'compare', 'type'):
             self.assertIn(name, definitions)
+
+
+if __name__ == '__main__':
+    unittest.main()

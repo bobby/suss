@@ -216,5 +216,42 @@ class JvmPublics(unittest.TestCase):
                 jvm_report(rows, bad)
 
 
+class PublicCoverage(unittest.TestCase):
+    def test_partial_and_unimplemented_public_rows_fail(self):
+        from cljs_reviews import public_status, keyword
+        for status in ('in-progress', 'unimplemented'):
+            with self.subTest(status=status), self.assertRaisesRegex(ValueError, 'not implemented'):
+                public_status({'status': keyword(status)}, IDENTITY)
+
+    def test_invoke_evidence_matches_receiver_and_arguments(self):
+        from cljs_reviews import verify_call
+        source = '(let [f (reify IFn (-invoke [this x] x) (-invoke [this] nil))] [(f 1) (f 1 2)])'
+        verify_call(source, '-invoke', '2', 'fixture')
+        for n in ('1', '3'):
+            with self.assertRaisesRegex(ValueError, 'no -invoke'):
+                verify_call(source, '-invoke', n, 'fixture')
+
+    def test_arity_evidence_requires_a_real_case_and_matching_call(self):
+        from cljs_reviews import keyword, verify_arity_evidence
+        import json
+        from pathlib import Path
+        import tempfile
+
+        shape = {keyword('fixed'): [1], keyword('variadic-min'): 1}
+        row = dict(name='P', status=keyword('implemented'), arities=None, members={'f': shape})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cases = [{'id': 'one', 'source': "(f x) '(f x y) #_(f x y)"},
+                     {'id': 'more', 'source': '(clojure.core/f x y)'},
+                     {'id': 'error', 'source': '(f x y)', 'threw': 'error'}]
+            (root / 'cases.json').write_text(json.dumps(dict(cases=cases)))
+            one, more = 'cases.json#one', 'cases.json#more'
+            verify_arity_evidence([row], {'f': {'1': one, '1+': more}}, root)
+            for bad in ({'1': one}, {'1': one, '1+': one}, {'1': one, '1+': 'cases.json#missing'},
+                        {'1': one, '1+': 'cases.json#error'}, {'1': one, '1+': more, '2': more}):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    verify_arity_evidence([row], {'f': bad}, root)
+
+
 if __name__ == '__main__':
     unittest.main()

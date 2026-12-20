@@ -194,6 +194,9 @@ def declaration_shape(kind, form, source):
 # timeout deref, resolution environments and live namespaces. Keep the
 # pinned and caller signatures separately visible in the report.
 CALLER_ARITIES = {
+    # A variadic tail in the upstream definition diagnoses extra branches.
+    'macro:if-let:339': ([2, 3], None),
+    'macro:if-some:517': ([2, 3], None),
     'runtime:array:477': ([], 0),
     'runtime:create-ns:12173': ([1], None),
     'runtime:deref:1537': ([1, 3], None),
@@ -230,6 +233,104 @@ def check_reference(reference, root=ROOT):
         raise ValueError(f'missing test: {reference}')
 
 
+# Suss caches failed delays and the latest multimethod dispatch in fields.
+# Show both the public factory accepted here and the pinned upstream shape.
+FACTORY_ARITIES = {'runtime:Delay:10919': 3, 'runtime:MultiFn:11474': 10}
+
+
+def public_status(review, identity):
+    if review['status'] not in (keyword('implemented'), keyword('excluded')):
+        raise ValueError(f'public declaration is not implemented: {identity}')
+
+
+def caller_counts(form, name):
+    """Read syntactic call sites. Evaluation remains the corpus runner's job."""
+    if form.kind in ('discard', 'quote', 'syntax-quote'):
+        return
+    if form.kind == 'list' and form.children:
+        head = bare(form.children[0]).text
+        if head == 'quote':
+            return
+        if head in (name, 'clojure.core/' + name, 'cljs.core/' + name, 'suss.core/' + name):
+            yield len(form.children) - 1
+    for child in form.children:
+        yield from caller_counts(child, name)
+
+
+def invoke_counts(form):
+    """An IFn method takes its receiver implicitly at the call site."""
+    if form.kind != 'list' or len(form.children) < 3 or form.children[0].text != 'let':
+        return
+    bindings = form.children[1].children
+    for symbol, value in zip(bindings[::2], bindings[1::2]):
+        if value.kind != 'list' or [x.text for x in value.children[:2]] != ['reify', 'IFn']:
+            continue
+        signatures = {len(m.children[1].children) for m in value.children[2:]
+                      if len(m.children) >= 2 and m.children[0].text == '-invoke'
+                      and m.children[1].kind == 'vector'}
+        for body in form.children[2:]:
+            for count in caller_counts(body, symbol.text):
+                if count + 1 in signatures:
+                    yield count + 1
+
+
+def verify_call(source, name, key, reference):
+    forms = Scanner(source).all()
+    if name == '-invoke':
+        counts = [n for f in forms for n in invoke_counts(f)]
+    else:
+        counts = [n for f in forms for n in caller_counts(f, name)]
+    if key.endswith('+'):
+        matches = any(n > int(key[:-1]) for n in counts)
+    else:
+        matches = int(key) in counts
+    if not matches:
+        raise ValueError(f'no {name}/{key} call in {reference}')
+
+
+def verify_arity_evidence(rows, evidence, root=ROOT):
+    """Join caller arities to concrete cases or Rust test functions."""
+    corpus_cases = {}
+    expected = set()
+    for row in rows:
+        if row['status'] == keyword('excluded'):
+            continue
+        tests = {}
+        for name, arities in [(row['name'], row['arities']), *row['members'].items()]:
+            if not arities:
+                continue
+            keys = [str(n) for n in arities[keyword('fixed')]]
+            minimum = arities[keyword('variadic-min')]
+            if minimum is not None:
+                keys.append(f'{minimum}+')
+            tests[name] = {}
+            for key in keys:
+                expected.add((name, key))
+                reference = evidence.get(name, {}).get(key)
+                if not isinstance(reference, str) or not reference:
+                    raise ValueError(f'missing arity evidence: {name}/{key}')
+                path, marker, case = reference.partition('#')
+                if marker:
+                    if path not in corpus_cases:
+                        check_reference(path, root)
+                        cases = json.loads((root / path).read_text())['cases']
+                        corpus_cases[path] = {c['id']: c['source'] for c in cases if 'threw' not in c}
+                    if case not in corpus_cases[path]:
+                        raise ValueError(f'missing successful corpus case: {reference}')
+                    # destructure is integrated into the compiler's binder.
+                    if name != 'destructure':
+                        verify_call(corpus_cases[path][case], name, key, reference)
+                elif '.rs::' in reference:
+                    check_reference(reference, root)
+                else:
+                    raise ValueError(f'expected a case or a named test: {reference}')
+                tests[name][key] = reference
+        row['arity-evidence'] = tests
+    extra = {(name, key) for name, keys in evidence.items() for key in keys} - expected
+    if extra:
+        raise ValueError(f'unused arity evidence: {sorted(extra)}')
+
+
 def public_report(source, records):
     """Check evidence links and declaration shapes, without claiming tests ran."""
     reviews = data(Scanner(source).all()[0])[keyword('reviews')]
@@ -251,6 +352,11 @@ def public_report(source, records):
             raise ValueError(f'visibility differs from source: {identity}')
         if not public:
             continue
+        public_status(review, identity)
+        upstream_members = members
+        if identity in FACTORY_ARITIES:
+            factory = '->' + record['name']
+            members = {factory: {keyword('fixed'): [FACTORY_ARITIES[identity]], keyword('variadic-min'): None}}
         expected = arities
         if identity in CALLER_ARITIES:
             fixed, minimum = CALLER_ARITIES[identity]
@@ -258,13 +364,15 @@ def public_report(source, records):
         if expected and expected != review['arities']:
             raise ValueError(f'caller arities differ from review: {identity}')
         if review['status'] != keyword('excluded'):
-            if not review['tests'] or review['status'] == keyword('unimplemented'):
+            if not review['tests']:
                 raise ValueError(f'public declaration lacks evidence: {identity}')
             for reference in review['tests']:
                 check_reference(reference)
             if review['adaptation-path']:
                 check_reference(review['adaptation-path'])
-        rows.append(dict(record, **review, upstream=arities, members=members))
+        rows.append(dict(record, **review, upstream=arities, members=members,
+                         **{'upstream-members': upstream_members}))
+    verify_arity_evidence(rows, json.loads((ROOT / 'docs/compatibility/arity-evidence.json').read_text()))
     return rows
 
 

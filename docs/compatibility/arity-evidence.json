@@ -1,0 +1,2267 @@
+{
+  "*": {
+    "0": "tests/oracle/portable-cases.json#product-empty",
+    "1": "tests/oracle/murmur-hash-cases.json#thread-pairs",
+    "2": "tests/oracle/subvector-cases.json#reduce",
+    "2+": "crates/suss-compile/tests/compile_expr.rs::test_variadic_mul_chain"
+  },
+  "*exec-tap-fn*": {
+    "1": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "+": {
+    "0": "tests/oracle/portable-cases.json#sum-empty",
+    "1": "tests/oracle/portable-cases.json#unary-plus-nil",
+    "2": "tests/oracle/core-import-cases.json#dec-operand-once",
+    "2+": "tests/oracle/atom-cases.json#swap-four"
+  },
+  "-": {
+    "1": "tests/oracle/portable-cases.json#negative-zero",
+    "2": "tests/oracle/portable-cases.json#multi-two",
+    "2+": "tests/oracle/portable-cases.json#subtract-many"
+  },
+  "--destructure-map": {
+    "1": "tests/oracle/core-import-cases.json#coverage-map-normalization"
+  },
+  "->": {
+    "1+": "tests/oracle/murmur-hash-cases.json#thread-pairs"
+  },
+  "->>": {
+    "1+": "tests/oracle/expression-core-cases.json#migration-pipeline"
+  },
+  "->ArrayChunk": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-2"
+  },
+  "->ArrayIter": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-2"
+  },
+  "->ArrayList": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-9"
+  },
+  "->ArrayNode": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-7"
+  },
+  "->ArrayNodeIterator": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-6"
+  },
+  "->ArrayNodeSeq": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-7"
+  },
+  "->Atom": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-3"
+  },
+  "->BitmapIndexedNode": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-6"
+  },
+  "->BlackNode": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-8"
+  },
+  "->Box": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-6"
+  },
+  "->ChunkBuffer": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-1"
+  },
+  "->ChunkedCons": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-2"
+  },
+  "->ChunkedSeq": {
+    "6": "tests/oracle/expression-core-cases.json#arity-factory-4"
+  },
+  "->Cons": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-1"
+  },
+  "->Cycle": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-3"
+  },
+  "->Delay": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-10"
+  },
+  "->Eduction": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-10"
+  },
+  "->Empty": {
+    "0": "tests/oracle/expression-core-cases.json#arity-factory-3"
+  },
+  "->EmptyList": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-1"
+  },
+  "->HashCollisionNode": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-7"
+  },
+  "->HashMapIter": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-7"
+  },
+  "->HashSetIter": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-8"
+  },
+  "->IndexedSeq": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-0"
+  },
+  "->IndexedSeqIterator": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-0"
+  },
+  "->IntegerRange": {
+    "6": "tests/oracle/expression-core-cases.json#arity-factory-9"
+  },
+  "->IntegerRangeChunk": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-9"
+  },
+  "->Iterate": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-4"
+  },
+  "->KeySeq": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-8"
+  },
+  "->Keyword": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-1"
+  },
+  "->LazySeq": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-1"
+  },
+  "->List": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-1"
+  },
+  "->Many": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-2"
+  },
+  "->MapEntry": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-5"
+  },
+  "->MetaFn": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-1"
+  },
+  "->MultiFn": {
+    "10": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "->MultiIterator": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-3"
+  },
+  "->Namespace": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-10"
+  },
+  "->NeverEquiv": {
+    "0": "tests/oracle/expression-core-cases.json#arity-factory-5"
+  },
+  "->NodeIterator": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-6"
+  },
+  "->NodeSeq": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-7"
+  },
+  "->PersistentArrayMap": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-6"
+  },
+  "->PersistentArrayMapIterator": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-6"
+  },
+  "->PersistentArrayMapSeq": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-5"
+  },
+  "->PersistentHashMap": {
+    "6": "tests/oracle/expression-core-cases.json#arity-factory-7"
+  },
+  "->PersistentHashSet": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-9"
+  },
+  "->PersistentQueue": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-5"
+  },
+  "->PersistentQueueIter": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-5"
+  },
+  "->PersistentQueueSeq": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-5"
+  },
+  "->PersistentTreeMap": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-8"
+  },
+  "->PersistentTreeMapSeq": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-8"
+  },
+  "->PersistentTreeSet": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-9"
+  },
+  "->PersistentVector": {
+    "6": "tests/oracle/expression-core-cases.json#arity-factory-4"
+  },
+  "->RSeq": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-0"
+  },
+  "->Range": {
+    "7": "tests/oracle/expression-core-cases.json#arity-factory-10"
+  },
+  "->RangeIterator": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-9"
+  },
+  "->RangedIterator": {
+    "6": "tests/oracle/expression-core-cases.json#arity-factory-4"
+  },
+  "->RecordIter": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-5"
+  },
+  "->RedNode": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-8"
+  },
+  "->Reduced": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-0"
+  },
+  "->Repeat": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-3"
+  },
+  "->SeqIter": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-2"
+  },
+  "->Single": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-2"
+  },
+  "->StringBufferWriter": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-0"
+  },
+  "->StringIter": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-2"
+  },
+  "->Subvec": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-4"
+  },
+  "->Symbol": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-0"
+  },
+  "->TaggedLiteral": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-10"
+  },
+  "->TransformerIterator": {
+    "6": "tests/oracle/expression-core-cases.json#arity-factory-3"
+  },
+  "->TransientArrayMap": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-6"
+  },
+  "->TransientHashMap": {
+    "5": "tests/oracle/expression-core-cases.json#arity-factory-7"
+  },
+  "->TransientHashSet": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-9"
+  },
+  "->TransientVector": {
+    "4": "tests/oracle/expression-core-cases.json#arity-factory-4"
+  },
+  "->UUID": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-10"
+  },
+  "->ValSeq": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-8"
+  },
+  "->Var": {
+    "3": "tests/oracle/expression-core-cases.json#arity-factory-0"
+  },
+  "->VectorNode": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-4"
+  },
+  "->Volatile": {
+    "1": "tests/oracle/expression-core-cases.json#arity-factory-3"
+  },
+  "-add-method": {
+    "3": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "-add-watch": {
+    "3": "tests/oracle/core-import-cases.json#coverage-raw-watches"
+  },
+  "-as-transient": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-protocols"
+  },
+  "-assoc": {
+    "3": "crates/suss-cli/tests/compiled_macro_maps.rs::compiled_macro_maps_use_canonical_persistent_data_and_preserve_old_values"
+  },
+  "-assoc!": {
+    "3": "crates/suss-cli/tests/transient_map_storage.rs::custom_protocol_return_values_and_operand_effects_are_preserved"
+  },
+  "-assoc-n": {
+    "3": "tests/oracle/tree-node-cases.json#rednode-assoc-vector"
+  },
+  "-assoc-n!": {
+    "3": "crates/suss-cli/tests/compiled_macro_vectors.rs::compiled_macro_vectors_large_literals_use_retained_transient_factory"
+  },
+  "-chunked-first": {
+    "1": "tests/oracle/macro-metadata-cases.json#chunk-seq-first-count"
+  },
+  "-chunked-next": {
+    "1": "tests/oracle/macro-metadata-cases.json#chunk-seq-first-next"
+  },
+  "-chunked-rest": {
+    "1": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "-clone": {
+    "1": "tests/oracle/core-interface-cases.json#clone"
+  },
+  "-comparator": {
+    "1": "tests/oracle/sorted-interface-cases.json#comparator-invoke"
+  },
+  "-compare": {
+    "2": "tests/oracle/sorted-interface-cases.json#compare-less"
+  },
+  "-conj": {
+    "2": "tests/oracle/core-interface-cases.json#conj"
+  },
+  "-conj!": {
+    "2": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "-contains-key?": {
+    "2": "crates/suss-cli/tests/portable_sorted_tree_collections.rs::additional_typed_protocol_pairs_ignore_public_rebinding_and_retain_capture_order"
+  },
+  "-count": {
+    "1": "tests/oracle/core-interface-cases.json#count"
+  },
+  "-default-dispatch-val": {
+    "1": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "-deref": {
+    "1": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "-deref-with-timeout": {
+    "3": "tests/oracle/core-import-cases.json#coverage-timeout"
+  },
+  "-disjoin": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-protocols"
+  },
+  "-disjoin!": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-protocols"
+  },
+  "-dispatch-fn": {
+    "1": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "-dissoc": {
+    "2": "tests/oracle/map-printing-cases.json#map-lift-custom-cursor-order"
+  },
+  "-dissoc!": {
+    "2": "crates/suss-cli/tests/portable_map_mutation_helpers.rs::retained_map_mutation_helpers_dissoc_bang_dispatches_each_key_once_and_returns_receiver"
+  },
+  "-drop": {
+    "2": "tests/oracle/core-interface-cases.json#operations-drop-zero"
+  },
+  "-drop-first": {
+    "1": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "-empty": {
+    "1": "tests/oracle/core-interface-cases.json#empty-nil"
+  },
+  "-entry-key": {
+    "2": "tests/oracle/sorted-interface-cases.json#entry-key"
+  },
+  "-equiv": {
+    "2": "tests/oracle/core-interface-cases.json#equiv-distinct"
+  },
+  "-find": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-protocols"
+  },
+  "-first": {
+    "1": "tests/oracle/core-interface-cases.json#conj"
+  },
+  "-flush": {
+    "1": "crates/suss-compile/tests/compiled_printing.rs::string_buffer_writer_preserves_utf16_and_returns_the_buffer"
+  },
+  "-get-method": {
+    "2": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "-hash": {
+    "1": "tests/oracle/core-interface-cases.json#hash"
+  },
+  "-invoke": {
+    "1": "tests/oracle/expression-core-cases.json#arity-invoke-0",
+    "10": "tests/oracle/expression-core-cases.json#arity-invoke-1",
+    "11": "tests/oracle/expression-core-cases.json#arity-invoke-1",
+    "12": "tests/oracle/expression-core-cases.json#arity-invoke-1",
+    "13": "tests/oracle/expression-core-cases.json#arity-invoke-2",
+    "14": "tests/oracle/expression-core-cases.json#arity-invoke-2",
+    "15": "tests/oracle/expression-core-cases.json#arity-invoke-2",
+    "16": "tests/oracle/expression-core-cases.json#arity-invoke-2",
+    "17": "tests/oracle/expression-core-cases.json#arity-invoke-2",
+    "18": "tests/oracle/expression-core-cases.json#arity-invoke-2",
+    "19": "tests/oracle/expression-core-cases.json#arity-invoke-3",
+    "2": "tests/oracle/expression-core-cases.json#arity-invoke-0",
+    "20": "tests/oracle/expression-core-cases.json#arity-invoke-3",
+    "21": "tests/oracle/expression-core-cases.json#arity-invoke-3",
+    "22": "tests/oracle/expression-core-cases.json#arity-invoke-3",
+    "3": "tests/oracle/expression-core-cases.json#arity-invoke-0",
+    "4": "tests/oracle/expression-core-cases.json#arity-invoke-0",
+    "5": "tests/oracle/expression-core-cases.json#arity-invoke-0",
+    "6": "tests/oracle/expression-core-cases.json#arity-invoke-0",
+    "7": "tests/oracle/expression-core-cases.json#arity-invoke-1",
+    "8": "tests/oracle/expression-core-cases.json#arity-invoke-1",
+    "9": "tests/oracle/expression-core-cases.json#arity-invoke-1"
+  },
+  "-iterator": {
+    "1": "tests/oracle/core-interface-cases.json#operations-iterator-owner"
+  },
+  "-key": {
+    "1": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "-kv-reduce": {
+    "3": "tests/oracle/core-import-cases.json#coverage-raw-protocols"
+  },
+  "-lookup": {
+    "2": "crates/suss-cli/tests/portable_sorted_tree_collections.rs::additional_typed_protocol_pairs_ignore_public_rebinding_and_retain_capture_order",
+    "3": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "-meta": {
+    "1": "tests/oracle/core-interface-cases.json#meta"
+  },
+  "-methods": {
+    "1": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "-name": {
+    "1": "crates/suss-cli/tests/builtin_protocol_aliasing.rs::core_reads"
+  },
+  "-namespace": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-protocols"
+  },
+  "-next": {
+    "1": "tests/oracle/core-interface-cases.json#next-nil"
+  },
+  "-notify-watches": {
+    "3": "tests/oracle/core-import-cases.json#coverage-raw-watches"
+  },
+  "-nth": {
+    "2": "tests/oracle/core-interface-cases.json#indexed-two",
+    "3": "tests/oracle/core-interface-cases.json#indexed-three"
+  },
+  "-peek": {
+    "1": "tests/oracle/core-interface-cases.json#operations-pop"
+  },
+  "-persistent!": {
+    "1": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "-pop": {
+    "1": "tests/oracle/core-interface-cases.json#operations-pop"
+  },
+  "-pop!": {
+    "1": "tests/oracle/macro-vector-cases.json#post-persistent-pop-protocol"
+  },
+  "-pr-writer": {
+    "3": "crates/suss-cli/tests/printer_options.rs::user_printers_observe_the_options"
+  },
+  "-prefer-method": {
+    "3": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "-prefers": {
+    "1": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "-realized?": {
+    "1": "crates/suss-cli/tests/portable_lazy_sequences.rs::retained_lazy_sequence_realizes_once_and_keeps_state_after_gc"
+  },
+  "-reduce": {
+    "2": "tests/oracle/core-interface-cases.json#operations-reduce-two",
+    "3": "tests/oracle/core-interface-cases.json#operations-reduce-three"
+  },
+  "-remove-method": {
+    "2": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "-remove-watch": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-watches"
+  },
+  "-reset": {
+    "1": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "-reset!": {
+    "2": "crates/suss-compile/tests/core_state.rs::non_atom_references_use_the_protocols"
+  },
+  "-rest": {
+    "1": "tests/oracle/core-interface-cases.json#rest-nil"
+  },
+  "-rseq": {
+    "1": "tests/oracle/core-interface-cases.json#operations-reverse-owner"
+  },
+  "-seq": {
+    "1": "tests/oracle/core-interface-cases.json#seq-identity"
+  },
+  "-sorted-seq": {
+    "2": "tests/oracle/sorted-interface-cases.json#ascending"
+  },
+  "-sorted-seq-from": {
+    "3": "tests/oracle/sorted-interface-cases.json#from-ascending"
+  },
+  "-swap!": {
+    "2": "tests/oracle/expression-core-cases.json#arity-swap",
+    "3": "tests/oracle/expression-core-cases.json#arity-swap",
+    "4": "tests/oracle/expression-core-cases.json#arity-swap",
+    "5": "tests/oracle/expression-core-cases.json#arity-swap"
+  },
+  "-val": {
+    "1": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "-vreset!": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-protocols"
+  },
+  "-with-meta": {
+    "2": "tests/oracle/core-interface-cases.json#with-meta"
+  },
+  "-write": {
+    "2": "tests/oracle/map-printing-cases.json#map-writer-namespace-and-limit-order"
+  },
+  "..": {
+    "2": "tests/oracle/expression-core-cases.json#public-macro-dot",
+    "2+": "tests/oracle/expression-core-cases.json#public-macro-dot"
+  },
+  "/": {
+    "1": "tests/oracle/portable-cases.json#unary-divide",
+    "2": "tests/oracle/core-import-cases.json#coverage-double-sign",
+    "2+": "tests/oracle/portable-cases.json#divide-many"
+  },
+  "<": {
+    "1": "tests/oracle/comparison-cases.json#lt-macro-unary",
+    "2": "tests/oracle/comparison-cases.json#lexical-lt-shadow",
+    "2+": "tests/oracle/comparison-cases.json#lt-macro-chain"
+  },
+  "<=": {
+    "1": "tests/oracle/comparison-cases.json#le-macro-unary",
+    "2": "tests/oracle/comparison-cases.json#le-qualified-macro",
+    "2+": "tests/oracle/comparison-cases.json#le-macro-chain"
+  },
+  "=": {
+    "1": "tests/oracle/sequence-cases.json#equal-unary-nan",
+    "2": "tests/oracle/sequence-cases.json#equal-nan",
+    "2+": "tests/oracle/sequence-cases.json#equal-variadic-nil"
+  },
+  "==": {
+    "1": "tests/oracle/comparison-cases.json#eq-unary-macro-erases",
+    "2": "tests/oracle/macro-map-cases.json#entry",
+    "2+": "tests/oracle/comparison-cases.json#eq-chain-macro"
+  },
+  ">": {
+    "1": "tests/oracle/comparison-cases.json#gt-macro-unary",
+    "2": "tests/oracle/comparison-cases.json#gt-qualified-macro",
+    "2+": "tests/oracle/comparison-cases.json#gt-macro-chain"
+  },
+  ">=": {
+    "1": "tests/oracle/comparison-cases.json#ge-macro-unary",
+    "2": "tests/oracle/comparison-cases.json#ge-qualified-macro",
+    "2+": "tests/oracle/comparison-cases.json#ge-macro-chain"
+  },
+  "ExceptionInfo": {
+    "3": "crates/suss-cli/tests/portable_exception_info.rs::ordinary_exception_info_calls_follow_deftype_semantics"
+  },
+  "NaN?": {
+    "1": "tests/oracle/expression-core-cases.json#expression-core-09"
+  },
+  "Throwable->map": {
+    "1": "tests/oracle/core-import-cases.json#coverage-cause"
+  },
+  "abs": {
+    "1": "tests/oracle/expression-core-cases.json#expression-core-00"
+  },
+  "aclone": {
+    "1": "tests/oracle/jvm-array-cases.json#clone-length"
+  },
+  "add-tap": {
+    "1": "tests/oracle/core-import-cases.json#coverage-tap-hook"
+  },
+  "add-watch": {
+    "3": "tests/oracle/expression-core-cases.json#library-ref"
+  },
+  "aget": {
+    "2": "tests/oracle/jvm-array-cases.json#aget-nil",
+    "2+": "tests/oracle/jvm-array-cases.json#nested-get"
+  },
+  "alength": {
+    "1": "tests/oracle/expression-core-cases.json#arity-casts"
+  },
+  "alter-meta!": {
+    "2+": "tests/oracle/core-import-cases.json#coverage-meta-var"
+  },
+  "amap": {
+    "4": "tests/oracle/expression-core-cases.json#public-macro-amap"
+  },
+  "ancestors": {
+    "1": "crates/suss-compile/tests/core_state.rs::the_global_hierarchy_backs_the_two_argument_forms",
+    "2": "crates/suss-compile/tests/core_state.rs::derive_builds_clojure_hierarchies"
+  },
+  "and": {
+    "0": "tests/oracle/control-flow-cases.json#and-empty",
+    "1": "tests/oracle/control-flow-cases.json#and-single",
+    "1+": "tests/oracle/control-flow-cases.json#and-nil"
+  },
+  "any?": {
+    "1": "tests/oracle/transducer-cases.json#fixed-predicates"
+  },
+  "apply": {
+    "2": "tests/oracle/source-apply-cases.json#map",
+    "3": "tests/oracle/source-apply-cases.json#variadic-prefix",
+    "4": "crates/suss-cli/tests/apply_fixed_arity.rs::apply_over_seqs_answers_as_before",
+    "5": "tests/oracle/expression-core-cases.json#arity-swap",
+    "5+": "tests/oracle/source-apply-cases.json#leading-many"
+  },
+  "areduce": {
+    "5": "tests/oracle/expression-core-cases.json#public-macro-amap"
+  },
+  "array": {
+    "0+": "tests/oracle/expression-core-cases.json#arity-chunks"
+  },
+  "array-chunk": {
+    "1": "tests/oracle/expression-core-cases.json#arity-lookup",
+    "2": "tests/oracle/expression-core-cases.json#arity-chunks",
+    "3": "crates/suss-cli/tests/apply_fixed_arity.rs::numeric_apply_respects_chunk_end_boundaries"
+  },
+  "array-index-of": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-map"
+  },
+  "array-iter": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-iterators"
+  },
+  "array-list": {
+    "0": "tests/oracle/core-import-cases.json#coverage-array-list"
+  },
+  "array-map": {
+    "0": "tests/oracle/lazy-execution-cases.json#array-map",
+    "0+": "tests/oracle/lazy-execution-cases.json#array-map"
+  },
+  "array-seq": {
+    "1": "crates/suss-cli/tests/builtin_construction_sealed.rs::caller_owned_arrays_follow_clojure",
+    "2": "tests/oracle/sequence-cases.json#array-seq-count"
+  },
+  "array?": {
+    "1": "crates/suss-cli/tests/clojure_packed_arrays.rs::core_reads_packed_arrays_as_arrays"
+  },
+  "as->": {
+    "2+": "tests/oracle/murmur-hash-cases.json#as-chain"
+  },
+  "aset": {
+    "3": "tests/oracle/jvm-array-cases.json#aset-nil",
+    "3+": "tests/oracle/jvm-array-cases.json#nested-set"
+  },
+  "assert": {
+    "1": "crates/suss-compile/tests/compiled_async_wit_standalone.rs::execute",
+    "2": "tests/oracle/expression-core-cases.json#arity-control"
+  },
+  "assoc": {
+    "3": "tests/oracle/hash-map-cases.json#nil-count",
+    "3+": "tests/oracle/macro-vector-cases.json#boundary-regrown-equality"
+  },
+  "assoc!": {
+    "3": "tests/oracle/hash-map-cases.json#closed-assoc",
+    "3+": "crates/suss-cli/tests/program_paths.rs::core_field_writes_answer_as_before"
+  },
+  "assoc-in": {
+    "3": "crates/suss-cli/tests/clojure_nested_associative.rs::ordinary_source_core_loads_and_reads_the_live_get_callback_in_both_phases"
+  },
+  "associative?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-predicate-arities"
+  },
+  "atom": {
+    "1": "tests/oracle/expression-core-cases.json#arity-multi",
+    "1+": "tests/oracle/core-import-cases.json#coverage-meta-atom"
+  },
+  "binding": {
+    "1+": "tests/oracle/portable-cases.json#dynamic-late-check"
+  },
+  "bit-and": {
+    "2": "tests/oracle/bitwise-hash-cases.json#and",
+    "2+": "tests/oracle/expression-core-cases.json#arity-variadic"
+  },
+  "bit-and-not": {
+    "2": "tests/oracle/bitwise-hash-cases.json#and-not",
+    "2+": "tests/oracle/bitwise-hash-cases.json#variadic-and-not"
+  },
+  "bit-clear": {
+    "2": "tests/oracle/bitwise-hash-cases.json#clear-mask"
+  },
+  "bit-count": {
+    "1": "tests/oracle/bitwise-hash-cases.json#count-nil"
+  },
+  "bit-flip": {
+    "2": "tests/oracle/bitwise-hash-cases.json#flip-mask"
+  },
+  "bit-not": {
+    "1": "tests/oracle/bitwise-hash-cases.json#not"
+  },
+  "bit-or": {
+    "2": "tests/oracle/bitwise-hash-cases.json#or",
+    "2+": "tests/oracle/bitwise-hash-cases.json#variadic-or"
+  },
+  "bit-set": {
+    "2": "tests/oracle/bitwise-hash-cases.json#set-mask"
+  },
+  "bit-shift-left": {
+    "2": "tests/oracle/bitwise-hash-cases.json#left-mask"
+  },
+  "bit-shift-right": {
+    "2": "tests/oracle/bitwise-hash-cases.json#right-sign"
+  },
+  "bit-shift-right-zero-fill": {
+    "2": "tests/oracle/bitwise-hash-cases.json#unsigned-alias"
+  },
+  "bit-test": {
+    "2": "tests/oracle/bitwise-hash-cases.json#test-sign"
+  },
+  "bit-xor": {
+    "2": "tests/oracle/bitwise-hash-cases.json#xor",
+    "2+": "crates/suss-compile/tests/portable_unboxed_locals.rs::known_double_core_results_stay_raw_and_execute"
+  },
+  "bitpos": {
+    "2": "tests/oracle/expression-core-cases.json#arity-internal"
+  },
+  "boolean": {
+    "1": "tests/oracle/expression-core-cases.json#arity-print"
+  },
+  "boolean?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "booleans": {
+    "1": "tests/oracle/expression-core-cases.json#library-boolean-array"
+  },
+  "bounded-count": {
+    "2": "tests/oracle/apply-sequences-cases.json#count-0"
+  },
+  "butlast": {
+    "1": "tests/oracle/core-import-cases.json#coverage-butlast"
+  },
+  "byte": {
+    "1": "crates/suss-cli/tests/clojure_primitive_method_types.rs::aot_preserves_primitive_method_types"
+  },
+  "bytes": {
+    "1": "tests/oracle/expression-core-cases.json#arity-casts"
+  },
+  "caching-hash": {
+    "3": "tests/oracle/caching-hash-cases.json#nan-is-cached"
+  },
+  "case": {
+    "1+": "tests/oracle/case-cases.json#nil-match"
+  },
+  "cat": {
+    "1": "crates/suss-cli/tests/portable_record_emitter_dependencies.rs::concatenating_transduction_stops_before_later_nested_and_outer_effects"
+  },
+  "char": {
+    "1": "tests/oracle/core-import-cases.json#coverage-char"
+  },
+  "char?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "chars": {
+    "1": "tests/oracle/expression-core-cases.json#library-char-array"
+  },
+  "chunk": {
+    "1": "tests/oracle/lazy-transformation-cases.json#chunk-buffer-handoff"
+  },
+  "chunk-append": {
+    "2": "tests/oracle/lazy-transformation-cases.json#chunk-buffer-handoff"
+  },
+  "chunk-buffer": {
+    "1": "tests/oracle/lazy-transformation-cases.json#chunk-buffer-handoff"
+  },
+  "chunk-cons": {
+    "2": "crates/suss-cli/tests/apply_fixed_arity.rs::numeric_apply_respects_chunk_end_boundaries"
+  },
+  "chunk-first": {
+    "1": "crates/suss-cli/tests/clojure_vector_of.rs::vector_of_behaves_as_jvm_clojure"
+  },
+  "chunk-next": {
+    "1": "tests/oracle/transducer-cases.json#next-and-chunk"
+  },
+  "chunk-rest": {
+    "1": "crates/suss-cli/tests/clojure_vector_of.rs::vector_of_behaves_as_jvm_clojure"
+  },
+  "chunked-seq": {
+    "3": "tests/oracle/expression-core-cases.json#arity-chunks",
+    "4": "tests/oracle/expression-core-cases.json#arity-chunks",
+    "5": "tests/oracle/expression-core-cases.json#arity-chunks"
+  },
+  "chunked-seq?": {
+    "1": "tests/oracle/iteration-cases.json#seq-capabilities"
+  },
+  "clone": {
+    "1": "tests/oracle/vector-trie-cases.json#pop-recursive-clone-order"
+  },
+  "cloneable?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-cljs-predicates"
+  },
+  "coll?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-predicate-arities"
+  },
+  "comment": {
+    "0+": "tests/oracle/expression-core-cases.json#public-macro-comment"
+  },
+  "comp": {
+    "0": "tests/oracle/record-graph-runtime-cases.json#comp-zero",
+    "1": "tests/oracle/record-graph-runtime-cases.json#comp-one",
+    "2": "tests/oracle/record-graph-runtime-cases.json#comp-2-args-0",
+    "3": "tests/oracle/record-graph-runtime-cases.json#comp-3-args-0",
+    "3+": "tests/oracle/record-graph-runtime-cases.json#comp-5-args-0"
+  },
+  "comparator": {
+    "1": "tests/oracle/comparator-cases.json#comparator-fn"
+  },
+  "compare": {
+    "2": "tests/oracle/comparator-cases.json#nil-order"
+  },
+  "compare-and-set!": {
+    "3": "crates/suss-compile/tests/core_state.rs::non_atom_references_use_the_protocols"
+  },
+  "complement": {
+    "1": "crates/suss-cli/tests/portable_record_emitter_dependencies.rs::emitter_sequence_helpers_keep_all_collection_and_transducer_branches"
+  },
+  "completing": {
+    "1": "tests/oracle/transducer-cases.json#completing-default-all-arities",
+    "2": "tests/oracle/transducer-cases.json#completing-custom-all-arities"
+  },
+  "concat": {
+    "0": "tests/oracle/lazy-execution-cases.json#concat-arities",
+    "1": "tests/oracle/lazy-execution-cases.json#concat-arities",
+    "2": "tests/oracle/lazy-execution-cases.json#chunk-tail",
+    "2+": "tests/oracle/lazy-execution-cases.json#concat-arities"
+  },
+  "cond": {
+    "0+": "tests/oracle/control-flow-cases.json#cond-no-match"
+  },
+  "cond->": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-conditional-thread"
+  },
+  "cond->>": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-conditional-thread"
+  },
+  "condp": {
+    "2+": "tests/oracle/expression-core-cases.json#public-macro-condp"
+  },
+  "conj": {
+    "0": "tests/oracle/hamt-sequence-cases.json#conj-zero",
+    "1": "tests/oracle/hamt-sequence-cases.json#conj-one",
+    "2": "tests/oracle/subvector-cases.json#empty",
+    "2+": "tests/oracle/hamt-sequence-cases.json#conj-nil-variadic"
+  },
+  "conj!": {
+    "0": "tests/oracle/expression-core-cases.json#arity-variadic",
+    "1": "tests/oracle/expression-core-cases.json#arity-variadic",
+    "2": "tests/oracle/expression-core-cases.json#arity-variadic",
+    "2+": "tests/oracle/expression-core-cases.json#arity-conj-extension"
+  },
+  "cons": {
+    "2": "tests/oracle/sequence-cases.json#cons-nil-count"
+  },
+  "constantly": {
+    "1": "tests/oracle/array-initializer-cases.json#constant-many"
+  },
+  "contains?": {
+    "2": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "count": {
+    "1": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "counted?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-counted-end"
+  },
+  "create-ns": {
+    "1": "tests/oracle/core-import-cases.json#coverage-create-ns"
+  },
+  "cycle": {
+    "1": "crates/suss-cli/tests/portable_method_cache.rs::cached_methods_match_the_full_lookup"
+  },
+  "dec": {
+    "1": "tests/oracle/indexing-cases.json#macro-lexical-shadowing"
+  },
+  "declare": {
+    "0+": "tests/oracle/forward-declaration-cases.json#qualified-declaration"
+  },
+  "dedupe": {
+    "0": "tests/oracle/transducer-cases.json#consecutive-duplicates",
+    "1": "tests/oracle/transducer-cases.json#consecutive-duplicates"
+  },
+  "default-dispatch-val": {
+    "1": "tests/oracle/core-import-cases.json#coverage-cljs-dispatch"
+  },
+  "defmacro": {
+    "1+": "crates/suss-cli/tests/clojure_eval.rs::run"
+  },
+  "defmethod": {
+    "2+": "tests/oracle/printing-cases.json#printing-writer"
+  },
+  "defmulti": {
+    "1+": "tests/oracle/core-import-cases.json#coverage-cljs-dispatch"
+  },
+  "defn": {
+    "1+": "tests/oracle/function-parameter-cases.json#checked-defn"
+  },
+  "defn-": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-defn-private"
+  },
+  "defonce": {
+    "2": "tests/oracle/core-import-cases.json#dynamic-once-and-declare"
+  },
+  "defprotocol": {
+    "1+": "tests/oracle/portable-cases.json#nominal-single-method"
+  },
+  "defrecord": {
+    "2+": "tests/oracle/reify-prerequisite-cases.json#record-method-recur"
+  },
+  "deftype": {
+    "2+": "tests/oracle/portable-cases.json#nominal-single-method"
+  },
+  "delay": {
+    "0+": "tests/oracle/realization-cases.json#delay"
+  },
+  "delay?": {
+    "1": "crates/suss-compile/tests/core_state.rs::delays_run_once_and_cache_exceptions"
+  },
+  "demunge": {
+    "1": "tests/oracle/core-import-cases.json#coverage-demunge"
+  },
+  "deref": {
+    "1": "tests/oracle/reduction-cases.json#reduced-deref",
+    "3": "tests/oracle/core-import-cases.json#coverage-timeout"
+  },
+  "derive": {
+    "2": "crates/suss-compile/tests/core_state.rs::derive_builds_clojure_hierarchies",
+    "3": "crates/suss-compile/tests/core_state.rs::derive_builds_clojure_hierarchies"
+  },
+  "descendants": {
+    "1": "crates/suss-compile/tests/core_state.rs::the_global_hierarchy_backs_the_two_argument_forms",
+    "2": "crates/suss-compile/tests/core_state.rs::derive_builds_clojure_hierarchies"
+  },
+  "destructure": {
+    "1": "tests/oracle/function-parameter-cases.json#map-keys"
+  },
+  "disj": {
+    "1": "tests/oracle/expression-core-cases.json#arity-variadic",
+    "2": "tests/oracle/set-data-cases.json#disj-present",
+    "2+": "tests/oracle/sorted-tree-cases.json#set-delete-all"
+  },
+  "disj!": {
+    "2": "tests/oracle/set-data-cases.json#transient-edit",
+    "2+": "tests/oracle/expression-core-cases.json#arity-variadic"
+  },
+  "dispatch-fn": {
+    "1": "tests/oracle/core-import-cases.json#coverage-cljs-dispatch"
+  },
+  "dissoc": {
+    "1": "crates/suss-cli/tests/portable_map_mutation_helpers.rs::retained_map_mutation_helpers_execute_all_dissoc_arities_and_sequence_dependencies",
+    "2": "tests/oracle/hash-map-cases.json#nil-removal",
+    "2+": "tests/oracle/hash-map-cases.json#dissoc-count"
+  },
+  "dissoc!": {
+    "2": "tests/oracle/hash-map-cases.json#closed-dissoc",
+    "2+": "crates/suss-cli/tests/portable_map_mutation_helpers.rs::retained_map_mutation_helpers_dissoc_bang_dispatches_each_key_once_and_returns_receiver"
+  },
+  "distinct": {
+    "0": "tests/oracle/transducer-cases.json#distinct-values",
+    "1": "tests/oracle/transducer-cases.json#distinct-values"
+  },
+  "distinct?": {
+    "1": "tests/oracle/transducer-cases.json#distinct-values",
+    "2": "tests/oracle/transducer-cases.json#distinct-values",
+    "2+": "tests/oracle/transducer-cases.json#distinct-values"
+  },
+  "divide": {
+    "1": "tests/oracle/expression-core-cases.json#public-macro-numbers",
+    "2": "tests/oracle/expression-core-cases.json#public-macro-numbers",
+    "2+": "tests/oracle/expression-core-cases.json#public-macro-numbers"
+  },
+  "doall": {
+    "1": "tests/oracle/lazy-transformation-cases.json#concat-retry-keeps-unread-tail",
+    "2": "crates/suss-cli/tests/portable_drop.rs::drop_preserves_idrop_lazy_sequence_and_transducer_contracts"
+  },
+  "dorun": {
+    "1": "crates/suss-cli/tests/portable_drop.rs::drop_preserves_idrop_lazy_sequence_and_transducer_contracts",
+    "2": "tests/oracle/expression-core-cases.json#arity-variadic"
+  },
+  "doseq": {
+    "1+": "crates/suss-compile/tests/compile_expr.rs::test_doseq_basic"
+  },
+  "dotimes": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-dotimes"
+  },
+  "doto": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-doto"
+  },
+  "double": {
+    "1": "crates/suss-cli/tests/compiled_core_casts.rs::raw_operands_coerce_inline"
+  },
+  "double-array": {
+    "1": "tests/oracle/core-import-cases.json#coverage-casts",
+    "2": "tests/oracle/expression-core-cases.json#arity-casts"
+  },
+  "double?": {
+    "1": "crates/suss-cli/tests/clojure_longs_doubles.rs::macro_data_preserves_longs_and_doubles"
+  },
+  "doubles": {
+    "1": "tests/oracle/expression-core-cases.json#arity-casts"
+  },
+  "drop": {
+    "1": "crates/suss-cli/tests/portable_drop.rs::drop_preserves_idrop_lazy_sequence_and_transducer_contracts",
+    "2": "crates/suss-cli/tests/clojure_longs_doubles.rs::integral_counts_are_longs"
+  },
+  "drop-last": {
+    "1": "tests/oracle/transducer-cases.json#leading-trailing",
+    "2": "tests/oracle/transducer-cases.json#leading-trailing"
+  },
+  "drop-while": {
+    "1": "tests/oracle/transducer-cases.json#eduction-seq-repeats-state",
+    "2": "crates/suss-cli/tests/portable_record_emitter_dependencies.rs::emitter_sequence_helpers_keep_all_collection_and_transducer_branches"
+  },
+  "dt->et": {
+    "3": "crates/suss-cli/tests/compiled_record_protocol_projection.rs::membership_index_preserves_unicode_order_in_both_caller_phases",
+    "4": "crates/suss-cli/tests/compiled_public_records.rs::public_record_custom_protocols_and_record_input_factory_decode_after_gc"
+  },
+  "eduction": {
+    "0+": "tests/oracle/transducer-cases.json#eduction-no-xforms"
+  },
+  "empty": {
+    "1": "tests/oracle/queue-cases.json#empty-meta"
+  },
+  "empty?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "ensure-reduced": {
+    "1": "tests/oracle/reduction-cases.json#ensure-reduced-wraps"
+  },
+  "equiv-map": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-map"
+  },
+  "eval": {
+    "1": "tests/oracle/symbol-conversion-cases.json#symbol-var-thunk-meta"
+  },
+  "even?": {
+    "1": "tests/oracle/expression-core-cases.json#expression-core-30"
+  },
+  "every-pred": {
+    "1": "tests/oracle/transducer-cases.json#every-pred-arities",
+    "2": "tests/oracle/transducer-cases.json#every-pred-arities",
+    "3": "tests/oracle/transducer-cases.json#predicate-order",
+    "3+": "tests/oracle/transducer-cases.json#every-pred-arities"
+  },
+  "every?": {
+    "2": "tests/oracle/collection-literal-cases.json#public-large-map-key-before-value"
+  },
+  "ex-cause": {
+    "1": "tests/oracle/portable-cases.json#exception-info-missing-field"
+  },
+  "ex-data": {
+    "1": "tests/oracle/portable-cases.json#exception-info-typed-catch"
+  },
+  "ex-info": {
+    "2": "tests/oracle/portable-cases.json#exception-info-constructor-class-live",
+    "3": "tests/oracle/core-import-cases.json#ex-info-cause"
+  },
+  "ex-message": {
+    "1": "tests/oracle/portable-cases.json#exception-info-fake-message"
+  },
+  "extend-protocol": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-extend-protocol"
+  },
+  "extend-type": {
+    "1+": "tests/oracle/portable-cases.json#nominal-existing-object-extension"
+  },
+  "false?": {
+    "1": "tests/oracle/atom-cases.json#false-read"
+  },
+  "ffirst": {
+    "1": "tests/oracle/transducer-cases.json#nested-heads"
+  },
+  "filter": {
+    "1": "tests/oracle/lazy-transformation-cases.json#filter-transducer-reduced-identity",
+    "2": "tests/oracle/lazy-transformation-cases.json#filter-reduced-first"
+  },
+  "filterv": {
+    "2": "tests/oracle/transducer-cases.json#filtered-vector"
+  },
+  "find": {
+    "2": "tests/oracle/tree-node-cases.json#rednode-contains-find"
+  },
+  "first": {
+    "1": "tests/oracle/expression-core-cases.json#arity-chunks"
+  },
+  "flatten": {
+    "1": "tests/oracle/expression-core-cases.json#library-expand-operand"
+  },
+  "float": {
+    "1": "crates/suss-cli/tests/clojure_char.rs::range_message"
+  },
+  "float?": {
+    "1": "crates/suss-cli/tests/clojure_longs_doubles.rs::contagion_and_predicates_distinguish_longs_from_doubles"
+  },
+  "floats": {
+    "1": "tests/oracle/expression-core-cases.json#arity-casts"
+  },
+  "flush": {
+    "0": "crates/suss-cli/tests/compiled_official_command.rs::command_output_uses_wasi_stdout_and_survives_repl_reset"
+  },
+  "fn": {
+    "0+": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "fn?": {
+    "1": "tests/oracle/symbol-conversion-cases.json#symbol-var-thunk-meta"
+  },
+  "fnext": {
+    "1": "tests/oracle/transducer-cases.json#nested-heads"
+  },
+  "fnil": {
+    "2": "tests/oracle/record-helper-cases.json#fnil-defaults-1-args-1",
+    "3": "tests/oracle/record-helper-cases.json#fnil-defaults-2-args-2",
+    "4": "tests/oracle/record-helper-cases.json#fnil-false-values"
+  },
+  "for": {
+    "2": "tests/oracle/expression-core-cases.json#public-macro-for"
+  },
+  "force": {
+    "1": "crates/suss-compile/tests/core_state.rs::delays_run_once_and_cache_exceptions"
+  },
+  "frequencies": {
+    "1": "tests/oracle/transducer-cases.json#frequencies-and-reductions"
+  },
+  "gensym": {
+    "0": "tests/oracle/record-graph-runtime-cases.json#gensym-distinct",
+    "1": "tests/oracle/record-graph-runtime-cases.json#gensym-given-prefix"
+  },
+  "get": {
+    "2": "tests/oracle/expression-core-cases.json#arity-multi",
+    "3": "tests/oracle/string-get-cases.json#get-suite-28"
+  },
+  "get-in": {
+    "2": "crates/suss-cli/tests/clojure_nested_associative.rs::ordinary_source_core_loads_and_reads_the_live_get_callback_in_both_phases",
+    "3": "crates/suss-cli/tests/clojure_nested_associative.rs::ordinary_source_core_loads_and_reads_the_live_get_callback_in_both_phases"
+  },
+  "get-method": {
+    "2": "crates/suss-compile/tests/core_state.rs::multimethods_dispatch_through_hierarchies_and_defaults"
+  },
+  "get-validator": {
+    "1": "crates/suss-compile/tests/core_state.rs::validators_reject_before_any_change"
+  },
+  "group-by": {
+    "2": "tests/oracle/record-helper-cases.json#group-by-empty"
+  },
+  "halt-when": {
+    "1": "tests/oracle/transducer-cases.json#halt-completion",
+    "2": "tests/oracle/transducer-cases.json#halt-completion"
+  },
+  "hash": {
+    "1": "tests/oracle/public-hash-cases.json#nan"
+  },
+  "hash-combine": {
+    "2": "tests/oracle/numeric-hash-cases.json#combine-0"
+  },
+  "hash-double": {
+    "1": "tests/oracle/numeric-hash-cases.json#double-0"
+  },
+  "hash-keyword": {
+    "1": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "hash-long": {
+    "2": "tests/oracle/murmur-hash-cases.json#hash-long-wrap"
+  },
+  "hash-map": {
+    "0": "tests/oracle/lazy-execution-cases.json#hash-map",
+    "0+": "tests/oracle/hamt-lookup-cases.json#present"
+  },
+  "hash-ordered-coll": {
+    "1": "tests/oracle/collection-hash-cases.json#helper-cons"
+  },
+  "hash-set": {
+    "0": "tests/oracle/expression-core-cases.json#arity-variadic",
+    "0+": "tests/oracle/set-data-cases.json#deduplicate"
+  },
+  "hash-string": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-hash"
+  },
+  "hash-string*": {
+    "1": "tests/oracle/string-hash-cases.json#string-hash-0"
+  },
+  "hash-unordered-coll": {
+    "1": "tests/oracle/collection-hash-cases.json#unordered-one"
+  },
+  "ident?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "identical?": {
+    "2": "tests/oracle/core-import-cases.json#ex-info-cause"
+  },
+  "identity": {
+    "1": "tests/oracle/core-import-cases.json#nan"
+  },
+  "if-let": {
+    "2": "tests/oracle/control-flow-cases.json#if-let-no-else",
+    "3": "tests/oracle/control-flow-cases.json#if-let-no-leak"
+  },
+  "if-not": {
+    "2": "tests/oracle/control-flow-cases.json#if-not-missing-else",
+    "3": "tests/oracle/control-flow-cases.json#if-not-once"
+  },
+  "if-some": {
+    "2": "crates/suss-compile/tests/portable_aot_wit_composites.rs::wit_native_values_across_fragments_and_scalar_options",
+    "3": "tests/oracle/expression-core-cases.json#arity-control"
+  },
+  "ifind?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-map"
+  },
+  "ifn?": {
+    "1": "tests/oracle/expression-core-cases.json#library-promise"
+  },
+  "implements?": {
+    "2": "tests/oracle/implements-cases.json#nil-negative"
+  },
+  "inc": {
+    "1": "tests/oracle/indexing-cases.json#macro-lexical-shadowing"
+  },
+  "indexed?": {
+    "1": "tests/oracle/indexing-cases.json#indexed-list"
+  },
+  "infinite?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-predicates"
+  },
+  "inst-ms": {
+    "1": "tests/oracle/core-import-cases.json#coverage-date"
+  },
+  "inst-ms*": {
+    "1": "tests/oracle/core-import-cases.json#coverage-date"
+  },
+  "inst?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-date"
+  },
+  "instance?": {
+    "2": "tests/oracle/expression-core-cases.json#arity-factory-0"
+  },
+  "int": {
+    "1": "tests/oracle/bitwise-hash-cases.json#int-nan"
+  },
+  "int-array": {
+    "1": "tests/oracle/array-initializer-cases.json#int-array-zero",
+    "2": "tests/oracle/array-initializer-cases.json#int-array-long-seq"
+  },
+  "int-rotate-left": {
+    "2": "tests/oracle/bitwise-hash-cases.json#rotate-sign"
+  },
+  "int?": {
+    "1": "crates/suss-cli/tests/clojure_longs_doubles.rs::integral_counts_are_longs"
+  },
+  "integer?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "interleave": {
+    "0": "crates/suss-compile/tests/core_state.rs::sequence_helpers_and_ident_predicates_follow_clojure",
+    "1": "crates/suss-compile/tests/core_state.rs::sequence_helpers_and_ident_predicates_follow_clojure",
+    "2": "crates/suss-compile/tests/core_state.rs::sequence_helpers_and_ident_predicates_follow_clojure",
+    "2+": "crates/suss-compile/tests/core_state.rs::sequence_helpers_and_ident_predicates_follow_clojure"
+  },
+  "interpose": {
+    "1": "crates/suss-compile/tests/core_state.rs::sequence_helpers_and_ident_predicates_follow_clojure",
+    "2": "crates/suss-compile/tests/core_state.rs::sequence_helpers_and_ident_predicates_follow_clojure"
+  },
+  "into": {
+    "0": "tests/oracle/hamt-sequence-cases.json#into-zero",
+    "1": "tests/oracle/hamt-sequence-cases.json#into-one",
+    "2": "tests/oracle/hamt-sequence-cases.json#into-nil",
+    "3": "tests/oracle/hamt-sequence-cases.json#into-nil-transducer"
+  },
+  "into-array": {
+    "1": "tests/oracle/jvm-array-cases.json#into-array",
+    "2": "crates/suss-cli/tests/portable_reader_constructors.rs::retained_vec_executes_all_source_branches_in_both_phases"
+  },
+  "ints": {
+    "1": "tests/oracle/core-import-cases.json#coverage-casts-invalid"
+  },
+  "isa?": {
+    "2": "crates/suss-compile/tests/core_state.rs::the_global_hierarchy_backs_the_two_argument_forms",
+    "3": "crates/suss-compile/tests/core_state.rs::derive_builds_clojure_hierarchies"
+  },
+  "iter": {
+    "1": "tests/oracle/sorted-tree-cases.json#iter-array-values"
+  },
+  "iterable?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-map"
+  },
+  "iterate": {
+    "2": "crates/suss-cli/tests/collection_printing.rs::literal"
+  },
+  "iteration": {
+    "1+": "tests/oracle/transducer-cases.json#iteration-next-key"
+  },
+  "juxt": {
+    "1": "tests/oracle/record-graph-runtime-cases.json#juxt-1-args-0",
+    "2": "tests/oracle/record-graph-runtime-cases.json#juxt-2-args-0",
+    "3": "tests/oracle/record-graph-runtime-cases.json#juxt-3-args-0",
+    "3+": "tests/oracle/record-graph-runtime-cases.json#juxt-5-args-0"
+  },
+  "keep": {
+    "1": "tests/oracle/transducer-cases.json#keep-collection-and-transform",
+    "2": "tests/oracle/transducer-cases.json#keep-collection-and-transform"
+  },
+  "keep-indexed": {
+    "1": "tests/oracle/transducer-cases.json#keep-collection-and-transform",
+    "2": "tests/oracle/transducer-cases.json#keep-collection-and-transform"
+  },
+  "key": {
+    "1": "tests/oracle/tree-node-cases.json#tree-entry-lookup"
+  },
+  "key-test": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-map"
+  },
+  "keys": {
+    "1": "tests/oracle/set-data-cases.json#keys-hamt"
+  },
+  "keyword": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-map",
+    "2": "tests/oracle/map-printing-cases.json#keyword-two-strings"
+  },
+  "keyword-identical?": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-map"
+  },
+  "keyword?": {
+    "1": "crates/suss-cli/tests/dispatch_paths.rs::multimethods_follow_methods_preferences_and_hierarchies"
+  },
+  "last": {
+    "1": "tests/oracle/queue-cases.json#last-empty"
+  },
+  "lazy-cat": {
+    "0+": "tests/oracle/expression-core-cases.json#public-macro-lazy-cat"
+  },
+  "lazy-seq": {
+    "0+": "tests/oracle/realization-cases.json#lazy"
+  },
+  "let": {
+    "1+": "tests/oracle/expression-core-cases.json#arity-swap"
+  },
+  "letfn": {
+    "1+": "tests/oracle/tree-node-cases.json#left-del-red"
+  },
+  "list": {
+    "0": "tests/oracle/collection-hash-cases.json#public-empty",
+    "0+": "tests/oracle/sequence-cases.json#list-count",
+    "1": "tests/oracle/core-import-cases.json#coverage-rows",
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-for"
+  },
+  "list*": {
+    "1": "tests/oracle/apply-sequences-cases.json#sequence-3",
+    "2": "tests/oracle/apply-sequences-cases.json#sequence-4",
+    "3": "tests/oracle/apply-sequences-cases.json#sequence-5",
+    "4": "tests/oracle/apply-sequences-cases.json#sequence-6",
+    "4+": "tests/oracle/apply-sequences-cases.json#count-4"
+  },
+  "list?": {
+    "1": "crates/suss-cli/tests/apply_fixed_arity.rs::apply_over_seqs_answers_as_before"
+  },
+  "long": {
+    "1": "crates/suss-cli/tests/update_paths.rs::updates_answer_as_clojure_does"
+  },
+  "long-array": {
+    "1": "tests/oracle/expression-core-cases.json#arity-casts",
+    "2": "crates/suss-cli/tests/clojure_packed_arrays.rs::constructors_store_elements_with_the_unchecked_casts"
+  },
+  "longs": {
+    "1": "tests/oracle/expression-core-cases.json#arity-casts"
+  },
+  "loop": {
+    "1+": "tests/oracle/function-parameter-cases.json#checked-loop"
+  },
+  "m3-fmix": {
+    "2": "tests/oracle/murmur-hash-cases.json#fmix-0"
+  },
+  "m3-hash-int": {
+    "1": "tests/oracle/murmur-hash-cases.json#hash-int-0"
+  },
+  "m3-hash-unencoded-chars": {
+    "1": "tests/oracle/string-hash-cases.json#murmur-chars-0"
+  },
+  "m3-mix-H1": {
+    "2": "tests/oracle/murmur-hash-cases.json#mix-h-0"
+  },
+  "m3-mix-K1": {
+    "1": "tests/oracle/murmur-hash-cases.json#mix-k-0"
+  },
+  "macroexpand": {
+    "1": "tests/oracle/expression-core-cases.json#library-expand-binding"
+  },
+  "macroexpand-1": {
+    "1": "tests/oracle/expression-core-cases.json#library-expand-binding"
+  },
+  "make-array": {
+    "1": "tests/oracle/jvm-array-cases.json#make-array-zero",
+    "2": "tests/oracle/jvm-array-cases.json#make-array-type-ignored",
+    "2+": "tests/oracle/jvm-array-cases.json#make-array-dimensions"
+  },
+  "make-hierarchy": {
+    "0": "tests/oracle/expression-core-cases.json#arity-multi"
+  },
+  "map": {
+    "1": "tests/oracle/lazy-transformation-cases.json#map-transducer-reduced-identity",
+    "2": "tests/oracle/lazy-transformation-cases.json#map-demand-0",
+    "3": "tests/oracle/lazy-transformation-cases.json#map-ordered-2-inputs",
+    "4": "tests/oracle/lazy-transformation-cases.json#map-ordered-3-inputs",
+    "4+": "tests/oracle/lazy-transformation-cases.json#map-ordered-4-inputs"
+  },
+  "map-entry?": {
+    "1": "crates/suss-cli/tests/portable_drop.rs::drop_preserves_idrop_lazy_sequence_and_transducer_contracts"
+  },
+  "map-indexed": {
+    "1": "tests/oracle/transducer-cases.json#indexed-effects",
+    "2": "tests/oracle/transducer-cases.json#indexed-effects"
+  },
+  "map?": {
+    "1": "crates/suss-cli/tests/printer_options.rs::check"
+  },
+  "mapcat": {
+    "1": "tests/oracle/transducer-cases.json#sequence-many-buffer",
+    "1+": "crates/suss-cli/tests/portable_record_emitter_dependencies.rs::emitter_sequence_helpers_keep_all_collection_and_transducer_branches"
+  },
+  "mapv": {
+    "2": "tests/oracle/sorted-tree-cases.json#map-rseq",
+    "3": "tests/oracle/core-import-cases.json#coverage-casts",
+    "4": "tests/oracle/expression-core-cases.json#arity-variadic",
+    "4+": "tests/oracle/expression-core-cases.json#arity-variadic"
+  },
+  "mask": {
+    "2": "tests/oracle/expression-core-cases.json#arity-internal"
+  },
+  "max": {
+    "1": "tests/oracle/expression-core-cases.json#expression-core-19",
+    "2": "tests/oracle/expression-core-cases.json#expression-core-23",
+    "2+": "tests/oracle/expression-core-cases.json#expression-core-20"
+  },
+  "max-key": {
+    "2": "tests/oracle/transducer-cases.json#extreme-keys",
+    "3": "tests/oracle/transducer-cases.json#extreme-keys",
+    "3+": "tests/oracle/transducer-cases.json#extreme-keys"
+  },
+  "memfn": {
+    "1+": "tests/oracle/expression-core-cases.json#arity-control"
+  },
+  "memoize": {
+    "1": "tests/oracle/core-import-cases.json#coverage-memoize"
+  },
+  "merge": {
+    "0+": "tests/oracle/record-graph-runtime-cases.json#merge-all-nil"
+  },
+  "merge-with": {
+    "1+": "tests/oracle/record-graph-runtime-cases.json#merge-with-order"
+  },
+  "meta": {
+    "1": "tests/oracle/macro-metadata-cases.json#map-doc"
+  },
+  "methods": {
+    "1": "crates/suss-compile/tests/core_state.rs::defmulti_defines_once_and_methods_can_be_removed"
+  },
+  "min": {
+    "1": "tests/oracle/expression-core-cases.json#expression-core-21",
+    "2": "tests/oracle/expression-core-cases.json#expression-core-24",
+    "2+": "tests/oracle/expression-core-cases.json#expression-core-22"
+  },
+  "min-key": {
+    "2": "tests/oracle/transducer-cases.json#extreme-keys",
+    "3": "tests/oracle/transducer-cases.json#extreme-keys",
+    "3+": "tests/oracle/transducer-cases.json#extreme-keys"
+  },
+  "missing-protocol": {
+    "2": "tests/oracle/core-import-cases.json#coverage-truth"
+  },
+  "mix-collection-hash": {
+    "2": "tests/oracle/murmur-hash-cases.json#collection-mix-0"
+  },
+  "mk-bound-fn": {
+    "3": "tests/oracle/expression-core-cases.json#arity-chunks"
+  },
+  "mod": {
+    "2": "crates/suss-compile/tests/compile_expr.rs::test_mod"
+  },
+  "munge": {
+    "1": "tests/oracle/core-import-cases.json#coverage-munge"
+  },
+  "munge-str": {
+    "1": "tests/oracle/core-import-cases.json#coverage-demunge"
+  },
+  "name": {
+    "1": "tests/oracle/quoted-identifier-cases.json#name-symbol"
+  },
+  "namespace": {
+    "1": "tests/oracle/symbol-conversion-cases.json#symbol-empty"
+  },
+  "nat-int?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-predicate-arities"
+  },
+  "native-satisfies?": {
+    "2": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "neg-int?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-predicate-arities"
+  },
+  "neg?": {
+    "1": "tests/oracle/indexing-cases.json#negative-nan"
+  },
+  "newline": {
+    "0": "crates/suss-cli/tests/printer_options.rs::writer_output_respects_dynamic_options_freshlines_and_writer_rebinding"
+  },
+  "next": {
+    "1": "tests/oracle/sequence-cases.json#next-nil"
+  },
+  "nfirst": {
+    "1": "tests/oracle/transducer-cases.json#nested-heads"
+  },
+  "nil-iter": {
+    "0": "tests/oracle/sorted-tree-cases.json#nil-iter-hasNext"
+  },
+  "nil?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-casts"
+  },
+  "nnext": {
+    "1": "tests/oracle/hamt-sequence-cases.json#nnext-65"
+  },
+  "not": {
+    "1": "tests/oracle/core-import-cases.json#not-nan"
+  },
+  "not-any?": {
+    "2": "tests/oracle/transducer-cases.json#fixed-predicates"
+  },
+  "not-empty": {
+    "1": "tests/oracle/record-iteration-cases.json#not-empty-nil"
+  },
+  "not-every?": {
+    "2": "tests/oracle/transducer-cases.json#fixed-predicates"
+  },
+  "not=": {
+    "1": "tests/oracle/expression-core-cases.json#arity-variadic",
+    "2": "tests/oracle/record-graph-runtime-cases.json#gensym-distinct",
+    "2+": "tests/oracle/expression-core-cases.json#arity-variadic"
+  },
+  "ns-interns": {
+    "1": "tests/oracle/core-import-cases.json#coverage-publics"
+  },
+  "ns-interns*": {
+    "1": "tests/oracle/core-import-cases.json#coverage-interns"
+  },
+  "ns-publics": {
+    "1": "tests/oracle/core-import-cases.json#coverage-publics"
+  },
+  "nth": {
+    "2": "tests/oracle/indexing-cases.json#nth-nil",
+    "3": "tests/oracle/indexing-cases.json#nth-truncation"
+  },
+  "nthnext": {
+    "2": "tests/oracle/transducer-cases.json#next-and-chunk"
+  },
+  "nthrest": {
+    "2": "crates/suss-cli/tests/clojure_longs_doubles.rs::integral_counts_are_longs"
+  },
+  "number?": {
+    "1": "tests/oracle/portable-cases.json#predicate-number-nan"
+  },
+  "object-array": {
+    "1": "tests/oracle/array-initializer-cases.json#object-array-zero",
+    "2": "tests/oracle/expression-core-cases.json#arity-chunks"
+  },
+  "odd?": {
+    "1": "tests/oracle/expression-core-cases.json#public-macro-for"
+  },
+  "or": {
+    "0": "tests/oracle/control-flow-cases.json#or-empty",
+    "1": "tests/oracle/control-flow-cases.json#or-single",
+    "1+": "tests/oracle/control-flow-cases.json#or-final-nil"
+  },
+  "parents": {
+    "1": "crates/suss-compile/tests/core_state.rs::the_global_hierarchy_backs_the_two_argument_forms",
+    "2": "crates/suss-compile/tests/core_state.rs::derive_builds_clojure_hierarchies"
+  },
+  "parse-boolean": {
+    "1": "tests/oracle/core-import-cases.json#coverage-native-types"
+  },
+  "parse-double": {
+    "1": "tests/oracle/core-import-cases.json#coverage-double-sign"
+  },
+  "parse-long": {
+    "1": "crates/suss-cli/tests/clojure_parse_long.rs::parse_long_character_platform_uses_the_actual_string_value"
+  },
+  "parse-uuid": {
+    "1": "tests/oracle/core-import-cases.json#coverage-uuid"
+  },
+  "partial": {
+    "1": "tests/oracle/record-graph-runtime-cases.json#partial-0-args-0",
+    "2": "tests/oracle/record-graph-runtime-cases.json#partial-1-args-0",
+    "3": "tests/oracle/record-graph-runtime-cases.json#partial-2-args-0",
+    "4": "tests/oracle/record-graph-runtime-cases.json#partial-3-args-0",
+    "4+": "tests/oracle/record-graph-runtime-cases.json#partial-5-args-0"
+  },
+  "partition": {
+    "2": "tests/oracle/collection-literal-cases.json#public-large-map-key-before-value",
+    "3": "crates/suss-compile/tests/core_state.rs::sequence_helpers_and_ident_predicates_follow_clojure",
+    "4": "crates/suss-compile/tests/core_state.rs::sequence_helpers_and_ident_predicates_follow_clojure"
+  },
+  "partition-all": {
+    "1": "tests/oracle/transducer-cases.json#partition-outputs",
+    "2": "tests/oracle/transducer-cases.json#partition-outputs",
+    "3": "tests/oracle/transducer-cases.json#partition-outputs"
+  },
+  "partition-by": {
+    "1": "tests/oracle/transducer-cases.json#partition-by-key",
+    "2": "tests/oracle/transducer-cases.json#partition-by-key"
+  },
+  "partitionv": {
+    "2": "tests/oracle/transducer-cases.json#partition-vectors",
+    "3": "tests/oracle/transducer-cases.json#partition-vectors",
+    "4": "tests/oracle/transducer-cases.json#partition-vectors"
+  },
+  "partitionv-all": {
+    "1": "tests/oracle/transducer-cases.json#partition-vectors",
+    "2": "tests/oracle/transducer-cases.json#partition-vectors",
+    "3": "tests/oracle/transducer-cases.json#partition-vectors"
+  },
+  "peek": {
+    "1": "tests/oracle/queue-cases.json#fifo-peek"
+  },
+  "persistent!": {
+    "1": "tests/oracle/expression-core-cases.json#arity-variadic"
+  },
+  "persistent-array-map-seq": {
+    "3": "tests/oracle/core-import-cases.json#coverage-raw-map"
+  },
+  "pop": {
+    "1": "tests/oracle/subvector-cases.json#pop"
+  },
+  "pop!": {
+    "1": "tests/oracle/macro-vector-cases.json#post-persistent-pop"
+  },
+  "pos-int?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-predicate-arities"
+  },
+  "pos?": {
+    "1": "tests/oracle/string-hash-cases.json#positive-0"
+  },
+  "pr": {
+    "0+": "crates/suss-cli/tests/printer_options.rs::writer_output_respects_dynamic_options_freshlines_and_writer_rebinding"
+  },
+  "pr-seq-writer": {
+    "3": "tests/oracle/expression-core-cases.json#arity-print"
+  },
+  "pr-sequential-writer": {
+    "7": "crates/suss-cli/tests/printer_options.rs::user_printers_observe_the_options"
+  },
+  "pr-str": {
+    "0+": "tests/oracle/queue-cases.json#queue-print"
+  },
+  "pr-str*": {
+    "1": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "pr-str-with-opts": {
+    "2": "crates/suss-compile/tests/compiled_printing.rs::alternate_writer_runs_once_per_object_and_keeps_separator_order"
+  },
+  "prefer-method": {
+    "3": "crates/suss-cli/tests/dispatch_paths.rs::multimethods_follow_methods_preferences_and_hierarchies"
+  },
+  "prefers": {
+    "1": "crates/suss-compile/tests/core_state.rs::defmulti_defines_once_and_methods_can_be_removed"
+  },
+  "prim-seq": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-seqs",
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-seqs"
+  },
+  "print": {
+    "0+": "tests/oracle/expression-core-cases.json#public-macro-capture"
+  },
+  "print-map": {
+    "4": "tests/oracle/map-printing-cases.json#map-writer-namespace-and-limit-order"
+  },
+  "print-meta?": {
+    "2": "tests/oracle/expression-core-cases.json#arity-print"
+  },
+  "print-prefix-map": {
+    "5": "tests/oracle/expression-core-cases.json#arity-print"
+  },
+  "print-str": {
+    "0+": "crates/suss-cli/tests/object_printing.rs::objects_print_as_tagged_objects"
+  },
+  "println": {
+    "0+": "tests/oracle/expression-core-cases.json#public-macro-capture"
+  },
+  "println-str": {
+    "0+": "crates/suss-cli/tests/printer_options.rs::print_meta_prints_metadata_readably"
+  },
+  "prn": {
+    "0+": "tests/oracle/expression-core-cases.json#public-macro-capture"
+  },
+  "prn-str": {
+    "0+": "crates/suss-cli/tests/printer_options.rs::print_meta_prints_metadata_readably"
+  },
+  "prn-str-with-opts": {
+    "2": "tests/oracle/expression-core-cases.json#arity-print"
+  },
+  "qualified-ident?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "qualified-keyword?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "qualified-symbol?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "quot": {
+    "2": "tests/oracle/sorted-tree-cases.json#set-equivalent-stored-key"
+  },
+  "rand": {
+    "0": "crates/suss-cli/tests/clojure_random.rs::actual_cli_aot_executes_public_random_calls_with_the_standard_provider",
+    "1": "crates/suss-cli/tests/clojure_random.rs::public_aot_numeric_transformations_use_each_controlled_provider_word"
+  },
+  "rand-int": {
+    "1": "crates/suss-cli/tests/clojure_random.rs::public_aot_numeric_transformations_use_each_controlled_provider_word"
+  },
+  "rand-nth": {
+    "1": "tests/oracle/transducer-cases.json#rand-nth-bounds"
+  },
+  "random-sample": {
+    "1": "tests/oracle/transducer-cases.json#sample-boundaries",
+    "2": "tests/oracle/transducer-cases.json#sample-boundaries"
+  },
+  "random-uuid": {
+    "0": "tests/oracle/core-import-cases.json#coverage-random-uuid"
+  },
+  "range": {
+    "0": "tests/oracle/transducer-cases.json#partition-outputs",
+    "1": "tests/oracle/expression-core-cases.json#arity-variadic",
+    "2": "tests/oracle/indexing-cases.json#nth-truncation",
+    "3": "crates/suss-cli/tests/collection_printing.rs::literal"
+  },
+  "ranged-iterator": {
+    "3": "tests/oracle/core-import-cases.json#coverage-raw-iterators"
+  },
+  "re-find": {
+    "2": "tests/oracle/core-import-cases.json#matcher-first"
+  },
+  "re-matches": {
+    "2": "tests/oracle/core-import-cases.json#matcher-full"
+  },
+  "re-pattern": {
+    "1": "tests/oracle/core-import-cases.json#matcher-source"
+  },
+  "re-seq": {
+    "2": "tests/oracle/core-import-cases.json#matcher-seq"
+  },
+  "realized?": {
+    "1": "tests/oracle/realization-cases.json#lazy"
+  },
+  "record?": {
+    "1": "tests/oracle/record-nominal-cases.json#public-record-nominal-contract"
+  },
+  "reduce": {
+    "2": "tests/oracle/reduction-cases.json#reduce-cons",
+    "3": "tests/oracle/subvector-cases.json#reduce"
+  },
+  "reduce-kv": {
+    "3": "tests/oracle/subvector-cases.json#reduce"
+  },
+  "reduceable?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-cljs-predicates"
+  },
+  "reduced": {
+    "1": "tests/oracle/reduction-cases.json#reduced-deref"
+  },
+  "reduced?": {
+    "1": "tests/oracle/reduction-cases.json#reduced-nominal"
+  },
+  "reductions": {
+    "2": "tests/oracle/transducer-cases.json#frequencies-and-reductions",
+    "3": "tests/oracle/transducer-cases.json#frequencies-and-reductions"
+  },
+  "refer-clojure": {
+    "0+": "crates/suss-cli/tests/compiled_macro_imports.rs::namespace_session_compiled_macro_source_definitions_resolve_core_and_execute_once"
+  },
+  "regexp?": {
+    "1": "tests/oracle/core-import-cases.json#matcher-predicate"
+  },
+  "reify": {
+    "0+": "tests/oracle/expression-core-cases.json#arity-swap"
+  },
+  "rem": {
+    "2": "tests/oracle/macro-remainder-cases.json#remainder-max"
+  },
+  "remove": {
+    "1": "crates/suss-cli/tests/portable_record_emitter_dependencies.rs::emitter_sequence_helpers_keep_all_collection_and_transducer_branches",
+    "2": "crates/suss-cli/tests/portable_record_emitter_dependencies.rs::emitter_sequence_helpers_keep_all_collection_and_transducer_branches"
+  },
+  "remove-all-methods": {
+    "1": "crates/suss-compile/tests/core_state.rs::defmulti_defines_once_and_methods_can_be_removed"
+  },
+  "remove-method": {
+    "2": "crates/suss-cli/tests/printer_options.rs::functions_and_types_print_while_methods_exist"
+  },
+  "remove-tap": {
+    "1": "tests/oracle/core-import-cases.json#coverage-tap-hook"
+  },
+  "remove-watch": {
+    "2": "tests/oracle/expression-core-cases.json#library-agent"
+  },
+  "repeat": {
+    "1": "crates/suss-compile/tests/compile_expr.rs::test_apply_large_vector_builtin",
+    "2": "crates/suss-cli/tests/collection_printing.rs::literal"
+  },
+  "repeatedly": {
+    "1": "tests/oracle/transducer-cases.json#repeated-demand",
+    "2": "tests/oracle/transducer-cases.json#repeated-demand"
+  },
+  "replace": {
+    "1": "crates/suss-cli/tests/portable_record_sequence_dependencies.rs::replace_preserves_vector_identity_metadata_and_nil_false_replacements",
+    "2": "crates/suss-cli/tests/portable_record_sequence_dependencies.rs::replace_preserves_vector_identity_metadata_and_nil_false_replacements"
+  },
+  "replicate": {
+    "2": "tests/oracle/transducer-cases.json#leading-trailing"
+  },
+  "require": {
+    "0+": "crates/suss-cli/tests/namespace_session.rs::interactive_require_extends_the_current_namespace"
+  },
+  "require-macros": {
+    "0+": "crates/suss-cli/tests/compiled_macro_imports.rs::namespace_session_compiled_macro_imports_execute_phase_dependencies_and_aliases"
+  },
+  "reset!": {
+    "2": "tests/oracle/atom-cases.json#nil-state"
+  },
+  "reset-meta!": {
+    "2": "tests/oracle/core-import-cases.json#coverage-meta-var"
+  },
+  "reset-vals!": {
+    "2": "crates/suss-compile/tests/core_state.rs::non_atom_references_use_the_protocols"
+  },
+  "resolve": {
+    "1": "tests/oracle/core-import-cases.json#coverage-resolve",
+    "2": "tests/oracle/core-import-cases.json#coverage-resolve"
+  },
+  "rest": {
+    "1": "tests/oracle/sequence-cases.json#array-rest-empty"
+  },
+  "reverse": {
+    "1": "tests/oracle/core-import-cases.json#coverage-older-public-functions"
+  },
+  "reversible?": {
+    "1": "tests/oracle/iteration-cases.json#reversible-nil"
+  },
+  "rseq": {
+    "1": "tests/oracle/iteration-cases.json#rseq-meta"
+  },
+  "rsubseq": {
+    "3": "tests/oracle/sorted-tree-cases.json#map-rsubseq-<",
+    "5": "tests/oracle/sorted-tree-cases.json#map-rsubseq->-<"
+  },
+  "run!": {
+    "2": "tests/oracle/transducer-cases.json#run-effects"
+  },
+  "satisfies?": {
+    "2": "tests/oracle/portable-cases.json#nominal-before-extension"
+  },
+  "second": {
+    "1": "tests/oracle/transducer-cases.json#extreme-keys"
+  },
+  "select-keys": {
+    "2": "tests/oracle/record-graph-runtime-cases.json#select-vector-keys"
+  },
+  "seq": {
+    "1": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "seq-iter": {
+    "1": "tests/oracle/sorted-tree-cases.json#seq-iter-exhausted"
+  },
+  "seq-to-map-for-destructuring": {
+    "1": "tests/oracle/core-import-cases.json#coverage-cljs-destructuring"
+  },
+  "seq?": {
+    "1": "crates/suss-cli/tests/printer_options.rs::check"
+  },
+  "seqable?": {
+    "1": "crates/suss-cli/tests/portable_seqable.rs::seqable_predicate_covers_portable_values_in_both_phases_after_gc"
+  },
+  "sequence": {
+    "1": "tests/oracle/transducer-cases.json#sequence-nil",
+    "2": "tests/oracle/transducer-cases.json#sequence-no-output",
+    "2+": "tests/oracle/transducer-cases.json#sequence-empty-input"
+  },
+  "sequential?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "set": {
+    "1": "tests/oracle/set-data-cases.json#set-vector"
+  },
+  "set-from-indexed-seq": {
+    "1": "tests/oracle/core-import-cases.json#coverage-cljs-destructuring"
+  },
+  "set-print-err-fn!": {
+    "1": "tests/oracle/core-import-cases.json#coverage-print-hook"
+  },
+  "set-print-fn!": {
+    "1": "tests/oracle/core-import-cases.json#coverage-print-hook"
+  },
+  "set-validator!": {
+    "2": "crates/suss-compile/tests/compile_expr.rs::test_atom_validator_accepts"
+  },
+  "set?": {
+    "1": "tests/oracle/set-data-cases.json#empty-set"
+  },
+  "short": {
+    "1": "crates/suss-compile/tests/portable_unboxed_locals.rs::known_double_core_results_stay_raw_and_execute"
+  },
+  "shorts": {
+    "1": "tests/oracle/expression-core-cases.json#arity-casts"
+  },
+  "shuffle": {
+    "1": "tests/oracle/core-import-cases.json#coverage-shuffle"
+  },
+  "simple-ident?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "simple-keyword?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "simple-symbol?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "some": {
+    "2": "tests/oracle/core-import-cases.json#coverage-older-public-functions"
+  },
+  "some->": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-some-thread"
+  },
+  "some->>": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-some-thread"
+  },
+  "some-fn": {
+    "1": "tests/oracle/transducer-cases.json#some-fn-arities",
+    "2": "tests/oracle/transducer-cases.json#predicate-order",
+    "3": "tests/oracle/transducer-cases.json#some-fn-arities",
+    "3+": "tests/oracle/transducer-cases.json#some-fn-arities"
+  },
+  "some?": {
+    "1": "tests/oracle/core-import-cases.json#matcher-unpaired-before-pair"
+  },
+  "sort": {
+    "1": "tests/oracle/core-import-cases.json#coverage-shuffle",
+    "2": "tests/oracle/comparator-cases.json#sort-greater"
+  },
+  "sort-by": {
+    "2": "tests/oracle/comparator-cases.json#sort-stable",
+    "3": "tests/oracle/comparator-cases.json#sort-by-custom"
+  },
+  "sorted-map": {
+    "0+": "tests/oracle/sorted-tree-cases.json#map-rseq"
+  },
+  "sorted-map-by": {
+    "1+": "tests/oracle/sorted-tree-cases.json#map-by-boolean"
+  },
+  "sorted-set": {
+    "0+": "tests/oracle/expression-core-cases.json#arity-chunks"
+  },
+  "sorted-set-by": {
+    "1+": "tests/oracle/sorted-tree-cases.json#set-by-boolean"
+  },
+  "sorted?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-predicate-arities"
+  },
+  "special-symbol?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-predicates"
+  },
+  "split-at": {
+    "2": "tests/oracle/transducer-cases.json#leading-trailing"
+  },
+  "split-with": {
+    "2": "tests/oracle/transducer-cases.json#leading-trailing"
+  },
+  "splitv-at": {
+    "2": "tests/oracle/transducer-cases.json#leading-trailing"
+  },
+  "spread": {
+    "1": "tests/oracle/apply-sequences-cases.json#sequence-0"
+  },
+  "str": {
+    "0": "tests/oracle/string-field-cases.json#str-empty",
+    "0+": "tests/oracle/string-field-cases.json#str-many",
+    "1": "tests/oracle/string-field-cases.json#str-scalars",
+    "1+": "tests/oracle/string-field-cases.json#str-many"
+  },
+  "str_": {
+    "0": "tests/oracle/expression-core-cases.json#arity-internal",
+    "1": "tests/oracle/expression-core-cases.json#arity-internal",
+    "1+": "tests/oracle/expression-core-cases.json#arity-internal"
+  },
+  "string-iter": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-iterators"
+  },
+  "string-print": {
+    "1": "tests/oracle/core-import-cases.json#coverage-print-hook"
+  },
+  "string?": {
+    "1": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "subs": {
+    "2": "tests/oracle/expression-core-cases.json#subs-types",
+    "3": "tests/oracle/expression-core-cases.json#subs-empty"
+  },
+  "subseq": {
+    "3": "tests/oracle/sorted-tree-cases.json#map-subseq-<",
+    "5": "tests/oracle/sorted-tree-cases.json#map-subseq->-<"
+  },
+  "subvec": {
+    "2": "tests/oracle/subvector-cases.json#two-arity",
+    "3": "tests/oracle/subvector-cases.json#empty"
+  },
+  "swap!": {
+    "2": "tests/oracle/atom-cases.json#swap-two",
+    "3": "tests/oracle/atom-cases.json#swap-three",
+    "4": "tests/oracle/atom-cases.json#swap-four",
+    "4+": "crates/suss-compile/tests/core_state.rs::non_atom_references_use_the_protocols"
+  },
+  "swap-vals!": {
+    "2": "crates/suss-compile/tests/core_state.rs::non_atom_references_use_the_protocols",
+    "3": "crates/suss-compile/tests/core_state.rs::validators_reject_before_any_change",
+    "4": "tests/oracle/expression-core-cases.json#arity-variadic",
+    "4+": "crates/suss-compile/tests/core_state.rs::swap_and_reset_variants_return_clojure_values"
+  },
+  "symbol": {
+    "1": "tests/oracle/tree-node-cases.json#comparable-symbol",
+    "2": "tests/oracle/sorted-prerequisite-cases.json#symbol-utf16"
+  },
+  "symbol-identical?": {
+    "2": "tests/oracle/core-import-cases.json#coverage-raw-map"
+  },
+  "symbol?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-munge"
+  },
+  "tagged-literal": {
+    "2": "crates/suss-cli/tests/read_string.rs::reader_conditionals_need_opts_as_in_clojure"
+  },
+  "tagged-literal?": {
+    "1": "crates/suss-cli/tests/read_string.rs::reader_conditionals_need_opts_as_in_clojure"
+  },
+  "take": {
+    "1": "tests/oracle/transducer-cases.json#partition-by-key",
+    "2": "tests/oracle/transducer-cases.json#repeated-demand"
+  },
+  "take-last": {
+    "2": "tests/oracle/transducer-cases.json#leading-trailing"
+  },
+  "take-nth": {
+    "1": "crates/suss-cli/tests/portable_take_nth.rs::take_nth_preserves_lazy_and_transducer_arities",
+    "2": "crates/suss-cli/tests/portable_take_nth.rs::take_nth_preserves_lazy_and_transducer_arities"
+  },
+  "take-while": {
+    "1": "tests/oracle/sorted-tree-cases.json#take-while-rf-arities",
+    "2": "tests/oracle/sorted-tree-cases.json#take-while-lazy-values"
+  },
+  "tap>": {
+    "1": "tests/oracle/core-import-cases.json#coverage-tap-hook"
+  },
+  "test": {
+    "1": "tests/oracle/core-import-cases.json#coverage-test"
+  },
+  "to-array": {
+    "1": "tests/oracle/core-import-cases.json#coverage-older-public-functions"
+  },
+  "to-array-2d": {
+    "1": "tests/oracle/core-import-cases.json#coverage-rows"
+  },
+  "trampoline": {
+    "1": "tests/oracle/transducer-cases.json#trampoline-arity",
+    "1+": "tests/oracle/transducer-cases.json#trampoline-arity"
+  },
+  "transduce": {
+    "3": "tests/oracle/hamt-sequence-cases.json#transduce-no-init",
+    "4": "tests/oracle/hamt-sequence-cases.json#transduce-init"
+  },
+  "transformer-iterator": {
+    "3": "tests/oracle/core-import-cases.json#coverage-raw-iterators"
+  },
+  "transient": {
+    "1": "tests/oracle/expression-core-cases.json#arity-lookup"
+  },
+  "tree-seq": {
+    "3": "crates/suss-compile/tests/core_state.rs::sequence_helpers_and_ident_predicates_follow_clojure"
+  },
+  "true?": {
+    "1": "tests/oracle/portable-cases.json#predicate-true-nan"
+  },
+  "truth_": {
+    "1": "tests/oracle/expression-core-cases.json#arity-internal"
+  },
+  "type": {
+    "1": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "type->str": {
+    "1": "tests/oracle/expression-core-cases.json#arity-runtime"
+  },
+  "unchecked-add": {
+    "2": "crates/suss-cli/tests/clojure_longs_doubles.rs::long_arithmetic_is_exact_and_checked"
+  },
+  "unchecked-add-int": {
+    "2": "tests/oracle/core-import-cases.json#coverage-unchecked-int"
+  },
+  "unchecked-byte": {
+    "1": "crates/suss-compile/tests/portable_unboxed_locals.rs::known_double_core_results_stay_raw_and_execute"
+  },
+  "unchecked-char": {
+    "1": "tests/oracle/core-import-cases.json#coverage-char"
+  },
+  "unchecked-dec": {
+    "1": "crates/suss-cli/tests/clojure_local_numeric_hints.rs::runtime_and_macro_preserve_local_hint_semantics"
+  },
+  "unchecked-dec-int": {
+    "1": "tests/oracle/core-import-cases.json#coverage-unchecked-int"
+  },
+  "unchecked-divide-int": {
+    "2": "tests/oracle/core-import-cases.json#coverage-unchecked-int"
+  },
+  "unchecked-double": {
+    "1": "crates/suss-cli/tests/compiled_core_casts.rs::coercions_answer_as_calls_do"
+  },
+  "unchecked-float": {
+    "1": "crates/suss-compile/tests/portable_unboxed_locals.rs::known_double_core_results_stay_raw_and_execute"
+  },
+  "unchecked-inc": {
+    "1": "crates/suss-cli/tests/clojure_longs_doubles.rs::long_arithmetic_is_exact_and_checked"
+  },
+  "unchecked-inc-int": {
+    "1": "tests/oracle/core-import-cases.json#coverage-unchecked-int"
+  },
+  "unchecked-int": {
+    "1": "crates/suss-compile/tests/portable_unboxed_locals.rs::known_double_core_results_stay_raw_and_execute"
+  },
+  "unchecked-long": {
+    "1": "crates/suss-cli/tests/compiled_core_casts.rs::raw_operands_coerce_inline"
+  },
+  "unchecked-max": {
+    "1": "tests/oracle/expression-core-cases.json#public-macro-numbers",
+    "2": "tests/oracle/expression-core-cases.json#public-macro-numbers",
+    "2+": "tests/oracle/expression-core-cases.json#public-macro-numbers"
+  },
+  "unchecked-min": {
+    "1": "tests/oracle/expression-core-cases.json#public-macro-numbers",
+    "2": "tests/oracle/expression-core-cases.json#public-macro-numbers",
+    "2+": "tests/oracle/expression-core-cases.json#public-macro-numbers"
+  },
+  "unchecked-multiply": {
+    "2": "crates/suss-cli/tests/clojure_longs_doubles.rs::long_arithmetic_is_exact_and_checked"
+  },
+  "unchecked-multiply-int": {
+    "2": "tests/oracle/core-import-cases.json#coverage-unchecked-int"
+  },
+  "unchecked-negate": {
+    "1": "crates/suss-cli/tests/clojure_longs_doubles.rs::long_arithmetic_is_exact_and_checked"
+  },
+  "unchecked-negate-int": {
+    "1": "tests/oracle/core-import-cases.json#coverage-unchecked-int"
+  },
+  "unchecked-remainder-int": {
+    "2": "tests/oracle/core-import-cases.json#coverage-unchecked-int"
+  },
+  "unchecked-short": {
+    "1": "crates/suss-compile/tests/portable_unboxed_locals.rs::known_double_core_results_stay_raw_and_execute"
+  },
+  "unchecked-subtract": {
+    "2": "crates/suss-compile/tests/portable_unboxed_locals.rs::known_long_core_results_stay_raw_and_execute"
+  },
+  "unchecked-subtract-int": {
+    "2": "tests/oracle/core-import-cases.json#coverage-unchecked-int"
+  },
+  "underive": {
+    "2": "crates/suss-compile/tests/core_state.rs::the_global_hierarchy_backs_the_two_argument_forms",
+    "3": "crates/suss-compile/tests/core_state.rs::derive_builds_clojure_hierarchies"
+  },
+  "unreduced": {
+    "1": "tests/oracle/reduction-cases.json#unreduced-value"
+  },
+  "unsafe-bit-and": {
+    "2": "tests/oracle/expression-core-cases.json#public-macro-numbers",
+    "2+": "tests/oracle/expression-core-cases.json#public-macro-numbers"
+  },
+  "unsigned-bit-shift-right": {
+    "2": "tests/oracle/bitwise-hash-cases.json#unsigned"
+  },
+  "update": {
+    "3": "tests/oracle/record-graph-runtime-cases.json#update-args-0",
+    "4": "tests/oracle/record-graph-runtime-cases.json#update-args-1",
+    "5": "tests/oracle/record-graph-runtime-cases.json#update-args-2",
+    "6": "tests/oracle/record-graph-runtime-cases.json#update-args-3",
+    "6+": "tests/oracle/record-graph-runtime-cases.json#update-args-4"
+  },
+  "update-in": {
+    "3": "tests/oracle/record-helper-cases.json#update-in-args-0",
+    "4": "tests/oracle/record-helper-cases.json#update-in-args-1",
+    "5": "tests/oracle/record-helper-cases.json#update-in-args-2",
+    "6": "tests/oracle/record-helper-cases.json#update-in-args-3",
+    "6+": "tests/oracle/record-helper-cases.json#update-in-args-4"
+  },
+  "update-keys": {
+    "2": "tests/oracle/core-import-cases.json#coverage-update"
+  },
+  "update-vals": {
+    "2": "tests/oracle/core-import-cases.json#coverage-update"
+  },
+  "use": {
+    "0+": "crates/suss-cli/tests/compiled_macro_imports.rs::namespace_session_compiled_macro_imports_execute_phase_dependencies_and_aliases"
+  },
+  "use-macros": {
+    "0+": "crates/suss-cli/tests/compiled_macro_imports.rs::namespace_session_compiled_macro_imports_execute_phase_dependencies_and_aliases"
+  },
+  "uuid": {
+    "1": "tests/oracle/core-import-cases.json#coverage-uuid"
+  },
+  "uuid?": {
+    "1": "tests/oracle/core-import-cases.json#coverage-random-uuid"
+  },
+  "val": {
+    "1": "tests/oracle/macro-map-cases.json#entry"
+  },
+  "vals": {
+    "1": "tests/oracle/sorted-tree-cases.json#vals-ordered"
+  },
+  "var?": {
+    "1": "tests/oracle/symbol-conversion-cases.json#symbol-var-predicate"
+  },
+  "vary-meta": {
+    "2": "tests/oracle/record-helper-cases.json#vary-meta-args-0",
+    "3": "tests/oracle/record-helper-cases.json#vary-meta-args-1",
+    "4": "tests/oracle/record-helper-cases.json#vary-meta-args-2",
+    "5": "tests/oracle/record-helper-cases.json#vary-meta-args-3",
+    "6": "tests/oracle/record-helper-cases.json#vary-meta-args-4",
+    "6+": "tests/oracle/record-helper-cases.json#vary-meta-args-5"
+  },
+  "vec": {
+    "1": "tests/oracle/expression-core-cases.json#public-macro-amap"
+  },
+  "vector": {
+    "0": "tests/oracle/core-import-cases.json#coverage-older-public-functions",
+    "0+": "tests/oracle/core-import-cases.json#coverage-older-public-functions"
+  },
+  "vector?": {
+    "1": "tests/oracle/tree-node-cases.json#rednode-equiv"
+  },
+  "volatile!": {
+    "1": "tests/oracle/core-import-cases.json#coverage-raw-protocols"
+  },
+  "volatile?": {
+    "1": "crates/suss-compile/tests/core_state.rs::volatiles_are_unwatched_mutable_references"
+  },
+  "vreset!": {
+    "2": "crates/suss-compile/tests/core_state.rs::volatiles_are_unwatched_mutable_references"
+  },
+  "vswap!": {
+    "2+": "crates/suss-compile/tests/core_state.rs::volatiles_are_unwatched_mutable_references"
+  },
+  "when": {
+    "1+": "tests/oracle/control-flow-cases.json#when-nil"
+  },
+  "when-first": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-when-first"
+  },
+  "when-let": {
+    "1+": "tests/oracle/when-let-cases.json#truthiness-scope-and-body-order"
+  },
+  "when-not": {
+    "1+": "tests/oracle/control-flow-cases.json#when-not-nil"
+  },
+  "when-some": {
+    "1+": "crates/suss-compile/tests/portable_aot_wit_composites.rs::wit_native_values_across_fragments_and_scalar_options"
+  },
+  "while": {
+    "1+": "tests/oracle/expression-core-cases.json#public-macro-while"
+  },
+  "with-meta": {
+    "2": "tests/oracle/identity-hash-cases.json#with-meta-clear"
+  },
+  "with-out-str": {
+    "0+": "tests/oracle/expression-core-cases.json#library-format-index"
+  },
+  "with-redefs": {
+    "1+": "tests/oracle/portable-cases.json#dynamic-set-under-redefs"
+  },
+  "write-all": {
+    "1+": "crates/suss-compile/tests/compiled_printing.rs::string_buffer_writer_preserves_utf16_and_returns_the_buffer"
+  },
+  "zero?": {
+    "1": "tests/oracle/murmur-hash-cases.json#zero-nan"
+  },
+  "zipmap": {
+    "2": "tests/oracle/record-graph-runtime-cases.json#zipmap-empty"
+  }
+}

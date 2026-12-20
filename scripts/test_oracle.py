@@ -205,10 +205,6 @@ class OracleTest(unittest.TestCase):
             self.assertEqual(oracle.check_entry(entry, manifest['clojure']), [], entry['name'])
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class MigrationExamples(unittest.TestCase):
     def test_guide_matches_cases_executed_in_both_stores(self):
         import re
@@ -220,3 +216,7 @@ class MigrationExamples(unittest.TestCase):
         self.assertTrue(cases)
         self.assertEqual(len(examples), guide.count('```clojure'))
         self.assertCountEqual(examples, cases)
+
+
+if __name__ == '__main__':
+    unittest.main()

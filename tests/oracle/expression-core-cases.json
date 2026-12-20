@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "1cc2ab64bdbfa6c31c79ebea9bb2bfc7218a9b87b0cd0a31b1d4048033a56d6a",
+  "cases-sha256": "41b04bd457a8b40de8b14a8e2a3f152681b0ce9a7b2eb78deb6b265a4fa50b1f",
   "cases": [
     {
       "id": "expression-core-00",
@@ -910,6 +910,324 @@
       "id": "library-format-special",
       "source": "(mapv #(format \"%+07.2f\" %) [nil ##NaN ##Inf ##-Inf])",
       "expected": "[\"     nu\" \"    NaN\" \"+Infinity\" \"-Infinity\"]"
+    },
+    {
+      "id": "arity-factory-0",
+      "source": "[(instance? StringBufferWriter (->StringBufferWriter nil)) (try (->Symbol nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Var nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Reduced nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->IndexedSeqIterator nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->IndexedSeq nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->RSeq nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-1",
+      "source": "[(try (->MetaFn nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->List nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->EmptyList nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Cons nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Keyword nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (instance? LazySeq (->LazySeq nil nil nil nil)) (try (->ChunkBuffer nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-2",
+      "source": "[(try (->ArrayChunk nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ChunkedCons nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->StringIter nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ArrayIter nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->SeqIter nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Many nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Single nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-3",
+      "source": "[(try (->Empty) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->MultiIterator nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransformerIterator nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Atom nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Volatile nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Cycle nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Repeat nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-4",
+      "source": "[(try (->Iterate nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->VectorNode nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->RangedIterator nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentVector nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ChunkedSeq nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Subvec nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransientVector nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-5",
+      "source": "[(try (->PersistentQueueIter nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentQueueSeq nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentQueue nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->NeverEquiv) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (instance? RecordIter (->RecordIter nil nil nil nil nil)) (instance? MapEntry (->MapEntry nil nil nil)) (try (->PersistentArrayMapSeq nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-6",
+      "source": "[(try (->PersistentArrayMapIterator nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentArrayMap nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransientArrayMap nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Box nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->NodeIterator nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->BitmapIndexedNode nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ArrayNodeIterator nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-7",
+      "source": "[(try (->ArrayNode nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->HashCollisionNode nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->NodeSeq nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ArrayNodeSeq nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->HashMapIter nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentHashMap nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransientHashMap nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-8",
+      "source": "[(try (->PersistentTreeMapSeq nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->BlackNode nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->RedNode nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentTreeMap nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->KeySeq nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ValSeq nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->HashSetIter nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-9",
+      "source": "[(try (->PersistentHashSet nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransientHashSet nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentTreeSet nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ArrayList nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->IntegerRangeChunk nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->RangeIterator nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->IntegerRange nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-10",
+      "source": "[(try (->Range nil nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (instance? Delay (->Delay (fn [] 42) nil nil)) (try (->Eduction nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (instance? MultiFn (->MultiFn \"arity\" identity :default (atom (make-hierarchy)) {} {} {} nil nil nil)) (try (->UUID nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TaggedLiteral nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Namespace nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-predicates",
+      "source": "[(sequential? [1]) (boolean? false) (ident? :a) (simple-ident? 'x) (qualified-ident? :a/x) (simple-symbol? 'x) (qualified-symbol? 'a/x) (simple-keyword? :x) (qualified-keyword? :a/x) (special-symbol? 'if)]",
+      "expected": "[true true true true true true true true true true]"
+    },
+    {
+      "id": "arity-casts",
+      "source": "[(alength (bytes (byte-array 1))) (alength (shorts (short-array 2))) (alength (floats (float-array 3))) (alength (doubles (double-array 2 1.0))) (alength (longs (long-array 1)))]",
+      "expected": "[1 2 3 2 1]"
+    },
+    {
+      "id": "arity-variadic",
+      "source": "[(bit-and 7 6 3) (not= 1) (not= 1 1 2) (disj #{1}) (hash-set) (mapv + [1] [2] [3]) (mapv + [1] [2] [3] [4]) (dorun 2 (range 5)) (swap-vals! (atom 1) + 2 3) (persistent! (conj! (conj! (conj!)) 1)) (persistent! (disj! (transient #{1 2 3}) 1 2))]",
+      "expected": "[2 false true #{1} #{} [6] [10] nil [1 6] [1] #{3}]"
+    },
+    {
+      "id": "arity-control",
+      "source": "[(str ((memfn charAt i) \"abc\" 1)) (if-some [x false] x 2) (assert true \"pass\")]",
+      "expected": "[\"b\" false nil]"
+    },
+    {
+      "id": "arity-internal",
+      "source": "[(str_) (str_ 42) (str_ \"a\" 1) (truth_ 0) (mask 62 1) (bitpos 3 0)]",
+      "oracle": "suss",
+      "expected": "[\"\" \"42\" \"a1\" true 31 8]",
+      "why": "Test the internal string and HAMT macro implementations inside compiled core.",
+      "privileged": true
+    },
+    {
+      "id": "arity-runtime",
+      "source": "[(char? \"x\") (and (native-satisfies? ICounted nil) (zero? (count nil))) (pr-str* [1 2]) (integer? (hash-keyword :a)) (string? (type->str (type [1]))) (*exec-tap-fn* (fn [] nil))]",
+      "oracle": "suss",
+      "expected": "[true true \"[1 2]\" true true true]",
+      "why": "Suss extends ICounted to nil and exposes printer, character, keyword and tap helpers in compiled core."
+    },
+    {
+      "id": "arity-chunks",
+      "source": "(let [xs [1 2 3] a (array 1 2 3)] [(first (chunked-seq xs 0 0)) (first (chunked-seq xs a 0 1)) (first (chunked-seq xs a 0 2 {})) (count (array-chunk a 1)) (let [x [1 2 3] a (object-array 2 x)] (and (identical? x (aget a 0)) (identical? x (aget a 1)))) ((mk-bound-fn (sorted-set 1 2) < 2) 1)])",
+      "oracle": "suss",
+      "expected": "[1 2 3 2 true true]",
+      "why": "Suss supports the ClojureScript object-array fill arity and direct chunk and sorted-bound helpers."
+    },
+    {
+      "id": "arity-lookup",
+      "source": "(let [entry (first {:x 1}) v (transient [])] [(-lookup {} :x :missing) (-key entry) (-val entry) (-deref (atom 7)) (-persistent! (-conj! v 1)) (count (-drop-first (array-chunk (array 1 2)))) (empty? (-chunked-rest (seq [1])))])",
+      "oracle": "suss",
+      "expected": "[:missing :x 1 7 [1] 1 true]",
+      "why": "Suss exposes this portable ClojureScript helper without a JVM equivalent."
+    },
+    {
+      "id": "arity-multi",
+      "source": "(let [m (->MultiFn \"probe\" identity :default (atom (make-hierarchy)) {} {} {} nil nil nil)] (-add-method m :x identity) (-prefer-method m :x :y) (let [r [((-get-method m :x) 42) (count (-methods m)) (contains? (get (-prefers m) :x) :y) (-default-dispatch-val m) ((-dispatch-fn m) :x)]] (-remove-method m :x) (-reset m) [r (empty? (-methods m))]))",
+      "oracle": "suss",
+      "expected": "[[42 1 true :default :x] true]",
+      "why": "Suss exposes this portable ClojureScript helper without a JVM equivalent."
+    },
+    {
+      "id": "arity-print",
+      "source": "(let [buf (BootstrapPrinterStringBuffer. nil) w (StringBufferWriter. buf)] (pr-seq-writer [1 2] w nil) (print-prefix-map \"#\" {:k 3} pr-writer w nil) [(boolean (print-meta? nil 1)) (.toString buf) (prn-str-with-opts [1] nil)])",
+      "oracle": "suss",
+      "expected": "[false \"1 2#{:k 3}\" \"1\\n\"]",
+      "why": "Write through the compiled core buffer and printer protocols.",
+      "privileged": true
+    },
+    {
+      "id": "arity-conj-extension",
+      "source": "(persistent! (conj! (transient []) 1 2 3))",
+      "oracle": "suss",
+      "expected": "[1 2 3]",
+      "why": "The Suss transient adapter retains the additional variadic arity of the pinned portable API."
+    },
+    {
+      "id": "arity-swap",
+      "source": "(let [x (reify ISwap (-swap! [_ f] (f 1)) (-swap! [_ f a] (f 1 a)) (-swap! [_ f a b] (f 1 a b)) (-swap! [_ f a b xs] (apply f 1 a b xs)))] [(-swap! x inc) (-swap! x + 2) (-swap! x + 2 3) (-swap! x + 2 3 [4])])",
+      "oracle": "suss",
+      "expected": "[2 3 6 10]",
+      "why": "Suss exposes this portable ClojureScript helper without a JVM equivalent."
+    },
+    {
+      "id": "arity-invoke-0",
+      "source": "(let [f (reify IFn (-invoke [this] 0) (-invoke [this x0] 1) (-invoke [this x0 x1] 2) (-invoke [this x0 x1 x2] 3) (-invoke [this x0 x1 x2 x3] 4) (-invoke [this x0 x1 x2 x3 x4] 5))] [(f) (f nil) (f nil nil) (f nil nil nil) (f nil nil nil nil) (f nil nil nil nil nil)])",
+      "oracle": "suss",
+      "expected": "[0 1 2 3 4 5]",
+      "why": "Call a nominal IFn through the receiver-inclusive signatures. Ordinary function syntax supplies the receiver implicitly."
+    },
+    {
+      "id": "arity-invoke-1",
+      "source": "(let [f (reify IFn (-invoke [this x0 x1 x2 x3 x4 x5] 6) (-invoke [this x0 x1 x2 x3 x4 x5 x6] 7) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7] 8) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8] 9) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9] 10) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10] 11))] [(f nil nil nil nil nil nil) (f nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil)])",
+      "oracle": "suss",
+      "expected": "[6 7 8 9 10 11]",
+      "why": "Call a nominal IFn through the receiver-inclusive signatures. Ordinary function syntax supplies the receiver implicitly."
+    },
+    {
+      "id": "arity-invoke-2",
+      "source": "(let [f (reify IFn (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11] 12) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12] 13) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13] 14) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14] 15) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15] 16) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16] 17))] [(f nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil)])",
+      "oracle": "suss",
+      "expected": "[12 13 14 15 16 17]",
+      "why": "Call a nominal IFn through the receiver-inclusive signatures. Ordinary function syntax supplies the receiver implicitly."
+    },
+    {
+      "id": "arity-invoke-3",
+      "source": "(let [f (reify IFn (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17] 18) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17 x18] 19) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17 x18 x19] 20) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17 x18 x19 x20] 21))] [(f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil)])",
+      "oracle": "suss",
+      "expected": "[18 19 20 21]",
+      "why": "Call a nominal IFn through the receiver-inclusive signatures. Ordinary function syntax supplies the receiver implicitly."
+    },
+    {
+      "id": "migration-libraries",
+      "source": "(string/join \", \" (sort (sets/union #{\"tea\" \"coffee\"} #{\"tea\" \"water\"})))",
+      "expected": "\"coffee, tea, water\""
+    },
+    {
+      "id": "migration-parse",
+      "source": "[(parse-long \"42\") (parse-long \"4x\") (parse-long \"9223372036854775808\")]",
+      "expected": "[42 nil nil]"
+    },
+    {
+      "id": "migration-clock",
+      "source": "(let [age-ms (fn [now created] (- (now) created))] (age-ms (constantly 1500) 1200))",
+      "expected": "300"
+    },
+    {
+      "id": "migration-root",
+      "source": "(let [within? (fn [x y radius] (<= (+ (* x x) (* y y)) (* radius radius)))] [(within? 3 4 5) (within? 3 4 4)])",
+      "expected": "[true false]"
+    },
+    {
+      "id": "migration-catch",
+      "source": "(try (throw (ex-info \"Zero divisor\" {:kind :zero-divisor})) (catch :default e (if (= :zero-divisor (:kind (ex-data e))) :undefined (throw e))))",
+      "expected": ":undefined"
+    },
+    {
+      "id": "migration-chars",
+      "source": "[(char? \"a\") (string? \\a) (= \\a \"a\") (pr-str \\a) (count \"\ud83d\ude00\")]",
+      "oracle": "suss",
+      "why": "The Suss design represents each character as a one-unit UTF-16 string.",
+      "expected": "[true true true \"\\\"a\\\"\" 2]"
+    },
+    {
+      "id": "migration-coverage-comprehensions",
+      "source": "[(vec (for [x [1 2]] (inc x))) (let [a (atom 0)] (dotimes [_ 3] (swap! a inc)) @a) (condp = 3 3 :yes :no) (some-> \"abcd\" (subs 1 3))]",
+      "expected": "[[2 3] 3 :yes \"bc\"]"
+    },
+    {
+      "id": "migration-coverage-sequences",
+      "source": "[(vec (sort-by count [\"aa\" \"b\"])) (vec (keep identity [nil 1])) (vec (distinct [1 1 2])) (frequencies [:a :a]) (nthnext [1 2] 1) (persistent! (pop! (transient [1 2])))]",
+      "expected": "[[\"b\" \"aa\"] [1] [1 2] {:a 2} (2) [1]]"
+    },
+    {
+      "id": "migration-coverage-text",
+      "source": "[(with-out-str (print \"ok\")) ((memoize inc) 1) (re-find #\"b+\" \"abbc\") (re-matches #\"b+\" \"bb\") (format \"%05.2f\" 3.14159)]",
+      "expected": "[\"ok\" 2 \"bb\" \"bb\" \"03.14\"]"
+    },
+    {
+      "id": "arity-storage-0",
+      "source": "[(instance? StringBufferWriter (StringBufferWriter. nil)) (instance? Symbol (Symbol. nil nil nil nil nil)) (instance? Var (Var. nil nil nil)) (instance? Reduced (Reduced. nil)) (instance? IndexedSeqIterator (IndexedSeqIterator. nil nil)) (instance? IndexedSeq (IndexedSeq. nil nil nil)) (instance? RSeq (RSeq. nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-1",
+      "source": "[(instance? MetaFn (MetaFn. nil nil)) (instance? List (List. nil nil nil nil nil)) (instance? EmptyList (EmptyList. nil)) (instance? Cons (Cons. nil nil nil nil)) (instance? Keyword (Keyword. nil nil nil nil)) (instance? LazySeq (LazySeq. nil nil nil nil)) (instance? ChunkBuffer (ChunkBuffer. nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-2",
+      "source": "[(instance? ArrayChunk (ArrayChunk. nil nil nil)) (instance? ChunkedCons (ChunkedCons. nil nil nil nil)) (instance? StringIter (StringIter. nil nil)) (instance? ArrayIter (ArrayIter. nil nil)) (instance? SeqIter (SeqIter. nil nil)) (instance? Many (Many. nil)) (instance? Single (Single. nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-3",
+      "source": "[(instance? Empty (Empty.)) (instance? MultiIterator (MultiIterator. nil)) (instance? TransformerIterator (TransformerIterator. nil nil nil nil nil nil)) (instance? Atom (Atom. nil nil nil nil)) (instance? Volatile (Volatile. nil)) (instance? Cycle (Cycle. nil nil nil nil nil)) (instance? Repeat (Repeat. nil nil nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-4",
+      "source": "[(instance? Iterate (Iterate. nil nil nil nil nil)) (instance? VectorNode (VectorNode. nil nil)) (instance? RangedIterator (RangedIterator. nil nil nil nil nil nil)) (instance? PersistentVector (PersistentVector. nil nil nil nil nil nil)) (instance? ChunkedSeq (ChunkedSeq. nil nil nil nil nil nil)) (instance? Subvec (Subvec. nil nil nil nil nil)) (instance? TransientVector (TransientVector. nil nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-5",
+      "source": "[(instance? PersistentQueueIter (PersistentQueueIter. nil nil)) (instance? PersistentQueueSeq (PersistentQueueSeq. nil nil nil nil)) (instance? PersistentQueue (PersistentQueue. nil nil nil nil nil)) (instance? NeverEquiv (NeverEquiv.)) (instance? RecordIter (RecordIter. nil nil nil nil nil)) (instance? MapEntry (MapEntry. nil nil nil)) (instance? PersistentArrayMapSeq (PersistentArrayMapSeq. nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-6",
+      "source": "[(instance? PersistentArrayMapIterator (PersistentArrayMapIterator. nil nil nil)) (instance? PersistentArrayMap (PersistentArrayMap. nil nil nil nil)) (instance? TransientArrayMap (TransientArrayMap. nil nil nil)) (instance? Box (Box. nil)) (instance? NodeIterator (NodeIterator. nil nil nil nil)) (instance? BitmapIndexedNode (BitmapIndexedNode. nil nil nil)) (instance? ArrayNodeIterator (ArrayNodeIterator. nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-7",
+      "source": "[(instance? ArrayNode (ArrayNode. nil nil nil)) (instance? HashCollisionNode (HashCollisionNode. nil nil nil nil)) (instance? NodeSeq (NodeSeq. nil nil nil nil nil)) (instance? ArrayNodeSeq (ArrayNodeSeq. nil nil nil nil nil)) (instance? HashMapIter (HashMapIter. nil nil nil)) (instance? PersistentHashMap (PersistentHashMap. nil nil nil nil nil nil)) (instance? TransientHashMap (TransientHashMap. nil nil nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-8",
+      "source": "[(instance? PersistentTreeMapSeq (PersistentTreeMapSeq. nil nil nil nil nil)) (instance? BlackNode (BlackNode. nil nil nil nil nil)) (instance? RedNode (RedNode. nil nil nil nil nil)) (instance? PersistentTreeMap (PersistentTreeMap. nil nil nil nil nil)) (instance? KeySeq (KeySeq. nil nil)) (instance? ValSeq (ValSeq. nil nil)) (instance? HashSetIter (HashSetIter. nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-9",
+      "source": "[(instance? PersistentHashSet (PersistentHashSet. nil nil nil)) (instance? TransientHashSet (TransientHashSet. nil)) (instance? PersistentTreeSet (PersistentTreeSet. nil nil nil)) (instance? ArrayList (ArrayList. nil)) (instance? IntegerRangeChunk (IntegerRangeChunk. nil nil nil)) (instance? RangeIterator (RangeIterator. nil nil nil)) (instance? IntegerRange (IntegerRange. nil nil nil nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-10",
+      "source": "[(instance? Range (Range. nil nil nil nil nil nil nil)) (instance? Delay (Delay. (fn [] 42) nil nil)) (instance? Eduction (Eduction. nil nil)) (instance? MultiFn (MultiFn. \"arity\" identity :default (atom (make-hierarchy)) {} {} {} nil nil nil)) (instance? UUID (UUID. nil nil)) (instance? TaggedLiteral (TaggedLiteral. nil nil)) (instance? Namespace (Namespace. nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
     }
   ]
 }
