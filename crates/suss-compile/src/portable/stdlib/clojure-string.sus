@@ -44,7 +44,7 @@
           (and (<= 8192 c 8202) (not= c 8199))
           (= c 8232) (= c 8233) (= c 8287) (= c 12288)))))
 
-(def blank? (fn [s] (or (nil? s) (every? whitespace? (checked s)))))
+(def blank? (fn [s] (or (not s) (every? whitespace? (checked s)))))
 (def triml
   (fn [s]
     (let [n (count (checked s))]
@@ -69,7 +69,8 @@
 
 (def ^:private search
   (fn [s value start backwards?]
-    (let [s (text s) n (count s) width (count (checked value)) last-start (- n width)]
+    (let [s (text s) n (count s) width (count (checked value)) last-start (- n width)
+          start (unchecked-int start)]
       (loop [i (if backwards? (min start last-start)
                    (if (zero? width) (min n (max 0 start)) (max 0 start)))]
         (when (<= 0 i last-start)

@@ -236,6 +236,9 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
             return symbol.clone();
         }
         let scope = self.environment.namespace_scope(self.phase);
+        // Bootstrap macros emit public names at their point of origin. A
+        // later walk cannot distinguish these from equal caller symbols.
+        let core = if scope.namespace == "suss.core" { "clojure.core" } else { "cljs.core" };
         if let Some(namespace) = &symbol.namespace {
             let namespace = scope
                 .aliases
@@ -244,7 +247,7 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
                 .map_or(namespace.as_str(), String::as_str);
             return Symbol::namespaced(
                 if matches!(namespace, "suss.core" | "clojure.core") {
-                    "cljs.core"
+                    core
                 } else {
                     namespace
                 },
@@ -261,7 +264,7 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
             let global = binding.global();
             return Symbol::namespaced(
                 if global.namespace() == "suss.core" {
-                    "cljs.core"
+                    core
                 } else {
                     global.namespace()
                 },
@@ -271,7 +274,7 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
         if let Some((namespace, name)) = scope.macro_refers.get(&symbol.name) {
             return Symbol::namespaced(
                 if namespace == "suss.core" {
-                    "cljs.core"
+                    core
                 } else {
                     namespace
                 },
@@ -283,7 +286,7 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
             .resolve_bootstrap_macro(self.phase, symbol)
             .is_some()
         {
-            return Symbol::namespaced("cljs.core", &symbol.name);
+            return Symbol::namespaced(core, &symbol.name);
         }
         // Reader resolution knows core declarations before they are loaded in
         // this bounded runtime. Ordinary HIR resolution still requires actual
@@ -293,7 +296,7 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
                 .binary_search(&symbol.name.as_str())
                 .is_ok()
         {
-            return Symbol::namespaced("cljs.core", &symbol.name);
+            return Symbol::namespaced(core, &symbol.name);
         }
         Symbol::namespaced(scope.namespace, &symbol.name)
     }

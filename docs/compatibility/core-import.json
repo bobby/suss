@@ -196,7 +196,7 @@
     },
     "patterns": {
       "path": "docs/compatibility/bootstrap/patterns.sus",
-      "sha256": "835ffedcff67aef9a8ef0d0687f63809f8a0ce04415397135805ab9c0f619dda"
+      "sha256": "87cc24ae8e1b1aa4d52658e70724932b766940f7b470912a921cbb405278e0c5"
     },
     "bindings": {
       "path": "docs/compatibility/bootstrap/checked-bindings.sus",

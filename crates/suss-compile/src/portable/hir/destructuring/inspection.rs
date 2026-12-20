@@ -51,6 +51,9 @@ impl Analyzer<'_> {
                 call(form, "if", arms)
             }
             IfNot | IfLet if args.len() == 2 => {
+                if operation == IfLet && !matches!(&args[0].kind, Kind::Vector(pair) if pair.len() == 2) {
+                    return Err(invalid());
+                }
                 let op = if operation == IfNot {
                     "clojure.core/if-not"
                 } else {
@@ -136,46 +139,5 @@ impl Analyzer<'_> {
             ),
             _ => return Ok(None),
         }))
-    }
-}
-
-impl Analyzer<'_> {
-    /// Expansion inspection exposes the public core namespace. Leave names
-    /// supplied by callers alone, including explicit implementation qualifiers.
-    pub(in crate::portable::hir) fn public_expansion_symbols(
-        &mut self,
-        input: &Form,
-        output: &mut Form,
-    ) -> Result<(), Diagnostic> {
-        let internal =
-            |s: &Symbol| matches!(s.namespace.as_deref(), Some("suss.core" | "cljs.core"));
-        let mut supplied = std::collections::HashSet::new();
-        let mut forms = vec![input];
-        while let Some(form) = forms.pop() {
-            self.expander.charge_expansion_work(1, form.span.clone())?;
-            match &form.kind {
-                Kind::Symbol(s) if internal(s) => {
-                    supplied.insert(s);
-                }
-                Kind::List(xs) | Kind::Vector(xs) | Kind::Map(xs) | Kind::Set(xs) => {
-                    forms.extend(xs)
-                }
-                _ => {}
-            }
-        }
-        let mut forms = vec![output];
-        while let Some(form) = forms.pop() {
-            self.expander.charge_expansion_work(1, form.span.clone())?;
-            match &mut form.kind {
-                Kind::Symbol(s) if internal(s) && !supplied.contains(&*s) => {
-                    s.namespace = Some("clojure.core".into());
-                }
-                Kind::List(xs) | Kind::Vector(xs) | Kind::Map(xs) | Kind::Set(xs) => {
-                    forms.extend(xs)
-                }
-                _ => {}
-            }
-        }
-        Ok(())
     }
 }

@@ -9,14 +9,15 @@
   ],
   "upstream-range-sha256": "fa3aeae65314942683a95b0f692b2bed4d437723e83edd8048a2fdfafa918cc8",
   "adapted-source": "docs/compatibility/bootstrap/defn.sus",
-  "adapted-file-sha256": "e68c94fcf3f693bf820c04862fc636189dcbd186ec461f48af0c4c4253e76a93",
+  "adapted-file-sha256": "246e671a671f419c45bd188e9364f6d3f53716f4a15df7787b8796dbf2ecef8a",
   "license": "EPL-1.0",
   "adaptations": [
     "Execute macro as compiled Suss in the isolated native Macro Store.",
     "Use existing native fn multi-arity/variadic lowering instead of JavaScript function properties and jsdoc.",
     "Accumulate signatures/arglists through retained sequence/vector operations instead of compiler-specific sigs helper.",
     "Use language ex-info for invalid definition diagnostics; upstream uses JavaScript Error.",
-    "Carry a defn declaration's :tag as fn-form :rettag, as Clojure 1.12.6 defn does; a plain def tag does not convert its initializer function's result."
+    "Carry a defn declaration's :tag as fn-form :rettag, as Clojure 1.12.6 defn does; a plain def tag does not convert its initializer function's result.",
+    "Qualify generated fn forms with the public clojure.core spelling."
   ],
   "status": "in-progress; selected public component regressions execute; complete portable defn acceptance remains open",
   "license-file": "runtime/core-import/epl-v10.html",

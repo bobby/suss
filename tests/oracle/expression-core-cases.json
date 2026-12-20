@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "025ccdebd7e66991caab66cc18e83b7480dd5c128ce2cce5d214744b8e03c40c",
+  "cases-sha256": "63742b8a18e109054346dc62eeb95a148b587e647974e20e3448eac56d4484b9",
   "cases": [
     {
       "id": "expression-core-00",
@@ -653,6 +653,31 @@
       "id": "library-expand-library",
       "source": "[(first (macroexpand-1 '(doseq [x xs] x))) (first (last (macroexpand-1 '(defn f [x] x)))) (macroexpand '(when a (throw :never))) (macroexpand-1 '(-> x cljs.core/identity))]",
       "expected": "[clojure.core/loop clojure.core/fn (if a (do (throw :never))) (cljs.core/identity x)]"
+    },
+    {
+      "id": "library-string-bounds",
+      "source": "[(string/blank? false) (string/index-of \"abc\" \"a\" 4294967296) (string/last-index-of \"aa\" \"a\" 4294967296)]",
+      "expected": "[true 0 0]"
+    },
+    {
+      "id": "library-string-sigma",
+      "source": "(mapv string/lower-case [\"\u039f\u03a3\" \"\u03a3\" \"\u039f\u03a3\u039f\u03a3\" \"\u039f\u0301\u03a3\" \"\u039f\u0301\u03a3\u0301\u0391\" \"\u039f.\u03a3\" \"\u039f\u03a3 \u0392\"])",
+      "expected": "[\"\u03bf\u03c2\" \"\u03c3\" \"\u03bf\u03c3\u03bf\u03c2\" \"\u03bf\u0301\u03c2\" \"\u03bf\u0301\u03c3\u0301\u03b1\" \"\u03bf.\u03c2\" \"\u03bf\u03c2 \u03b2\"]"
+    },
+    {
+      "id": "library-expand-invalid-binding",
+      "source": "(try (macroexpand-1 '(if-let x 42)) (catch :default e :invalid-binding))",
+      "expected": ":invalid-binding"
+    },
+    {
+      "id": "library-expand-operand",
+      "source": "(let [symbols (filter symbol? (flatten (macroexpand-1 '(doseq [x xs] (cljs.core/seq x)))))] [(some #{'clojure.core/seq} symbols) (some #{'cljs.core/seq} symbols)])",
+      "expected": "[clojure.core/seq cljs.core/seq]"
+    },
+    {
+      "id": "library-expand-destructured",
+      "source": "(let [public? (fn [x] (not (some #{\"cljs.core\" \"suss.core\"} (map namespace (filter symbol? (flatten x))))))] [(public? (macroexpand-1 '(fn [{:keys [a]}] a))) (public? (macroexpand-1 '(let [[x] xs] x)))])",
+      "expected": "[true true]"
     }
   ]
 }

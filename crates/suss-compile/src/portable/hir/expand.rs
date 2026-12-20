@@ -98,17 +98,7 @@ impl Analyzer<'_> {
                 return Ok(self.language_error(form, message));
             }
             let next = match expansion {
-                Some(mut next) => {
-                    let core = self.environment.resolve_source_macro(self.phase, symbol)
-                        .map_or_else(|| {
-                            crate::portable::macros::upstream::COMPILED_MACROS.iter().any(|name|
-                                self.environment.resolves_bootstrap_name(self.phase, symbol, name))
-                        }, |(ns, _)| ns == "suss.core");
-                    if core {
-                        self.public_expansion_symbols(&current, &mut next)?;
-                    }
-                    next
-                }
+                Some(next) => next,
                 None => match self.inspect_bootstrap(&current, symbol, &call[1..]) {
                     Ok(Some(next)) => next,
                     Err(error) => return Ok(self.language_error(form, error.message)),
