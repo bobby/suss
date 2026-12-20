@@ -204,7 +204,7 @@
     },
     "jvm": {
       "path": "docs/compatibility/bootstrap/jvm-core.sus",
-      "sha256": "02a39f8418ec389b02ec3d3e61729847965df9b42cecf463054c863e28307cfe"
+      "sha256": "886ceed2f5d4888e6a28132ef997eb46e0c0f646a1150b9cc53a263064608968"
     },
     "instants": {
       "path": "docs/compatibility/bootstrap/instants.sus",
@@ -212,11 +212,11 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "f41622e036cf2e1bd93fb638b87f58ae0f1fa13391d616b93c2a56de5fb43d60"
+      "sha256": "bf0ed38cc3d4c73d896a2fb6b0071054e2725a1bc1531e10154e6b5d54347567"
     },
     "tasks": {
       "path": "docs/compatibility/bootstrap/portable-tasks.sus",
-      "sha256": "09f06507a59f6547210793988eb372977f8ee1e6e0378e5d47899dc6f1b8ef30"
+      "sha256": "426c2a76801938a7de3176bfe614d7c43b1ad2b95309ec6cd1c96e5d81809352"
     }
   }
 }

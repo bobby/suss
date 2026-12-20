@@ -14034,26 +14034,6 @@ reduces them without incurring seq initialization"
 (def inst? (fn [x] (satisfies? Inst x)))
 (def inst-ms (fn [x] (inst-ms* x)))
 
-;; Clojure reference metadata. reset-meta! replaces the entire metadata
-;; map. The binding cell retains identity independently of :name and :ns.
-(def reset-meta!
-  (fn [reference m]
-    (when-not (or (nil? m) (map? m))
-      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
-    (cond
-      (instance? Atom reference) (set! (.-meta reference) m)
-      (var? reference)
-      (do (set! (.-_meta reference) m)
-          (suss.bootstrap/binding-getter-macro-set! (.-val reference) (boolean (:macro m))))
-      :else (throw (suss.bootstrap/error "Expected a mutable reference")))
-    (meta reference)))
-
-(def alter-meta!
-  (fn [reference f & args]
-    (when-not (or (instance? Atom reference) (var? reference))
-      (throw (suss.bootstrap/error "Expected a mutable reference")))
-    (reset-meta! reference (apply f (meta reference) args))))
-
 (def test
   (fn [v]
     (if-let [f (:test (meta v))]
@@ -14474,19 +14454,6 @@ reduces them without incurring seq initialization"
     (-write writer (str "#inst \"" (instant-text this) "\""))))
 ;; JVM core functions with portable Suss implementations.
 
-;; Capture only the dynamic overrides. Calling the function clones the
-;; captured entries over the caller, preserving unrelated bindings. A
-;; failed or reentrant call cannot mutate the stored snapshot.
-(def bound-fn*
-  (fn [f]
-    (let [snapshot (suss.bootstrap/dynamic-copy (suss.bootstrap/dynamic-save) nil)]
-      (fn [& args]
-        (let [parent (suss.bootstrap/dynamic-save)
-              child (suss.bootstrap/dynamic-copy snapshot parent)]
-          (suss.bootstrap/dynamic-switch child)
-          (try (apply f args)
-               (finally (suss.bootstrap/dynamic-switch parent))))))))
-
 (def var-get
   (fn [v]
     (if (var? v) (deref v) (throw (suss.bootstrap/error "Expected a Var")))))
@@ -14579,9 +14546,11 @@ reduces them without incurring seq initialization"
 (def ^:private format-field
   (fn [x flags width places conversion]
     (let [upper (.toUpperCase conversion)
-          numeric? (or (= upper "F") (= upper "D"))
+          nan? (and (= conversion "f") (double? x) (NaN? x))
+          inf? (and (= conversion "f") (double? x) (infinite? x))
+          numeric? (and (some? x) (not nan?) (or (= upper "F") (= upper "D")))
           left? (some #{"-"} flags)
-          zero? (some #{"0"} flags)
+          zero? (and (some? x) (not nan?) (not inf?) (some #{"0"} flags))
           negative? (and numeric? (number? x) (or (neg? x) (= "-0.0" (str x))))
           prefix (cond
                    negative? "-"
@@ -14591,6 +14560,8 @@ reduces them without incurring seq initialization"
           text (cond
                  (= upper "B") (str (and (some? x) (not (false? x))))
                  (nil? x) "null"
+                 nan? "NaN"
+                 inf? "Infinity"
                  (= upper "S") (str x)
                  (= upper "C") (if (char? x) x (char x))
                  (= conversion "d") (if (integer? x) (str (if negative? (-' x) x)) (format-invalid))
@@ -14598,7 +14569,7 @@ reduces them without incurring seq initialization"
                  (= conversion "o") (format-radix x 8)
                  (= conversion "f") (format-fixed (if negative? (- x) x) (or places 6))
                  :else (format-invalid))
-          text (if (and places (not= conversion "f")) (subs text 0 (min places (count text))) text)
+          text (if (and places (or (nil? x) (not= conversion "f"))) (subs text 0 (min places (count text))) text)
           text (if (= upper conversion) (.toUpperCase text) text)
           padding (format-fill (if zero? "0" " ") (- width (count text) (count prefix)))]
       (cond left? (str prefix text padding)
@@ -14668,6 +14639,21 @@ reduces them without incurring seq initialization"
 (def ^{:private true :dynamic true} *pending-sends* nil)
 (def ^:private task-error (fn [s] (throw (suss.bootstrap/error s))))
 
+;; Capture only the dynamic overrides. Calling the function clones the
+;; captured entries over the caller, preserving unrelated bindings. A
+;; failed or reentrant call cannot mutate the stored snapshot. Transactions
+;; and delayed sends belong to the active call, even for an escaped closure.
+(def bound-fn*
+  (fn [f]
+    (let [snapshot (suss.bootstrap/dynamic-copy (suss.bootstrap/dynamic-save) nil)]
+      (fn [& args]
+        (let [parent (suss.bootstrap/dynamic-save)
+              child (suss.bootstrap/dynamic-copy snapshot parent)
+              tx *transaction* sends *pending-sends*]
+          (suss.bootstrap/dynamic-switch child)
+          (try (binding [*transaction* tx *pending-sends* sends] (apply f args))
+               (finally (suss.bootstrap/dynamic-switch parent))))))))
+
 (def ^:private capture-task
   (fn [f]
     (let [frame (suss.bootstrap/dynamic-copy (suss.bootstrap/dynamic-save) nil)]
@@ -14692,6 +14678,7 @@ reduces them without incurring seq initialization"
     (loop []
       (cond (realized? pending) @pending
             (and timeout (zero? timeout)) fallback
+            *transaction* (task-error "Cannot run pending work inside a transaction")
             (run-next) (recur)
             timeout fallback
             :else (task-error "No runnable work can complete this deref")))))
@@ -14763,7 +14750,9 @@ reduces them without incurring seq initialization"
 
 (deftype PortableRef [^:mutable state ^:mutable meta ^:mutable validator ^:mutable watches]
   IDeref
-  (-deref [this] (if *transaction* (get @*transaction* this state) state))
+  (-deref [this] (cond (= :validating *transaction*) state
+                       *transaction* (get (deref (:writes *transaction*)) this state)
+                       :else state))
   IMeta
   (-meta [_] meta)
   IHash
@@ -14781,28 +14770,42 @@ reduces them without incurring seq initialization"
       (PortableRef. (valid-state validator x) (:meta opts) validator {}))))
 (def ^:private check-transaction
   (fn [r]
+    (when (= :validating *transaction*) (task-error "Cannot modify a ref during validation"))
     (when-not (and *transaction* (instance? PortableRef r))
       (task-error "Ref operation requires a Ref in a transaction"))))
 (def ensure (fn [r] (check-transaction r) @r))
 (def ref-set
   (fn [r x]
     (check-transaction r)
-    (vreset! *transaction* (assoc @*transaction* r x))
+    (when (contains? (deref (:commuted *transaction*)) r)
+      (task-error "Cannot set after commute"))
+    (let [writes (:writes *transaction*)]
+      (vreset! writes (assoc @writes r x)))
     x))
 (def alter (fn [r f & args] (ref-set r (apply f (ensure r) args))))
 ;; With a single writer there are no concurrent commits to replay.
-(def commute alter)
+(def commute
+  (fn [r f & args]
+    (let [old (ensure r)
+          commuted (:commuted *transaction*)
+          writes (:writes *transaction*)]
+      (vreset! commuted (conj @commuted r))
+      (let [x (apply f old args)]
+        (vreset! writes (assoc @writes r x))
+        x))))
 (def ^:private flush-sends (fn [pending] (run! (fn [f] (f)) @pending)))
 (def --transaction
   (fn [body]
     (if *transaction*
       (body)
       (let [writes (volatile! {}) sends (volatile! [])
-            result (binding [*transaction* writes *pending-sends* sends] (body))
-            changes (mapv (fn [entry]
-                            (let [r (key entry)]
-                              [r @r (valid-state (.-validator r) (val entry))]))
-                          @writes)]
+            tx {:writes writes :commuted (volatile! #{})}
+            result (binding [*transaction* tx *pending-sends* sends] (body))
+            changes (binding [*transaction* :validating *pending-sends* sends]
+                      (mapv (fn [entry]
+                              (let [r (key entry)]
+                                [r @r (valid-state (.-validator r) (val entry))]))
+                            @writes))]
         (run! (fn [[r old new]] (set! (.-state r) new)) changes)
         (try
           (run! (fn [[r old new]] (-notify-watches r old new)) changes)
@@ -14826,6 +14829,29 @@ reduces them without incurring seq initialization"
   (-notify-watches [this old new] (notify-change this watches old new))
   (-add-watch [this k f] (set! watches (assoc watches k f)) this)
   (-remove-watch [this k] (set! watches (dissoc watches k)) this))
+
+(def ^:private mutable-meta?
+  (fn [x] (or (instance? Atom x) (instance? PortableRef x) (instance? PortableAgent x))))
+
+;; Clojure reference metadata. reset-meta! replaces the entire metadata
+;; map. The binding cell retains identity independently of :name and :ns.
+(def reset-meta!
+  (fn [reference m]
+    (when-not (or (nil? m) (map? m))
+      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
+    (cond
+      (mutable-meta? reference) (set! (.-meta reference) m)
+      (var? reference)
+      (do (set! (.-_meta reference) m)
+          (suss.bootstrap/binding-getter-macro-set! (.-val reference) (boolean (:macro m))))
+      :else (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (meta reference)))
+
+(def alter-meta!
+  (fn [reference f & args]
+    (when-not (or (mutable-meta? reference) (var? reference))
+      (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (reset-meta! reference (apply f (meta reference) args))))
 
 (def agent
   (fn [x & options]

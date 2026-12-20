@@ -119,7 +119,10 @@ I/O and cancellation across a WIT boundary, use `suss.async/future` and
 A ref transaction stages writes until the outer `dosync` returns. All
 validators run before publication. A thrown body or invalid value discards
 the writes and queued agent sends. Watches see committed state. Keep
-side effects outside a transaction. Agents process one action at a time.
+side effects outside a transaction. A bound function uses the transaction
+active at invocation. Dereferencing a pending future or promise inside
+`dosync` cannot drive another task, since that could interleave commits.
+Complete that work before entering the transaction. Agents process one action at a time.
 Both `send` and `send-off` use the same queue. An agent in `:fail` mode
 retains its error and pending actions until `restart-agent`.
 

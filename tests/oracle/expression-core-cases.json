@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "935b6b3075379d2fce296e924b37458e7a5731246966d8c279d3754ffdc26d32",
+  "cases-sha256": "c9d8f78bf79ae68c108abd9fd6de77fa0016aa20b5acf0fdb7f4f115fb6946c4",
   "cases": [
     {
       "id": "expression-core-00",
@@ -863,6 +863,43 @@
       "id": "library-inst-epoch",
       "source": "(let [d (clojure.edn/read-string \"#inst \\\"2010-01-01T01:01:01.001-01:01\\\"\")] [(.getTime d) (inst-ms d)])",
       "expected": "[1262311321001 1262311321001]"
+    },
+    {
+      "id": "library-transaction-read-bound",
+      "source": "(let [r (ref 0) f (dosync (ref-set r 1) (bound-fn [] @r))] (dosync (ref-set r 2)) [(f) @r])",
+      "expected": "[2 2]"
+    },
+    {
+      "id": "library-transaction-write-bound",
+      "source": "(let [r (ref 0) f (dosync (bound-fn [] (alter r inc)))] [(dosync (f)) @r (try (f) (catch :default e :outside))])",
+      "expected": "[1 1 :outside]"
+    },
+    {
+      "id": "library-transaction-send-bound",
+      "source": "(let [a (agent 0) f (dosync (bound-fn [] (send a inc)))] (f) (await a) @a)",
+      "expected": "1"
+    },
+    {
+      "id": "library-transaction-pending",
+      "source": "(let [r (ref 0) f (future (dosync (alter r inc)))] [(try (dosync (alter r inc) @f) (catch :default e (ex-message e))) @r @f @r (dosync @f)])",
+      "oracle": "suss",
+      "expected": "[\"Cannot run pending work inside a transaction\" 0 1 1 1]",
+      "why": "Cooperative execution rejects a pending wait before another task can overwrite staged writes. An already completed value is readable."
+    },
+    {
+      "id": "library-commute-order",
+      "source": "(let [r (ref 1)] [(try (dosync (commute r inc) (alter r inc)) (catch :default e :error)) @r (dosync (alter r inc) (commute r inc) (commute r inc)) @r])",
+      "expected": "[:error 1 4 4]"
+    },
+    {
+      "id": "library-mutable-meta",
+      "source": "(let [r (ref 0 :meta {:a 2}) a (agent 0)] [(alter-meta! r assoc :b 4) (reset-meta! a {:c 3}) (meta r) (meta a)])",
+      "expected": "[{:a 2, :b 4} {:c 3} {:a 2, :b 4} {:c 3}]"
+    },
+    {
+      "id": "library-format-special",
+      "source": "(mapv #(format \"%+07.2f\" %) [nil ##NaN ##Inf ##-Inf])",
+      "expected": "[\"     nu\" \"    NaN\" \"+Infinity\" \"-Infinity\"]"
     }
   ]
 }

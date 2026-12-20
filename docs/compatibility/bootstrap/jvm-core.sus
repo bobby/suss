@@ -1,18 +1,5 @@
 ;; JVM core functions with portable Suss implementations.
 
-;; Capture only the dynamic overrides. Calling the function clones the
-;; captured entries over the caller, preserving unrelated bindings. A
-;; failed or reentrant call cannot mutate the stored snapshot.
-(def bound-fn*
-  (fn [f]
-    (let [snapshot (suss.bootstrap/dynamic-copy (suss.bootstrap/dynamic-save) nil)]
-      (fn [& args]
-        (let [parent (suss.bootstrap/dynamic-save)
-              child (suss.bootstrap/dynamic-copy snapshot parent)]
-          (suss.bootstrap/dynamic-switch child)
-          (try (apply f args)
-               (finally (suss.bootstrap/dynamic-switch parent))))))))
-
 (def var-get
   (fn [v]
     (if (var? v) (deref v) (throw (suss.bootstrap/error "Expected a Var")))))
@@ -105,9 +92,11 @@
 (def ^:private format-field
   (fn [x flags width places conversion]
     (let [upper (.toUpperCase conversion)
-          numeric? (or (= upper "F") (= upper "D"))
+          nan? (and (= conversion "f") (double? x) (NaN? x))
+          inf? (and (= conversion "f") (double? x) (infinite? x))
+          numeric? (and (some? x) (not nan?) (or (= upper "F") (= upper "D")))
           left? (some #{"-"} flags)
-          zero? (some #{"0"} flags)
+          zero? (and (some? x) (not nan?) (not inf?) (some #{"0"} flags))
           negative? (and numeric? (number? x) (or (neg? x) (= "-0.0" (str x))))
           prefix (cond
                    negative? "-"
@@ -117,6 +106,8 @@
           text (cond
                  (= upper "B") (str (and (some? x) (not (false? x))))
                  (nil? x) "null"
+                 nan? "NaN"
+                 inf? "Infinity"
                  (= upper "S") (str x)
                  (= upper "C") (if (char? x) x (char x))
                  (= conversion "d") (if (integer? x) (str (if negative? (-' x) x)) (format-invalid))
@@ -124,7 +115,7 @@
                  (= conversion "o") (format-radix x 8)
                  (= conversion "f") (format-fixed (if negative? (- x) x) (or places 6))
                  :else (format-invalid))
-          text (if (and places (not= conversion "f")) (subs text 0 (min places (count text))) text)
+          text (if (and places (or (nil? x) (not= conversion "f"))) (subs text 0 (min places (count text))) text)
           text (if (= upper conversion) (.toUpperCase text) text)
           padding (format-fill (if zero? "0" " ") (- width (count text) (count prefix)))]
       (cond left? (str prefix text padding)
