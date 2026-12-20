@@ -16,7 +16,7 @@ pub fn run(
 ) {
     let result = if let Some(request) = http {
         if optimize.is_some() {
-            Err("--optimize with --http is not yet supported; compile the HTTP component with --optimize instead".into())
+            Err("--optimize is unavailable with --http. Run the original HTTP component without -O.".into())
         } else {
             engine().and_then(|engine| web::run(&engine, path, request, grants))
         }
