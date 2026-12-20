@@ -339,3 +339,25 @@
     (if (instance? Pattern s) s
       (pattern-from-source s (nth (rx-parse s) 3)))))
 (def ^:private rx-pattern? (fn [x] (instance? Pattern x)))
+
+;; Shared with clojure.string. Keep the compiled pattern private and preserve
+;; offsets into the original input across zero-width matches and anchors.
+(def --pattern-scanner
+  (fn [pattern s]
+    (let [program (rx-program pattern s)]
+      (fn [start previous] (rx-find program s start previous false)))))
+
+(def --string-lower
+  (fn [s]
+    (loop [i 0 result ""]
+      (if (< i (count s))
+        (let [c (rx-scalar s i) low (rx-lower 64 c)
+              text (cond
+                     (= c 304) "i\u0307"
+                     (= c low) (subs s i (+ i (rx-width c)))
+                     (< low 65536) (suss.bootstrap/string-from-unit low)
+                     :else (let [x (- low 65536)]
+                             (str (suss.bootstrap/string-from-unit (+ 55296 (quot x 1024)))
+                                  (suss.bootstrap/string-from-unit (+ 56320 (rem x 1024))))))]
+          (recur (+ i (rx-width c)) (str result text)))
+        result))))
