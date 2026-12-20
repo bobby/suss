@@ -208,4 +208,4 @@
 
 ;; Pattern helpers follow the Pattern type and UTF-16 string operations.
 (declare ^:private rx-pattern? ^:private rx-parse ^:private rx-pattern ^:private rx-program
-         ^:private rx-find ^:private rx-sequence)
+         ^:private rx-find ^:private rx-sequence ^:private matcher-find)

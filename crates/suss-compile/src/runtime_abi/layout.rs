@@ -66,7 +66,11 @@ pub const BIGINT: u32 = NAMED_SITE + 1;
 pub const RATIO: u32 = BIGINT + 1;
 pub const DECIMAL: u32 = RATIO + 1;
 pub const MATH_CONTEXT: u32 = DECIMAL + 1;
-pub const TYPE_COUNT: u32 = MATH_CONTEXT + 1;
+// ABI 15 gives boolean and UTF-16 arrays independent identities, even
+// though their storage widths coincide with byte and short arrays.
+pub const BOOLEAN_STORAGE: u32 = MATH_CONTEXT + 1;
+pub const CHAR_STORAGE: u32 = BOOLEAN_STORAGE + 1;
+pub const TYPE_COUNT: u32 = CHAR_STORAGE + 1;
 /// `NAMED_SITE` fields.
 pub(super) fn reference(index: u32) -> ValType {
     ValType::Ref(RefType {
@@ -203,6 +207,9 @@ pub fn prelude() -> TypeSection {
     group.push(structure(vec![field(reference(BIGINT), false), field(reference(BIGINT), false)]));
     group.push(structure(vec![field(reference(BIGINT), false), field(ValType::I32, false)]));
     group.push(structure(vec![field(ValType::I32, false), field(ValType::I32, false)]));
+    for element_type in [StorageType::I8, StorageType::I16] {
+        group.push(CompositeInnerType::Array(ArrayType(FieldType { element_type, mutable: true })));
+    }
     debug_assert_eq!(group.len() as u32, TYPE_COUNT);
     types.ty().rec(group.into_iter().enumerate().map(|(index, inner)| {
         let index = index as u32;

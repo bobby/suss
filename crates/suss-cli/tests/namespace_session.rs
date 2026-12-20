@@ -338,7 +338,9 @@ fn interactive_require_extends_the_current_namespace() {
         "(ns client)\n",
         "(require '[app.util :as u])\n",
         "(require 'app.util '[app.util :refer [value] :rename {value v}])\n",
-        "[u/calls u/value v ::u/x ::x]\n",
+        "(in-ns 'user)\n",
+        "(in-ns 'client)\n",
+        "[u/calls u/value v ::u/x ::x (ns-name *ns*)]\n",
     );
     let mut repl = Command::new(env!("CARGO_BIN_EXE_suss"))
         .arg("repl")
@@ -357,6 +359,6 @@ fn interactive_require_extends_the_current_namespace() {
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         assert_eq!(String::from_utf8_lossy(&output.stderr), "");
         assert!(String::from_utf8_lossy(&output.stdout)
-            .ends_with("[1 17 17 :app.util/x :client/x]\n"), "{output:?}");
+            .ends_with("[1 17 17 :app.util/x :client/x client]\n"), "{output:?}");
     }
 }

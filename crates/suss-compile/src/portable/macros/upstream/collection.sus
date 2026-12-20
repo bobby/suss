@@ -338,3 +338,7 @@
          (when (< ~i n#)
            ~@body
            (recur (unchecked-inc ~i)))))))
+
+;; Portable JVM core forms.
+(defmacro bound-fn [& fntail]
+  (list 'clojure.core/bound-fn* (cons 'clojure.core/fn fntail)))

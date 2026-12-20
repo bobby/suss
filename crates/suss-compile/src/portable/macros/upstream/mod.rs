@@ -5,7 +5,8 @@ pub(crate) mod core_macros;
 pub(crate) mod state_macros;
 pub(crate) mod when_let;
 
-pub(crate) const COMPILED_MACROS: [&str; 38] = [
+pub(crate) const COMPILED_MACROS: [&str; 39] = [
+    "bound-fn",
     "->>",
     "assert",
     "defmethod",

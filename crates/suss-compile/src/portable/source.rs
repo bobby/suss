@@ -281,14 +281,14 @@ pub(crate) fn starts_namespace(form: &Form) -> bool {
 /// Interactive forms share libspec parsing and dependency preparation with
 /// ns. A standalone require extends the existing scope without resetting it.
 pub(crate) fn starts_input(form: &Form) -> bool {
-    starts_namespace(form) || require_call(form).is_some()
+    starts_namespace(form) || input_call(form).is_some()
 }
 
-fn require_call(form: &Form) -> Option<(&suss_reader::Symbol, &[Form])> {
+fn input_call(form: &Form) -> Option<(&suss_reader::Symbol, &[Form])> {
     let Kind::List(items) = &form.kind else { return None };
     let (head, args) = items.split_first()?;
     let Kind::Symbol(name) = &head.kind else { return None };
-    (name.name == "require"
+    (matches!(name.name.as_str(), "require" | "in-ns")
         && matches!(name.namespace.as_deref(), None | Some("clojure.core" | "suss.core" | "cljs.core")))
         .then_some((name, args))
 }
@@ -296,7 +296,7 @@ fn require_call(form: &Form) -> Option<(&suss_reader::Symbol, &[Form])> {
 fn interactive_require<'a>(
     form: &'a Form, env: &Environment, phase: Phase,
 ) -> Result<Option<Vec<Requirement<'a>>>, Diagnostic> {
-    let Some((name, specs)) = require_call(form) else { return Ok(None) };
+    let Some((name, specs)) = input_call(form) else { return Ok(None) };
     if !env.resolves_bootstrap_name(phase, name, "require")
         || env.resolve_source_macro(phase, name).is_some()
     {
@@ -485,6 +485,23 @@ pub(crate) fn namespace(
     let Some(form) = forms.first_mut() else {
         return Ok(None);
     };
+    if let Some((name, args)) = input_call(form)
+        && env.resolves_bootstrap_name(phase, name, "in-ns")
+        && env.resolve_source_macro(phase, name).is_none()
+    {
+        let [Form { kind: Kind::List(quoted), .. }] = args else {
+            return Err(error(form, "in-ns expects a quoted namespace symbol"));
+        };
+        let [head, target] = quoted.as_slice() else {
+            return Err(error(form, "in-ns expects a quoted namespace symbol"));
+        };
+        if symbol(head)? != "quote" {
+            return Err(error(form, "in-ns expects a quoted namespace symbol"));
+        }
+        located(env.enter_namespace(phase, symbol(target)?), target)?;
+        form.kind = Kind::Symbol(suss_reader::Symbol::namespaced("suss.core", "*ns*"));
+        return Ok(None);
+    }
     if let Some(requirements) = interactive_require(form, env, phase)? {
         for spec in requirements {
             apply_requirement(env, phase, &spec)?;

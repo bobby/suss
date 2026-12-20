@@ -708,6 +708,86 @@
       "id": "library-inst-offset-invalid",
       "source": "(read-string \"#inst \\\"2000-02-02T10:15:16+24:00\\\"\")",
       "threw": "java.lang.RuntimeException: failed: (<= 0 offset-hours 23)"
+    },
+    {
+      "id": "library-bound-fn",
+      "source": "[(let [f (bound-fn [] *portable-binding*)] (binding [*portable-binding* 3] (f))) (let [f (binding [*portable-binding* 2] (bound-fn* (fn [n] (+ n *portable-binding*))))] (binding [*portable-binding* 8] [(f 1) (f 2) *portable-binding*]))]",
+      "expected": "[3 [3 4 8]]"
+    },
+    {
+      "id": "library-bound-fn-throw",
+      "source": "(let [f (binding [*portable-binding* 2] (bound-fn [] (throw (ex-info \"failure\" {}))))] (binding [*portable-binding* 3] (try (f) (catch :default e *portable-binding*))))",
+      "expected": "3"
+    },
+    {
+      "id": "library-var-get",
+      "source": "[(identical? (var-get (var +)) +) (bound? (var +)) (= (var +) (find-var 'clojure.core/+))]",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "library-intern",
+      "source": "(let [ns (create-ns 'test.runtime-intern) v (intern ns 'x 42)] [(var-get v) (identical? v (intern 'test.runtime-intern 'x)) (var-get (intern ns 'x 43))])",
+      "expected": "[42 true 43]"
+    },
+    {
+      "id": "library-boolean-array",
+      "source": "[(vec (boolean-array 2)) (vec (boolean-array 3 true)) (vec (boolean-array 3 [true false])) (let [a (boolean-array [true false])] [(aget a 1) (aset a 1 true) (vec (aclone (booleans a)))])]",
+      "expected": "[[false false] [true true true] [true false false] [false true [true true]]]"
+    },
+    {
+      "id": "library-boolean-store",
+      "source": "(let [a (boolean-array 1)] (try (aset a 0 1) (catch :default e (aget a 0))))",
+      "expected": "false"
+    },
+    {
+      "id": "library-char-array",
+      "source": "[(apply str (char-array \"foo\")) (apply str (char-array 3 \\x)) (let [a (char-array [\\a \\b])] (aset a 1 \\x) (apply str (chars a))) (bytes? (byte-array 0)) (bytes? (boolean-array 0))]",
+      "expected": "[\"foo\" \"xxx\" \"ax\" true false]"
+    },
+    {
+      "id": "library-re-matcher",
+      "source": "(let [m (re-matcher #\"(\\d+)(a)?\" \"12a 34\")] [(re-find m) (re-groups m) (nth m 1) (nth m 9 :missing) (re-find m) (re-find m)])",
+      "expected": "[[\"12a\" \"12\" \"a\"] [\"12a\" \"12\" \"a\"] \"12\" :missing [\"34\" \"34\" nil] nil]"
+    },
+    {
+      "id": "library-re-matcher-zero",
+      "source": "(let [m (re-matcher #\"\" \"ab\")] [(re-find m) (re-groups m) (re-find m) (re-find m) (re-find m)])",
+      "expected": "[\"\" \"\" \"\" \"\" nil]"
+    },
+    {
+      "id": "library-format",
+      "source": "[(format \"test\") (format \"%05.2f\" 3.14159) (format \"%+06d %04d %d\" 25 -2 0) (format \"%-5s|%B|%s|%c\" \"ab\" 0 nil \\a) (format \"%02X %o %% %n\" 12 10)]",
+      "expected": "[\"test\" \"03.14\" \"+00025 -002 0\" \"ab   |TRUE|null|a\" \"0C 12 % \\n\"]"
+    },
+    {
+      "id": "library-format-index",
+      "source": "[(format \"%2$s %1$s %<S %.3s\" \"alpha\" \"beta\") (format \"%.2f %.0f %.2f\" 1.005 -1.5 0.01M) (with-out-str (printf \"x=%03d\" 7))]",
+      "expected": "[\"beta alpha ALPHA alp\" \"1.01 -2 0.01\" \"x=007\"]"
+    },
+    {
+      "id": "library-format-error",
+      "source": "(format \"%d\" \"1\")",
+      "threw": "java.util.IllegalFormatConversionException: d != java.lang.String"
+    },
+    {
+      "id": "library-format-bad-flag",
+      "source": "(format \"%-03d\" 1)",
+      "threw": "java.util.IllegalFormatFlagsException: Flags = '-0'"
+    },
+    {
+      "id": "library-format-bad-index",
+      "source": "(format \"%<s\" 1)",
+      "threw": "java.util.MissingFormatArgumentException: Format specifier '%<s'"
+    },
+    {
+      "id": "library-inst-thread",
+      "source": "(-> #inst \"2020-01-01\" inst-ms)",
+      "expected": "1577836800000"
+    },
+    {
+      "id": "library-inst-edn",
+      "source": "[(clojure.edn/read-string \"#inst \\\"2020\\\"\") (clojure.edn/read-string {:readers {'inst identity}} \"#inst \\\"hello\\\"\")]",
+      "expected": "[#inst \"2020-01-01T00:00:00.000-00:00\" \"hello\"]"
     }
   ]
 }

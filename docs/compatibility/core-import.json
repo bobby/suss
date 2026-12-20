@@ -176,7 +176,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "85fd881e339ed70f3e47e1868cc13cd639008be507dbd593bc17f1b8a164db04"
+      "sha256": "f15bc435eec0cdeb394e7cb6f2269a9e3c432334048b39a4ae9abe52e6075b0c"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -188,7 +188,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "5bccf13997516199a2d312d4052d8201d471e186c55b609d16a8ce043eb4f84d"
+      "sha256": "084263ab0b8706da9a8a9c5364859138af757d413b6a0280c4c3b6c996985567"
     },
     "strings": {
       "path": "docs/compatibility/bootstrap/string-methods.sus",
@@ -201,6 +201,10 @@
     "bindings": {
       "path": "docs/compatibility/bootstrap/checked-bindings.sus",
       "sha256": "17fb166ccf06f56b63d62cef5ecaa5088d6c3fd372b5e92510c7493e0dd14702"
+    },
+    "jvm": {
+      "path": "docs/compatibility/bootstrap/jvm-core.sus",
+      "sha256": "02a39f8418ec389b02ec3d3e61729847965df9b42cecf463054c863e28307cfe"
     },
     "instants": {
       "path": "docs/compatibility/bootstrap/instants.sus",

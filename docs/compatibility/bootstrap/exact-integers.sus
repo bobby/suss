@@ -1891,7 +1891,10 @@
   (fn [kind size init-val-or-seq]
     (let [a (suss.bootstrap/packed-array kind size)
           n (alength a)]
-      (if (number? init-val-or-seq)
+      (if (cond
+            (= kind 7) (suss.bootstrap/boolean? init-val-or-seq)
+            (= kind 8) (char? init-val-or-seq)
+            :else (number? init-val-or-seq))
         (loop [i 0]
           (if (< i n)
             (do (suss.bootstrap/packed-store a i init-val-or-seq)
@@ -1902,6 +1905,12 @@
             (do (suss.bootstrap/packed-store a i (first s))
                 (recur (inc i) (next s)))
             a))))))
+(def boolean-array
+  (fn ([size-or-seq] (packed-array-of 7 size-or-seq))
+      ([size init-val-or-seq] (packed-array-filled 7 size init-val-or-seq))))
+(def char-array
+  (fn ([size-or-seq] (packed-array-of 8 size-or-seq))
+      ([size init-val-or-seq] (packed-array-filled 8 size init-val-or-seq))))
 (def ^bytes byte-array "Creates an array of bytes"
   (fn ([size-or-seq] (packed-array-of 0 size-or-seq))
       ([size init-val-or-seq] (packed-array-filled 0 size init-val-or-seq))))
