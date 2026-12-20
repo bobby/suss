@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a bug, unexpected Clojure incompatibility, or WIT/WASI issue in Suss.
+title: ""
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For questions or ideas, please use
+        [GitHub Discussions](https://github.com/bobby/suss/discussions).
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Briefly describe the unexpected behavior and what you expected instead (e.g., JVM Clojure 1.12 result or WIT contract).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Exact command, Suss expression/file, and WIT file (if applicable).
+      placeholder: |
+        suss -e '(...)'
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Output of `suss --version`, OS/arch, and `suss doctor` if relevant.
+      placeholder: |
+        - Suss version:
+        - OS / Arch:
+        - Binaryen version (if using --optimize):
+    validations:
+      required: false

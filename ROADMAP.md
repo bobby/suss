@@ -33,7 +33,7 @@ explicit Result handling consistent across components and asynchronous payloads.
 | [M11: Compile cost and code size](https://github.com/bobby/suss/milestone/13) | M4 | All M11 acceptance criteria pass |
 | [M12: Clojure numeric tower](https://github.com/bobby/suss/milestone/14) | M4 | All M12 acceptance criteria pass |
 | [M15: Performance](https://github.com/bobby/suss/milestone/15) | M4, M12 | All M15 acceptance criteria pass |
-| [M17: Release Preparation](https://github.com/bobby/suss/milestone/17) | M5, M6 | All M17 acceptance criteria pass |
+| [M17: Release Preparation](https://github.com/bobby/suss/milestone/17) | M5, M6, M7 | All M17 acceptance criteria pass |
 
 M4 and M5 can overlap after their foundations; M8 feasibility happens in M0,
 with browser product delivery after the WASI alpha. CSP is deliberately last.
