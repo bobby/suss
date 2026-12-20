@@ -60,14 +60,15 @@ directly from the task.
       (nth pair 0))))
 ```
 
-`(suss.wit.stream/write schema items)` creates a finite producer for one
-chunk of 0 to 16 items. It returns `[reader completion]`. Use the
-[payload selector](wit-futures.md#selecting-the-payload) for the item type.
-For `"void"` pass a count. An empty chunk immediately closes the write end.
-There is no append operation. Incoming readers can supply arbitrarily many
-chunks.
+`(suss.wit.stream/write schema items)` creates a finite producer for up to
+`268,435,455` (`2^28 - 1`) items, automatically streaming them across as many
+canonical backpressure chunks as the consumer accepts. It returns
+`[reader completion]`. Exceeding the limit raises a catchable error naming the
+limit. Use the [payload selector](wit-futures.md#selecting-the-payload) for
+the item type. For `"void"` pass a count. An empty write immediately closes
+the write end. Incoming readers can supply arbitrarily many chunks.
 
-The entire chunk is checked before the pair is created or any owner moves.
+The entire payload is checked before the pair is created or any owner moves.
 The producer waits for a consumer, retrying only the unacknowledged suffix
 after a short write. It closes the write end after delivery. Give the reader
 to its peer before awaiting the completion. Holding the only reader while

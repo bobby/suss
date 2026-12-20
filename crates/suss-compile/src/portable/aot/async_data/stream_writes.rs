@@ -7,6 +7,10 @@ const WORD: MemArg = MemArg {
     align: 2,
     memory_index: 0,
 };
+/// Maximum items in a single `suss.wit.stream/write` call: matches the
+/// canonical ABI 28-bit receipt count (`2^28 - 1`) and fits in `i31ref`.
+/// Larger payloads stream automatically across backpressure chunks (#772).
+const WRITE_LIMIT: u32 = 0x0FFF_FFFF;
 
 impl Plan<'_> {
     pub(super) fn writing_stream(&self) -> bool {
@@ -22,7 +26,7 @@ impl Plan<'_> {
         include_str!("stream_writer.sus")
             .replace("__COUNT__", if unit { "values" } else { "(count values)" })
             .replace("__PROJECT__", &project)
-            .replace("__LIMIT__", &streams::LIMIT.to_string())
+            .replace("__LIMIT__", &WRITE_LIMIT.to_string())
     }
 
     fn chunk_count(&self, f: &mut Function) {

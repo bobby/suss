@@ -4,7 +4,7 @@
 use super::*;
 use Instruction::*;
 
-pub(super) const LIMIT: u32 = 16;
+const LIMIT: u32 = 16;
 const WORD: MemArg = MemArg {
     offset: 0,
     align: 2,
