@@ -284,6 +284,9 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                             names.insert("constructor-descriptor");
                             names.insert("protocol-method-set");
                         }
+                        Nominal::ProtocolSatisfies => {
+                            names.insert("protocol-satisfies");
+                        }
                         Nominal::NativeSatisfies => {
                             names.insert("protocol-native-satisfies");
                         }

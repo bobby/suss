@@ -141,11 +141,13 @@ fn captured_native_dispatcher_reads_current_method_table_after_replacement() {
 }
 
 #[test]
-fn native_protocol_redeclaration_resets_tables_but_direct_object_methods_survive() {
+fn redeclaration_replaces_protocol_identity_without_changing_saved_dispatchers() {
     let mut session = Session::new().unwrap();
     session.eval("(defprotocol P (read [x])) (deftype Item [] P (read [x] 3)) (def item (Item.)) (extend-type number P (read [x] 1)) (def old read) (defprotocol P (read [x]))").unwrap();
     assert!(!eval_bool(&mut session, "(satisfies? P 7)"));
-    assert!(eval_bool(&mut session, "(satisfies? P item)"));
+    assert!(!eval_bool(&mut session, "(satisfies? P item)"));
+    assert!(eval_bool(&mut session, "(implements? P item)"));
+    assert!(matches!(session.eval("(read item)"), Err(SessionError::Language(_))));
     assert!(matches!(
         session.eval("(old 7)"),
         Err(SessionError::Language(_))
