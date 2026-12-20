@@ -94,7 +94,12 @@ fn error(message: impl Into<String>) -> Diagnostic {
 /// core macro expansions refer to them from user code, as in ClojureScript;
 /// direct linking already keeps their internal arguments out of user hands.
 const CORE_PRIVATE: &[&str] = &[
+    "var-watches", "runnable", "*transaction*", "*pending-sends*", "task-error", "capture-task",
+    "enqueue", "run-next", "wait-for", "valid-state", "notify-change", "check-transaction",
+    "flush-sends", "schedule-agent", "mutable-meta?", "matcher-find",
+    "instant-january", "instant-month-days", "instant-text",
     "pattern-from-source",
+    "instant-from-ms", "instant-read", "reader-instant", "reader-instant-tag?",
     "uuid-text", "uuid-hash-code", "uuid-from-parts", "uuid-read", "reader-uuid", "reader-uuid-tag?",
     "case-hash-code", "case-string-hash-code", "case-symbol-hash-code",
     "array-for", "unchecked-array-for", "unchecked-editable-array-for", "first-array-for-longvec",

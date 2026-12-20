@@ -620,6 +620,10 @@ impl FormBridge {
                             let flags = self.scalar(session, &Literal::Long(value.source().flags().into()))?;
                             self.construct(session, Class::Pattern, &[&source, &flags])?
                         }
+                        Kind::Instant(value) => {
+                            let ms = self.scalar(session, &Literal::Long(value.0))?;
+                            self.construct(session, Class::Instant, &[&ms])?
+                        }
                         Kind::Uuid(value) => {
                             let most = self.scalar(session, &Literal::Long(value.most))?;
                             let least = self.scalar(session, &Literal::Long(value.least))?;

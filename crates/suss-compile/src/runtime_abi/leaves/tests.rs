@@ -91,7 +91,7 @@ object-method-invoke-6 object-method-invoke-7 object-method-invoke-dispatch obje
 object-method-site-0 object-method-site-1 object-method-site-2 object-method-site-3
 object-method-site-4 object-method-site-5 object-method-site-6 object-method-site-7 object-new
 object-to-primitive packed-array-get-2 packed-array-length packed-array-set-3
-packed-array-type-byte packed-array-type-double packed-array-type-float packed-array-type-int
+packed-array-type-boolean packed-array-type-byte packed-array-type-char packed-array-type-double packed-array-type-float packed-array-type-int
 packed-array-type-long packed-array-type-object packed-array-type-short packed-array?
 predicate-false predicate-identical predicate-nil predicate-number predicate-string predicate-true
 primitive-bit-and-function primitive-bit-and-not-function primitive-bit-clear-function

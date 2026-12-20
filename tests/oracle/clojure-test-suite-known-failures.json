@@ -2,81 +2,21 @@
  "schema": 1,
  "suite": "95d4a9112cfc5fe6629be3d14bb99080ea00af2f",
  "namespaces": {
-  "clojure.core-test.add-watch": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.add-watch (Some(\"<root>/clojure/core_test/add_watch.cljc\")): Unresolved Runtime name ref at bytes 250..14860"
-  },
   "clojure.core-test.ancestors": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.ancestors (Some(\"<root>/clojure/core_test/ancestors.cljc\")): Unresolved Runtime name clojure.core_test.ancestors.TestAncestorsProtocol at bytes 246..8404"
-  },
-  "clojure.core-test.binding": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.binding (Some(\"<root>/clojure/core_test/binding.cljc\")): Unresolved Runtime name future at bytes 225..2775"
-  },
-  "clojure.core-test.bound-fn": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.bound-fn (Some(\"<root>/clojure/core_test/bound_fn.cljc\")): Unresolved Runtime name bound-fn at bytes 262..1891"
-  },
-  "clojure.core-test.bound-fn-star": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.bound-fn-star (Some(\"<root>/clojure/core_test/bound_fn_star.cljc\")): Unresolved Runtime name bound-fn* at bytes 290..1947"
-  },
-  "clojure.core-test.format": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.format (Some(\"<root>/clojure/core_test/format.cljc\")): Unresolved Runtime name format at bytes 224..1132"
-  },
-  "clojure.core-test.identity": {
-   "stage": "read",
-   "diagnostic": "clojure.core-test.identity (Some(\"<root>/clojure/core_test/identity.cljc\")): No reader function for tag inst at bytes 680..717"
-  },
-  "clojure.core-test.ifn-qmark": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.ifn-qmark (Some(\"<root>/clojure/core_test/ifn_qmark.cljc\")): Unresolved Runtime name promise at bytes 352..1464"
-  },
-  "clojure.core-test.intern": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.intern (Some(\"<root>/clojure/core_test/intern.cljc\")): Unresolved Runtime name intern at bytes 230..946"
-  },
-  "clojure.core-test.nth": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.nth (Some(\"<root>/clojure/core_test/nth.cljc\")): Unresolved Runtime name re-matcher at bytes 239..5588"
   },
   "clojure.core-test.parents": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.parents (Some(\"<root>/clojure/core_test/parents.cljc\")): Unresolved Runtime name clojure.core_test.parents.TestParentsProtocol at bytes 244..8534"
   },
-  "clojure.core-test.rand": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.rand (Some(\"<root>/clojure/core_test/rand.cljc\")): Unresolved Runtime name p/when-var-exists at bytes 178..195"
-  },
-  "clojure.core-test.rand-int": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.rand-int (Some(\"<root>/clojure/core_test/rand_int.cljc\")): Unresolved Runtime name p/when-var-exists at bytes 174..191"
-  },
-  "clojure.core-test.realized-qmark": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.realized-qmark (Some(\"<root>/clojure/core_test/realized_qmark.cljc\")): Unresolved Runtime name promise at bytes 406..3747"
-  },
-  "clojure.core-test.reduce": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.reduce (Some(\"<root>/clojure/core_test/reduce.cljc\")): Unresolved Runtime name boolean-array at bytes 242..5272"
-  },
-  "clojure.core-test.remove-watch": {
-   "stage": "namespace",
-   "diagnostic": "clojure.core-test.remove-watch (Some(\"<root>/clojure/core_test/remove_watch.cljc\")): Unresolved Runtime name ref at bytes 238..8527"
-  },
   "clojure.core-test.taps": {
    "stage": "namespace",
-   "diagnostic": "clojure.core-test.taps (Some(\"<root>/clojure/core_test/taps.cljc\")): Unresolved Runtime name clojure.lang.IPending at bytes 222..3465"
+   "diagnostic": "clojure.core-test.taps (Some(\"<root>/clojure/core_test/taps.cljc\")): Unresolved Runtime name clojure.lang.IPending at bytes 228..3471"
   }
  },
  "tests": {},
  "assertions": {
-  "clojure.core-test.assoc/test-assoc#31": "verdict:fail",
-  "clojure.core-test.assoc/test-assoc#32": "verdict:fail",
-  "clojure.core-test.assoc/test-assoc#34": "verdict:fail",
-  "clojure.core-test.assoc/test-assoc#35": "verdict:fail",
   "clojure.core-test.boolean-qmark/test-boolean?#1": "count:18/21",
   "clojure.core-test.boolean-qmark/test-boolean?#10": "count:18/21",
   "clojure.core-test.boolean-qmark/test-boolean?#11": "count:18/21",
@@ -100,15 +40,6 @@
   "clojure.core-test.boolean-qmark/test-boolean?#9": "count:18/21",
   "clojure.core-test.char-qmark/test-char?#33": "verdict:fail",
   "clojure.core-test.char-qmark/test-char?#34": "verdict:fail",
-  "clojure.core-test.contains-qmark/test-contains?#69": "verdict:fail",
-  "clojure.core-test.contains-qmark/test-contains?#70": "verdict:fail",
-  "clojure.core-test.contains-qmark/test-contains?#71": "verdict:fail",
-  "clojure.core-test.contains-qmark/test-contains?#72": "verdict:fail",
-  "clojure.core-test.contains-qmark/test-contains?#73": "verdict:fail",
-  "clojure.core-test.contains-qmark/test-contains?#74": "verdict:fail",
-  "clojure.core-test.contains-qmark/test-contains?#75": "verdict:fail",
-  "clojure.core-test.contains-qmark/test-contains?#76": "verdict:fail",
-  "clojure.core-test.contains-qmark/test-contains?#77": "verdict:fail",
   "clojure.core-test.count/test-count#20": "verdict:fail",
   "clojure.core-test.dissoc/test-dissoc#17": "observation:undecodable",
   "clojure.core-test.double-qmark/test-double?#10": "verdict:fail",
@@ -140,10 +71,6 @@
   "clojure.core-test.mapcat/test-mapcat#12": "observation:undecodable",
   "clojure.core-test.mapcat/test-mapcat#3": "observation:undecodable",
   "clojure.core-test.not-empty/test-not-empty#11": "verdict:fail",
-  "clojure.core-test.nthrest/test-nthrest#11": "verdict:fail",
-  "clojure.core-test.nthrest/test-nthrest#12": "verdict:fail",
-  "clojure.core-test.nthrest/test-nthrest#13": "verdict:fail",
-  "clojure.core-test.nthrest/test-nthrest#14": "verdict:fail",
   "clojure.core-test.num/test-num#1": "count:26/18",
   "clojure.core-test.num/test-num#10": "count:26/18",
   "clojure.core-test.num/test-num#11": "count:26/18",
@@ -194,12 +121,12 @@
   "clojure.core-test.pr-str/test-pr-str#2": "verdict:fail",
   "clojure.core-test.prn-str/test-prn-str#2": "verdict:fail",
   "clojure.core-test.remove/test-remove#18": "verdict:fail",
-  "clojure.core-test.repeat/test-repeat#10": "verdict:fail",
+  "clojure.core-test.repeat/test-repeat#10": "observation:undecodable",
   "clojure.core-test.repeat/test-repeat#11": "observation:undecodable",
   "clojure.core-test.repeat/test-repeat#12": "observation:undecodable",
   "clojure.core-test.repeat/test-repeat#7": "observation:undecodable",
   "clojure.core-test.repeat/test-repeat#8": "observation:undecodable",
-  "clojure.core-test.repeat/test-repeat#9": "verdict:fail",
+  "clojure.core-test.repeat/test-repeat#9": "observation:undecodable",
   "clojure.core-test.reverse/test-reverse#9": "verdict:fail",
   "clojure.core-test.seqable-qmark/test-seqable?#17": "verdict:fail",
   "clojure.core-test.set/test-set#13": "verdict:fail",
@@ -208,21 +135,7 @@
   "clojure.core-test.string-qmark/test-string?#44": "verdict:fail",
   "clojure.core-test.string-qmark/test-string?#45": "verdict:fail",
   "clojure.edn-test.read-string/test-read-string#188": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#202": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#203": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#204": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#205": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#206": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#207": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#208": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#209": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#210": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#211": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#212": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#213": "kind:error",
   "clojure.edn-test.read-string/test-read-string#249": "verdict:fail",
-  "clojure.edn-test.read-string/test-read-string#266": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#267": "kind:error",
   "clojure.edn-test.read-string/test-read-string#69": "observation:value",
   "clojure.edn-test.read-string/test-read-string#95": "kind:error",
   "clojure.edn-test.read-string/test-read-string#96": "kind:error",

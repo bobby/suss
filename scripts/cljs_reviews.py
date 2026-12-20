@@ -268,6 +268,38 @@ def public_report(source, records):
     return rows
 
 
+JVM_INVENTORY = ROOT / 'docs/compatibility/jvm-core.json'
+JVM_PUBLIC_SHA256 = '24f57640adddce3f86af501cffd87252e4a8ba66f85e9ef857d422e4fc117c88'
+
+
+def jvm_report(rows, inventory):
+    """Review each JVM public absent from the pinned CLJS public surface once."""
+    names = inventory['public']
+    digest = hashlib.sha256(('\n'.join(names) + '\n').encode()).hexdigest()
+    if inventory['version'] != '1.12.6' or digest != JVM_PUBLIC_SHA256:
+        raise ValueError('stale clojure.core public snapshot')
+    shared = {row['name'] for row in rows}
+    shared.update(member for row in rows for member in row['members'])
+    missing = set(names) - shared
+    reviewed = {}
+    for group in inventory['groups']:
+        excluded = 'rationale' in group
+        fields = {'rationale', 'alternative'} if excluded else {'behavior'}
+        if set(group) != fields | {'names'} or not group['names']:
+            raise ValueError('invalid JVM review group')
+        for key in fields:
+            text(group[key], 'JVM review ' + key)
+        for name in group['names']:
+            if name not in missing:
+                raise ValueError(f'duplicate or unexpected JVM review for {name}')
+            missing.remove(name)
+            reviewed[name] = dict(name=name, status='excluded' if excluded else 'implemented',
+                                  **{key: group[key] for key in sorted(fields)})
+    if missing:
+        raise ValueError(f'missing JVM public reviews for {sorted(missing)}')
+    return [reviewed[key] for key in sorted(reviewed)]
+
+
 def printable(value):
     if isinstance(value, dict):
         return {printable(k): printable(v) for k, v in value.items()}
@@ -286,9 +318,11 @@ def main():
     reviewed, unassessed = validate(source, records)
     if args.check_public or args.report:
         rows = public_report(source, records)
+        jvm = jvm_report(rows, json.loads(JVM_INVENTORY.read_text()))
         if args.report:
-            print(json.dumps(printable(dict(pin=PIN, public=rows)), ensure_ascii=False, indent=2))
+            print(json.dumps(printable(dict(pin=PIN, public=rows, jvm=jvm)), ensure_ascii=False, indent=2))
             return
+        print(f'{len(jvm)} additional clojure.core names, {sum(r["status"] == "excluded" for r in jvm)} exclusions')
         excluded = sum(row['status'] == keyword('excluded') for row in rows)
         print(f'{len(rows)} public declarations, {excluded} host exclusions')
     print(f'Review overlay verified: {reviewed} reviewed, {unassessed} unassessed declarations')

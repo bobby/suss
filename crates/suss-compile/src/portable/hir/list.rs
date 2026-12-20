@@ -379,6 +379,15 @@ impl Analyzer<'_> {
                     | Nominal::ChunkArray | Nominal::ChunkOffset | Nominal::ChunkSeq);
                 let ordinary_core = !self.privileged
                     && self.environment.current_namespace(self.phase) == "suss.core";
+                if matches!(operation, Nominal::SchedulerSave | Nominal::SchedulerSwitch | Nominal::DynamicCopy)
+                    && !self.privileged {
+                    if !ordinary_core {
+                        return Err(fail(form.span.clone(), "Dynamic frame access requires compiled core"));
+                    }
+                    // Source-loaded bootstrap fixtures have no authority to
+                    // restore private frames, even in the core namespace.
+                    return Ok(self.language_error(form, "Dynamic frame access requires shipped core".into()));
+                }
                 let var_macro = matches!(operation, Nominal::BindingGetterMacro | Nominal::BindingGetterMacroSet);
                 if var_macro && !self.privileged && !ordinary_core {
                     return Err(fail(form.span.clone(), "Var macro flags require compiled core"));

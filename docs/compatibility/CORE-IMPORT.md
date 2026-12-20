@@ -212,3 +212,24 @@ Inspect `tests/oracle/clojure-test-suite-known-failures.json` for the
 remaining differences. Passing that comparison means the observations
 match, including known failures, namespace diagnostics and guest judgments.
 Use the counts from the executed pipeline test when reporting results.
+
+The pipeline reports unexecuted assertions by failed namespace or test.
+It also reports the observed and expected lengths of divergent tests.
+A count mismatch fails the entire test because later ordinals can line up
+with the wrong expressions. Do not add those counts to the number of
+assertions blocked by failed loads.
+
+For a baseline update, capture the run and review each changed observation.
+
+```sh
+capture=$(mktemp -d)
+SUSS_CLOJURE_TEST_SUITE_CAPTURE="$capture" cargo test --locked -p suss-compile \
+  --test pipeline clojure_test_suite_matches_reviewed_baseline -- --nocapture
+python3 scripts/clojure_test_suite.py compare --suite suite \
+  --observations "$capture/suite-observations.json"
+```
+
+After reviewing the diff, use the same comparison with `--write`. Assign
+each remaining assertion, test or namespace to exactly one group in
+[suite-differences.json](suite-differences.json) and cite its design
+decision or issue. Run the comparison again without `--write`.

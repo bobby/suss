@@ -429,6 +429,7 @@ impl Interner {
                             Kind::AutoKeyword(_) => 15,
                             Kind::Exact(_) => 16,
                             Kind::Long(_) => 17,
+                            Kind::Instant(_) => 21,
                             Kind::Uuid(_) => 18,
                             Kind::Pattern(_) => 20,
                         };
@@ -451,6 +452,7 @@ impl Interner {
                                 };
                                 size(&mut key, index, charge)?;
                             }
+                            Kind::Instant(v) => append(&mut key, &v.0.to_le_bytes(), charge)?,
                             Kind::Uuid(v) => {
                                 append(&mut key, &v.most.to_le_bytes(), charge)?;
                                 append(&mut key, &v.least.to_le_bytes(), charge)?;

@@ -14,7 +14,7 @@ use super::*;
 /// Element types, in `PACKED_STORAGE` order, then objects: name, checked
 /// cast and unchecked cast, as `bitwise::CASTS` names them (none for
 /// objects), and the JVM's array class name.
-pub(crate) const KINDS: [(&str, &str, &str, &str); 7] = [
+pub(crate) const KINDS: [(&str, &str, &str, &str); 9] = [
     ("byte", "byte", "unchecked-byte", "[B"),
     ("short", "short", "unchecked-short", "[S"),
     ("int", "int", "unchecked-int", "[I"),
@@ -23,16 +23,21 @@ pub(crate) const KINDS: [(&str, &str, &str, &str); 7] = [
     ("long", "long", "unchecked-long", "[J"),
     ("double", "double", "double", "[D"),
     ("object", "", "", "[Ljava.lang.Object;"),
+    ("boolean", "", "", "[Z"),
+    ("char", "", "", "[C"),
 ];
 /// The object kind (#378).
 pub(crate) const OBJECTS: usize = 6;
+const BOOLEANS: usize = 7;
+const CHARS: usize = 8;
 
 /// The storage type of an element kind.
 pub(crate) fn storage(kind: usize) -> u32 {
-    if kind == OBJECTS {
-        ARGS
-    } else {
-        PACKED_STORAGE + kind as u32
+    match kind {
+        OBJECTS => ARGS,
+        BOOLEANS => BOOLEAN_STORAGE,
+        CHARS => CHAR_STORAGE,
+        _ => PACKED_STORAGE + kind as u32,
     }
 }
 pub(super) fn string(text: &str) -> Vec<Instruction<'static>> {
@@ -123,6 +128,8 @@ fn element(b: &Builder, kind: usize) -> Vec<Instruction<'static>> {
         2 => vec![ArrayGet(ty), I64ExtendI32S, Call(b.names["long-box"])],
         3 => vec![ArrayGet(ty), F64PromoteF32, Call(b.names["number-box"])],
         4 => vec![ArrayGet(ty), Call(b.names["long-box"])],
+        BOOLEANS => std::iter::once(ArrayGetU(ty)).chain(boolean()).collect(),
+        CHARS => vec![ArrayGetU(ty), ArrayNewFixed { array_type_index: STRING, array_size: 1 }],
         OBJECTS => vec![ArrayGet(ty)],
         _ => vec![ArrayGet(ty), Call(b.names["number-box"])],
     }
@@ -135,6 +142,8 @@ fn operand(b: &Builder, kind: usize) -> Vec<Instruction<'static>> {
         // Already rounded to binary32, so the demotion is exact.
         3 => vec![Call(b.names["number-unbox"]), F32DemoteF64],
         4 => vec![Call(b.names["long-unbox"])],
+        BOOLEANS => vec![GlobalGet(TRUE_GLOBAL), RefEq],
+        CHARS => vec![I32Const(0), Call(b.names["string-unit"])],
         OBJECTS => vec![],
         _ => vec![Call(b.names["number-unbox"])],
     }
@@ -522,7 +531,21 @@ pub(super) fn functions(b: &mut Builder) {
             let (_, checked_cast, unchecked_cast, _) = KINDS[kind];
             let cast = if checked { checked_cast } else { unchecked_cast };
             let mut code = index(b, kind, 3, 4, 5, 6);
-            if kind != OBJECTS {
+            if kind == BOOLEANS || kind == CHARS {
+                // Validate the boxed storage representation before unboxing.
+                // Failed writes must throw without modifying the previous unit.
+                if kind == BOOLEANS {
+                    code.extend([LocalGet(2), GlobalGet(TRUE_GLOBAL), RefEq,
+                        LocalGet(2), GlobalGet(FALSE_GLOBAL), RefEq, I32Or]);
+                } else {
+                    code.extend([LocalGet(2), RefTestNonNull(HeapType::Concrete(STRING)),
+                        If(BlockType::Result(ValType::I32)), LocalGet(2), Call(b.names["string-length"]),
+                        I32Const(1), I32Eq, Else, I32Const(0), End]);
+                }
+                code.extend([I32Eqz, If(BlockType::Empty)]);
+                throw_error(&mut code, "Invalid primitive array element");
+                code.push(End);
+            } else if kind != OBJECTS {
                 code.extend([LocalGet(2), Call(b.names[&format!("number-cast-{cast}")]), LocalSet(2)]);
             }
             code.extend(cast_storage(kind, 3));
@@ -546,7 +569,7 @@ pub(super) fn functions(b: &mut Builder) {
     // error, takes packed-array-get or packed-array-set.
     // Kinds in order of likely use, each cast once (br_on_cast_fail) into its
     // own typed local. Locals: 2 storage, 3 index, then one per kind.
-    const ORDER: [usize; 7] = [OBJECTS, 4, 5, 2, 0, 1, 3];
+    const ORDER: [usize; 9] = [OBJECTS, 4, 5, 2, 0, 1, 3, BOOLEANS, CHARS];
     let typed = |base: u32, kind: usize| base + kind as u32;
     let locals = |base: usize| {
         let mut locals = vec![(1, VALUE), (1, ValType::I32)];

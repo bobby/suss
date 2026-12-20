@@ -37,7 +37,8 @@
 
 (deftype BootstrapDate [milliseconds]
   Object
-  (valueOf [_] milliseconds))
+  (valueOf [_] milliseconds)
+  (getTime [_] (suss.bootstrap/cast milliseconds 0)))
 (def date-from-ms
   (fn [milliseconds]
     (BootstrapDate. (suss.bootstrap/f64-time-clip milliseconds))))
@@ -219,7 +220,7 @@
 
 ;; Pattern helpers follow the Pattern type and UTF-16 string operations.
 (declare ^:private rx-pattern? ^:private rx-parse ^:private rx-pattern ^:private rx-program
-         ^:private rx-find ^:private rx-sequence)
+         ^:private rx-find ^:private rx-sequence ^:private matcher-find)
 (def identity "Returns its argument." (fn [x] x))
 
 (def not (fn [x] (if x false true)))
@@ -2681,11 +2682,18 @@
     (native-satisfies? IAssociative coll)
     (-contains-key? coll v)
 
-    (identical? (get coll v lookup-sentinel) lookup-sentinel)
-    false
+    (nil? coll) false
+
+    (or (string? coll) (array? coll) (suss.bootstrap/packed-array? coll))
+    (if (number? v)
+      (< -1 (suss.bootstrap/cast v 5) (count coll))
+      (throw (suss.bootstrap/error "contains? requires a numeric index")))
+
+    (or (implements? ILookup coll) (native-satisfies? ILookup coll))
+    (not (identical? (get coll v lookup-sentinel) lookup-sentinel))
 
     :else
-    true)))))
+    (throw (suss.bootstrap/error "contains? not supported on this type")))))))
 
 (def key
   (fn [map-entry]
@@ -4627,7 +4635,9 @@
   ([coll k v & kvs]
      (let [ret (assoc coll k v)]
        (if kvs
-         (recur ret (first kvs) (second kvs) (nnext kvs))
+         (if (next kvs)
+           (recur ret (first kvs) (second kvs) (nnext kvs))
+           (throw (suss.bootstrap/error "assoc expects even number of arguments after map/vector, found odd number")))
          ret)))))
 
 (def conj
@@ -8125,9 +8135,11 @@ reduces them without incurring seq initialization"
 
 (def ^{:doc "Returns a lazy (infinite!, or length n if supplied) sequence of xs." :arglists '([x] [n x])} repeat
   (fn ([x] (Repeat. nil -1 x nil nil))
-    ([n x] (if (pos? (if (suss.bootstrap/number? n) n (throw (suss.bootstrap/error "repeat requires number operands"))))
-             (Repeat. nil n x nil nil)
-             (.-EMPTY List)))))
+    ([n x]
+     (when-not (suss.bootstrap/number? n)
+       (throw (suss.bootstrap/error "repeat requires number operands")))
+     (let [size (suss.bootstrap/cast n 0)]
+       (if (pos? size) (Repeat. nil size x nil nil) (.-EMPTY List))))))
 
 (deftype IntegerRangeChunk [start step count]
   ICounted
@@ -8698,6 +8710,7 @@ reduces them without incurring seq initialization"
 (def nthrest
   "Returns the nth rest of coll, coll when n is 0."
   (fn [coll n]
+    (when-not (number? n) (throw (suss.bootstrap/error "nthrest requires a number")))
     (if (implements? IDrop coll)
       (if (pos? n)
         (or (-drop coll (suss.bootstrap/to-long (suss.bootstrap/f64-ceil n))) ())
@@ -8706,7 +8719,7 @@ reduces them without incurring seq initialization"
         (let [s (and (pos? n) (seq xs))]
           (if s
             (recur (dec n) (rest s))
-            xs))))))
+            (if (pos? n) () xs)))))))
 
 (def partition
   "Returns a lazy sequence of lists of n items each, at offsets step
@@ -10384,8 +10397,9 @@ reduces them without incurring seq initialization"
 (def ^{:doc "Match the entire string and return the match or a vector including captured groups." :arglists '([re s])} re-matches
   (fn [re s] (first (rx-find (rx-program re s) s 0 0 true))))
 
-(def ^{:doc "Find the first match and any captured groups." :arglists '([re s])} re-find
-  (fn [re s] (first (rx-find (rx-program re s) s 0 0 false))))
+(def ^{:doc "Find the next match of a matcher or the first match of a pattern in a string." :arglists '([m] [re s])} re-find
+  (fn ([m] (matcher-find m))
+      ([re s] (first (rx-find (rx-program re s) s 0 0 false)))))
 
 (def ^{:doc "Return successive non-overlapping matches and their captures." :arglists '([re s])} re-seq
   (fn [re s] (rx-sequence (rx-program re s) s 0 0)))
@@ -11847,6 +11861,13 @@ reduces them without incurring seq initialization"
       (reader-fail st start "Queue literal expects a vector for its elements." false))))
 (def ^:private reader-queue-tag?
   (fn [tag] (if (nil? (.-ns tag)) (= (.-name tag) "queue") false)))
+(declare ^:private instant-read)
+(def ^:private reader-instant-tag?
+  (fn [tag] (and (nil? (.-ns tag)) (= (.-name tag) "inst"))))
+(def ^:private reader-instant
+  (fn [st start value]
+    (try (instant-read value)
+      (catch :default e (reader-fail st start (ex-message e) false)))))
 (def ^:private reader-uuid-tag?
   (fn [tag] (if (nil? (.-ns tag)) (= (.-name tag) "uuid") false)))
 (def ^:private reader-uuid
@@ -11887,6 +11908,7 @@ reduces them without incurring seq initialization"
               (some? reader) (reader value)
               (reader-queue-tag? tag) (reader-queue st start value)
               (reader-biginteger-tag? tag) (reader-biginteger st start value)
+              (reader-instant-tag? tag) (reader-instant st start value)
               (reader-uuid-tag? tag) (reader-uuid st start value)
               (some? (aget st 7)) ((aget st 7) tag value)
               :else (reader-fail st start (str "No reader function for tag " tag) false)))
@@ -11899,6 +11921,7 @@ reduces them without incurring seq initialization"
                   (some? reader) (reader value)
                   (reader-queue-tag? tag) (reader-queue st start value)
                   (reader-biginteger-tag? tag) (reader-biginteger st start value)
+              (reader-instant-tag? tag) (reader-instant st start value)
               (reader-uuid-tag? tag) (reader-uuid st start value)
                   (some? *default-data-reader-fn*) (*default-data-reader-fn* tag value)
                   :else (reader-fail st start (str "No reader function for tag " tag) false))))))))))
@@ -12133,6 +12156,7 @@ reduces them without incurring seq initialization"
             (not (identical? (reader-unquoted form true) reader-nothing))
             (reader-fail st start "Unquote splicing requires a collection element" false)
             (symbol? form) (list reader-quote-symbol (reader-quote-name form gensyms))
+            (instance? BootstrapDate form) (list reader-quote-symbol form)
             (instance? UUID form) (list reader-quote-symbol form)
             (instance? PersistentQueue form)
             (list reader-into-symbol (list reader-quote-symbol (.-EMPTY PersistentQueue))
@@ -12634,7 +12658,10 @@ reduces them without incurring seq initialization"
   (fn [kind size init-val-or-seq]
     (let [a (suss.bootstrap/packed-array kind size)
           n (alength a)]
-      (if (number? init-val-or-seq)
+      (if (cond
+            (= kind 7) (suss.bootstrap/boolean? init-val-or-seq)
+            (= kind 8) (char? init-val-or-seq)
+            :else (number? init-val-or-seq))
         (loop [i 0]
           (if (< i n)
             (do (suss.bootstrap/packed-store a i init-val-or-seq)
@@ -12645,6 +12672,12 @@ reduces them without incurring seq initialization"
             (do (suss.bootstrap/packed-store a i (first s))
                 (recur (inc i) (next s)))
             a))))))
+(def boolean-array
+  (fn ([size-or-seq] (packed-array-of 7 size-or-seq))
+      ([size init-val-or-seq] (packed-array-filled 7 size init-val-or-seq))))
+(def char-array
+  (fn ([size-or-seq] (packed-array-of 8 size-or-seq))
+      ([size init-val-or-seq] (packed-array-filled 8 size init-val-or-seq))))
 (def ^bytes byte-array "Creates an array of bytes"
   (fn ([size-or-seq] (packed-array-of 0 size-or-seq))
       ([size init-val-or-seq] (packed-array-filled 0 size init-val-or-seq))))
@@ -13362,6 +13395,23 @@ reduces them without incurring seq initialization"
         (throw (suss.bootstrap/error "Cannot cast value to Number"))))))
 ;; END Clojure num checked Number projection
 
+;; Keep the three-argument Var constructor. Store only actively watched
+;; Vars and release their entries on removal of the last watch.
+(def ^:private var-watches (volatile! {}))
+(extend-type Var
+  IWatchable
+  (-notify-watches [v old new]
+    (reduce-kv (fn [_ k f] (f k v old new) nil) nil (get @var-watches v {})))
+  (-add-watch [v k f]
+    (vreset! var-watches (assoc-in @var-watches [v k] f))
+    v)
+  (-remove-watch [v k]
+    (let [remaining (dissoc (get @var-watches v) k)]
+      (vreset! var-watches (if (seq remaining)
+                              (assoc @var-watches v remaining)
+                              (dissoc @var-watches v))))
+    v))
+
 ;; BEGIN Clojure alter-var-root
 ;; Copyright (c) Rich Hickey. All rights reserved. EPL-1.0.
 ;; See runtime/core-import/epl-v10.html and alter-var-root-provenance.json.
@@ -13369,8 +13419,11 @@ reduces them without incurring seq initialization"
        :added "1.0" :static true} alter-var-root
   (fn [v f & args]
     (let [getter (.-val v)
-          root (apply f (suss.bootstrap/binding-getter-root-get getter) args)]
-      (suss.bootstrap/binding-getter-root-set! getter root (instance? VarUnbound root)))))
+          old (suss.bootstrap/binding-getter-root-get getter)
+          root (apply f old args)]
+      (suss.bootstrap/binding-getter-root-set! getter root (instance? VarUnbound root))
+      (-notify-watches v old root)
+      root)))
 ;; END Clojure alter-var-root
 ;; Locale-independent uppercase mappings from OpenJDK 21.0.13, Unicode 15.
 ;; For each scalar c in ascending order keep the changed results of
@@ -13981,26 +14034,6 @@ reduces them without incurring seq initialization"
 (def inst? (fn [x] (satisfies? Inst x)))
 (def inst-ms (fn [x] (inst-ms* x)))
 
-;; Clojure reference metadata. reset-meta! replaces the entire metadata
-;; map. The binding cell retains identity independently of :name and :ns.
-(def reset-meta!
-  (fn [reference m]
-    (when-not (or (nil? m) (map? m))
-      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
-    (cond
-      (instance? Atom reference) (set! (.-meta reference) m)
-      (var? reference)
-      (do (set! (.-_meta reference) m)
-          (suss.bootstrap/binding-getter-macro-set! (.-val reference) (boolean (:macro m))))
-      :else (throw (suss.bootstrap/error "Expected a mutable reference")))
-    (meta reference)))
-
-(def alter-meta!
-  (fn [reference f & args]
-    (when-not (or (instance? Atom reference) (var? reference))
-      (throw (suss.bootstrap/error "Expected a mutable reference")))
-    (reset-meta! reference (apply f (meta reference) args))))
-
 (def test
   (fn [v]
     (if-let [f (:test (meta v))]
@@ -14300,3 +14333,596 @@ reduces them without incurring seq initialization"
 ;; This also allows aliases and apply to use a runtime class descriptor.
 (def ^:private instance-predicate (fn [ty x] (instance? ty x)))
 (def instance? instance-predicate)
+;; Portable #inst reader and printer. The grammar and field bounds follow
+;; clojure/instant.clj in Clojure 1.12.6. Epoch arithmetic and UTC formatting
+;; are implemented here without a host clock or timezone.
+(def ^:private instant-from-ms (fn [milliseconds] (BootstrapDate. milliseconds)))
+
+;; java.util.GregorianCalendar uses the Julian calendar before 1582-10-15.
+;; January 1 of year 1 in the Gregorian calendar is 719162 days before epoch.
+(def ^:private instant-january
+  (fn [year gregorian?]
+    (let [y (dec year)
+          floor-div (fn [d] (quot (- y (mod y d)) d))
+          base (- (+ (* 365 y) (floor-div 4)) 719162)]
+      (if gregorian? (+ (- base (floor-div 100)) (floor-div 400)) (- base 2)))))
+
+(def ^:private instant-month-days
+  (fn [year month gregorian?]
+    (if (and (= 2 month) (zero? (mod year 4))
+             (or (not gregorian?) (not (zero? (mod year 100))) (zero? (mod year 400))))
+      29
+      (nth [0 31 28 31 30 31 30 31 31 30 31 30 31] month))))
+
+(def ^:private instant-read
+  (fn [s]
+    (when-not (string? s)
+      (throw (suss.bootstrap/error "#inst data reader expected string")))
+    ;; Parse fixed-width fields in one pass. Short dates may include an
+    ;; offset, so distinguish a trailing -hh:mm from the date separators.
+    (let [length (count s)
+          invalid (fn [] (throw (suss.bootstrap/error "Invalid #inst timestamp")))
+          unit (fn [i] (if (< -1 i length) (.charCodeAt s i) -1))
+          digits (fn [start end]
+                   (loop [i start n 0]
+                     (if (< i end)
+                       (let [d (- (unit i) 48)]
+                         (if (<= 0 d 9)
+                           (recur (inc i) (+ (* n 10) d))
+                           (invalid)))
+                       n)))
+          zone (- length 6)
+          signed? (and (>= zone 4) (or (= 43 (unit zone)) (= 45 (unit zone)))
+                       (= 58 (unit (+ zone 3))))
+          end (cond signed? zone (= 90 (unit (dec length))) (dec length) :else length)
+          field (fn [i separator default]
+                  (if (>= i end) default
+                    (if (and (<= (+ i 3) end) (= separator (unit i)))
+                      (digits (inc i) (+ i 3))
+                      (invalid))))]
+      (when (< end 4) (invalid))
+      (let [year (digits 0 4)
+            month (field 4 45 1)
+            day (field 7 45 1)
+            hour (field 10 84 0)
+            minute (field 13 58 0)
+            second (field 16 58 0)
+            ms (if (<= end 19) 0
+                 (do
+                   (when (or (< end 21) (not= 46 (unit 19))) (invalid))
+                   (loop [i 20 n 0]
+                     (if (< i end)
+                       (let [d (- (unit i) 48)]
+                         (when-not (<= 0 d 9) (invalid))
+                         (recur (inc i) (if (< i 23) (+ (* n 10) d) n)))
+                       (cond (= end 21) (* 100 n) (= end 22) (* 10 n) :else n)))))
+            sign (if (and signed? (= 45 (unit zone))) "-" "+")
+            offset-hour (if signed? (digits (inc zone) (+ zone 3)) 0)
+            offset-minute (if signed? (digits (+ zone 4) length) 0)
+            offset (* (if (= sign "-") -1 1) (+ (* 60 offset-hour) offset-minute))
+            gregorian? (or (> year 1582)
+                           (and (= year 1582) (or (> month 10) (and (= month 10) (>= day 15)))))]
+        (when-not (and (<= 1 month 12) (<= 1 day (instant-month-days year month true))
+                       (< hour 24) (< minute 60) (<= second (if (= minute 59) 60 59))
+                       (< offset-hour 24) (< offset-minute 60))
+          (throw (suss.bootstrap/error "Invalid #inst timestamp")))
+        (let [days (loop [m 1 days (+ (instant-january year gregorian?) (dec day))]
+                     (if (< m month)
+                       (recur (inc m) (+ days (instant-month-days year m gregorian?)))
+                       days))
+              minutes (- (+ (* hour 60) minute) offset)]
+          (instant-from-ms (+ (* 86400000 days) (* 60000 minutes) (* 1000 second) ms)))))))
+
+(def ^:private instant-text
+  (fn [value]
+    (let [ms (inst-ms value)
+          clock (mod ms 86400000)
+          days (quot (- ms clock) 86400000)
+          gregorian? (>= days -141427)
+          year (loop [lo -300000 hi 300000]
+                 (if (= hi (inc lo))
+                   lo
+                   (let [mid (quot (+ lo hi) 2)]
+                     (if (<= (instant-january mid gregorian?) days)
+                       (recur mid hi)
+                       (recur lo mid)))))
+          [month day] (loop [month 1 day (inc (- days (instant-january year gregorian?)))]
+                        (let [length (instant-month-days year month gregorian?)]
+                          (if (> day length)
+                            (recur (inc month) (- day length))
+                            [month day])))
+          pad (fn [n width]
+                (let [s (str n)]
+                  (str (subs "0000" 0 (max 0 (- width (count s)))) s)))]
+      (str (pad (if (pos? year) year (- 1 year)) 4)
+           "-" (pad month 2) "-" (pad day 2) "T" (pad (quot clock 3600000) 2)
+           ":" (pad (mod (quot clock 60000) 60) 2)
+           ":" (pad (mod (quot clock 1000) 60) 2)
+           "." (pad (mod clock 1000) 3) "-00:00"))))
+
+(extend-type BootstrapDate
+  IEquiv
+  (-equiv [this other]
+    (and (instance? BootstrapDate other) (== (.-milliseconds this) (.-milliseconds other))))
+  IComparable
+  (-compare [this other]
+    (if (instance? BootstrapDate other)
+      (compare (.-milliseconds this) (.-milliseconds other))
+      (throw (suss.bootstrap/error "Cannot compare instant to a value of another type"))))
+  IPrintWithWriter
+  (-pr-writer [this writer opts]
+    (-write writer (str "#inst \"" (instant-text this) "\""))))
+;; JVM core functions with portable Suss implementations.
+
+(def var-get
+  (fn [v]
+    (if (var? v) (deref v) (throw (suss.bootstrap/error "Expected a Var")))))
+(def bound?
+  (fn [& vars]
+    (every? (fn [v] (not (instance? VarUnbound (var-get v)))) vars)))
+(def find-var
+  (fn [sym]
+    (when-not (qualified-symbol? sym)
+      (throw (suss.bootstrap/error "Expected a namespace-qualified symbol")))
+    (qualified-var sym)))
+
+;; Intern through the ordinary compiled definition path so the returned Var
+;; is the same catalog entry seen by resolve, var, eval and ns-interns.
+(def intern
+  (fn intern
+    ([ns sym]
+     (when-not (simple-symbol? sym)
+       (throw (suss.bootstrap/error "Expected a simple symbol")))
+     (let [scope (the-ns (core-ns-alias ns))]
+       (or (suss.bootstrap/namespace-var scope (name sym))
+           (binding [*ns* scope] (eval (list 'def sym))))))
+    ([ns sym value]
+     (let [v (intern ns sym)]
+       (alter-var-root v (constantly value))
+       v))))
+
+(def bytes? (fn [x] (and (suss.bootstrap/packed-array? x) (= "[B" (class-name x)))))
+
+;; The existing regex interpreter returns the value, start and end of a
+;; match. A matcher also retains the previous end for anchors, and advances
+;; one UTF-16 unit after an empty match.
+(deftype PatternMatcher [scan ^:mutable start ^:mutable previous ^:mutable groups]
+  IIndexed
+  (-nth [this n]
+    (if groups (nth groups n) (throw (suss.bootstrap/error "No match found"))))
+  (-nth [this n not-found]
+    (if groups (nth groups n not-found) (throw (suss.bootstrap/error "No match found")))))
+(def re-matcher
+  (fn [pattern s] (PatternMatcher. (--pattern-scanner pattern s) 0 0 nil)))
+(def re-groups
+  (fn [matcher]
+    (let [groups (.-groups matcher)]
+      (when-not groups (throw (suss.bootstrap/error "No match found")))
+      (if (= 1 (count groups)) (first groups) groups))))
+(def ^:private matcher-find
+  (fn [matcher]
+    (if-let [[value i end] ((.-scan matcher) (.-start matcher) (.-previous matcher))]
+      (do (set! (.-groups matcher) (if (vector? value) value [value]))
+          (set! (.-previous matcher) end)
+          (set! (.-start matcher) (if (= i end) (inc end) end))
+          value)
+      (do (set! (.-groups matcher) nil) nil))))
+
+;; Portable subset of java.util.Formatter. Locale is fixed, and invalid or
+;; unsupported conversion strings raise a catchable language error.
+(def ^:private format-invalid
+  (fn [] (throw (suss.bootstrap/error "Invalid or unsupported format conversion"))))
+(def ^:private format-fill
+  (fn [s n]
+    (loop [size n chunk s out ""]
+      (if (pos? size)
+        (recur (quot size 2) (str chunk chunk) (if (odd? size) (str out chunk) out))
+        out))))
+
+;; Round the decimal spelling half up using the existing exact tower. This
+;; also avoids introducing a binary rounding step after scaling the input.
+(def ^:private format-fixed
+  (fn [x places]
+    (when-not (or (double? x) (decimal? x)) (format-invalid))
+    (let [scale (loop [n places m 1N] (if (zero? n) m (recur (dec n) (* m 10))))
+          scaled (* (rationalize x) scale)
+          rounded (if (ratio? scaled)
+                    (let [p (numerator scaled) q (denominator scaled)]
+                      (quot (+ (* 2N p) q) (* 2N q)))
+                    scaled)
+          digits (str rounded)
+          padded (str (format-fill "0" (- (inc places) (count digits))) digits)
+          cut (- (count padded) places)]
+      (if (zero? places) padded (str (subs padded 0 cut) "." (subs padded cut))))))
+
+(def ^:private format-radix
+  (fn [value base]
+    (when-not (integer? value) (format-invalid))
+    (let [n (if (neg? value) (+ 18446744073709551616N value) value)]
+      (loop [n n out ""]
+        (let [out (str (nth "0123456789abcdef" (int (rem n base))) out)]
+          (if (< n base) out (recur (quot n base) out)))))))
+
+(def ^:private format-field
+  (fn [x flags width places conversion]
+    (let [upper (.toUpperCase conversion)
+          nan? (and (= conversion "f") (double? x) (NaN? x))
+          inf? (and (= conversion "f") (double? x) (infinite? x))
+          numeric? (and (some? x) (not nan?) (or (= upper "F") (= upper "D")))
+          left? (some #{"-"} flags)
+          zero? (and (some? x) (not nan?) (not inf?) (some #{"0"} flags))
+          negative? (and numeric? (number? x) (or (neg? x) (= "-0.0" (str x))))
+          prefix (cond
+                   negative? "-"
+                   (and numeric? (some #{"+"} flags)) "+"
+                   (and numeric? (some #{" "} flags)) " "
+                   :else "")
+          text (cond
+                 (= upper "B") (str (and (some? x) (not (false? x))))
+                 (nil? x) "null"
+                 nan? "NaN"
+                 inf? "Infinity"
+                 (= upper "S") (str x)
+                 (= upper "C") (if (char? x) x (char x))
+                 (= conversion "d") (if (integer? x) (str (if negative? (-' x) x)) (format-invalid))
+                 (= upper "X") (format-radix x 16)
+                 (= conversion "o") (format-radix x 8)
+                 (= conversion "f") (format-fixed (if negative? (- x) x) (or places 6))
+                 :else (format-invalid))
+          text (if (and places (or (nil? x) (not= conversion "f"))) (subs text 0 (min places (count text))) text)
+          text (if (= upper conversion) (.toUpperCase text) text)
+          padding (format-fill (if zero? "0" " ") (- width (count text) (count prefix)))]
+      (cond left? (str prefix text padding)
+            zero? (str prefix padding text)
+            :else (str padding prefix text)))))
+
+;; Scan a directive in place. Avoid recompiling a regular expression and
+;; copying the whole remaining template on each substitution.
+(def ^:private format-scan
+  (fn [s start chars]
+    (loop [i start]
+      (if (contains? chars (nth s i nil)) (recur (inc i)) i))))
+(def ^:private format-directive
+  (fn [s start]
+    (let [digits #{"0" "1" "2" "3" "4" "5" "6" "7" "8" "9"}
+          end (format-scan s start digits)
+          indexed? (= "$" (nth s end nil))
+          index (when indexed? (parse-long (subs s start end)))
+          a (if indexed? (inc end) start)
+          b (format-scan s a #{"-" "+" " " "0" "<"})
+          flags (subs s a b)
+          c (format-scan s b digits)
+          width (if (= b c) 0 (parse-long (subs s b c)))
+          dot? (= "." (nth s c nil))
+          d (if dot? (format-scan s (inc c) digits) c)
+          places (when dot? (parse-long (subs s (inc c) d)))
+          conv (nth s d nil)]
+      (when (or (not (contains? #{"s" "S" "b" "B" "c" "C" "d" "o" "x" "X" "f"} conv))
+                (and indexed? (or (not index) (not (pos? index)) (> index 2147483647)))
+                (not width) (> width 2147483647)
+                (and dot? (or (not places) (> places 2147483647)
+                              (not (contains? #{"f" "s" "S" "b" "B"} conv))))
+                (not= (count flags) (count (set flags)))
+                (and (some #{"-" "0"} flags) (zero? width))
+                (and (some #{"+" " "} flags)
+                     (or (not (contains? #{"f" "d"} conv))
+                         (and (some #{"+"} flags) (some #{" "} flags))))
+                (and (some #{"0"} flags)
+                     (or (some #{"-"} flags) (not (contains? #{"d" "x" "X" "o" "f"} conv)))))
+        (format-invalid))
+      [(inc d) index flags width places conv])))
+
+(def format
+  (fn [template & args]
+    (when-not (string? template) (format-invalid))
+    (loop [i 0 start 0 next-arg 0 previous -1 out ""]
+      (cond
+        (= i (count template)) (str out (subs template start))
+        (not= "%" (nth template i)) (recur (inc i) start next-arg previous out)
+        :else
+        (let [c (nth template (inc i) nil) out (str out (subs template start i))]
+          (if (or (= c "%") (= c "n"))
+            (recur (+ i 2) (+ i 2) next-arg previous (str out (if (= c "n") "\n" "%")))
+            (let [[end index flags width places conversion] (format-directive template (inc i))
+                  reuse? (some #{"<"} flags)
+                  position (cond reuse? previous index (dec index) :else next-arg)]
+              (when-not (< -1 position (count args)) (format-invalid))
+              (recur end end (if (or index reuse?) next-arg (inc next-arg)) position
+                     (str out (format-field (nth args position) flags width places conversion))))))))))
+(def printf (fn [template & args] (print (apply format template args))))
+;; Blocking Clojure APIs on a single component thread. A wait can drive
+;; runnable work but cannot block the host or advance a wall clock. WIT
+;; tasks with suspension points use the separate suss.async APIs.
+(def ^:private runnable (volatile! (.-EMPTY PersistentQueue)))
+(def ^:dynamic *agent* nil)
+(def ^{:private true :dynamic true} *transaction* nil)
+(def ^{:private true :dynamic true} *pending-sends* nil)
+(def ^:private task-error (fn [s] (throw (suss.bootstrap/error s))))
+
+;; Capture only the dynamic overrides. Calling the function clones the
+;; captured entries over the caller, preserving unrelated bindings. A
+;; failed or reentrant call cannot mutate the stored snapshot. Transactions
+;; and delayed sends belong to the active call, even for an escaped closure.
+(def bound-fn*
+  (fn [f]
+    (let [snapshot (suss.bootstrap/dynamic-copy (suss.bootstrap/dynamic-save) nil)]
+      (fn [& args]
+        (let [parent (suss.bootstrap/dynamic-save)
+              child (suss.bootstrap/dynamic-copy snapshot parent)
+              tx *transaction* sends *pending-sends*]
+          (suss.bootstrap/dynamic-switch child)
+          (try (binding [*transaction* tx *pending-sends* sends] (apply f args))
+               (finally (suss.bootstrap/dynamic-switch parent))))))))
+
+(def ^:private capture-task
+  (fn [f]
+    (let [frame (suss.bootstrap/dynamic-copy (suss.bootstrap/dynamic-save) nil)]
+      (fn []
+        (let [parent (suss.bootstrap/dynamic-save)]
+          (suss.bootstrap/dynamic-switch frame)
+          (try
+            (binding [*transaction* nil *pending-sends* nil *agent* nil] (f))
+            (finally (suss.bootstrap/dynamic-switch parent))))))))
+
+(def ^:private enqueue
+  (fn [f] (vreset! runnable (conj @runnable f)) nil))
+(def ^:private run-next
+  (fn []
+    (let [action (peek @runnable)]
+      (when action
+        (vreset! runnable (pop @runnable))
+        (action)
+        true))))
+(def ^:private wait-for
+  (fn [pending timeout fallback]
+    (loop []
+      (cond (realized? pending) @pending
+            (and timeout (zero? timeout)) fallback
+            *transaction* (task-error "Cannot run pending work inside a transaction")
+            (run-next) (recur)
+            timeout fallback
+            :else (task-error "No runnable work can complete this deref")))))
+
+(deftype PortablePromise [^:mutable ready ^:mutable value]
+  IPending
+  (-realized? [_] ready)
+  IFn
+  (-invoke [this x]
+    (when-not ready
+      (set! value x)
+      (set! ready true)
+      this))
+  IDeref
+  (-deref [this] (if ready value (wait-for this nil nil)))
+  IDerefWithTimeout
+  (-deref-with-timeout [this timeout fallback] (wait-for this timeout fallback)))
+
+(def promise (fn [] (PortablePromise. false nil)))
+(def deliver (fn [p value] (p value)))
+
+(deftype PortableFuture [^:mutable status ^:mutable action ^:mutable value]
+  IPending
+  (-realized? [_] (not (or (= status :queued) (= status :running))))
+  IDeref
+  (-deref [this]
+    (cond (= status :done) value
+          (= status :failed) (throw value)
+          (= status :cancelled) (task-error "Future cancelled")
+          :else (wait-for this nil nil)))
+  IDerefWithTimeout
+  (-deref-with-timeout [this timeout fallback] (wait-for this timeout fallback)))
+
+(def future? (fn [x] (instance? PortableFuture x)))
+(def future-done? (fn [f] (realized? f)))
+(def future-cancelled? (fn [f] (= (.-status f) :cancelled)))
+(def future-cancel
+  (fn [f]
+    (if (= (.-status f) :queued)
+      (do (set! (.-action f) nil) (set! (.-status f) :cancelled) true)
+      false)))
+(def future-call
+  (fn [f]
+    (let [job (PortableFuture. :queued (capture-task f) nil)]
+      (enqueue
+        (fn []
+          (let [run (.-action job)]
+            (when run
+              (set! (.-action job) nil)
+              (set! (.-status job) :running)
+              (try
+                (set! (.-value job) (run))
+                (set! (.-status job) :done)
+                (catch :default reason
+                  (set! (.-value job) reason)
+                  (set! (.-status job) :failed)))))))
+      job)))
+
+;; Ref writes are private to the transaction. Validate the entire write set
+;; before changing any reference, then expose all new values before notifying.
+(def ^:private valid-state
+  (fn [validator x]
+    (when (and validator (not (validator x)))
+      (task-error "Invalid reference state"))
+    x))
+(def ^:private notify-change
+  (fn [target watches old new]
+    (reduce-kv (fn [_ key f] (f key target old new) nil) nil watches)))
+
+(deftype PortableRef [^:mutable state ^:mutable meta ^:mutable validator ^:mutable watches]
+  IDeref
+  (-deref [this] (cond (= :validating *transaction*) state
+                       *transaction* (get (deref (:writes *transaction*)) this state)
+                       :else state))
+  IMeta
+  (-meta [_] meta)
+  IHash
+  (-hash [this] (suss.bootstrap/identity-uid this))
+  IEquiv
+  (-equiv [this other] (identical? this other))
+  IWatchable
+  (-notify-watches [this old new] (notify-change this watches old new))
+  (-add-watch [this k f] (set! watches (assoc watches k f)) this)
+  (-remove-watch [this k] (set! watches (dissoc watches k)) this))
+
+(def ref
+  (fn [x & options]
+    (let [opts (apply hash-map options) validator (:validator opts)]
+      (PortableRef. (valid-state validator x) (:meta opts) validator {}))))
+(def ^:private check-transaction
+  (fn [r]
+    (when (= :validating *transaction*) (task-error "Cannot modify a ref during validation"))
+    (when-not (and *transaction* (instance? PortableRef r))
+      (task-error "Ref operation requires a Ref in a transaction"))))
+(def ensure (fn [r] (check-transaction r) @r))
+(def ref-set
+  (fn [r x]
+    (check-transaction r)
+    (when (contains? (deref (:commuted *transaction*)) r)
+      (task-error "Cannot set after commute"))
+    (let [writes (:writes *transaction*)]
+      (vreset! writes (assoc @writes r x)))
+    x))
+(def alter (fn [r f & args] (ref-set r (apply f (ensure r) args))))
+;; With a single writer there are no concurrent commits to replay.
+(def commute
+  (fn [r f & args]
+    (let [old (ensure r)
+          commuted (:commuted *transaction*)
+          writes (:writes *transaction*)]
+      (vreset! commuted (conj @commuted r))
+      (let [x (apply f old args)]
+        (vreset! writes (assoc @writes r x))
+        x))))
+(def ^:private flush-sends (fn [pending] (run! (fn [f] (f)) @pending)))
+(def --transaction
+  (fn [body]
+    (if *transaction*
+      (body)
+      (let [writes (volatile! {}) sends (volatile! [])
+            tx {:writes writes :commuted (volatile! #{})}
+            result (binding [*transaction* tx *pending-sends* sends] (body))
+            changes (binding [*transaction* :validating *pending-sends* sends]
+                      (mapv (fn [entry]
+                              (let [r (key entry)]
+                                [r @r (valid-state (.-validator r) (val entry))]))
+                            @writes))]
+        (run! (fn [[r old new]] (set! (.-state r) new)) changes)
+        (try
+          (run! (fn [[r old new]] (-notify-watches r old new)) changes)
+          (finally (flush-sends sends)))
+        result))))
+
+;; Each agent has a FIFO inbox. Only its head may run, including when an
+;; action pumps other tasks. A failed agent keeps its tail for restart.
+(deftype PortableAgent [^:mutable state ^:mutable meta ^:mutable validator ^:mutable watches
+                        ^:mutable inbox ^:mutable scheduled ^:mutable failure
+                        ^:mutable mode ^:mutable handler]
+  IDeref
+  (-deref [_] state)
+  IMeta
+  (-meta [_] meta)
+  IHash
+  (-hash [this] (suss.bootstrap/identity-uid this))
+  IEquiv
+  (-equiv [this other] (identical? this other))
+  IWatchable
+  (-notify-watches [this old new] (notify-change this watches old new))
+  (-add-watch [this k f] (set! watches (assoc watches k f)) this)
+  (-remove-watch [this k] (set! watches (dissoc watches k)) this))
+
+(def ^:private mutable-meta?
+  (fn [x] (or (instance? Atom x) (instance? PortableRef x) (instance? PortableAgent x))))
+
+;; Clojure reference metadata. reset-meta! replaces the entire metadata
+;; map. The binding cell retains identity independently of :name and :ns.
+(def reset-meta!
+  (fn [reference m]
+    (when-not (or (nil? m) (map? m))
+      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
+    (cond
+      (mutable-meta? reference) (set! (.-meta reference) m)
+      (var? reference)
+      (do (set! (.-_meta reference) m)
+          (suss.bootstrap/binding-getter-macro-set! (.-val reference) (boolean (:macro m))))
+      :else (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (meta reference)))
+
+(def alter-meta!
+  (fn [reference f & args]
+    (when-not (or (mutable-meta? reference) (var? reference))
+      (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (reset-meta! reference (apply f (meta reference) args))))
+
+(def agent
+  (fn [x & options]
+    (let [opts (apply hash-map options) validator (:validator opts)
+          handler (:error-handler opts)
+          mode (:error-mode opts (if handler :continue :fail))]
+      (when-not (contains? #{:continue :fail} mode) (task-error "Invalid error mode"))
+      (PortableAgent. (valid-state validator x) (:meta opts) validator {}
+                      (.-EMPTY PersistentQueue) false nil mode handler))))
+(def agent-error (fn [a] (.-failure a)))
+(def error-handler (fn [a] (.-handler a)))
+(def error-mode (fn [a] (.-mode a)))
+(def set-error-handler! (fn [a handler] (set! (.-handler a) handler) nil))
+(def set-error-mode!
+  (fn [a mode]
+    (when-not (contains? #{:continue :fail} mode) (task-error "Invalid error mode"))
+    (set! (.-mode a) mode)
+    nil))
+
+(def ^:private schedule-agent
+  (fn schedule-agent [a]
+    (when (and (not (.-scheduled a)) (not (agent-error a)) (seq (.-inbox a)))
+      (set! (.-scheduled a) true)
+      (enqueue
+        (fn []
+          (let [action (peek (.-inbox a))]
+            (set! (.-inbox a) (pop (.-inbox a)))
+            (try
+              (action)
+              (catch :default reason
+                (when (error-handler a)
+                  (try ((error-handler a) a reason) (catch :default ignored nil)))
+                (when (= (error-mode a) :fail) (set! (.-failure a) reason))))
+            (set! (.-scheduled a) false)
+            (schedule-agent a)))))))
+(def send
+  (fn [a f & args]
+    (when (agent-error a) (task-error "Agent is failed"))
+    (let [action (capture-task
+                   (fn []
+                     (let [old @a sends (volatile! [])]
+                       (binding [*agent* a *pending-sends* sends]
+                         (let [new (valid-state (.-validator a) (apply f old args))]
+                           (set! (.-state a) new)
+                           (-notify-watches a old new)))
+                       (flush-sends sends))))
+          dispatch (fn []
+                     (set! (.-inbox a) (conj (.-inbox a) action))
+                     (schedule-agent a))]
+      (if *pending-sends*
+        (vreset! *pending-sends* (conj @*pending-sends* dispatch))
+        (dispatch))
+      a)))
+(def send-off send)
+(def restart-agent
+  (fn [a x & options]
+    (when-not (agent-error a) (task-error "Agent is not failed"))
+    (set! (.-state a) (valid-state (.-validator a) x))
+    (when (:clear-actions (apply hash-map options))
+      (set! (.-inbox a) (.-EMPTY PersistentQueue)))
+    (set! (.-failure a) nil)
+    (schedule-agent a)
+    x))
+(def await
+  (fn [& agents]
+    (when (or *agent* *transaction*) (task-error "Cannot await in an action or transaction"))
+    ;; A barrier action returns the unchanged state and still fires watches.
+    ;; Work submitted after this marker is outside this wait.
+    (let [markers (mapv (fn [a]
+                          (let [p (promise)]
+                            (send a (fn [x] (deliver p true) x))
+                            p))
+                        agents)]
+      (run! deref markers))))

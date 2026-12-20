@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "42abd2cce2562713cca974985c2dec142e94eef708698540e711042a8d96c966",
+  "cases-sha256": "1cc2ab64bdbfa6c31c79ebea9bb2bfc7218a9b87b0cd0a31b1d4048033a56d6a",
   "cases": [
     {
       "id": "expression-core-00",
@@ -683,6 +683,233 @@
       "id": "library-expand-constructors",
       "source": "(mapv (fn [s] (not (contains? #{\"cljs.core\" \"suss.core\"} (namespace s)))) [(second (macroexpand-1 '(delay 42))) (second (macroexpand-1 '(lazy-seq [1])))])",
       "expected": "[true true]"
+    },
+    {
+      "id": "library-inst-source",
+      "source": "[#inst \"2020-01-01T00:00:00Z\" (inst-ms #inst \"2010-11-12T13:14:15.666-05:00\") (inst? '#inst \"2020\") (inst? 0) #inst \"1969-12-31T23:59:59.9999Z\" #inst \"1582-10-10\"]",
+      "expected": "[#inst \"2020-01-01T00:00:00.000-00:00\" 1289585655666 true false #inst \"1969-12-31T23:59:59.999-00:00\" #inst \"1582-10-20T00:00:00.000-00:00\"]"
+    },
+    {
+      "id": "library-inst-identity",
+      "source": "(let [x #inst \"2020-01-01T00:00Z\" y #inst \"2019-12-31T19:00-05:00\"] [(= x y) (hash x) (get {x :utc} y) (compare x #inst \"2021\") (= x (identity #inst \"2020\"))])",
+      "expected": "[true 1583802735 :utc -1 true]"
+    },
+    {
+      "id": "library-inst-reader",
+      "source": "[(read-string \"#inst \\\"2000-02-29T12:59:60.123456Z\\\"\") (inst-ms (read-string \"#inst \\\"1970-01-01T05:30+05:30\\\"\")) (= (read-string (pr-str #inst \"2020\")) #inst \"2020-01\") (binding [*data-readers* {'inst (fn [x] [:override x])}] (read-string \"#inst \\\"test\\\"\"))]",
+      "expected": "[#inst \"2000-02-29T13:00:00.123-00:00\" 0 true [:override \"test\"]]"
+    },
+    {
+      "id": "library-inst-rejected",
+      "source": "(read-string \"#inst \\\"1900-02-29\\\"\")",
+      "threw": "java.lang.RuntimeException: failed: (<= 1 days (days-in-month months (leap-year? years)))"
+    },
+    {
+      "id": "library-inst-offset-invalid",
+      "source": "(read-string \"#inst \\\"2000-02-02T10:15:16+24:00\\\"\")",
+      "threw": "java.lang.RuntimeException: failed: (<= 0 offset-hours 23)"
+    },
+    {
+      "id": "library-bound-fn",
+      "source": "[(let [f (bound-fn [] *portable-binding*)] (binding [*portable-binding* 3] (f))) (let [f (binding [*portable-binding* 2] (bound-fn* (fn [n] (+ n *portable-binding*))))] (binding [*portable-binding* 8] [(f 1) (f 2) *portable-binding*]))]",
+      "expected": "[3 [3 4 8]]"
+    },
+    {
+      "id": "library-bound-fn-throw",
+      "source": "(let [f (binding [*portable-binding* 2] (bound-fn [] (throw (ex-info \"failure\" {}))))] (binding [*portable-binding* 3] (try (f) (catch :default e *portable-binding*))))",
+      "expected": "3"
+    },
+    {
+      "id": "library-var-get",
+      "source": "[(identical? (var-get (var +)) +) (bound? (var +)) (= (var +) (find-var 'clojure.core/+))]",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "library-var-then-doseq",
+      "source": "(let [xs (atom [])] (doseq [n [1 2 3] :when (odd? n)] (swap! xs conj n)) @xs)",
+      "expected": "[1 3]"
+    },
+    {
+      "id": "library-var-then-expand",
+      "source": "(first (macroexpand-1 '(doseq [n [1 2]] n)))",
+      "expected": "clojure.core/loop"
+    },
+    {
+      "id": "library-intern",
+      "source": "(let [ns (create-ns 'test.runtime-intern) v (intern ns 'x 42)] [(var-get v) (identical? v (intern 'test.runtime-intern 'x)) (var-get (intern ns 'x 43))])",
+      "expected": "[42 true 43]"
+    },
+    {
+      "id": "library-boolean-array",
+      "source": "[(vec (boolean-array 2)) (vec (boolean-array 3 true)) (vec (boolean-array 3 [true false])) (let [a (boolean-array [true false])] [(aget a 1) (aset a 1 true) (vec (aclone (booleans a)))])]",
+      "expected": "[[false false] [true true true] [true false false] [false true [true true]]]"
+    },
+    {
+      "id": "library-boolean-store",
+      "source": "(let [a (boolean-array 1)] (try (aset a 0 1) (catch :default e (aget a 0))))",
+      "expected": "false"
+    },
+    {
+      "id": "library-char-array",
+      "source": "[(apply str (char-array \"foo\")) (apply str (char-array 3 \\x)) (let [a (char-array [\\a \\b])] (aset a 1 \\x) (apply str (chars a))) (bytes? (byte-array 0)) (bytes? (boolean-array 0))]",
+      "expected": "[\"foo\" \"xxx\" \"ax\" true false]"
+    },
+    {
+      "id": "library-re-matcher",
+      "source": "(let [m (re-matcher #\"(\\d+)(a)?\" \"12a 34\")] [(re-find m) (re-groups m) (nth m 1) (nth m 9 :missing) (re-find m) (re-find m)])",
+      "expected": "[[\"12a\" \"12\" \"a\"] [\"12a\" \"12\" \"a\"] \"12\" :missing [\"34\" \"34\" nil] nil]"
+    },
+    {
+      "id": "library-re-matcher-zero",
+      "source": "(let [m (re-matcher #\"\" \"ab\")] [(re-find m) (re-groups m) (re-find m) (re-find m) (re-find m)])",
+      "expected": "[\"\" \"\" \"\" \"\" nil]"
+    },
+    {
+      "id": "library-format",
+      "source": "[(format \"test\") (format \"%05.2f\" 3.14159) (format \"%+06d %04d %d\" 25 -2 0) (format \"%-5s|%B|%s|%c\" \"ab\" 0 nil \\a) (format \"%02X %o %% %n\" 12 10)]",
+      "expected": "[\"test\" \"03.14\" \"+00025 -002 0\" \"ab   |TRUE|null|a\" \"0C 12 % \\n\"]"
+    },
+    {
+      "id": "library-format-index",
+      "source": "[(format \"%2$s %1$s %<S %.3s\" \"alpha\" \"beta\") (format \"%.2f %.0f %.2f\" 1.005 -1.5 0.01M) (with-out-str (printf \"x=%03d\" 7))]",
+      "expected": "[\"beta alpha ALPHA alp\" \"1.01 -2 0.01\" \"x=007\"]"
+    },
+    {
+      "id": "library-format-error",
+      "source": "(format \"%d\" \"1\")",
+      "threw": "java.util.IllegalFormatConversionException: d != java.lang.String"
+    },
+    {
+      "id": "library-format-bad-flag",
+      "source": "(format \"%-03d\" 1)",
+      "threw": "java.util.IllegalFormatFlagsException: Flags = '-0'"
+    },
+    {
+      "id": "library-format-bad-index",
+      "source": "(format \"%<s\" 1)",
+      "threw": "java.util.MissingFormatArgumentException: Format specifier '%<s'"
+    },
+    {
+      "id": "library-inst-thread",
+      "source": "(-> #inst \"2020-01-01\" inst-ms)",
+      "expected": "1577836800000"
+    },
+    {
+      "id": "library-inst-edn",
+      "source": "[(clojure.edn/read-string \"#inst \\\"2020\\\"\") (clojure.edn/read-string {:readers {'inst identity}} \"#inst \\\"hello\\\"\")]",
+      "expected": "[#inst \"2020-01-01T00:00:00.000-00:00\" \"hello\"]"
+    },
+    {
+      "id": "library-promise",
+      "source": "(let [p (promise)] [(ifn? p) (realized? p) (deref p 0 :timeout) (identical? p (deliver p false)) (realized? p) (p 2) @p (deref p 5 :timeout)])",
+      "expected": "[true false :timeout true true nil false false]"
+    },
+    {
+      "id": "library-future",
+      "source": "(let [p (promise) f (binding [*portable-binding* 42] (future (deliver p (future-call (fn [] *portable-binding*))) nil))] [(future? f) (future? p) @@p @f (future-done? f) (future-cancel f) (future-cancelled? f)])",
+      "expected": "[true false 42 nil true false false]"
+    },
+    {
+      "id": "library-future-cancel",
+      "source": "(let [gate (promise) job (future @gate)] (try [(future-cancel job) (future-cancelled? job) (realized? job) (try @job (catch :default e :cancelled))] (finally (deliver gate nil))))",
+      "expected": "[true true true :cancelled]"
+    },
+    {
+      "id": "library-future-failure",
+      "source": "(let [n (atom 0) job (future (swap! n inc) (throw (ex-info \"broken\" {}))) check (fn [] (try @job (catch :default e :error)))] [(check) (check) @n (future-done? job)])",
+      "expected": "[:error :error 1 true]"
+    },
+    {
+      "id": "library-ref",
+      "source": "(let [a (ref 1) b (ref 2) seen (atom [])] (add-watch a :sum (fn [k r old new] (swap! seen conj [k old new @b]))) [(dosync (alter a + 2) (dosync (ref-set b 10)) (commute a inc) (ensure a)) @a @b @seen (try (ref-set a 99) (catch :default e :error))])",
+      "expected": "[4 4 10 [[:sum 1 4 10]] :error]"
+    },
+    {
+      "id": "library-ref-abort",
+      "source": "(let [a (ref 1) b (ref 2 :validator pos?)] [(try (dosync (alter a inc) (ref-set b 0)) (catch :default e :invalid)) @a @b (try (dosync (ref-set a 45) (throw (ex-info \"abort\" {}))) (catch :default e :rolled-back)) @a])",
+      "expected": "[:invalid 1 2 :rolled-back 1]"
+    },
+    {
+      "id": "library-ref-send",
+      "source": "(let [a (agent 0)] (try (dosync (send a + 10) (throw (ex-info \"abort\" {}))) (catch :default e nil)) (dosync (send a + 2)) (await a) @a)",
+      "expected": "2"
+    },
+    {
+      "id": "library-agent",
+      "source": "(let [a (agent []) events (atom [])] (add-watch a :key (fn [k r old new] (swap! events conj [old new]))) (binding [*portable-binding* 9] (send a (fn [xs] (conj xs [*portable-binding* (identical? *agent* a)])))) (await a) (await a) (remove-watch a :key) (send-off a conj 2) (await a) [@a (vec (take 2 @events)) (not-any? #(= @a (second %)) @events) (agent-error a) (error-mode a)])",
+      "expected": "[[[9 true] 2] [[[] [[9 true]]] [[[9 true]] [[9 true]]]] true nil :fail]"
+    },
+    {
+      "id": "library-agent-handler",
+      "source": "(let [errors (atom []) a (agent 0 :error-handler (fn [a e] (swap! errors conj (ex-data e))))] (send a (fn [x] (throw (ex-info \"broken\" {:x x})))) (send a inc) (await a) [(error-mode a) @a @errors])",
+      "expected": "[:continue 1 [{:x 0}]]"
+    },
+    {
+      "id": "library-var-watch",
+      "source": "(let [v (intern (create-ns 'test.watched) 'n 1) a (atom [])] (add-watch v :key (fn [k r old new] (swap! a conj [k old new @r]))) (alter-var-root v inc) (remove-watch v :key) (alter-var-root v inc) [@v @a])",
+      "expected": "[3 [[:key 1 2 2]]]"
+    },
+    {
+      "id": "library-assoc-unpaired",
+      "source": "[(try (apply assoc {} [:a 1 :b]) (catch :default e :odd)) (try (assoc [1] 0 1 1 2 2) (catch :default e :odd)) (assoc nil :a 1 :b nil)]",
+      "expected": "[:odd :odd {:a 1, :b nil}]"
+    },
+    {
+      "id": "library-contains-invalid",
+      "source": "[(contains? nil 1) (contains? \"ab\" 1.0) (contains? (int-array 1) 0) (try (contains? (int-array 0) nil) (catch :default e :bad-key)) (try (contains? \"a\" :k) (catch :default e :bad-key)) (try (contains? '(x) 0) (catch :default e :unsupported))]",
+      "expected": "[false true true :bad-key :bad-key :unsupported]"
+    },
+    {
+      "id": "library-nthrest-exhausted",
+      "source": "[(nthrest nil 3) (nthrest nil 0) (nthrest {} 1) (nthrest [1 2 3] 1.5) (try (nthrest nil nil) (catch :default e :invalid))]",
+      "expected": "[() nil () (3) :invalid]"
+    },
+    {
+      "id": "library-repeat-fractional",
+      "source": "[(vec (repeat 3.99 :a)) (vec (repeat 1/2 :x)) (vec (repeat 3.7M :y)) (vec (repeat ##NaN :n))]",
+      "expected": "[[:a :a :a] [] [:y :y :y] []]"
+    },
+    {
+      "id": "library-inst-epoch",
+      "source": "(let [d (clojure.edn/read-string \"#inst \\\"2010-01-01T01:01:01.001-01:01\\\"\")] [(.getTime d) (inst-ms d)])",
+      "expected": "[1262311321001 1262311321001]"
+    },
+    {
+      "id": "library-transaction-read-bound",
+      "source": "(let [r (ref 0) f (dosync (ref-set r 1) (bound-fn [] @r))] (dosync (ref-set r 2)) [(f) @r])",
+      "expected": "[2 2]"
+    },
+    {
+      "id": "library-transaction-write-bound",
+      "source": "(let [r (ref 0) f (dosync (bound-fn [] (alter r inc)))] [(dosync (f)) @r (try (f) (catch :default e :outside))])",
+      "expected": "[1 1 :outside]"
+    },
+    {
+      "id": "library-transaction-send-bound",
+      "source": "(let [a (agent 0) f (dosync (bound-fn [] (send a inc)))] (f) (await a) @a)",
+      "expected": "1"
+    },
+    {
+      "id": "library-transaction-pending",
+      "source": "(let [r (ref 0) f (future (dosync (alter r inc)))] [(try (dosync (alter r inc) @f) (catch :default e (ex-message e))) @r @f @r (dosync @f)])",
+      "oracle": "suss",
+      "expected": "[\"Cannot run pending work inside a transaction\" 0 1 1 1]",
+      "why": "Cooperative execution rejects a pending wait before another task can overwrite staged writes. An already completed value is readable."
+    },
+    {
+      "id": "library-commute-order",
+      "source": "(let [r (ref 1)] [(try (dosync (commute r inc) (alter r inc)) (catch :default e :error)) @r (dosync (alter r inc) (commute r inc) (commute r inc)) @r])",
+      "expected": "[:error 1 4 4]"
+    },
+    {
+      "id": "library-mutable-meta",
+      "source": "(let [r (ref 0 :meta {:a 2}) a (agent 0)] [(alter-meta! r assoc :b 4) (reset-meta! a {:c 3}) (meta r) (meta a)])",
+      "expected": "[{:a 2, :b 4} {:c 3} {:a 2, :b 4} {:c 3}]"
+    },
+    {
+      "id": "library-format-special",
+      "source": "(mapv #(format \"%+07.2f\" %) [nil ##NaN ##Inf ##-Inf])",
+      "expected": "[\"     nu\" \"    NaN\" \"+Infinity\" \"-Infinity\"]"
     }
   ]
 }

@@ -155,6 +155,15 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
                     }
                     DecodedKind::Plain(Kind::Pattern(literal))
                 }
+                Class::Instant => {
+                    let [field] = data.as_slice() else { return Err(error("Invalid instant layout")) };
+                    let millis = match runtime_number(&mut *store, field)? {
+                        Some(RuntimeNumber::Long(n)) => n,
+                        Some(RuntimeNumber::Double(n)) if n.fract() == 0.0 && n.abs() <= 8.64e15 => n as i64,
+                        _ => return Err(error("Invalid instant milliseconds")),
+                    };
+                    DecodedKind::Plain(Kind::Instant(suss_reader::instant::Instant(millis)))
+                }
                 Class::Uuid => {
                     if data.len() != 2 { return Err(error("Invalid UUID field layout")); }
                     let half = |store: &mut StoreContextMut<'_, ()>, value: &Val| {

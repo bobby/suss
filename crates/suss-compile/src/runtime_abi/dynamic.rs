@@ -460,8 +460,12 @@ fn fork(b: &mut Builder, validate: u32) {
     // GC locals: source 0, cursor 1, source-frame array 2, cloned parent 3,
     // source entries 4, copied entries 5. Integers: depth 6, index 7, length 8.
     let mut body = vec![
-        GlobalGet(CURRENT),
-        LocalTee(0),
+        // Parameters are the source and the parent to attach below
+        // the oldest copied frame. The cursor reuses the parent slot.
+        LocalGet(1),
+        LocalTee(3),
+        Call(validate),
+        LocalGet(0),
         Call(validate),
         LocalGet(0),
         LocalSet(1),
@@ -508,8 +512,6 @@ fn fork(b: &mut Builder, validate: u32) {
         Br(0),
         End,
         End,
-        sentinel_value(NIL),
-        LocalSet(3),
         // Reverse the source-frame array: immutable parents must be constructed
         // outermost first. Every in-progress clone remains in a GC Wasm local.
         Block(BlockType::Empty),
@@ -543,12 +545,18 @@ fn fork(b: &mut Builder, validate: u32) {
     ]);
     array(&mut body, 5);
     body.extend([StructNew(FRAME), LocalSet(3), Br(0), End, End, LocalGet(3)]);
-    b.function_with_locals(
+    let copy = b.function_with_locals(
+        "dynamic-copy",
+        &[VALUE, VALUE],
+        &[VALUE],
+        &[(4, VALUE), (3, ValType::I32)],
+        &body,
+    );
+    b.function(
         "dynamic-fork",
         &[],
         &[VALUE],
-        &[(6, VALUE), (3, ValType::I32)],
-        &body,
+        &[GlobalGet(CURRENT), sentinel_value(NIL), Call(copy)],
     );
 }
 pub(super) fn functions(b: &mut Builder, binding_restore: u32, try_invoke: u32) -> Vec<u32> {

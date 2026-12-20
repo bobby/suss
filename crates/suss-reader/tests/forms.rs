@@ -358,7 +358,8 @@ fn tagged_literals_fail_as_clojure_does_without_a_reader() {
         ("[#queue {}]", "Queue literal expects a vector for its elements.", "#queue {}"),
         ("#unknown 1", "No reader function for tag unknown", "#unknown 1"),
         ("#my/tag [1]", "No reader function for tag my/tag", "#my/tag [1]"),
-        ("#inst \"2020\"", "No reader function for tag inst", "#inst \"2020\""),
+        ("#inst 42", "#inst data reader expected string", "#inst 42"),
+        (r#"#inst "1900-02-29""#, "Invalid #inst timestamp", r#"#inst "1900-02-29""#),
         ("#js {}", "No reader function for tag js", "#js {}"),
         ("#jsx {}", "No reader function for tag jsx", "#jsx {}"),
         ("#object[Foo 0x1 \"x\"]", "No reader function for tag object", "#object[Foo 0x1 \"x\"]"),
@@ -665,4 +666,27 @@ fn reader_features_are_suss_and_default() {
     let Kind::Vector(items) = &forms[0].kind else { panic!("vector") };
     let values: Vec<_> = items.iter().map(|item| item.kind.clone()).collect();
     assert_eq!(values, vec![Kind::Long(3), Kind::Long(7)]);
+}
+
+#[test]
+fn instant_source_and_edn_readers_share_the_jvm_epoch_and_printing() {
+    use suss_reader::{edn, instant::Instant};
+    for (text, ms, printed) in [
+        ("2020", 1577836800000, "2020-01-01T00:00:00.000-00:00"),
+        ("1969-12-31T23:59:59.9999Z", -1, "1969-12-31T23:59:59.999-00:00"),
+        ("1582-10-10", -12218860800000, "1582-10-20T00:00:00.000-00:00"),
+        ("2010-11-12T13:14:15.666-05:00", 1289585655666, "2010-11-12T18:14:15.666-00:00"),
+        ("1970-01-01T05:30+05:30", 0, "1970-01-01T00:00:00.000-00:00"),
+    ] {
+        let source = format!("#inst \"{text}\"");
+        assert!(matches!(resolved(&source).unwrap()[0].kind, Kind::Instant(Instant(n)) if n == ms));
+        let value = edn::read_one(&source, &edn::Options::default()).unwrap();
+        assert_eq!(value, edn::Value::Instant(Instant(ms)));
+        assert_eq!(Instant(ms).to_string(), printed);
+    }
+    for text in ["", "2020-13", "2019-02-29", "2020-01-01T12:00:60", "2020+24:00", "2020-01-02T00.1Z"] {
+        let source = format!("#inst \"{text}\"");
+        assert!(resolved(&source).is_err(), "{text}");
+        assert!(edn::read_one(&source, &edn::Options::default()).is_err(), "{text}");
+    }
 }

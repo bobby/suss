@@ -254,7 +254,7 @@ impl MacroHost<'_> {
         // A canonical caller Var owns its cell even when its function still
         // belongs to the isolated source Store. Authenticate the function,
         // rather than deriving its body proofs from the cell's owner.
-        let mut imported_catalog = false;
+        let mut imported_transformer = false;
         if native && binding_override {
             self.session
                 .charge_host_work((target.0.len() + target.1.len()) as u64 * 4 + 32)
@@ -272,7 +272,7 @@ impl MacroHost<'_> {
                     caller_form_free = proof.caller_form_free;
                     environment_free = proof.environment_free;
                     compiler_catalog = proof.compiler_catalog;
-                    imported_catalog = matches!(compiler_catalog, Some(CompilerCatalogMode::Full));
+                    imported_transformer = true;
                 }
             }
         }
@@ -332,7 +332,8 @@ impl MacroHost<'_> {
                 stage = "caller &env input transport".into();
                 let mut owner_catalog = None;
                 let mut arguments = vec![caller_form];
-                if imported_catalog && !environment_free {
+                if imported_transformer && !environment_free
+                    && matches!(compiler_catalog, Some(CompilerCatalogMode::Full)) {
                     // Keep the analyzer graph shared. Sending the materialized
                     // catalog back through Form would expand every shared edge.
                     catalog(&self.catalog).environment_materializations += 1;
@@ -434,10 +435,18 @@ impl MacroHost<'_> {
                     None
                 };
                 stage = "compiled macro invocation".into();
-                let invocation = match owner_catalog {
-                    Some(context) => session.invoke_catalog_macro(&function, &arguments, context, inspecting),
-                    None => crate::portable::expansion::transformer_result(
-                        session.invoke(&function, &arguments), inspecting),
+                enum Expansion {
+                    Local(SessionValue),
+                    Imported(Form),
+                }
+                let invocation = if imported_transformer {
+                    session.invoke_imported_macro(&function, &arguments, owner_catalog,
+                        inspecting, form.span.clone(), native_owner)
+                        .map(|result| result.map(Expansion::Imported))
+                } else {
+                    crate::portable::expansion::transformer_result(
+                        session.invoke(&function, &arguments), inspecting)
+                        .map(|result| result.map(Expansion::Local))
                 };
                 let restoration = match &namespace_checkpoint {
                     Some(checkpoint) => session.leave_compilation_namespace(checkpoint),
@@ -477,12 +486,13 @@ impl MacroHost<'_> {
                 };
                 trace_fuel(session, &target, "invoked")?;
                 stage = "expanded result transport".into();
-                let mut expanded = if let Some(owner) = native_owner {
-                    let expanded =
-                        session.read_native_evaluation(&self.bridge, &result, form.span.clone())?;
-                    session.transport_expansion_constants(expanded, owner)?
-                } else {
-                    self.bridge.read(session, &result, form.span.clone())?
+                let mut expanded = match (result, native_owner) {
+                    (Expansion::Imported(form), _) => form,
+                    (Expansion::Local(value), Some(owner)) => {
+                        let expanded = session.read_native_evaluation(&self.bridge, &value, form.span.clone())?;
+                        session.transport_expansion_constants(expanded, owner)?
+                    }
+                    (Expansion::Local(value), None) => self.bridge.read(session, &value, form.span.clone())?,
                 };
                 trace_fuel(session, &target, "decoded")?;
                 restore_written_positions(&caller_data, &mut expanded, |work| {

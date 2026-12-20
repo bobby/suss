@@ -84,3 +84,52 @@ body restores the previous setting, including on an exception.
   Use the `arities` field for Suss callers and `upstream` for the pinned
   source signature. A nil signature is possible for a value or a callable
   defined without a parameter vector in the declaration.
+
+## Measure time and protect shared state
+
+Suss excludes `time`. Clojure evaluates the expression once, prints elapsed
+milliseconds to `*out*` and returns the value. A component may lack both a
+monotonic clock and an output stream. Measure the call in the native benchmark
+harness, or grant the component a clock import and send the elapsed duration
+to an explicit output function. Use the same clock for both readings.
+
+Suss excludes `locking`. Clojure acquires a reentrant monitor on the given
+object and releases it even when the body throws. Another owner must wait.
+A single thread can still reenter a component, and evaluating a body alone
+provides no exclusion. Keep a single state transition in `swap!` with a pure
+update function. For a sequence of effects, give one task ownership and
+serialize requests to it.
+
+## Choose how work makes progress
+
+Core `future` and `future-call` queue synchronous work in the current store.
+Dereferencing a pending future or promise and calling `await` on an agent
+drive runnable work in submission order. Keep these operations short. Work
+does not advance in the background. A cancelled queued future releases its
+body. Running work cannot be preempted. Dynamic bindings travel with the
+submitted work. Delivering a promise again leaves its first value intact.
+
+A zero timeout polls immediately. With no clock or blocking threads, a
+positive timeout allows cooperative progress and returns the fallback if
+the queue empties. It cannot enforce a wall-clock deadline. A wait without
+a fallback throws when nothing can complete it. For suspension, external
+I/O and cancellation across a WIT boundary, use `suss.async/future` and
+`suss.async/await`.
+
+A ref transaction stages writes until the outer `dosync` returns. All
+validators run before publication. A thrown body or invalid value discards
+the writes and queued agent sends. Watches see committed state. Keep
+side effects outside a transaction. A bound function uses the transaction
+active at invocation. Dereferencing a pending future or promise inside
+`dosync` cannot drive another task, since that could interleave commits.
+Complete that work before entering the transaction. Agents process one action at a time.
+Both `send` and `send-off` use the same queue. An agent in `:fail` mode
+retains its error and pending actions until `restart-agent`.
+
+## Formatting and matching
+
+`format` and `printf` support `%s`, `%b`, `%c`, `%d`, `%o`, `%x`, `%f`,
+`%%` and `%n`, including argument indices, widths, padding and decimal
+precision. Use fixed decimal punctuation. Locale, date and scientific
+directives are unavailable. A `re-matcher` retains a position for successive
+one-argument `re-find` calls. Use `re-groups` after a successful match.

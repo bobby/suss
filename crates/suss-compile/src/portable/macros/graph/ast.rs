@@ -121,7 +121,7 @@ impl<'a, 'store> AnalysisGraph<'a, 'store> {
         if source.form.metadata.is_empty()
             && matches!(
                 &source.form.kind,
-                Kind::Nil | Kind::Bool(_) | Kind::Number(_) | Kind::Long(_) | Kind::Uuid(_) | Kind::Pattern(_) | Kind::String(_) | Kind::Keyword(_)
+                Kind::Nil | Kind::Bool(_) | Kind::Number(_) | Kind::Long(_) | Kind::Instant(_) | Kind::Uuid(_) | Kind::Pattern(_) | Kind::String(_) | Kind::Keyword(_)
             )
         {
             field_push!(self, fields; ("op", self.keyword("const")?));

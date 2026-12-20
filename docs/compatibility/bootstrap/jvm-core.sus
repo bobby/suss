@@ -1,0 +1,178 @@
+;; JVM core functions with portable Suss implementations.
+
+(def var-get
+  (fn [v]
+    (if (var? v) (deref v) (throw (suss.bootstrap/error "Expected a Var")))))
+(def bound?
+  (fn [& vars]
+    (every? (fn [v] (not (instance? VarUnbound (var-get v)))) vars)))
+(def find-var
+  (fn [sym]
+    (when-not (qualified-symbol? sym)
+      (throw (suss.bootstrap/error "Expected a namespace-qualified symbol")))
+    (qualified-var sym)))
+
+;; Intern through the ordinary compiled definition path so the returned Var
+;; is the same catalog entry seen by resolve, var, eval and ns-interns.
+(def intern
+  (fn intern
+    ([ns sym]
+     (when-not (simple-symbol? sym)
+       (throw (suss.bootstrap/error "Expected a simple symbol")))
+     (let [scope (the-ns (core-ns-alias ns))]
+       (or (suss.bootstrap/namespace-var scope (name sym))
+           (binding [*ns* scope] (eval (list 'def sym))))))
+    ([ns sym value]
+     (let [v (intern ns sym)]
+       (alter-var-root v (constantly value))
+       v))))
+
+(def bytes? (fn [x] (and (suss.bootstrap/packed-array? x) (= "[B" (class-name x)))))
+
+;; The existing regex interpreter returns the value, start and end of a
+;; match. A matcher also retains the previous end for anchors, and advances
+;; one UTF-16 unit after an empty match.
+(deftype PatternMatcher [scan ^:mutable start ^:mutable previous ^:mutable groups]
+  IIndexed
+  (-nth [this n]
+    (if groups (nth groups n) (throw (suss.bootstrap/error "No match found"))))
+  (-nth [this n not-found]
+    (if groups (nth groups n not-found) (throw (suss.bootstrap/error "No match found")))))
+(def re-matcher
+  (fn [pattern s] (PatternMatcher. (--pattern-scanner pattern s) 0 0 nil)))
+(def re-groups
+  (fn [matcher]
+    (let [groups (.-groups matcher)]
+      (when-not groups (throw (suss.bootstrap/error "No match found")))
+      (if (= 1 (count groups)) (first groups) groups))))
+(def ^:private matcher-find
+  (fn [matcher]
+    (if-let [[value i end] ((.-scan matcher) (.-start matcher) (.-previous matcher))]
+      (do (set! (.-groups matcher) (if (vector? value) value [value]))
+          (set! (.-previous matcher) end)
+          (set! (.-start matcher) (if (= i end) (inc end) end))
+          value)
+      (do (set! (.-groups matcher) nil) nil))))
+
+;; Portable subset of java.util.Formatter. Locale is fixed, and invalid or
+;; unsupported conversion strings raise a catchable language error.
+(def ^:private format-invalid
+  (fn [] (throw (suss.bootstrap/error "Invalid or unsupported format conversion"))))
+(def ^:private format-fill
+  (fn [s n]
+    (loop [size n chunk s out ""]
+      (if (pos? size)
+        (recur (quot size 2) (str chunk chunk) (if (odd? size) (str out chunk) out))
+        out))))
+
+;; Round the decimal spelling half up using the existing exact tower. This
+;; also avoids introducing a binary rounding step after scaling the input.
+(def ^:private format-fixed
+  (fn [x places]
+    (when-not (or (double? x) (decimal? x)) (format-invalid))
+    (let [scale (loop [n places m 1N] (if (zero? n) m (recur (dec n) (* m 10))))
+          scaled (* (rationalize x) scale)
+          rounded (if (ratio? scaled)
+                    (let [p (numerator scaled) q (denominator scaled)]
+                      (quot (+ (* 2N p) q) (* 2N q)))
+                    scaled)
+          digits (str rounded)
+          padded (str (format-fill "0" (- (inc places) (count digits))) digits)
+          cut (- (count padded) places)]
+      (if (zero? places) padded (str (subs padded 0 cut) "." (subs padded cut))))))
+
+(def ^:private format-radix
+  (fn [value base]
+    (when-not (integer? value) (format-invalid))
+    (let [n (if (neg? value) (+ 18446744073709551616N value) value)]
+      (loop [n n out ""]
+        (let [out (str (nth "0123456789abcdef" (int (rem n base))) out)]
+          (if (< n base) out (recur (quot n base) out)))))))
+
+(def ^:private format-field
+  (fn [x flags width places conversion]
+    (let [upper (.toUpperCase conversion)
+          nan? (and (= conversion "f") (double? x) (NaN? x))
+          inf? (and (= conversion "f") (double? x) (infinite? x))
+          numeric? (and (some? x) (not nan?) (or (= upper "F") (= upper "D")))
+          left? (some #{"-"} flags)
+          zero? (and (some? x) (not nan?) (not inf?) (some #{"0"} flags))
+          negative? (and numeric? (number? x) (or (neg? x) (= "-0.0" (str x))))
+          prefix (cond
+                   negative? "-"
+                   (and numeric? (some #{"+"} flags)) "+"
+                   (and numeric? (some #{" "} flags)) " "
+                   :else "")
+          text (cond
+                 (= upper "B") (str (and (some? x) (not (false? x))))
+                 (nil? x) "null"
+                 nan? "NaN"
+                 inf? "Infinity"
+                 (= upper "S") (str x)
+                 (= upper "C") (if (char? x) x (char x))
+                 (= conversion "d") (if (integer? x) (str (if negative? (-' x) x)) (format-invalid))
+                 (= upper "X") (format-radix x 16)
+                 (= conversion "o") (format-radix x 8)
+                 (= conversion "f") (format-fixed (if negative? (- x) x) (or places 6))
+                 :else (format-invalid))
+          text (if (and places (or (nil? x) (not= conversion "f"))) (subs text 0 (min places (count text))) text)
+          text (if (= upper conversion) (.toUpperCase text) text)
+          padding (format-fill (if zero? "0" " ") (- width (count text) (count prefix)))]
+      (cond left? (str prefix text padding)
+            zero? (str prefix padding text)
+            :else (str padding prefix text)))))
+
+;; Scan a directive in place. Avoid recompiling a regular expression and
+;; copying the whole remaining template on each substitution.
+(def ^:private format-scan
+  (fn [s start chars]
+    (loop [i start]
+      (if (contains? chars (nth s i nil)) (recur (inc i)) i))))
+(def ^:private format-directive
+  (fn [s start]
+    (let [digits #{"0" "1" "2" "3" "4" "5" "6" "7" "8" "9"}
+          end (format-scan s start digits)
+          indexed? (= "$" (nth s end nil))
+          index (when indexed? (parse-long (subs s start end)))
+          a (if indexed? (inc end) start)
+          b (format-scan s a #{"-" "+" " " "0" "<"})
+          flags (subs s a b)
+          c (format-scan s b digits)
+          width (if (= b c) 0 (parse-long (subs s b c)))
+          dot? (= "." (nth s c nil))
+          d (if dot? (format-scan s (inc c) digits) c)
+          places (when dot? (parse-long (subs s (inc c) d)))
+          conv (nth s d nil)]
+      (when (or (not (contains? #{"s" "S" "b" "B" "c" "C" "d" "o" "x" "X" "f"} conv))
+                (and indexed? (or (not index) (not (pos? index)) (> index 2147483647)))
+                (not width) (> width 2147483647)
+                (and dot? (or (not places) (> places 2147483647)
+                              (not (contains? #{"f" "s" "S" "b" "B"} conv))))
+                (not= (count flags) (count (set flags)))
+                (and (some #{"-" "0"} flags) (zero? width))
+                (and (some #{"+" " "} flags)
+                     (or (not (contains? #{"f" "d"} conv))
+                         (and (some #{"+"} flags) (some #{" "} flags))))
+                (and (some #{"0"} flags)
+                     (or (some #{"-"} flags) (not (contains? #{"d" "x" "X" "o" "f"} conv)))))
+        (format-invalid))
+      [(inc d) index flags width places conv])))
+
+(def format
+  (fn [template & args]
+    (when-not (string? template) (format-invalid))
+    (loop [i 0 start 0 next-arg 0 previous -1 out ""]
+      (cond
+        (= i (count template)) (str out (subs template start))
+        (not= "%" (nth template i)) (recur (inc i) start next-arg previous out)
+        :else
+        (let [c (nth template (inc i) nil) out (str out (subs template start i))]
+          (if (or (= c "%") (= c "n"))
+            (recur (+ i 2) (+ i 2) next-arg previous (str out (if (= c "n") "\n" "%")))
+            (let [[end index flags width places conversion] (format-directive template (inc i))
+                  reuse? (some #{"<"} flags)
+                  position (cond reuse? previous index (dec index) :else next-arg)]
+              (when-not (< -1 position (count args)) (format-invalid))
+              (recur end end (if (or index reuse?) next-arg (inc next-arg)) position
+                     (str out (format-field (nth args position) flags width places conversion))))))))))
+(def printf (fn [template & args] (print (apply format template args))))

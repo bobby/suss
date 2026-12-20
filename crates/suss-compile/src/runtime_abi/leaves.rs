@@ -53,8 +53,9 @@ macro_rules! leaves {
 
 leaves! {
     SchedulerWake: => "async-source-wake" (0) -> Value, false;
-    SchedulerSave: => "dynamic-save" (0) -> Value, false;
-    SchedulerSwitch: => "dynamic-switch" (1) -> Value, false;
+    SchedulerSave: "dynamic-save" => "dynamic-save" (0) -> Value, false;
+    SchedulerSwitch: "dynamic-switch" => "dynamic-switch" (1) -> Value, false;
+    DynamicCopy: "dynamic-copy" => "dynamic-copy" (2) -> Value, false;
     SchedulerArray: => "object-array-new" (1) -> Value, false;
     SchedulerStorage: => "array-storage" (1) -> Value, false;
     SchedulerAppend: => "async-array-append" (2) -> Value, false;

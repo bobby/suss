@@ -1094,6 +1094,13 @@
       (reader-fail st start "Queue literal expects a vector for its elements." false))))
 (def ^:private reader-queue-tag?
   (fn [tag] (if (nil? (.-ns tag)) (= (.-name tag) "queue") false)))
+(declare ^:private instant-read)
+(def ^:private reader-instant-tag?
+  (fn [tag] (and (nil? (.-ns tag)) (= (.-name tag) "inst"))))
+(def ^:private reader-instant
+  (fn [st start value]
+    (try (instant-read value)
+      (catch :default e (reader-fail st start (ex-message e) false)))))
 (def ^:private reader-uuid-tag?
   (fn [tag] (if (nil? (.-ns tag)) (= (.-name tag) "uuid") false)))
 (def ^:private reader-uuid
@@ -1134,6 +1141,7 @@
               (some? reader) (reader value)
               (reader-queue-tag? tag) (reader-queue st start value)
               (reader-biginteger-tag? tag) (reader-biginteger st start value)
+              (reader-instant-tag? tag) (reader-instant st start value)
               (reader-uuid-tag? tag) (reader-uuid st start value)
               (some? (aget st 7)) ((aget st 7) tag value)
               :else (reader-fail st start (str "No reader function for tag " tag) false)))
@@ -1146,6 +1154,7 @@
                   (some? reader) (reader value)
                   (reader-queue-tag? tag) (reader-queue st start value)
                   (reader-biginteger-tag? tag) (reader-biginteger st start value)
+              (reader-instant-tag? tag) (reader-instant st start value)
               (reader-uuid-tag? tag) (reader-uuid st start value)
                   (some? *default-data-reader-fn*) (*default-data-reader-fn* tag value)
                   :else (reader-fail st start (str "No reader function for tag " tag) false))))))))))
@@ -1380,6 +1389,7 @@
             (not (identical? (reader-unquoted form true) reader-nothing))
             (reader-fail st start "Unquote splicing requires a collection element" false)
             (symbol? form) (list reader-quote-symbol (reader-quote-name form gensyms))
+            (instance? BootstrapDate form) (list reader-quote-symbol form)
             (instance? UUID form) (list reader-quote-symbol form)
             (instance? PersistentQueue form)
             (list reader-into-symbol (list reader-quote-symbol (.-EMPTY PersistentQueue))
@@ -1881,7 +1891,10 @@
   (fn [kind size init-val-or-seq]
     (let [a (suss.bootstrap/packed-array kind size)
           n (alength a)]
-      (if (number? init-val-or-seq)
+      (if (cond
+            (= kind 7) (suss.bootstrap/boolean? init-val-or-seq)
+            (= kind 8) (char? init-val-or-seq)
+            :else (number? init-val-or-seq))
         (loop [i 0]
           (if (< i n)
             (do (suss.bootstrap/packed-store a i init-val-or-seq)
@@ -1892,6 +1905,12 @@
             (do (suss.bootstrap/packed-store a i (first s))
                 (recur (inc i) (next s)))
             a))))))
+(def boolean-array
+  (fn ([size-or-seq] (packed-array-of 7 size-or-seq))
+      ([size init-val-or-seq] (packed-array-filled 7 size init-val-or-seq))))
+(def char-array
+  (fn ([size-or-seq] (packed-array-of 8 size-or-seq))
+      ([size init-val-or-seq] (packed-array-filled 8 size init-val-or-seq))))
 (def ^bytes byte-array "Creates an array of bytes"
   (fn ([size-or-seq] (packed-array-of 0 size-or-seq))
       ([size init-val-or-seq] (packed-array-filled 0 size init-val-or-seq))))
@@ -2609,6 +2628,23 @@
         (throw (suss.bootstrap/error "Cannot cast value to Number"))))))
 ;; END Clojure num checked Number projection
 
+;; Keep the three-argument Var constructor. Store only actively watched
+;; Vars and release their entries on removal of the last watch.
+(def ^:private var-watches (volatile! {}))
+(extend-type Var
+  IWatchable
+  (-notify-watches [v old new]
+    (reduce-kv (fn [_ k f] (f k v old new) nil) nil (get @var-watches v {})))
+  (-add-watch [v k f]
+    (vreset! var-watches (assoc-in @var-watches [v k] f))
+    v)
+  (-remove-watch [v k]
+    (let [remaining (dissoc (get @var-watches v) k)]
+      (vreset! var-watches (if (seq remaining)
+                              (assoc @var-watches v remaining)
+                              (dissoc @var-watches v))))
+    v))
+
 ;; BEGIN Clojure alter-var-root
 ;; Copyright (c) Rich Hickey. All rights reserved. EPL-1.0.
 ;; See runtime/core-import/epl-v10.html and alter-var-root-provenance.json.
@@ -2616,6 +2652,9 @@
        :added "1.0" :static true} alter-var-root
   (fn [v f & args]
     (let [getter (.-val v)
-          root (apply f (suss.bootstrap/binding-getter-root-get getter) args)]
-      (suss.bootstrap/binding-getter-root-set! getter root (instance? VarUnbound root)))))
+          old (suss.bootstrap/binding-getter-root-get getter)
+          root (apply f old args)]
+      (suss.bootstrap/binding-getter-root-set! getter root (instance? VarUnbound root))
+      (-notify-watches v old root)
+      root)))
 ;; END Clojure alter-var-root

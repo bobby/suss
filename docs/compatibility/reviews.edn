@@ -8510,7 +8510,7 @@
   {:source-sha256 "60a490b827f025794ff898c1cc3fc381dcd3d998734ca2b2016e8afd6019001a"
    :visibility :public :arities {:fixed [1] :variadic-min nil}
    :dependencies []
-   :classification :host-specific :rationale "The generated timing code uses an ambient JavaScript host clock and console."
+   :classification :host-specific :rationale "Clojure measures elapsed time, prints it to *out* and returns the expression value. A portable component has no guaranteed monotonic clock or output capability."
    :status :excluded :adaptation-path nil :alternative "Measure with the native benchmark harness or import a clock explicitly."
    :tests []}
   "macro:simple-benchmark:2867"
@@ -8594,7 +8594,7 @@
   {:source-sha256 "1a8f9ec134b9610dd55a7872cac0eb318a14a1b91218e3de923e0aea37a5603c"
    :visibility :public :arities {:fixed [] :variadic-min 1}
    :dependencies []
-   :classification :host-specific :rationale "Wasm components have neither JVM monitors nor JavaScript shared object locks. A no-op expansion cannot enforce mutual exclusion."
+   :classification :host-specific :rationale "Clojure holds a reentrant object monitor until the body exits, including on throw. A single component thread cannot guarantee exclusion across reentrant calls by evaluating the body alone."
    :status :excluded :adaptation-path nil :alternative "Serialize updates through an atom or a single owner in the scheduler."
    :tests []}
   "macro:ns-special-form:3033"

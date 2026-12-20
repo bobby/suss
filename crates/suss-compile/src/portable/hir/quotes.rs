@@ -168,7 +168,8 @@ impl Analyzer<'_> {
             Kind::Number(value) => Ok(self.literal_form(form, Literal::Number(*value))),
             Kind::Long(value) => Ok(self.literal_form(form, Literal::Long(*value))),
             // Quoted data can't hold it either until #338.
-            Kind::Uuid(value) => self.uuid_literal(form, *value),
+            Kind::Instant(value) => self.tagged_literal(form, "instant-from-ms", [value.0]),
+            Kind::Uuid(value) => self.tagged_literal(form, "uuid-from-parts", [value.most, value.least]),
             Kind::Pattern(value) => self.pattern_literal(form, value),
             Kind::Exact(number) => self.exact_literal(form, number),
             Kind::String(value) => Ok(self.literal_form(form, Literal::String(value.clone()))),
@@ -562,6 +563,7 @@ fn reader_key_equal_inner(
         (Kind::Number(a), Kind::Number(b)) => a == b,
         (Kind::Long(a), Kind::Long(b)) => a == b,
         (Kind::Exact(a), Kind::Exact(b)) => a == b,
+        (Kind::Instant(a), Kind::Instant(b)) => a == b,
         (Kind::Uuid(a), Kind::Uuid(b)) => a == b,
         (Kind::Pattern(a), Kind::Pattern(b)) => a == b,
         (Kind::String(a), Kind::String(b)) => a == b,

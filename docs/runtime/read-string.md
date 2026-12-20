@@ -32,8 +32,9 @@ Code forms read as Clojure's reader reads them:
   root, `suss.core`.
 - `#(...)` expands as the compiler expands it, to `(fn* [p1__N# ...] ...)`.
 - `#js {...}` reads as the compiler reads it, as a `js-obj` call.
-- Tags use `*data-readers*`, then the built-in `#queue`, then
-  `*default-data-reader-fn*`; otherwise reading fails with "No reader function
+- Tags use `*data-readers*`, then the built-in readers for `#queue`,
+  `#uuid`, `#inst` and `#suss/biginteger`, then `*default-data-reader-fn*`.
+  Otherwise reading fails with "No reader function
   for tag ...". Tags in unselected conditional branches, and every tag with
   `:read-cond :preserve`, read as `tagged-literal` values.
 - A tag whose name contains a dot is a record literal. `#user.R{:a 1}` builds
@@ -46,11 +47,13 @@ Code forms read as Clojure's reader reads them:
 
 ## `suss.edn/read-string`
 
+The `clojure.edn` namespace exposes the same function as `clojure.edn/read-string`.
+
 `(suss.edn/read-string s)` reads one value and returns nil for nil or empty
 input. `(suss.edn/read-string opts s)` takes `clojure.edn`'s options:
 
 - `:eof`: without it, input with no value fails;
-- `:readers`: a map from tag symbols to functions, tried before `#queue`;
+- `:readers`: a map from tag symbols to functions, tried before the built-in readers.
 - `:default`: a function of the tag and the value, for any other tag.
 
 It reads data only. Quote, syntax quote, unquote and deref sugar, `#()`, `#'`,
@@ -102,8 +105,13 @@ them against `*ns*`, and the compiler against the current namespace (#30).
 - **Not supported:** `#=` (Suss never evaluates while reading), regular
   expressions `#"..."` and namespaced maps `#:ns{}`, as in the compiler's
   reader. Each fails with "Unsupported reader dispatch".
-- **Tags:** `#queue` is built in, as in ClojureScript. `#inst` and `#uuid` are
-  not, because Suss has no instant or UUID types yet.
+- Built-in tags include `#queue`, `#uuid` and `#inst`. A registered reader
+  for the same tag takes precedence. The timestamp grammar accepts partial
+  dates such as `#inst "2020"`. Missing time fields default to zero and
+  a missing offset means UTC. Fractions truncate to milliseconds.
+  `(pr-str #inst "2020-01-01T01:30:00+01:30")` prints the normalized
+  literal `#inst "2020-01-01T00:00:00.000-00:00"`. Use `inst?` to recognize
+  the value and `inst-ms` for its signed epoch milliseconds.
 - **Records:** only `defrecord` types are readable. Clojure can construct any
   class with a matching constructor. An unregistered name fails with "No
   record type for tag ...".

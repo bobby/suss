@@ -116,26 +116,6 @@
 (def inst? (fn [x] (satisfies? Inst x)))
 (def inst-ms (fn [x] (inst-ms* x)))
 
-;; Clojure reference metadata. reset-meta! replaces the entire metadata
-;; map. The binding cell retains identity independently of :name and :ns.
-(def reset-meta!
-  (fn [reference m]
-    (when-not (or (nil? m) (map? m))
-      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
-    (cond
-      (instance? Atom reference) (set! (.-meta reference) m)
-      (var? reference)
-      (do (set! (.-_meta reference) m)
-          (suss.bootstrap/binding-getter-macro-set! (.-val reference) (boolean (:macro m))))
-      :else (throw (suss.bootstrap/error "Expected a mutable reference")))
-    (meta reference)))
-
-(def alter-meta!
-  (fn [reference f & args]
-    (when-not (or (instance? Atom reference) (var? reference))
-      (throw (suss.bootstrap/error "Expected a mutable reference")))
-    (reset-meta! reference (apply f (meta reference) args))))
-
 (def test
   (fn [v]
     (if-let [f (:test (meta v))]

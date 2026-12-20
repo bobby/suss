@@ -176,7 +176,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "85fd881e339ed70f3e47e1868cc13cd639008be507dbd593bc17f1b8a164db04"
+      "sha256": "cfafcfecd83f28d957614f0792229c42a28b58b5837accf5253051c48496c695"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -188,7 +188,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "5c2b21bb1fbc3eabd81db33a573f164bde4f0c555318fdb9405ee6142fd3e5f7"
+      "sha256": "9bd0aca03a7781b8a2adc07cb495d504272b5f31ea9faf55c4cd9be9a9fab41b"
     },
     "strings": {
       "path": "docs/compatibility/bootstrap/string-methods.sus",
@@ -202,9 +202,21 @@
       "path": "docs/compatibility/bootstrap/checked-bindings.sus",
       "sha256": "17fb166ccf06f56b63d62cef5ecaa5088d6c3fd372b5e92510c7493e0dd14702"
     },
+    "jvm": {
+      "path": "docs/compatibility/bootstrap/jvm-core.sus",
+      "sha256": "886ceed2f5d4888e6a28132ef997eb46e0c0f646a1150b9cc53a263064608968"
+    },
+    "instants": {
+      "path": "docs/compatibility/bootstrap/instants.sus",
+      "sha256": "5494e59c953c1848f2f5f196d18f58f125fdc68afacccec95dab36dc60d13a1c"
+    },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "f41622e036cf2e1bd93fb638b87f58ae0f1fa13391d616b93c2a56de5fb43d60"
+      "sha256": "bf0ed38cc3d4c73d896a2fb6b0071054e2725a1bc1531e10154e6b5d54347567"
+    },
+    "tasks": {
+      "path": "docs/compatibility/bootstrap/portable-tasks.sus",
+      "sha256": "426c2a76801938a7de3176bfe614d7c43b1ad2b95309ec6cd1c96e5d81809352"
     }
   }
 }

@@ -104,6 +104,7 @@ fn same_metered(
                 charge(meter, x.len().max(y.len()), &a.span)?;
                 x == y
             }
+            (Kind::Instant(x), Kind::Instant(y)) => x == y,
             (Kind::Uuid(x), Kind::Uuid(y)) => x == y,
             (Kind::Pattern(x), Kind::Pattern(y)) => x == y,
             (Kind::Exact(x), Kind::Exact(y)) => {
@@ -216,6 +217,7 @@ fn rebuild_form(node: &Form, children: Vec<Form>) -> Form {
         Kind::Number(value) => Kind::Number(*value),
         Kind::Long(value) => Kind::Long(*value),
         Kind::Exact(value) => Kind::Exact(value.clone()),
+        Kind::Instant(value) => Kind::Instant(*value),
         Kind::Uuid(value) => Kind::Uuid(*value),
         Kind::Pattern(value) => Kind::Pattern(value.clone()),
         Kind::String(value) => Kind::String(value.clone()),
