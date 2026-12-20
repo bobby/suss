@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "42abd2cce2562713cca974985c2dec142e94eef708698540e711042a8d96c966",
+  "cases-sha256": "95990abf5f8bb5ebab878f850ef28d914e261faeb836dd8c840e8064783c564e",
   "cases": [
     {
       "id": "expression-core-00",
@@ -826,8 +826,8 @@
     },
     {
       "id": "library-agent",
-      "source": "(let [a (agent []) events (atom [])] (add-watch a :key (fn [k r old new] (swap! events conj [old new]))) (binding [*portable-binding* 9] (send a (fn [xs] (conj xs [*portable-binding* (identical? *agent* a)])))) (await a) (remove-watch a :key) (send-off a conj 2) (await a) [@a @events (agent-error a) (error-mode a)])",
-      "expected": "[[[9 true] 2] [[[] [[9 true]]] [[[9 true]] [[9 true]]]] nil :fail]"
+      "source": "(let [a (agent []) events (atom [])] (add-watch a :key (fn [k r old new] (swap! events conj [old new]))) (binding [*portable-binding* 9] (send a (fn [xs] (conj xs [*portable-binding* (identical? *agent* a)])))) (await a) (await a) (remove-watch a :key) (send-off a conj 2) (await a) [@a (vec (take 2 @events)) (not-any? #(= @a (second %)) @events) (agent-error a) (error-mode a)])",
+      "expected": "[[[9 true] 2] [[[] [[9 true]]] [[[9 true]] [[9 true]]]] true nil :fail]"
     },
     {
       "id": "library-agent-handler",

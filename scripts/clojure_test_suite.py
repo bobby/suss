@@ -524,6 +524,22 @@ def compare(reference, observed):
                     'skip-mismatches': skip_mismatches}
 
 
+def unexecuted_by_cause(reference, failures):
+    """Account for every unreachable reference assertion, grouped by its blocker."""
+    causes = collections.Counter()
+    for entry in reference['assertions']:
+        test = entry['test']
+        namespace = test.split('/')[0]
+        if namespace in failures['namespaces']:
+            stage = failures['namespaces'][namespace]['stage']
+            causes[f'{namespace} ({stage})'] += 1
+        else:
+            reason = failures['assertions'].get(entry['id'], '')
+            if reason == 'missing' or reason.startswith('test:'):
+                causes[f'{test} ({reason})'] += 1
+    return dict(sorted(causes.items()))
+
+
 def reference_text(reference):
     """One assertion per line: compact, with per-assertion diffs."""
     head = {key: value for key, value in reference.items() if key != 'assertions'}
@@ -587,6 +603,11 @@ def main():
     observed = json.loads(args.observations.read_text(), object_pairs_hook=unique)
     counts, failures = compare(reference, observed)
     print(f'clojure-test-suite {args.suite}:', counts_line(counts))
+    causes = unexecuted_by_cause(reference, failures)
+    if sum(causes.values()) != counts['not-executed']:
+        raise ValueError('unexecuted assertion count does not match the identified causes')
+    for cause, count in causes.items():
+        print(f'  {count} unexecuted assertions in {cause}')
     text = json.dumps(failures, indent=1, ensure_ascii=True) + '\n'
     if args.write:
         suite['baseline'].write_text(text)
