@@ -74,6 +74,15 @@ pub fn check() -> wasmtime::Result<()> {
         }
         Err(e) => return Err(e),
     }
+    match suss_compile::portable::aot::check_binaryen() {
+        Ok(()) => println!("Optional Binaryen ready for --optimize (wasm-opt and wasm-merge)"),
+        Err(error) => {
+            println!("Optional Binaryen unavailable: {}", error.message);
+            println!("Download the archive for your platform from https://github.com/WebAssembly/binaryen/releases/tag/version_133");
+            println!("Extract it and run: export SUSS_WASM_OPT=/path/to/binaryen-version_133/bin/wasm-opt");
+            println!("Keep wasm-merge beside wasm-opt. Run suss doctor again to verify both tools.");
+        }
+    }
     Ok(())
 }
 
