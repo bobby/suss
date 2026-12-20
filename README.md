@@ -87,7 +87,7 @@ For a deeper multi-component walkthrough (persistent REPL + Rust-hosted WIT pric
 - **Flagship Demo:** [`examples/flagship/`](examples/flagship/README.md) (REPL, Rust-hosted WIT library, WASI 0.3.1 HTTP service)
 - **WASI Examples:** [`examples/wasi/`](examples/wasi/README.md) (clock, filesystem, sockets, HTTP service & middleware)
 - **Compatibility & Migration:** [Migration examples](docs/runtime/core-migration.md) · [Compatibility report commands](docs/compatibility/CORE-IMPORT.md#reproduce-the-compatibility-report) · [Known limitations](website/src/compatibility.md)
-- **Performance Benchmarks:** [`website/src/benchmarks.md`](website/src/benchmarks.md) (M15 results + WasmGC HAMT & call floor experiments)
+- **Performance Benchmarks:** [Five Clojure runtimes](website/src/benchmarks.md#five-clojure-runtimes) · [JVM comparisons and WasmGC experiments](website/src/benchmarks.md)
 - **Roadmap & Status:** [Roadmap](ROADMAP.md) · [GitHub Milestones](https://github.com/bobby/suss/milestones) · [Specification](docs/design/suss-0.3.1.md)
 
 ## Status

@@ -1,10 +1,10 @@
 # Performance & WasmGC Benchmarks
 
-How much time does a Suss program spend in generated code, and how much
-comes from Wasmtime's implementation of WebAssembly GC? We measured seven
-Clojure programs on both runtimes, then isolated map operations, calls and
-casts in small WasmGC modules. The results below describe the recorded builds.
-Hardware, engine version and workload all affect the ratios.
+We measured [seven whole programs](#whole-programs-vs-jvm-clojure-1126)
+against JVM Clojure and [four shared workloads](#five-clojure-runtimes)
+across Suss, ClojureNative, JVM Clojure, ClojureScript and babashka.
+Separate WasmGC experiments isolate the costs of maps, calls and casts.
+The results describe specific builds, machines and workloads.
 
 ## Architecture Behind the Numbers
 
@@ -90,6 +90,58 @@ The preview measurements used a different CPU and newer compiler revisions than 
 example, `transduce` took about 37 µs in Suss and 8.7 µs on the JVM in
 M15, compared with 100 µs and 6.5 µs on the candidate. These measurements
 alone cannot isolate the effect of the compiler from that of the machine.
+
+## Five Clojure Runtimes
+
+How long does it take to process 1,024 event IDs once a program is running?
+We ran [the same four functions](https://github.com/bobby/suss/blob/44e71b0b0d328e377e20fa9fe737b5a89a1bf580/experiments/runtime-comparison/workloads.cljc)
+on five hosts. Each function consumes a vector with 64 distinct IDs.
+
+- **Histogram** counts events by ID in a persistent map and computes a weighted total.
+- **Pipeline** increments the IDs, keeps even results and sums them with a transducer.
+- **Vector** increments into a new persistent vector and sums its elements.
+- **Text** renders each ID followed by a comma and counts the characters in the resulting string.
+
+Times are **microseconds per 1,024 IDs**. Lower is faster. Parentheses
+give the range of three process medians.
+
+| Runtime | Histogram | Pipeline | Vector | Text |
+| --- | ---: | ---: | ---: | ---: |
+| Suss | 479.7 (474.5–703.6) | 185.1 (181.3–244.1) | 252.5 (251.0–280.3) | 314.8 (314.7–373.7) |
+| ClojureNative | 478.2 (476.0–545.1) | 96.3 (96.3–103.6) | 203.9 (203.5–234.8) | 924.8 (919.5–962.4) |
+| JVM Clojure | 81.6 (77.9–82.3) | 12.2 (6.9–12.5) | 22.2 (18.6–23.5) | 102.5 (81.7–103.8) |
+| ClojureScript | 164.0 (163.3–171.5) | 33.5 (33.2–34.3) | 42.6 (42.5–42.7) | 81.8 (80.3–83.0) |
+| babashka | 178.2 (175.6–178.3) | 34.8 (33.9–34.8) | 46.8 (46.5–47.1) | 153.8 (150.4–153.9) |
+
+JVM Clojure had the lowest median for the three collection workloads.
+ClojureScript had the lowest median for text. Suss and ClojureNative
+had nearly identical histogram medians. Their order changed with the
+workload. ClojureNative took about half as long as Suss on the pipeline,
+while Suss took about a third as long on text.
+
+### How to read the comparison
+
+Each process ran the cases in table order. Each case had 20 warm-up
+batches, then 15 timed batches of 128 iterations. We took the median per
+process, then the median across three fresh processes per runtime. The
+driver varied the order of runtimes. It checked the accumulated result
+of every batch against an independent calculation. For text, that check
+covers the length. Timers exclude compilation, startup and output. JIT
+compilation and garbage collection during the timed batches can affect
+the results.
+
+We used the [Suss preview binary](https://github.com/bobby/suss/commit/7540bbd97c2bee8ebe69c2bc3686333573f5c945)
+with Wasmtime 51.0.0-rc.1, ClojureNative (jank 0.1-alpha compiled ahead
+of time with `-O 3`), Clojure 1.12.6 on Java 21, ClojureScript 1.12.145
+with advanced optimizations on Node.js 26.8.2, and babashka 1.13.232.
+The [reproduction guide](https://github.com/bobby/suss/tree/44e71b0b0d328e377e20fa9fe737b5a89a1bf580/experiments/runtime-comparison)
+identifies the rolling jank build by its binary version and archive digest.
+
+This was a local Linux run on an Intel Core i7-1165G7. All hosts were
+restricted to logical CPUs 2 and 3, which share a physical core. Other
+tests were running on the machine. Treat small differences cautiously.
+The seven-program comparison above uses different inputs, hardware and
+timing rules. Its 5× target applies only to that suite.
 
 ## Platform Floor Experiments (WasmGC on Wasmtime)
 
