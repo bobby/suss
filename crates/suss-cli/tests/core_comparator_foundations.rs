@@ -135,15 +135,15 @@ fn private_predicates_and_scalar_comparison_preserve_live_publics_in_both_phases
         }
         boolean(
             &mut session,
-            "(retained-number? (do (set! comparator-trace (+ (* comparator-trace 10) 1)) 7))",
+            "(retained-number? (do (def comparator-trace (+ (* comparator-trace 10) 1)) 7))",
             true,
         );
-        let value = session.eval("(retained-scalar (do (set! comparator-trace (+ (* comparator-trace 10) 2)) 1) (do (set! comparator-trace (+ (* comparator-trace 10) 3)) 2))").unwrap();
+        let value = session.eval("(retained-scalar (do (def comparator-trace (+ (* comparator-trace 10) 2)) 1) (do (def comparator-trace (+ (* comparator-trace 10) 3)) 2))").unwrap();
         number(&mut session, &value, -1.0);
         let value = session.eval("comparator-trace").unwrap();
         number(&mut session, &value, 123.0);
         let Err(SessionError::Language(payload)) =
-            session.eval("(retained-scalar (throw 73) (do (set! comparator-trace 999) 2))")
+            session.eval("(retained-scalar (throw 73) (do (def comparator-trace 999) 2))")
         else {
             panic!("operand throw")
         };
@@ -152,11 +152,11 @@ fn private_predicates_and_scalar_comparison_preserve_live_publics_in_both_phases
         number(&mut session, &value, 123.0);
         for (source, expected) in [
             (
-                "(retained-scalar (throw false) (do (set! comparator-trace 999) 2))",
+                "(retained-scalar (throw false) (do (def comparator-trace 999) 2))",
                 2,
             ),
             (
-                "(retained-scalar (throw nil) (do (set! comparator-trace 999) 2))",
+                "(retained-scalar (throw nil) (do (def comparator-trace 999) 2))",
                 0,
             ),
         ] {
@@ -301,7 +301,7 @@ fn staged_type_returns_retained_nominal_constructors_in_both_phases() {
         );
         boolean(
             &mut session,
-            "(identical? (retained-type (do (set! type-trace (inc type-trace)) retained-instance)) retained-class)",
+            "(identical? (retained-type (do (def type-trace (inc type-trace)) retained-instance)) retained-class)",
             true,
         );
         let value = session.eval("type-trace").unwrap();

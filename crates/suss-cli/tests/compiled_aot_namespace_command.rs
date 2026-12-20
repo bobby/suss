@@ -58,7 +58,7 @@ fn namespace_command_uses_default_root_compiled_macros_and_runtime_dependencies(
     std::fs::create_dir_all(source.join("app")).unwrap();
     std::fs::write(
         source.join("dep.cljs"),
-        "(ns dep) (def bias 2) (def counter 0) (set! counter (+ counter 1))",
+        "(ns dep) (def bias 2) (def counter 0) (def counter (+ counter 1))",
     )
     .unwrap();
     std::fs::write(
@@ -66,7 +66,7 @@ fn namespace_command_uses_default_root_compiled_macros_and_runtime_dependencies(
         "(ns tools (:require [dep :as d])) (defmacro twice [x] `(+ ~x ~x ~(- d/counter 1)))",
     )
     .unwrap();
-    std::fs::write(source.join("app/core.cljc"), "#?(:default (ns app.core (:require [dep :as d]) (:require-macros [tools :as t])) :clj (ns wrong)) (def seen 0) (def calculate (fn [x] (do (set! seen (+ seen 1)) (t/twice (+ x d/bias))))) (def effects (fn [] (+ seen (* 100 (- d/counter 1))))) (set! seen (+ seen 1))").unwrap();
+    std::fs::write(source.join("app/core.cljc"), "#?(:default (ns app.core (:require [dep :as d]) (:require-macros [tools :as t])) :clj (ns wrong)) (def seen 0) (def calculate (fn [x] (do (def seen (+ seen 1)) (t/twice (+ x d/bias))))) (def effects (fn [] (+ seen (* 100 (- d/counter 1))))) (def seen (+ seen 1))").unwrap();
     wit(root.path());
     let output = compile(root.path(), "app.core", &[]);
     assert!(

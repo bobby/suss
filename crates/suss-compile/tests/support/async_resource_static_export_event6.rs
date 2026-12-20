@@ -34,7 +34,7 @@ mod pending {
  (let [value (if (== ticket 1) 18446744073709551615N 9223372036854775819N)
        request (host/relay (host/open value) ticket)
        blocker (host/static-run (+ 100 ticket) mode)]
-  (if (== ticket 1) (do (reset! unclaimed request) (set! cleanup-mode mode) (set! cleanup-entered false)) nil)
+  (if (== ticket 1) (do (reset! unclaimed request) (def cleanup-mode mode) (def cleanup-entered false)) nil)
   (future
    (try
     (if (and (== ticket 1) (== mode 2)) (throw "enter cleanup before event6") nil)
@@ -47,7 +47,7 @@ mod pending {
     (finally
      (if (and (== ticket 1) (> mode 0))
       (let [cleanup (host/relay (host/open value) 301)]
-       (set! cleanup-entered true)
+       (def cleanup-entered true)
        (let [returned (await cleanup)]
         (try
          (if (== (host/read returned) value) nil (throw "owned cleanup payload changed"))
@@ -436,7 +436,7 @@ mod ready {
 (defn close-kept []
  (let [owner kept]
   (try (list (host/identity owner) (host/read owner))
-   (finally (suss.resource/close! owner) (set! kept nil)))))
+   (finally (suss.resource/close! owner) (def kept nil)))))
 (defn invoke [owner ticket]
  (let [value (host/read owner) identity (host/identity owner)
        request (host/static-run owner ticket)
@@ -449,9 +449,9 @@ mod ready {
               (if (and (== value (host/read returned)) (== identity (host/identity returned))
                        (rejected (fn [] (host/read owner))))
                nil (throw "owned export changed identity/value or revived input alias"))
-              (if (== ticket 1) (set! kept returned) nil)
+              (if (== ticket 1) (def kept returned) nil)
               returned))]
-  (if (== ticket 1) (set! target-root task) nil)
+  (if (== ticket 1) (def target-root task) nil)
   task))
 (defn run [owner ticket] (invoke owner ticket))
 (defn run-alt [owner ticket] (invoke owner ticket))"#;

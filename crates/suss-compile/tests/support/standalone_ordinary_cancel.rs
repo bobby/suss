@@ -19,13 +19,13 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
 (def gates {}) (def stages {}) (def finished 0)
 (defn work [ticket offset]
  (future (let [gate (suss.async/completion)]
-  (set! gates (assoc gates [ticket 0] gate)) (set! stages (assoc stages ticket 1))
+  (def gates (assoc gates [ticket 0] gate)) (def stages (assoc stages ticket 1))
   (try (+ offset ticket (await gate))
    (finally (let [cleanup (suss.async/completion)]
-    (set! gates (assoc gates [ticket 1] cleanup)) (set! stages (assoc stages ticket 2))
+    (def gates (assoc gates [ticket 1] cleanup)) (def stages (assoc stages ticket 2))
     (await cleanup)
-    (set! gates (dissoc gates [ticket 0] [ticket 1]))
-    (set! stages (assoc stages ticket 3)) (set! finished (inc finished))))))))
+    (def gates (dissoc gates [ticket 0] [ticket 1]))
+    (def stages (assoc stages ticket 3)) (def finished (inc finished))))))))
 (defn run [ticket] (work ticket 100))
 (defn run-alt [ticket] (work ticket 200))
 (defn status [ticket] (get stages ticket 0))

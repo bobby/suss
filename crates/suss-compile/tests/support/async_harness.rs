@@ -90,7 +90,11 @@ impl Harness {
             core: instance,
             runtime,
             linker,
-            environment: Environment::default(),
+            environment: {
+                let mut env = Environment::default();
+                env.enter_namespace(Phase::Runtime, "test").unwrap();
+                env
+            },
             cells,
         }
     }

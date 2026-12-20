@@ -11,7 +11,7 @@ fn invoke(root: &std::path::Path, name: &str, args: &[&str]) -> Output {
 #[test]
 fn native_async_invocation_executes_compiled_macros_and_validates_inputs() {
     let root = tempfile::tempdir().unwrap();
-    std::fs::write(root.path().join("app.sus"), "(ns app) (def seen 0) (defmacro twice [x] `(+ ~x ~x)) (def calculate (fn [x] (do (set! seen (+ seen 1)) (twice x)))) (def invert (fn [flag] (if flag false true))) (def bump (fn [] (set! seen (+ seen 1))))").unwrap();
+    std::fs::write(root.path().join("app.sus"), "(ns app) (def seen 0) (defmacro twice [x] `(+ ~x ~x)) (def calculate (fn [x] (do (def seen (+ seen 1)) (twice x)))) (def invert (fn [flag] (if flag false true))) (def bump (fn [] (def seen (+ seen 1))))").unwrap();
     std::fs::write(root.path().join("api.wit"), "package test:async-cli; interface api { calculate: async func(x: u32) -> u32; invert: async func(flag: bool) -> bool; } world selected { export api; export bump: async func(); }").unwrap();
     let compiled = Command::new(env!("CARGO_BIN_EXE_suss"))
         .current_dir(root.path())

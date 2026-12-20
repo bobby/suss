@@ -15,7 +15,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
  (let [value (if (== ticket 1) 18446744073709551615N 9223372036854775819N)
        request (host/relay (host/open value) ticket)
        blocker (host/consume (host/open (+ 30 ticket)) (+ 100 ticket) false)]
-  (if (== ticket 1) (do (reset! unclaimed request) (set! cleanup-mode mode) (set! cleanup-entered false)) nil)
+  (if (== ticket 1) (do (reset! unclaimed request) (def cleanup-mode mode) (def cleanup-entered false)) nil)
   (future
    (try
     (if (and (== ticket 1) (== mode 2)) (throw "enter cleanup before event6") nil)
@@ -28,7 +28,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
     (finally
      (if (and (== ticket 1) (> mode 0))
       (let [cleanup (host/relay (host/open value) 301)]
-       (set! cleanup-entered true)
+       (def cleanup-entered true)
        (let [returned (await cleanup)]
         (try
          (if (== (host/read returned) value) nil (throw "owned cleanup payload changed"))

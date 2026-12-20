@@ -95,7 +95,7 @@ fn global_revisions_and_calls_preserve_once_only_evaluation() {
                 r#"
           (def effects 0)
           (def ^{:doc "source declaration"} scalar
-            (do (set! effects (+ effects 1)) 42))
+            (do (def effects (+ effects 1)) 42))
           (let [copy scalar changed (def ^{:doc "changed declaration"} scalar false)]
             (observe-revision copy))"#,
                 &mut macros,
@@ -132,7 +132,7 @@ fn global_revisions_and_calls_preserve_once_only_evaluation() {
         let value = session
             .eval_with_macros(
                 r#"(def call-effects 0)
-          (def read-global (fn [] (do (set! call-effects (+ call-effects 1)) 42)))
+          (def read-global (fn [] (do (def call-effects (+ call-effects 1)) 42)))
           (let [copy (read-global)] [(global-call-shape copy) copy call-effects])"#,
                 &mut macros,
             )

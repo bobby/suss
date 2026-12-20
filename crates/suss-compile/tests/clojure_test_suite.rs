@@ -698,7 +698,7 @@ fn observation_capture_and_host_decoding_do_not_force_pending_guest_values() {
       (def capture-effects 0)
       (def capture-pending
         (new suss.core/LazySeq nil
-          (fn [] (set! capture-effects (+ capture-effects 1))
+          (fn [] (def capture-effects (+ capture-effects 1))
                  (throw (suss.bootstrap/error "observation forced pending code")))
           nil nil))
       (suss.harness.test/register! 'pending

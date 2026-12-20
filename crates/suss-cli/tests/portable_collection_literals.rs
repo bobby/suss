@@ -59,7 +59,7 @@ fn vector_literal_normalizes_entries_once_before_constructor_invocation() {
     session.eval("(deftype PersistentVector [meta cnt shift root tail __hash]) (set! (.-EMPTY_NODE PersistentVector) (reify))").unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def literal-order 0)").unwrap();
-    session.eval("(def literal-result [(do (set! literal-order (+ (* literal-order 10) 1)) 17) (do (set! literal-order (+ (* literal-order 10) 2)) 19)])").unwrap();
+    session.eval("(def literal-result [(do (def literal-order (+ (* literal-order 10) 1)) 17) (do (def literal-order (+ (* literal-order 10) 2)) 19)])").unwrap();
     session.collect().unwrap();
     assert!(boolean(&mut session,"(and (= literal-order 12) (= (.-cnt literal-result) 2) (= (aget (.-tail literal-result) 0) 17) (= (aget (.-tail literal-result) 1) 19))"));
 }
@@ -115,9 +115,13 @@ fn small_vector_captures_constructor_and_empty_node_before_entry_redefinition() 
         .unwrap();
     session.enter_namespace("suss.core").unwrap();
     session.eval("(deftype PersistentVector [meta cnt shift root tail __hash]) (set! (.-EMPTY_NODE PersistentVector) 17)").unwrap();
+    // Ordinary source sessions have no shipped Var helpers. Install the
+    // test replacement from the namespace that owns the definition.
+    session.enter_namespace("suss.core").unwrap();
+    session.eval("(def install-test-root (fn [v] (def PersistentVector v)))").unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def literal-original-vector suss.core/PersistentVector) (deftype LiteralReplacement [meta cnt shift root tail __hash]) (set! (.-EMPTY_NODE LiteralReplacement) 23)").unwrap();
-    session.eval("(def literal-before [(do (set! suss.core/PersistentVector LiteralReplacement) (set! (.-EMPTY_NODE literal-original-vector) 19) 31)])").unwrap();
+    session.eval("(def literal-before [(do (suss.core/install-test-root LiteralReplacement) (set! (.-EMPTY_NODE literal-original-vector) 19) 31)])").unwrap();
     session.collect().unwrap();
     assert!(boolean(
         &mut session,
@@ -139,11 +143,11 @@ fn missing_literal_classes_fail_before_initializer_effects_or_publication() {
     session
         .eval("(def literal-effects 0) (def literal-owned 17)")
         .unwrap();
-    let source = "(def literal-owned [(do (set! literal-effects 1) 19)])";
+    let source = "(def literal-owned [(do (def literal-effects 1) 19)])";
     let Err(SessionError::Compile(error)) = session.eval(source) else {
         panic!("missing constructor diagnostic")
     };
-    assert_eq!(&source[error.span], "[(do (set! literal-effects 1) 19)]");
+    assert_eq!(&source[error.span], "[(do (def literal-effects 1) 19)]");
     assert!(error.message.contains("suss.core/PersistentVector"));
     session.collect().unwrap();
     assert!(boolean(
@@ -163,10 +167,10 @@ fn thrown_map_and_set_entries_stop_later_effects_and_construction() {
     session.enter_namespace("user").unwrap();
     session.eval("(def literal-effects 0)").unwrap();
     let mut entries = vec![
-        "(do (set! literal-effects 1) 17) (do (set! literal-effects 12) 19)".to_owned(),
-        "(do (set! literal-effects 123) 23) (throw 29)".to_owned(),
+        "(do (def literal-effects 1) 17) (do (def literal-effects 12) 19)".to_owned(),
+        "(do (def literal-effects 123) 23) (throw 29)".to_owned(),
     ];
-    entries.extend((2..9).map(|i| format!("(do (set! literal-effects 999) {i}) {i}")));
+    entries.extend((2..9).map(|i| format!("(do (def literal-effects 999) {i}) {i}")));
     assert!(boolean(
         &mut session,
         &format!(
@@ -178,7 +182,7 @@ fn thrown_map_and_set_entries_stop_later_effects_and_construction() {
     assert!(boolean(&mut session, "(= literal-effects 123)"));
     assert!(boolean(
         &mut session,
-        "(try #{(throw 31) (do (set! literal-effects 999) 37)} (catch :default e (= e 31)))"
+        "(try #{(throw 31) (do (def literal-effects 999) 37)} (catch :default e (= e 31)))"
     ));
     session.collect().unwrap();
     assert!(boolean(&mut session, "(= literal-effects 123)"));

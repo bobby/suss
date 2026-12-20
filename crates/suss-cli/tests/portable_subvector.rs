@@ -46,7 +46,7 @@ fn subvector_retains_actual_backing_and_rooted_contents_across_gc() {
             &mut session,
             "(and (not (identical? (.-v sv-updated) sv-base)) (not (identical? (.-v sv-extended) sv-base)) (= (nth sv-base 32) 32) (= (nth sv-base 64) 64) (identical? (suss.core/pv-aget (.-root (.-v sv-updated)) 0) (suss.core/pv-aget (.-root sv-base) 0)))",
         );
-        session.eval("(set! sv-view nil) (set! sv-nested nil) (set! sv-parent nil) (set! sv-base nil) (set! sv-updated nil) (set! sv-extended nil)").unwrap();
+        session.eval("(def sv-view nil) (def sv-nested nil) (def sv-parent nil) (def sv-base nil) (def sv-updated nil) (def sv-extended nil)").unwrap();
         session.collect().unwrap();
         let projected = session.invoke(&project, &[&original]).unwrap();
         let form = bridge.read(&mut session, &projected, 0..0).unwrap();

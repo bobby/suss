@@ -15,7 +15,7 @@ fn emitted_source_cells_initialize_once_and_keep_live_closures_across_fragments(
     let engine = support::engine();
     for phase in [Phase::Runtime, Phase::Macro] {
         let first = portable::prepare_fragment(
-            "(def visits 0) (def f (fn [] (set! visits (+ visits 1)))) (f)",
+            "(def visits 0) (def f (fn [] (def visits (+ visits 1)))) (f)",
             &Environment::default(),
             phase,
         )

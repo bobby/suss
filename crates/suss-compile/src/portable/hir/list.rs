@@ -820,26 +820,10 @@ impl Analyzer<'_> {
                     target: std::sync::Arc::new(target),
                     value: std::sync::Arc::new(value.clone()),
                 }));
+            if !self.privileged {
+                return Ok(self.assign_dynamic(form, global, value));
+            }
             let linked = self.core_reference_link(&global);
-            // `set!` of a direct-linked var writes its slot too (#360).
-            let value = match self.environment.direct_slot(&global)
-                .filter(|_| self.environment.direct_linking && !self.privileged && global.namespace() != "suss.core")
-            {
-                Some(slot) => {
-                    let binding = self.fresh_binding(form, value);
-                    let write = self.nominal(form, Nominal::DirectLinkSet(slot), vec![self.local(form, binding.id)]);
-                    let result = self.local(form, binding.id);
-                    let body = self.do_hir(form, vec![write, result]);
-                    Hir {
-                        source: None,
-                        span: form.span.clone(),
-                        metadata: vec![],
-                        ty: Type::Value,
-                        kind: std::sync::Arc::new(Expression::Let { bindings: vec![binding], body: Box::new(body) }),
-                    }
-                }
-                None => value,
-            };
             return Ok(Hir {
                 source: None,
                 span: form.span.clone(),
@@ -967,7 +951,11 @@ impl Analyzer<'_> {
         let (kind, ty) = match (bare, symbol.name.as_str()) {
             (true, "letfn*") => return self.recursive_functions(form, args, context, tail),
             (true, "do") => {
-                let mut body = self.body(args, form.span.clone(), context, tail)?;
+                let depth = self.evaluation_depth;
+                if depth + 1 == self.analysis_contexts.len() { self.evaluation_depth += 1; }
+                let body = self.body(args, form.span.clone(), context, tail);
+                self.evaluation_depth = depth;
+                let mut body = body?;
                 let Expression::Do(children) = &*body.kind else {
                     unreachable!()
                 };

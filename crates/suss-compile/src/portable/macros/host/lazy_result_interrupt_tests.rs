@@ -70,7 +70,7 @@ fn lazy_result_interrupt_is_synchronized_after_thunk_effects_and_recovers() {
         let spin = macros.session.eval("realization-irq-spin").unwrap();
         let setter = macros
             .session
-            .eval("(fn [helper] (set! realization-irq-spin helper))")
+            .eval("(fn [helper] (def realization-irq-spin helper))")
             .unwrap();
         let (events, entered) = mpsc::channel();
         let (acknowledge, ack) = mpsc::channel();

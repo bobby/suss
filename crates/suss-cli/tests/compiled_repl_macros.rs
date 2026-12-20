@@ -22,7 +22,7 @@ fn persistent_session_command_compiled_macros_keep_effects_and_old_expansions() 
         "(def counter 0)\n",
         "(defmacro add-two [x] (list '+ x 2))\n",
         "(def f (fn [] (add-two 40)))\n",
-        "(add-two (do (set! counter (+ counter 1)) 40))\n",
+        "(add-two (do (def counter (+ counter 1)) 40))\n",
         "counter\n",
         "(defmacro add-two [x] (list '+ x 3))\n",
         "(f)\n",

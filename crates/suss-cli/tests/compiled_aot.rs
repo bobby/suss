@@ -8,7 +8,7 @@ use wasmtime::{Config, Engine, Store};
 fn compiled_macro_source_expands_into_an_executable_component_without_replay() {
     let mut macros = CompiledMacros::new().unwrap();
     macros.define("(defmacro twice [x] `(+ ~x ~x))").unwrap();
-    let source = "(ns user) (def seen 0) (def calculate (fn [x] (twice (do (set! seen (+ seen 1)) x)))) (def effects (fn [] seen))";
+    let source = "(ns user) (def seen 0) (def calculate (fn [x] (twice (do (def seen (+ seen 1)) x)))) (def effects (fn [] seen))";
     let core = portable::bootstrap::shipped(Phase::Runtime).unwrap();
     let user = portable::prepare_fragment_forms_with_origin(
         read_forms(source).unwrap(),

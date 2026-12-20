@@ -349,10 +349,10 @@ fn public_aot_mixed_exports_overlap_and_share_one_source_environment() {
     let wit = dir.path().join("api.wit");
     std::fs::write(&wit,r#"package test:export-groups;world api {import increment:async func(value:u32)->u32;export run:async func(value:u32)->u32;export run-alt:async func(value:u32)->u32;export count:func()->u32;}"#).unwrap();
     std::fs::write(&source,r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(defonce initialized 0) (def marker (do (set! initialized (+ initialized 1)) initialized)) (def calls 0)
+(defonce initialized 0) (def marker (do (def initialized (+ initialized 1)) initialized)) (def calls 0)
 (defn count-calls [] calls)
-(defn run [value] (future (if (== marker 1) nil (throw "initialization replay")) (set! calls (+ calls 1)) (+ (await (host/increment value)) 10)))
-(defn run-alt [value] (future (if (== marker 1) nil (throw "initialization replay")) (set! calls (+ calls 1)) (+ (await (host/increment value)) 20)))"#).unwrap();
+(defn run [value] (future (if (== marker 1) nil (throw "initialization replay")) (def calls (+ calls 1)) (+ (await (host/increment value)) 10)))
+(defn run-alt [value] (future (if (== marker 1) nil (throw "initialization replay")) (def calls (+ calls 1)) (+ (await (host/increment value)) 20)))"#).unwrap();
     let options = AotOptions {
         exports: vec![
             ("run".into(), Symbol::namespaced("app", "run")),

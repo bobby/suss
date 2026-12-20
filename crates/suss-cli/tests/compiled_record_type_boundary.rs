@@ -83,7 +83,7 @@ fn intrinsic_record_keeps_hidden_storage_fields_method_scope_and_body_order() {
         (defrecord* BoundaryRecord [left right] nil
           (do
             (record-checkpoint "declaration" nil)
-            (set! boundary-body-effects (+ boundary-body-effects 1))
+            (def boundary-body-effects (+ boundary-body-effects 1))
             (extend-type BoundaryRecord BoundaryProbe
               (boundary-read ([this] (record-checkpoint "method" [left right __meta __extmap __hash])))
               (boundary-cache ([this value] (set! __hash value) __hash))

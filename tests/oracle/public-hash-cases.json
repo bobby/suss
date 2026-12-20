@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d8c8334210bce330ed3b4356fbe899562e269aa0a6daee61a1f5f9dc4a0fb045",
+  "cases-sha256": "c4efd34eeb842237408a853446444db6904bc02a218d66d7d8c9ea9d16097164",
   "cases": [
     {
       "id": "nil",
@@ -241,7 +241,7 @@
     },
     {
       "id": "review-direct-throw-effects",
-      "source": "(do (def review-hash-effects 0) (deftype ReviewThrowHash [] IHash (-hash [_] (do (set! review-hash-effects (+ review-hash-effects 1)) (throw 17)))) (try (hash (ReviewThrowHash.)) (catch :default e (+ e review-hash-effects))))",
+      "source": "(do (def review-hash-effects 0) (deftype ReviewThrowHash [] IHash (-hash [_] (do (def review-hash-effects (+ review-hash-effects 1)) (throw 17)))) (try (hash (ReviewThrowHash.)) (catch :default e (+ e review-hash-effects))))",
       "oracle": "suss",
       "why": "IHash is ClojureScript's hash protocol, which Suss keeps for user types; JVM Clojure's protocol is clojure.lang.IHashEq.",
       "expected": "18"

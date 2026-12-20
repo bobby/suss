@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "ff53daf5fcc22be89cf13869431b00c9d4f75aeb992ed2a0ea6cbaa1370a8d5b",
+  "cases-sha256": "c7de97f8900fdae232ddad5c9e144bd6dfca50f9ce554e434fe2cc4ab30c2aa4",
   "cases": [
     {
       "id": "index-0",
@@ -185,14 +185,14 @@
     },
     {
       "id": "lookup-before-args",
-      "source": "(do (def char_trace 0) (let [owner nil] (try (.charCodeAt owner (do (set! char_trace 1) 0)) (catch :default e nil))) char_trace)",
+      "source": "(do (def char_trace 0) (let [owner nil] (try (.charCodeAt owner (do (def char_trace 1) 0)) (catch :default e nil))) char_trace)",
       "oracle": "suss",
       "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface). A nil receiver fails here before the arguments are evaluated; JVM interop such as .charAt evaluates them first.",
       "expected": "0"
     },
     {
       "id": "callee-before-args",
-      "source": "(do (def char_trace 0) (.charCodeAt (do (set! char_trace 1) \"AB\") (do (set! char_trace (+ (* char_trace 10) 2)) 0)) char_trace)",
+      "source": "(do (def char_trace 0) (.charCodeAt (do (def char_trace 1) \"AB\") (do (def char_trace (+ (* char_trace 10) 2)) 0)) char_trace)",
       "oracle": "suss",
       "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
       "expected": "12"
@@ -213,7 +213,7 @@
     },
     {
       "id": "throwing-index",
-      "source": "(do (def char_trace 0) (try (.charCodeAt \"A\" (do (set! char_trace 1) (throw 9))) (catch :default e nil)) char_trace)",
+      "source": "(do (def char_trace 0) (try (.charCodeAt \"A\" (do (def char_trace 1) (throw 9))) (catch :default e nil)) char_trace)",
       "oracle": "suss",
       "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
       "expected": "1"
@@ -474,7 +474,7 @@
     },
     {
       "id": "extra-index-effects",
-      "source": "(do (def char_extra 0) (.charCodeAt \"AB\" 0 (do (set! char_extra 1) 9)) char_extra)",
+      "source": "(do (def char_extra 0) (.charCodeAt \"AB\" 0 (do (def char_extra 1) 9)) char_extra)",
       "oracle": "suss",
       "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
       "expected": "1"
@@ -523,14 +523,14 @@
     },
     {
       "id": "review-receiver-before-extra",
-      "source": "(do (def review_char_trace 0) (let [owner nil] (try (.charCodeAt owner 0 (set! review_char_trace 1)) (catch :default e nil))) review_char_trace)",
+      "source": "(do (def review_char_trace 0) (let [owner nil] (try (.charCodeAt owner 0 (def review_char_trace 1)) (catch :default e nil))) review_char_trace)",
       "oracle": "suss",
       "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface). A nil receiver fails here before the arguments are evaluated; JVM interop such as .charAt evaluates them first.",
       "expected": "0"
     },
     {
       "id": "review-detached-args-before-error",
-      "source": "(do (def review_char_trace 0) (try (let [f (.-charCodeAt \"A\")] (f (do (set! review_char_trace 1) 0))) (catch :default e nil)) review_char_trace)",
+      "source": "(do (def review_char_trace 0) (try (let [f (.-charCodeAt \"A\")] (f (do (def review_char_trace 1) 0))) (catch :default e nil)) review_char_trace)",
       "oracle": "suss",
       "why": ".charCodeAt is the JavaScript String method Suss core still uses internally; JVM Clojure has none (#437 removes the JS surface).",
       "expected": "1"

@@ -108,7 +108,7 @@ fn compiled_macro_syntax_quote_reuses_auto_gensyms_and_evaluates_input_once() {
         number(
             &mut runtime,
             &mut macros,
-            "(let [value 100] (twice (do (set! effects (+ effects 1)) 21)))"
+            "(let [value 100] (twice (do (def effects (+ effects 1)) 21)))"
         ),
         42.0
     );
@@ -215,7 +215,7 @@ fn compiled_macro_syntax_quote_preserves_collection_data_without_reexecution() {
             number(
                 &mut runtime,
                 &mut macros,
-                "(count (first (get (quoted-data (set! effects 99)) :a)))"
+                "(count (first (get (quoted-data (def effects 99)) :a)))"
             ),
             3.0
         );
@@ -296,7 +296,7 @@ fn compiled_macro_lazy_metadata_is_validated_before_thunk_effects() {
     macros
         .define("(defmacro initialize [] (def touched 0) nil)")
         .unwrap();
-    macros.define("(defmacro bad-metadata [] (new cljs.core/LazySeq 7 (fn [] (do (set! touched 99) (list 42))) nil nil))").unwrap();
+    macros.define("(defmacro bad-metadata [] (new cljs.core/LazySeq 7 (fn [] (do (def touched 99) (list 42))) nil nil))").unwrap();
     macros
         .define("(defmacro touched-value [] touched)")
         .unwrap();

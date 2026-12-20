@@ -758,6 +758,8 @@ def adapt_graph(raw, name):
     if name == 'gensym':
         if body.count('(nil? gensym_counter)') != 1: raise ValueError('exact nil macro guard')
         body = body.replace('(nil? gensym_counter)', '(suss.bootstrap/nil? gensym_counter)')
+        if body.count("(set! gensym_counter ") != 1: raise ValueError("exact gensym root initialization")
+        body = body.replace("(set! gensym_counter ", "(def gensym_counter ")
     return '(def ' + name + '\n  ' + raw[nodes[2].start:nodes[2].end] + '\n  (fn ' + body + '))'
 
 

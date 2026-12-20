@@ -467,7 +467,7 @@ mod tests {
     fn blocked_stream_read_becomes_actionable_on_data_close_or_cancel() {
         for change in 0..5 {
             let mut session = Session::new().unwrap();
-            session.eval("(def pair (suss.internal.async/stream-pair 1)) (def reader (suss.internal.async/stream-pair-reader pair)) (def gate (suss.internal.async/pending)) (def op nil) (def owner (suss.async/future* (set! op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))").unwrap();
+            session.eval("(def pair (suss.internal.async/stream-pair 1)) (def reader (suss.internal.async/stream-pair-reader pair)) (def gate (suss.internal.async/pending)) (def op nil) (def owner (suss.async/future* (def op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))").unwrap();
             assert!(session.run_async_turn().unwrap());
             let endpoint = session.eval("reader").unwrap();
             let completion = session
@@ -512,7 +512,7 @@ mod tests {
     fn backpressured_write_is_idle_until_capacity_or_terminal_state_changes() {
         for terminal in [false, true] {
             let mut session = Session::new().unwrap();
-            session.eval("(def pair (suss.internal.async/stream-pair 1)) (def writer (suss.internal.async/stream-pair-writer pair)) (def gate (suss.internal.async/pending)) (def op nil) (def owner (suss.async/future* (let [chunk (suss.internal.async/stream-chunk-new 1)] (suss.internal.async/stream-chunk-set chunk 0 29) (suss.async/await* (suss.internal.async/stream-operation-future (suss.internal.async/stream-begin-write writer chunk))) (set! op (suss.internal.async/stream-begin-write writer chunk)) (suss.async/await* gate))))").unwrap();
+            session.eval("(def pair (suss.internal.async/stream-pair 1)) (def writer (suss.internal.async/stream-pair-writer pair)) (def gate (suss.internal.async/pending)) (def op nil) (def owner (suss.async/future* (let [chunk (suss.internal.async/stream-chunk-new 1)] (suss.internal.async/stream-chunk-set chunk 0 29) (suss.async/await* (suss.internal.async/stream-operation-future (suss.internal.async/stream-begin-write writer chunk))) (def op (suss.internal.async/stream-begin-write writer chunk)) (suss.async/await* gate))))").unwrap();
             // The first write fills capacity; resume its owner to begin the
             // second write and suspend on the independent gate.
             for _ in 0..8 {
@@ -563,7 +563,7 @@ mod tests {
     #[test]
     fn stream_journal_roots_require_service_even_without_source_queue() {
         let mut session = Session::new().unwrap();
-        session.eval("(def pair (suss.internal.async/stream-pair 1)) (def reader (suss.internal.async/stream-pair-reader pair)) (def gate (suss.internal.async/pending)) (def read-op nil) (def reading (suss.async/future* (set! read-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))").unwrap();
+        session.eval("(def pair (suss.internal.async/stream-pair 1)) (def reader (suss.internal.async/stream-pair-reader pair)) (def gate (suss.internal.async/pending)) (def read-op nil) (def reading (suss.async/future* (def read-op (suss.internal.async/stream-begin-read reader 1)) (suss.async/await* gate)))").unwrap();
         assert!(session.run_async_turn().unwrap());
         let operation = session.eval("read-op").unwrap();
         let owner = session.eval("reading").unwrap();

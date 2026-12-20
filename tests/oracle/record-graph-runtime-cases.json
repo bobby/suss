@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "5f5f1e5478034bedfe1929a4ce7aee829331857218ab1f56bf7981782239d0ac",
+  "cases-sha256": "24c078097a5fc4bdf66314b67c66b497865c001430953aec05ff153611a51ab2",
   "cases": [
     {
       "id": "comp-zero",
@@ -410,21 +410,21 @@
     },
     {
       "id": "gensym-both-arities-counter",
-      "source": "(let [old gensym_counter] (try (set! gensym_counter nil) [(str (gensym)) (str (gensym \"r\")) @gensym_counter] (finally (set! gensym_counter old))))",
+      "source": "(let [old gensym_counter] (try (alter-var-root #'gensym_counter (constantly nil)) [(str (gensym)) (str (gensym \"r\")) @gensym_counter] (finally (alter-var-root #'gensym_counter (constantly old)))))",
       "oracle": "suss",
       "why": "Resets Suss's internal gensym_counter, as ClojureScript's gensym exposes it",
       "expected": "[\"G__1\" \"r2\" 2]"
     },
     {
       "id": "gensym-counter-reuse",
-      "source": "(let [old gensym_counter counter (atom 9)] (try (set! gensym_counter counter) [(not= \"r10\" (str (gensym \"r\"))) @counter] (finally (set! gensym_counter old))))",
+      "source": "(let [old gensym_counter counter (atom 9)] (try (alter-var-root #'gensym_counter (constantly counter)) [(not= \"r10\" (str (gensym \"r\"))) @counter] (finally (alter-var-root #'gensym_counter (constantly old)))))",
       "oracle": "suss",
       "why": "Resets Suss's internal gensym_counter, as ClojureScript's gensym exposes it",
       "expected": "[true 9]"
     },
     {
       "id": "gensym-immutable-nil-guard",
-      "source": "(let [old-counter gensym_counter old-nil nil? counter (atom 9)] (try (set! gensym_counter counter) (set! nil? (fn [_] true)) [(not= \"r10\" (str (gensym \"r\"))) @counter] (finally (set! nil? old-nil) (set! gensym_counter old-counter))))",
+      "source": "(let [old-counter gensym_counter old-nil nil? counter (atom 9)] (try (alter-var-root #'gensym_counter (constantly counter)) (alter-var-root #'nil? (constantly (fn [_] true))) [(not= \"r10\" (str (gensym \"r\"))) @counter] (finally (alter-var-root #'nil? (constantly old-nil)) (alter-var-root #'gensym_counter (constantly old-counter)))))",
       "oracle": "suss",
       "why": "Resets Suss's internal gensym_counter, as ClojureScript's gensym exposes it",
       "expected": "[true 9]"

@@ -209,7 +209,7 @@ fn compiled_macro_prerequisite_quote_errors_are_located_and_preserve_session_sta
     }
     // Quoted code is data, including invalid callee names and throwing forms.
     session
-        .eval("(def data '(do (set! effects 99) (throw 31) unresolved))")
+        .eval("(def data '(do (def effects 99) (throw 31) unresolved))")
         .unwrap();
     let effects = session.eval("effects").unwrap();
     session

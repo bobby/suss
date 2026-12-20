@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "272581c5fd728f01afe2727b78613df9a7dfa904242808ee0c459ad76e5b13a6",
+  "cases-sha256": "d2c7413ac740cc24beb5b4dd181419c62de2e8696e2769503fab86e58b3a7adf",
   "cases": [
     {
       "id": "ordered-empty",
@@ -231,14 +231,14 @@
     },
     {
       "id": "ordered-hash-effects",
-      "source": "(do (def collection-hash-effects 0) (deftype OrderedHashTrace [id] IHash (-hash [_] (do (set! collection-hash-effects (+ (* collection-hash-effects 10) id)) id))) (hash-ordered-coll (list (OrderedHashTrace. 1) (OrderedHashTrace. 2))) collection-hash-effects)",
+      "source": "(do (def collection-hash-effects 0) (deftype OrderedHashTrace [id] IHash (-hash [_] (do (def collection-hash-effects (+ (* collection-hash-effects 10) id)) id))) (hash-ordered-coll (list (OrderedHashTrace. 1) (OrderedHashTrace. 2))) collection-hash-effects)",
       "oracle": "suss",
       "why": "IHash and -hash are ClojureScript's hash protocol, which Suss keeps for user types, and empty-unordered-hash a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
       "expected": "12"
     },
     {
       "id": "unordered-hash-effects",
-      "source": "(do (def collection-hash-effects 0) (deftype UnorderedHashTrace [id] IHash (-hash [_] (do (set! collection-hash-effects (+ (* collection-hash-effects 10) id)) id))) (hash-unordered-coll (list (UnorderedHashTrace. 1) (UnorderedHashTrace. 2))) collection-hash-effects)",
+      "source": "(do (def collection-hash-effects 0) (deftype UnorderedHashTrace [id] IHash (-hash [_] (do (def collection-hash-effects (+ (* collection-hash-effects 10) id)) id))) (hash-unordered-coll (list (UnorderedHashTrace. 1) (UnorderedHashTrace. 2))) collection-hash-effects)",
       "oracle": "suss",
       "why": "IHash and -hash are ClojureScript's hash protocol, which Suss keeps for user types, and empty-unordered-hash a core internal; JVM Clojure's protocol is clojure.lang.IHashEq.",
       "expected": "12"

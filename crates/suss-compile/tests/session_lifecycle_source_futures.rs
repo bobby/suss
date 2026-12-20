@@ -81,7 +81,7 @@ fn session_lifecycle_await_outside_future_is_a_contextual_compile_error() {
 fn session_lifecycle_scheduler_runs_compiled_body_once_and_recovers_from_trap() {
     let (mut session, mut macros) = async_session();
     session.eval("(def trace 0)").unwrap();
-    session.eval_with_macros("(suss.async/future (set! trace (+ trace 1)) 42)", &mut macros).unwrap();
+    session.eval_with_macros("(suss.async/future (def trace (+ trace 1)) 42)", &mut macros).unwrap();
     assert!(session.run_async_turn().unwrap());
     assert!(!session.run_async_turn().unwrap());
     let trace = session.eval("trace").unwrap();
@@ -89,11 +89,11 @@ fn session_lifecycle_scheduler_runs_compiled_body_once_and_recovers_from_trap() 
         assert_eq!(long_value(&mut store, &value)?, 1);
         Ok(())
     }).unwrap();
-    session.eval_with_macros("(suss.async/future (set! trace (+ trace 1)) ((fn [] (loop [] (recur)))))", &mut macros).unwrap();
+    session.eval_with_macros("(suss.async/future (def trace (+ trace 1)) ((fn [] (loop [] (recur)))))", &mut macros).unwrap();
     session.set_operation_fuel(50_000);
     assert!(matches!(session.run_async_turn(), Err(SessionError::Trap(_))));
     assert!(!session.run_async_turn().unwrap());
-    session.eval_with_macros("(suss.async/future (set! trace (+ trace 1)))", &mut macros).unwrap();
+    session.eval_with_macros("(suss.async/future (def trace (+ trace 1)))", &mut macros).unwrap();
     assert!(session.run_async_turn().unwrap());
     let trace = session.eval("trace").unwrap();
     session.inspect(&trace, |mut store, value| {
@@ -106,7 +106,7 @@ fn session_lifecycle_scheduler_runs_compiled_body_once_and_recovers_from_trap() 
 fn session_lifecycle_cancel_request_before_start_skips_body_and_checks_ownership() {
     let (mut session, mut macros) = async_session();
     session.eval("(def trace 0)").unwrap();
-    let task = session.eval_with_macros("(suss.async/future (set! trace 99))", &mut macros).unwrap();
+    let task = session.eval_with_macros("(suss.async/future (def trace 99))", &mut macros).unwrap();
     assert!(session.cancel_future(&task).unwrap());
     assert!(!session.cancel_future(&task).unwrap());
     assert!(session.run_async_turn().unwrap());
@@ -126,7 +126,7 @@ fn session_lifecycle_cancel_request_before_start_skips_body_and_checks_ownership
 fn session_lifecycle_host_completion_queues_waiter_without_inline_resumption() {
     let (mut session, mut macros) = async_session();
     session.eval("(def trace 0)").unwrap();
-    let make = session.eval_with_macros("(fn [dependency] (suss.async/future (suss.async/await* dependency) (set! trace (+ trace 1))))", &mut macros).unwrap();
+    let make = session.eval_with_macros("(fn [dependency] (suss.async/future (suss.async/await* dependency) (def trace (+ trace 1))))", &mut macros).unwrap();
     let pending = session.pending_future().unwrap();
     let task = session.invoke(&make, &[&pending]).unwrap();
     assert!(session.run_async_turn().unwrap());
@@ -156,7 +156,7 @@ fn session_lifecycle_host_completion_queues_waiter_without_inline_resumption() {
 fn session_lifecycle_host_rejection_is_caught_and_foreign_payload_is_rejected() {
     let (mut session, mut macros) = async_session();
     session.eval("(def trace 0)").unwrap();
-    let make = session.eval_with_macros("(fn [dependency] (suss.async/future (try (suss.async/await* dependency) (catch :default payload (set! trace payload)))))", &mut macros).unwrap();
+    let make = session.eval_with_macros("(fn [dependency] (suss.async/future (try (suss.async/await* dependency) (catch :default payload (def trace payload)))))", &mut macros).unwrap();
     let pending = session.pending_future().unwrap();
     let task = session.invoke(&make, &[&pending]).unwrap();
     assert!(session.run_async_turn().unwrap());
@@ -183,7 +183,7 @@ fn session_lifecycle_host_rejection_is_caught_and_foreign_payload_is_rejected() 
 fn session_lifecycle_host_settlement_cannot_bypass_pending_task_cleanup() {
     let (mut session, mut macros) = async_session();
     session.eval("(def trace 0)").unwrap();
-    let make = session.eval_with_macros("(fn [dependency cleanup] (suss.async/future (try (suss.async/await* dependency) (finally (suss.async/await* cleanup) (set! trace (+ trace 1))))))", &mut macros).unwrap();
+    let make = session.eval_with_macros("(fn [dependency cleanup] (suss.async/future (try (suss.async/await* dependency) (finally (suss.async/await* cleanup) (def trace (+ trace 1))))))", &mut macros).unwrap();
     let dependency = session.pending_future().unwrap();
     let cleanup = session.pending_future().unwrap();
     let task = session.invoke(&make, &[&dependency, &cleanup]).unwrap();

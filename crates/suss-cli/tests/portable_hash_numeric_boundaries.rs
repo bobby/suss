@@ -65,7 +65,7 @@ fn numeric_hash_boundaries_keep_effects_typed_errors_and_compile_atomicity() {
     let mut session = Session::new().unwrap();
     session.eval("(def boundary-effects 0)").unwrap();
     for source in [
-        "(suss.bootstrap/safe-integer-remainder (array 1) (do (set! boundary-effects 17) 3))",
+        "(suss.bootstrap/safe-integer-remainder (array 1) (do (def boundary-effects 17) 3))",
         "(suss.bootstrap/safe-integer-remainder 1.5 3)",
         "(suss.bootstrap/safe-integer-remainder 9007199254740992 3)",
         "(suss.bootstrap/safe-integer-remainder ##NaN 3)",
@@ -177,15 +177,15 @@ fn numeric_hash_remainder_checks_both_operands_after_source_evaluation() {
             num(0.0)
         );
     }
-    assert!(matches!(session.eval("(suss.bootstrap/safe-integer-remainder (do (set! review-effects 1) 1.5) (do (set! review-effects (+ review-effects 10)) 3))"), Err(SessionError::Language(_))));
+    assert!(matches!(session.eval("(suss.bootstrap/safe-integer-remainder (do (def review-effects 1) 1.5) (do (def review-effects (+ review-effects 10)) 3))"), Err(SessionError::Language(_))));
     assert_eq!(
         eval_number(&mut session, "review-effects"),
         num(11.0)
     );
-    session.eval("(set! review-effects 0)").unwrap();
+    session.eval("(def review-effects 0)").unwrap();
     assert!(matches!(
         session.eval(
-            "(suss.bootstrap/safe-integer-remainder (throw 17) (do (set! review-effects 99) 3))"
+            "(suss.bootstrap/safe-integer-remainder (throw 17) (do (def review-effects 99) 3))"
         ),
         Err(SessionError::Language(_))
     ));

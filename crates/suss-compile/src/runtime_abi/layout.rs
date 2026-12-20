@@ -26,6 +26,9 @@ pub(crate) const CELL_STAGED_METADATA: i32 = 128;
 /// An explicitly mapped import root is sealed only while AOT initializers run.
 /// Clear before user invocations so ordinary Var rebinding remains available.
 pub(crate) const CELL_IMPORT_INITIALIZING: i32 = 256;
+/// Source declaration permission, independent of frame history (CELL_DYNAMIC)
+/// and of the current metadata map on the public Var.
+pub(crate) const CELL_BINDABLE: i32 = 512;
 pub(crate) const DESCRIPTOR: u32 = 6;
 /// A source object: `{descriptor, fields, native metadata, uid}`.
 pub(crate) const OBJECT: u32 = 7;

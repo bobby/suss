@@ -41,7 +41,7 @@ fn default_hash_errors_preserve_effects_and_private_adapter_is_checked() {
     for source in ["nil", "false", "17", "\"text\""] {
         assert!(
             matches!(
-                session.eval(&format!("(-hash (do (set! default-effect true) {source}))")),
+                session.eval(&format!("(-hash (do (def default-effect true) {source}))")),
                 Err(SessionError::Language(_))
             ),
             "{source}"

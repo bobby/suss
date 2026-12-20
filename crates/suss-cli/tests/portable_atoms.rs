@@ -120,13 +120,13 @@ fn persistent_session_atom_operations_preserve_order_and_errors_before_mutation(
     assert_eq!(
         eval_number(
             &mut session,
-            "(swap! (do (set! trace (+ (* trace 10) 1)) a) (do (set! trace (+ (* trace 10) 2)) (fn [v x y] (+ v x y))) (do (set! trace (+ (* trace 10) 3)) 2) (do (set! trace (+ (* trace 10) 4)) 3))"
+            "(swap! (do (def trace (+ (* trace 10) 1)) a) (do (def trace (+ (* trace 10) 2)) (fn [v x y] (+ v x y))) (do (def trace (+ (* trace 10) 3)) 2) (do (def trace (+ (* trace 10) 4)) 3))"
         ),
         num(22.0)
     );
     assert_eq!(eval_number(&mut session, "trace"), num(1234.0));
     let Err(SessionError::Language(thrown)) =
-        session.eval("(swap! a (fn [x] (do (set! trace 9) (throw 31))))")
+        session.eval("(swap! a (fn [x] (do (def trace 9) (throw 31))))")
     else {
         panic!("Expected callback throw");
     };

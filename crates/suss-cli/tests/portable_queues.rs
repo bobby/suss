@@ -108,7 +108,7 @@ fn queue_versions_share_front_and_rear_storage_and_sole_handle_survives_gc() {
             })
             .unwrap();
         drop(storage);
-        session.eval("(set! q0 nil) (set! q1 nil) (set! q3 nil) (set! qm nil) (set! qp nil) (set! qr nil) (set! qnf nil) (set! q65 nil) (set! q33 nil)").unwrap();
+        session.eval("(def q0 nil) (def q1 nil) (def q3 nil) (def qm nil) (def qp nil) (def qr nil) (def qnf nil) (def q65 nil) (def q33 nil)").unwrap();
         session.collect().unwrap();
         let project = session.eval("(fn [q] (into [] q))").unwrap();
         let result = session.invoke(&project, &[&original]).unwrap();

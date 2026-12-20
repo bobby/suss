@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8221cf35b6bc61d06ce9c285565e40a0bd3c740ec67561650216c4290652d806",
+  "cases-sha256": "2121b2e881ff9e32747c291819a6e75f3d50fff992b2a87b09c55e92e3af1b98",
   "cases": [
     {
       "id": "seq-nil",
@@ -295,21 +295,21 @@
     },
     {
       "id": "variadic-does-not-call-array-seq",
-      "source": "(let [original suss.core/array-seq f (fn [& xs] (first xs))] (try (do (set! suss.core/array-seq (fn [a i] (cons 21 nil))) (f 7)) (finally (set! suss.core/array-seq original))))",
+      "source": "(let [original suss.core/array-seq f (fn [& xs] (first xs))] (try (do (alter-var-root #'suss.core/array-seq (constantly (fn [a i] (cons 21 nil)))) (f 7)) (finally (alter-var-root #'suss.core/array-seq (constantly original)))))",
       "oracle": "suss",
       "why": "The case rebinds a core var with set! and checks that core ignores it: Suss core is direct-linked, as JVM Clojure's is (#278). JVM Clojure can't set! a core var's root.",
       "expected": "7"
     },
     {
       "id": "variadic-empty-avoids-helper",
-      "source": "(let [original suss.core/array-seq f (fn [& xs] xs)] (try (do (set! suss.core/array-seq (fn [a i] (cons 21 nil))) (nil? (f))) (finally (set! suss.core/array-seq original))))",
+      "source": "(let [original suss.core/array-seq f (fn [& xs] xs)] (try (do (alter-var-root #'suss.core/array-seq (constantly (fn [a i] (cons 21 nil)))) (nil? (f))) (finally (alter-var-root #'suss.core/array-seq (constantly original)))))",
       "oracle": "suss",
       "why": "The case rebinds a core var with set! and checks that core ignores it: Suss core is direct-linked, as JVM Clojure's is (#278). JVM Clojure can't set! a core var's root.",
       "expected": "true"
     },
     {
       "id": "list-ignores-array-seq-redefinition",
-      "source": "(let [original suss.core/array-seq f list] (try (do (set! suss.core/array-seq (fn [a i] (cons (aget a 0) (cons (aget a 1) nil)))) (+ (* 10 (first (f 7 8))) (first (next (f 7 8))))) (finally (set! suss.core/array-seq original))))",
+      "source": "(let [original suss.core/array-seq f list] (try (do (alter-var-root #'suss.core/array-seq (constantly (fn [a i] (cons (aget a 0) (cons (aget a 1) nil))))) (+ (* 10 (first (f 7 8))) (first (next (f 7 8))))) (finally (alter-var-root #'suss.core/array-seq (constantly original)))))",
       "oracle": "suss",
       "why": "The case rebinds a core var with set! and checks that core ignores it: Suss core is direct-linked, as JVM Clojure's is (#278). JVM Clojure can't set! a core var's root.",
       "expected": "78"
@@ -331,7 +331,7 @@
     },
     {
       "id": "variadic-empty-skips-class",
-      "source": "(let [original suss.core/IndexedSeq f (fn [& xs] xs)] (try (do (set! suss.core/IndexedSeq nil) (nil? (f))) (finally (set! suss.core/IndexedSeq original))))",
+      "source": "(let [original suss.core/IndexedSeq f (fn [& xs] xs)] (try (do (alter-var-root #'suss.core/IndexedSeq (constantly nil)) (nil? (f))) (finally (alter-var-root #'suss.core/IndexedSeq (constantly original)))))",
       "oracle": "suss",
       "why": "The case rebinds a core var with set! and checks that core ignores it: Suss core is direct-linked, as JVM Clojure's is (#278). JVM Clojure can't set! a core var's root.",
       "expected": "true"
@@ -619,14 +619,14 @@
     },
     {
       "id": "equal-counted-fast-reject",
-      "source": "(do (def equality-trace 0) (deftype CountProbe [n] ISequential ICounted (-count [_] n) ISeqable (-seq [_] (do (set! equality-trace 9) nil))) (= (CountProbe. 1) (CountProbe. 2)) (zero? equality-trace))",
+      "source": "(do (def equality-trace 0) (deftype CountProbe [n] ISequential ICounted (-count [_] n) ISeqable (-seq [_] (do (def equality-trace 9) nil))) (= (CountProbe. 1) (CountProbe. 2)) (zero? equality-trace))",
       "oracle": "suss",
       "why": "ICounted, ISeqable, ISequential, -count and others are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "true"
     },
     {
       "id": "equal-element-short-circuit",
-      "source": "(do (def equality-trace 0) (deftype EqualProbe [n] IEquiv (-equiv [_ other] (do (set! equality-trace (inc equality-trace)) (identical? n (.-n other))))) (= (list (EqualProbe. 1) (EqualProbe. 2)) (list (EqualProbe. 9) (EqualProbe. 2))) (identical? equality-trace 1))",
+      "source": "(do (def equality-trace 0) (deftype EqualProbe [n] IEquiv (-equiv [_ other] (do (def equality-trace (inc equality-trace)) (identical? n (.-n other))))) (= (list (EqualProbe. 1) (EqualProbe. 2)) (list (EqualProbe. 9) (EqualProbe. 2))) (identical? equality-trace 1))",
       "oracle": "suss",
       "why": "IEquiv, -equiv are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "true"
@@ -666,14 +666,14 @@
     },
     {
       "id": "review-equality-counted-helper-reject",
-      "source": "(do (set! equality-trace 0) (false? (equiv-sequential (CountProbe. 1) (CountProbe. 2))) (zero? equality-trace))",
+      "source": "(do (def equality-trace 0) (false? (equiv-sequential (CountProbe. 1) (CountProbe. 2))) (zero? equality-trace))",
       "oracle": "suss",
       "why": "ICounted, ISeqable, ISequential, -count and others are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "true"
     },
     {
       "id": "review-equality-counted-dispatch-reject",
-      "source": "(do (deftype ReviewCountEquiv [n] ISequential ICounted (-count [_] (do (set! equality-trace (+ (* equality-trace 10) n)) n)) ISeqable (-seq [_] (do (set! equality-trace 999) nil)) IEquiv (-equiv [this other] (equiv-sequential this other))) (set! equality-trace 0) (def review-count-equality (= (ReviewCountEquiv. 1) (ReviewCountEquiv. 2))) (and (false? review-count-equality) (identical? equality-trace 12)))",
+      "source": "(do (deftype ReviewCountEquiv [n] ISequential ICounted (-count [_] (do (def equality-trace (+ (* equality-trace 10) n)) n)) ISeqable (-seq [_] (do (def equality-trace 999) nil)) IEquiv (-equiv [this other] (equiv-sequential this other))) (def equality-trace 0) (def review-count-equality (= (ReviewCountEquiv. 1) (ReviewCountEquiv. 2))) (and (false? review-count-equality) (identical? equality-trace 12)))",
       "oracle": "suss",
       "why": "equiv-sequential, ICounted, IEquiv, ISeqable and others are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "true"
@@ -692,7 +692,7 @@
     },
     {
       "id": "review-equality-variadic-comparison-short-circuit",
-      "source": "(do (set! equality-trace 0) (= (EqualProbe. 1) (EqualProbe. 2) (EqualProbe. 3) (EqualProbe. 4)) (identical? equality-trace 1))",
+      "source": "(do (def equality-trace 0) (= (EqualProbe. 1) (EqualProbe. 2) (EqualProbe. 3) (EqualProbe. 4)) (identical? equality-trace 1))",
       "oracle": "suss",
       "why": "IEquiv, -equiv are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "true"

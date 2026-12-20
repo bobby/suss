@@ -58,10 +58,10 @@ fn drop_preserves_idrop_lazy_sequence_and_transducer_contracts() {
         assert_eq!(number(&mut session, "(transduce (drop 2) + 0 [0 1 2 3])"), 5.0);
         assert_eq!(number(&mut session, "(if (try (drop nil [1]) false (catch :default e true)) 1 0)"), 1.0);
         assert_eq!(number(&mut session, "(if (try (drop nil) false (catch :default e true)) 1 0)"), 1.0);
-        session.eval("(def doall-effects 0) (def doall-seq (map (fn [x] (set! doall-effects (+ doall-effects 1)) x) [1 2 3]))").unwrap();
+        session.eval("(def doall-effects 0) (def doall-seq (map (fn [x] (def doall-effects (+ doall-effects 1)) x) [1 2 3]))").unwrap();
         assert_eq!(number(&mut session, "(if (identical? doall-seq (doall doall-seq)) 1 0)"), 1.0);
         assert_eq!(number(&mut session, "doall-effects"), 3.0);
-        session.eval("(def dorun-effects 0) (def dorun-seq (map (fn [x] (set! dorun-effects (+ dorun-effects 1)) x) (list 1 2 3 4)))").unwrap();
+        session.eval("(def dorun-effects 0) (def dorun-seq (map (fn [x] (def dorun-effects (+ dorun-effects 1)) x) (list 1 2 3 4)))").unwrap();
         assert_eq!(number(&mut session, "(if (identical? dorun-seq (doall 2 dorun-seq)) 1 0)"), 1.0);
         assert_eq!(number(&mut session, "dorun-effects"), 3.0);
         assert_eq!(number(&mut session, "(if (nil? (dorun [1 2])) 1 0)"), 1.0);

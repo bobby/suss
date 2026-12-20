@@ -29,7 +29,7 @@ bigint-multiply bigint-multiply-gc bigint-multiply-helper bigint-negate bigint-n
 bigint-rem bigint-string bigint-subtract bigint-test bigint-word-hash binding-bound
 binding-defined binding-force binding-get binding-get-unforced binding-getter
 binding-import-initialization binding-read binding-restore-in binding-root-define binding-root-set
-binding-set binding-set-in binding-snapshot bitwise-current-reducer bitwise-long-operand
+binding-set binding-set-in binding-snapshot binding-try-set bitwise-current-reducer bitwise-long-operand
 builtin-construct-guard builtin-extension-guard builtin-internal-get-guard
 builtin-internal-set-guard call-0 call-1 call-2 call-3 call-4 call-5 call-6 call-7 call-8
 call-entry-0 call-entry-1 call-entry-2 call-entry-3 call-entry-4 call-entry-5 call-entry-6

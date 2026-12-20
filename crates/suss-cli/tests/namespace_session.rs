@@ -112,7 +112,7 @@ fn namespace_session_reload_reads_changed_source_and_preserves_bindings_on_failu
     .unwrap();
     session.load_namespace("counter").unwrap();
     session
-        .eval("(def old counter/f) (def live (fn [] (counter/f))) (def effects 0)")
+        .eval("(def old counter/f) (def live (fn [] (counter/f))) (def effects 0) (def change (fn [v] (def effects v)))")
         .unwrap();
     std::fs::write(
         &path,
@@ -128,7 +128,7 @@ fn namespace_session_reload_reads_changed_source_and_preserves_bindings_on_failu
     let stats = session.stats();
     std::fs::write(
         &path,
-        "(ns counter) (set! user/effects 99) (def value missing)",
+        "(ns counter) (user/change 99) (def value missing)",
     )
     .unwrap();
     assert!(matches!(
@@ -140,7 +140,7 @@ fn namespace_session_reload_reads_changed_source_and_preserves_bindings_on_failu
     assert_eq!(number(&mut session, "counter/value"), num(23.0));
     std::fs::write(
         &path,
-        "(ns counter) (set! user/effects 1) (def value (throw 31))",
+        "(ns counter) (user/change 1) (def value (throw 31))",
     )
     .unwrap();
     assert!(matches!(
@@ -161,10 +161,10 @@ fn namespace_session_reload_reads_changed_source_and_preserves_bindings_on_failu
 #[test]
 fn namespace_session_reload_all_visits_only_reachable_dependencies_in_require_order() {
     let (project, mut session) = session_project();
-    session.eval("(def trace 0)").unwrap();
+    session.eval("(def trace 0) (def record-step (fn [v] (def trace v)))").unwrap();
     std::fs::write(
         project.path().join("dep.sus"),
-        "(ns dep) (set! user/trace (+ (* user/trace 10) 1)) (defonce calls 0) (def calls (+ calls 1))",
+        "(ns dep) (user/record-step (+ (* user/trace 10) 1)) (defonce calls 0) (def calls (+ calls 1))",
     )
     .unwrap();
     std::fs::write(
@@ -179,7 +179,7 @@ fn namespace_session_reload_all_visits_only_reachable_dependencies_in_require_or
     .unwrap();
     std::fs::write(
         project.path().join("zed.sus"),
-        "(ns zed) (set! user/trace (+ (* user/trace 10) 2))",
+        "(ns zed) (user/record-step (+ (* user/trace 10) 2))",
     )
     .unwrap();
     session.load_namespace("target").unwrap();

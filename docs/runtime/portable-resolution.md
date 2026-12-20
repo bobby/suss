@@ -62,6 +62,12 @@ The runtime's checked bound flag distinguishes nil from an uninitialized cell:
 it bound. Arity and unbound errors have separate rooted descriptors. No recursive
 ABI layout or public ABI identifier changed.
 
+The cell's flags distinguish eligibility for `binding` from having previously
+participated in a frame. Compiled readers ignore the eligibility flag when
+selecting the root fast path. The internal `binding-try-set` operation looks up
+an active frame and reports failure when none exists. Source `set!` translates
+that failure to a catchable exception. See [dynamic bindings](dynamic-bindings.md).
+
 Old compiled code reads a cell's new value after `binding-set`. Previously
 returned values remain rooted through later fragment compilation and forced GC.
 This is not a persistent compiled session or source `def` implementation. A
@@ -112,8 +118,8 @@ without the flag has no frame entry. A source read whose flags are exactly
 yields the unbound Var marker, and a dynamic one calls `binding-get`, which searches the
 frames. `binding-get` skips the search for a cell that isn't dynamic. So a
 var's reads cost the same however many `binding`s enclose them, unless the
-var itself has been bound (#354). Suss doesn't require `^:dynamic` to bind a
-var, so the flag follows what is bound rather than its metadata.
+var itself has been bound (#354). The compiler checks `^:dynamic` for source `binding`. The runtime flag
+records whether the cell has ever been pushed into a frame.
 Fresh [forward-declaration evidence](forward-declarations.md) supersedes the old
 source-read assumption while preserving the ABI cell distinction.
 

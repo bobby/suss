@@ -1,8 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "076b429e53c2cca8c8b40d9ff9eda8d2f7c6851c1bd75b3819d806d38f38498b",
-  "known-failures": {},
+  "cases-sha256": "ab623c6dcf8a80ee6659c83fd67f188b2511fe58801cfe0177673f878e966e02",
   "cases": [
     {
       "id": "symbol-identity",
@@ -51,7 +50,7 @@
     },
     {
       "id": "symbol-no-public-comparator",
-      "source": "(let [c compare gt > lt <] (try (set! compare (fn [_ _] (throw 71))) (set! > (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72)))) (set! < (fn ([x] (throw 73)) ([x y] (throw 73)) ([x y & more] (throw 73)))) (= (compare-symbols (symbol \"n\" \"a\") (symbol \"n\" \"b\")) -1) (finally (set! compare c) (set! > gt) (set! < lt))))",
+      "source": "(let [c compare gt > lt <] (try (alter-var-root #'compare (constantly (fn [_ _] (throw 71)))) (alter-var-root #'> (constantly (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72))))) (alter-var-root #'< (constantly (fn ([x] (throw 73)) ([x y] (throw 73)) ([x y & more] (throw 73))))) (= (compare-symbols (symbol \"n\" \"a\") (symbol \"n\" \"b\")) -1) (finally (alter-var-root #'compare (constantly c)) (alter-var-root #'> (constantly gt)) (alter-var-root #'< (constantly lt)))))",
       "oracle": "suss",
       "why": "compare-symbols and compare-keywords are ClojureScript core internals that Suss keeps. The case rebinds the public compare, < and > and checks core doesn't call them: Suss core is direct-linked, as JVM Clojure's is (#278).",
       "expected": "true"
@@ -103,7 +102,7 @@
     },
     {
       "id": "keyword-no-public-comparator",
-      "source": "(let [c compare gt > lt <] (try (set! compare (fn [_ _] (throw 71))) (set! > (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72)))) (set! < (fn ([x] (throw 73)) ([x y] (throw 73)) ([x y & more] (throw 73)))) (= (compare-keywords (keyword \"n\" \"a\") (keyword \"n\" \"b\")) -1) (finally (set! compare c) (set! > gt) (set! < lt))))",
+      "source": "(let [c compare gt > lt <] (try (alter-var-root #'compare (constantly (fn [_ _] (throw 71)))) (alter-var-root #'> (constantly (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72))))) (alter-var-root #'< (constantly (fn ([x] (throw 73)) ([x y] (throw 73)) ([x y & more] (throw 73))))) (= (compare-keywords (keyword \"n\" \"a\") (keyword \"n\" \"b\")) -1) (finally (alter-var-root #'compare (constantly c)) (alter-var-root #'> (constantly gt)) (alter-var-root #'< (constantly lt)))))",
       "oracle": "suss",
       "why": "compare-symbols and compare-keywords are ClojureScript core internals that Suss keeps. The case rebinds the public compare, < and > and checks core doesn't call them: Suss core is direct-linked, as JVM Clojure's is (#278).",
       "expected": "true"
@@ -194,21 +193,21 @@
     },
     {
       "id": "ci-typed-count-ignores-public-rebind",
-      "source": "(let [saved -count calls (atom 0)] (try (set! -count (fn [_] (swap! calls inc) 1)) (and (= (ci-reduce [17 23] +) 40) (= @calls 0)) (finally (set! -count saved))))",
+      "source": "(let [saved -count calls (atom 0)] (try (alter-var-root #'-count (constantly (fn [_] (swap! calls inc) 1))) (and (= (ci-reduce [17 23] +) 40) (= @calls 0)) (finally (alter-var-root #'-count (constantly saved)))))",
       "oracle": "suss",
       "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
       "expected": "true"
     },
     {
       "id": "ci-typed-nth-ignores-public-rebind",
-      "source": "(let [saved -nth calls (atom 0)] (try (set! -nth (fn ([xs n] (swap! calls inc) 17) ([xs n nf] (swap! calls inc) nf))) (and (= (ci-reduce [23] (fn [_ _] (throw 73))) 23) (= @calls 0)) (finally (set! -nth saved))))",
+      "source": "(let [saved -nth calls (atom 0)] (try (alter-var-root #'-nth (constantly (fn ([xs n] (swap! calls inc) 17) ([xs n nf] (swap! calls inc) nf)))) (and (= (ci-reduce [23] (fn [_ _] (throw 73))) 23) (= @calls 0)) (finally (alter-var-root #'-nth (constantly saved)))))",
       "oracle": "suss",
       "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
       "expected": "true"
     },
     {
       "id": "ci-immutable-macro-paths",
-      "source": "(let [i inc z zero? lt <] (try (set! inc (fn [_] (throw 71))) (set! zero? (fn [_] true)) (set! < (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72)))) (= (ci-reduce [1 2 3] + 0) 6) (finally (set! inc i) (set! zero? z) (set! < lt))))",
+      "source": "(let [i inc z zero? lt <] (try (alter-var-root #'inc (constantly (fn [_] (throw 71)))) (alter-var-root #'zero? (constantly (fn [_] true))) (alter-var-root #'< (constantly (fn ([x] (throw 72)) ([x y] (throw 72)) ([x y & more] (throw 72))))) (= (ci-reduce [1 2 3] + 0) 6) (finally (alter-var-root #'inc (constantly i)) (alter-var-root #'zero? (constantly z)) (alter-var-root #'< (constantly lt)))))",
       "oracle": "suss",
       "why": "ci-reduce is a ClojureScript core internal that Suss keeps for indexed collections; JVM Clojure reduces them in Java. The probe types implement ClojureScript's ICounted and IIndexed and trace each call.",
       "expected": "true"

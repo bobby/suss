@@ -39,21 +39,21 @@ const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.a
   (let [done (suss.async/completion)
         task (future
               (let [body (suss.async/completion)]
-               (set! gates (assoc gates [ticket 0] body))
-               (set! stages (assoc stages ticket 1))
+               (def gates (assoc gates [ticket 0] body))
+               (def stages (assoc stages ticket 1))
                (try (await body)
                 (finally
                  (let [cleanup (suss.async/completion)]
-                  (set! gates (assoc gates [ticket 1] cleanup))
-                  (set! stages (assoc stages ticket 2))
+                  (def gates (assoc gates [ticket 1] cleanup))
+                  (def stages (assoc stages ticket 2))
                   (await cleanup)
                   (suss.resource/close! owner)
-                  (set! closed (inc closed))
-                  (set! gates (dissoc gates [ticket 0] [ticket 1]))
-                  (set! tasks (dissoc tasks ticket))
-                  (set! stages (assoc stages ticket 3))
+                  (def closed (inc closed))
+                  (def gates (dissoc gates [ticket 0] [ticket 1]))
+                  (def tasks (dissoc tasks ticket))
+                  (def stages (assoc stages ticket 3))
                   (suss.async/resolve! done wide))))))]
-   (set! tasks (assoc tasks ticket task))
+   (def tasks (assoc tasks ticket task))
    (let [result (await done)]
     (assert (= (suss.internal.async/status task) (if (= ticket 1) 3 1))) result))))
 (defn run [owner ticket wide] (work owner ticket wide))
