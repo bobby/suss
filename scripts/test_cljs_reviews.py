@@ -191,5 +191,30 @@ class LibraryReviewTests(unittest.TestCase):
         self.assertEqual(expected, actual)
 
 
+class JvmPublics(unittest.TestCase):
+    def test_pinned_snapshot_and_exclusion_contract(self):
+        import json
+        from copy import deepcopy
+        from cljs_reviews import JVM_INVENTORY, jvm_report
+        source = json.loads(JVM_INVENTORY.read_text())
+        # Model the shared surface with both a declaration and a member.
+        reviewed = {name for group in source['groups'] for name in group['names']}
+        shared = sorted(set(source['public']) - reviewed)
+        rows = [dict(name=shared[0], members=dict.fromkeys(shared[1:]))]
+        self.assertEqual(reviewed, {row['name'] for row in jvm_report(rows, source)})
+        for problem in ['snapshot', 'missing', 'duplicate', 'alternative', 'rationale']:
+            bad = deepcopy(source)
+            if problem == 'snapshot':
+                bad['public'].pop()
+            elif problem == 'missing':
+                bad['groups'].pop()
+            elif problem == 'duplicate':
+                bad['groups'].append(bad['groups'][0])
+            else:
+                next(group for group in bad['groups'] if 'rationale' in group)[problem] = ''
+            with self.subTest(problem=problem), self.assertRaises(ValueError):
+                jvm_report(rows, bad)
+
+
 if __name__ == '__main__':
     unittest.main()

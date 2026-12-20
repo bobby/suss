@@ -788,6 +788,56 @@
       "id": "library-inst-edn",
       "source": "[(clojure.edn/read-string \"#inst \\\"2020\\\"\") (clojure.edn/read-string {:readers {'inst identity}} \"#inst \\\"hello\\\"\")]",
       "expected": "[#inst \"2020-01-01T00:00:00.000-00:00\" \"hello\"]"
+    },
+    {
+      "id": "library-promise",
+      "source": "(let [p (promise)] [(ifn? p) (realized? p) (deref p 0 :timeout) (identical? p (deliver p false)) (realized? p) (p 2) @p (deref p 5 :timeout)])",
+      "expected": "[true false :timeout true true nil false false]"
+    },
+    {
+      "id": "library-future",
+      "source": "(let [p (promise) f (binding [*portable-binding* 42] (future (deliver p (future-call (fn [] *portable-binding*))) nil))] [(future? f) (future? p) @@p @f (future-done? f) (future-cancel f) (future-cancelled? f)])",
+      "expected": "[true false 42 nil true false false]"
+    },
+    {
+      "id": "library-future-cancel",
+      "source": "(let [gate (promise) job (future @gate)] (try [(future-cancel job) (future-cancelled? job) (realized? job) (try @job (catch :default e :cancelled))] (finally (deliver gate nil))))",
+      "expected": "[true true true :cancelled]"
+    },
+    {
+      "id": "library-future-failure",
+      "source": "(let [n (atom 0) job (future (swap! n inc) (throw (ex-info \"broken\" {}))) check (fn [] (try @job (catch :default e :error)))] [(check) (check) @n (future-done? job)])",
+      "expected": "[:error :error 1 true]"
+    },
+    {
+      "id": "library-ref",
+      "source": "(let [a (ref 1) b (ref 2) seen (atom [])] (add-watch a :sum (fn [k r old new] (swap! seen conj [k old new @b]))) [(dosync (alter a + 2) (dosync (ref-set b 10)) (commute a inc) (ensure a)) @a @b @seen (try (ref-set a 99) (catch :default e :error))])",
+      "expected": "[4 4 10 [[:sum 1 4 10]] :error]"
+    },
+    {
+      "id": "library-ref-abort",
+      "source": "(let [a (ref 1) b (ref 2 :validator pos?)] [(try (dosync (alter a inc) (ref-set b 0)) (catch :default e :invalid)) @a @b (try (dosync (ref-set a 45) (throw (ex-info \"abort\" {}))) (catch :default e :rolled-back)) @a])",
+      "expected": "[:invalid 1 2 :rolled-back 1]"
+    },
+    {
+      "id": "library-ref-send",
+      "source": "(let [a (agent 0)] (try (dosync (send a + 10) (throw (ex-info \"abort\" {}))) (catch :default e nil)) (dosync (send a + 2)) (await a) @a)",
+      "expected": "2"
+    },
+    {
+      "id": "library-agent",
+      "source": "(let [a (agent []) events (atom [])] (add-watch a :key (fn [k r old new] (swap! events conj [old new]))) (binding [*portable-binding* 9] (send a (fn [xs] (conj xs [*portable-binding* (identical? *agent* a)])))) (await a) (remove-watch a :key) (send-off a conj 2) (await a) [@a @events (agent-error a) (error-mode a)])",
+      "expected": "[[[9 true] 2] [[[] [[9 true]]] [[[9 true]] [[9 true]]]] nil :fail]"
+    },
+    {
+      "id": "library-agent-handler",
+      "source": "(let [errors (atom []) a (agent 0 :error-handler (fn [a e] (swap! errors conj (ex-data e))))] (send a (fn [x] (throw (ex-info \"broken\" {:x x})))) (send a inc) (await a) [(error-mode a) @a @errors])",
+      "expected": "[:continue 1 [{:x 0}]]"
+    },
+    {
+      "id": "library-var-watch",
+      "source": "(let [v (intern (create-ns 'test.watched) 'n 1) a (atom [])] (add-watch v :key (fn [k r old new] (swap! a conj [k old new @r]))) (alter-var-root v inc) (remove-watch v :key) (alter-var-root v inc) [@v @a])",
+      "expected": "[3 [[:key 1 2 2]]]"
     }
   ]
 }

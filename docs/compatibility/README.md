@@ -4153,3 +4153,21 @@ profiles verify. These genuine defaults supplement the separately qualified
 focused/fixed captures above; eleven unselected tests and complete workspace,
 independent-review and issue acceptance retain their own evidence. Bounded
 canonical/private observations do not measure whole heaps/RSS.
+
+## JVM core inventory
+
+The `jvm` array from `python3 scripts/cljs_reviews.py --report` covers every
+public name in Clojure 1.12.6 missing from the pinned ClojureScript public
+declarations, protocol members and constructors. The
+[review groups](jvm-core.json) give the supported behavior or an exclusion
+with a migration path. The public check rejects a changed snapshot, omissions,
+duplicates and incomplete exclusions. The same spelling on both platforms
+does not imply identical arities.
+
+Reproduce the snapshot with a local Clojure CLI. The sorted, newline-terminated
+names are the input to the SHA-256 check in `scripts/cljs_reviews.py`.
+
+```sh
+clojure -Srepro -Sdeps '{:deps {org.clojure/clojure {:mvn/version "1.12.6"}}}' -M \
+  -e "(doseq [n (sort (keys (ns-publics 'clojure.core)))] (println n))" | sha256sum
+```

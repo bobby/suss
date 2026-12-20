@@ -4,12 +4,12 @@
   "namespace": "suss.core",
   "phase": "runtime",
   "tool": "scripts/core_import.py",
-  "tool-sha256": "634dc4793e7834c0e98310731fbb5f38193375ba3bb2b562f9d1fe8cb3be377f",
+  "tool-sha256": "f9469313d77c74af934bba4cdb2a29f7b87adc264d164a6630a27d30c24d4ae7",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
-  "review-validator-sha256": "9b40024309f0348c3468ef591f2dc6790cd915a64b3abc63091c00fd95eabf74",
+  "review-validator-sha256": "40975db259654b17bcad25fded0332c275565f4f48ee6a1bdcdef966647f415c",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "3a4f5162aea071e80a0e5fa51f7d4cbd73bd52ea817e84c9e3857c9d1049386a",
-  "reviews-sha256": "5892cc91331e67918802eeb5b33c478c28a908d5342cb187526a9fb4ec84d3e2",
+  "recipe-sha256": "4bd7c4c089c410ed271bc52f9b3473c14c2e676aac3c024c90eedae8bf33bca2",
+  "reviews-sha256": "034e0f3f3db91bc1ae217540c7de8ac8d4450c500db80c166892dfec7128b4e5",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -17555,7 +17555,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "084263ab0b8706da9a8a9c5364859138af757d413b6a0280c4c3b6c996985567"
+      "sha256": "9bd0aca03a7781b8a2adc07cb495d504272b5f31ea9faf55c4cd9be9a9fab41b"
     },
     "strings": {
       "path": "docs/compatibility/bootstrap/string-methods.sus",
@@ -17580,6 +17580,10 @@
     "jvm": {
       "path": "docs/compatibility/bootstrap/jvm-core.sus",
       "sha256": "02a39f8418ec389b02ec3d3e61729847965df9b42cecf463054c863e28307cfe"
+    },
+    "tasks": {
+      "path": "docs/compatibility/bootstrap/portable-tasks.sus",
+      "sha256": "09f06507a59f6547210793988eb372977f8ee1e6e0378e5d47899dc6f1b8ef30"
     }
   },
   "files": {
@@ -18151,6 +18155,6 @@
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
     "extracted/0564.cljs": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
     "extracted/0565.cljs": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
-    "suss/core.sus": "b361ae82bfeee8e217aff12c843ab64b597052fd0e145a4848f5503a73d32e2f"
+    "suss/core.sus": "e5f15bfaf1ac79a57429c2ed95ef7a310af5f2f0dd7752ffbf9a9118ce86e925"
   }
 }

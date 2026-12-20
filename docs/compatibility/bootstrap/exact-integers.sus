@@ -2628,6 +2628,23 @@
         (throw (suss.bootstrap/error "Cannot cast value to Number"))))))
 ;; END Clojure num checked Number projection
 
+;; Keep the three-argument Var constructor. Store only actively watched
+;; Vars and release their entries on removal of the last watch.
+(def ^:private var-watches (volatile! {}))
+(extend-type Var
+  IWatchable
+  (-notify-watches [v old new]
+    (reduce-kv (fn [_ k f] (f k v old new) nil) nil (get @var-watches v {})))
+  (-add-watch [v k f]
+    (vreset! var-watches (assoc-in @var-watches [v k] f))
+    v)
+  (-remove-watch [v k]
+    (let [remaining (dissoc (get @var-watches v) k)]
+      (vreset! var-watches (if (seq remaining)
+                              (assoc @var-watches v remaining)
+                              (dissoc @var-watches v))))
+    v))
+
 ;; BEGIN Clojure alter-var-root
 ;; Copyright (c) Rich Hickey. All rights reserved. EPL-1.0.
 ;; See runtime/core-import/epl-v10.html and alter-var-root-provenance.json.
@@ -2635,6 +2652,9 @@
        :added "1.0" :static true} alter-var-root
   (fn [v f & args]
     (let [getter (.-val v)
-          root (apply f (suss.bootstrap/binding-getter-root-get getter) args)]
-      (suss.bootstrap/binding-getter-root-set! getter root (instance? VarUnbound root)))))
+          old (suss.bootstrap/binding-getter-root-get getter)
+          root (apply f old args)]
+      (suss.bootstrap/binding-getter-root-set! getter root (instance? VarUnbound root))
+      (-notify-watches v old root)
+      root)))
 ;; END Clojure alter-var-root
