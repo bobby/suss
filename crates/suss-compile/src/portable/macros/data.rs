@@ -29,6 +29,7 @@ pub(crate) fn normalized_reader_metadata(
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Class {
     Pattern,
+    Instant,
     Uuid,
     Symbol,
     Keyword,
@@ -56,8 +57,9 @@ enum Class {
     PersistentQueue,
 }
 // One enumeration for bridge construction and initial bootstrap authority.
-const SOURCE_CLASSES: [(&str, Class); 26] = [
+const SOURCE_CLASSES: [(&str, Class); 27] = [
     ("Pattern", Class::Pattern),
+    ("BootstrapDate", Class::Instant),
     ("UUID", Class::Uuid),
     ("Symbol", Class::Symbol),
     ("Keyword", Class::Keyword),
@@ -763,7 +765,7 @@ impl NativeRead {
                 // Mutable arrays use live forwarding above; lazy sequences and
                 // implementation nodes still follow the strict decoder.
                 supported = object(store, value, classes).is_ok_and(|(class, _)| matches!(class,
-                    Class::Uuid | Class::Symbol | Class::List | Class::EmptyList
+                    Class::Instant | Class::Uuid | Class::Symbol | Class::List | Class::EmptyList
                     | Class::PersistentVector | Class::PersistentArrayMap
                     | Class::PersistentHashMap | Class::PersistentHashSet
                     | Class::MapEntry | Class::PersistentQueue | Class::Cons | Class::LazySeq));

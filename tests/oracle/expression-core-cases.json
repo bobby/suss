@@ -683,6 +683,31 @@
       "id": "library-expand-constructors",
       "source": "(mapv (fn [s] (not (contains? #{\"cljs.core\" \"suss.core\"} (namespace s)))) [(second (macroexpand-1 '(delay 42))) (second (macroexpand-1 '(lazy-seq [1])))])",
       "expected": "[true true]"
+    },
+    {
+      "id": "library-inst-source",
+      "source": "[#inst \"2020-01-01T00:00:00Z\" (inst-ms #inst \"2010-11-12T13:14:15.666-05:00\") (inst? '#inst \"2020\") (inst? 0) #inst \"1969-12-31T23:59:59.9999Z\" #inst \"1582-10-10\"]",
+      "expected": "[#inst \"2020-01-01T00:00:00.000-00:00\" 1289585655666 true false #inst \"1969-12-31T23:59:59.999-00:00\" #inst \"1582-10-20T00:00:00.000-00:00\"]"
+    },
+    {
+      "id": "library-inst-identity",
+      "source": "(let [x #inst \"2020-01-01T00:00Z\" y #inst \"2019-12-31T19:00-05:00\"] [(= x y) (hash x) (get {x :utc} y) (compare x #inst \"2021\") (= x (identity #inst \"2020\"))])",
+      "expected": "[true 1583802735 :utc -1 true]"
+    },
+    {
+      "id": "library-inst-reader",
+      "source": "[(read-string \"#inst \\\"2000-02-29T12:59:60.123456Z\\\"\") (inst-ms (read-string \"#inst \\\"1970-01-01T05:30+05:30\\\"\")) (= (read-string (pr-str #inst \"2020\")) #inst \"2020-01\") (binding [*data-readers* {'inst (fn [x] [:override x])}] (read-string \"#inst \\\"test\\\"\"))]",
+      "expected": "[#inst \"2000-02-29T13:00:00.123-00:00\" 0 true [:override \"test\"]]"
+    },
+    {
+      "id": "library-inst-rejected",
+      "source": "(read-string \"#inst \\\"1900-02-29\\\"\")",
+      "threw": "java.lang.RuntimeException: failed: (<= 1 days (days-in-month months (leap-year? years)))"
+    },
+    {
+      "id": "library-inst-offset-invalid",
+      "source": "(read-string \"#inst \\\"2000-02-02T10:15:16+24:00\\\"\")",
+      "threw": "java.lang.RuntimeException: failed: (<= 0 offset-hours 23)"
     }
   ]
 }

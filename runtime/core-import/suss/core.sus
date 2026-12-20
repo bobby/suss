@@ -11847,6 +11847,13 @@ reduces them without incurring seq initialization"
       (reader-fail st start "Queue literal expects a vector for its elements." false))))
 (def ^:private reader-queue-tag?
   (fn [tag] (if (nil? (.-ns tag)) (= (.-name tag) "queue") false)))
+(declare ^:private instant-read)
+(def ^:private reader-instant-tag?
+  (fn [tag] (and (nil? (.-ns tag)) (= (.-name tag) "inst"))))
+(def ^:private reader-instant
+  (fn [st start value]
+    (try (instant-read value)
+      (catch :default e (reader-fail st start (ex-message e) false)))))
 (def ^:private reader-uuid-tag?
   (fn [tag] (if (nil? (.-ns tag)) (= (.-name tag) "uuid") false)))
 (def ^:private reader-uuid
@@ -11887,6 +11894,7 @@ reduces them without incurring seq initialization"
               (some? reader) (reader value)
               (reader-queue-tag? tag) (reader-queue st start value)
               (reader-biginteger-tag? tag) (reader-biginteger st start value)
+              (reader-instant-tag? tag) (reader-instant st start value)
               (reader-uuid-tag? tag) (reader-uuid st start value)
               (some? (aget st 7)) ((aget st 7) tag value)
               :else (reader-fail st start (str "No reader function for tag " tag) false)))
@@ -11899,6 +11907,7 @@ reduces them without incurring seq initialization"
                   (some? reader) (reader value)
                   (reader-queue-tag? tag) (reader-queue st start value)
                   (reader-biginteger-tag? tag) (reader-biginteger st start value)
+              (reader-instant-tag? tag) (reader-instant st start value)
               (reader-uuid-tag? tag) (reader-uuid st start value)
                   (some? *default-data-reader-fn*) (*default-data-reader-fn* tag value)
                   :else (reader-fail st start (str "No reader function for tag " tag) false))))))))))
@@ -12133,6 +12142,7 @@ reduces them without incurring seq initialization"
             (not (identical? (reader-unquoted form true) reader-nothing))
             (reader-fail st start "Unquote splicing requires a collection element" false)
             (symbol? form) (list reader-quote-symbol (reader-quote-name form gensyms))
+            (instance? BootstrapDate form) (list reader-quote-symbol form)
             (instance? UUID form) (list reader-quote-symbol form)
             (instance? PersistentQueue form)
             (list reader-into-symbol (list reader-quote-symbol (.-EMPTY PersistentQueue))
@@ -14300,3 +14310,122 @@ reduces them without incurring seq initialization"
 ;; This also allows aliases and apply to use a runtime class descriptor.
 (def ^:private instance-predicate (fn [ty x] (instance? ty x)))
 (def instance? instance-predicate)
+;; Portable #inst reader and printer. The grammar and field bounds follow
+;; clojure/instant.clj in Clojure 1.12.6. Epoch arithmetic and UTC formatting
+;; are implemented here without a host clock or timezone.
+(def ^:private instant-from-ms (fn [milliseconds] (BootstrapDate. milliseconds)))
+
+;; java.util.GregorianCalendar uses the Julian calendar before 1582-10-15.
+;; January 1 of year 1 in the Gregorian calendar is 719162 days before epoch.
+(def ^:private instant-january
+  (fn [year gregorian?]
+    (let [y (dec year)
+          floor-div (fn [d] (quot (- y (mod y d)) d))
+          base (- (+ (* 365 y) (floor-div 4)) 719162)]
+      (if gregorian? (+ (- base (floor-div 100)) (floor-div 400)) (- base 2)))))
+
+(def ^:private instant-month-days
+  (fn [year month gregorian?]
+    (if (and (= 2 month) (zero? (mod year 4))
+             (or (not gregorian?) (not (zero? (mod year 100))) (zero? (mod year 400))))
+      29
+      (nth [0 31 28 31 30 31 30 31 31 30 31 30 31] month))))
+
+(def ^:private instant-read
+  (fn [s]
+    (when-not (string? s)
+      (throw (suss.bootstrap/error "#inst data reader expected string")))
+    ;; Parse fixed-width fields in one pass. Short dates may include an
+    ;; offset, so distinguish a trailing -hh:mm from the date separators.
+    (let [length (count s)
+          invalid (fn [] (throw (suss.bootstrap/error "Invalid #inst timestamp")))
+          unit (fn [i] (if (< -1 i length) (.charCodeAt s i) -1))
+          digits (fn [start end]
+                   (loop [i start n 0]
+                     (if (< i end)
+                       (let [d (- (unit i) 48)]
+                         (if (<= 0 d 9)
+                           (recur (inc i) (+ (* n 10) d))
+                           (invalid)))
+                       n)))
+          zone (- length 6)
+          signed? (and (>= zone 4) (or (= 43 (unit zone)) (= 45 (unit zone)))
+                       (= 58 (unit (+ zone 3))))
+          end (cond signed? zone (= 90 (unit (dec length))) (dec length) :else length)
+          field (fn [i separator default]
+                  (if (>= i end) default
+                    (if (and (<= (+ i 3) end) (= separator (unit i)))
+                      (digits (inc i) (+ i 3))
+                      (invalid))))]
+      (when (< end 4) (invalid))
+      (let [year (digits 0 4)
+            month (field 4 45 1)
+            day (field 7 45 1)
+            hour (field 10 84 0)
+            minute (field 13 58 0)
+            second (field 16 58 0)
+            ms (if (<= end 19) 0
+                 (do
+                   (when (or (< end 21) (not= 46 (unit 19))) (invalid))
+                   (loop [i 20 n 0]
+                     (if (< i end)
+                       (let [d (- (unit i) 48)]
+                         (when-not (<= 0 d 9) (invalid))
+                         (recur (inc i) (if (< i 23) (+ (* n 10) d) n)))
+                       (cond (= end 21) (* 100 n) (= end 22) (* 10 n) :else n)))))
+            sign (if (and signed? (= 45 (unit zone))) "-" "+")
+            offset-hour (if signed? (digits (inc zone) (+ zone 3)) 0)
+            offset-minute (if signed? (digits (+ zone 4) length) 0)
+            offset (* (if (= sign "-") -1 1) (+ (* 60 offset-hour) offset-minute))
+            gregorian? (or (> year 1582)
+                           (and (= year 1582) (or (> month 10) (and (= month 10) (>= day 15)))))]
+        (when-not (and (<= 1 month 12) (<= 1 day (instant-month-days year month true))
+                       (< hour 24) (< minute 60) (<= second (if (= minute 59) 60 59))
+                       (< offset-hour 24) (< offset-minute 60))
+          (throw (suss.bootstrap/error "Invalid #inst timestamp")))
+        (let [days (loop [m 1 days (+ (instant-january year gregorian?) (dec day))]
+                     (if (< m month)
+                       (recur (inc m) (+ days (instant-month-days year m gregorian?)))
+                       days))
+              minutes (- (+ (* hour 60) minute) offset)]
+          (instant-from-ms (+ (* 86400000 days) (* 60000 minutes) (* 1000 second) ms)))))))
+
+(def ^:private instant-text
+  (fn [value]
+    (let [ms (inst-ms value)
+          clock (mod ms 86400000)
+          days (quot (- ms clock) 86400000)
+          gregorian? (>= days -141427)
+          year (loop [lo -300000 hi 300000]
+                 (if (= hi (inc lo))
+                   lo
+                   (let [mid (quot (+ lo hi) 2)]
+                     (if (<= (instant-january mid gregorian?) days)
+                       (recur mid hi)
+                       (recur lo mid)))))
+          [month day] (loop [month 1 day (inc (- days (instant-january year gregorian?)))]
+                        (let [length (instant-month-days year month gregorian?)]
+                          (if (> day length)
+                            (recur (inc month) (- day length))
+                            [month day])))
+          pad (fn [n width]
+                (let [s (str n)]
+                  (str (subs "0000" 0 (max 0 (- width (count s)))) s)))]
+      (str (pad (if (pos? year) year (- 1 year)) 4)
+           "-" (pad month 2) "-" (pad day 2) "T" (pad (quot clock 3600000) 2)
+           ":" (pad (mod (quot clock 60000) 60) 2)
+           ":" (pad (mod (quot clock 1000) 60) 2)
+           "." (pad (mod clock 1000) 3) "-00:00"))))
+
+(extend-type BootstrapDate
+  IEquiv
+  (-equiv [this other]
+    (and (instance? BootstrapDate other) (== (.-milliseconds this) (.-milliseconds other))))
+  IComparable
+  (-compare [this other]
+    (if (instance? BootstrapDate other)
+      (compare (.-milliseconds this) (.-milliseconds other))
+      (throw (suss.bootstrap/error "Cannot compare instant to a value of another type"))))
+  IPrintWithWriter
+  (-pr-writer [this writer opts]
+    (-write writer (str "#inst \"" (instant-text this) "\""))))

@@ -795,15 +795,17 @@ impl Analyzer<'_> {
             kind: std::sync::Arc::new(Expression::Do(items)),
         })
     }
-    /// Construct a nominal UUID through the captured, compiler-owned core cell.
-    fn uuid_literal(&mut self, form: &Form, value: suss_reader::uuid::Uuid) -> Result<Hir, Diagnostic> {
+    /// Build a reader constant through its captured compiler-owned core cell.
+    fn tagged_literal<const N: usize>(
+        &mut self, form: &Form, constructor: &str, parts: [i64; N],
+    ) -> Result<Hir, Diagnostic> {
         let binding = self.environment.resolve(self.phase,
-            &suss_reader::Symbol::namespaced("suss.core", "uuid-from-parts"), form.span.clone())?;
+            &suss_reader::Symbol::namespaced("suss.core", constructor), form.span.clone())?;
         let global = self.environment.existing_core_link(binding.global())
-            .ok_or_else(|| fail(form.span.clone(), "UUID literal requires shipped core"))?;
+            .ok_or_else(|| fail(form.span.clone(), "Tagged literal requires shipped core"))?;
         let callee = Hir { source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
             kind: std::sync::Arc::new(Expression::Global(global)) };
-        let arguments = [value.most, value.least].into_iter().map(|part| Hir {
+        let arguments = parts.into_iter().map(|part| Hir {
             source: None, span: form.span.clone(), metadata: vec![], ty: Type::Number,
             kind: std::sync::Arc::new(Expression::Literal(Literal::Long(part))),
         }).collect();

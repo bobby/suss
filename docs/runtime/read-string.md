@@ -102,8 +102,13 @@ them against `*ns*`, and the compiler against the current namespace (#30).
 - **Not supported:** `#=` (Suss never evaluates while reading), regular
   expressions `#"..."` and namespaced maps `#:ns{}`, as in the compiler's
   reader. Each fails with "Unsupported reader dispatch".
-- **Tags:** `#queue` is built in, as in ClojureScript. `#inst` and `#uuid` are
-  not, because Suss has no instant or UUID types yet.
+- Built-in tags include `#queue`, `#uuid` and `#inst`. A registered reader
+  for the same tag takes precedence. The timestamp grammar accepts partial
+  dates such as `#inst "2020"`. Missing time fields default to zero and
+  a missing offset means UTC. Fractions truncate to milliseconds.
+  `(pr-str #inst "2020-01-01T01:30:00+01:30")` prints the normalized
+  literal `#inst "2020-01-01T00:00:00.000-00:00"`. Use `inst?` to recognize
+  the value and `inst-ms` for its signed epoch milliseconds.
 - **Records:** only `defrecord` types are readable. Clojure can construct any
   class with a matching constructor. An unregistered name fails with "No
   record type for tag ...".

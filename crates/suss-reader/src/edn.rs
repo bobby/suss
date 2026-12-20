@@ -46,6 +46,7 @@ pub enum Value {
     /// Exact BigDecimal storage. Preserve scale even for numerically equal values.
     Decimal { unscaled: num_bigint::BigInt, scale: i32 },
     String(String),
+    Instant(crate::instant::Instant),
     Uuid(crate::uuid::Uuid),
     Keyword(Keyword),
     Symbol(Symbol),
@@ -88,6 +89,7 @@ impl Value {
             Value::BigInt(_) => 11,
             Value::Ratio(_) => 12,
             Value::BigInteger(_) => 13,
+            Value::Instant(_) => 16,
             Value::Uuid(_) => 14,
             Value::Decimal { .. } => 15,
         }
@@ -147,6 +149,7 @@ impl Ord for Value {
                 (&a.namespace, &a.name).cmp(&(&b.namespace, &b.name))
             }
             (Value::String(a), Value::String(b)) => a.cmp(b),
+            (Value::Instant(a), Value::Instant(b)) => a.cmp(b),
             (Value::Uuid(a), Value::Uuid(b)) => a.cmp(b),
             (Value::Number(a), Value::Number(b)) => number_cmp(*a, *b),
             (Value::Long(a), Value::Long(b)) => a.cmp(b),
@@ -322,6 +325,7 @@ fn write(out: &mut String, value: &Value) -> Result<(), Error> {
                 out.push('M');
             }
             Value::String(s) => string(out, s),
+            Value::Instant(value) => { out.push_str("#inst "); string(out, &value.to_string()); },
             Value::Uuid(value) => { out.push_str("#uuid "); string(out, &value.to_string()); },
             Value::Keyword(k) => out.push_str(&keyword_text(k)?),
             Value::Symbol(s) => out.push_str(&symbol_text(s)?),
@@ -607,6 +611,7 @@ fn failure(span: Range<usize>, message: impl Into<String>) -> Error {
 }
 fn duplicate(span: Range<usize>, key: &Value) -> Error {
     let printed = match key {
+        Value::Instant(value) => value.to_string(),
         Value::Uuid(value) => value.to_string(),
         _ => print(key).unwrap_or_else(|_| format!("{key:?}")),
     };
@@ -1041,6 +1046,13 @@ impl<'s> Parser<'s, '_> {
     fn tagged(&self, tag: &Symbol, value: Value) -> Result<Value, String> {
         if let Some(reader) = self.options.readers.get(tag) {
             return reader(value);
+        }
+        if tag.namespace.is_none() && tag.name == "inst" {
+            return match value.unmeta() {
+                Value::String(text) => crate::instant::Instant::parse(text)
+                    .map(Value::Instant).map_err(str::to_owned),
+                _ => Err("#inst data reader expected string".into()),
+            };
         }
         if tag.namespace.is_none() && tag.name == "uuid" {
             return match value.unmeta() {

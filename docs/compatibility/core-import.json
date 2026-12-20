@@ -188,7 +188,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "5c2b21bb1fbc3eabd81db33a573f164bde4f0c555318fdb9405ee6142fd3e5f7"
+      "sha256": "5bccf13997516199a2d312d4052d8201d471e186c55b609d16a8ce043eb4f84d"
     },
     "strings": {
       "path": "docs/compatibility/bootstrap/string-methods.sus",
@@ -201,6 +201,10 @@
     "bindings": {
       "path": "docs/compatibility/bootstrap/checked-bindings.sus",
       "sha256": "17fb166ccf06f56b63d62cef5ecaa5088d6c3fd372b5e92510c7493e0dd14702"
+    },
+    "instants": {
+      "path": "docs/compatibility/bootstrap/instants.sus",
+      "sha256": "5494e59c953c1848f2f5f196d18f58f125fdc68afacccec95dab36dc60d13a1c"
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",

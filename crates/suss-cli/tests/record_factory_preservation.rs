@@ -96,6 +96,7 @@ fn erase_spans(form: &mut Form) {
         | Kind::Bool(_)
         | Kind::Number(_)
         | Kind::Long(_)
+        | Kind::Instant(_)
         | Kind::Uuid(_)
         | Kind::Pattern(_)
         | Kind::Exact(_)

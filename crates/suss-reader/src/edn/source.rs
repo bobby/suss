@@ -48,6 +48,7 @@ fn form_to_value_with(form: &Form, sites: &mut Vec<crate::pattern::PatternLitera
                     Value::Decimal { unscaled: unscaled.clone(), scale: *scale }
                 }
             },
+            Kind::Instant(value) => Value::Instant(*value),
             Kind::Uuid(value) => Value::Uuid(*value),
             Kind::Pattern(value) => {
                 let site = if let Some(site) = sites.iter().position(|existing| existing == value) { site }
@@ -72,6 +73,12 @@ fn form_to_value_with(form: &Form, sites: &mut Vec<crate::pattern::PatternLitera
                     map.insert(form_to_value_with(&pair[0], sites)?, form_to_value_with(&pair[1], sites)?);
                 }
                 Value::Map(map)
+            }
+            Kind::Tagged { tag, form } if tag.namespace.is_none() && tag.name == "inst" => {
+                let Kind::String(units) = &form.kind else {
+                    return Err(Error::new("#inst data reader expected string"));
+                };
+                Value::Instant(crate::instant::Instant::read(units).map_err(Error::new)?)
             }
             Kind::Tagged { tag, form } if tag.namespace.is_none() && tag.name == "uuid" => {
                 let Kind::String(units) = &form.kind else {
@@ -157,6 +164,7 @@ fn value_to_form_with(value: &Value, sites: &mut BTreeMap<i64, crate::pattern::P
                 form(Kind::Exact(number))
             }
             Value::String(s) => form(Kind::String(s.encode_utf16().collect())),
+            Value::Instant(value) => form(Kind::Instant(*value)),
             Value::Uuid(value) => form(Kind::Uuid(*value)),
             Value::Keyword(k) => form(Kind::Keyword(k.clone())),
             Value::Symbol(s) => form(Kind::Symbol(s.clone())),

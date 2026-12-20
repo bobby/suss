@@ -49,7 +49,7 @@ pub(crate) fn resolve_auto_keywords(
             | Kind::Bool(_)
             | Kind::Number(_)
             | Kind::Long(_)
-            | Kind::Uuid(_)
+            | Kind::Instant(_) | Kind::Uuid(_)
                 | Kind::Pattern(_)
                 | Kind::Exact(_)
             | Kind::String(_)

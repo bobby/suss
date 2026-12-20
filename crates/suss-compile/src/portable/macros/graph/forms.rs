@@ -230,6 +230,7 @@ impl<'a, 'store> AnalysisGraph<'a, 'store> {
                             Kind::Number(v) => Kind::Number(*v),
                             Kind::Long(v) => Kind::Long(*v),
                             Kind::Exact(v) => Kind::Exact(v.clone()),
+                            Kind::Instant(v) => Kind::Instant(*v),
                             Kind::Uuid(v) => Kind::Uuid(*v),
                             Kind::Pattern(v) => Kind::Pattern(v.clone()),
                             Kind::String(v) => Kind::String(v.clone()),

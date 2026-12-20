@@ -1094,6 +1094,13 @@
       (reader-fail st start "Queue literal expects a vector for its elements." false))))
 (def ^:private reader-queue-tag?
   (fn [tag] (if (nil? (.-ns tag)) (= (.-name tag) "queue") false)))
+(declare ^:private instant-read)
+(def ^:private reader-instant-tag?
+  (fn [tag] (and (nil? (.-ns tag)) (= (.-name tag) "inst"))))
+(def ^:private reader-instant
+  (fn [st start value]
+    (try (instant-read value)
+      (catch :default e (reader-fail st start (ex-message e) false)))))
 (def ^:private reader-uuid-tag?
   (fn [tag] (if (nil? (.-ns tag)) (= (.-name tag) "uuid") false)))
 (def ^:private reader-uuid
@@ -1134,6 +1141,7 @@
               (some? reader) (reader value)
               (reader-queue-tag? tag) (reader-queue st start value)
               (reader-biginteger-tag? tag) (reader-biginteger st start value)
+              (reader-instant-tag? tag) (reader-instant st start value)
               (reader-uuid-tag? tag) (reader-uuid st start value)
               (some? (aget st 7)) ((aget st 7) tag value)
               :else (reader-fail st start (str "No reader function for tag " tag) false)))
@@ -1146,6 +1154,7 @@
                   (some? reader) (reader value)
                   (reader-queue-tag? tag) (reader-queue st start value)
                   (reader-biginteger-tag? tag) (reader-biginteger st start value)
+              (reader-instant-tag? tag) (reader-instant st start value)
               (reader-uuid-tag? tag) (reader-uuid st start value)
                   (some? *default-data-reader-fn*) (*default-data-reader-fn* tag value)
                   :else (reader-fail st start (str "No reader function for tag " tag) false))))))))))
@@ -1380,6 +1389,7 @@
             (not (identical? (reader-unquoted form true) reader-nothing))
             (reader-fail st start "Unquote splicing requires a collection element" false)
             (symbol? form) (list reader-quote-symbol (reader-quote-name form gensyms))
+            (instance? BootstrapDate form) (list reader-quote-symbol form)
             (instance? UUID form) (list reader-quote-symbol form)
             (instance? PersistentQueue form)
             (list reader-into-symbol (list reader-quote-symbol (.-EMPTY PersistentQueue))
