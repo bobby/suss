@@ -6188,4 +6188,18 @@
    :classification :adapted :rationale "Replace the JavaScript RegExp dependency with the Suss Pattern interpreter and JVM match and capture semantics. Return an existing Pattern or parse a pattern string."
    :status :implemented :adaptation-path "docs/compatibility/patches/pattern-re-pattern.json" :alternative nil
    :tests ["tests/oracle/core-import-cases.json"]}
+  "macro:maybe-destructured:250"
+  {:source-sha256 "994f8fa3d34cb74ed00edbf0f686ac1c5d0b3d8429c97a182e66b533a6636920"
+   :visibility :private :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["macro:destructure:629"]
+   :classification :adapted :rationale "The compiler binds hygienic raw function parameters and repeats extraction on recurrence."
+   :status :implemented :adaptation-path "crates/suss-compile/src/portable/hir/destructuring.rs" :alternative nil
+   :tests ["tests/oracle/function-parameter-cases.json"]}
+  "macro:destructure:629"
+  {:source-sha256 "532417510d2fbf3181403605826236fb4b4a96aed6e7f1e318ed161db7310ec4"
+   :visibility :public :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["runtime:--destructure-map:4154" "runtime:get" "runtime:nth"]
+   :classification :adapted :rationale "Compiler binding expansion preserves inline field lookup. Clojure 1.13.0-alpha12 supplies checked map patterns and selectors. See docs/runtime/checked-destructuring.md for the independent source pin and runtime projections."
+   :status :in-progress :adaptation-path "crates/suss-compile/src/portable/hir/destructuring.rs" :alternative nil
+   :tests ["tests/oracle/function-parameter-cases.json"]}
 }}

@@ -43,6 +43,8 @@ def generate():
         phase = 'runtime' if relative.endswith('.cljs') else 'macro'
         names.update(names_from_source(raw.decode(), phase))
         provenance.append('// ' + relative + ' SHA256 ' + hashlib.sha256(raw).hexdigest())
+    # selector is a Suss core form from Clojure 1.13, newer than the CLJS pin.
+    names.add("selector")
     # Removed JS helpers must not be implicitly qualified by syntax quote.
     names.difference_update({"exists?", "js-mod", "root-obj", "unchecked-get", "unchecked-set", "undefined?"})
     return '\n'.join([

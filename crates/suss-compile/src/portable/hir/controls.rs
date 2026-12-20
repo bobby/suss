@@ -41,6 +41,7 @@ impl Analyzer<'_> {
         self.expander.charge_expansion_work(args.len() as u64, form.span.clone())?;
         let nil = self.literal_form(form, Literal::Nil);
         match operation {
+            ControlForm::Selector => self.selector_form(form, args),
             ControlForm::Case => self.case_form(form, args, context, tail),
             ControlForm::Increment | ControlForm::Decrement => {
                 if args.len() != 1 {
@@ -356,11 +357,12 @@ impl Analyzer<'_> {
                         "if-let requires exactly one binding pair",
                     ));
                 }
+                if matches!(entries[0].kind, Kind::Vector(_) | Kind::Map(_)) {
+                    let expanded = self.destructured_if_let(form, entries, &args[1..])?;
+                    return self.form_in(&expanded, context, tail);
+                }
                 let Kind::Symbol(name) = &entries[0].kind else {
-                    return Err(fail(
-                        entries[0].span.clone(),
-                        "Binding destructuring is not lowered yet",
-                    ));
+                    return Err(fail(entries[0].span.clone(), "Invalid if-let binding form"));
                 };
                 if name.namespace.is_some() || name.name == "&" {
                     return Err(fail(

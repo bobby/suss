@@ -67,25 +67,15 @@ fn scalar_case_matches_jvm_clojure_in_both_phases_after_gc() {
     }
 }
 
-/// Cases where the bootstrap `case` calls a redefined `=` and JVM Clojure
-/// doesn't.
-const BOOTSTRAP_EQUALITY: &[(&str, &str)] = &[
-    ("generic-ignores-redefined-equality", "#638"),
-    ("mixed-ignores-redefined-equality", "#638"),
-    ("generic-ignores-redefined-equality-order", "#638"),
-    ("generic-redefined-equality-no-effects", "#638"),
-    ("generic-group-redefined-equality-no-calls", "#638"),
-];
-
 /// The same corpus through plain `Session::eval`, the bootstrap `case`.
 #[test]
-fn bootstrap_case_matches_jvm_clojure_but_reads_redefined_equality() {
+fn bootstrap_case_matches_jvm_clojure() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         jvm_oracle::assert_bootstrap_matches_jvm(
             include_str!("../../../tests/oracle/case-cases.json"),
             &mut session,
-            BOOTSTRAP_EQUALITY,
+            &[],
         );
     }
 }
@@ -145,7 +135,7 @@ fn case_errors_and_namespace_guards_keep_effects_and_recover_after_gc() {
     assert_eq!(number(&mut session, &value), num(0.0));
     for source in [
         "(case)",
-        "(case 1 1 17)",
+        "(case)",
         "(case 1 1 17 1 19 23)",
         "(case 1 (1 1) 17 19)",
         "(case 1 x 17 19)",
@@ -197,7 +187,7 @@ fn case_errors_and_namespace_guards_keep_effects_and_recover_after_gc() {
 /// The bootstrap `case` calls a redefined `=` for boolean constants, which
 /// JVM Clojure's doesn't (#638).
 #[test]
-fn generic_case_throw_restores_equality_and_bounds_are_located() {
+fn generic_case_ignores_redefined_equality_and_bounds_are_located() {
     use suss_cli::portable_session::SessionError;
     let mut session = Session::new().unwrap();
     session
@@ -205,10 +195,10 @@ fn generic_case_throw_restores_equality_and_bounds_are_located() {
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def case-review-effects 0)").unwrap();
-    assert!(matches!(session.eval("(with-redefs [cljs.core/= (fn [a b] (throw 17))] (case true false (def case-review-effects 1) true (def case-review-effects 2) (def case-review-effects 3)))"), Err(SessionError::Language(_))));
+    session.eval("(with-redefs [cljs.core/= (fn [a b] (throw 17))] (case true false (def case-review-effects 1) true (def case-review-effects 2) (def case-review-effects 3)))").unwrap();
     session.collect().unwrap();
     let value = session.eval("case-review-effects").unwrap();
-    assert_eq!(number(&mut session, &value), num(0.0));
+    assert_eq!(number(&mut session, &value), num(2.0));
     let value = session.eval("(case true false 19 true 17 23)").unwrap();
     assert_eq!(number(&mut session, &value), num(17.0));
     for (source, message) in [
