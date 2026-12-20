@@ -935,7 +935,7 @@ mod tests {
     #[test]
     fn invalid_callable_path_is_rejected_without_executing_source_effects() {
         let mut host = host();
-        drop(host.submit("(def path-effects 0) (def invalid-read (suss.io/read-byte (fn [] (set! path-effects (+ path-effects 1)) \"unused\")))").unwrap());
+        drop(host.submit("(def path-effects 0) (def invalid-read (suss.io/read-byte (fn [] (def path-effects (+ path-effects 1)) \"unused\")))").unwrap());
         host.poll_completions().unwrap();
         let effects = host.session.eval("path-effects").unwrap();
         assert_eq!(
@@ -976,7 +976,7 @@ mod tests {
     #[test]
     fn recovered_fuel_trap_reports_original_once_and_keeps_source_prompt_usable() {
         let mut host = host();
-        drop(host.submit("(def trap-effects 0) (def trap-gate (suss.internal.async/pending)) (suss.async/future* (set! trap-effects (+ trap-effects 1)) (suss.async/await* trap-gate) ((fn [] (loop [] (recur)))))").unwrap());
+        drop(host.submit("(def trap-effects 0) (def trap-gate (suss.internal.async/pending)) (suss.async/future* (def trap-effects (+ trap-effects 1)) (suss.async/await* trap-gate) ((fn [] (loop [] (recur)))))").unwrap());
         // Prove the source effect committed before the trapped turn. The gate
         // separates that proof from fuel consumed by activation/publication.
         host.session.set_operation_fuel(1_000_000);
@@ -1146,7 +1146,7 @@ mod tests {
     fn interrupted_retirement_getter_holds_cleanup_until_real_input() {
         use super::super::{session_event_loop, terminal_input::InputEvent};
         let mut host = host();
-        drop(host.submit("(def cleanup-effects 0) (suss.async/future* (try (suss.async/await* (suss.internal.async/pending)) (finally (set! cleanup-effects (+ cleanup-effects 1)))))").unwrap());
+        drop(host.submit("(def cleanup-effects 0) (suss.async/future* (try (suss.async/await* (suss.internal.async/pending)) (finally (def cleanup-effects (+ cleanup-effects 1)))))").unwrap());
         assert!(host.pump_one().unwrap());
         host.report(HostReport::Interrupted);
         host.request_cancel_pending().unwrap();
@@ -1184,7 +1184,7 @@ mod tests {
         host.injected_observation_interrupt = Some(("submission-tracking", 0));
         let mut input = InterruptInput {
             events: std::collections::VecDeque::from([
-                InputEvent::Line("(do (set! once-effects (+ once-effects 1)) 47191)".into()),
+                InputEvent::Line("(do (def once-effects (+ once-effects 1)) 47191)".into()),
                 InputEvent::Interrupt,
                 InputEvent::Eof,
             ]),
@@ -1247,8 +1247,8 @@ mod tests {
         host.injected_submission_tracking_failure = true;
         let mut input = InterruptInput {
             events: std::collections::VecDeque::from([
-                InputEvent::Line("(do (set! once-effects (+ once-effects 1)) 47192)".into()),
-                InputEvent::Line("(set! once-effects 999)".into()),
+                InputEvent::Line("(do (def once-effects (+ once-effects 1)) 47192)".into()),
+                InputEvent::Line("(def once-effects 999)".into()),
             ]),
         };
         let error = match session_event_loop::run(&mut host, &mut input) {
@@ -1309,7 +1309,7 @@ mod tests {
         for site in ["cancel-tracking", "cancel-retiring-count"] {
             for intent in ["interrupt", "reset", "exit", "eof"] {
                 let mut host = host();
-                drop(host.submit("(def cancel-effects 0) (def cancelling-owner (suss.async/future* (try (suss.async/await* (suss.internal.async/pending)) (finally (suss.async/await* (suss.async/future* (set! cancel-effects (+ cancel-effects 1))))))))").unwrap());
+                drop(host.submit("(def cancel-effects 0) (def cancelling-owner (suss.async/future* (try (suss.async/await* (suss.internal.async/pending)) (finally (suss.async/await* (suss.async/future* (def cancel-effects (+ cancel-effects 1))))))))").unwrap());
                 assert!(host.pump_one().unwrap());
                 assert_eq!(host.session.async_task_counts().unwrap(), (1, 0, 0));
                 let old_nil = host.session.eval("nil").unwrap();
@@ -1454,7 +1454,7 @@ mod tests {
             .unwrap();
         let mut host = host();
         let path = serde_json::to_string(path.to_str().unwrap()).unwrap();
-        drop(host.submit(&format!("(def idle-effects 0) (def idle-owner (suss.async/future* (try (suss.async/await* (suss.io/read-byte {path})) (finally (set! idle-effects (+ idle-effects 1))))))")).unwrap());
+        drop(host.submit(&format!("(def idle-effects 0) (def idle-owner (suss.async/future* (try (suss.async/await* (suss.io/read-byte {path})) (finally (def idle-effects (+ idle-effects 1))))))")).unwrap());
         assert!(host.pump_one().unwrap());
         host.poll_completions().unwrap();
         assert_eq!(host.endpoints.len(), 1);
@@ -1508,7 +1508,7 @@ mod tests {
             .unwrap();
         let mut host = host();
         let path = serde_json::to_string(path.to_str().unwrap()).unwrap();
-        drop(host.submit(&format!("(def idle-effects 0) (def pair (suss.internal.async/stream-pair 1)) (def reader (suss.internal.async/stream-pair-reader pair)) (def idle-owner (suss.async/future* (try (suss.async/await* (suss.io/read-byte {path})) (finally (suss.async/await* (suss.async/future* (set! idle-effects (+ idle-effects 1)))))))) (def reading (suss.async/future* (try (suss.async/await* (suss.internal.async/stream-operation-future (suss.internal.async/stream-begin-read reader 1))) (finally (set! idle-effects (+ idle-effects 1))))))")).unwrap());
+        drop(host.submit(&format!("(def idle-effects 0) (def pair (suss.internal.async/stream-pair 1)) (def reader (suss.internal.async/stream-pair-reader pair)) (def idle-owner (suss.async/future* (try (suss.async/await* (suss.io/read-byte {path})) (finally (suss.async/await* (suss.async/future* (def idle-effects (+ idle-effects 1)))))))) (def reading (suss.async/future* (try (suss.async/await* (suss.internal.async/stream-operation-future (suss.internal.async/stream-begin-read reader 1))) (finally (def idle-effects (+ idle-effects 1))))))")).unwrap());
         assert!(host.pump_one().unwrap());
         assert!(host.pump_one().unwrap());
         host.poll_completions().unwrap();

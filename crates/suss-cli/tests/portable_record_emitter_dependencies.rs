@@ -98,7 +98,7 @@ fn concatenating_transduction_stops_before_later_nested_and_outer_effects() {
             observe(
                 &mut session,
                 &mut decoder,
-                "[(into [] (comp (mapcat (fn [x] (set! emitter-effects (+ emitter-effects 1)) [x (+ x 10)])) (take 1)) [1 2 3]) emitter-effects]"
+                "[(into [] (comp (mapcat (fn [x] (def emitter-effects (+ emitter-effects 1)) [x (+ x 10)])) (take 1)) [1 2 3]) emitter-effects]"
             ),
             Observation::Vector(vec![vector(&[1]), number(1)])
         );
@@ -114,7 +114,7 @@ fn concatenating_transduction_stops_before_later_nested_and_outer_effects() {
             observe(
                 &mut session,
                 &mut decoder,
-                "(do (set! emitter-effects 0) (let [xf (drop-while (fn [x] (set! emitter-effects (+ emitter-effects 1)) (< x 3)))] [(into [] xf [1 2 3 1 0]) emitter-effects]))"
+                "(do (def emitter-effects 0) (let [xf (drop-while (fn [x] (def emitter-effects (+ emitter-effects 1)) (< x 3)))] [(into [] xf [1 2 3 1 0]) emitter-effects]))"
             ),
             Observation::Vector(vec![vector(&[3, 1, 0]), number(3)])
         );

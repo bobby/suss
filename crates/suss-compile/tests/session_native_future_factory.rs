@@ -32,7 +32,7 @@ fn source_factory_queues_owned_arguments_and_completion_never_resumes_inline() {
     let queue = session
         .install_native_future_factory(Symbol::namespaced("native.factory", "read"), 1)
         .unwrap();
-    session.eval("(ns app (:require [native.factory :as host])) (def trace 0) (def task (suss.async/future* (let [x (suss.async/await* (host/read 7))] (set! trace (+ trace x)) x)))").unwrap();
+    session.eval("(ns app (:require [native.factory :as host])) (def trace 0) (def task (suss.async/future* (let [x (suss.async/await* (host/read 7))] (def trace (+ trace x)) x)))").unwrap();
     assert_eq!(
         queue.pending(),
         0,
@@ -217,7 +217,7 @@ fn second_factory_cannot_replace_source_binding_in_its_native_namespace() {
 #[test]
 fn genuine_native_exception_constructor_ignores_redefined_source_cells() {
     let mut session = Session::new().unwrap();
-    session.eval("(ns suss.core) (def intercepted 0) (def ExceptionInfo (fn [message data cause] (set! intercepted (+ intercepted 1)) nil)) (def ex-info (fn [message data] (set! intercepted (+ intercepted 10)) nil))").unwrap();
+    session.eval("(ns suss.core) (def intercepted 0) (def ExceptionInfo (fn [message data cause] (def intercepted (+ intercepted 1)) nil)) (def ex-info (fn [message data] (def intercepted (+ intercepted 10)) nil))").unwrap();
     let message = session.eval("\"native failure\"").unwrap();
     let data = session.eval("37").unwrap();
     let exception = session.native_exception_info(&message, &data).unwrap();
@@ -274,7 +274,7 @@ fn frontend_host_cancellation_waits_for_source_retirement_then_consumes_hook_onc
     let queue = session
         .install_native_future_factory(Symbol::namespaced("native.factory", "read"), 0)
         .unwrap();
-    session.eval("(def trace 0) (def task (suss.async/future* (try (suss.async/await* (native.factory/read)) (finally (set! trace (+ trace 1))))))").unwrap();
+    session.eval("(def trace 0) (def task (suss.async/future* (try (suss.async/await* (native.factory/read)) (finally (def trace (+ trace 1))))))").unwrap();
     assert!(session.run_async_turn().unwrap());
     let request = queue.drain().pop().unwrap();
     let calls = Arc::new(AtomicUsize::new(0));

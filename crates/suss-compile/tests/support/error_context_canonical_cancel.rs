@@ -7,49 +7,49 @@ use wasmtime::{
     component::{Component, Linker},
 };
 const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.error-context]) (:require-macros [suss.async :refer [future await]]))
-(def gates {}) (def stages {}) (def held {}) (def classes {}) (def reports {}) (def finished 0)
-(def config [0 0 0 ""])
+(def gates (atom {})) (def stages (atom {})) (def held (atom {})) (def classes (atom {})) (def reports (atom {})) (def finished (atom 0))
+(def config (atom [0 0 0 ""]))
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
-(defn message [ticket] (str (get config 3) "/" ticket))
+(defn message [ticket] (str (get @config 3) "/" ticket))
 (defn prepare [scope wide signed label]
- (when-not (and (empty? gates) (or (empty? held) (= finished 2))) (throw "previous context tasks did not retire"))
- (set! config [scope wide signed label]) (set! finished 0) (set! stages {}) (set! held {}) (set! classes {}) (set! reports {}))
+ (when-not (and (empty? @gates) (or (empty? @held) (= @finished 2))) (throw "previous context tasks did not retire"))
+ (reset! config [scope wide signed label]) (reset! finished 0) (reset! stages {}) (reset! held {}) (reset! classes {}) (reset! reports {}))
 (defn work [ticket offset]
  (future
   (let [value (suss.error-context/new (message ticket)) klass (type value) gate (suss.async/completion)]
-   (set! held (assoc held ticket value)) (set! classes (assoc classes ticket klass))
-   (set! gates (assoc gates [ticket 0] gate)) (set! stages (assoc stages ticket 1))
+   (swap! held assoc ticket value) (swap! classes assoc ticket klass)
+   (swap! gates assoc [ticket 0] gate) (swap! stages assoc ticket 1)
    (try (+ offset ticket (await gate))
     (finally
      (let [cleanup (suss.async/completion)]
-      (set! gates (assoc gates [ticket 1] cleanup)) (set! stages (assoc stages ticket 2))
+      (swap! gates assoc [ticket 1] cleanup) (swap! stages assoc ticket 2)
       (await cleanup)
       (when-not (and (= (message ticket) (suss.error-context/debug-message value)) (identical? klass (type value)))
        (throw "context changed across canonical cancellation cleanup"))
-      (set! reports (assoc reports ticket (suss.error-context/debug-message value)))
+      (swap! reports assoc ticket (suss.error-context/debug-message value))
       (suss.error-context/close! value) (suss.error-context/close! value)
       (when-not (and (identical? klass (type value)) (rejected (fn [] (suss.error-context/debug-message value))))
        (throw "canonical cleanup did not close exactly its local context"))
-      (set! gates (dissoc gates [ticket 0] [ticket 1]))
-      (set! stages (assoc stages ticket 3)) (set! finished (inc finished))))))))
+      (swap! gates dissoc [ticket 0] [ticket 1])
+      (swap! stages assoc ticket 3) (swap! finished inc)))))))
 (defn run [ticket] (work ticket 100))
 (defn run-alt [ticket] (work ticket 200))
 (defn status [ticket]
- (let [stage (get stages ticket 0) value (get held ticket)]
+ (let [stage (get @stages ticket 0) value (get @held ticket)]
   (when (> stage 0)
-   (when-not (identical? (get classes ticket) (type value)) (throw "canonical pending context class changed"))
+   (when-not (identical? (get @classes ticket) (type value)) (throw "canonical pending context class changed"))
    (if (= stage 3)
     (when-not (rejected (fn [] (suss.error-context/debug-message value))) (throw "closed canonical context alias revived"))
     (when-not (= (message ticket) (suss.error-context/debug-message value)) (throw "pending canonical context changed"))))
   stage))
 (defn signal [ticket phase value]
- (if-let [gate (get gates [ticket phase])]
-  (let [before [(get stages ticket 0) finished] done (suss.async/resolve! gate value)]
-   (when-not (= before [(get stages ticket 0) finished]) (throw "canonical signal ran inline"))
+ (if-let [gate (get @gates [ticket phase])]
+  (let [before [(get @stages ticket 0) @finished] done (suss.async/resolve! gate value)]
+   (when-not (= before [(get @stages ticket 0) @finished]) (throw "canonical signal ran inline"))
    (when (suss.async/resolve! gate 999) (throw "duplicate signal changed first outcome")) done) false))
 (defn report []
- (when-not (and (= finished 2) (empty? gates) (= 3 (status 1)) (= 3 (status 2))) (throw "canonical context tasks did not drain"))
- (list (get config 0) (get config 1) (get config 2) (get reports 1) (get reports 2) true))"#;
+ (when-not (and (= @finished 2) (empty? @gates) (= 3 (status 1)) (= 3 (status 2))) (throw "canonical context tasks did not drain"))
+ (list (get @config 0) (get @config 1) (get @config 2) (get @reports 1) (get @reports 2) true))"#;
 const WIT: &str = "package test:context-canonical-cancel;world api {type context=error-context;export run:async func(ticket:u32)->u32;export run-alt:async func(ticket:u32)->u32;export status:func(ticket:u32)->u32;export signal:func(ticket:u32,phase:u32,value:u32)->bool;export prepare:func(scope:u32,wide:u64,signed:s64,label:string);export report:func()->tuple<u32,u64,s64,string,string,bool>;}";
 fn artifact(output: &std::path::Path, name: &str, bytes: &[u8]) {
     std::fs::write(output.join(format!("{name}.wasm")), bytes).unwrap();

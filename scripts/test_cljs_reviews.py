@@ -81,3 +81,64 @@ class SuiteReferenceTests(unittest.TestCase):
         self.assertIn('clojure.core-test.conj/test-conj', ids)
         self.assertIn('clojure.core-test.conj/test-conj#1', ids)
 
+
+
+class PublicEvidenceTests(unittest.TestCase):
+    def shape(self, kind, source):
+        from cljs_inventory import Scanner
+        from cljs_reviews import declaration_shape, printable
+        return printable(list(declaration_shape(kind, Scanner(source).all()[0], source)))
+
+    def test_overloads_variadics_and_visibility(self):
+        public, arities, members = self.shape(
+            'defn', '(defn ^:private f "doc" {:added "1"} ([x] x) ([x y & more] more))')
+        self.assertFalse(public)
+        self.assertEqual(arities, {'fixed': [1], 'variadic-min': 2})
+        self.assertEqual(members, {})
+
+    def test_protocol_and_type_members(self):
+        _, _, methods = self.shape('defprotocol', '(defprotocol P (-f [v] [v x] "doc"))')
+        self.assertEqual(methods['-f']['fixed'], [1, 2])
+        _, _, constructors = self.shape('deftype', '(deftype Foo [a ^:mutable b])')
+        self.assertEqual(constructors['->Foo']['fixed'], [2])
+
+    def test_moved_evidence_and_missing_test_names_fail(self):
+        from cljs_reviews import check_reference
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'tests.rs').write_text('fn example() {}')
+            check_reference('tests.rs::example', root)
+            for stale in ['missing.rs', 'tests.rs::old', '../outside.rs']:
+                with self.subTest(stale=stale), self.assertRaises(ValueError):
+                    check_reference(stale, root)
+
+
+class RuntimeExposureTests(unittest.TestCase):
+    def test_executed_export_cases_cover_the_public_runtime_inventory(self):
+        import json
+        from cljs_inventory import ROOT, Scanner, inventory_records
+        from cljs_reviews import keyword, public_report
+        source = (ROOT / 'docs/compatibility/reviews.edn').read_text()
+        entries = public_report(source, inventory_records())
+        expected = set()
+        for entry in entries:
+            if entry['phase'] == 'runtime' and entry['status'] != keyword('excluded'):
+                expected.add(entry['name'])
+                expected.update(entry['members'])
+
+        corpus = json.loads((ROOT / 'tests/oracle/core-import-cases.json').read_text())
+        observed = set()
+        for case in corpus['cases']:
+            if not case['id'].startswith('coverage-export-'):
+                continue
+            # Resolve every name in value position in the existing two-store
+            # corpus. Keep this check independent of the grouping and ordering.
+            (form,) = Scanner(case['source']).all()
+            length, array = form.children
+            self.assertEqual(length.text, 'alength')
+            self.assertEqual(array.children[0].text, 'array')
+            self.assertEqual(str(len(array.children) - 1), case['expected'])
+            observed.update(item.text for item in array.children[1:])
+        self.assertEqual(expected, observed)

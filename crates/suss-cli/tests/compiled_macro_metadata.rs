@@ -81,9 +81,9 @@ fn compiled_macro_metadata_desugars_and_merges_prefixes_with_outer_precedence() 
         "(= (get (meta '^\"Item\" x) :tag) \"Item\")",
         "(== (get (meta '^{:answer 1} ^{:answer 2 :other 3} x) :answer) 1)",
         "(== (get (meta '^{:answer 1} ^{:answer 2 :other 3} x) :other) 3)",
-        "(nil? (meta '^{:line 10 :column 20 :file \"source\"} x))",
+        "(= (meta '^{:line 10 :column 20 :file \"source\"} x) {:line 10 :column 20 :file \"source\"})",
         "(== (get (meta ^{:line 10 :doc 7} [1]) :doc) 7)",
-        "(nil? (get (meta ^{:line 10 :doc 7} [1]) :line))",
+        "(== (get (meta ^{:line 10 :doc 7} [1]) :line) 10)",
         "(== (get (meta ^{:doc 7} {:x 1}) :doc) 7)",
     ] {
         let value = session
@@ -157,7 +157,7 @@ fn compiled_macro_metadata_captures_with_meta_before_literal_entry_effects() {
     session
         .eval("(def prior-with-meta with-meta) (def effects 0)")
         .unwrap();
-    session.eval("(def result ^{:doc 7} [(do (set! effects 1) (set! suss.core/with-meta (fn [value metadata] (throw 29))) 42)])").unwrap();
+    session.eval("(def result ^{:doc 7} [(do (def effects 1) (alter-var-root #'suss.core/with-meta (constantly (fn [value metadata] (throw 29)))) 42)])").unwrap();
     session.collect().unwrap();
     let value = session
         .eval("(and (== effects 1) (== (nth result 0) 42) (== (get (meta result) :doc) 7))")
@@ -170,14 +170,14 @@ fn compiled_macro_metadata_captures_with_meta_before_literal_entry_effects() {
     );
     assert!(session.eval("^:doc [1]").is_err());
     session
-        .eval("(set! suss.core/with-meta prior-with-meta)")
+        .eval("(alter-var-root #'suss.core/with-meta (constantly prior-with-meta))")
         .unwrap();
 }
 
 #[test]
 fn compiled_macro_remainder_preserves_operand_order_arity_errors_and_recovers_after_gc() {
     let mut session = Session::new_macro().unwrap();
-    session.eval("(def trace 0) (def result (rem (do (set! trace (+ (* trace 10) 1)) 7.5) (do (set! trace (+ (* trace 10) 2)) 2)))").unwrap();
+    session.eval("(def trace 0) (def result (rem (do (def trace (+ (* trace 10) 1)) 7.5) (do (def trace (+ (* trace 10) 2)) 2)))").unwrap();
     session.collect().unwrap();
     let value = session.eval("(and (== trace 12) (== result 1.5))").unwrap();
     assert!(
@@ -188,7 +188,7 @@ fn compiled_macro_remainder_preserves_operand_order_arity_errors_and_recovers_af
     );
     assert!(
         session
-            .eval("(rem (do (set! trace 1) 7) (do (set! trace 2) 3) (do (set! trace 3) 1))")
+            .eval("(rem (do (def trace 1) 7) (do (def trace 2) 3) (do (def trace 3) 1))")
             .is_err()
     );
     let value = session.eval("(== trace 3)").unwrap();
@@ -215,7 +215,7 @@ fn compiled_macro_metadata_evaluates_ordinary_literal_expressions_after_reader_m
             "(let [tag 7] (== (get (meta ^tag [0]) :tag) 7))",
             "(let [value ^{(1 2) 7} ^{[1 2] (throw 29)} []] (== (get (meta value) [1 2]) 7))",
             "(= (get (meta '^{:answer (+ 1 2)} [0]) :answer) '(+ 1 2))",
-            "(= (get (meta ^{:answer (+ 1 2)} ()) :answer) '(+ 1 2))",
+            "(= (get (meta ^{:answer (+ 1 2)} ()) :answer) 3)",
         ] {
             let value = session
                 .eval(source)
@@ -229,7 +229,7 @@ fn compiled_macro_metadata_evaluates_ordinary_literal_expressions_after_reader_m
             );
         }
         session.eval("(def metadata-trace 0)").unwrap();
-        session.eval("(def metadata-result ^{:answer (do (set! metadata-trace (+ (* metadata-trace 10) 2)) 7)} ^{:answer (throw 29) :extra (do (set! metadata-trace (+ (* metadata-trace 10) 3)) 8)} [(do (set! metadata-trace (+ (* metadata-trace 10) 1)) 42)])").unwrap();
+        session.eval("(def metadata-result ^{:answer (do (def metadata-trace (+ (* metadata-trace 10) 2)) 7)} ^{:answer (throw 29) :extra (do (def metadata-trace (+ (* metadata-trace 10) 3)) 8)} [(do (def metadata-trace (+ (* metadata-trace 10) 1)) 42)])").unwrap();
         session.collect().unwrap();
         let value = session.eval("(and (== metadata-trace 123) (== (get (meta metadata-result) :answer) 7) (== (get (meta metadata-result) :extra) 8) (== (nth metadata-result 0) 42))").unwrap();
         assert!(
@@ -274,6 +274,12 @@ fn compiled_macro_metadata_merges_data_before_constructing_discarded_values() {
 fn compiled_macro_metadata_keeps_distinct_duplicate_map_syntax_keys() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         for source in [
+            "(== (get (meta '^{{:a 1 :a 2} 7} x) {:a 2}) 7)",
+            "(== (get (meta '^{[{:a 1 :a 2}] 7} x) [{:a 2}]) 7)",
+            "(== (count (meta '^{#queue [{:a 1 :a 2}] 7} x)) 1)",
+            "(== (get (meta '^{{k 1 k 2} 7} x) '{k 2}) 7)",
+            "(== (get (meta '^{#{:a :a} 7} x) #{:a}) 7)",
+            "(let [k :a] (try ^{{k 1 :a 2} 7} [] false (catch :default e (= (ex-message e) \"Duplicate key: :a\"))))",
             "(== (count (meta '^{{:a 1 :a 1} 7} ^{{:a 1 :b 1} 8} x)) 2)",
             "(== (count (meta '^{{:a 1 :b 1} 7} ^{{:a 1 :a 1} 8} x)) 2)",
             "(let [value ^{{:a 1 :a 1} 7} ^{{:a 1 :b 1} 8} []] (and (== (get (meta value) {:a 1}) 7) (== (get (meta value) {:a 1 :b 1}) 8)))",

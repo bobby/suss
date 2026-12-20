@@ -122,9 +122,6 @@ pub enum Nominal {
     KeywordCacheSet(usize),
     /// Whether that cache is still empty.
     KeywordCacheEmpty(usize),
-    /// `set!` of a direct-linked var also writes its slot, the slot number
-    /// here, so its direct calls reach the new value, as a redefinition (#360).
-    DirectLinkSet(usize),
     /// A direct-linked var's slot, the callee of a call compiled while the
     /// packed definition was the var's (#360).
     DirectLinkRead(usize),
@@ -133,6 +130,8 @@ pub enum Nominal {
     CallableKeyRegister,
     /// Private selected binding-cell presence, not value truthiness.
     BindingDefined,
+    /// Update an existing entry in the current dynamic frame chain.
+    BindingTrySet,
     /// Compiler-only construction of the shared Wasm getter for a native Var.
     BindingGetter,
     /// Compiler-authored Var publication. The staged flag is set only on the
@@ -191,8 +190,8 @@ pub enum Nominal {
     BuiltinConstructGuard,
     ApplySpread,
     NumericClass(u8),
-    /// Reject a numeric Class callee before evaluating its call arguments.
-    CheckNumericCallee,
+    /// Reject a non-IFn callee before evaluating its call arguments.
+    CheckCallee,
     CurrentThis,
     ObjectSet,
     ObjectInvoke,
@@ -201,6 +200,7 @@ pub enum Nominal {
     Set,
     Marker,
     Satisfies,
+    ProtocolSatisfies,
     NativeSatisfies,
 }
 impl Nominal {
@@ -208,7 +208,7 @@ impl Nominal {
         match self {
             Self::Leaf(leaf) => leaf.result(),
             Self::ChunkIndexAdd | Self::BoxDoubleObject => Type::Number,
-            Self::BindingDefined
+            Self::BindingDefined | Self::BindingTrySet
             | Self::IsNumber
             | Self::IsRatio
             | Self::IsBigInt
@@ -225,7 +225,7 @@ impl Nominal {
             | Self::IsClosure
             | Self::Instance
             | Self::Satisfies
-            | Self::NativeSatisfies
+            | Self::ProtocolSatisfies | Self::NativeSatisfies
             | Self::IsLongValue
             | Self::ScalarVectorGuard
             | Self::ScalarMapEntryGuard
@@ -255,11 +255,11 @@ impl Nominal {
                 Self::ObjectArrayCopy(_) => count == 5,
                 Self::MapGetOr => count == 3,
                 Self::PackedSet(_) => count == 3,
-                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsString | Self::IsBoolean | Self::IsFastPathMiss | Self::DisplayLeaf(_) | Self::IsClosure | Self::CheckNumericCallee => count == 1,
+                Self::IsNumber | Self::IsRatio | Self::IsDecimal | Self::IsMathContext | Self::IsBigInt | Self::IsBigInteger | Self::IsString | Self::IsBoolean | Self::IsFastPathMiss | Self::DisplayLeaf(_) | Self::IsClosure | Self::CheckCallee => count == 1,
                 Self::BindingDefined | Self::BindingGetter | Self::BindingSnapshot | Self::ObjectDescriptor => count == 1,
-                Self::BindingRootSet | Self::BindingRootDefine => count == 2,
+                Self::BindingRootSet | Self::BindingRootDefine | Self::BindingTrySet => count == 2,
                 Self::BindCallable | Self::MethodGet | Self::NativeMethodGet | Self::CallableKeyRegister => count == 2,
-                Self::DirectLinkDefine(_) | Self::DirectLinkSet(_) | Self::KeywordIntern | Self::KeywordCacheSet(_) => count == 1,
+                Self::DirectLinkDefine(_) | Self::KeywordIntern | Self::KeywordCacheSet(_) => count == 1,
                 Self::DirectLinkRead(_) | Self::KeywordCacheGet(_) | Self::KeywordCacheEmpty(_) => count == 0,
                 Self::NamedGet => count == 3 && arguments[1] == Type::String,
                 Self::CoreNamedGet => count == 2 && arguments[1] == Type::String,
@@ -274,7 +274,7 @@ impl Nominal {
                 Self::Descriptor(mutable) => mutable < count && arguments.iter().all(|ty| *ty == Type::String),
                 Self::CoreDescriptor | Self::CoreStaticsDescriptor | Self::CoreClosedDescriptor | Self::CoreConstructibleDescriptor => count >= 1 && arguments.iter().all(|ty| *ty == Type::String),
                 Self::Construct | Self::PrivateConstruct => count >= 1,
-                Self::Instance | Self::Satisfies | Self::NativeSatisfies | Self::Marker => {
+                Self::Instance | Self::Satisfies | Self::ProtocolSatisfies | Self::NativeSatisfies | Self::Marker => {
                     count == 2
                 }
                 Self::Set => count == 3,

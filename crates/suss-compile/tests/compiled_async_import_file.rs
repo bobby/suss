@@ -45,7 +45,7 @@ fn public_file_async_import_uses_macros_and_initializes_dependencies_once() {
     let root = directory.path();
     // defonce keeps the counter alive if an initializer is accidentally replayed.
     std::fs::write(root.join("dependency.sus"),
-        "(ns dependency) (defonce initialized 0) (def offset (do (set! initialized (+ initialized 1)) initialized))").unwrap();
+        "(ns dependency) (defonce initialized 0) (def offset (do (def initialized (+ initialized 1)) initialized))").unwrap();
     let source = root.join("app.sus");
     std::fs::write(
         &source,
@@ -55,7 +55,7 @@ fn public_file_async_import_uses_macros_and_initializes_dependencies_once() {
         (def calls 0)
         (def run (fn [x]
           (future
-            (set! calls (+ calls 1))
+            (def calls (+ calls 1))
             (+ (await (host/increment x)) dep/offset calls))))
     "#,
     )

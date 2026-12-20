@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "9490aeaa1d1ec425680594d5158cddf2186c6f3c6b9cb83fbc853c611b534da7",
+  "replacement": "(def ^{:doc \"Runs the supplied procedure (via reduce), for purposes of side\n  effects, on successive items in the collection. Returns nil\" :arglists '([proc coll])} run!\n  (fn [proc coll]\n  (reduce #(proc %2) nil coll)\n  nil))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

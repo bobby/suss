@@ -14,8 +14,8 @@ fn repeat_rejects_nominal_counts_without_running_conversion_hooks() {
             // A nominal value has no inherited JavaScript conversion method.
             "(do (deftype RepeatInheritedValue []) (try (.valueOf (RepeatInheritedValue.)) false (catch :default e true)))",
             // Object counts are rejected without running conversion hooks.
-            "(do (def repeat-coercion-trace []) (deftype RepeatStringCount [] Object (toString [this] (set! repeat-coercion-trace (conj repeat-coercion-trace :string)) \"not-a-count\")) (and (try (repeat (RepeatStringCount.) 7) false (catch :default e true)) (= repeat-coercion-trace [])))",
-            "(do (set! repeat-coercion-trace []) (deftype RepeatNumberCount [] Object (valueOf [this] (set! repeat-coercion-trace (conj repeat-coercion-trace :number)) 0) (toString [this] (throw 99))) (and (try (repeat (RepeatNumberCount.) 7) false (catch :default e (not= e 99))) (= repeat-coercion-trace [])))",
+            "(do (def repeat-coercion-trace []) (deftype RepeatStringCount [] Object (toString [this] (def repeat-coercion-trace (conj repeat-coercion-trace :string)) \"not-a-count\")) (and (try (repeat (RepeatStringCount.) 7) false (catch :default e true)) (= repeat-coercion-trace [])))",
+            "(do (def repeat-coercion-trace []) (deftype RepeatNumberCount [] Object (valueOf [this] (def repeat-coercion-trace (conj repeat-coercion-trace :number)) 0) (toString [this] (throw 99))) (and (try (repeat (RepeatNumberCount.) 7) false (catch :default e (not= e 99))) (= repeat-coercion-trace [])))",
             // Numeric counts, including non-positive ones.
             "(= [7 7] (repeat 2 7))",
             "(= [] (repeat 0 7) (repeat -1 7) (repeat ##NaN 7))",

@@ -6,6 +6,7 @@ mod calls;
 mod definitions;
 mod functions;
 mod list;
+mod named_methods;
 mod arrays;
 mod letfn;
 mod local_bindings;
@@ -28,6 +29,7 @@ mod namespaces;
 mod exceptions;
 mod nominal;
 mod quotes;
+pub(crate) use quotes::position_name;
 mod vars;
 mod primitive_returns;
 mod source_tags;
@@ -325,8 +327,8 @@ pub enum SourceBinding {
         declaration: Option<std::sync::Arc<super::resolve::DefinitionInfo>>,
     },
 }
-/// Actual analyzed source methods, before runtime signature wrappers or duplicate
-/// arity elimination. These are compiler facts, not portable inferred tags.
+/// Actual analyzed source methods, before runtime signature wrappers.
+/// Duplicate arities are rejected during analysis. These are compiler facts, not portable inferred tags.
 #[derive(Debug, Clone)]
 pub struct SourceCallable {
     /// Genuine source name scope, including declaration hints without lexical IDs.
@@ -573,6 +575,8 @@ pub enum Expression {
         /// Only the compiler's converted top-level macro declaration preserves
         /// an enrolled staging root. Nested/user definitions are real writes.
         compiler_root: bool,
+        /// Some for a source declaration changing dynamic binding eligibility.
+        bindable: Option<bool>,
         /// Native Var result after a successful write; absent during bootstrap.
         result: Option<Box<Hir>>,
         /// An initialized scalar constant revision, published with its live var.
@@ -717,13 +721,21 @@ pub(super) struct Analyzer<'a> {
     next: usize,
     next_loop: usize,
     analysis_depth: usize,
+    // Count contexts including synthetic function bodies. Those do not
+    // consume source nesting depth but must end top-level evaluation.
+    // Directly evaluated do and def forms preserve top-level declaration
+    // semantics. A compiled expression can intern nested dynamic Vars at
+    // its own evaluation site, even when their function never runs.
+    evaluation_depth: usize,
+    dynamic_declarations: BTreeMap<Global, Hir>,
     analysis_contexts: Vec<super::AnalysisContext>,
     source_namespace: Option<(u64, Phase, String, std::sync::Arc<SourceNamespace>)>,
     namespace_snapshot: Option<std::sync::Arc<SourceNamespace>>,
     constant_definitions: super::resolve::DeclarationSnapshot,
     source_callables: Vec<Option<std::sync::Arc<SourceCallable>>>,
     source_nodes: Vec<Option<std::sync::Arc<SourceNode>>>,
-    callable_keys: BTreeMap<Global, Hir>,
+    fragment_initializers: BTreeMap<Global, Hir>,
+    in_once_initializer: bool,
     pattern_sites: Vec<(suss_reader::pattern::PatternLiteral, Global)>,
     catch_aliases: Vec<(Form, std::sync::Arc<LocalBinding>)>,
     target: Option<(LoopId, usize)>,
@@ -817,10 +829,10 @@ impl Analyzer<'_> {
         let construction = node(Expression::Call { callee: Box::new(node(Expression::Global(helper))), arguments });
         let cell = self.environment.constant_cell(self.phase);
         self.pattern_sites.push((value.clone(), cell.clone()));
-        let initialize = node(Expression::Definition { compiler_root: false, result: None, constant: None, global: cell.clone(),
+        let initialize = node(Expression::Definition { compiler_root: false, bindable: None, result: None, constant: None, global: cell.clone(),
             name_metadata: vec![], name_span: form.span.clone(), docstring: None,
             initializer: Some(Box::new(construction)), once: true, linked: None });
-        self.callable_keys.insert(cell.clone(), initialize);
+        self.fragment_initializers.insert(cell.clone(), initialize);
         Ok(node(Expression::Global(cell)))
     }
     /// Exact literals retain their integer fields and Decimal's signed scale.
@@ -960,6 +972,13 @@ impl Analyzer<'_> {
         self.analysis_depth -= 1;
         self.analysis_contexts.pop();
         self.origin = previous_origin;
+        if self.analysis_contexts.len() == self.evaluation_depth && name_hint.is_none()
+            && !self.dynamic_declarations.is_empty() {
+            let mut block = std::mem::take(&mut self.dynamic_declarations)
+                .into_values().collect::<Vec<_>>();
+            block.push(result?);
+            return Ok(self.do_hir(form, block));
+        }
         result
     }
 }
@@ -1195,6 +1214,8 @@ pub(crate) fn prepare_fragment(
         next: ids.0,
         next_loop: ids.1,
         analysis_depth: 0,
+        evaluation_depth: 0,
+        dynamic_declarations: BTreeMap::new(),
         analysis_contexts: Vec::new(),
         source_namespace: None,
         fragment_links: BTreeSet::new(),
@@ -1202,7 +1223,8 @@ pub(crate) fn prepare_fragment(
         constant_definitions: Default::default(),
         source_callables: Vec::new(),
         source_nodes: Vec::new(),
-        callable_keys: BTreeMap::new(),
+        fragment_initializers: BTreeMap::new(),
+        in_once_initializer: false,
         pattern_sites: Vec::new(),
         catch_aliases: Vec::new(),
         target: None,
@@ -1257,8 +1279,8 @@ pub(crate) fn prepare_fragment(
     if let Some(initializers)=analyzer.native_pool_initializers.pop() {
         hir=Analyzer::initialize_native_pool(hir,initializers);
     }
-    if !analyzer.callable_keys.is_empty() {
-        let mut initializers = analyzer.callable_keys.into_values().collect::<Vec<_>>();
+    if !analyzer.fragment_initializers.is_empty() {
+        let mut initializers = analyzer.fragment_initializers.into_values().collect::<Vec<_>>();
         let ty = hir.ty;
         let span = hir.span.clone();
         let metadata = hir.metadata.clone();

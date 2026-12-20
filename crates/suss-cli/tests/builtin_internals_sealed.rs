@@ -90,9 +90,9 @@ fn user_code_cannot_reach_builtin_internals_in_either_phase() {
         assert_eq!(observe(&mut session, "(.indexOf [1 2 3] 2)"), Observation::Long(1));
         // ExceptionInfo fields are public reads but not writable, like
         // Clojure's public final exception fields.
-        assert_eq!(observe(&mut session, "(.-data (ex-info \"x\" 7))"), Observation::Long(7));
+        assert_eq!(observe(&mut session, "(:n (.-data (ex-info \"x\" {:n 7})))"), Observation::Long(7));
         assert_eq!(
-            caught(&mut session, "(set! (.-data (ex-info \"x\" 7)) 8)"),
+            caught(&mut session, "(set! (.-data (ex-info \"x\" {:n 7})) 8)"),
             text("Cannot assign an immutable field"),
         );
     }

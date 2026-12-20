@@ -11,7 +11,7 @@ fn consumed_latch_counts_once_while_cleanup_awaits_an_uncancelled_child_across_g
     let mut h = Harness::new();
     h.source("(def trace 0) (def cleanup-child nil) (def dependency (suss.internal.async/pending)) (def cleanup-input (suss.internal.async/pending)) (def initializer (suss.async/future* 88))");
     assert_eq!(h.enter(-1), 0);
-    h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (set! cleanup-child (suss.async/future* (suss.async/await* cleanup-input) (set! trace (+ trace 1)))) (suss.async/await* cleanup-child) (set! trace (+ trace 10))))))");
+    h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (def cleanup-child (suss.async/future* (suss.async/await* cleanup-input) (def trace (+ trace 1)))) (suss.async/await* cleanup-child) (def trace (+ trace 10))))))");
     assert_eq!(h.enter(2), -1);
     assert!(h.run(-1));
     assert_eq!(retiring(&mut h, -1), 0);
@@ -56,7 +56,7 @@ fn active_consumed_cancellation_latch_counts_until_trap_recovery_publishes_termi
     let mut h = Harness::new();
     h.source("(def trace 0) (def dependency (suss.internal.async/pending))");
     assert_eq!(h.enter(i32::MIN), 0);
-    h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (set! trace (+ trace 1)) ((fn [] (loop [] (recur))))))))");
+    h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (def trace (+ trace 1)) ((fn [] (loop [] (recur))))))))");
     assert_eq!(h.enter(2), i32::MIN);
     assert!(h.run(i32::MIN));
     assert_eq!(h.cancel(i32::MIN), 1);
@@ -112,7 +112,7 @@ fn active_request_is_counted_before_dispatch_and_deduplicates_ordinary_owner_row
     h.source("(def trace 0)");
     assert_eq!(h.enter(1), 0);
     // This raw runtime fixture installs private ABI bindings, not async.sus.
-    h.source("(def parent (suss.async/future* (set! trace (+ trace 1)) (suss.internal.async/cancel! parent) ((fn [] (loop [] (recur))))))");
+    h.source("(def parent (suss.async/future* (def trace (+ trace 1)) (suss.internal.async/cancel! parent) ((fn [] (loop [] (recur))))))");
     assert_eq!(h.enter(2), 1);
     h.store.set_fuel(100_000).unwrap();
     let error = h
@@ -153,7 +153,7 @@ fn interrupted_scoped_cancellation_publishes_whole_latch_and_retries_without_sco
         let mut h = Harness::new();
         h.source("(def trace 0) (def dependency (suss.internal.async/pending)) (def initializer (suss.async/future* 77))");
         assert_eq!(h.enter(-1), 0);
-        h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (set! trace (+ trace 1))))))");
+        h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (def trace (+ trace 1))))))");
         assert_eq!(h.enter(2), -1);
         assert!(h.run(-1));
         h.store.set_fuel(budget).unwrap();

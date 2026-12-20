@@ -968,12 +968,6 @@ impl MacroHost<'_> {
         }
         Ok(())
     }
-    fn fallback_expand(&mut self, form: &Form, context: ExpansionContext<'_>) -> Result<Option<Form>, Diagnostic> {
-        if self.fallback.is_none() { return Ok(None); }
-        let result = self.fallback_step(form.span.clone(), true, |host| host.expand(form, context));
-        if matches!(&result, Ok(Some(_))) { catalog(&self.catalog).source_expansions += 1; }
-        result
-    }
     fn native_preparation_result<T>(&mut self, result: Result<T, SessionError>) -> Result<T, SessionError> {
         self.session.charge_host_work(0)?;
         if let Some(error) = self.invocation_error.take() { return Err(error); }

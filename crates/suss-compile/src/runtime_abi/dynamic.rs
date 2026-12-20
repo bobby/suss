@@ -307,6 +307,20 @@ pub(super) fn binding_set(b: &mut Builder, lookup: u32) -> u32 {
         I32Const(!CELL_IMPORT_INITIALIZING), I32And, End,
         StructSet { struct_type_index: BINDING, field_index: 1 },
     ]);
+    // The slot lookup is shared with dynamic reads. Report a miss to the
+    // compiler without mutating the root or dereferencing the absent frame.
+    let mut update = import_initialization_guard(0, 1);
+    update.extend([
+        LocalGet(0), GlobalGet(CURRENT), Call(lookup), LocalSet(3), LocalSet(2),
+        LocalGet(3), I32Const(0), I32GeS, If(BlockType::Result(ValType::I32)),
+    ]);
+    array(&mut update, 2);
+    update.extend([
+        LocalGet(3), LocalGet(1), ArraySet(ARGS), I32Const(1),
+        Else, I32Const(0), End,
+    ]);
+    b.function_with_locals("binding-try-set", &[VALUE, VALUE], &[ValType::I32],
+        &[(1, VALUE), (1, ValType::I32)], &update);
     let set_in = b.function_with_locals(
         "binding-set-in",
         &[VALUE, VALUE, VALUE],

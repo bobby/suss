@@ -97,3 +97,11 @@ As elsewhere, the hash is Suss's identity hash, not the JVM's
   have no Suss descriptor.
 - The `aset-int`-style setters, `amap`, `areduce`, `char-array`,
   `boolean-array` and the `bytes`-style casts are not defined yet.
+
+## Array casts
+
+`bytes`, `shorts`, `ints`, `longs`, `floats` and `doubles` check a packed
+array's class and return the original array. They also accept nil. A mismatch
+throws. Use a constructor such as `int-array` to convert values. `booleans`
+and `chars` accept nil, but the runtime has no packed boolean or character
+array class. An object array of those values fails the cast.

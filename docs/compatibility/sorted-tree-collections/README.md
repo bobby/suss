@@ -12,7 +12,7 @@ Caching-hash reads once, tests nil rather than truthiness, calls the live hash f
 
 ## Oracle
 
-`tests/oracle/sorted-tree-cases.json` holds 125 cases that `scripts/oracle.py`
+`tests/oracle/sorted-tree-cases.json` holds 130 cases that `scripts/oracle.py`
 records on JVM Clojure 1.12.6 (#597); `portable_sorted_tree_collections` checks
 them in both phases. They cover constructors and insertion orders, odd and
 duplicate arguments, equivalent stored keys, nil and false values, deletion,
@@ -22,9 +22,10 @@ order, and hashing and equality against the unsorted collections. An atom in `te
 
 The `-sorted-seq-from` and `iter`, `seq-iter` and `nil-iter` cases are
 Suss-only: these are ClojureScript functions that Suss keeps and JVM Clojure
-lacks. Three cases are known failures: an odd `sorted-map` argument count
-(#665), a set called with a not-found argument (#666) and `conj` of a seq of
-vectors onto a map (#667). The cases that rebound a core var and expected core
+lacks. Both sorted map constructors check for a value before inserting
+each key. An odd argument count after the comparator throws a catchable
+error naming the unpaired key. The corpus checks one-argument set invocation
+and the accepted shapes for map entries. The cases that rebound a core var and expected core
 to see it are gone, since Suss core is direct-linked, as JVM Clojure's is
 (#278). So are the JavaScript `.forEach` cases.
 

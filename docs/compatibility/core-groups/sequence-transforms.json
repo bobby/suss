@@ -1,0 +1,72 @@
+[
+  {
+    "id": "runtime:complement:4454",
+    "source-sha256": "77df12ea943440f852dba2228c0dbe261602f0baefca19818df2c6530805d3bf",
+    "patch": "docs/compatibility/patches/record-emitter-complement.json"
+  },
+  {
+    "id": "runtime:remove:5399",
+    "source-sha256": "8fee20ffd7385be06339da051343bdeeb57f2809a55719ad3193adb1043e2e8c",
+    "patch": "docs/compatibility/patches/record-emitter-remove.json"
+  },
+  {
+    "id": "runtime:preserving-reduced:10953",
+    "source-sha256": "d78f114de8ea0ff64e2cc69ac60ba432f085501a9c8ceaf6ecc2ab72b33ccd3b",
+    "patch": "docs/compatibility/patches/record-emitter-preserving-reduced.json"
+  },
+  {
+    "id": "runtime:cat:10960",
+    "source-sha256": "8a773318923c8e580f238ebdd2d37f026dcad62a3ec05c543bfd3329f08a3904",
+    "patch": "docs/compatibility/patches/record-emitter-cat.json"
+  },
+  {
+    "id": "runtime:mapcat:5360",
+    "source-sha256": "5e24000c22fb437cda50a47a358acd93eb0badba8138462f35fd756c3dcb9a17",
+    "patch": "docs/compatibility/patches/record-emitter-mapcat.json"
+  },
+  {
+    "id": "runtime:interleave:5308",
+    "source-sha256": "da0606969c20abd9930251830de143e833ed81187b0a5190c289f0b3995e7fec",
+    "patch": "docs/compatibility/patches/sequence-interleave.json"
+  },
+  {
+    "id": "runtime:interpose:5324",
+    "source-sha256": "7b6c48a57c862ce83c5d4130bd54c54f31ba4d7a76f919a9070ef48d40d6332c",
+    "patch": "docs/compatibility/patches/sequence-interpose.json"
+  },
+  {
+    "id": "runtime:tree-seq:5407",
+    "source-sha256": "a31d1e548a5fc6862c02e736db4faf65cc668e13fe59b41e46bc30269a4461ed",
+    "patch": "docs/compatibility/patches/sequence-tree-seq.json"
+  },
+  {
+    "id": "runtime:flatten:5422",
+    "source-sha256": "5a54d93cbeb0f6125122ceb5866794cc307337d2dea61ff4b8b34bbdcfc56065",
+    "patch": "docs/compatibility/patches/sequence-flatten.json"
+  },
+  {
+    "id": "runtime:nthrest:2019",
+    "source-sha256": "272d61bcb3a91a0bc48da823b3fba55ad05c0b24f979cac6636b08e9fa21dc55",
+    "patch": "docs/compatibility/patches/sequence-nthrest.json"
+  },
+  {
+    "id": "runtime:partition:5475",
+    "source-sha256": "ffe8b667365634206b08fda558ba16c0360f89aa774dd171b1f9c9960d0388b5",
+    "patch": "docs/compatibility/patches/sequence-partition.json"
+  },
+  {
+    "id": "runtime:drop-while:5021",
+    "source-sha256": "ad9bc5b391f6294287f09ed72c7c89724d630285f9205255e4314d9854a8d6c0",
+    "patch": "docs/compatibility/patches/record-emitter-drop-while.json"
+  },
+  {
+    "id": "runtime:completing:2695",
+    "source-sha256": "a316bf139114b4145bc0a73ee8c77cfd0a8d3ab5a81eb0ec7994c81939972cae",
+    "patch": "docs/compatibility/transducers/declaration-2695-completing-patch.json"
+  },
+  {
+    "id": "runtime:butlast:9673",
+    "source-sha256": "de6ab3e36618199f865851e8584e6730d51cd069d27c0090288816a61f8fad6d",
+    "patch": "docs/compatibility/transducers/declaration-9673-butlast-patch.json"
+  }
+]

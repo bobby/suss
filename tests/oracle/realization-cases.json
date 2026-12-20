@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d93c41a43ee4e9a6fc0685402b8cd91350ff0ace8c8df202be88954ae4d3998a",
+  "cases-sha256": "31b0bbce70b38b08cb6641e1ec7c5fc1670dcd0ebf5cb05693cb09635a257192",
   "cases": [
     {
       "id": "lazy",
@@ -22,9 +22,11 @@
       "id": "delay",
       "source": "(let [n (atom 0) d (delay (swap! n inc) false)] [(realized? d) @n @d (realized? d) @n @d @n])",
       "expected": "[false 0 false true 1 false 1]"
+    },
+    {
+      "id": "realize-tagged-lazy",
+      "source": "(let [calls (atom 0) x (lazy-seq (swap! calls inc) (list nil 2)) y (with-meta x {:a 1})] [(realized? x) (realized? y) @calls (vec x) (vec y) @calls])",
+      "expected": "[true true 1 [nil 2] [nil 2] 1]"
     }
-  ],
-  "known-failures": {
-    "metadata": "#619"
-  }
+  ]
 }

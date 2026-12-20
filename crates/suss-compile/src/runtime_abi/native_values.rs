@@ -73,14 +73,19 @@ pub(super) fn declare(b: &mut Builder) -> u32 {
         &[(1, VALUE)],
         &body,
     );
-    let mut query = vec![GlobalGet(ROOT), RefIsNull, If(BlockType::Empty)];
-    query.extend(numeric::error("Native namespace catalog capability is unavailable", 3));
-    query.extend([
-        End, LocalGet(0), I32Const(NAMESPACE_INTERNS), I32Const(0),
-        sentinel_value(NIL), sentinel_value(NIL), GlobalGet(ROOT),
-        RefAsNonNull, CallRef(source),
-    ]);
-    b.function("namespace-interns", &[VALUE], &[VALUE], &query);
+    // Both operations use the same authenticated namespace capability.
+    // A single-Var lookup passes its UTF-16 name in the first payload slot.
+    for (export, single) in [("namespace-interns", false), ("namespace-var", true)] {
+        let mut query = vec![GlobalGet(ROOT), RefIsNull, If(BlockType::Empty)];
+        query.extend(numeric::error("Native namespace catalog capability is unavailable", 3));
+        query.extend([
+            End, LocalGet(0), I32Const(NAMESPACE_INTERNS), I32Const(i32::from(single)),
+            if single { LocalGet(1) } else { sentinel_value(NIL) },
+            sentinel_value(NIL), GlobalGet(ROOT), RefAsNonNull, CallRef(source),
+        ]);
+        let params = if single { &[VALUE, VALUE][..] } else { &[VALUE][..] };
+        b.function(export, params, &[VALUE], &query);
+    }
     // Optional local storage hooks. A null result means the host did not own
     // this operation; pure components and unrelated objects use normal storage.
     // The host authenticates a canonical Var and performs its actual write

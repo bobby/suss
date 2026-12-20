@@ -6,7 +6,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn unclaimed-status []
  (if (and (host/native-ready) (or (not (== cleanup-mode 2)) cleanup-entered)) 1 0))
 (defn work [ticket mode offset]
- (when (== ticket 1) (set! cleanup-mode mode) (set! cleanup-entered false))
+ (when (== ticket 1) (def cleanup-mode mode) (def cleanup-entered false))
  (future
   (let [value (if (== ticket 1) 18446744073709551615N 9223372036854775819N)
         owner (host/open value) request (host/read-async owner ticket)]
@@ -18,7 +18,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
      (suss.async/cancel! request)
      (await (suss.resource/await-borrows owner))
      (when (and (== ticket 1) (> mode 0))
-      (set! cleanup-entered true)
+      (def cleanup-entered true)
       (let [answer (await (host/read-async owner 301))]
        (when-not (== answer (host/read owner)) (throw "borrowed awaited cleanup changed value"))))
      (suss.resource/close! owner))))))
@@ -30,7 +30,7 @@ const SCOPED: &str = r#"(ns app (:require [host] [suss.async])
 (defn unclaimed-status []
  (if (and (host/native-ready) (or (not (== cleanup-mode 2)) cleanup-entered)) 1 0))
 (defn work [ticket mode offset]
- (when (== ticket 1) (set! cleanup-mode mode) (set! cleanup-entered false))
+ (when (== ticket 1) (def cleanup-mode mode) (def cleanup-entered false))
  (future
    (call-with-task-scope
      (fn []
@@ -44,7 +44,7 @@ const SCOPED: &str = r#"(ns app (:require [host] [suss.async])
            (finally
              (suss.async/cancel! request)
              (when (and (== ticket 1) (> mode 0))
-               (set! cleanup-entered true)
+               (def cleanup-entered true)
                (let [answer (await (host/read-async owner 301))]
                  (when-not (== answer (host/read owner)) (throw "borrowed cleanup changed value")))))))))))
 (defn run [ticket mode] (work ticket mode 100))

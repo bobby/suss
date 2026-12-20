@@ -134,7 +134,7 @@ fn threading_expansion_limits_are_located_atomic_and_recover() {
         assert_eq!(murmur_number(&mut session, "threading_limit_unpublished"), 7.0);
         assert_eq!(murmur_number(&mut session, "(as-> 7 n (+ n 3))"), 10.0);
     }
-    session.eval("(def finite-thread-order 0) (def finite-thread-step (fn [x marker] (do (if (== marker (+ finite-thread-order 1)) (set! finite-thread-order marker) (throw 91)) (+ x 1))))").unwrap();
+    session.eval("(def finite-thread-order 0) (def finite-thread-step (fn [x marker] (do (if (== marker (+ finite-thread-order 1)) (def finite-thread-order marker) (throw 91)) (+ x 1))))").unwrap();
     let steps = |start, count, threaded: bool| (start..start + count)
         .map(|step| if threaded { format!("(finite-thread-step {step})") }
              else { format!("(finite-thread-step n {step})") })
@@ -144,7 +144,7 @@ fn threading_expansion_limits_are_located_atomic_and_recover() {
         (format!("(as-> 1 n {})", steps(1, 255, false)), 256.0, 255.0),
         (format!("(-> (-> 1 {}) {})", steps(1, 40, true), steps(41, 40, true)), 81.0, 80.0),
     ] {
-        session.eval("(set! finite-thread-order 0)").unwrap();
+        session.eval("(def finite-thread-order 0)").unwrap();
         assert_eq!(murmur_number(&mut session, &source), expected);
         assert_eq!(murmur_number(&mut session, "finite-thread-order"), count);
     }

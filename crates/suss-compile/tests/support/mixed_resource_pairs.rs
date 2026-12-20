@@ -39,7 +39,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async]) (:require-
 (def calls 0) (def completed [])
 (defn invoke [ticket value mode]
  (future
-  (set! calls (+ calls 1))
+  (def calls (+ calls 1))
   (let [owner (host/open value) identity (host/identity owner)]
    (try
     (let [reply (await (host/work ticket identity (host/read owner) mode))]
@@ -53,10 +53,10 @@ const SOURCE: &str = r#"(ns app (:require [host] [sync] [suss.async]) (:require-
        (throw "cleanup payload crossed")) nil)
      (suss.resource/close! owner)
      (sync/done ticket identity)
-     (set! completed (conj completed ticket)))))))
+     (def completed (conj completed ticket)))))))
 (defn run [ticket value mode] (invoke ticket value mode))
 (defn run-alt [ticket value mode] (invoke ticket value mode))
-(defn snapshot [] (let [closed completed] (set! completed []) (list seed calls closed)))"#;
+(defn snapshot [] (let [closed completed] (def completed []) (list seed calls closed)))"#;
 
 #[derive(Default)]
 struct Trace {

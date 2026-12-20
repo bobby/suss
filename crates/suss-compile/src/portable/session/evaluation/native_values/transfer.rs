@@ -98,7 +98,7 @@ impl SessionHost<'_> {
     /// Scalars have no native identity carrier or metadata. Use the same
     /// physical scalar predicates as the nominal decoder, without running every
     /// function/class/Var test for each nil or numeric sequence field.
-    fn plain_transfer_scalar(&mut self, value: &SessionValue) -> Result<Option<Form>, SessionError> {
+    pub(super) fn plain_transfer_scalar(&mut self, value: &SessionValue) -> Result<Option<Form>, SessionError> {
         let interrupt = self.host_work_interrupt();
         self.inspect(value, |mut store, value| {
             let kind = if let Some(number) = runtime_number(&mut store, &value)? {

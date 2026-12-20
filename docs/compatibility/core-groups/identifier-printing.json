@@ -1,0 +1,67 @@
+[
+  {
+    "id": "runtime:keyword:3560",
+    "source-sha256": "7d4c72514489330c05547cd64cf5836ad8e37805476cfb4bf8139bde7e2143bf",
+    "patch": "docs/compatibility/patches/printing-keyword.json"
+  },
+  {
+    "id": "runtime:ident?:3532",
+    "source-sha256": "321a555dba26f03a3c1347fdd6596e2b554ff0e334cb1fd9cf0ae5688a76b9f1",
+    "patch": "docs/compatibility/patches/ident-ident.json"
+  },
+  {
+    "id": "runtime:simple-ident?:3536",
+    "source-sha256": "2b80845f6f25ee9998421120fa4249a60b7be5ecf8c6f7c776cda46db84dee0d",
+    "patch": "docs/compatibility/patches/ident-simple-ident.json"
+  },
+  {
+    "id": "runtime:qualified-ident?:3540",
+    "source-sha256": "3eb3b62c6c9bc4c3f33c733fe1d3a1d8791d13304b1ddea7521e35e6ca141599",
+    "patch": "docs/compatibility/patches/ident-qualified-ident.json"
+  },
+  {
+    "id": "runtime:simple-symbol?:3544",
+    "source-sha256": "cc1e880ec66eb4e3f6a914533947afbd00d13e986c6198b49c6d4fcafedb3a3f",
+    "patch": "docs/compatibility/patches/ident-simple-symbol.json"
+  },
+  {
+    "id": "runtime:qualified-symbol?:3548",
+    "source-sha256": "a58af12a3df37a59bbb8d0d7b99a86f2df639cebc2d1b889195756252f7069b3",
+    "patch": "docs/compatibility/patches/ident-qualified-symbol.json"
+  },
+  {
+    "id": "runtime:simple-keyword?:3552",
+    "source-sha256": "c481741a2c5788fe88741498cc2f4f7f0af65308105fa3742d61e12816edcbe2",
+    "patch": "docs/compatibility/patches/ident-simple-keyword.json"
+  },
+  {
+    "id": "runtime:qualified-keyword?:3556",
+    "source-sha256": "0b4fb23b8803e574b7791eb449c0e73b251ed9f42d1d7ecc6db5fd57f34f91db",
+    "patch": "docs/compatibility/patches/ident-qualified-keyword.json"
+  },
+  {
+    "id": "runtime:strip-ns:10650",
+    "source-sha256": "3e0be6a3918cbcd41b831688408ed9bf5753533189248825d245fc90c36c0da3",
+    "patch": "docs/compatibility/patches/printing-strip-ns.json"
+  },
+  {
+    "id": "runtime:lift-ns:10656",
+    "source-sha256": "016148974cd021c7c47f09bdec42f6e8bc6b5f965af8e66012725dd1793e5cd5",
+    "patch": "docs/compatibility/patches/printing-lift-ns.json"
+  },
+  {
+    "id": "runtime:print-prefix-map:10674",
+    "source-sha256": "090a3c55bf06684a015b9a6853f652eea71fe08c8c7576de93cf4979dad31ec4",
+    "patch": "docs/compatibility/patches/printing-print-prefix-map.json"
+  },
+  {
+    "id": "runtime:print-map:10684",
+    "source-sha256": "68fa017f509a9af54245667cab2b83247d91a49bda1a2f4469e560861291ca52",
+    "patch": "docs/compatibility/patches/printing-print-map.json"
+  },
+  {
+    "id": "runtime:empty:1887",
+    "source-sha256": "c95e203fb200453ff789397cb060686b0d9930d1cded9b577daa60c1c8a8fb76",
+    "patch": "docs/compatibility/patches/collection-empty.json"
+  }
+]

@@ -105,7 +105,7 @@ fn throwing_live_clone_prevents_source_parent_mutation_and_recovers() {
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def trie-guarded (suss.core/pv-fresh-node nil)) (suss.core/pv-aset trie-guarded 31 17) (def trie-effects 0)").unwrap();
-    let Err(SessionError::Language(thrown)) = session.eval("(with-redefs [suss.core/pv-clone-node (fn [_] (do (set! trie-effects (inc trie-effects)) (throw 19)))] (suss.core/do-assoc nil 0 trie-guarded 31 23))") else { panic!("expected numeric language exception") };
+    let Err(SessionError::Language(thrown)) = session.eval("(with-redefs [suss.core/pv-clone-node (fn [_] (do (def trie-effects (inc trie-effects)) (throw 19)))] (suss.core/do-assoc nil 0 trie-guarded 31 23))") else { panic!("expected numeric language exception") };
     session
         .inspect(&thrown, |mut store, value| {
             assert_eq!(
@@ -128,7 +128,7 @@ fn throwing_outer_pop_clone_preserves_original_recursive_path_after_gc() {
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(deftype VectorFixture [cnt]) (def pop-child (suss.core/pv-fresh-node 1)) (def pop-root (suss.core/pv-fresh-node 2)) (suss.core/pv-aset pop-child 1 17) (suss.core/pv-aset pop-root 0 pop-child) (def pop-trace 0) (def pop-clone suss.core/pv-clone-node)").unwrap();
-    let Err(SessionError::Language(thrown)) = session.eval("(with-redefs [suss.core/pv-clone-node (fn [n] (do (set! pop-trace (+ (* pop-trace 10) (.-edit n))) (if (= (.-edit n) 2) (throw 23) (pop-clone n))))] (suss.core/pop-tail (VectorFixture. 65) 10 pop-root))") else {
+    let Err(SessionError::Language(thrown)) = session.eval("(with-redefs [suss.core/pv-clone-node (fn [n] (do (def pop-trace (+ (* pop-trace 10) (.-edit n))) (if (= (.-edit n) 2) (throw 23) (pop-clone n))))] (suss.core/pop-tail (VectorFixture. 65) 10 pop-root))") else {
         panic!("expected numeric language exception")
     };
     session

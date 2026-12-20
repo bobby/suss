@@ -56,17 +56,6 @@ impl Analyzer<'_> {
         property: &str,
         arguments: Vec<Hir>,
     ) -> Result<Hir, Diagnostic> {
-        self.collection_method_with_entries(form, class, property, arguments, vec![])
-    }
-
-    fn collection_method_with_entries(
-        &mut self,
-        form: &Form,
-        class: &str,
-        property: &str,
-        arguments: Vec<Hir>,
-        entries: Vec<Binding>,
-    ) -> Result<Hir, Diagnostic> {
         // Match member-call ordering: owner and method lookup precede all entries.
         let owner = self.collection_class(form, class)?;
         let owner_binding = self.fresh_binding(form, owner);
@@ -77,8 +66,7 @@ impl Analyzer<'_> {
         let mut operands = vec![self.local(form, method_binding.id), owner_read];
         operands.extend(arguments);
         let body = self.nominal(form, Nominal::ObjectInvoke, operands);
-        let mut bindings = vec![owner_binding, method_binding];
-        bindings.extend(entries);
+        let bindings = vec![owner_binding, method_binding];
         let mut result = self.nominal(form, Nominal::ObjectInvoke, vec![]);
         result.kind = std::sync::Arc::new(Expression::Let { bindings, body: Box::new(body) });
         Ok(result)
@@ -154,32 +142,11 @@ impl Analyzer<'_> {
         if items.is_empty() {
             return self.collection_property(form, "PersistentArrayMap", "EMPTY");
         }
+        // Keep entries interleaved so evaluation is key, value, key, value.
+        // Both factories check equality only after every operand succeeds.
         if items.len() > 16 {
-            // Preserve textual key/value order before splitting storage arrays.
-            // The accepted 2026-10-01 decision records the pinned emitter variance.
-            let mut entries = Vec::new();
-            let mut keys = Vec::new();
-            let mut lowered = values.into_iter();
-            let mut values = Vec::new();
-            for entry in items.chunks_exact(2) {
-                let key = lowered.next().expect("paired map key");
-                let key = self.fresh_binding(&entry[0], key);
-                keys.push(self.local(&entry[0], key.id));
-                entries.push(key);
-                let value = lowered.next().expect("paired map value");
-                let value = self.fresh_binding(&entry[1], value);
-                values.push(self.local(&entry[1], value.id));
-                entries.push(value);
-            }
-            let keys = self.collection_array(form, keys);
-            let values = self.collection_array(form, values);
-            return self.collection_method_with_entries(
-                form,
-                "PersistentHashMap",
-                "fromArrays",
-                vec![keys, values],
-                entries,
-            );
+            let array = self.collection_array(form, values);
+            return self.collection_method(form, "PersistentHashMap", "createWithCheck", vec![array]);
         }
         let constructor = self.collection_class(form, "PersistentArrayMap")?;
         let array = self.collection_array(form, values);
@@ -187,7 +154,7 @@ impl Analyzer<'_> {
             return self.collection_method(
                 form,
                 "PersistentArrayMap",
-                "createAsIfByAssoc",
+                "createWithCheck",
                 vec![array],
             );
         }
@@ -214,7 +181,7 @@ impl Analyzer<'_> {
             return self.collection_property(form, "PersistentHashSet", "EMPTY");
         }
         let array = self.collection_array(form, values);
-        self.collection_method(form, "PersistentHashSet", "createAsIfByAssoc", vec![array])
+        self.collection_method(form, "PersistentHashSet", "createWithCheck", vec![array])
     }
 }
 

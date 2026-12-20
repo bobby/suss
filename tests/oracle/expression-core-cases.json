@@ -1,12 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "79b696d8d69c939d1e9540171a71d62a918fcf062d5846a2d1fce8a417f38d99",
-  "known-failures": {
-    "expression-core-06": "#672",
-    "expression-core-07": "#672",
-    "expression-core-08": "#672"
-  },
+  "cases-sha256": "28411eed43d9c9778657a27a2eb2d0a1ba01ca5a296bd27849542feabece513e",
   "cases": [
     {
       "id": "expression-core-00",
@@ -287,6 +282,192 @@
       "id": "str-16",
       "source": "(apply str [:key])",
       "expected": "\":key\""
+    },
+    {
+      "id": "subs-default-end",
+      "source": "(subs \"abc\" 1)",
+      "expected": "\"bc\""
+    },
+    {
+      "id": "subs-both-bounds",
+      "source": "(subs \"a\ud83d\ude00z\" 1 3)",
+      "expected": "\"\ud83d\ude00\""
+    },
+    {
+      "id": "subs-code-unit",
+      "source": "(subs \"a\ud83d\ude00z\" 2 3)",
+      "expected-utf16": [
+        34,
+        56832,
+        34
+      ]
+    },
+    {
+      "id": "subs-empty",
+      "source": "(subs \"abc\" 3 3)",
+      "expected": "\"\""
+    },
+    {
+      "id": "subs-narrow",
+      "source": "(subs \"abcd\" 1.5 3.9)",
+      "expected": "\"bc\""
+    },
+    {
+      "id": "subs-bounds",
+      "source": "(mapv (fn [[start end]] (try (subs \"abc\" start end) (catch :default e :threw))) [[-1 1] [2 1] [0 4] [0 4294967296]])",
+      "expected": "[:threw :threw :threw :threw]"
+    },
+    {
+      "id": "subs-types",
+      "source": "(mapv (fn [x] (try (subs x 0) (catch :default e :threw))) [nil 1 false []])",
+      "expected": "[:threw :threw :threw :threw]"
+    },
+    {
+      "id": "subs-captured",
+      "source": "(let [f subs trace (atom [])] [(f (do (swap! trace conj 1) \"xyz\") (do (swap! trace conj 2) 1) (do (swap! trace conj 3) 2)) @trace])",
+      "expected": "[\"y\" [1 2 3]]"
+    },
+    {
+      "id": "nan-number-kinds",
+      "source": "(mapv NaN? [0 1N 1M 1/2 0.0 ##Inf ##-Inf ##NaN])",
+      "expected": "[false false false false false false false true]"
+    },
+    {
+      "id": "nan-checked",
+      "source": "(mapv (fn [x] (try ((identity NaN?) x) (catch :default e :threw))) [nil false \"x\" {}])",
+      "expected": "[:threw :threw :threw :threw]"
+    },
+    {
+      "id": "public-macro-comment",
+      "source": "[(comment) (comment missing-variable (throw (ex-info \"discarded\" {})))]",
+      "expected": "[nil nil]"
+    },
+    {
+      "id": "public-macro-defn-private",
+      "source": "(do (defn- local-plus [x] (inc x)) [(local-plus 2) (:private (meta (var local-plus)))])",
+      "expected": "[3 true]"
+    },
+    {
+      "id": "public-macro-while",
+      "source": "(let [n (atom 0)] [(while (< @n 3) (swap! n inc)) @n])",
+      "expected": "[nil 3]"
+    },
+    {
+      "id": "public-macro-when-first",
+      "source": "[(when-first [x [false]] [x]) (when-first [[x y] [[1 2]]] (+ x y)) (when-first [x []] 1)]",
+      "expected": "[[false] 3 nil]"
+    },
+    {
+      "id": "public-macro-lazy-cat",
+      "source": "(let [calls (atom []) xs (lazy-cat (do (swap! calls conj 1) [1 2]) (do (swap! calls conj 2) [3]))] [@calls (first xs) @calls (vec xs) @calls])",
+      "expected": "[[] 1 [1] [1 2 3] [1 2]]"
+    },
+    {
+      "id": "public-macro-some-thread",
+      "source": "[(some-> nil inc) (some-> false not) (some-> 4 inc (+ 5)) (some->> [1 2] (map inc) (reduce +)) (some->> nil (map inc))]",
+      "expected": "[nil true 10 5 nil]"
+    },
+    {
+      "id": "public-macro-conditional-thread",
+      "source": "[(cond-> 5 true inc false dec) (cond->> [1 2] true (map inc) true (reduce +)) (cond-> :done) (cond->> false)]",
+      "expected": "[6 5 :done false]"
+    },
+    {
+      "id": "public-macro-condp",
+      "source": "[(condp = 1 1 :hit 2 :miss) (condp = 9 1 :hit :none) (condp get :x {:x 2} :>> inc 0) (try (condp = 1 2 3) (catch :default _ :missing))]",
+      "expected": "[:hit :none 3 :missing]"
+    },
+    {
+      "id": "public-macro-for",
+      "source": "[(vec (for [i [1 2 3] :when (odd? i) j (range i) :let [x (+ i j)] :while (< x 5)] [i j x])) (vec (for [[k v] (list [:a 1] [:b 2])] [v k]))]",
+      "expected": "[[[1 0 1] [3 0 3] [3 1 4]] [[1 :a] [2 :b]]]"
+    },
+    {
+      "id": "public-macro-for-chunk",
+      "source": "(let [calls (atom []) s (for [i (vec (range 40)) :when (even? i)] (do (swap! calls conj i) i))] [@calls (first s) @calls (count s)])",
+      "expected": "[[] 0 [0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30] 20]"
+    },
+    {
+      "id": "public-macro-amap",
+      "source": "(let [a (int-array [2 4 6]) b (amap a i copy (+ (aget copy i) i))] [(vec a) (vec b) (areduce b i sum 0 (+ sum (aget b i)))])",
+      "expected": "[[2 4 6] [2 5 8] 15]"
+    },
+    {
+      "id": "public-macro-doto",
+      "source": "(let [n (atom 0) result (doto n (swap! inc) (swap! + 3))] [(identical? n result) @n])",
+      "expected": "[true 4]"
+    },
+    {
+      "id": "public-macro-dot",
+      "source": "[(.. \"test\" length) (.. \"abc\" toUpperCase length) ((memfn length) \"abc\")]",
+      "expected": "[4 3 3]"
+    },
+    {
+      "id": "public-macro-extend-protocol",
+      "source": "(do (defprotocol PublicLabel (get-label [x])) (deftype FirstLabel []) (deftype OtherLabel []) (extend-protocol PublicLabel FirstLabel (get-label [_] :first) OtherLabel (get-label [_] :other)) [(get-label (FirstLabel.)) (get-label (OtherLabel.))])",
+      "expected": "[:first :other]"
+    },
+    {
+      "id": "public-macro-capture",
+      "source": "[(with-out-str) (with-out-str (print \"first\") (println :second) (prn [\"x\" 1])) (with-out-str (print \"outer\") (with-out-str (print \"inner\"))) (with-out-str (try (with-out-str (throw (ex-info \"x\" {}))) (catch :default e (print (ex-message e)))))]",
+      "expected": "[\"\" \"first:second\\n[\\\"x\\\" 1]\\n\" \"outer\" \"x\"]"
+    },
+    {
+      "id": "public-macro-numbers",
+      "oracle": "suss",
+      "source": "[(divide 2) (divide 8 2) (divide 8 2 2) (unsafe-bit-and 7 6) (unsafe-bit-and 7 6 5) (unchecked-min 2) (unchecked-min 2 3) (unchecked-min 2 1 0) (unchecked-max 2) (unchecked-max 2 3) (unchecked-max 1 3 5)]",
+      "why": "ClojureScript names expand to operations over the Suss numeric tower.",
+      "expected": "[1/2 4 2 6 4 2 2 0 2 3 5]"
+    },
+    {
+      "id": "public-macro-dotimes",
+      "source": "(let [seen (atom [])] [(dotimes [i (do (swap! seen conj :n) 3)] (swap! seen conj i)) (dotimes [i -1] (swap! seen conj i)) @seen])",
+      "expected": "[nil nil [:n 0 1 2]]"
+    },
+    {
+      "id": "quoted-transformer-throws",
+      "source": "[(try (macroexpand-1 '(when-let [x 1 y 2] x)) (catch :default e :caught)) (try (macroexpand '(when-let [x 1 y 2] x)) (catch :default e :caught)) (if false (macroexpand '(when-let [] x)) :unused) (macroexpand '(-> 1 inc))]",
+      "expected": "[:caught :caught :unused (inc 1)]"
+    },
+    {
+      "id": "public-macro-macroexpand",
+      "source": "[(macroexpand-1 '(->> 4 (+ 2))) (macroexpand '(->> 4 (+ 2))) (macroexpand '(let [x 1] x)) (macroexpand '(f (throw :never))) (macroexpand-1 '[:literal]) (macroexpand '(comment (throw :never)))]",
+      "expected": "[(+ 2 4) (+ 2 4) (let* [x 1] x) (f (throw :never)) [:literal] nil]"
+    },
+    {
+      "id": "migration-keyword-values",
+      "source": "(let [settings {:debug false}] [(get settings :debug true) (get settings :verbose true)])",
+      "expected": "[false true]"
+    },
+    {
+      "id": "migration-persistent-data",
+      "source": "(let [m {:a 1 :b 2}] [m (update-vals m inc)])",
+      "expected": "[{:a 1, :b 2} {:a 2, :b 3}]"
+    },
+    {
+      "id": "migration-numbers",
+      "source": "[(+ 9007199254740992 1) (/ 3 2) (= 2 2.0) (== 2 2.0)]",
+      "expected": "[9007199254740993 3/2 false true]"
+    },
+    {
+      "id": "migration-dynamic-scope",
+      "source": "(binding [*print-length* 2] (pr-str [1 2 3]))",
+      "expected": "\"[1 2 ...]\""
+    },
+    {
+      "id": "migration-duplicate-key",
+      "source": "(let [k :tag] (try {k 1 :tag 2} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: :tag\""
+    },
+    {
+      "id": "migration-explicit-update",
+      "source": "(let [k :tag] (assoc {k 1} :tag 2))",
+      "expected": "{:tag 2}"
+    },
+    {
+      "id": "migration-pipeline",
+      "source": "(->> [1 2 3 4] (filter odd?) (map inc) (into []))",
+      "expected": "[2 4]"
     }
   ]
 }

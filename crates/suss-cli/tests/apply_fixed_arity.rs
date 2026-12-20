@@ -73,18 +73,18 @@ fn apply_sequence_callbacks_follow_clojure_1_12_6() {
             (def apply-fail-next nil)
             (deftype ApplyTraceSeq [n stop]
               ISeqable
-              (-seq [this] (do (set! apply-trace (conj apply-trace [:seq n])) this))
+              (-seq [this] (do (def apply-trace (conj apply-trace [:seq n])) this))
               ISeq
-              (-first [_] (do (set! apply-trace (conj apply-trace [:first n])) n))
-              (-rest [_] (do (set! apply-trace (conj apply-trace [:rest n]))
+              (-first [_] (do (def apply-trace (conj apply-trace [:first n])) n))
+              (-rest [_] (do (def apply-trace (conj apply-trace [:rest n]))
                             (if (< (inc n) stop) (ApplyTraceSeq. (inc n) stop) ())))
               INext
-              (-next [_] (do (set! apply-trace (conj apply-trace [:next n]))
+              (-next [_] (do (def apply-trace (conj apply-trace [:next n]))
                             (when (= n apply-fail-next) (throw (ex-info "next limit" {})))
                             (when (< (inc n) stop) (ApplyTraceSeq. (inc n) stop)))))
             (def trace-apply
               (fn [f stop]
-                (set! apply-trace [])
+                (def apply-trace [])
                 (let [answer (try (apply f (ApplyTraceSeq. 0 stop))
                                   (catch :default e :arity))]
                   [answer apply-trace])))
@@ -105,14 +105,14 @@ fn apply_sequence_callbacks_follow_clojure_1_12_6() {
         ] {
             assert_eq!(printed(&mut session, source), expected, "{source}");
         }
-        session.eval("(set! apply-fail-next 1)").unwrap();
+        session.eval("(def apply-fail-next 1)").unwrap();
         assert_eq!(printed(&mut session, "(trace-apply list 3)"),
             "[:arity [[:seq 0] [:next 0] [:seq 0] [:first 0] [:next 0] [:first 1] [:next 1]]]");
-        session.eval("(set! apply-fail-next nil)").unwrap();
+        session.eval("(def apply-fail-next nil)").unwrap();
         session.eval(r#"
             (def trace-list-prefix
               (fn [prefix]
-                (set! apply-trace [])
+                (def apply-trace [])
                 (let [s (ApplyTraceSeq. 0 3)
                       answer (case prefix
                                1 (apply list 10 s)
@@ -148,7 +148,7 @@ fn apply_sequence_callbacks_follow_clojure_1_12_6() {
             (extend-type ApplyTraceSeq
               ICounted
               (-count [this]
-                (set! apply-trace (conj apply-trace [:count (.-n this)]))
+                (def apply-trace (conj apply-trace [:count (.-n this)]))
                 (- (.-stop this) (.-n this))))
         "#).unwrap();
         assert_eq!(printed(&mut session, r#"
@@ -164,7 +164,7 @@ fn apply_sequence_callbacks_follow_clojure_1_12_6() {
             "[[0 1] [[:seq 0] [:next 0] [:next 1] [:next 2] [:first 0] [:next 0] [:first 1] [:next 1]]]"
         );
         assert_eq!(
-            printed(&mut session, "(do (set! apply-trace []) [(bounded-count 1 (ApplyTraceSeq. 0 3)) apply-trace])"),
+            printed(&mut session, "(do (def apply-trace []) [(bounded-count 1 (ApplyTraceSeq. 0 3)) apply-trace])"),
             "[3 [[:count 0]]]"
         );
     }
@@ -182,13 +182,13 @@ fn numeric_apply_stops_realizing_at_the_conversion_error() {
             (def numeric-apply-input
               (fn [bad]
                 (map (fn [i]
-                       (set! numeric-apply-events (conj numeric-apply-events i))
+                       (def numeric-apply-events (conj numeric-apply-events i))
                        (when (>= i 10) (throw (ex-info "realization limit" {})))
                        (if (= i bad) :bad (inc i)))
                      (iterate inc 0))))
             (def trace-numeric-apply
               (fn [f bad]
-                (set! numeric-apply-events [])
+                (def numeric-apply-events [])
                 (let [answer (try (apply f (numeric-apply-input bad))
                                   (catch :default e :threw))]
                   [answer numeric-apply-events])))
@@ -218,9 +218,9 @@ fn fixed_apply_reaches_an_error_in_the_unbounded_remainder() {
                     (try
                       (apply (fn [a b] a)
                              (map (fn [i]
-                                    (set! fixed-apply-events (conj fixed-apply-events i))
+                                    (def fixed-apply-events (conj fixed-apply-events i))
                                     (when (= i 40)
-                                      (set! fixed-apply-limit true)
+                                      (def fixed-apply-limit true)
                                       (throw (ex-info "realization limit" {})))
                                     i)
                                   (iterate inc 0)))
@@ -239,10 +239,10 @@ fn apply_checks_non_null_callees_before_normalizing_the_tail() {
             (def apply-callee-events [])
             (deftype ApplyCalleeTail []
               ISeqable
-              (-seq [_] (set! apply-callee-events (conj apply-callee-events :seq)) nil))
+              (-seq [_] (def apply-callee-events (conj apply-callee-events :seq)) nil))
             (def trace-apply-callee
               (fn [f prefix]
-                (set! apply-callee-events [])
+                (def apply-callee-events [])
                 (let [result (try
                                (case prefix
                                  0 (apply f (ApplyCalleeTail.))
@@ -304,10 +304,10 @@ fn native_apply_families_keep_their_own_lazy_error_boundaries() {
             (def native-apply-array (let [a (object-array 1)] (aset a 0 a) a))
             (def trace-native-apply
               (fn [f values]
-                (set! native-apply-events [])
+                (def native-apply-events [])
                 (let [answer (try
                                (apply f (map (fn [n]
-                                               (set! native-apply-events (conj native-apply-events n))
+                                               (def native-apply-events (conj native-apply-events n))
                                                (when (= n 12) (throw (ex-info "limit" {})))
                                                (nth values n 0))
                                              (iterate inc 0)))
@@ -353,10 +353,10 @@ fn callable_apply_preserves_meta_var_and_multifn_traversal_after_gc() {
             (-add-method lazy-callable-multi :chosen (fn [a & args] a))
             (def trace-lazy-callable
               (fn [f]
-                (set! lazy-callable-events [])
+                (def lazy-callable-events [])
                 (let [answer (try
                                (apply f (map (fn [n]
-                                               (set! lazy-callable-events (conj lazy-callable-events n))
+                                               (def lazy-callable-events (conj lazy-callable-events n))
                                                (when (= n 40) (throw (ex-info "limit" {}))) n)
                                              (iterate inc 0)))
                                (catch :default e :threw))]
@@ -385,17 +385,17 @@ fn wide_apply_reports_jvm_twenty_one_argument_errors_after_dispatch() {
         session.eval_privileged(r#"
             (def wide-dispatch-events [])
             (def wide-bad-dispatch
-              (MultiFn. "bad-dispatch" (fn [x] (set! wide-dispatch-events [:dispatch]) :chosen)
+              (MultiFn. "bad-dispatch" (fn [x] (def wide-dispatch-events [:dispatch]) :chosen)
                         :default (atom (make-hierarchy)) {} {} {} nil nil nil))
             (-add-method wide-bad-dispatch :chosen (fn [& xs] :unused))
             (def wide-bad-target
-              (MultiFn. "bad-target" (fn [& xs] (set! wide-dispatch-events [:dispatch]) :chosen)
+              (MultiFn. "bad-target" (fn [& xs] (def wide-dispatch-events [:dispatch]) :chosen)
                         :default (atom (make-hierarchy)) {} {} {} nil nil nil))
             (-add-method wide-bad-target :chosen (fn [x] :unused))
         "#).unwrap();
         for count in [21, 22, 25] {
             for (callee, events) in [("(fn [x] x)", "[]"), ("wide-bad-dispatch", "[]"), ("wide-bad-target", "[:dispatch]")] {
-                session.eval("(set! wide-dispatch-events [])").unwrap();
+                session.eval("(def wide-dispatch-events [])").unwrap();
                 let actual = printed(&mut session, &format!(
                     "(try (apply {callee} (range {count})) (catch :default e (ex-message e)))"));
                 assert!(actual.starts_with("\"Wrong number of args (21) passed to: "), "{callee}, {count}: {actual}");

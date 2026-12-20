@@ -26,7 +26,7 @@ fn global_call_sites_stay_small_with_real_ifn_dispatch() {
             let calls = format!("(f{operands}) ").repeat(count);
             // Explicitly keep the var callable at run time rather than linking
             // a known definition directly. Every measured call is non-tail.
-            let source = format!("(ns bounds) (def effects 0) (def ^:redef f (fn [{params}] (set! effects (+ effects {increment})))) (def run (fn [] (do {calls}effects)))");
+            let source = format!("(ns bounds) (def effects 0) (def ^:redef f (fn [{params}] (def effects (+ effects {increment})))) (def run (fn [] (do {calls}effects)))");
             let fragment = portable::prepare_fragment(&source, &core.environment, Phase::Runtime).unwrap();
             let bytes = portable::aot::component(&[core.clone(), fragment], &resolve, world,
                 &[("run".to_owned(), Symbol::namespaced("bounds", "run"))]).unwrap();

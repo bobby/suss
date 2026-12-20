@@ -25,7 +25,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
    (do (read (get @held 1)) (host/ready-owned-witness) 1) 0)
   (if (and (host/native-ready) (or (not (== cleanup-mode 2)) cleanup-entered)) 1 0)))
 (defn work [view ticket mode offset]
- (when (== ticket 1) (set! cleanup-mode mode) (set! cleanup-entered false) (reset! unclaimed nil))
+ (when (== ticket 1) (def cleanup-mode mode) (def cleanup-entered false) (reset! unclaimed nil))
  (future
   (swap! held assoc ticket view)
   (let [before (suss.resource/state view) backing (:owner before) value (host/read backing) identity (host/identity backing)
@@ -41,7 +41,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
       (finally (suss.resource/close! returned))))
     (finally
      (suss.async/cancel! request)
-     (when (and (== ticket 1) (> mode 0)) (set! cleanup-entered true) (await (host/wait 301)))
+     (when (and (== ticket 1) (> mode 0)) (def cleanup-entered true) (await (host/wait 301)))
      (await (suss.resource/await-borrows backing))
      (when-not (and (identical? before (suss.resource/state view)) (== (read view) value) (== (host/identity backing) identity))
       (throw "local canonical owning-result cleanup expired backing/view")))))))

@@ -113,7 +113,7 @@ fn inferred_tags_preserve_initializer_effects_on_success_and_failure() {
         let effect = session
             .eval_with_macros(
                 r#"(def effects 0)
-          (let [observed (do (set! effects (+ effects 1)) (+ 2 1))]
+          (let [observed (do (def effects (+ effects 1)) (+ 2 1))]
             (effect-tag observed))"#,
                 &mut macros,
             )
@@ -127,7 +127,7 @@ fn inferred_tags_preserve_initializer_effects_on_success_and_failure() {
         );
         let thrown = session
             .eval_with_macros(
-                r#"[(try (let [observed (do (set! effects (+ effects 1)) (+ "a" 1))]
+                r#"[(try (let [observed (do (def effects (+ effects 1)) (+ "a" 1))]
                    (effect-tag observed))
                  (catch :default e (ex-message e)))
                effects]"#,

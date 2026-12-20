@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "73f44074343627a1b76c2bf9d69fb4bf98b2c73bdca12f15866a03ff7fcf32ad",
+  "replacement": "(def ^{:doc \"Find the first match and any captured groups.\" :arglists '([re s])} re-find\n  (fn [re s] (first (rx-find (rx-program re s) s 0 0 false))))",
+  "rationale": "Replace the JavaScript RegExp dependency with the Suss Pattern interpreter and JVM match and capture semantics. Find the first match and any captured groups."
+}

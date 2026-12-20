@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "45f663a4c76bc2ede542bf8d18bac72379f58cb609146c54ff9bfe5d34d3dfb4",
+  "cases-sha256": "5d061374f89c765bd15bf1823cd876c2589cc20e5e66416fbc464bcf03a013d6",
   "cases": [
     {
       "id": "reduce-empty-list-zero-arity",
@@ -293,7 +293,7 @@
     },
     {
       "id": "reduce-iterator-early",
-      "source": "(do (def reduction-trace 0) (reduce (fn [a b] (set! reduction-trace (inc reduction-trace)) (reduced (+ a b))) 17 (IterableProbe. 4)) reduction-trace)",
+      "source": "(do (def reduction-trace 0) (reduce (fn [a b] (def reduction-trace (inc reduction-trace)) (reduced (+ a b))) 17 (IterableProbe. 4)) reduction-trace)",
       "oracle": "suss",
       "why": "The probe is a deftype implementing ClojureScript's iterator shape, Object hasNext and next, which Suss keeps; JVM Clojure's is java.util.Iterator.",
       "expected": "1"
@@ -307,7 +307,7 @@
     },
     {
       "id": "reduce-iterator-hasnext-stops",
-      "source": "(do (def review-iter-trace 0) (deftype ReviewIterator [^:mutable n] Object (hasNext [_] (set! review-iter-trace (+ (* review-iter-trace 10) 1)) (< n 3)) (next [_] (set! review-iter-trace (+ (* review-iter-trace 10) 2)) (let [v n] (set! n (inc n)) v))) (deftype ReviewIterable [] IIterable (-iterator [_] (ReviewIterator. 0))) (reduce (fn [a b] (reduced b)) 0 (ReviewIterable.)) review-iter-trace)",
+      "source": "(do (def review-iter-trace 0) (deftype ReviewIterator [^:mutable n] Object (hasNext [_] (def review-iter-trace (+ (* review-iter-trace 10) 1)) (< n 3)) (next [_] (def review-iter-trace (+ (* review-iter-trace 10) 2)) (let [v n] (set! n (inc n)) v))) (deftype ReviewIterable [] IIterable (-iterator [_] (ReviewIterator. 0))) (reduce (fn [a b] (reduced b)) 0 (ReviewIterable.)) review-iter-trace)",
       "oracle": "suss",
       "why": "The probe is a deftype implementing ClojureScript's iterator shape, Object hasNext and next, which Suss keeps; JVM Clojure's is java.util.Iterator.",
       "expected": "12"

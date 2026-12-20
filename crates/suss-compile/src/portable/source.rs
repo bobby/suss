@@ -108,7 +108,7 @@ fn renames(form: &Form) -> Result<Vec<(&Form, &Form)>, Diagnostic> {
     }
     Ok(out)
 }
-fn requirement(spec: &Form, macro_import: bool) -> Result<Requirement<'_>, Diagnostic> {
+fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diagnostic> {
     // Prefixes are stored outermost first. The pinned reader merges outer
     // metadata over the already read inner metadata, so only the first effective
     // reload key is interpreted; shadowed values are not directives.
@@ -122,8 +122,9 @@ fn requirement(spec: &Form, macro_import: bool) -> Result<Requirement<'_>, Diagn
             None
         }
     });
+    let use_clause = matches!(clause, "use" | "use-macros");
     let reload = if let Some(value) = effective {
-        if !macro_import {
+        if !matches!(clause, "require-macros" | "use-macros") {
             return Err(error(
                 spec,
                 "Require reload metadata needs source loading and initialization policy, not yet integrated",
@@ -170,7 +171,7 @@ fn requirement(spec: &Form, macro_import: bool) -> Result<Requirement<'_>, Diagn
                 symbol(&pair[1])?;
                 alias = Some(&pair[1]);
             }
-            "refer" => {
+            "only" | "refer" if (key == "only") == use_clause => {
                 let mut names = std::collections::BTreeSet::new();
                 for name in sequence(&pair[1])? {
                     if !names.insert(symbol(name)?) {
@@ -182,6 +183,9 @@ fn requirement(spec: &Form, macro_import: bool) -> Result<Requirement<'_>, Diagn
             "rename" => renamed = renames(&pair[1])?,
             _ => return Err(error(&pair[0], "Require option is not supported")),
         }
+    }
+    if use_clause && !options.contains("only") {
+        return Err(error(spec, "Use requires an :only sequence"));
     }
     for (original, _) in &renamed {
         if !referred
@@ -323,10 +327,10 @@ fn header_with_phases(form: &Form, macro_imports: bool) -> Result<Option<Header<
                 }
                 Clause::World(&items[1])
             }
-            "require" => Clause::Require(items[1..].iter().map(|spec| requirement(spec, false)).collect::<Result<_, _>>()?),
+            "require" | "use" => Clause::Require(items[1..].iter().map(|spec| requirement(spec, key)).collect::<Result<_, _>>()?),
             "refer-clojure" => Clause::Core(core_options(&items[1..], clause)?),
-            "require-macros" if macro_imports => Clause::Macros(items[1..].iter().map(|spec| requirement(spec, true)).collect::<Result<_, _>>()?),
-            "require-macros" => return Err(error(clause, "Source macro imports require an isolated compiled macro session, not yet integrated")),
+            "require-macros" | "use-macros" if macro_imports => Clause::Macros(items[1..].iter().map(|spec| requirement(spec, key)).collect::<Result<_, _>>()?),
+            "require-macros" | "use-macros" => return Err(error(clause, "Source macro imports require an isolated compiled macro session, not yet integrated")),
             _ => return Err(error(head, "Namespace clause is not supported")),
         });
     }

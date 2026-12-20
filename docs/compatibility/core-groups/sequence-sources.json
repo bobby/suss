@@ -1,0 +1,127 @@
+[
+  {
+    "id": "runtime:seqable?:2347",
+    "source-sha256": "5cf89eee47207122a0cbc458d88e3dae313a359d5df29c31dc69d3262e83ddda",
+    "patch": "docs/compatibility/patches/seqable.json"
+  },
+  {
+    "id": "runtime:associative?:2238",
+    "source-sha256": "265eb7820ec1f194494f1affc4d75b36fbded8db522b5eaa2751235b31d6bfb9",
+    "patch": "docs/compatibility/patches/associative-predicate.json"
+  },
+  {
+    "id": "runtime:ifind?:2242",
+    "source-sha256": "6dda7e42ffc00ee14bb8ba9c81cc9f0311d5b11e295c6f198994cca105a002cc",
+    "patch": "docs/compatibility/patches/ifind-predicate.json"
+  },
+  {
+    "id": "runtime:find:2471",
+    "source-sha256": "00529eaa753954f87e61a05f2f9fc105353e15d6067eb8ccc4fac0f8f68650db",
+    "patch": "docs/compatibility/patches/find.json"
+  },
+  {
+    "id": "runtime:type->str:362",
+    "source-sha256": "1c24d089a0bb32d8f86f5b5b1031fe2e6b3ff9e5782a8d7b09b63d77fae4eff9",
+    "patch": "docs/compatibility/patches/type-to-str.json"
+  },
+  {
+    "id": "runtime:Cycle:5046",
+    "source-sha256": "5729eb6e257341d68cf59f1cb3c6010dfa5327ed3d0892de421953dbab7c9c10",
+    "patch": null
+  },
+  {
+    "id": "runtime:cycle:5107",
+    "source-sha256": "5aa73446244e86373b99c93d1e0ef531c9c5792a74c37a8810c64662441ac066",
+    "patch": "docs/compatibility/patches/cycle.json"
+  },
+  {
+    "id": "runtime:Repeat:5118",
+    "source-sha256": "95cd7293814ed735d7793ba020128f60913f8d5d661ddc6b64cc8f5d7c83f921",
+    "patch": null
+  },
+  {
+    "id": "runtime:repeat:5223",
+    "source-sha256": "91b90fdf4dedb0db9265b5914c7aa042872da1d9d7df9ff2ed5241633ce9d637",
+    "patch": "docs/compatibility/patches/range-repeat.json"
+  },
+  {
+    "id": "runtime:IntegerRangeChunk:9858",
+    "source-sha256": "97fb1fd2001cc2c5aaa426aa5bfe7896ecef91e3ccb031768882fac2fc2a0b3f",
+    "patch": "docs/compatibility/patches/range-IntegerRangeChunk.json"
+  },
+  {
+    "id": "runtime:RangeIterator:9879",
+    "source-sha256": "1340d3a765676685f48bc3267627b9a24f2ed59ec83fb58fb34777ef5a182f4a",
+    "patch": null
+  },
+  {
+    "id": "runtime:range-count:9890",
+    "source-sha256": "dd4edda4c271cc1df6ac275122b3e890f798b7c482a98cecdab86a69390fcd4f",
+    "patch": "docs/compatibility/patches/range-count.json"
+  },
+  {
+    "id": "runtime:IntegerRange:9895",
+    "source-sha256": "2b5f2b78778f238c980020857d8c3f5ed85d46572c2e0e1592dd44872dd80276",
+    "patch": "docs/compatibility/patches/range-IntegerRange.json"
+  },
+  {
+    "id": "runtime:Range:10024",
+    "source-sha256": "d300586e1128e421670d8dd795b92125ea4529ab99d9296734c7be5504cb9fdb",
+    "patch": null
+  },
+  {
+    "id": "runtime:range:10131",
+    "source-sha256": "33ca3abb88722f0bb131fd1c312ddad62cbd0761db16fb5652528da6c7840d50",
+    "patch": "docs/compatibility/patches/range.json"
+  },
+  {
+    "id": "runtime:drop:4976",
+    "source-sha256": "b1d8bbc4d336d3a52f059cde10decdb0d198bdcc0ad1cc11313f83733d576fc9",
+    "patch": "docs/compatibility/patches/sequence-drop.json"
+  },
+  {
+    "id": "runtime:dorun:10287",
+    "source-sha256": "a937da2e4cb6e2d900565f03f9f4832a62ed6bb6d65edd80a99de74287568003",
+    "patch": "docs/compatibility/patches/sequence-dorun.json"
+  },
+  {
+    "id": "runtime:doall:10300",
+    "source-sha256": "af3b0f111a8d8c9a617d55b8c7c28e210b2aa04b21e4ff02dd7c2dbcd61195a2",
+    "patch": "docs/compatibility/patches/sequence-doall.json"
+  },
+  {
+    "id": "runtime:rem:2987",
+    "source-sha256": "0d2ecbb308a71cdf6807f46f7ced7208e05edb9fa4932820a77dabaf4f7b7c56",
+    "patch": "docs/compatibility/patches/sequence-rem.json"
+  },
+  {
+    "id": "runtime:take-nth:10159",
+    "source-sha256": "09dec2d9a7a12429ef887be7688a1b9c8b5cc91b030caf5ba3b083a0fd594ad4",
+    "patch": "docs/compatibility/patches/sequence-take-nth.json"
+  },
+  {
+    "id": "runtime:take:4949",
+    "source-sha256": "b3108b498b0d165295d9b442ec38e7cfa6d1fec46ba20769347690e8be7b704f",
+    "patch": "docs/compatibility/patches/record-dependency-take.json"
+  },
+  {
+    "id": "runtime:UNREALIZED-SEED:5242",
+    "source-sha256": "c9b9f41d167451c36583ae83e03160d65d444239e6b532b64e085413513c0fef",
+    "patch": "docs/compatibility/patches/record-dependency-unrealized-seed.json"
+  },
+  {
+    "id": "runtime:Iterate:5244",
+    "source-sha256": "0d66568f7d23604456f6f136715471edcf53a92487b0fdf702a60a47183fc22f",
+    "patch": null
+  },
+  {
+    "id": "runtime:iterate:5303",
+    "source-sha256": "f37249f344dd10022a20f5cbef1cd88be4839737d1d9f034ae6be97a4fb1d4b1",
+    "patch": "docs/compatibility/patches/record-dependency-iterate.json"
+  },
+  {
+    "id": "runtime:replace:9630",
+    "source-sha256": "bf1a9863d51d7d8e945710b95093256d960354b733fe7c02d63527c9fe89db4c",
+    "patch": "docs/compatibility/patches/record-dependency-replace.json"
+  }
+]

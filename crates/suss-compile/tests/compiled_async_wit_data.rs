@@ -906,7 +906,7 @@ fn varied_data_success_errors_and_cancellation_retire_ten_thousand_scopes() {
               (if (>= mode 2) (suss.async/cancel! dependency) nil)
               (try (await dependency)
                 (catch :default error (suss.result/err "cancelled"))
-                (finally (set! trace (+ trace 1)))))))))"#;
+                (finally (def trace (+ trace 1)))))))))"#;
     let (original, observed) = data_components(&wit, source, &["packet"], "retirement");
     for (artifact, bytes) in [("original", &original), ("observed", &observed)] {
         let component = Component::new(engine(), bytes).unwrap();
@@ -1063,7 +1063,7 @@ fn simultaneous_data_operations_keep_independent_frames_across_gc_and_both_compl
     let source = r#"(ns app (:require [host] [suss.async])
       (:require-macros [suss.async :refer [future await]]))
     (defonce initialized 0)
-    (def marker (do (set! initialized (+ initialized 1)) initialized))
+    (def marker (do (def initialized (+ initialized 1)) initialized))
     (defn run [packet order]
       (future
         (if (and (== marker 1) (== initialized 1)) nil (throw "initializer replay"))
@@ -1215,7 +1215,7 @@ fn invalid_data_arguments_and_initializer_calls_reject_before_import_frame_alloc
     let source = r#"(ns app (:require [host] [suss.async])
       (:require-macros [suss.async :refer [future await]]))
     (defonce initialized 0)
-    (def marker (do (set! initialized (+ initialized 1)) initialized))
+    (def marker (do (def initialized (+ initialized 1)) initialized))
     (def startup-guard
       (try
         (host/exchange (suss.wit/->Packet 0 0 "startupλ𝄞" [1] nil) false)
@@ -1225,17 +1225,17 @@ fn invalid_data_arguments_and_initializer_calls_reject_before_import_frame_alloc
     (defn rejected? [thunk] (try (thunk) false (catch :default error true)))
     (defn run [packet valid]
       (future
-        (set! trace "")
+        (def trace "")
         (let [later (rejected? (fn [] (host/exchange
-                        (do (set! trace (str trace "a")) packet)
-                        (do (set! trace (str trace "b")) :bad))))
+                        (do (def trace (str trace "a")) packet)
+                        (do (def trace (str trace "b")) :bad))))
               earlier (rejected? (fn [] (host/exchange
-                        (do (set! trace (str trace "c")) (assoc packet :wide -1))
-                        (do (set! trace (str trace "d")) false))))
+                        (do (def trace (str trace "c")) (assoc packet :wide -1))
+                        (do (def trace (str trace "d")) false))))
               arity (rejected? (fn [] (host/exchange packet)))
               nested (rejected? (fn [] (host/exchange
-                        (do (set! trace (str trace "e")) (assoc packet :maybe (list 0)))
-                        (do (set! trace (str trace "f")) false))))]
+                        (do (def trace (str trace "e")) (assoc packet :maybe (list 0)))
+                        (do (def trace (str trace "f")) false))))]
           (if (and startup-guard (== initialized 1) (== marker 1)
                    later earlier arity nested (= trace "abcdef"))
             (if valid (await (host/exchange packet false))

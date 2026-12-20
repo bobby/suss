@@ -126,7 +126,7 @@ fn numeric_operands_keep_clojure_results() {
         "(= 3 (quot 7 2))",
         // Non-numeric comparison remains compare's job, and str concatenates.
         "(= -1 (compare \"a\" \"b\"))",
-        "(= \"Cannot compare :a to 1\" (try (compare :a 1) nil (catch :default e (ex-message e))))",
+        "(= \"Cannot compare values\" (try (compare :a 1) nil (catch :default e (ex-message e))))",
         "(= \"a1\" (str \"a\" 1))",
         "(= :b (get (sorted-map-by > 1 :a 2 :b) 2))",
         "(= [3 2 1] (keys (sorted-map-by > 1 :a 3 :c 2 :b)))",

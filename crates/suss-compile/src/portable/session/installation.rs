@@ -138,7 +138,7 @@ mod tests {
                 signature,
                 move |mut caller: Caller<'_, ()>, _args, results| {
                     let fragment = portable::prepare_fragment(
-                        "(do (set! counter (+ counter 1)) (+ counter 40))",
+                        "(do (def counter (+ counter 1)) (+ counter 40))",
                         &environment,
                         phase,
                     )
@@ -278,7 +278,7 @@ mod tests {
                 .unwrap();
             let go = instance.get_func(&mut session.store, "go").unwrap();
             for (source, expected) in [
-                ("'(do (set! counter (+ counter 1)) (/ counter 6))", "1/6"),
+                ("'(do (def counter (+ counter 1)) (/ counter 6))", "1/6"),
                 ("(list '* 2N 3N)", "6N"),
                 ("'(let [x 1/2] (+ x 1/3))", "5/6"),
             ] {

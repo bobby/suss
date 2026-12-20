@@ -1,13 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "2875dccdd883b62dca027ccc5eb72653c0d886b11b4b7816ab87dbde422c90eb",
-  "known-failures": {
-    "symbol-reader-elision": "#673",
-    "vector-reader-elision": "#673",
-    "empty-list-metadata-expression-data": "#674",
-    "callable-noncallable-effects": "#675"
-  },
+  "cases-sha256": "64b7887576acb599767c2c70976c412b68218042b6a1af539cf470510c345c9f",
   "cases": [
     {
       "id": "symbol-map",
@@ -266,6 +260,91 @@
       "id": "callable-vector-wrong-arity-effects",
       "source": "(do (def metadata-vector-effects (atom 0)) (try ([1] (do (reset! metadata-vector-effects 1) 0) (do (reset! metadata-vector-effects (+ @metadata-vector-effects 10)) 1) (do (reset! metadata-vector-effects (+ @metadata-vector-effects 100)) 2)) (catch :default e @metadata-vector-effects)))",
       "expected": "111"
+    },
+    {
+      "id": "callee-order-nil",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) nil)] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg :error]"
+    },
+    {
+      "id": "callee-order-vector",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) [])] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg :error]"
+    },
+    {
+      "id": "callee-order-keyword",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) :key)] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg]"
+    },
+    {
+      "id": "callee-order-map",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) {})] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg]"
+    },
+    {
+      "id": "callee-order-seq",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) (list 1 2))] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :error]"
+    },
+    {
+      "id": "callee-order-string",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) \"text\")] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :error]"
+    },
+    {
+      "id": "callee-order-boolean",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) true)] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :error]"
+    },
+    {
+      "id": "callee-order-wrong-arity",
+      "source": "(let [a (atom []) f (do (swap! a conj :callee) (fn [] 1))] (try (f (do (swap! a conj :arg) :key)) (catch :default e (swap! a conj :error))) @a)",
+      "expected": "[:callee :arg :error]"
+    },
+    {
+      "id": "macro-written-positions",
+      "source": "(meta (preserve-argument ^{:line 12 :column 42 :file \"user\" :doc 7} [1]))",
+      "expected": "{:line 12, :column 42, :file \"user\", :doc 7}"
+    },
+    {
+      "id": "macro-implicit-positions",
+      "source": "(meta (preserve-argument [1]))",
+      "expected": "nil"
+    },
+    {
+      "id": "macro-reordered-positions",
+      "source": "(mapv meta (switch-arguments ^{:line 17} [1] [1]))",
+      "expected": "[nil {:line 17}]"
+    },
+    {
+      "id": "macro-filtered-positions",
+      "source": "(meta (filtered-argument ^{:line 12 :doc 7} [1]))",
+      "expected": "{:line 12, :doc 7}"
+    },
+    {
+      "id": "macro-keyword-position",
+      "source": "(meta (preserve-argument ^:file [1]))",
+      "expected": "{:file true}"
+    },
+    {
+      "id": "macro-generated-positions",
+      "source": "(meta (annotated-argument [1]))",
+      "expected": "{:line 12, :doc 7}"
+    },
+    {
+      "id": "macro-located-positions",
+      "source": "(meta (located-argument [1]))",
+      "expected": "{:line 17, :column 9, :end-line 100, :end-column 101, :doc 42}"
+    },
+    {
+      "id": "macro-relocated-positions",
+      "source": "(meta (relocated-argument [1]))",
+      "expected": "{:line 17}"
+    },
+    {
+      "id": "macro-changed-end-position",
+      "source": "(meta (moved-end [1]))",
+      "expected": "{:end-line 100}"
     }
   ]
 }

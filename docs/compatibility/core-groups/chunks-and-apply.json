@@ -1,0 +1,62 @@
+[
+  {
+    "id": "runtime:IChunk:871",
+    "source-sha256": "9fbb6fa1b28e4ac82306b82e0417e3369dcc1d070cdc97003560c62ba4928805",
+    "patch": null
+  },
+  {
+    "id": "runtime:IChunkedSeq:876",
+    "source-sha256": "550ec3c46000e3a23e175c5f01fd50264d436737f47baf4eec2c43c8e8420ed2",
+    "patch": null
+  },
+  {
+    "id": "runtime:IChunkedNext:883",
+    "source-sha256": "5fbc4536f7003e21ef83d0200c3dfb36a47d72c8aa2890795881d2cbe130c333",
+    "patch": null
+  },
+  {
+    "id": "runtime:ArrayChunk:3690",
+    "source-sha256": "333e6efaaf40da955693cafa95b637aa1fef0a27cbf77226217fa1cb539a9126",
+    "patch": "docs/compatibility/patches/metadata-chunked-ArrayChunk.json"
+  },
+  {
+    "id": "runtime:array-chunk:3714",
+    "source-sha256": "f3e4d329c8cadea5daf7b24e371fd1d72fa2cf0a79e9ab4ce86c4402389daddc",
+    "patch": "docs/compatibility/patches/metadata-chunked-array-chunk.json"
+  },
+  {
+    "id": "runtime:ChunkedSeq:5968",
+    "source-sha256": "08f17ae1e89e79fb17ed94ef40152f5c84585e2a14517b52b2362baa602949b7",
+    "patch": "docs/compatibility/patches/chunked-seq-offset.json"
+  },
+  {
+    "id": "runtime:chunked-seq:6069",
+    "source-sha256": "e8c9767107a5e11472b988225c612c2e895c41f748f1c07e8cefa241d02a6b0c",
+    "patch": "docs/compatibility/patches/metadata-chunked-chunked-seq.json"
+  },
+  {
+    "id": "runtime:bounded-count:3928",
+    "source-sha256": "d63700971866bf77e738fe14d1e4bf7479485d353c577543c79efff07b58b5ea",
+    "patch": "docs/compatibility/patches/apply-bounded-count.json"
+  },
+  {
+    "id": "runtime:spread:3940",
+    "source-sha256": "c1c94e15c0056ee7785273dc1a460c1606e80fdb440fdfd947c0191e8e052902",
+    "patch": "docs/compatibility/patches/apply-spread.json"
+  },
+  {
+    "id": "runtime:list*:3974",
+    "source-sha256": "85095026161d0706fd7094c83e89741d37a547530ac9e1fd6c4ecb8acee42600",
+    "patch": "docs/compatibility/patches/apply-list-star.json"
+  },
+  {
+    "id": "runtime:next*:4059",
+    "source-sha256": "093facc2d56831859066c5f53f337f02dd0a79657320d594f35de7fbe3f3f331",
+    "patch": "docs/compatibility/patches/apply-next-star.json"
+  },
+  {
+    "id": "runtime:apply:4100",
+    "source-sha256": "fa0746b45b6cbb451e3fbf04e57e29b7db2864f75b1e415a87f735069cf3b672",
+    "patch": "docs/compatibility/patches/apply-apply.json"
+  }
+]

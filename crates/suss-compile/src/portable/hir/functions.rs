@@ -211,11 +211,15 @@ impl Analyzer<'_> {
                 methods.push(method);
             }
         }
-        // The pinned compiler warns on duplicate fixed arities and executes the last body.
-        methods.reverse();
-        let mut arities = BTreeSet::new();
-        methods.retain(|method| arities.insert((method.parameters.len(), method.variadic)));
-        methods.reverse();
+        let mut fixed_arities = BTreeSet::new();
+        for method in methods.iter().filter(|method| !method.variadic) {
+            if !fixed_arities.insert(method.parameters.len()) {
+                return Err(fail(
+                    form.span.clone(),
+                    "Can't have 2 overloads with same arity",
+                ));
+            }
+        }
         let variadic: Vec<_> = methods.iter().filter(|method| method.variadic).collect();
         if variadic.len() > 1
             || variadic.first().is_some_and(|method| {
@@ -455,9 +459,9 @@ impl Analyzer<'_> {
         self.next_loop += 1;
         let outer_target = self
             .target
-            .replace((target, parameters.len() - usize::from(object_method)));
+            .replace((target, parameters.len() - usize::from(method_receiver)));
         let mut bindings = Vec::new();
-        for parameter in parameters.iter().skip(usize::from(object_method)) {
+        for parameter in parameters.iter().skip(usize::from(method_receiver)) {
             let id = BindingId(self.next);
             self.next += 1;
             bindings.push(Binding {
@@ -547,8 +551,8 @@ impl Analyzer<'_> {
             let parameter = parameters
                 .first()
                 .ok_or_else(|| fail(form.span.clone(), "Protocol method requires a receiver"))?;
-            // The pin anchors a method's physical receiver across recur. The
-            // first recur operand still evaluates, but does not replace `this`.
+            // Inline methods retain their receiver across recur. Only the
+            // parameters after it participate in the recurrence loop.
             self.remap_local(&parameter.name, parameter.id, Type::Value);
         }
         if let Some(receiver_type) = receiver_type {
@@ -605,7 +609,7 @@ impl Analyzer<'_> {
             // captures. Keep the genuine body before parameter conversions.
             self.primitive_methods.insert(target, primitive_returns::Method {
                 body: inner_body.clone(), return_hint, casts: source_casts,
-                parameters: parameters.iter().zip(source_parameters).skip(usize::from(object_method))
+                parameters: parameters.iter().zip(source_parameters).skip(usize::from(method_receiver))
                     .map(|(parameter, primitive)| (parameter.name.clone(), primitive)).collect(),
             });
         }

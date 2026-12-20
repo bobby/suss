@@ -31,7 +31,7 @@ fn primitive_let_star_executes_directly_and_from_compiled_macros_in_both_phases(
                 "{source}: {actual:?}"
             );
         }
-        let source = "(do (def primitive-visits 0) (let* [base (do (set! primitive-visits (+ (* primitive-visits 10) 1)) 40) copy (do (set! primitive-visits (+ (* primitive-visits 10) 2)) (+ base 2))] copy))";
+        let source = "(do (def primitive-visits 0) (let* [base (do (def primitive-visits (+ (* primitive-visits 10) 1)) 40) copy (do (def primitive-visits (+ (* primitive-visits 10) 2)) (+ base 2))] copy))";
         let value = session.eval_with_macros(source, &mut macros).unwrap();
         let visits = session
             .eval_with_macros("primitive-visits", &mut macros)

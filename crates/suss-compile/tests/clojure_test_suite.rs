@@ -535,9 +535,20 @@ impl Harness {
                 .map(|(_, index)| index.to_string())
                 .collect::<Vec<_>>()
                 .join(" ");
-            if let Err(error) = self.eval(&format!(
+            // The sampling checks repeatedly traverse 10,000 elements per
+            // draw in both lazy and transduced form. Bound the whole group
+            // independently, then restore the ordinary limit even on a trap.
+            let fuel = match namespace.as_str() {
+                "clojure.core-test.random-sample" => 100_000_000_000,
+                "clojure.core-test.rand-nth" => 2_000_000_000,
+                _ => OPERATION_FUEL,
+            };
+            self.session.set_operation_fuel(fuel);
+            let result = self.eval(&format!(
                 "({HARNESS}/run-group! [{indices}] {namespace_index})"
-            )) {
+            ));
+            self.session.set_operation_fuel(OPERATION_FUEL);
+            if let Err(error) = result {
                 for (test, _) in &group {
                     test_failures.push(json!({"test": test, "stage": session_stage(&error),
                                               "diagnostic": self.diagnostic(&error)}));
@@ -687,7 +698,7 @@ fn observation_capture_and_host_decoding_do_not_force_pending_guest_values() {
       (def capture-effects 0)
       (def capture-pending
         (new suss.core/LazySeq nil
-          (fn [] (set! capture-effects (+ capture-effects 1))
+          (fn [] (def capture-effects (+ capture-effects 1))
                  (throw (suss.bootstrap/error "observation forced pending code")))
           nil nil))
       (suss.harness.test/register! 'pending
@@ -975,14 +986,6 @@ reference.update(namespaces=[name],tests=[test],
 expected=[(x['test'],x['ordinal']) for x in reference['assertions']]
 assert expected==[(test,n) for n in range(1,14)]
 observed=json.loads(Path(sys.argv[2]).read_text())
-# The :default branch Suss now selects (#334) tests when-let's arity with
-# macroexpand, which Suss lacks (#28). Until it exists the namespace stops
-# there; then this check fails, and the full comparison below applies again.
-blocked=[{'namespace':name,'status':'failure','stage':'namespace',
-          'diagnostic':name+' (Some("<root>/clojure/core_test/when_let.cljc")): Unresolved Runtime name macroexpand at bytes 244..2234'}]
-if observed['namespaces']==blocked:
-    print('BLOCKED on macroexpand (#28)')
-    sys.exit(0)
 actual=[(x['test'],x['ordinal']) for x in observed['assertions']]
 counts,failures=suite.compare(reference,observed)
 print(json.dumps({'counts':counts,'failures':failures,

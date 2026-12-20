@@ -12,10 +12,10 @@
 ;; Original loader declarations for retained source's mutual references.
 ;; Pending helpers remain uninitialized and fail if invoked; no fake implementations.
 ;; Every deftype's default toString calls this (#304).
-(declare ^:private object-string)
+(declare ^:private object-string ^:private duplicate-key!)
 (declare List EmptyList Cons IndexedSeq seq first rest next prim-seq array-seq cons count
   counted? list? sequential? seqable? accumulating-seq-count empty-ordered-hash
-  Reduced reduced reduced? ensure-reduced unreduced deref iterable? iter-reduce reduce
+  Reduced reduced reduced? ensure-reduced unreduced deref -deref-with-timeout iterable? iter-reduce reduce
   pr-str* -indexOf -lastIndexOf equiv-sequential = hash-ordered-coll seq-reduce
   array-reduce IndexedSeqIterator RSeq to-array indexed? neg? linear-traversal-nth nth str_ type type->str MetaFn apply with-meta meta Symbol Keyword hash-symbol hash-keyword get -write)
 
@@ -41,6 +41,13 @@
 (def date-from-ms
   (fn [milliseconds]
     (BootstrapDate. (suss.bootstrap/f64-time-clip milliseconds))))
+
+;; java.util.Date.hashCode folds the signed epoch milliseconds once.
+(def ^:private date-hash-code
+  (fn [o]
+    (let [ms (suss.bootstrap/cast (.valueOf o) 4)]
+      (suss.bootstrap/int-value
+        (suss.bootstrap/long-bit-xor ms (suss.bootstrap/long-unsigned-bit-shift-right ms 32))))))
 
 (declare PersistentVector MapEntry TransientVector tv-editable-root tv-editable-tail chunked-seq integer?)
 
@@ -156,6 +163,63 @@
         (if (< i n)
           (do (aset a i (aget arr i)) (recur (inc i)))
           a))))))
+
+;; select-keys needs the stored entry from later associative collections.
+(declare find associative?)
+
+;; A boolean comparator may need a second call with the same two keys.
+;; In sort-by, extract the keys before deciding whether to reverse the test.
+(def ^:private compare-with
+  (fn [comp x y]
+    (let [result (comp x y)]
+      (if (suss.bootstrap/boolean? result)
+        (if result -1 (if (comp y x) 1 0))
+        (suss.bootstrap/int-value result)))))
+
+;; Clojure compares strings by the first unequal UTF-16 units, then length.
+;; Identifiers share this comparison for both namespaces and names.
+(def ^:private compare-utf16
+  (fn [a b]
+    (let [na (.-length a) nb (.-length b)]
+      (loop [i 0]
+        (if (and (< i na) (< i nb))
+          (let [x (.charCodeAt a i) y (.charCodeAt b i)]
+            (if (== x y) (recur (inc i)) (suss.bootstrap/cast (- x y) 1)))
+          (suss.bootstrap/cast (- na nb) 1))))))
+
+;; A map consumes one pair or a sequence of entries. Check each entry before
+;; asking for the next one so rejection does not realize a lazy tail.
+(def ^:private conj-map-entry
+  (fn [m item]
+    (cond
+      (map-entry? item) (assoc m (key item) (val item))
+      (vector? item)
+      (if (== (count item) 2)
+        (assoc m (nth item 0) (nth item 1))
+        (throw (suss.bootstrap/error "Vector arg to map conj must be a pair")))
+      :else
+      (loop [ret m entries (seq item)]
+        (if entries
+          (let [entry (first entries)]
+            (if (map-entry? entry)
+              (recur (assoc ret (key entry) (val entry)) (next entries))
+              (throw (suss.bootstrap/error "Expected a map entry"))))
+          ret)))))
+
+;; hash-combine hashes its second argument using Java hashCode. The Symbol
+;; implementation already has the namespace hash and combines those bits.
+(declare ^:private case-hash-code)
+(def ^:private combine-hash-bits
+  (fn [seed h]
+    (bit-xor seed
+      (+ h 0x9e3779b9 (bit-shift-left seed 6) (bit-shift-right seed 2)))))
+
+;; The bootstrap installs rand after the sequence functions.
+(declare rand rand-int)
+
+;; Pattern helpers follow the Pattern type and UTF-16 string operations.
+(declare ^:private rx-pattern? ^:private rx-parse ^:private rx-pattern ^:private rx-program
+         ^:private rx-find ^:private rx-sequence)
 (def identity "Returns its argument." (fn [x] x))
 
 (def not (fn [x] (if x false true)))
@@ -352,7 +416,9 @@
    consistent with =, different from .hashCode.
    See http://clojure.org/data_structures#hash for full algorithms."
   (fn [hash-basis count]
-  (let [h1 m3-seed
+  (let [hash-basis (suss.bootstrap/cast hash-basis 1)
+        count (suss.bootstrap/cast count 1)
+        h1 m3-seed
         k1 (m3-mix-K1 hash-basis)
         h1 (m3-mix-H1 h1 k1)]
     (m3-fmix h1 count))))
@@ -407,12 +473,9 @@
         low  (suss.bootstrap/f64-word4 buf)]
     (hash-long high low))))
 
-(def hash-combine (fn [seed hash]
-  ; a la boost
-  (bit-xor seed
-    (+ hash 0x9e3779b9
-      (bit-shift-left seed 6)
-      (bit-shift-right seed 2)))))
+(def hash-combine
+  (fn [seed value]
+    (combine-hash-bits (suss.bootstrap/cast seed 1) (case-hash-code value))))
 
 (deftype List [meta first rest count ^:mutable __hash]
   Object
@@ -663,18 +726,6 @@
   (-count [_]
     (let [remaining (- (indexed-length arr) i)] (if (> 0 remaining) 0 remaining)))
 
-  IIndexed
-  (-nth [coll n]
-    (let [i (+ n i)]
-      (if (and (<= 0 i) (< i (indexed-length arr)))
-        (indexed-get arr i)
-        (throw (suss.bootstrap/error "Index out of bounds")))))
-  (-nth [coll n not-found]
-    (let [i (+ n i)]
-      (if (and (<= 0 i) (< i (indexed-length arr)))
-        (indexed-get arr i)
-        not-found)))
-
   ISequential
   IEquiv
   (-equiv [coll other] (equiv-sequential coll other))
@@ -696,13 +747,7 @@
     (array-reduce arr f start i))
 
   IHash
-  (-hash [coll] (hash-ordered-coll coll))
-
-  IReversible
-  (-rseq [coll]
-    (let [c (-count coll)]
-      (if (pos? c)
-        (RSeq. coll (dec c) nil)))))
+  (-hash [coll] (hash-ordered-coll coll)))
 
 (def ^seq seq
   "Returns a seq on the collection. If the collection is
@@ -790,7 +835,7 @@
 
 (def counted?
   "Returns true if coll implements count in constant time"
-  (fn [x] (satisfies? ICounted x)))
+  (fn [x] (and (some? x) (satisfies? ICounted x))))
 
 (def list?
   "Returns true if x implements IList"
@@ -803,7 +848,7 @@
 
 (def accumulating-seq-count (fn [coll]
   (loop [s (seq coll) acc 0]
-    (if (counted? s) ; assumes nil is counted, which it currently is
+    (if (or (nil? s) (counted? s))
       (+ acc (-count s))
       (recur (next s) (inc acc))))))
 
@@ -937,8 +982,9 @@
    most-recently-committed value of ref. When applied to a var
    or atom, returns its current state. When applied to a delay, forces
    it if not already forced. See also - realized?."
-  (fn [o]
-  (-deref o)))
+  (fn
+    ([o] (-deref o))
+    ([o msec timeout-val] (-deref-with-timeout o msec timeout-val))))
 
 (def array-reduce
   (fn ([arr f]
@@ -1201,81 +1247,77 @@
   bounds, nth throws an exception unless not-found is supplied.  nth
   also works for strings, arrays, regex Matchers and Lists, and,
   in O(n) time, for sequences."
-  (fn ([coll n]
-    ;; A vector's element, read directly (#378); a miss, or a nil element,
-    ;; takes the general path.
-    (let [x (suss.bootstrap/vector-nth coll n)]
-    (if-not (suss.bootstrap/nil? x)
-      x
-    (cond
-      (not (number? n))
-      (throw (suss.bootstrap/error "Index argument to nth must be a number"))
+  (fn
+    ([coll n]
+      ;; A missing or nil vector element takes the general path.
+      (let [n (suss.bootstrap/cast n 1)
+            x (suss.bootstrap/vector-nth coll n)]
+        (if-not (suss.bootstrap/nil? x)
+          x
+          (cond
+            (nil? coll)
+            coll
 
-      (nil? coll)
-      coll
+            (implements? IIndexed coll)
+            (-nth coll n)
 
-      (implements? IIndexed coll)
-      (-nth coll n)
+            (array? coll)
+            (if (< -1 n (alength coll))
+              (aget coll n)
+              (throw (suss.bootstrap/error "Index out of bounds")))
 
-      (array? coll)
-      (if (and (< -1 n (alength coll)))
-        (aget coll (int n))
-        (throw (suss.bootstrap/error "Index out of bounds")))
+            (string? coll)
+            (if (< -1 n (.-length coll))
+              (.charAt coll n)
+              (throw (suss.bootstrap/error "Index out of bounds")))
 
-      (string? coll)
-      (if (and (< -1 n (.-length coll)))
-        (.charAt coll (int n))
-        (throw (suss.bootstrap/error "Index out of bounds")))
+            (or (implements? ISeq coll)
+                (implements? ISequential coll))
+            (if (neg? n)
+              (throw (suss.bootstrap/error "Index out of bounds"))
+              (linear-traversal-nth coll n))
 
-      (or (implements? ISeq coll)
-          (implements? ISequential coll))
-      (if (neg? n)
-        (throw (suss.bootstrap/error "Index out of bounds"))
-        (linear-traversal-nth coll n))
+            (native-satisfies? IIndexed coll)
+            (-nth coll n)
 
-      (native-satisfies? IIndexed coll)
-      (-nth coll n)
+            :else
+            (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
+                                  "nth not supported on this type: "
+                                  "nth not supported on this type ")
+                                (type->str (type coll)))))))))
+    ([coll n not-found]
+      (let [n (suss.bootstrap/cast n 1)]
+        (cond
+          (nil? coll)
+          not-found
 
-      :else
-      (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
-                            "nth not supported on this type: "
-                            "nth not supported on this type ")
-                          (type->str (type coll)))))))))
-  ([coll n not-found]
-    (cond
-      (not (number? n))
-      (throw (suss.bootstrap/error "Index argument to nth must be a number."))
+          (implements? IIndexed coll)
+          (-nth coll n not-found)
 
-      (nil? coll)
-      not-found
+          (array? coll)
+          (if (< -1 n (alength coll))
+            (aget coll n)
+            not-found)
 
-      (implements? IIndexed coll)
-      (-nth coll n not-found)
+          (string? coll)
+          (if (< -1 n (.-length coll))
+            (.charAt coll n)
+            not-found)
 
-      (array? coll)
-      (if (and (< -1 n (alength coll)))
-        (aget coll (int n))
-        not-found)
+          (or (implements? ISeq coll)
+              (implements? ISequential coll))
+          (if (neg? n)
+            not-found
+            (linear-traversal-nth coll n not-found))
 
-      (string? coll)
-      (if (and (< -1 n (.-length coll)))
-        (.charAt coll (int n))
-        not-found)
+          (native-satisfies? IIndexed coll)
+          (-nth coll n not-found)
 
-      (or (implements? ISeq coll)
-          (implements? ISequential coll))
-      (if (neg? n)
-        not-found
-        (linear-traversal-nth coll n not-found))
-
-      (native-satisfies? IIndexed coll)
-      (-nth coll n not-found)
-
-      :else
-      (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
-                            "nth not supported on this type: "
-                            "nth not supported on this type ")
-                          (type->str (type coll)))))))))
+          :else
+          (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
+                                "nth not supported on this type: "
+                                "nth not supported on this type ")
+                              (type->str (type coll))))))))))
 
 (def -indexOf
   (fn ([coll x]
@@ -1433,7 +1475,7 @@
     (false? o) 1237
 
     (instance? BootstrapDate o)
-    (bit-xor (.valueOf o) 0)
+    (date-hash-code o)
 
     (nil? o) 0
 
@@ -1445,11 +1487,22 @@
    collection implementing Iterable.
    See http://clojure.org/data_structures#hash for full algorithms."
   (fn [coll]
-  (loop [n 0 hash-code 1 coll (seq coll)]
-    (if-not (nil? coll)
-      (recur (inc n) (bit-or (+ (imul 31 hash-code) (hash (first coll))) 0)
-        (next coll))
-      (mix-collection-hash hash-code n)))))
+    (cond
+      (or (implements? ICollection coll) (implements? ISeq coll))
+      (loop [n 0 h 1 xs (seq coll)]
+        (if xs
+          (recur (inc n) (bit-or (+ (imul 31 h) (hash (first xs))) 0) (next xs))
+          (mix-collection-hash h n)))
+
+      (implements? IIterable coll)
+      (let [it (-iterator coll)]
+        (loop [n 0 h 1]
+          (if (.hasNext it)
+            (recur (inc n) (bit-or (+ (imul 31 h) (hash (.next it))) 0))
+            (mix-collection-hash h n))))
+
+      :else
+      (throw (suss.bootstrap/error "hash-ordered-coll requires an iterable collection")))))
 
 (def ^number hash-unordered-coll
   "Returns the hash code, consistent with =, for an external unordered
@@ -1844,7 +1897,7 @@
   (-pr-writer [o writer opts]))
 
 (def hash-symbol (fn [sym]
-  (hash-combine
+  (combine-hash-bits
     (m3-hash-unencoded-chars (.-name sym))
     (hash-string* (.-ns sym)))))
 
@@ -2161,7 +2214,7 @@
   (-seq [coll]
     (cond
       (zero? cnt) nil
-      (<= cnt 32) (IndexedSeq. tail 0 nil)
+      (<= cnt 32) (chunked-seq coll tail 0 0)
       :else (chunked-seq coll (first-array-for-longvec coll) 0 0)))
 
   IDrop
@@ -2832,10 +2885,7 @@
 
   IFn
   (-invoke [node k]
-    (-nth node k))
-
-  (-invoke [node k not-found]
-    (-nth node k not-found)))
+    (-nth node k)))
 
 (def map-entry?
   (fn [x]
@@ -2955,17 +3005,7 @@
   (-meta [coll] meta)
 
   ICollection
-  (-conj [coll entry]
-    (if (vector? entry)
-      (-assoc coll (-nth entry 0) (-nth entry 1))
-      (loop [ret coll es (seq entry)]
-        (if (nil? es)
-          ret
-          (let [e (first es)]
-            (if (vector? e)
-              (recur (-assoc ret (-nth e 0) (-nth e 1))
-                     (next es))
-              (throw (suss.bootstrap/error "conj on a map takes map entries or seqables of map entries"))))))))
+  (-conj [coll entry] (conj-map-entry coll entry))
 
   IEmptyableCollection
   (-empty [coll] (-with-meta (.-EMPTY PersistentArrayMap) meta))
@@ -4350,17 +4390,7 @@
   (-meta [coll] meta)
 
   ICollection
-  (-conj [coll entry]
-    (if (vector? entry)
-      (-assoc coll (-nth entry 0) (-nth entry 1))
-      (loop [ret coll es (seq entry)]
-        (if (nil? es)
-          ret
-          (let [e (first es)]
-            (if (vector? e)
-              (recur (-assoc ret (-nth e 0) (-nth e 1))
-                     (next es))
-              (throw (suss.bootstrap/error "conj on a map takes map entries or seqables of map entries"))))))))
+  (-conj [coll entry] (conj-map-entry coll entry))
 
   IEmptyableCollection
   (-empty [coll] (-with-meta (.-EMPTY PersistentHashMap) meta))
@@ -4828,9 +4858,6 @@
   (-invoke [coll k]
     (let [x (suss.bootstrap/map-contains coll k)]
       (if (suss.bootstrap/fast-path-miss? x) (-lookup coll k) (if x k nil))))
-  (-invoke [coll k not-found]
-    (let [x (suss.bootstrap/map-contains coll k)]
-      (if (suss.bootstrap/fast-path-miss? x) (-lookup coll k not-found) (if x k not-found))))
 
   IEditableCollection
   (-as-transient [coll] (TransientHashSet. (-as-transient hash-map))))
@@ -4959,7 +4986,7 @@
   (-with-meta [coll new-meta]
     (if (identical? new-meta meta)
       coll
-      (LazySeq. new-meta (fn* [] (-seq coll)) nil __hash)))
+      (LazySeq. new-meta nil (-seq coll) __hash)))
 
   IMeta
   (-meta [coll] meta)
@@ -5314,8 +5341,6 @@
   IFn
   (-invoke [coll k]
     (-nth coll k))
-  (-invoke [coll k not-found]
-    (-nth coll k not-found))
 
   IIterable
   (-iterator [coll]
@@ -5323,17 +5348,15 @@
       (ranged-iterator v start end)
       (seq-iter coll))))
 
-(def build-subvec (fn [meta v start end __hash]
-  (if (instance? Subvec v)
-    (recur meta (.-v v) (+ (.-start v) start) (+ (.-start v) end) __hash)
-    (do
-      (when-not (vector? v)
-        (throw (suss.bootstrap/error "v must satisfy IVector")))
-      (when (or (neg? start)
-                (< end start)
-                (> end (count v)))
-        (throw (suss.bootstrap/error "Index out of bounds")))
-      (Subvec. meta v start end __hash)))))
+(def build-subvec
+  (fn [meta v start end __hash]
+    (when-not (vector? v)
+      (throw (suss.bootstrap/error "v must satisfy IVector")))
+    (when (or (neg? start) (< end start) (> end (count v)))
+      (throw (suss.bootstrap/error "Index out of bounds")))
+    (if (instance? Subvec v)
+      (recur meta (.-v v) (+ (.-start v) start) (+ (.-start v) end) __hash)
+      (Subvec. meta v start end __hash))))
 
 (def subvec (fn
   ([v start]
@@ -5341,7 +5364,7 @@
   ([v start end]
    (when (or (nil? start) (nil? end))
      (throw (suss.bootstrap/error "Assert failed: (and (not (nil? start)) (not (nil? end)))")))
-   (build-subvec nil v (bit-or start 0) (bit-or end 0) nil))))
+   (build-subvec nil v (suss.bootstrap/cast start 1) (suss.bootstrap/cast end 1) nil))))
 
 (def mod
   "Modulus of num and div. Truncates toward negative infinity."
@@ -5356,9 +5379,11 @@
 (fn [a] (if (suss.bootstrap/number? a) (suss.bootstrap/abs a) (throw (suss.bootstrap/error "abs requires number operands")))))
 
 (def NaN?
-"Returns true if num is NaN, else false"
-(fn [val]
-  (let [n (suss.bootstrap/f64-coerce val)] (not (cljs.core/== n n)))))
+  "Returns true if num is NaN, else false"
+  (fn [val]
+    (if (suss.bootstrap/number? val)
+      (and (suss.bootstrap/double? val) (not (cljs.core/== val val)))
+      (throw (suss.bootstrap/error "NaN? requires a number")))))
 
 (def integer?
 "Returns true if n is an integer."
@@ -6014,23 +6039,23 @@
   (-first [coll] (first front))
   (-rest  [coll]
     (if-let [f1 (next front)]
-      (PersistentQueueSeq. meta f1 rear nil)
+      (PersistentQueueSeq. nil f1 rear nil)
       (if (nil? rear)
         (-empty coll)
-        (PersistentQueueSeq. meta rear nil nil))))
+        (PersistentQueueSeq. nil rear nil nil))))
 
   INext
   (-next [coll]
     (if-let [f1 (next front)]
-      (PersistentQueueSeq. meta f1 rear nil)
+      (PersistentQueueSeq. nil f1 rear nil)
       (when (some? rear)
-        (PersistentQueueSeq. meta rear nil nil))))
+        (PersistentQueueSeq. nil rear nil nil))))
 
   ICollection
   (-conj [coll o] (cons o coll))
 
   IEmptyableCollection
-  (-empty [coll] (-with-meta (.-EMPTY List) meta))
+  (-empty [coll] (.-EMPTY List))
 
   ISequential
   IEquiv
@@ -6515,10 +6540,13 @@
     (loop [ret {} keys (seq keyseq)]
       (if keys
         (let [key   (first keys)
-              entry (get map key :cljs.core/not-found)]
+              entry (cond
+                      (nil? map) nil
+                      (associative? map) (find map key)
+                      :else (throw (suss.bootstrap/error "Expected an associative collection")))]
           (recur
-           (if (not= entry :cljs.core/not-found)
-             (assoc ret key entry)
+           (if entry
+             (conj ret entry)
              ret)
            (next keys)))
         (-with-meta ret (meta map))))))
@@ -6546,7 +6574,7 @@
   (fn ([] (gensym "G__"))
   ([prefix-string]
      (when (suss.bootstrap/nil? gensym_counter)
-       (set! gensym_counter (atom 0)))
+       (def gensym_counter (atom 0)))
      (symbol (str_ prefix-string (swap! gensym_counter inc))))))
 
 (def
@@ -6689,20 +6717,14 @@
         (suss.bootstrap/number? x)
         (if (suss.bootstrap/number? y)
           (default-compare__ x y)
-          (let [compare-x-text__ (str_ x)
-                        compare-y-text__ (str_ y)]
-                    (throw (suss.bootstrap/error
-                             (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))
+          (throw (suss.bootstrap/error "Cannot compare values")))
         (satisfies? IComparable x) (-compare x y)
-        :else
-        (if (and (or (suss.bootstrap/string? x) (array? x)
-                     (cljs.core/== x true) (cljs.core/== x false))
-                 (cljs.core/== (type x) (type y)))
-          (default-compare__ x y)
-          (let [compare-x-text__ (str_ x)
-                        compare-y-text__ (str_ y)]
-                    (throw (suss.bootstrap/error
-                             (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))))
+        (and (suss.bootstrap/string? x) (suss.bootstrap/string? y))
+        (compare-utf16 x y)
+        (and (or (array? x) (cljs.core/== x true) (cljs.core/== x false))
+             (cljs.core/== (type x) (type y)))
+        (default-compare__ x y)
+        :else (throw (suss.bootstrap/error "Cannot compare values"))))))
 
 (def ^:private compare-indexed
   "Compare indexed collection."
@@ -6759,36 +6781,30 @@ reduces them without incurring seq initialization"
            val)))))))
 
 (def ^:private compare-symbols
-  (let [default-compare__ (fn [a b]
-                           (if (cljs.core/> a b) 1
-                             (if (cljs.core/< a b) -1 0)))]
-    (fn [a b]
+  (fn [a b]
   (cond
    (cljs.core/== (.-str a) (.-str b)) 0
    (and (not (.-ns a)) (.-ns b)) -1
    (.-ns a) (if-not (.-ns b)
               1
-              (let [nsc (default-compare__ (.-ns a) (.-ns b))]
+              (let [nsc (compare-utf16 (.-ns a) (.-ns b))]
                 (if (cljs.core/== 0 nsc)
-                  (default-compare__ (.-name a) (.-name b))
+                  (compare-utf16 (.-name a) (.-name b))
                   nsc)))
-   :default (default-compare__ (.-name a) (.-name b))))))
+   :default (compare-utf16 (.-name a) (.-name b)))))
 
 (def ^:private compare-keywords
-  (let [default-compare__ (fn [a b]
-                           (if (cljs.core/> a b) 1
-                             (if (cljs.core/< a b) -1 0)))]
-    (fn [a b]
+  (fn [a b]
   (cond
    (cljs.core/== (.-fqn a) (.-fqn b)) 0
    (and (not (.-ns a)) (.-ns b)) -1
    (.-ns a) (if-not (.-ns b)
               1
-              (let [nsc (default-compare__ (.-ns a) (.-ns b))]
+              (let [nsc (compare-utf16 (.-ns a) (.-ns b))]
                 (if (cljs.core/== 0 nsc)
-                  (default-compare__ (.-name a) (.-name b))
+                  (compare-utf16 (.-name a) (.-name b))
                   nsc)))
-   :default (default-compare__ (.-name a) (.-name b))))))
+   :default (compare-utf16 (.-name a) (.-name b)))))
 
 (def ^:private balance-left
   (fn [key val ins right]
@@ -7016,10 +7032,7 @@ reduces them without incurring seq initialization"
 
   IFn
   (-invoke [node k]
-    (suss.bootstrap/direct-protocol-call IIndexed -nth node k))
-
-  (-invoke [node k not-found]
-    (suss.bootstrap/direct-protocol-call IIndexed -nth node k not-found)))
+    (suss.bootstrap/direct-protocol-call IIndexed -nth node k)))
 
 (deftype RedNode [key val left right ^:mutable __hash]
   Object
@@ -7183,10 +7196,7 @@ reduces them without incurring seq initialization"
 
   IFn
   (-invoke [node k]
-    (suss.bootstrap/direct-protocol-call IIndexed -nth node k))
-
-  (-invoke [node k not-found]
-    (suss.bootstrap/direct-protocol-call IIndexed -nth node k not-found)))
+    (suss.bootstrap/direct-protocol-call IIndexed -nth node k)))
 
 (deftype StringIter [s ^:mutable i]
   Object
@@ -7575,17 +7585,7 @@ reduces them without incurring seq initialization"
   (-meta [coll] meta)
 
   ICollection
-  (-conj [coll entry]
-    (if (vector? entry)
-      (suss.bootstrap/direct-protocol-call IAssociative -assoc coll (-nth entry 0) (-nth entry 1))
-      (loop [ret coll es (seq entry)]
-        (if (suss.bootstrap/nil? es)
-          ret
-          (let [e (first es)]
-            (if (vector? e)
-              (recur (-assoc ret (-nth e 0) (-nth e 1))
-                     (next es))
-              (throw (suss.bootstrap/error "conj on a map takes map entries or seqables of map entries"))))))))
+  (-conj [coll entry] (conj-map-entry coll entry))
 
   IEmptyableCollection
   (-empty [coll] (PersistentTreeMap. comp nil 0 meta 0))
@@ -7799,16 +7799,17 @@ reduces them without incurring seq initialization"
 
   IFn
   (-invoke [coll k]
-    (suss.bootstrap/direct-protocol-call ILookup -lookup coll k))
-  (-invoke [coll k not-found]
-    (suss.bootstrap/direct-protocol-call ILookup -lookup coll k not-found)))
+    (suss.bootstrap/direct-protocol-call ILookup -lookup coll k)))
 
 (def ^{:doc "keyval => key val
   Returns a new sorted map with supplied mappings." :arglists '([& keyvals])} sorted-map
   (fn ([& keyvals]
      (loop [in (seq keyvals) out (.-EMPTY PersistentTreeMap)]
        (if in
-         (recur (nnext in) (assoc out (first in) (second in)))
+         (if (next in)
+           (recur (nnext in) (assoc out (first in) (second in)))
+           (let [k (first in)]
+             (throw (suss.bootstrap/error (str_ "No value supplied for key: " (if (suss.bootstrap/nil? k) "null" k))))))
          out)))))
 
 (def ^{:doc "keyval => key val
@@ -7817,7 +7818,10 @@ reduces them without incurring seq initialization"
      (loop [in (seq keyvals)
             out (PersistentTreeMap. (fn->comparator comparator) nil 0 nil 0)]
        (if in
-         (recur (nnext in) (assoc out (first in) (second in)))
+         (if (next in)
+           (recur (nnext in) (assoc out (first in) (second in)))
+           (let [k (first in)]
+             (throw (suss.bootstrap/error (str_ "No value supplied for key: " (if (suss.bootstrap/nil? k) "null" k))))))
          out)))))
 
 (def ^{:doc "Returns a new sorted set with supplied keys." :arglists '([& keys])} sorted-set
@@ -7917,7 +7921,8 @@ reduces them without incurring seq initialization"
 (def find
   (fn [coll k]
     (if (ifind? coll)
-      (-find coll k)
+      (when-not (and (vector? coll) (not (integer? k)))
+        (-find coll k))
       (when (and (not (nil? coll))
                  (associative? coll)
                  (contains? coll k))
@@ -8827,15 +8832,21 @@ reduces them without incurring seq initialization"
             (recur (inc multi-index__)))))
       (prim-seq nexts 0))))
 
-(def ^:private chunkIteratorSeq (fn [iter]
-  (cljs.core/LazySeq. nil (fn* [] (when ^boolean (.hasNext iter)
-      (let [arr (make-array 32)]
-        (loop [n 0]
-          (if (and (.hasNext iter) (< n 32))
-            (do
-              (aset arr n (.next iter))
-              (recur (inc n)))
-            (chunk-cons (array-chunk arr 0 n) (chunkIteratorSeq iter))))))) nil nil)))
+(def ^:private chunkIteratorSeq
+  (fn [iter]
+    ;; Probe eagerly, including at each chunk boundary. hasNext buffers
+    ;; the next output, so the thunk only consumes what it appends.
+    (when (.hasNext iter)
+      (cljs.core/LazySeq. nil
+        (fn* []
+          (let [arr (make-array 32)]
+            (loop [n 0]
+              (if (and (< n 32) (.hasNext iter))
+                (do
+                  (aset arr n (.next iter))
+                  (recur (inc n)))
+                (chunk-cons (array-chunk arr 0 n) (chunkIteratorSeq iter))))))
+        nil nil))))
 
 (deftype TransformerIterator [^:mutable buffer ^:mutable _next ^:mutable completed ^:mutable xf sourceIter multi]
   Object
@@ -9085,7 +9096,7 @@ reduces them without incurring seq initialization"
 (def ^:private get-global-hierarchy
   (fn []
     (when (nil? -global-hierarchy)
-      (set! -global-hierarchy (atom (make-hierarchy))))
+      (def ^:private -global-hierarchy (atom (make-hierarchy))))
     -global-hierarchy))
 
 (def ^:private swap-global-hierarchy!
@@ -9613,11 +9624,7 @@ reduces them without incurring seq initialization"
              n (alength a)
              scratch (suss.bootstrap/packed-array 6 n)
              runs (suss.bootstrap/packed-array 6 128)
-             cmp (fn [x y]
-                   (let [r (comp x y)]
-                     (if (suss.bootstrap/boolean? r)
-                       (if r -1 (if (comp y x) 1 0))
-                       (suss.bootstrap/int-value r))))]
+             cmp (fn [x y] (compare-with comp x y))]
          ;; Original adaptive stable merge sort. Natural runs retain numeric
          ;; comparison staging; binary insertion preserves equal-element order.
          ;; A bounded run stack merges adjacent runs with balanced lengths.
@@ -9814,6 +9821,582 @@ reduces them without incurring seq initialization"
   (fn [& objs]
     (binding [*print-readably* false]
       (apply prn objs))))
+
+(def subs
+  "Returns the substring of s beginning at start inclusive, and ending
+  at end (defaults to length of string), exclusive."
+  (fn
+    ([s start]
+     (if (suss.bootstrap/string? s)
+       (subs s start (.-length s))
+       (throw (suss.bootstrap/error "subs requires a string"))))
+    ([s start end]
+     (if (suss.bootstrap/string? s)
+       (let [lo (suss.bootstrap/cast start 1) hi (suss.bootstrap/cast end 1)]
+         (if (and (<= 0 lo) (<= lo hi) (<= hi (.-length s)))
+           (suss.bootstrap/string-slice s lo hi)
+           (throw (suss.bootstrap/error "String index out of range"))))
+       (throw (suss.bootstrap/error "subs requires a string"))))))
+
+(def pop!
+  "Removes the last item from a transient vector. If
+  the collection is empty, throws an exception. Returns tcoll"
+  (fn [tcoll] (-pop! tcoll)))
+
+(def comparator
+  "Returns a comparator based upon pred."
+  (fn [pred]
+    (fn [x y]
+      (cond (pred x y) -1 (pred y x) 1 :else 0))))
+
+(def sort-by
+  "Returns a sorted sequence of the items in coll, where the sort
+   order is determined by comparing (keyfn item). Comp can be a
+   boolean-valued comparison function or a numeric comparator.
+   Comp defaults to compare."
+  (fn
+    ([keyfn coll] (sort-by keyfn compare coll))
+    ([keyfn comp coll]
+     (sort (fn [x y] (compare-with comp (keyfn x) (keyfn y))) coll))))
+
+(def ^{:doc "Same as (first (first x))" :arglists '([coll])} ffirst
+  (fn [coll]
+  (first (first coll))))
+
+(def ^{:doc "Same as (next (first x))" :arglists '([coll])} nfirst
+  (fn [coll]
+  (next (first coll))))
+
+(def ^{:doc "Same as (first (next x))" :arglists '([coll])} fnext
+  (fn [coll]
+  (first (next coll))))
+
+(def ^{:doc "Returns the nth next of coll, (seq coll) when n is 0." :arglists '([coll n])} nthnext
+  (fn [coll n]
+    (let [fast? (if (instance? IndexedSeq coll)
+                  (suss.bootstrap/string? (.-arr coll))
+                  (implements? IDrop coll))
+          xs (when-not fast? (seq coll))]
+      (when (or fast? xs)
+        (when-not (number? n)
+          (throw (suss.bootstrap/error "nthnext requires a numeric offset")))
+        (if fast?
+          (if (pos? n)
+            (-drop coll (suss.bootstrap/cast (suss.bootstrap/f64-ceil n) 1))
+            (seq coll))
+          (loop [left n more xs]
+            (if (and more (pos? left))
+              (recur (dec left) (next more))
+              more)))))))
+
+(def ^{:arglists '([s])} chunk-next
+  (fn [s]
+  (if (implements? IChunkedNext s)
+    (-chunked-next s)
+    (seq (-chunked-rest s)))))
+
+(def ^{:doc "Returns true if given any argument." :arglists '([x])} any?
+  (fn [x] true))
+
+(def ^{:doc "Returns false if (pred x) is logical true for every x in
+  coll, else true." :arglists '([pred coll])} not-every?
+  (fn [pred coll] (not (every? pred coll))))
+
+(def ^{:doc "Returns false if (pred x) is logical true for any x in coll,
+  else true." :arglists '([pred coll])} not-any?
+  (fn [pred coll] (not (some pred coll))))
+
+(def ^{:doc "Returns a lazy sequence consisting of the result of applying f to 0
+  and the first item of coll, followed by applying f to 1 and the second
+  item in coll, etc, until coll is exhausted. Thus function f should
+  accept 2 arguments, index and item. Returns a stateful transducer when
+  no collection is provided." :arglists '([f] [f coll])} map-indexed
+  (fn ([f]
+    (fn [rf]
+      (let [i (volatile! -1)]
+        (fn
+          ([] (rf))
+          ([result] (rf result))
+          ([result input]
+            (rf result (f (vreset! i (inc @i)) input)))))))
+  ([f coll]
+    (letfn [(mapi [idx coll]
+              (LazySeq. nil (fn* []
+                (let [s (seq coll)] (when s
+                  (if (chunked-seq? s)
+                    (let [c (chunk-first s)
+                          size (count c)
+                          b (chunk-buffer size)]
+                      (loop [i 0] (when (< i size)
+                        (chunk-append b (f (+ idx i) (-nth c i))) (recur (inc i))))
+                      (chunk-cons (chunk b) (mapi (+ idx size) (chunk-rest s))))
+                    (cons (f idx (first s)) (mapi (inc idx) (rest s))))))) nil nil))]
+      (mapi 0 coll)))))
+
+(def ^{:doc "Returns a lazy sequence of the non-nil results of (f item). Note,
+  this means false return values will be included.  f must be free of
+  side-effects.  Returns a transducer when no collection is provided." :arglists '([f] [f coll])} keep
+  (fn ([f]
+   (fn [rf]
+     (fn
+       ([] (rf))
+       ([result] (rf result))
+       ([result input]
+          (let [v (f input)]
+            (if (nil? v)
+              result
+              (rf result v)))))))
+  ([f coll]
+   (LazySeq. nil (fn* []
+    (let [s (seq coll)] (when s
+      (if (chunked-seq? s)
+        (let [c (chunk-first s)
+              size (count c)
+              b (chunk-buffer size)]
+          (loop [i 0] (when (< i size)
+            (let [x (f (-nth c i))]
+              (when-not (nil? x)
+                (chunk-append b x))) (recur (inc i))))
+          (chunk-cons (chunk b) (keep f (chunk-rest s))))
+        (let [x (f (first s))]
+          (if (nil? x)
+            (keep f (rest s))
+            (cons x (keep f (rest s))))))))) nil nil))))
+
+(def ^{:doc "Returns a lazy sequence of the non-nil results of (f index item). Note,
+  this means false return values will be included.  f must be free of
+  side-effects.  Returns a stateful transducer when no collection is
+  provided." :arglists '([f] [f coll])} keep-indexed
+  (fn ([f]
+   (fn [rf]
+     (let [ia (volatile! -1)]
+       (fn
+         ([] (rf))
+         ([result] (rf result))
+         ([result input]
+            (let [i (vreset! ia (inc @ia))
+                  v (f i input)]
+              (if (nil? v)
+                result
+                (rf result v))))))))
+  ([f coll]
+     (letfn [(keepi [idx coll]
+               (LazySeq. nil (fn* []
+                (let [s (seq coll)] (when s
+                  (if (chunked-seq? s)
+                    (let [c (chunk-first s)
+                          size (count c)
+                          b (chunk-buffer size)]
+                      (loop [i 0] (when (< i size)
+                        (let [x (f (+ idx i) (-nth c i))]
+                          (when-not (nil? x)
+                            (chunk-append b x))) (recur (inc i))))
+                      (chunk-cons (chunk b) (keepi (+ idx size) (chunk-rest s))))
+                    (let [x (f idx (first s))]
+                      (if (nil? x)
+                        (keepi (inc idx) (rest s))
+                        (cons x (keepi (inc idx) (rest s))))))))) nil nil))]
+       (keepi 0 coll)))))
+
+(def ^{:doc "Takes a set of predicates and returns a function f that returns true if all of its
+  composing predicates return a logical true value against all of its arguments, else it returns
+  false. Note that f is short-circuiting in that it will stop execution on the first
+  argument that triggers a logical false result against the original predicates." :arglists '([p] [p1 p2] [p1 p2 p3] [p1 p2 p3 & ps])} every-pred
+  (fn ([p]
+     (fn ep1
+       ([] true)
+       ([x] (boolean (p x)))
+       ([x y] (boolean (and (p x) (p y))))
+       ([x y z] (boolean (and (p x) (p y) (p z))))
+       ([x y z & args] (boolean (and (ep1 x y z)
+                                     (every? p args))))))
+  ([p1 p2]
+     (fn ep2
+       ([] true)
+       ([x] (boolean (and (p1 x) (p2 x))))
+       ([x y] (boolean (and (p1 x) (p1 y) (p2 x) (p2 y))))
+       ([x y z] (boolean (and (p1 x) (p1 y) (p1 z) (p2 x) (p2 y) (p2 z))))
+       ([x y z & args] (boolean (and (ep2 x y z)
+                                     (every? #(and (p1 %) (p2 %)) args))))))
+  ([p1 p2 p3]
+     (fn ep3
+       ([] true)
+       ([x] (boolean (and (p1 x) (p2 x) (p3 x))))
+       ([x y] (boolean (and (p1 x) (p1 y) (p2 x) (p2 y) (p3 x) (p3 y))))
+       ([x y z] (boolean (and (p1 x) (p1 y) (p1 z) (p2 x) (p2 y) (p2 z) (p3 x) (p3 y) (p3 z))))
+       ([x y z & args] (boolean (and (ep3 x y z)
+                                     (every? #(and (p1 %) (p2 %) (p3 %)) args))))))
+  ([p1 p2 p3 & ps]
+     (let [ps (list* p1 p2 p3 ps)]
+       (fn epn
+         ([] true)
+         ([x] (every? #(% x) ps))
+         ([x y] (every? #(and (% x) (% y)) ps))
+         ([x y z] (every? #(and (% x) (% y) (% z)) ps))
+         ([x y z & args] (boolean (and (epn x y z)
+                                       (every? #(every? % args) ps)))))))))
+
+(def ^{:doc "Return a lazy sequence of all but the last n (default 1) items in coll" :arglists '([s] [n s])} drop-last
+  (fn ([s] (drop-last 1 s))
+  ([n s] (map (fn [x _] x) s (drop n s)))))
+
+(def ^{:doc "Returns a seq of the last n items in coll.  Depending on the type
+  of coll may be no better than linear time.  For vectors, see also subvec." :arglists '([n coll])} take-last
+  (fn [n coll]
+  (loop [s (seq coll), lead (seq (drop n coll))]
+    (if lead
+      (recur (next s) (next lead))
+      s))))
+
+(def ^{:doc "Returns a vector of [(take n coll) (drop n coll)]" :arglists '([n coll])} split-at
+  (fn [n coll]
+  [(take n coll) (drop n coll)]))
+
+(def ^{:doc "DEPRECATED: Use 'repeat' instead.
+  Returns a lazy seq of n xs." :arglists '([n x])} replicate
+  (fn [n x] (take n (repeat x))))
+
+(def ^{:doc "Takes a function of no args, presumably with side effects, and
+  returns an infinite (or length n if supplied) lazy sequence of calls
+  to it" :arglists '([f] [n f])} repeatedly
+  (fn ([f] (LazySeq. nil (fn* [] (cons (f) (repeatedly f))) nil nil))
+  ([n f] (take n (repeatedly f)))))
+
+(def ^{:doc "Returns a vector of the items in coll for which
+  (pred item) returns logical true. pred must be free of side-effects." :arglists '([pred coll])} filterv
+  (fn [pred coll]
+  (persistent! (reduce (fn [v o] (if (pred o) (conj! v o) v))
+              (transient [])
+              coll))))
+
+(def ^{:doc "Returns true if no two of the arguments are =" :arglists '([x] [x y] [x y & more])} distinct?
+  (fn ([x] true)
+  ([x y] (not (= x y)))
+  ([x y & more]
+   (if (not (= x y))
+     (loop [s #{x y} xs more]
+       (let [x (first xs)
+             etc (next xs)]
+         (if xs
+           (if (contains? s x)
+             false
+             (recur (conj s x) etc))
+           true)))
+     false))))
+
+(def ^{:doc "Returns a lazy sequence of the elements of coll with duplicates removed.
+  Returns a stateful transducer when no collection is provided." :arglists '([] [coll])} distinct
+  (fn ([]
+    (fn [rf]
+      (let [seen (volatile! #{})]
+        (fn
+          ([] (rf))
+          ([result] (rf result))
+          ([result input]
+            (if (contains? @seen input)
+              result
+              (do (vreset! seen (conj @seen input))
+                  (rf result input))))))))
+  ([coll]
+    (let [step (fn step [xs seen]
+                 (LazySeq. nil (fn* []
+                   ((fn [[f :as xs] seen]
+                      (let [s (seq xs)] (when s
+                        (if (contains? seen f)
+                          (recur (rest s) seen)
+                          (cons f (step (rest s) (conj seen f)))))))
+                     xs seen)) nil nil))]
+      (step coll #{})))))
+
+(def ^{:doc "Returns the x for which (k x), a number, is greatest.
+
+  If there are multiple such xs, the last one is returned." :arglists '([k x] [k x y] [k x y & more])} max-key
+  (fn ([k x] x)
+  ([k x y] (if (> (k x) (k y)) x y))
+  ([k x y & more]
+   (let [kx (k x) ky (k y) choose-x (> kx ky)]
+     (loop [v (if choose-x x y) kv (if choose-x kx ky) xs more]
+       (if xs
+         (let [w (first xs) kw (k w)]
+           (if (>= kw kv)
+             (recur w kw (next xs))
+             (recur v kv (next xs))))
+         v))))))
+
+(def ^{:doc "Returns a lazy sequence of lists like partition, but may include
+  partitions with fewer than n items at the end.  Returns a stateful
+  transducer when no collection is provided." :arglists '([n] [n coll] [n step coll])} partition-all
+  (fn ([n]
+   (fn [rf]
+     (let [a (volatile! [])]
+       (fn
+         ([] (rf))
+         ([result]
+            (let [result (if (empty? @a)
+                           result
+                           (let [v @a]
+                             ;;clear first!
+                             (vreset! a [])
+                             (unreduced (rf result v))))]
+              (rf result)))
+         ([result input]
+            (vreset! a (conj @a input))
+            (if (== n (count @a))
+              (let [v @a]
+                (vreset! a [])
+                (rf result v))
+              result))))))
+  ([n coll]
+     (partition-all n n coll))
+  ([n step coll]
+     (LazySeq. nil (fn* []
+      (let [s (seq coll)] (when s
+        (cons (take n s) (partition-all n step (drop step s)))))) nil nil))))
+
+(def ^{:doc "Returns a vector of [(into [] (take n) coll) (drop n coll)]" :arglists '([n coll])} splitv-at
+  (fn [n coll]
+  [(into [] (take n) coll) (drop n coll)]))
+
+(def ^{:doc "Returns a lazy sequence of vectors of n items each, at offsets step
+  apart. If step is not supplied, defaults to n, i.e. the partitions
+  do not overlap. If a pad collection is supplied, use its elements as
+  necessary to complete last partition upto n items. In case there are
+  not enough padding elements, return a partition with less than n items." :arglists '([n coll] [n step coll] [n step pad coll])} partitionv
+  (fn ([n coll]
+   (partitionv n n coll))
+  ([n step coll]
+   (LazySeq. nil (fn* []
+     (let [s (seq coll)] (when s
+       (let [p (into [] (take n) s)]
+         (when (= n (count p))
+           (cons p (partitionv n step (nthrest s step)))))))) nil nil))
+  ([n step pad coll]
+   (LazySeq. nil (fn* []
+     (let [s (seq coll)] (when s
+       (let [p (into [] (take n) s)]
+         (if (= n (count p))
+           (cons p (partitionv n step pad (nthrest s step)))
+           (list (into [] (take n) (concat p pad)))))))) nil nil))))
+
+(def ^{:doc "Returns a lazy sequence of vector partitions, but may include
+  partitions with fewer than n items at the end.
+  Returns a stateful transducer when no collection is provided." :arglists '([n] [n coll] [n step coll])} partitionv-all
+  (fn ([n]
+   (partition-all n))
+  ([n coll]
+   (partitionv-all n n coll))
+  ([n step coll]
+   (LazySeq. nil (fn* []
+     (let [s (seq coll)] (when s
+       (let [seg (into [] (take n) coll)]
+         (cons seg (partitionv-all n step (drop step s))))))) nil nil))))
+
+(def ^{:doc "Returns a vector of [(take-while pred coll) (drop-while pred coll)]" :arglists '([pred coll])} split-with
+  (fn [pred coll]
+  [(take-while pred coll) (drop-while pred coll)]))
+
+(def ^{:doc "Applies f to each value in coll, splitting it each time f returns a
+   new value.  Returns a lazy seq of partitions.  Returns a stateful
+   transducer when no collection is provided." :arglists '([f] [f coll])} partition-by
+  (fn ([f]
+     (fn [rf]
+       (let [a (volatile! [])
+             pa (volatile! :clojure.core/none)]
+         (fn
+           ([] (rf))
+           ([result]
+              (let [result (if (empty? @a)
+                             result
+                             (let [v @a]
+                               ;;clear first!
+                               (vreset! a [])
+                               (unreduced (rf result v))))]
+                (rf result)))
+           ([result input]
+              (let [pval @pa
+                    val (f input)]
+                (vreset! pa val)
+                (if (or (identical? pval :clojure.core/none)
+                        (= val pval))
+                  (do
+                    (vreset! a (conj @a input))
+                    result)
+                  (let [v @a]
+                    (vreset! a [])
+                    (let [ret (rf result v)]
+                      (when-not (reduced? ret)
+                        (vreset! a (conj @a input)))
+                      ret)))))))))
+  ([f coll]
+     (LazySeq. nil (fn* []
+       (let [s (seq coll)] (when s
+         (let [fst (first s)
+               fv (f fst)
+               run (cons fst (take-while #(= fv (f %)) (next s)))]
+           (cons run (partition-by f (LazySeq. nil (fn* [] (drop (count run) s)) nil nil))))))) nil nil))))
+
+(def ^{:doc "Returns a map from distinct items in coll to the number of times
+  they appear." :arglists '([coll])} frequencies
+  (fn [coll]
+  (persistent!
+   (reduce (fn [counts x]
+             (assoc! counts x (inc (get counts x 0))))
+           (transient {}) coll))))
+
+(def ^{:doc "Returns a lazy seq of the intermediate values of the reduction (as
+  per reduce) of coll by f, starting with init." :arglists '([f coll] [f init coll])} reductions
+  (fn ([f coll]
+   (LazySeq. nil (fn* []
+     (if-let [s (seq coll)]
+       (reductions f (first s) (rest s))
+       (list (f)))) nil nil))
+  ([f init coll]
+   (if (reduced? init)
+     (list @init)
+     (cons init
+       (LazySeq. nil (fn* []
+         (let [s (seq coll)] (when s
+           (reductions f (f init (first s)) (rest s))))) nil nil))))))
+
+(def ^{:doc "Returns a transducer that ends transduction when pred returns true
+  for an input. When retf is supplied it must be a fn of 2 arguments -
+  it will be passed the (completed) result so far and the input that
+  triggered the predicate, and its return value (if it does not throw
+  an exception) will be the return value of the transducer. If retf
+  is not supplied, the input that triggered the predicate will be
+  returned. If the predicate never returns true the transduction is
+  unaffected." :arglists '([pred] [pred retf])} halt-when
+  (fn ([pred] (halt-when pred nil))
+  ([pred retf]
+     (fn [rf]
+       (fn
+         ([] (rf))
+         ([result]
+            (if (and (map? result) (contains? result :clojure.core/halt))
+              (:clojure.core/halt result)
+              (rf result)))
+         ([result input]
+            (if (pred input)
+              (reduced {:clojure.core/halt (if retf (retf (rf result) input) input)})
+              (rf result input))))))))
+
+(def ^{:doc "Returns a lazy sequence removing consecutive duplicates in coll.
+  Returns a transducer when no collection is provided." :arglists '([] [coll])} dedupe
+  (fn ([]
+   (fn [rf]
+     (let [pa (volatile! :clojure.core/none)]
+       (fn
+         ([] (rf))
+         ([result] (rf result))
+         ([result input]
+            (let [prior @pa]
+              (vreset! pa input)
+              (if (= prior input)
+                result
+                (rf result input))))))))
+  ([coll] (sequence (dedupe) coll))))
+
+(def ^{:doc "Returns items from coll with random probability of prob (0.0 -
+  1.0).  Returns a transducer when no collection is provided." :arglists '([prob] [prob coll])} random-sample
+  (let [draw (fn [prob]
+               (fn [_]
+                 (let [r (rand)]
+                   (if (number? prob)
+                     (< r prob)
+                     (throw (suss.bootstrap/error "random-sample requires a numeric probability"))))))]
+    (fn ([prob] (filter (draw prob)))
+        ([prob coll] (filter (draw prob) coll)))))
+
+(def ^{:doc "Runs the supplied procedure (via reduce), for purposes of side
+  effects, on successive items in the collection. Returns nil" :arglists '([proc coll])} run!
+  (fn [proc coll]
+  (reduce #(proc %2) nil coll)
+  nil))
+
+(def ^{:doc "Creates a seqable/reducible via repeated calls to step,
+  a function of some (continuation token) 'k'. The first call to step
+  will be passed initk, returning 'ret'. Iff (somef ret) is true,
+  (vf ret) will be included in the iteration, else iteration will
+  terminate and vf/kf will not be called. If (kf ret) is non-nil it
+  will be passed to the next step call, else iteration will terminate.
+  This can be used e.g. to consume APIs that return paginated or batched data.
+   step - (possibly impure) fn of 'k' -> 'ret'
+   :somef - fn of 'ret' -> logical true/false, default 'some?'
+   :vf - fn of 'ret' -> 'v', a value produced by the iteration, default 'identity'
+   :kf - fn of 'ret' -> 'next-k' or nil (signaling 'do not continue'), default 'identity'
+   :initk - the first value passed to step, default 'nil'
+  It is presumed that step with non-initk is unreproducible/non-idempotent.
+  If step with initk is unreproducible it is on the consumer to not consume twice." :arglists '([step & options])} iteration
+  (fn [step & options]
+  (let [opts (--destructure-map options)
+        somef (get opts :somef some?)
+        vf (get opts :vf identity)
+        kf (get opts :kf identity)
+        initk (get opts :initk)]
+    (reify
+      ISeqable
+      (-seq [_]
+        ((fn advance [ret]
+           (when (somef ret)
+             (let [value (vf ret)
+                   k (kf ret)]
+               (cons value
+                 (when-not (nil? k)
+                   (LazySeq. nil (fn* [] (advance (step k))) nil nil))))))
+         (step initk)))
+      IReduce
+      (-reduce [_ rf init]
+        (loop [acc init ret (step initk)]
+          (if (somef ret)
+            (let [acc (rf acc (vf ret))]
+              (if (reduced? acc)
+                @acc
+                (let [k (kf ret)]
+                  (if (nil? k)
+                    acc
+                    (recur acc (step k))))))
+            acc)))))))
+
+(def ^{:doc "trampoline can be used to convert algorithms requiring mutual
+  recursion without stack consumption. Calls f with supplied args, if
+  any. If f returns a fn, calls that fn with no arguments, and
+  continues to repeat, until the return value is not a fn, then
+  returns that non-fn value. Note that if you want to return a fn as a
+  final value, you must wrap it in some data structure and unpack it
+  after trampoline returns." :arglists '([f] [f & args])} trampoline
+  (fn ([f]
+     (let [ret (f)]
+       (if (fn? ret)
+         (recur ret)
+         ret)))
+  ([f & args]
+     (trampoline #(apply f args)))))
+
+(def ^{:doc "Return a random element of the (sequential) collection. Will have
+  the same performance characteristics as nth for the given
+  collection." :arglists '([coll])} rand-nth
+  (fn [coll]
+  (nth coll (rand-int (count coll)))))
+
+(def ^{:doc "Return true for a Pattern value." :arglists '([x])} regexp?
+  (fn [x] (rx-pattern? x)))
+
+(def ^{:doc "Match the entire string and return the match or a vector including captured groups." :arglists '([re s])} re-matches
+  (fn [re s] (first (rx-find (rx-program re s) s 0 0 true))))
+
+(def ^{:doc "Find the first match and any captured groups." :arglists '([re s])} re-find
+  (fn [re s] (first (rx-find (rx-program re s) s 0 0 false))))
+
+(def ^{:doc "Return successive non-overlapping matches and their captures." :arglists '([re s])} re-seq
+  (fn [re s] (rx-sequence (rx-program re s) s 0 0)))
+
+(def ^{:doc "Return an existing Pattern or parse a pattern string." :arglists '([s])} re-pattern
+  (fn [s] (rx-pattern s)))
+
+(defprotocol IDerefWithTimeout
+  (-deref-with-timeout [o msec timeout-val]))
+
+(defprotocol IUUID "A marker protocol for UUIDs")
 ;   Copyright (c) Rich Hickey. All rights reserved.
 ;   The use and distribution terms for this software are covered by the
 ;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
@@ -9947,8 +10530,8 @@ reduces them without incurring seq initialization"
       (loop [i 0]
         (when (< i len)
           (-assoc! ret (aget arr i) (aget arr (inc i)))
-          (if (not= (-count ret) (inc (/ i 2)))
-            (throw (suss.bootstrap/error (str_ "Duplicate key: " (aget arr i))))
+          (if-not (== (-count ret) (inc (/ i 2)))
+            (duplicate-key! (aget arr i))
             (recur (+ i 2)))))
       (-persistent! ret))))
 
@@ -9968,8 +10551,8 @@ reduces them without incurring seq initialization"
           (loop [i 0]
             (when (< i len)
               (-conj! t (aget items i))
-              (when-not (= (count t) (inc i))
-                (throw (suss.bootstrap/error (str_ "Duplicate key: " (aget items i)))))
+              (when-not (== (-count t) (inc i))
+                (duplicate-key! (aget items i)))
               (recur (inc i))))
           (-persistent! t))))
 
@@ -10096,57 +10679,43 @@ reduces them without incurring seq initialization"
   (-compare [x y]
     (if (symbol? y)
       (compare-symbols x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type Keyword IComparable
   (-compare [x y]
     (if (keyword? y)
       (compare-keywords x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type Subvec IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type PersistentVector IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type MapEntry IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type BlackNode IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type RedNode IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__))))))))
+      (throw (suss.bootstrap/error "Cannot compare values"))))))
 
 ;; Complete canonical tree singletons; comparator captured once in source order.
 (set! (.-EMPTY PersistentTreeMap) (PersistentTreeMap. compare nil 0 nil empty-unordered-hash))
@@ -10163,6 +10732,25 @@ reduces them without incurring seq initialization"
 (set! (.-createMulti TransformerIterator)
   (fn [xform sources]
     (transformer-iterator xform (MultiIterator. (to-array sources)) true)))
+;; Literal construction is distinct from assoc and the public collection
+;; constructors, which can replace an existing key. The JVM small-map
+;; constructor reports the first key that has an equal key later.
+(def ^:private duplicate-key!
+  (fn [key]
+    (throw (suss.bootstrap/error (str_ "Duplicate key: " (if (nil? key) "null" key))))))
+
+(set! (.-createWithCheck PersistentArrayMap)
+  (fn [items]
+    (let [len (alength items)]
+      (loop [i 0]
+        (when (< i len)
+          (let [key (aget items i)]
+            (loop [j (+ i 2)]
+              (when (< j len)
+                (when (key-test key (aget items j)) (duplicate-key! key))
+                (recur (+ j 2)))))
+          (recur (+ i 2))))
+      (PersistentArrayMap. nil (/ len 2) items nil))))
 ;; Original native MathContext integration. The getter uses the same dynamic
 ;; Var lookup as source code; Runtime and Macro instances own separate roots.
 (def ^:dynamic *math-context* nil)
@@ -10195,6 +10783,7 @@ reduces them without incurring seq initialization"
     (let [bits (suss.bootstrap/long-bit-xor most least)]
       (suss.bootstrap/int-value (suss.bootstrap/long-bit-xor bits (suss.bootstrap/long-unsigned-bit-shift-right bits 32))))))
 (deftype UUID [most least]
+  IUUID
   Object
   (toString [this] (uuid-text most least))
   IEquiv
@@ -10396,7 +10985,7 @@ reduces them without incurring seq initialization"
       (let [found (registered-namespace name)]
         (if (nil? found)
           (let [created (new-namespace name)]
-            (set! namespace-registry (conj namespace-registry created))
+            (def ^:private namespace-registry (conj namespace-registry created))
             created)
           found))
       (throw (suss.bootstrap/error "Namespace name must be a symbol")))))
@@ -10410,7 +10999,7 @@ reduces them without incurring seq initialization"
 (def ^:private run-pending-publication!
   (fn []
     (let [publish pending-publication]
-      (if (nil? publish) nil (do (set! pending-publication nil) (publish) nil)))))
+      (if (nil? publish) nil (do (def ^:private pending-publication nil) (publish) nil)))))
 (def ^:private publish-namespace!
   (fn [name scope declared]
     ;; Core's deferred publication replaces its lists, so it runs before any
@@ -10609,7 +11198,7 @@ reduces them without incurring seq initialization"
 ;; Each #() literal's argument names and each auto-gensym share this counter.
 (def ^:private reader-id 0)
 (def ^:private reader-next-id
-  (fn [] (set! reader-id (inc reader-id)) reader-id))
+  (fn [] (def ^:private reader-id (inc reader-id)) reader-id))
 
 ;; Unit classes, built at the first read: 0 a token constituent, 1 whitespace
 ;; or a comma, 2 another delimiter.
@@ -10625,7 +11214,7 @@ reduces them without incurring seq initialization"
       (let [delimiters (array 40 41 91 93 123 125 34 59 96 126 64 94 92)]
         (loop [i 0]
           (if (< i (alength delimiters)) (do (aset classes (aget delimiters i) 2) (recur (inc i))) nil)))
-      (set! reader-classes classes))))
+      (def ^:private reader-classes classes))))
 ;; Unicode White_Space outside ASCII, as Rust's char::is_whitespace.
 (def ^:private reader-wide-space?
   (fn [c]
@@ -11228,7 +11817,7 @@ reduces them without incurring seq initialization"
 (def ^:private record-readers {})
 (def ^:private register-record-reader!
   (fn [type positional fields from-map]
-    (set! record-readers
+    (def ^:private record-readers
           (assoc record-readers (suss.bootstrap/type-name type) (array positional fields from-map)))
     nil))
 (def ^:private reader-record
@@ -11568,7 +12157,7 @@ reduces them without incurring seq initialization"
         (list reader-with-meta-symbol result (reader-syntax-quote st start metadata gensyms))
         result))))
 
-(set! reader-syntax-quote
+(def ^:private reader-syntax-quote
   ;; Each nested syntax quote makes its expansion about four times deeper, so
   ;; the expansion counts against the nesting bound too.
   (fn [st start form gensyms]
@@ -11710,14 +12299,14 @@ reduces them without incurring seq initialization"
                             (if (aget st 3)
                               (reader-not-edn st start 2 "Reader conditionals are not EDN")
                               (reader-conditional-form st (aget st 0) (aget st 2) start))))
-      (set! reader-dispatches dispatches)
-      (set! reader-leads leads))))
+      (def ^:private reader-dispatches dispatches)
+      (def ^:private reader-leads leads))))
 (def ^:private reader-too-deep
   (fn [st start]
     (reader-fail st start
                  (if (aget st 3) "EDN nesting exceeds the depth limit" "Reader nesting exceeds the depth limit")
                  false)))
-(set! read-form
+(def ^:private read-form
   (fn [st]
     (let [start (aget st 1) depth (inc (aget st 9))]
       (if (< reader-max-depth depth) (reader-too-deep st start) nil)
@@ -12296,7 +12885,7 @@ reduces them without incurring seq initialization"
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (throw (suss.bootstrap/error (str "Cannot compare " x " to " y)))))
+      (throw (suss.bootstrap/error "Cannot compare values"))))
 
   IReduce
   (-reduce [coll f]
@@ -12308,7 +12897,6 @@ reduces them without incurring seq initialization"
 
   IFn
   (-invoke [coll k] (-nth coll k))
-  (-invoke [coll k not-found] (-nth coll k not-found))
 
   IPrintWithWriter
   (-pr-writer [coll writer opts]
@@ -12537,6 +13125,7 @@ reduces them without incurring seq initialization"
       (suss.bootstrap/keyword? x)
         (cljs.core/int (+ (case-symbol-hash-code x) -1640531527))
       (symbol? x) (case-symbol-hash-code x)
+      (instance? BootstrapDate x) (date-hash-code x)
       (map? x)
         (loop [xs (seq x) h 0]
           (if xs
@@ -12783,3 +13372,891 @@ reduces them without incurring seq initialization"
           root (apply f (suss.bootstrap/binding-getter-root-get getter) args)]
       (suss.bootstrap/binding-getter-root-set! getter root (instance? VarUnbound root)))))
 ;; END Clojure alter-var-root
+;; Locale-independent uppercase mappings from OpenJDK 21.0.13, Unicode 15.
+;; For each scalar c in ascending order keep the changed results of
+;; Character.toString(c).toUpperCase(Locale.ROOT). For BMP input, concatenate
+;; keys and results separately. Each key's two adjacent offsets (biased by
+;; 4096 to avoid control characters) delimit its result, including expansions.
+;; Supplementary mappings consist entirely of constant-delta ranges.
+(def ^:private upper-keys "abcdefghijklmnopqrstuvwxyzµßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķĺļľŀłńņňŉŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżžſƀƃƅƈƌƒƕƙƚƞơƣƥƨƭưƴƶƹƽƿǅǆǈǉǋǌǎǐǒǔǖǘǚǜǝǟǡǣǥǧǩǫǭǯǰǲǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȣȥȧȩȫȭȯȱȳȼȿɀɂɇɉɋɍɏɐɑɒɓɔɖɗəɛɜɠɡɣɥɦɨɩɪɫɬɯɱɲɵɽʀʂʃʇʈʉʊʋʌʒʝʞͅͱͳͷͻͼͽΐάέήίΰαβγδεζηθικλμνξοπρςστυφχψωϊϋόύώϐϑϕϖϗϙϛϝϟϡϣϥϧϩϫϭϯϰϱϲϳϵϸϻабвгдежзийклмнопрстуфхцчшщъыьэюяѐёђѓєѕіїјљњћќѝўџѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯաբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆևაბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰჱჲჳჴჵჶჷჸჹჺჽჾჿᏸᏹᏺᏻᏼᏽᲀᲁᲂᲃᲄᲅᲆᲇᲈᵹᵽᶎḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕẖẗẘẙẚẛạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿἀἁἂἃἄἅἆἇἐἑἒἓἔἕἠἡἢἣἤἥἦἧἰἱἲἳἴἵἶἷὀὁὂὃὄὅὐὑὒὓὔὕὖὗὠὡὢὣὤὥὦὧὰάὲέὴήὶίὸόὺύὼώᾀᾁᾂᾃᾄᾅᾆᾇᾈᾉᾊᾋᾌᾍᾎᾏᾐᾑᾒᾓᾔᾕᾖᾗᾘᾙᾚᾛᾜᾝᾞᾟᾠᾡᾢᾣᾤᾥᾦᾧᾨᾩᾪᾫᾬᾭᾮᾯᾰᾱᾲᾳᾴᾶᾷᾼιῂῃῄῆῇῌῐῑῒΐῖῗῠῡῢΰῤῥῦῧῲῳῴῶῷῼⅎⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹⅺⅻⅼⅽⅾⅿↄⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩⰰⰱⰲⰳⰴⰵⰶⰷⰸⰹⰺⰻⰼⰽⰾⰿⱀⱁⱂⱃⱄⱅⱆⱇⱈⱉⱊⱋⱌⱍⱎⱏⱐⱑⱒⱓⱔⱕⱖⱗⱘⱙⱚⱛⱜⱝⱞⱟⱡⱥⱦⱨⱪⱬⱳⱶⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣⳬⳮⳳⴀⴁⴂⴃⴄⴅⴆⴇⴈⴉⴊⴋⴌⴍⴎⴏⴐⴑⴒⴓⴔⴕⴖⴗⴘⴙⴚⴛⴜⴝⴞⴟⴠⴡⴢⴣⴤⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝺꝼꝿꞁꞃꞅꞇꞌꞑꞓꞔꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞵꞷꞹꞻꞽꞿꟁꟃꟈꟊꟑꟗꟙꟶꭓꭰꭱꭲꭳꭴꭵꭶꭷꭸꭹꭺꭻꭼꭽꭾꭿꮀꮁꮂꮃꮄꮅꮆꮇꮈꮉꮊꮋꮌꮍꮎꮏꮐꮑꮒꮓꮔꮕꮖꮗꮘꮙꮚꮛꮜꮝꮞꮟꮠꮡꮢꮣꮤꮥꮦꮧꮨꮩꮪꮫꮬꮭꮮꮯꮰꮱꮲꮳꮴꮵꮶꮷꮸꮹꮺꮻꮼꮽꮾꮿﬀﬁﬂﬃﬄﬅﬆﬓﬔﬕﬖﬗａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ")
+(def ^:private upper-results "ABCDEFGHIJKLMNOPQRSTUVWXYZΜSSÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞŸĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮIĲĴĶĹĻĽĿŁŃŅŇʼNŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŹŻŽSɃƂƄƇƋƑǶƘȽȠƠƢƤƧƬƯƳƵƸƼǷǄǄǇǇǊǊǍǏǑǓǕǗǙǛƎǞǠǢǤǦǨǪǬǮJ̌ǱǱǴǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȢȤȦȨȪȬȮȰȲȻⱾⱿɁɆɈɊɌɎⱯⱭⱰƁƆƉƊƏƐꞫƓꞬƔꞍꞪƗƖꞮⱢꞭƜⱮƝƟⱤƦꟅƩꞱƮɄƱƲɅƷꞲꞰΙͰͲͶϽϾϿΪ́ΆΈΉΊΫ́ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΣΤΥΦΧΨΩΪΫΌΎΏΒΘΦΠϏϘϚϜϞϠϢϤϦϨϪϬϮΚΡϹͿΕϷϺАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӁӃӅӇӉӋӍӀӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖԵՒᲐᲑᲒᲓᲔᲕᲖᲗᲘᲙᲚᲛᲜᲝᲞᲟᲠᲡᲢᲣᲤᲥᲦᲧᲨᲩᲪᲫᲬᲭᲮᲯᲰᲱᲲᲳᲴᲵᲶᲷᲸᲹᲺᲽᲾᲿᏰᏱᏲᏳᏴᏵВДОСТТЪѢꙊꝽⱣꟆḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔH̱T̈W̊Y̊AʾṠẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈἉἊἋἌἍἎἏἘἙἚἛἜἝἨἩἪἫἬἭἮἯἸἹἺἻἼἽἾἿὈὉὊὋὌὍΥ̓ὙΥ̓̀ὛΥ̓́ὝΥ̓͂ὟὨὩὪὫὬὭὮὯᾺΆῈΈῊΉῚΊῸΌῪΎῺΏἈΙἉΙἊΙἋΙἌΙἍΙἎΙἏΙἈΙἉΙἊΙἋΙἌΙἍΙἎΙἏΙἨΙἩΙἪΙἫΙἬΙἭΙἮΙἯΙἨΙἩΙἪΙἫΙἬΙἭΙἮΙἯΙὨΙὩΙὪΙὫΙὬΙὭΙὮΙὯΙὨΙὩΙὪΙὫΙὬΙὭΙὮΙὯΙᾸᾹᾺΙΑΙΆΙΑ͂Α͂ΙΑΙΙῊΙΗΙΉΙΗ͂Η͂ΙΗΙῘῙΪ̀Ϊ́Ι͂Ϊ͂ῨῩΫ̀Ϋ́Ρ̓ῬΥ͂Ϋ͂ῺΙΩΙΏΙΩ͂Ω͂ΙΩΙℲⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅬⅭⅮⅯↃⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⰀⰁⰂⰃⰄⰅⰆⰇⰈⰉⰊⰋⰌⰍⰎⰏⰐⰑⰒⰓⰔⰕⰖⰗⰘⰙⰚⰛⰜⰝⰞⰟⰠⰡⰢⰣⰤⰥⰦⰧⰨⰩⰪⰫⰬⰭⰮⰯⱠȺȾⱧⱩⱫⱲⱵⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲႠႡႢႣႤႥႦႧႨႩႪႫႬႭႮႯႰႱႲႳႴႵႶႷႸႹႺႻႼႽႾႿჀჁჂჃჄჅჇჍꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝾꞀꞂꞄꞆꞋꞐꞒꟄꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞴꞶꞸꞺꞼꞾꟀꟂꟇꟉꟐꟖꟘꟵꞳᎠᎡᎢᎣᎤᎥᎦᎧᎨᎩᎪᎫᎬᎭᎮᎯᎰᎱᎲᎳᎴᎵᎶᎷᎸᎹᎺᎻᎼᎽᎾᎿᏀᏁᏂᏃᏄᏅᏆᏇᏈᏉᏊᏋᏌᏍᏎᏏᏐᏑᏒᏓᏔᏕᏖᏗᏘᏙᏚᏛᏜᏝᏞᏟᏠᏡᏢᏣᏤᏥᏦᏧᏨᏩᏪᏫᏬᏭᏮᏯFFFIFLFFIFFLSTSTՄՆՄԵՄԻՎՆՄԽＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ")
+(def ^:private upper-offsets "ကခဂဃငစဆဇဈဉညဋဌဍဎဏတထဒဓနပဖဗဘမယရဝသဟဠအဢဣဤဥဦဧဨဩဪါာိီုူေဲဳဴဵံ့း္်ျြွှဿ၀၁၂၃၄၅၆၇၈၉၊။၌၍၎၏ၐၑၒၓၔၕၖၗၘၙၚၛၜၝၞၟၠၢၣၤၥၦၧၨၩၪၫၬၭၮၯၰၱၲၳၴၵၶၷၸၹၺၻၼၽၾၿႀႁႂႃႄႅႆႇႈႉႊႋႌႍႎႏ႐႑႒႓႔႕႖႗႘႙ႚႛႜႝ႞႟ႠႡႢႣႤႥႦႧႨႩႪႬႭႮႯႰႱႲႳႴႵႶႷႸႹႺႻႼႽႾႿჀჁჂჃჄჅ჆Ⴧ჈჉჊჋჌Ⴭ჎჏აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰჱჲჳჴჵჶჷჸჹჺ჻ჼჽჾჿᄀᄁᄄᄅᄆᄇᄈᄋᄌᄍᄎᄏᄐᄑᄒᄓᄔᄕᄖᄗᄘᄙᄚᄛᄜᄝᄞᄟᄠᄡᄢᄣᄤᄥᄦᄧᄨᄩᄪᄫᄬᄭᄮᄯᄰᄱᄲᄳᄴᄵᄶᄷᄸᄹᄺᄻᄼᄽᄾᄿᅀᅁᅂᅃᅄᅅᅆᅇᅈᅉᅊᅋᅌᅍᅎᅏᅐᅑᅒᅓᅔᅕᅖᅗᅘᅙᅚᅛᅜᅝᅞᅟᅠᅡᅢᅣᅤᅥᅦᅧᅨᅩᅪᅫᅬᅭᅮᅯᅰᅱᅲᅳᅴᅵᅶᅷᅸᅹᅺᅻᅼᅽᅾᅿᆀᆁᆂᆃᆄᆅᆆᆇᆈᆉᆊᆋᆌᆍᆎᆏᆐᆑᆒᆓᆔᆕᆖᆗᆘᆙᆚᆛᆜᆝᆞᆟᆠᆡᆢᆣᆤᆥᆦᆧᆨᆩᆪᆫᆬᆭᆮᆯᆰᆱᆲᆳᆴᆵᆶᆷᆸᆹᆺᆻᆼᆽᆾᆿᇀᇁᇂᇃᇄᇅᇆᇇᇈᇉᇊᇋᇌᇍᇎᇏᇐᇑᇒᇓᇔᇕᇖᇗᇘᇙᇚᇛᇜᇝᇞᇟᇠᇡᇢᇣᇤᇥᇦᇧᇨᇩᇪᇫᇬᇭᇮᇯᇰᇱᇲᇳᇴᇵᇶᇷᇸᇹᇺᇻᇽᇾᇿሀሁሂሃሄህሆሇለሉሊላሌልሎሏሐሑሒሓሔሕሖሗመሙሚማሜምሞሟሠሡሢሣሤሥሦሧረሩሪራሬርሮሯሰሱሲሳሴስሶሷሸሹሺሻሼሽሾሿቀቁቂቃቄቅቆቇቈ቉ቊቋቌቍ቎቏ቐቑቒቓቔቕቖ቗ቘ቙ቚቛቜቝ቞቟በቡቢባቤብቦቧቨቩቪቫቬቭቮቯተቱቲታቴትቶቷቸቹቺቻቼችቾቿኀኁኂኃኄኅኆኇኈኊኌ኎ነኒናኔንኖኗኘኙኚኛኜኝኞኟአኡኢኣኤእኦኧከኩኪካኬክኮኯኰ኱ኲኳኴኵ኶኷ኸኹኺኻኼኽኾ኿ዀ዁ዂዃዄዅ዆዇ወዉዊዋዌውዎዏዐዑዒዓዔዕዖ዗ዘዙዚዛዜዝዞዟዠዡዢዣዤዥዦዧዩዪይዮዱዲድዶዷዸዹዺዻዼዽዾዿጀጁጂጃጄጅጆጇገጉጊጋጌጎጐጒጔ጖ጘጚጜጞጠጢጤጦጨጪጬጮጰጲጴጶጸጺጼጾፀፂፄፆፈፊፌፎፐፒፔፖፘፚ፜፞፠።፤፦፨፪፬፭፮፰፲፴፶፹፻፼፾ᎀᎂᎄᎇᎉᎊᎋᎎ᎑᎓᎖᎗᎘᎛᎞ᎠᎡᎣᎦᎨᎪᎬᎮᎱᎳᎴᎵᎶᎷᎸᎹᎺᎻᎼᎽᎾᎿᏀᏁᏂᏃᏄᏅᏆᏇᏈᏉᏊᏋᏌᏍᏎᏏᏐᏑᏒᏓᏔᏕᏖᏗᏘᏙᏚᏛᏜᏝᏞᏟᏠᏡᏢᏣᏤᏥᏦᏧᏨᏩᏪᏫᏬᏭᏮᏯᏰᏱᏲᏳᏴᏵ᏶᏷ᏸᏹᏺᏻᏼᏽ᏾᏿᐀ᐁᐂᐃᐄᐅᐆᐇᐈᐉᐊᐋᐌᐍᐎᐏᐐᐑᐒᐓᐔᐕᐖᐗᐘᐙᐚᐛᐜᐝᐞᐟᐠᐡᐢᐣᐤᐥᐦᐧᐨᐩᐪᐫᐬᐭᐮᐯᐰᐱᐲᐳᐴᐵᐶᐷᐸᐹᐺᐻᐼᐽᐾᐿᑀᑁᑂᑃᑄᑅᑆᑇᑈᑉᑊᑋᑌᑍᑎᑏᑐᑑᑒᑓᑔᑕᑖᑗᑘᑙᑚᑛᑜᑝᑞᑟᑠᑡᑢᑣᑤᑥᑦᑧᑨᑩᑪᑫᑬᑭᑮᑯᑰᑱᑲᑳᑴᑵᑶᑷᑸᑹᑺᑻᑼᑽᑾᑿᒀᒁᒂᒃᒄᒅᒆᒇᒈᒉᒊᒋᒌᒍᒎᒏᒐᒑᒒᒓᒔᒕᒖᒗᒘᒙᒚᒛᒜᒝᒞᒟᒠᒡᒢᒣᒤᒥᒦᒧᒨᒩᒪᒫᒬᒭᒮᒯᒰᒱᒲᒳᒴᒵᒶᒷᒸᒹᒺᒻᒼᒽᒾᒿᓀᓁᓂᓃᓄᓅᓆᓇᓈᓉᓊᓋᓌᓍᓎᓏᓐᓑᓒᓓᓔᓕᓖᓗᓘᓙᓚᓛᓜᓝᓞᓟᓠᓡᓢᓣᓤᓥᓦᓧᓨᓩᓪᓫᓬᓭᓮᓯᓰᓱᓲᓳᓴᓵᓶᓷᓸᓹᓺᓻᓼᓽᓾᓿᔀᔁᔂᔃᔄᔅᔆᔇᔈᔉᔊᔋᔌᔍᔎᔏᔐᔑᔒᔓᔔᔕᔖᔗᔘᔙᔚᔛᔜᔝᔞᔟᔠᔡᔢᔣᔤᔥᔦᔧᔨᔩᔪᔫᔬᔭᔮᔯᔰᔱᔲᔳᔵᔷᔹᔼᔿᕁᕃᕅᕇᕉᕋᕍᕎᕏᕐᕑᕒᕓᕔᕕᕖᕗᕘᕙᕚᕛᕜᕝᕞᕟᕠᕡᕢᕣᕤᕥᕦᕧ")
+
+(def ^:private upper-supplementary
+  (fn [c]
+    (cond
+      (<= 66600 c 66639) (+ c -40)
+      (<= 66776 c 66811) (+ c -40)
+      (<= 66967 c 66977) (+ c -39)
+      (<= 66979 c 66993) (+ c -39)
+      (<= 66995 c 67001) (+ c -39)
+      (<= 67003 c 67004) (+ c -39)
+      (<= 68800 c 68850) (+ c -64)
+      (<= 71872 c 71903) (+ c -32)
+      (<= 93792 c 93823) (+ c -32)
+      (<= 125218 c 125251) (+ c -34)
+      :else c)))
+
+(def ^:private upper-unit
+  (fn [unit]
+    (loop [lo 0 hi (.-length upper-keys)]
+      (if (< lo hi)
+        (let [mid (quot (+ lo hi) 2)
+              key (.charCodeAt upper-keys mid)]
+          (cond (< unit key) (recur lo mid)
+                (> unit key) (recur (inc mid) hi)
+                :else (subs upper-results
+                            (- (.charCodeAt upper-offsets mid) 4096)
+                            (- (.charCodeAt upper-offsets (inc mid)) 4096))))
+        (suss.bootstrap/string-from-unit unit)))))
+
+(def ^:private string-upper-case
+  (fn [s]
+    (let [n (.-length s)]
+      (loop [i 0 result ""]
+        (if (< i n)
+          (let [unit (.charCodeAt s i)
+                j (inc i)]
+            (if (and (<= 55296 unit 56319) (< j n)
+                     (<= 56320 (.charCodeAt s j) 57343))
+              (let [c (+ 65536 (* 1024 (- unit 55296)) (- (.charCodeAt s j) 56320))
+                    upper (- (upper-supplementary c) 65536)]
+                (recur (inc j) (str result
+                                    (suss.bootstrap/string-from-unit (+ 55296 (quot upper 1024)))
+                                    (suss.bootstrap/string-from-unit (+ 56320 (rem upper 1024))))))
+              (recur j (str result (upper-unit unit)))))
+          result)))))
+
+(def ^:private string-length (fn [s] (.-length s)))
+;; Original Suss regular expression interpreter for immutable Pattern values.
+;; Instructions use UTF-16 offsets for captures and consume scalar values.
+(def ^:private rx-fail
+  (fn [message] (throw (suss.bootstrap/error (str "Pattern: " message)))))
+(def ^:private rx-unit
+  (fn [s i] (if (and (>= i 0) (< i (.-length s))) (.charCodeAt s i) -1)))
+(def ^:private rx-scalar
+  (fn [s i]
+    (let [hi (rx-unit s i)]
+      (if (<= 55296 hi 56319)
+        (let [lo (rx-unit s (inc i))]
+          (if (<= 56320 lo 57343)
+            (+ 65536 (* (- hi 55296) 1024) (- lo 56320))
+            hi))
+        hi))))
+(def ^:private rx-width (fn [c] (if (> c 65535) 2 1)))
+(def ^:private rx-digit? (fn [c] (<= 48 c 57)))
+(def ^:private rx-space? (fn [c] (or (= c 32) (<= 9 c 13))))
+(def ^:private rx-word?
+  (fn [c] (or (rx-digit? c) (<= 65 c 90) (<= 97 c 122) (= c 95))))
+(def ^:private rx-flag? (fn [flags mask] (not (zero? (bit-and flags mask)))))
+(def ^:private rx-break?
+  (fn [flags c]
+    (or (= c 10) (and (not (rx-flag? flags 1)) (contains? #{13 133 8232 8233} c)))))
+;; OpenJDK 21.0.13 Character.toUpperCase and Character.toLowerCase for
+;; each scalar. Regex folding uses simple mappings, without String expansions.
+;; Keys and values are parallel strings of changed BMP units in key order.
+(def ^:private rx-map-unit
+  (fn [keys values unit]
+    (loop [lo 0 hi (.-length keys)]
+      (if (< lo hi)
+        (let [mid (quot (+ lo hi) 2)
+              key (.charCodeAt keys mid)]
+          (cond (< unit key) (recur lo mid)
+                (> unit key) (recur (inc mid) hi)
+                :else (.charCodeAt values mid)))
+        unit))))
+(def ^:private rx-upper-keys "abcdefghijklmnopqrstuvwxyzµàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĳĵķĺļľŀłńņňŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżžſƀƃƅƈƌƒƕƙƚƞơƣƥƨƭưƴƶƹƽƿǅǆǈǉǋǌǎǐǒǔǖǘǚǜǝǟǡǣǥǧǩǫǭǯǲǳǵǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟȣȥȧȩȫȭȯȱȳȼȿɀɂɇɉɋɍɏɐɑɒɓɔɖɗəɛɜɠɡɣɥɦɨɩɪɫɬɯɱɲɵɽʀʂʃʇʈʉʊʋʌʒʝʞͅͱͳͷͻͼͽάέήίαβγδεζηθικλμνξοπρςστυφχψωϊϋόύώϐϑϕϖϗϙϛϝϟϡϣϥϧϩϫϭϯϰϱϲϳϵϸϻабвгдежзийклмнопрстуфхцчшщъыьэюяѐёђѓєѕіїјљњћќѝўџѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӂӄӆӈӊӌӎӏӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯաբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆაბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰჱჲჳჴჵჶჷჸჹჺჽჾჿᏸᏹᏺᏻᏼᏽᲀᲁᲂᲃᲄᲅᲆᲇᲈᵹᵽᶎḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕẛạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿἀἁἂἃἄἅἆἇἐἑἒἓἔἕἠἡἢἣἤἥἦἧἰἱἲἳἴἵἶἷὀὁὂὃὄὅὑὓὕὗὠὡὢὣὤὥὦὧὰάὲέὴήὶίὸόὺύὼώᾀᾁᾂᾃᾄᾅᾆᾇᾐᾑᾒᾓᾔᾕᾖᾗᾠᾡᾢᾣᾤᾥᾦᾧᾰᾱᾳιῃῐῑῠῡῥῳⅎⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹⅺⅻⅼⅽⅾⅿↄⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩⰰⰱⰲⰳⰴⰵⰶⰷⰸⰹⰺⰻⰼⰽⰾⰿⱀⱁⱂⱃⱄⱅⱆⱇⱈⱉⱊⱋⱌⱍⱎⱏⱐⱑⱒⱓⱔⱕⱖⱗⱘⱙⱚⱛⱜⱝⱞⱟⱡⱥⱦⱨⱪⱬⱳⱶⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣⳬⳮⳳⴀⴁⴂⴃⴄⴅⴆⴇⴈⴉⴊⴋⴌⴍⴎⴏⴐⴑⴒⴓⴔⴕⴖⴗⴘⴙⴚⴛⴜⴝⴞⴟⴠⴡⴢⴣⴤⴥⴧⴭꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝺꝼꝿꞁꞃꞅꞇꞌꞑꞓꞔꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩꞵꞷꞹꞻꞽꞿꟁꟃꟈꟊꟑꟗꟙꟶꭓꭰꭱꭲꭳꭴꭵꭶꭷꭸꭹꭺꭻꭼꭽꭾꭿꮀꮁꮂꮃꮄꮅꮆꮇꮈꮉꮊꮋꮌꮍꮎꮏꮐꮑꮒꮓꮔꮕꮖꮗꮘꮙꮚꮛꮜꮝꮞꮟꮠꮡꮢꮣꮤꮥꮦꮧꮨꮩꮪꮫꮬꮭꮮꮯꮰꮱꮲꮳꮴꮵꮶꮷꮸꮹꮺꮻꮼꮽꮾꮿａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ")
+(def ^:private rx-upper-values "ABCDEFGHIJKLMNOPQRSTUVWXYZΜÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞŸĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮIĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŹŻŽSɃƂƄƇƋƑǶƘȽȠƠƢƤƧƬƯƳƵƸƼǷǄǄǇǇǊǊǍǏǑǓǕǗǙǛƎǞǠǢǤǦǨǪǬǮǱǱǴǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȢȤȦȨȪȬȮȰȲȻⱾⱿɁɆɈɊɌɎⱯⱭⱰƁƆƉƊƏƐꞫƓꞬƔꞍꞪƗƖꞮⱢꞭƜⱮƝƟⱤƦꟅƩꞱƮɄƱƲɅƷꞲꞰΙͰͲͶϽϾϿΆΈΉΊΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΣΤΥΦΧΨΩΪΫΌΎΏΒΘΦΠϏϘϚϜϞϠϢϤϦϨϪϬϮΚΡϹͿΕϷϺАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӁӃӅӇӉӋӍӀӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖᲐᲑᲒᲓᲔᲕᲖᲗᲘᲙᲚᲛᲜᲝᲞᲟᲠᲡᲢᲣᲤᲥᲦᲧᲨᲩᲪᲫᲬᲭᲮᲯᲰᲱᲲᲳᲴᲵᲶᲷᲸᲹᲺᲽᲾᲿᏰᏱᏲᏳᏴᏵВДОСТТЪѢꙊꝽⱣꟆḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔṠẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈἉἊἋἌἍἎἏἘἙἚἛἜἝἨἩἪἫἬἭἮἯἸἹἺἻἼἽἾἿὈὉὊὋὌὍὙὛὝὟὨὩὪὫὬὭὮὯᾺΆῈΈῊΉῚΊῸΌῪΎῺΏᾈᾉᾊᾋᾌᾍᾎᾏᾘᾙᾚᾛᾜᾝᾞᾟᾨᾩᾪᾫᾬᾭᾮᾯᾸᾹᾼΙῌῘῙῨῩῬῼℲⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅬⅭⅮⅯↃⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⰀⰁⰂⰃⰄⰅⰆⰇⰈⰉⰊⰋⰌⰍⰎⰏⰐⰑⰒⰓⰔⰕⰖⰗⰘⰙⰚⰛⰜⰝⰞⰟⰠⰡⰢⰣⰤⰥⰦⰧⰨⰩⰪⰫⰬⰭⰮⰯⱠȺȾⱧⱩⱫⱲⱵⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲႠႡႢႣႤႥႦႧႨႩႪႫႬႭႮႯႰႱႲႳႴႵႶႷႸႹႺႻႼႽႾႿჀჁჂჃჄჅჇჍꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝾꞀꞂꞄꞆꞋꞐꞒꟄꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞴꞶꞸꞺꞼꞾꟀꟂꟇꟉꟐꟖꟘꟵꞳᎠᎡᎢᎣᎤᎥᎦᎧᎨᎩᎪᎫᎬᎭᎮᎯᎰᎱᎲᎳᎴᎵᎶᎷᎸᎹᎺᎻᎼᎽᎾᎿᏀᏁᏂᏃᏄᏅᏆᏇᏈᏉᏊᏋᏌᏍᏎᏏᏐᏑᏒᏓᏔᏕᏖᏗᏘᏙᏚᏛᏜᏝᏞᏟᏠᏡᏢᏣᏤᏥᏦᏧᏨᏩᏪᏫᏬᏭᏮᏯＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ")
+(def ^:private rx-upper
+  (fn [flags c]
+    (cond (<= 97 c 122) (+ c -32)
+          (or (< c 128) (not (rx-flag? flags 64))) c
+          (> c 65535) (upper-supplementary c)
+          :else (rx-map-unit rx-upper-keys rx-upper-values c))))
+(def ^:private rx-lower-keys "ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉƊƋƎƏƐƑƓƔƖƗƘƜƝƟƠƢƤƦƧƩƬƮƯƱƲƳƵƷƸƼǄǅǇǈǊǋǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǲǴǶǷǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃɄɅɆɈɊɌɎͰͲͶͿΆΈΉΊΌΎΏΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩΪΫϏϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽϾϿЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖႠႡႢႣႤႥႦႧႨႩႪႫႬႭႮႯႰႱႲႳႴႵႶႷႸႹႺႻႼႽႾႿჀჁჂჃჄჅჇჍᎠᎡᎢᎣᎤᎥᎦᎧᎨᎩᎪᎫᎬᎭᎮᎯᎰᎱᎲᎳᎴᎵᎶᎷᎸᎹᎺᎻᎼᎽᎾᎿᏀᏁᏂᏃᏄᏅᏆᏇᏈᏉᏊᏋᏌᏍᏎᏏᏐᏑᏒᏓᏔᏕᏖᏗᏘᏙᏚᏛᏜᏝᏞᏟᏠᏡᏢᏣᏤᏥᏦᏧᏨᏩᏪᏫᏬᏭᏮᏯᏰᏱᏲᏳᏴᏵᲐᲑᲒᲓᲔᲕᲖᲗᲘᲙᲚᲛᲜᲝᲞᲟᲠᲡᲢᲣᲤᲥᲦᲧᲨᲩᲪᲫᲬᲭᲮᲯᲰᲱᲲᲳᲴᲵᲶᲷᲸᲹᲺᲽᲾᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈἉἊἋἌἍἎἏἘἙἚἛἜἝἨἩἪἫἬἭἮἯἸἹἺἻἼἽἾἿὈὉὊὋὌὍὙὛὝὟὨὩὪὫὬὭὮὯᾈᾉᾊᾋᾌᾍᾎᾏᾘᾙᾚᾛᾜᾝᾞᾟᾨᾩᾪᾫᾬᾭᾮᾯᾸᾹᾺΆᾼῈΈῊΉῌῘῙῚΊῨῩῪΎῬῸΌῺΏῼΩKÅℲⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅬⅭⅮⅯↃⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⰀⰁⰂⰃⰄⰅⰆⰇⰈⰉⰊⰋⰌⰍⰎⰏⰐⰑⰒⰓⰔⰕⰖⰗⰘⰙⰚⰛⰜⰝⰞⰟⰠⰡⰢⰣⰤⰥⰦⰧⰨⰩⰪⰫⰬⰭⰮⰯⱠⱢⱣⱤⱧⱩⱫⱭⱮⱯⱰⱲⱵⱾⱿⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪꞫꞬꞭꞮꞰꞱꞲꞳꞴꞶꞸꞺꞼꞾꟀꟂꟄꟅꟆꟇꟉꟐꟖꟘꟵＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ")
+(def ^:private rx-lower-values "abcdefghijklmnopqrstuvwxyzàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįiĳĵķĺļľŀłńņňŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷÿźżžɓƃƅɔƈɖɗƌǝəɛƒɠɣɩɨƙɯɲɵơƣƥʀƨʃƭʈưʊʋƴƶʒƹƽǆǆǉǉǌǌǎǐǒǔǖǘǚǜǟǡǣǥǧǩǫǭǯǳǳǵƕƿǹǻǽǿȁȃȅȇȉȋȍȏȑȓȕȗșțȝȟƞȣȥȧȩȫȭȯȱȳⱥȼƚⱦɂƀʉʌɇɉɋɍɏͱͳͷϳάέήίόύώαβγδεζηθικλμνξοπρστυφχψωϊϋϗϙϛϝϟϡϣϥϧϩϫϭϯθϸϲϻͻͼͽѐёђѓєѕіїјљњћќѝўџабвгдежзийклмнопрстуфхцчшщъыьэюяѡѣѥѧѩѫѭѯѱѳѵѷѹѻѽѿҁҋҍҏґғҕҗҙқҝҟҡңҥҧҩҫҭүұҳҵҷҹһҽҿӏӂӄӆӈӊӌӎӑӓӕӗәӛӝӟӡӣӥӧөӫӭӯӱӳӵӷӹӻӽӿԁԃԅԇԉԋԍԏԑԓԕԗԙԛԝԟԡԣԥԧԩԫԭԯաբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆⴀⴁⴂⴃⴄⴅⴆⴇⴈⴉⴊⴋⴌⴍⴎⴏⴐⴑⴒⴓⴔⴕⴖⴗⴘⴙⴚⴛⴜⴝⴞⴟⴠⴡⴢⴣⴤⴥⴧⴭꭰꭱꭲꭳꭴꭵꭶꭷꭸꭹꭺꭻꭼꭽꭾꭿꮀꮁꮂꮃꮄꮅꮆꮇꮈꮉꮊꮋꮌꮍꮎꮏꮐꮑꮒꮓꮔꮕꮖꮗꮘꮙꮚꮛꮜꮝꮞꮟꮠꮡꮢꮣꮤꮥꮦꮧꮨꮩꮪꮫꮬꮭꮮꮯꮰꮱꮲꮳꮴꮵꮶꮷꮸꮹꮺꮻꮼꮽꮾꮿᏸᏹᏺᏻᏼᏽაბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰჱჲჳჴჵჶჷჸჹჺჽჾჿḁḃḅḇḉḋḍḏḑḓḕḗḙḛḝḟḡḣḥḧḩḫḭḯḱḳḵḷḹḻḽḿṁṃṅṇṉṋṍṏṑṓṕṗṙṛṝṟṡṣṥṧṩṫṭṯṱṳṵṷṹṻṽṿẁẃẅẇẉẋẍẏẑẓẕßạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹỻỽỿἀἁἂἃἄἅἆἇἐἑἒἓἔἕἠἡἢἣἤἥἦἧἰἱἲἳἴἵἶἷὀὁὂὃὄὅὑὓὕὗὠὡὢὣὤὥὦὧᾀᾁᾂᾃᾄᾅᾆᾇᾐᾑᾒᾓᾔᾕᾖᾗᾠᾡᾢᾣᾤᾥᾦᾧᾰᾱὰάᾳὲέὴήῃῐῑὶίῠῡὺύῥὸόὼώῳωkåⅎⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹⅺⅻⅼⅽⅾⅿↄⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩⰰⰱⰲⰳⰴⰵⰶⰷⰸⰹⰺⰻⰼⰽⰾⰿⱀⱁⱂⱃⱄⱅⱆⱇⱈⱉⱊⱋⱌⱍⱎⱏⱐⱑⱒⱓⱔⱕⱖⱗⱘⱙⱚⱛⱜⱝⱞⱟⱡɫᵽɽⱨⱪⱬɑɱɐɒⱳⱶȿɀⲁⲃⲅⲇⲉⲋⲍⲏⲑⲓⲕⲗⲙⲛⲝⲟⲡⲣⲥⲧⲩⲫⲭⲯⲱⲳⲵⲷⲹⲻⲽⲿⳁⳃⳅⳇⳉⳋⳍⳏⳑⳓⳕⳗⳙⳛⳝⳟⳡⳣⳬⳮⳳꙁꙃꙅꙇꙉꙋꙍꙏꙑꙓꙕꙗꙙꙛꙝꙟꙡꙣꙥꙧꙩꙫꙭꚁꚃꚅꚇꚉꚋꚍꚏꚑꚓꚕꚗꚙꚛꜣꜥꜧꜩꜫꜭꜯꜳꜵꜷꜹꜻꜽꜿꝁꝃꝅꝇꝉꝋꝍꝏꝑꝓꝕꝗꝙꝛꝝꝟꝡꝣꝥꝧꝩꝫꝭꝯꝺꝼᵹꝿꞁꞃꞅꞇꞌɥꞑꞓꞗꞙꞛꞝꞟꞡꞣꞥꞧꞩɦɜɡɬɪʞʇʝꭓꞵꞷꞹꞻꞽꞿꟁꟃꞔʂᶎꟈꟊꟑꟗꟙꟶａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ")
+(def ^:private lower-supplementary
+  (fn [c]
+    (cond
+      (<= 66560 c 66599) (+ c 40)
+      (<= 66736 c 66771) (+ c 40)
+      (<= 66928 c 66938) (+ c 39)
+      (<= 66940 c 66954) (+ c 39)
+      (<= 66956 c 66962) (+ c 39)
+      (<= 66964 c 66965) (+ c 39)
+      (<= 68736 c 68786) (+ c 64)
+      (<= 71840 c 71871) (+ c 32)
+      (<= 93760 c 93791) (+ c 32)
+      (<= 125184 c 125217) (+ c 34)
+      :else c)))
+(def ^:private rx-lower
+  (fn [flags c]
+    (cond (<= 65 c 90) (+ c 32)
+          (or (< c 128) (not (rx-flag? flags 64))) c
+          (> c 65535) (lower-supplementary c)
+          :else (rx-map-unit rx-lower-keys rx-lower-values c))))
+(def ^:private rx-fold
+  (fn [flags c]
+    (if (rx-flag? flags 2) (rx-lower flags (rx-upper flags c)) c)))
+(def ^:private rx-range?
+  (fn [flags a b c]
+    (or (<= a c b)
+        (and (rx-flag? flags 2)
+             (let [upper (rx-upper flags c)]
+               (or (<= a upper b) (<= a (rx-lower flags upper) b)))))))
+(def ^:private rx-char
+  (fn [flags c]
+    (let [key (rx-fold flags c)]
+      [:test (fn [unit] (= key (rx-fold flags unit))) c])))
+(def ^:private rx-decimal
+  (fn [s start]
+    (loop [i start value 0]
+      (if (rx-digit? (rx-unit s i))
+        (let [n (+ (* value 10) (- (.charCodeAt s i) 48))]
+          (if (> n 2147483647) (rx-fail "Repetition too large") (recur (inc i) n)))
+        [(if (= i start) nil value) i]))))
+
+(def ^:private rx-hex-unit
+  (fn [s start end]
+    (loop [i start n 0]
+      (if (< i end)
+        (let [v (rx-unit s i)
+              d (cond (rx-digit? v) (- v 48)
+                      (<= 65 v 70) (- v 55)
+                      (<= 97 v 102) (- v 87)
+                      :else (rx-fail "Malformed hex escape"))]
+          (recur (inc i) (+ (* n 16) d)))
+        n))))
+
+(def ^:private rx-escape
+  (fn [s i flags class?]
+    (let [c (rx-unit s i)
+          j (inc i)
+          predicate (get {100 rx-digit? 68 (complement rx-digit?)
+                          115 rx-space? 83 (complement rx-space?)
+                          119 rx-word? 87 (complement rx-word?)} c)
+          anchor (get {65 :start 122 :end 90 :final 98 :boundary 66 :non-boundary 71 :previous} c)
+          control (get {110 10 114 13 116 9 102 12 97 7 101 27} c)]
+      (cond (= c -1) (rx-fail "Trailing escape")
+            predicate [[:test predicate] j]
+            control [(rx-char flags control) j]
+            (and (not class?) anchor) [[:anchor anchor flags] j]
+            (and (not class?) (<= 49 c 57)) [[:backref (- c 48) flags] j]
+            (or (= c 117) (= c 120))
+            (let [end (+ j (if (= c 117) 4 2))
+                  n (rx-hex-unit s j end)]
+              ;; Inspect at most one following unit, even for a run of
+              ;; unpaired high surrogates. Only consume it on a match.
+              (if (and (<= 55296 n 56319) (= 92 (rx-unit s end))
+                       (= 117 (rx-unit s (inc end))))
+                (let [stop (+ end 6)
+                      unit (rx-hex-unit s (+ end 2) stop)]
+                  (if (<= 56320 unit 57343)
+                    [(rx-char flags (+ 65536 (* 1024 (- n 55296)) (- unit 56320))) stop]
+                    [(rx-char flags n) end]))
+                [(rx-char flags n) end]))
+            (or (<= 65 c 90) (<= 97 c 122) (rx-digit? c))
+            (rx-fail (str "Unsupported escape " (subs s i j)))
+            :else [(rx-char flags c) j]))))
+
+(def ^:private rx-class-item
+  (fn [s i flags]
+    (let [c (rx-scalar s i)]
+      (cond (= c -1) (rx-fail "Unclosed character class")
+            (= c 92) (rx-escape s (inc i) flags true)
+            (= c 91) (rx-fail "Nested character class")
+            :else [(rx-char flags c) (+ i (rx-width c))]))))
+(def ^:private rx-class
+  (fn [s start flags]
+    (let [negated (= 94 (rx-unit s start))]
+      (loop [i (if negated (inc start) start) tests []]
+        (cond
+          (and (seq tests) (= 93 (rx-unit s i)))
+          [[:test (fn [c] (not= negated (boolean (some (fn [p] (p c)) tests))))] (inc i)]
+          (and (= 38 (rx-unit s i)) (= 38 (rx-unit s (inc i)))) (rx-fail "Class intersection")
+          :else
+          (let [[left j] (rx-class-item s i flags)]
+            (if (and (= 45 (rx-unit s j)) (not= 93 (rx-unit s (inc j))))
+              (let [[right k] (rx-class-item s (inc j) flags)
+                    a (get left 2) b (get right 2)]
+                (when (or (nil? a) (nil? b) (> a b)) (rx-fail "Invalid character range"))
+                (recur k (conj tests (fn [c] (rx-range? flags a b c)))))
+              (recur j (conj tests (second left))))))))))
+
+(def ^:private rx-quantify
+  (fn [s start part]
+    (let [c (rx-unit s start)
+          j (inc start)
+          bounds (case c
+                   42 [0 nil j]
+                   43 [1 nil j]
+                   63 [0 1 j]
+                   123 (let [[lo k] (rx-decimal s j)
+                             [hi end] (if (= (rx-unit s k) 44)
+                                        (rx-decimal s (inc k)) [lo k])]
+                         (when (or (nil? lo) (and hi (> lo hi)) (not= 125 (rx-unit s end)))
+                           (rx-fail "Invalid repetition"))
+                         [lo hi (inc end)])
+                   nil)]
+      (if bounds
+        (let [[lo hi end] bounds
+              suffix (rx-unit s end)
+              repeat-op [:repeat part lo hi (= suffix 63) nil]]
+          (case suffix
+            63 [repeat-op (inc end)]
+            43 [[:atomic repeat-op] (inc end)]
+            [repeat-op end]))
+        [part start]))))
+
+(def ^:private rx-flags
+  (fn [s start flags]
+    (loop [i start bits flags remove? false]
+      (let [c (rx-unit s i)
+            mask (get {100 1 105 2 109 8 115 32 117 64} c)]
+        (cond (= c 45) (recur (inc i) bits true)
+              mask (recur (inc i) (if remove? (bit-and bits (bit-not mask)) (bit-or bits mask)) remove?)
+              (= c 41) [:flags (inc i) bits]
+              (= c 58) [:group (inc i) bits]
+              :else (rx-fail "Unsupported group or flag"))))))
+(def ^:private rx-group
+  (fn [s start flags]
+    (if (= 63 (rx-unit s start))
+      (let [j (+ start 2)]
+        (case (rx-unit s (inc start))
+          58 [:group j flags]
+          61 [:ahead j flags]
+          33 [:negative j flags]
+          62 [:atomic j flags]
+          (rx-flags s (inc start) flags)))
+      [:capture start flags])))
+
+(def ^:private rx-parse
+  (fn [s]
+    (when-not (string? s) (rx-fail "Expected pattern source"))
+    (letfn [(parse [start initial groups depth]
+              (when (> depth 128) (rx-fail "Pattern nesting too deep"))
+              (loop [i start flags initial count-groups groups branches [] terms []]
+                (let [c (rx-scalar s i)
+                      j (inc i)]
+                  (cond
+                    (or (= c -1) (= c 41))
+                    (do
+                      (when (not= (zero? depth) (= c -1)) (rx-fail "Unbalanced parentheses"))
+                      (let [term [:sequence terms]]
+                        [(if (seq branches) [:choice (conj branches term)] term)
+                         j count-groups flags]))
+                    (= c 124) (recur j flags count-groups (conj branches [:sequence terms]) [])
+                    (contains? #{42 43 63 123} c) (rx-fail "Dangling quantifier")
+                    (= c 40)
+                    (let [[op k scope] (rx-group s j flags)]
+                      (if (= op :flags)
+                        (recur k scope count-groups branches terms)
+                        (let [number (if (= op :capture) (inc count-groups) count-groups)
+                              [body end total] (parse k scope number (inc depth))
+                              group (case op :capture [:capture body number] :group body [op body])
+                              [part stop] (rx-quantify s end group)]
+                          (recur stop flags total branches (conj terms part)))))
+                    :else
+                    (let [[atom-op end]
+                          (case c
+                            92 (rx-escape s j flags false)
+                            91 (rx-class s j flags)
+                            94 [[:anchor :line-start flags] j]
+                            36 [[:anchor :line-end flags] j]
+                            46 [[:test (fn [v] (or (rx-flag? flags 32) (not (rx-break? flags v))))] j]
+                            [(rx-char flags c) (+ i (rx-width c))])
+                          [part stop] (rx-quantify s end atom-op)]
+                      (recur stop flags count-groups branches (conj terms part)))))))]
+      (parse 0 0 0 0))))
+
+(def ^:private rx-anchor?
+  (fn [s i start kind flags]
+    (let [before (rx-unit s (dec i)) after (rx-unit s i)
+          n (.-length s)
+          crlf (and (= before 13) (= after 10) (not (rx-flag? flags 1)))
+          final? (or (= i n)
+                     (and (not crlf) (rx-break? flags after) (= (inc i) n))
+                     (and (= after 13) (= (+ i 2) n) (= 10 (rx-unit s (inc i))) (not (rx-flag? flags 1))))]
+      (case kind
+        :start (= i 0)
+        :end (= i n)
+        :previous (= i start)
+        :final final?
+        :line-start (if (rx-flag? flags 8)
+                      (and (< i n) (not crlf) (or (= i 0) (rx-break? flags before)))
+                      (= i 0))
+        :line-end (or final? (and (rx-flag? flags 8) (not crlf) (rx-break? flags after)))
+        :boundary (not= (rx-word? before) (rx-word? after))
+        :non-boundary (= (rx-word? before) (rx-word? after))
+        (rx-fail "Unknown anchor")))))
+(def ^:private rx-backref?
+  (fn [s i value flags]
+    (when (and value (<= (+ i (.-length value)) (.-length s)))
+      (loop [j 0]
+        (or (= j (.-length value))
+            (and (= (rx-fold flags (.charCodeAt s (+ i j))) (rx-fold flags (.charCodeAt value j)))
+                 (recur (inc j))))))))
+
+;; The pending alternatives carry persistent capture snapshots. A failed
+;; suffix resumes the most recent alternative, including a shorter greedy
+;; repetition. A zero-width iteration cannot enqueue another optional pass.
+(def ^:private rx-run
+  (fn run [s start root offset captures full?]
+    (let [n (.-length s)]
+      (loop [states (list [(list root) offset captures])]
+        (when (seq states)
+          (let [[tasks i groups] (first states)
+                pending (next states)]
+            (if (seq tasks)
+              (let [[op a b lo-or-max reluctant previous] (first tasks)
+                    tail (next tasks)
+                    more (fn [todo k values] (cons [todo k values] pending))]
+                (recur
+                 (case op
+                   :test (let [c (rx-scalar s i)]
+                           (if (and (>= c 0) (a c))
+                             (more tail (+ i (rx-width c)) groups) pending))
+                   :anchor (if (rx-anchor? s i start a b) (more tail i groups) pending)
+                   :sequence (more (reduce conj tail (rseq a)) i groups)
+                   :choice (reduce (fn [acc branch] (cons [(cons branch tail) i groups] acc))
+                                   pending (rseq a))
+                   :capture (more (cons a (cons [:save b i] tail)) i groups)
+                   :save (more tail i (assoc groups a (subs s b i)))
+                   :backref (let [value (get groups a)]
+                              (if (rx-backref? s i value b)
+                                (more tail (+ i (.-length value)) groups) pending))
+                   :repeat
+                   (let [min-left b max-left lo-or-max
+                         stop [tail i groups]]
+                     (if (or (= 0 max-left) (and (zero? min-left) (= previous i)))
+                       (cons stop pending)
+                       (let [again [:repeat a (max 0 (dec min-left)) (when max-left (dec max-left)) reluctant i]
+                             step [(cons a (cons again tail)) i groups]]
+                         (cond (pos? min-left) (cons step pending)
+                               reluctant (cons stop (cons step pending))
+                               :else (cons step (cons stop pending))))))
+                   :atomic (if-let [hit (run s start a i groups false)]
+                             (more tail (first hit) (second hit)) pending)
+                   :ahead (if-let [hit (run s start a i groups false)]
+                            (more tail i (second hit)) pending)
+                   :negative (if (run s start a i groups false) pending (more tail i groups))
+                   (rx-fail "Unknown instruction"))))
+              (if (or (not full?) (= i n)) [i groups] (recur pending)))))))))
+
+(def ^:private rx-find
+  (fn [program s start previous full?]
+    (let [[root _ total] program
+          blank (vec (repeat (inc total) nil))]
+      (loop [i start]
+        (when (<= i (.-length s))
+          (if-let [hit (rx-run s previous root i blank full?)]
+            (let [[end groups] hit text (subs s i end)]
+              [(if (zero? total) text (assoc groups 0 text)) i end])
+            (when-not full?
+              (recur (+ i (rx-width (rx-scalar s i)))))))))))
+(def ^:private rx-program
+  (fn [re s]
+    (when-not (and (instance? Pattern re) (string? s)) (rx-fail "Expected a Pattern and a string"))
+    (rx-parse (.-source re))))
+(def ^:private rx-sequence
+  (fn results [program s start previous]
+    (if-let [hit (rx-find program s start previous false)]
+      (let [[value i end] hit]
+        (cons value (LazySeq. nil (fn* [] (results program s (if (= i end) (inc end) end) end)) nil nil)))
+      nil)))
+(def ^:private rx-pattern
+  (fn [s]
+    (if (instance? Pattern s) s
+      (pattern-from-source s (nth (rx-parse s) 3)))))
+(def ^:private rx-pattern? (fn [x] (instance? Pattern x)))
+;; Copyright (c) Rich Hickey. All rights reserved.
+;; The use and distribution terms for this software are covered by the
+;; Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;; which can be found in the file epl-v10.html at the root of this distribution.
+;; By using this software in any fashion, you are agreeing to be bound by
+;; the terms of this license.
+;; You must not remove this notice, or any other, from this software.
+;; SPDX-License-Identifier: EPL-1.0
+;;
+;; Adapted from clojure/core.clj in org.clojure/clojure 1.13.0-alpha12,
+;; req!, some-vals, merge, select-keys and destmap*. The compiler supplies the selected keys
+;; and nested maps. Use a private sentinel instead of clojure.lang.RT/req.
+
+(def ^:private --binding-get get)
+(def ^:private binding-absent (fn [] nil))
+
+(def req!
+  (fn [m k]
+    (let [value (--binding-get m k binding-absent)]
+      (if (identical? value binding-absent)
+        (throw (suss.bootstrap/error (str "Missing required key: " k)))
+        value))))
+
+(def ^:private --binding-req! req!)
+
+(def some-vals
+  (fn [m]
+    (when m
+      (reduce-kv (fn [result k v] (if (some? v) (assoc result k v) result))
+                 nil m))))
+
+;; Clojure 1.13 merge preserves a sole non-nil input. select-keys uses
+;; get on any value, including a scalar. Keep those contracts local to
+;; the checked projections while ordinary core retains its 1.12 semantics.
+(def ^:private binding-merge
+  (fn [a b] (if (and a b) (into a b) (or a b))))
+(def ^:private --binding-all
+  (fn [m defaults nested]
+    (binding-merge (binding-merge defaults m) (some-vals nested))))
+(def ^:private --binding-select
+  (fn [m keys defaults nested]
+    (let [values (--binding-all m defaults nested)]
+      (when values
+        (let [result (reduce (fn [result k]
+                               (let [v (--binding-get values k binding-absent)]
+                                 (if (identical? v binding-absent)
+                                   result
+                                   (assoc result k v))))
+                             {} (set keys))]
+          (if-let [md (meta values)] (with-meta result md) result))))))
+(def ^:private --binding-excess
+  (fn [m keys nested] (binding-merge (not-empty (apply dissoc m keys)) (some-vals nested))))
+(def ^:private --binding-missing
+  (fn [missing nested] (binding-merge missing (some-vals nested))))
+;; Copyright (c) Rich Hickey. All rights reserved.
+;; The use and distribution terms for this software are covered by the
+;; Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;; which can be found in the file epl-v10.html at the root of this distribution.
+;; By using this software in any fashion, you are agreeing to be bound by
+;; the terms of this license.
+;; You must not remove this notice, or any other, from this software.
+;; SPDX-License-Identifier: EPL-1.0
+;;
+;; Adapted from org.clojure/clojure 1.12.6, clojure/core.clj
+;; SHA-256 66952fe1b060c086804cdfd9e9863277a020fb0cfe27167e709ce75e955ed72c
+;; and cljs/core.cljs at c4295f303100bbf5afac449242d30bca1126f1a1.
+;; The import inventory records the upstream definitions and adaptations.
+
+;; Clojure memoize, update-keys and update-vals. Test for a map entry
+;; rather than the cached result so that false and nil are cache hits.
+(def memoize
+  (fn [f]
+    (let [mem (atom {})]
+      (fn [& args]
+        (if-let [entry (find @mem args)]
+          (val entry)
+          (let [ret (apply f args)]
+            (swap! mem assoc args ret)
+            ret))))))
+
+(def update-keys
+  (fn [m f]
+    (let [ret (persistent!
+                (reduce-kv (fn [acc k v] (assoc! acc (f k) v))
+                           (transient {}) m))]
+      (with-meta ret (meta m)))))
+
+(def update-vals
+  (fn [m f]
+    (with-meta
+      (persistent!
+        (reduce-kv (fn [acc k v] (assoc! acc k (f v)))
+                   (if (satisfies? IEditableCollection m)
+                     (transient m)
+                     (transient {}))
+                   m))
+      (meta m))))
+
+;; cljs.core protocol queries and multimethod accessors.
+(def cloneable? (fn [x] (satisfies? ICloneable x)))
+(def reduceable? (fn [x] (satisfies? IReduce x)))
+(def default-dispatch-val (fn [multifn] (-default-dispatch-val multifn)))
+(def dispatch-fn (fn [multifn] (-dispatch-fn multifn)))
+
+(def boolean? (fn [x] (suss.bootstrap/boolean? x)))
+(def infinite?
+  (fn [x]
+    (if (number? x)
+      (let [n (double x)] (or (== n ##Inf) (== n ##-Inf)))
+      (throw (suss.bootstrap/error "infinite? requires a number")))))
+
+(def unchecked-char
+  (fn [x] (if (char? x) x (char (bit-and (unchecked-long x) 65535)))))
+
+(def to-array-2d (fn [coll] (to-array (map to-array coll))))
+(def set-from-indexed-seq (fn [iseq] (into #{} iseq)))
+(def seq-to-map-for-destructuring
+  (fn [s]
+    (if (next s)
+      (.createAsIfByAssoc PersistentArrayMap (to-array s))
+      (if (seq s) (first s) (.-EMPTY PersistentArrayMap)))))
+
+;; Fisher-Yates over a fresh vector. Draw once per nontrivial prefix.
+(def shuffle
+  (fn [coll]
+    (when-not (and (coll? coll) (not (map? coll)))
+      (throw (suss.bootstrap/error "shuffle requires a collection other than a map")))
+    (loop [v (vec coll) i (dec (count v))]
+      (if (pos? i)
+        (let [j (rand-int (inc i))]
+          (recur (assoc v i (nth v j) j (nth v i)) (dec i)))
+        v))))
+
+(def ^:private parsing-err
+  (fn [x] (suss.bootstrap/error (str "Expected string, got " (if (nil? x) "nil" (type x))))))
+(def parse-boolean
+  (fn [s]
+    (if (string? s)
+      (case s "true" true "false" false nil)
+      (throw (parsing-err s)))))
+(def parse-uuid
+  (fn [s]
+    (if (string? s)
+      (try (uuid-read s) (catch :default _ nil))
+      (throw (parsing-err s)))))
+(def uuid (fn [s] (uuid-read s)))
+
+;; A version 4 UUID uses six independent random chunks. Keep the version
+;; and variant bits fixed even when the source returns all zeroes.
+(def ^:private uuid-random-word
+  (fn []
+    (suss.bootstrap/long-bit-or
+      (suss.bootstrap/long-bit-shift-left (rand-int 4194304) 42)
+      (suss.bootstrap/long-bit-or
+        (suss.bootstrap/long-bit-shift-left (rand-int 2097152) 21)
+        (rand-int 2097152)))))
+(def random-uuid
+  (fn []
+    (uuid-from-parts
+      (suss.bootstrap/long-bit-or 16384
+        (suss.bootstrap/long-bit-and -61441 (uuid-random-word)))
+      (suss.bootstrap/long-bit-or -9223372036854775808
+        (suss.bootstrap/long-bit-and 4611686018427387903 (uuid-random-word))))))
+
+(defprotocol Inst
+  (inst-ms* [inst]))
+(extend-type BootstrapDate
+  Inst
+  (inst-ms* [date] (long (.valueOf date))))
+(def inst? (fn [x] (satisfies? Inst x)))
+(def inst-ms (fn [x] (inst-ms* x)))
+
+;; Clojure reference metadata. reset-meta! replaces the entire metadata
+;; map. The binding cell retains identity independently of :name and :ns.
+(def reset-meta!
+  (fn [reference m]
+    (when-not (or (nil? m) (map? m))
+      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
+    (cond
+      (instance? Atom reference) (set! (.-meta reference) m)
+      (var? reference)
+      (do (set! (.-_meta reference) m)
+          (suss.bootstrap/binding-getter-macro-set! (.-val reference) (boolean (:macro m))))
+      :else (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (meta reference)))
+
+(def alter-meta!
+  (fn [reference f & args]
+    (when-not (or (instance? Atom reference) (var? reference))
+      (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (reset-meta! reference (apply f (meta reference) args))))
+
+(def test
+  (fn [v]
+    (if-let [f (:test (meta v))]
+      (do (f) :ok)
+      :no-test)))
+
+(def special-symbol?
+  (fn [x]
+    (and (symbol? x) (nil? (namespace x))
+         (contains? '#{if let* letfn* do fn* quote var def loop* recur throw try
+                       catch finally new set! . monitor-enter monitor-exit & case*
+                       deftype* reify* import*} x))))
+
+(def create-ns
+  (fn [sym]
+    (if (symbol? sym)
+      (intern-namespace sym)
+      (throw (suss.bootstrap/error "Expected a namespace symbol")))))
+(def ns-interns* (fn [sym] (ns-interns sym)))
+(def ns-publics
+  (fn [ns]
+    (reduce-kv (fn [result sym v]
+                 (if (:private (meta v)) result (assoc result sym v)))
+               {} (ns-interns ns))))
+
+;; The platform does not expose stack frames. Keep the outer phase and
+;; root data, and preserve the cause chain from outermost to innermost.
+(def ^:private cause-summary
+  (fn [t]
+    (let [message (ex-message t)
+          data (ex-data t)
+          base {:type (if (instance? ExceptionInfo t) 'suss.core/ExceptionInfo 'suss.core/Error)}
+          base (if message (assoc base :message message) base)]
+      (if data (assoc base :data data) base))))
+(def Throwable->map
+  (fn [t]
+    (let [phase (:clojure.error/phase (ex-data t))
+          via (loop [result [] cause t]
+                (if cause
+                  (recur (conj result (cause-summary cause)) (ex-cause cause))
+                  result))
+          root (peek via)
+          result {:via via :trace nil}
+          result (if (:message root) (assoc result :cause (:message root)) result)
+          result (if (:data root) (assoc result :data (:data root)) result)]
+      (if phase (assoc result :phase phase) result))))
+
+;; cljs.core's tap executor is an explicit platform hook. A pure component
+;; has no host event loop. Run inline unless the caller installs a scheduler.
+(def ^:dynamic *exec-tap-fn* (fn [run] (run) true))
+(def ^:private tapset (atom #{}))
+(def add-tap (fn [f] (swap! tapset conj f) nil))
+(def remove-tap (fn [f] (swap! tapset disj f) nil))
+(def tap>
+  (fn [x]
+    (*exec-tap-fn*
+      (fn []
+        (loop [taps (seq @tapset)]
+          (when taps
+            (try ((first taps) x) (catch :default _ nil))
+            (recur (next taps))))))))
+
+(def ^:dynamic *print-err-fn* nil)
+(def set-print-fn! (fn [f] (set! *print-fn* f)))
+(def set-print-err-fn! (fn [f] (set! *print-err-fn* f)))
+(def string-print (fn [x] (*print-fn* x) nil))
+
+;; Adapt the cljs.core array builder to fixed-length object arrays.
+(deftype ArrayList [^:mutable items]
+  Object
+  (add [_ x] (set! items (conj items x)) (count items))
+  (size [_] (count items))
+  (clear [_] (set! items []))
+  (isEmpty [_] (empty? items))
+  (toArray [_] (to-array items)))
+(def array-list (fn [] (ArrayList. [])))
+
+;; Double.parseDouble accepts signed hexadecimal significands with a
+;; mandatory binary exponent. Retain one guard bit past binary64 precision
+;; and remember any nonzero discarded bits to break ties correctly.
+(def ^:private scale-binary
+  (fn [mantissa exponent]
+    (loop [n (double mantissa) factor (if (neg? exponent) 0.5 2.0)
+           bits (if (neg? exponent) (- exponent) exponent)]
+      (if (zero? bits)
+        n
+        (recur (if (odd? bits) (* n factor) n)
+               (* factor factor) (quot bits 2))))))
+
+(def ^:private rounded-binary
+  (fn [n e sticky]
+    (cond
+      (or (zero? n) (< e -1132)) 0.0
+      (> e 1023) ##Inf
+      :else
+      (loop [n n e e guard false sticky sticky]
+        (if (or (>= n 9007199254740992) (< e -1074))
+          (recur (quot n 2) (inc e) (odd? n) (or sticky guard))
+          (scale-binary (if (and guard (or sticky (odd? n))) (inc n) n) e))))))
+
+(def ^:private binary-exponent
+  (fn [s from end]
+    (when (< from end)
+      (let [c (.charCodeAt s from)
+            start (if (or (== c 43) (== c 45)) (inc from) from)]
+        (when (< start end)
+          (loop [i start value 0]
+            (if (< i end)
+              (let [d (reader-digit (.charCodeAt s i))]
+                (when (< d 10)
+                  ;; Beyond any possible shift from this string's digits.
+                  (recur (inc i) (if (> value 10000000000) value (+ (* value 10) d)))))
+              (if (== c 45) (- value) value))))))))
+
+(def ^:private hex-double
+  (fn [s start end]
+    (loop [i start n 0 e 0 dotted false seen false sticky false]
+      (when (< i end)
+        (let [c (.charCodeAt s i) d (reader-digit c)]
+          (cond
+            (< d 16)
+            (let [drop-digit (>= n 9007199254740992)]
+              (recur (inc i) (if drop-digit n (+ (* n 16) d))
+                     (+ e (if dotted -4 0) (if drop-digit 4 0))
+                     dotted true (or sticky (and drop-digit (pos? d)))))
+            (and (== c 46) (not dotted))
+            (recur (inc i) n e true seen sticky)
+            (and seen (or (== c 80) (== c 112)))
+            (if-let [power (binary-exponent s (inc i) end)]
+              (rounded-binary n (+ e power) sticky) nil)))))))
+
+(def ^:private unsigned-double
+  (fn [s start end]
+    (let [text (subs s start end)]
+      (cond
+        (= text "NaN") ##NaN
+        (= text "Infinity") ##Inf
+        (< start end)
+        (let [suffix (.charCodeAt s (dec end))
+              limit (if (or (== suffix 68) (== suffix 100)
+                            (== suffix 70) (== suffix 102))
+                      (dec end) end)]
+          (when (< start limit)
+            (if (and (< (inc start) limit) (== (.charCodeAt s start) 48)
+                     (or (== (.charCodeAt s (inc start)) 88) (== (.charCodeAt s (inc start)) 120)))
+              (hex-double s (+ 2 start) limit)
+              ;; The private decimal conversion validates point and exponent.
+              ;; Reject non-ASCII padding and radix prefixes it also accepts.
+              (when (loop [i start]
+                      (if (< i limit)
+                        (let [c (.charCodeAt s i)]
+                          (and (or (<= 48 c 57) (== c 46) (== c 43) (== c 45)
+                                   (== c 69) (== c 101))
+                               (recur (inc i))))
+                        true))
+                (let [v (suss.bootstrap/f64-coerce (subs s start limit))]
+                  (when (== v v) v))))))))))
+
+(def parse-double
+  (fn [s]
+    (when-not (string? s) (throw (parsing-err s)))
+    (let [length (.-length s)
+          start (loop [i 0]
+                  (if (and (< i length) (<= (.charCodeAt s i) 32)) (recur (inc i)) i))
+          end (loop [i length]
+                (if (and (< start i) (<= (.charCodeAt s (dec i)) 32)) (recur (dec i)) i))]
+      (when (< start end)
+        (let [c (.charCodeAt s start)
+              first-digit (if (or (== c 43) (== c 45)) (inc start) start)]
+          (when (and (< first-digit end)
+                     (not (contains? #{43 45} (.charCodeAt s first-digit))))
+            (if-let [v (unsigned-double s first-digit end)]
+              (if (== c 45) (- v) v) nil)))))))
+
+;; The primitive array cast functions in clojure.core preserve nil and
+;; identity. Use the packed storage's existing JVM class names.
+(def ^:private array-cast
+  (fn [class x]
+    (if (or (nil? x) (and (suss.bootstrap/packed-array? x) (= class (class-name x))))
+      x
+      (throw (suss.bootstrap/error (str "Cannot cast value to " class))))))
+(def bytes (fn [x] (array-cast "[B" x)))
+(def shorts (fn [x] (array-cast "[S" x)))
+(def ints (fn [x] (array-cast "[I" x)))
+(def longs (fn [x] (array-cast "[J" x)))
+(def floats (fn [x] (array-cast "[F" x)))
+(def doubles (fn [x] (array-cast "[D" x)))
+(def booleans (fn [x] (array-cast "[Z" x)))
+(def chars (fn [x] (array-cast "[C" x)))
+
+;; The syntax-quote catalog can name an unbound symbol and can omit
+;; bootstrap Vars. Consult the live namespace table for actual bindings.
+(def ^:private core-ns-alias
+  (fn [ns] (if (or (= ns 'clojure.core) (= ns 'cljs.core)) 'suss.core ns)))
+(def ^:private qualified-var
+  (fn [sym]
+    (let [owner (find-ns (core-ns-alias (symbol (namespace sym))))]
+      (when owner (suss.bootstrap/namespace-var owner (name sym))))))
+(def ns-resolve
+  (fn
+    ([ns sym] (ns-resolve ns nil sym))
+    ([ns env sym]
+     (when-not (contains? env sym)
+       (run-pending-publication!)
+       (let [scope (the-ns (core-ns-alias ns))]
+         (if (namespace sym)
+           (qualified-var (binding [*ns* scope] (reader-resolve-symbol sym)))
+           (or (suss.bootstrap/namespace-var scope (name sym))
+               (if-let [target (get (namespace-slot scope ns-refers-slot) (name sym))]
+                 (qualified-var target)
+                 (when-not (name-list-contains? (namespace-slot scope ns-excluded-slot) (name sym))
+                   (let [v (suss.bootstrap/namespace-var (the-ns 'suss.core) (name sym))]
+                     (when-not (:private (meta v)) v)))))))))))
+(def resolve
+  (fn
+    ([sym] (ns-resolve *ns* sym))
+    ([env sym] (ns-resolve *ns* env sym))))
+
+;; cljs.core helpers. The truth predicate uses Clojure truth semantics,
+;; including for empty strings and zero.
+;; Reuse the raw UTF-16 hash without the Closure property cache.
+(def hash-string hash-string*)
+(def truth_ (fn [x] (boolean x)))
+(def missing-protocol
+  (fn [proto obj]
+    (suss.bootstrap/error
+      (str "No protocol method " proto " defined for type " (class-name obj) ": " obj))))
+
+;; Compiler.CHAR_MAP from Clojure 1.12.6 and the corresponding table in
+;; cljs/core.cljs lines 378–404. Use UTF-16 units and preserve symbols.
+;; Fixed tables also initialize in a bare session before internal mutable
+;; HAMT fields are accessible to the privileged bootstrap.
+(def CHAR_MAP
+  (array-map "-" "_" ":" "_COLON_" "+" "_PLUS_" ">" "_GT_" "<" "_LT_"
+   "=" "_EQ_" "~" "_TILDE_" "!" "_BANG_" "@" "_CIRCA_" "#" "_SHARP_"
+   "'" "_SINGLEQUOTE_" "\"" "_DOUBLEQUOTE_" "%" "_PERCENT_" "^" "_CARET_"
+   "&" "_AMPERSAND_" "*" "_STAR_" "|" "_BAR_" "{" "_LBRACE_"
+   "}" "_RBRACE_" "[" "_LBRACK_" "]" "_RBRACK_" "/" "_SLASH_"
+   "\\" "_BSLASH_" "?" "_QMARK_"))
+(def DEMUNGE_MAP
+  (apply array-map
+    (reduce-kv (fn [pairs c token] (cons token (cons c pairs)))
+      (list "$" "/") CHAR_MAP)))
+
+(def munge-str
+  (fn [s]
+    (let [buf (BootstrapPrinterStringBuffer. nil)]
+      (loop [i 0]
+        (if (< i (.-length s))
+          (let [c (subs s i (inc i))]
+            (.append buf (get CHAR_MAP c c))
+            (recur (inc i)))
+          (.toString buf))))))
+(def munge
+  (fn [x]
+    (let [text (munge-str (str x))]
+      (if (symbol? x) (symbol text) text))))
+
+;; Consume a complete escape before treating a bare underscore as a dash.
+;; This avoids depending on JavaScript RegExp.lastIndex.
+(def ^:private demunge-str
+  (fn [s]
+    (let [buf (BootstrapPrinterStringBuffer. nil) end (.-length s)]
+      (loop [i 0]
+        (if (< i end)
+          (let [c (subs s i (inc i))
+                stop (when (= c "_")
+                       (loop [j (inc i)]
+                         (when (and (< j end) (< j (+ i 14)))
+                           (if (== (.charCodeAt s j) 95) (inc j) (recur (inc j))))))
+                decoded (when stop (get DEMUNGE_MAP (subs s i stop)))]
+            (.append buf (or decoded (get DEMUNGE_MAP c c)))
+            (recur (if decoded stop (inc i))))
+          (.toString buf))))))
+(def demunge
+  (fn [x]
+    (let [s (str x)
+          text (if (= s "_DOT__DOT_") ".." (demunge-str s))]
+      (if (symbol? x) (symbol text) text))))
+
+;; Per-session REPL history. The host supplies only the just-evaluated
+;; Runtime value or thrown payload. Keep the objects rooted across inputs.
+(def ^:dynamic *1 nil)
+(def ^:dynamic *2 nil)
+(def ^:dynamic *3 nil)
+(def ^:dynamic *e nil)
+(def ^:private record-repl-value!
+  (fn [v]
+    (set! *3 *2)
+    (set! *2 *1)
+    (set! *1 v)
+    nil))
+(def ^:private record-repl-error! (fn [e] (set! *e e) nil))
+(def ^:dynamic *command-line-args* nil)
+
+;; Capture the nominal primitive before installing a first-class function.
+;; This also allows aliases and apply to use a runtime class descriptor.
+(def ^:private instance-predicate (fn [ty x] (instance? ty x)))
+(def instance? instance-predicate)

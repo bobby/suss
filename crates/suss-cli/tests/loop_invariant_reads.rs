@@ -26,7 +26,7 @@ fn loops_read_vars_once_only_when_nothing_can_change_them() {
                  (def sum-x (fn [n] (loop [i 0 acc 0] (if (< i n) (recur (inc i) (+ acc x)) acc))))
                  (def sum-a (fn [] (loop [i 0 acc 0] (if (< i 4) (recur (inc i) (+ acc (aget a i))) acc))))
                  (def y 1)
-                 (def bump (fn [] (set! y (+ y 1))))
+                 (def bump (fn [] (def y (+ y 1))))
                  (def sum-y (fn [] (loop [i 0 acc 0] (if (< i 3) (do (bump) (recur (inc i) (+ acc y))) acc))))
                  (def ^:dynamic *d* 1)
                  (def sum-d (fn [] (loop [i 0 acc 0] (if (< i 3) (recur (inc i) (+ acc (binding [*d* (+ i 10)] *d*))) acc))))",

@@ -120,7 +120,9 @@ fn initializer_and_body_definitions_survive_cleanup_and_failed_initializers_keep
         ),
         num(2.0)
     );
-    assert_eq!(eval(&mut s, "(set! *value* 1)"), num(1.0));
+    assert!(matches!(s.eval("(set! *value* 1)"), Err(SessionError::Language(_))));
+    assert_eq!(eval(&mut s, "*value*"), num(2.0));
+    s.eval("(def ^:dynamic *value* 1)").unwrap();
     assert_eq!(
         eval(
             &mut s,
@@ -172,8 +174,7 @@ fn with_redefs_keeps_macro_calls_and_rebinds_actual_function_values() {
         num(42.0)
     );
     assert_eq!(eval(&mut s, "(ordinary)"), num(1.0));
-    // The pin warns for plain vars but executes them; do not impose JVM rules.
-    assert_eq!(eval(&mut s, "(binding [plain 7] plain)"), num(7.0));
+    assert!(matches!(s.eval("(binding [plain 7] plain)"), Err(SessionError::Language(_))));
     assert_eq!(eval(&mut s, "plain"), num(1.0));
     assert_eq!(
         eval(&mut s, "(with-redefs [+ (fn [x y] 42)] (+ 1 2))"),
@@ -241,9 +242,9 @@ fn fuel_interruption_during_frame_pop_preserves_initializer_root_effect() {
     let mut interrupted = 0;
     for fuel in (1..=1200).step_by(1) {
         s.set_operation_fuel(50_000);
-        s.eval("(set! *value* 1) (set! entered false)").unwrap();
+        s.eval("(def ^:dynamic *value* 1) (def entered false)").unwrap();
         s.set_operation_fuel(fuel);
-        let result = s.eval("(binding [*value* (do (def ^:dynamic *value* 2) 7)] (set! entered true) 42)");
+        let result = s.eval("(binding [*value* (do (def ^:dynamic *value* 2) 7)] (def entered true) 42)");
         s.set_operation_fuel(50_000);
         let entered = eval(&mut s, "(if entered 1 0)") == num(1.0);
         if entered {
@@ -264,12 +265,17 @@ fn nested_multi_target_pop_is_restartable_at_every_fuel_boundary() {
     s.eval("(def ^:dynamic *x* 1) (def ^:dynamic *y* 2) (def entered false)")
         .unwrap();
     let mut interrupted = 0;
-    for fuel in 1..=2000 {
+    for fuel in 1..=4000 {
+        // Each eval instantiates a module. Stay within Wasmtime's per-store
+        // instance limit while still sweeping every fuel boundary.
+        if fuel % 1000 == 0 {
+            s = Session::new().unwrap();
+        }
         s.set_operation_fuel(50_000);
-        s.eval("(set! *x* 1) (set! *y* 2) (set! entered false)")
+        s.eval("(def ^:dynamic *x* 1) (def ^:dynamic *y* 2) (def entered false)")
             .unwrap();
         s.set_operation_fuel(fuel);
-        let result = s.eval("(binding [*x* (do (def ^:dynamic *x* 3) 7) *y* (do (def ^:dynamic *y* 4) 8)] (binding [*x* (do (set! *x* 9) 11) *y* (do (set! *y* 10) 12) *x* 13] (set! entered true) 42))");
+        let result = s.eval("(binding [*x* (do (def ^:dynamic *x* 3) 7) *y* (do (def ^:dynamic *y* 4) 8)] (binding [*x* (do (set! *x* 9) 11) *y* (do (set! *y* 10) 12) *x* 13] (def entered true) 42))");
         s.set_operation_fuel(50_000);
         if eval(&mut s, "(if entered 1 0)") == num(1.0) {
             if matches!(result, Err(SessionError::Trap(_))) {
@@ -305,11 +311,16 @@ fn root_redefinition_install_and_pop_are_recoverable_at_every_fuel_boundary() {
     s.eval("(def ^:dynamic *root* 1) (def entered false) (def prefix 0)").unwrap();
     let mut interrupted = 0;
     let mut completed = 0;
-    for fuel in 1..=2000 {
+    for fuel in 1..=4000 {
+        // Each eval instantiates a module. Stay within Wasmtime's per-store
+        // instance limit while still sweeping every fuel boundary.
+        if fuel % 1000 == 0 {
+            s = Session::new().unwrap();
+        }
         s.set_operation_fuel(50_000);
-        s.eval("(set! *root* 1) (set! entered false) (set! prefix 0)").unwrap();
+        s.eval("(def ^:dynamic *root* 1) (def entered false) (def prefix 0)").unwrap();
         s.set_operation_fuel(fuel);
-        let result = s.eval("(with-redefs [*root* 3] (def ^:dynamic *root* 2) (def prefix 8) (set! entered true) 42)");
+        let result = s.eval("(with-redefs [*root* 3] (def ^:dynamic *root* 2) (def prefix 8) (def entered true) 42)");
         s.set_operation_fuel(50_000);
         assert_eq!(eval(&mut s, "*root*"), num(1.0), "root must be restored at fuel {fuel}");
         if eval(&mut s, "(if entered 1 0)") == num(1.0) {

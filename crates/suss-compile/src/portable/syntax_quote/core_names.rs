@@ -917,6 +917,7 @@ pub(crate) static CORE_READER_NAMES: &[&str] = &[
     "scan-array-equiv",
     "second",
     "select-keys",
+    "selector",
     "seq",
     "seq-iter",
     "seq-reduce",

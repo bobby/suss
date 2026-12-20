@@ -2,6 +2,13 @@
 //! Core materialization is lazy; no source initializer is reconstructed/replayed.
 use super::*;
 
+enum CatalogQuery {
+    All,
+    // Symbols are UTF-16. An unpaired surrogate cannot name a Rust binding.
+    // It must still pass the same owner and canonical namespace checks.
+    Named(Option<String>),
+}
+
 impl SessionHost<'_> {
     pub(crate) fn intern_analyzed_var(&mut self, identity: &CellIdentity,
         _declaration: &Form, _doc: Option<&[u16]>) -> Result<(), SessionError> {
@@ -38,20 +45,31 @@ impl SessionHost<'_> {
         self.invoke(&intern, &[&name])
     }
 
-    pub(super) fn namespace_interns(&mut self, namespace: &SessionValue) -> Result<SessionValue, SessionError> {
+    pub(super) fn namespace_interns(
+        &mut self, namespace: &SessionValue, key: Option<Val>,
+    ) -> Result<SessionValue, SessionError> {
         self.check(namespace)?;
+        let requested = if let Some(key) = key {
+            let value = own(&mut RootScope::new(&mut self.store), key, self.identity, &self.handles)?;
+            let Some(Form { kind: Kind::String(ref units), .. }) = self.plain_transfer_scalar(&value)? else {
+                return Err(wasmtime::Error::msg("Namespace lookup requires a string").into());
+            };
+            CatalogQuery::Named(String::from_utf16(units).ok())
+        } else {
+            CatalogQuery::All
+        };
         if let Some(endpoint) = self.native_value_endpoint(namespace)? {
             if !matches!(endpoint.kind, NativeKind::Nominal(LiveClass::Namespace)) {
                 return Err(wasmtime::Error::msg("Namespace catalog requires an actual Namespace").into());
             }
             let catalog = endpoint.with_source(self, |source, namespace| {
                 let _values = source.native_values_scope();
-                let catalog = source.local_namespace_interns(namespace)?;
+                let catalog = source.local_namespace_interns(namespace, &requested)?;
                 source.export_value(&catalog)
             })?;
             return self.import_value(catalog);
         }
-        self.local_namespace_interns(namespace)
+        self.local_namespace_interns(namespace, &requested)
     }
 
     pub(super) fn catalog_cell_flags(&mut self, cell: Global) -> Result<i32, SessionError> {
@@ -61,7 +79,9 @@ impl SessionHost<'_> {
         Ok(cell.field(&mut roots, 1)?.unwrap_i32())
     }
 
-    fn local_namespace_interns(&mut self, namespace: &SessionValue) -> Result<SessionValue, SessionError> {
+    fn local_namespace_interns(
+        &mut self, namespace: &SessionValue, requested: &CatalogQuery,
+    ) -> Result<SessionValue, SessionError> {
         let state = self.value_state()?;
         let access = registry_lock(&state.namespace).as_ref().cloned()
             .ok_or_else(|| wasmtime::Error::msg("Missing native Namespace reader authority"))?;
@@ -87,32 +107,53 @@ impl SessionHost<'_> {
         }
         let trace = std::env::var_os("SUSS_NAMESPACE_FUEL_TRACE").is_some();
         if trace { eprintln!("namespace-catalog start {name} fuel={}", self.operation_fuel_remaining()?); }
-        let mut environment = registry_lock(&self.compiler).environment.clone();
+        // Take a short snapshot of candidate identities, never a registry
+        // lock across a guest operation. A point lookup copies at most one.
+        let candidates = {
+            let compiler = registry_lock(&self.compiler);
+            let env = &compiler.environment;
+            match requested {
+                CatalogQuery::All => env.declared_globals(self.phase, &name).cloned().collect::<Vec<_>>(),
+                CatalogQuery::Named(Some(key)) =>
+                    env.declared_global(self.phase, &name, key).cloned().into_iter().collect(),
+                CatalogQuery::Named(None) => Vec::new(),
+            }
+        };
         let mut identities = Vec::new();
-        for identity in environment.declared_globals(self.phase, &name) {
+        for identity in candidates {
             self.charge_host_work((identity.namespace().len() + identity.name().len()) as u64 + 1)?;
-            let cell = registry_lock(&self.compiler).cells.get(identity).copied();
+            let cell = registry_lock(&self.compiler).cells.get(&identity).copied();
             if let Some(cell) = cell {
                 if self.catalog_cell_flags(cell)? & (runtime_abi::CELL_BOUND | runtime_abi::CELL_DECLARED) != 0 {
-                    identities.push(identity.clone());
+                    identities.push(identity);
                 }
             }
         }
-        // Stage missing hidden cells together. Cloning/publishing a linker for
-        // every core Var would make a first catalog need quadratic host work.
-        let known = registry_lock(&self.compiler).cells.clone();
+        // Only stage a new environment when unseen Vars need hidden cells.
+        // Batch them so enumeration of a large namespace stays linear.
+        let mut staging = None;
         let mut missing = Vec::new();
-        let mut annotations = false;
         for identity in &identities {
             self.charge_host_work((identity.namespace().len() + identity.name().len()) as u64 * 4 + 1)?;
-            annotations |= environment.existing_var_cell(identity).is_none();
+            let compiler = registry_lock(&self.compiler);
+            if compiler.environment.existing_var_cell(identity)
+                .is_some_and(|hidden| compiler.cells.contains_key(&hidden))
+            {
+                continue;
+            }
+            let environment = staging.get_or_insert_with(|| compiler.environment.clone());
             let hidden = environment.var_cell(identity).map_err(SessionError::Compile)?;
-            if !known.contains_key(&hidden) { missing.push(hidden); }
+            if !compiler.cells.contains_key(&hidden) { missing.push(hidden); }
         }
-        drop(known);
-        if annotations || !missing.is_empty() { self.install(&[], environment, &missing)?; }
+        if let Some(environment) = staging { self.install(&[], environment, &missing)?; }
         if trace { eprintln!("namespace-catalog staged count={} fuel={}", identities.len(), self.operation_fuel_remaining()?); }
         let bridge = state.bridge(self)?;
+        if matches!(requested, CatalogQuery::Named(_)) {
+            return match identities.first() {
+                Some(identity) => Ok(self.intern_catalog_var(identity, Some(namespace))?.0),
+                None => bridge.quote(self, Form { span: 0..0, metadata: vec![], kind: Kind::Nil }),
+            };
+        }
         let mut entries = Vec::new();
         for identity in identities {
             if trace { eprintln!("namespace-catalog before-var {} fuel={}", identity.name(), self.operation_fuel_remaining()?); }
@@ -147,8 +188,7 @@ impl SessionHost<'_> {
 
     fn intern_catalog_var(&mut self, identity: &CellIdentity,
         namespace: Option<&SessionValue>) -> Result<(SessionValue, Option<SessionValue>), SessionError> {
-        let environment = registry_lock(&self.compiler).environment.clone();
-        let hidden = environment.existing_var_cell(identity)
+        let hidden = registry_lock(&self.compiler).environment.existing_var_cell(identity)
             .ok_or_else(|| wasmtime::Error::msg("Catalog Var identity was not staged"))?;
         let existing = registry_lock(&self.compiler).cells.get(&hidden).copied()
             .ok_or_else(|| wasmtime::Error::msg("Catalog Var cell was not staged"))?;
@@ -167,10 +207,11 @@ impl SessionHost<'_> {
         };
         let bridge = self.value_state()?.bridge(self)?;
         let declaration = if flags & runtime_abi::CELL_BOUND != 0 {
-            environment.definition_info(identity).map(|info| (&info.declaration, info.docstring.as_deref()))
+            registry_lock(&self.compiler).environment.definition_info(identity)
+                .map(|info| (info.declaration.clone(), info.docstring.clone()))
         } else { None };
         let metadata = if let Some((declaration, doc)) = declaration {
-            let mut pairs = crate::portable_macro_data::normalized_reader_metadata(self, declaration)?;
+            let mut pairs = crate::portable_macro_data::normalized_reader_metadata(self, &declaration)?;
             if let Some(doc) = doc {
                 self.charge_host_work(doc.len() as u64 + 1)?;
                 pairs.push(Form { span: 0..0, metadata: vec![], kind: Kind::Keyword(suss_reader::Keyword::new("doc")) });

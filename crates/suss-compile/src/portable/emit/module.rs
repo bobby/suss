@@ -17,14 +17,13 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let singles = bodies.iter().copied().filter(|body| !dispatchers.iter()
         .any(|general| general.methods.iter().any(|method| std::ptr::eq(method, *body))))
         .collect::<Vec<_>>();
-    let imports::Imports { mut names, mut globals, rest_site_used, throws, descriptor_call_guard } =
+    let imports::Imports { mut names, mut globals, rest_site_used, throws, callee_guard } =
         imports::collect(ir, &bodies, &futures);
     // Direct links (#360): links this fragment defines, and links it calls
     // that an earlier fragment defined, whose closure global and entries it
     // imports from that fragment's `suss.link.n`.
     let mut defined_links = std::collections::BTreeMap::new();
     let mut read_links = BTreeSet::new();
-    let mut set_slots = BTreeSet::new();
     for function in std::iter::once(ir).chain(bodies.iter().map(|body| &body.function))
         .chain(futures.iter().map(|body| &body.continuation.function))
     {
@@ -38,9 +37,6 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                     Operation::Nominal { operation: Nominal::DirectLinkRead(link), .. } => {
                         read_links.insert(*link);
                     }
-                    Operation::Nominal { operation: Nominal::DirectLinkSet(slot), .. } => {
-                        set_slots.insert(*slot);
-                    }
                     _ => {}
                 }
             }
@@ -52,7 +48,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         .collect::<std::collections::BTreeMap<_, _>>();
     let owned_slots = defined_definitions.iter().filter(|(definition, (slot, _))| *definition == slot)
         .map(|(_, (slot, _))| *slot).collect::<BTreeSet<_>>();
-    let mut slots = set_slots.clone();
+    let mut slots = BTreeSet::new();
     let mut called = BTreeSet::new();
     for link in defined_links.keys().chain(&read_links) {
         let (slot, definition) = crate::portable::hir::link_parts(*link);
@@ -249,35 +245,36 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let globals = globals.into_iter().collect::<Vec<_>>();
     let mut types = runtime_abi::prelude();
     let mut imports = ImportSection::new();
-    let type_count = runtime_abi::TYPE_COUNT;
-    for (i, name) in names.iter().enumerate() {
+    let mut next_import_type = runtime_abi::TYPE_COUNT;
+    for name in &names {
         // An arity error or a call fallback is an entry, of the shared
         // group's `$callk` type.
         let entry = runtime_abi::ARITY_ERROR_EXPORTS.iter().position(|error| error == name)
             .or_else(|| runtime_abi::CALL_FALLBACK_EXPORTS.iter().position(|fallback| fallback == name));
         let scheduler = r#async::scheduler_import(name);
-        if let Some((params, result)) = scheduler {
-            types.ty().function(params.iter().copied(), [result]);
-        } else if let Some(signature) = typed_links.get(name) {
-            let mut parameters = vec![VALUE];
-            parameters.extend(signature.parameters.iter().copied().map(primitive::value_type));
-            types.ty().function(parameters, [primitive::value_type(signature.result)]);
-        } else if entry.is_some() || link_entry(name).is_some() {
-            // Preserve the type slot for these imports. The actual type is
-            // CALL + k, shared with the callee and selected below.
-            types.ty().function([VALUE, VALUE], [VALUE]);
+        // Reuse the ABI type directly. Dummy type slots for every arity
+        // would be repeated in every top-level fragment.
+        let ty = if let Some(k) = entry {
+            runtime_abi::CALL + k as u32
+        } else if let Some((_, k)) = link_entry(name) {
+            runtime_abi::CALL + k
         } else {
-            let (params, results) = runtime_abi::signature(name);
-            types.ty().function(params.iter().copied(), results.iter().copied());
-        }
-        let ty = match entry {
-            Some(k) => runtime_abi::CALL + k as u32,
-            None => type_count + i as u32,
+            if let Some((params, result)) = scheduler {
+                types.ty().function(params.iter().copied(), [result]);
+            } else if let Some(signature) = typed_links.get(name) {
+                let mut parameters = vec![VALUE];
+                parameters.extend(signature.parameters.iter().copied().map(primitive::value_type));
+                types.ty().function(parameters, [primitive::value_type(signature.result)]);
+            } else {
+                let (params, results) = runtime_abi::signature(name);
+                types.ty().function(params.iter().copied(), results.iter().copied());
+            }
+            let index = next_import_type;
+            next_import_type += 1;
+            index
         };
-        if let Some((link, _)) = name.strip_suffix(".typed").and_then(link_entry) {
+        if let Some((link, _)) = link_entry(name.strip_suffix(".typed").unwrap_or(name)) {
             imports.import(&format!("suss.link.{link}"), name, EntityType::Function(ty));
-        } else if let Some((link, k)) = link_entry(name) {
-            imports.import(&format!("suss.link.{link}"), name, EntityType::Function(runtime_abi::CALL + k));
         } else {
             let module = if scheduler.is_some() { "suss.bindings.runtime" } else { "suss.runtime" };
             imports.import(module, name, EntityType::Function(ty));
@@ -338,17 +335,17 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let imported_link_globals = (imported_slots.len() + imported_definitions.len()) as u32;
     let epoch_global = sentinels + 3 + imported_link_globals;
     let imported_link_globals = imported_link_globals + u32::from(epoch_used);
-    let not_callable_global = descriptor_call_guard.then_some(sentinels + 3 + imported_link_globals);
-    if descriptor_call_guard {
+    let not_callable_global = callee_guard.then_some(sentinels + 3 + imported_link_globals);
+    if callee_guard {
         imports.import("suss.runtime", runtime_abi::NOT_CALLABLE_DESCRIPTOR_EXPORT,
             EntityType::Global(GlobalType {
                 val_type: ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::DESCRIPTOR) }),
                 mutable: false, shared: false,
             }));
     }
-    let imported_link_globals = imported_link_globals + u32::from(descriptor_call_guard);
+    let imported_link_globals = imported_link_globals + u32::from(callee_guard);
     let cell_base = if core.is_some() { 3 + imported_link_globals } else { 0 };
-    let eval_type = type_count + names.len() as u32;
+    let eval_type = next_import_type;
     types.ty().function([], [VALUE]);
     if throws {
         types.ty().function([VALUE], []);
@@ -454,7 +451,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                         exact_literal_sites.entry(std::sync::Arc::as_ptr(site) as usize).or_insert(next);
                     }
                 }
-                Operation::Nominal { operation: Nominal::CheckNumericCallee, .. } => {
+                Operation::Nominal { operation: Nominal::CheckCallee, .. } => {
                     literal_list.insert("Not callable".encode_utf16().collect());
                 }
                 Operation::MakeClosure { body, .. } => literal_list.extend(body.display_name.clone()),

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "944afe03e02e2a2ca934ebb0934109002f3640e03070f8077c00c9fac84b84da",
+  "replacement": "(def ^{:doc \"Returns a vector of [(take n coll) (drop n coll)]\" :arglists '([n coll])} split-at\n  (fn [n coll]\n  [(take n coll) (drop n coll)]))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

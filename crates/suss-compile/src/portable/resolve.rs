@@ -103,6 +103,7 @@ pub enum ControlForm {
     Or,
     Cond,
     Case,
+    Selector,
     Declare,
     CachingHash,
     ThreadFirst,
@@ -124,6 +125,7 @@ impl ControlForm {
             "or" => Self::Or,
             "cond" => Self::Cond,
             "case" => Self::Case,
+            "selector" => Self::Selector,
             "declare" => Self::Declare,
             "caching-hash" => Self::CachingHash,
             "->" => Self::ThreadFirst,
@@ -501,6 +503,7 @@ pub(crate) const BOOTSTRAP_MACROS: &[&str] = &[
     "or",
     "cond",
     "case",
+    "selector",
     "declare",
     "caching-hash",
     "->",
@@ -723,6 +726,7 @@ impl Environment {
                 "or",
                 "cond",
                 "case",
+                "selector",
                 "declare",
                 "caching-hash",
             ] {
@@ -1330,10 +1334,6 @@ impl Environment {
         self.direct_links.insert(global.clone(), (slot, definition));
         self.record_publication(|| publication::Change::DirectLink(global.clone(), Some((slot, definition))));
         (slot, definition)
-    }
-    /// A direct-linked var's slot, which `set!` also writes (#360).
-    pub(crate) fn direct_slot(&self, global: &Global) -> Option<usize> {
-        self.direct_slots.get(global).copied()
     }
     /// A var that is no longer direct-linkable, such as one redefined to a
     /// non-function, stops linking new calls.

@@ -49,7 +49,7 @@ impl Analyzer<'_> {
             kind: std::sync::Arc::new(Expression::Do({items.push(value);items})) }
     }
 
-    fn var_core_call(
+    pub(super) fn core_helper_call(
         &mut self,
         form: &Form,
         name: &str,
@@ -63,7 +63,7 @@ impl Analyzer<'_> {
         let global = self
             .environment
             .existing_core_link(binding.global())
-            .ok_or_else(|| fail(form.span.clone(), "Var operations require shipped core"))?;
+            .ok_or_else(|| fail(form.span.clone(), "Operation requires shipped core"))?;
         let callee = Hir {
             source: None,
             span: form.span.clone(),
@@ -192,13 +192,22 @@ impl Analyzer<'_> {
         // cloning executable HIR would duplicate binding identities/effects.
         let metadata = self.fresh_binding(form, metadata);
         let metadata_value = self.local(form, metadata.id);
-        let construction = self.var_core_call(
+        // A defonce can skip its entire initializer. Intern each nested
+        // def's Var before the guard, but leave root and metadata effects
+        // on the executed path. A skipped declaration then reads Unbound.
+        let intern = update && self.in_once_initializer;
+        let initial_metadata = if intern {
+            self.literal_form(form, Literal::Nil)
+        } else {
+            metadata_value.clone()
+        };
+        let construction = self.core_helper_call(
             form,
             "make-binding-var",
-            vec![getter, namespace, name, metadata_value.clone()],
+            vec![getter, namespace, name, initial_metadata],
         )?;
         let initialize = node(Expression::Definition {
-            compiler_root: false,
+            compiler_root: false, bindable: None,
             result: None,
             constant: None,
             global: cell.clone(),
@@ -209,7 +218,7 @@ impl Analyzer<'_> {
             once: true,
             linked: None,
         });
-        let read = node(Expression::Global(cell));
+        let read = node(Expression::Global(cell.clone()));
         let result = if update {
             // The canonical Var object stays stable while its getter observes
             // live root writes. Normalize and publish through that same object
@@ -219,7 +228,7 @@ impl Analyzer<'_> {
             // Finish all user expressions and metadata normalization before
             // the one classified publication write. A source declaration's
             // final write is distinct from effects in its metadata expressions.
-            let normalized = self.var_core_call(form, "binding-var-metadata", vec![read.clone(), metadata_value.clone()])?;
+            let normalized = self.core_helper_call(form, "binding-var-metadata", vec![read.clone(), metadata_value.clone()])?;
             let normalized = self.fresh_binding(form, normalized);
             let normalized_value = self.local(form, normalized.id);
             let (macro_flag, arguments) = if macro_absent {
@@ -227,8 +236,8 @@ impl Analyzer<'_> {
             } else {
                 let key = Form { span: form.span.clone(), metadata: vec![], kind: Kind::Keyword(suss_reader::Keyword::new("macro")) };
                 let key = self.quote_var_metadata(&key)?;
-                let macro_value = self.var_core_call(form, "get", vec![metadata_value, key])?;
-                let flag = self.var_core_call(form, "boolean", vec![macro_value])?;
+                let macro_value = self.core_helper_call(form, "get", vec![metadata_value, key])?;
+                let flag = self.core_helper_call(form, "boolean", vec![macro_value])?;
                 (None, vec![read, normalized_value, flag])
             };
             let body = self.nominal(form, Nominal::VarMetadataDefine { staged: false, macro_flag }, arguments);
@@ -236,7 +245,12 @@ impl Analyzer<'_> {
         } else {
             read
         };
-        let body = self.do_hir(form, vec![initialize, result]);
+        let body = if intern {
+            self.fragment_initializers.entry(cell).or_insert(initialize);
+            result
+        } else {
+            self.do_hir(form, vec![initialize, result])
+        };
         Ok(node(Expression::Let {
             bindings: vec![metadata],
             body: Box::new(body),

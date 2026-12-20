@@ -1,10 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8eeb22e0c3fb5923485af1cf19ff934ab76dc41721e747ea169b7682f337dddb",
-  "known-failures": {
-    "call-missing": "#611"
-  },
+  "cases-sha256": "1da354d7265087582fd787d13fe5ea21fb0e957e752a1d1e402d199946e1b40a",
   "cases": [
     {
       "id": "empty-count",
@@ -200,6 +197,16 @@
       "id": "keys-hamt",
       "source": "(keys {0 10 1 11 2 12 3 13 4 14 5 15 6 16 7 17 8 18})",
       "expected": "(0 7 1 4 6 3 2 5 8)"
+    },
+    {
+      "id": "one-argument-set",
+      "source": "(mapv (fn [s] [(s 1) (s 2) (try (s 1 :nf) (catch :default e :threw)) (try (apply s [2 :nf]) (catch :default e :threw)) (get s 2 :nf)]) [#{1} (sorted-set 1) (sorted-set-by > 1)])",
+      "expected": "[[1 nil :threw :threw :nf] [1 nil :threw :threw :nf] [1 nil :threw :threw :nf]]"
+    },
+    {
+      "id": "set-wrong-arity-effects",
+      "source": "(let [seen (atom [])] [(try (#{1} (do (swap! seen conj 1) 1) (do (swap! seen conj 2) 2)) (catch :default e :threw)) @seen])",
+      "expected": "[:threw [1 2]]"
     }
   ]
 }

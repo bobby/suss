@@ -59,7 +59,7 @@ fn reduced_values_and_saved_reducers_survive_gc_and_language_errors() {
     for source in [
         "(reduce)",
         "(reduce +)",
-        "(array-reduce (array 1) + 0 0 (do (set! reduction-error-trace 17) nil))",
+        "(array-reduce (array 1) + 0 0 (do (def reduction-error-trace 17) nil))",
         "(reduce (fn [a] a) 0 (list 1 2))",
     ] {
         assert!(
@@ -79,7 +79,7 @@ fn reduced_values_and_saved_reducers_survive_gc_and_language_errors() {
         eval_number(&mut session, "reduction-error-trace"),
         RuntimeNumber::Long(17)
     );
-    let Err(SessionError::Language(value)) = session.eval("(reduce (fn [a b] (set! reduction-error-trace (+ (* reduction-error-trace 10) b)) (throw 73)) 0 (list 1 2 3))") else { panic!("typed reducer exception"); };
+    let Err(SessionError::Language(value)) = session.eval("(reduce (fn [a b] (def reduction-error-trace (+ (* reduction-error-trace 10) b)) (throw 73)) 0 (list 1 2 3))") else { panic!("typed reducer exception"); };
     session.collect().unwrap();
     assert_eq!(number(&mut session, &value), RuntimeNumber::Long(73));
     assert_eq!(

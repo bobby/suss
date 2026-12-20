@@ -1,0 +1,42 @@
+[
+  {
+    "id": "runtime:into-array:560",
+    "source-sha256": "058290cf61995de11c828445499a2b3824587e9039afea842a1b045225dcd266",
+    "patch": "docs/compatibility/patches/syntax-quote-into-array.json"
+  },
+  {
+    "id": "runtime:vec:5939",
+    "source-sha256": "26751902826667f8f0f64adff1bd68945cd36583bf45067233a320a6d766e71a",
+    "patch": "docs/compatibility/patches/syntax-quote-vec.json"
+  },
+  {
+    "id": "runtime:hash-map:9053",
+    "source-sha256": "36193017fe019b02e21816d32646a7e20ce4a91901abfcddfecdfb9b908cfb22",
+    "patch": "docs/compatibility/patches/syntax-quote-hash-map.json"
+  },
+  {
+    "id": "runtime:array-map:9065",
+    "source-sha256": "5fdd1a829eb07b22f5f45817a933dae17a9d126aa6e14703e0f740af29fed484",
+    "patch": "docs/compatibility/patches/syntax-quote-array-map.json"
+  },
+  {
+    "id": "runtime:seq?:2340",
+    "source-sha256": "e7e3b05d641a03c16af4b0870169d35fcd6bad6a1aa22c4e7e10e62268aa86dd",
+    "patch": "docs/compatibility/patches/syntax-quote-seq-predicate.json"
+  },
+  {
+    "id": "runtime:Subvec:6077",
+    "source-sha256": "461779bbd85a1a3e838660672bbe389a182a3330b7409c888e5706c7f4cd3754",
+    "patch": "docs/compatibility/patches/vector-subvec-type.json"
+  },
+  {
+    "id": "runtime:build-subvec:6218",
+    "source-sha256": "489934fa5fb6315cca595b2cfcef0f0f345f61dfe0efab6a0c63bcc9647e9498",
+    "patch": "docs/compatibility/patches/vector-build-subvec.json"
+  },
+  {
+    "id": "runtime:subvec:6230",
+    "source-sha256": "afe5c911525ef228ccd942a2774ab5d33ab6d980e46166bf5b29606046d3921a",
+    "patch": "docs/compatibility/patches/vector-subvec.json"
+  }
+]

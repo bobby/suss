@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "fc0ef95c8c78c5d608fd0da1d8f8fc6dbeb904e6d7ca2267416fb7b55393fcde",
+  "replacement": "(def ^{:doc \"Returns a transducer that ends transduction when pred returns true\n  for an input. When retf is supplied it must be a fn of 2 arguments -\n  it will be passed the (completed) result so far and the input that\n  triggered the predicate, and its return value (if it does not throw\n  an exception) will be the return value of the transducer. If retf\n  is not supplied, the input that triggered the predicate will be\n  returned. If the predicate never returns true the transduction is\n  unaffected.\" :arglists '([pred] [pred retf])} halt-when\n  (fn ([pred] (halt-when pred nil))\n  ([pred retf]\n     (fn [rf]\n       (fn\n         ([] (rf))\n         ([result]\n            (if (and (map? result) (contains? result :clojure.core/halt))\n              (:clojure.core/halt result)\n              (rf result)))\n         ([result input]\n            (if (pred input)\n              (reduced {:clojure.core/halt (if retf (retf (rf result) input) input)})\n              (rf result input))))))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Preserve Clojure’s completion key and omit version metadata."
+}

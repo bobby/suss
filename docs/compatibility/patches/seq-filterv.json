@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "a326c499c78786f5cff5cb6f82ab06a980c209214b6e8fa39ee8d49693cfa584",
+  "replacement": "(def ^{:doc \"Returns a vector of the items in coll for which\n  (pred item) returns logical true. pred must be free of side-effects.\" :arglists '([pred coll])} filterv\n  (fn [pred coll]\n  (persistent! (reduce (fn [v o] (if (pred o) (conj! v o) v))\n              (transient [])\n              coll))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand the final threading step explicitly."
+}

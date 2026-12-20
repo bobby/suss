@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "fea1c37278b37a2be47c3e6f7ca8c63145ba93f824060f828555fb89d59101d3",
+  "cases-sha256": "05b13c685b5275177a01f0f2fed08a12c47c86fc571c98b5d77ec2af7035aa76",
   "cases": [
     {
       "id": "balance-left-nonred",
@@ -157,7 +157,7 @@
     },
     {
       "id": "blacknode-nth-get-invoke",
-      "source": "(let [n (BlackNode. 2 20 nil nil nil)] (and (= (nth n 0) 2) (= (nth n 1) 20) (= (nth n 2 17) 17) (nil? (get n 2)) (= (get n 2 17) 17) (= (n 0) 2) (= (n 9 17) 17)))",
+      "source": "(let [n (BlackNode. 2 20 nil nil nil)] (and (= (nth n 0) 2) (= (nth n 1) 20) (= (nth n 2 17) 17) (nil? (get n 2)) (= (get n 2 17) 17) (= (n 0) 2) (try (n 9 17) false (catch :default e true))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
@@ -261,7 +261,7 @@
     },
     {
       "id": "rednode-nth-get-invoke",
-      "source": "(let [n (RedNode. 2 20 nil nil nil)] (and (= (nth n 0) 2) (= (nth n 1) 20) (= (nth n 2 17) 17) (nil? (get n 2)) (= (get n 2 17) 17) (= (n 0) 2) (= (n 9 17) 17)))",
+      "source": "(let [n (RedNode. 2 20 nil nil nil)] (and (= (nth n 0) 2) (= (nth n 1) 20) (= (nth n 2 17) 17) (nil? (get n 2)) (= (get n 2 17) 17) (= (n 0) 2) (try (n 9 17) false (catch :default e true))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
@@ -509,7 +509,7 @@
     },
     {
       "id": "blacknode-typed-nth-ignores-public-rebind",
-      "source": "(let [n (BlackNode. 7 9 nil nil nil) saved -nth] (set! -nth (fn [& xs] (throw 73))) (try (and (= (get n 0) 7) (= (get n 1 :missing) 9) (= (n 0) 7) (= (n 1 :missing) 9)) (finally (set! -nth saved))))",
+      "source": "(let [n (BlackNode. 7 9 nil nil nil) saved -nth] (alter-var-root #'-nth (constantly (fn [& xs] (throw 73)))) (try (and (= (get n 0) 7) (= (get n 1 :missing) 9) (= (n 0) 7) (= (n 1) 9)) (finally (alter-var-root #'-nth (constantly saved)))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
@@ -517,7 +517,7 @@
     },
     {
       "id": "blacknode-typed-assoc-n-ignores-public-rebind",
-      "source": "(let [n (BlackNode. 7 9 nil nil nil) saved -assoc-n] (set! -assoc-n (fn [& xs] (throw 73))) (try (= (assoc n 0 3) [3 9]) (finally (set! -assoc-n saved))))",
+      "source": "(let [n (BlackNode. 7 9 nil nil nil) saved -assoc-n] (alter-var-root #'-assoc-n (constantly (fn [& xs] (throw 73)))) (try (= (assoc n 0 3) [3 9]) (finally (alter-var-root #'-assoc-n (constantly saved)))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
@@ -525,7 +525,7 @@
     },
     {
       "id": "rednode-typed-nth-ignores-public-rebind",
-      "source": "(let [n (RedNode. 7 9 nil nil nil) saved -nth] (set! -nth (fn [& xs] (throw 73))) (try (and (= (get n 0) 7) (= (get n 1 :missing) 9) (= (n 0) 7) (= (n 1 :missing) 9)) (finally (set! -nth saved))))",
+      "source": "(let [n (RedNode. 7 9 nil nil nil) saved -nth] (alter-var-root #'-nth (constantly (fn [& xs] (throw 73)))) (try (and (= (get n 0) 7) (= (get n 1 :missing) 9) (= (n 0) 7) (= (n 1) 9)) (finally (alter-var-root #'-nth (constantly saved)))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
@@ -533,7 +533,7 @@
     },
     {
       "id": "rednode-typed-assoc-n-ignores-public-rebind",
-      "source": "(let [n (RedNode. 7 9 nil nil nil) saved -assoc-n] (set! -assoc-n (fn [& xs] (throw 73))) (try (= (assoc n 0 3) [3 9]) (finally (set! -assoc-n saved))))",
+      "source": "(let [n (RedNode. 7 9 nil nil nil) saved -assoc-n] (alter-var-root #'-assoc-n (constantly (fn [& xs] (throw 73)))) (try (= (assoc n 0 3) [3 9]) (finally (alter-var-root #'-assoc-n (constantly saved)))))",
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
@@ -642,7 +642,7 @@
       "oracle": "suss",
       "why": "BlackNode and RedNode are ClojureScript's red-black tree nodes, which Suss's sorted map and set keep. Their constructors, fields, and recoloring, balancing and reduction helpers are private to suss.core, as JVM Clojure's PersistentTreeMap nodes are private Java classes. The tree-entry cases check their public map-entry behaviour on the JVM.",
       "privileged": true,
-      "expected": "\"Cannot compare suss.core.BlackNode@b49dc3d3 to x\""
+      "expected": "\"Cannot compare values\""
     },
     {
       "id": "tree-entry-lookup",

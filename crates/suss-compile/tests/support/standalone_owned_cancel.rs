@@ -18,12 +18,12 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (defn cleanup-count [] cleanups)
 (defn stale [] (try (do (suss.resource/close! kept) false) (catch :default error true)))
 (defn invoke [owner ticket]
- (if (== ticket 1) (do (set! started false) (set! cleanups 0) (set! kept owner)) nil)
+ (if (== ticket 1) (do (def started false) (def cleanups 0) (def kept owner)) nil)
  (let [returned (atom false)
        task (future
              (try
               (host/read owner)
-              (if (== ticket 1) (set! started true) nil)
+              (if (== ticket 1) (def started true) nil)
               (await (spin 32))
               (host/read owner)
               (reset! returned true)
@@ -31,10 +31,10 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
               (finally
                (if @returned nil
                 (do
-                 (set! cleanups (+ cleanups 1))
+                 (def cleanups (+ cleanups 1))
                  (await (spin 4))
                  (suss.resource/close! owner))))))]
-  (if (== ticket 1) (set! target-root task) nil)
+  (if (== ticket 1) (def target-root task) nil)
   task))
 (defn run [owner ticket] (invoke owner ticket))
 (defn run-alt [owner ticket] (invoke owner ticket))"#;

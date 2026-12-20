@@ -98,7 +98,7 @@ fn replace_preserves_vector_identity_metadata_and_nil_false_replacements() {
                 "{source}"
             );
         }
-        session.eval("(def record-replace-effects 0) (def record-replace-lazy (replace {1 7} (map (fn [x] (set! record-replace-effects (+ record-replace-effects 1)) x) (list 1 2 3))))").unwrap();
+        session.eval("(def record-replace-effects 0) (def record-replace-lazy (replace {1 7} (map (fn [x] (def record-replace-effects (+ record-replace-effects 1)) x) (list 1 2 3))))").unwrap();
         assert_eq!(
             observe(&mut session, &mut decoder, "record-replace-effects"),
             number(0)
@@ -126,7 +126,7 @@ fn replace_preserves_vector_identity_metadata_and_nil_false_replacements() {
 fn iterate_preserves_seed_cache_next_identity_and_reduction_demand() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         let mut decoder = Decoder::capture(&mut session, 4096).unwrap();
-        session.eval("(def record-iterate-effects 0) (def record-iterate-head (iterate (fn [x] (set! record-iterate-effects (+ record-iterate-effects 1)) (+ x 10)) 1))").unwrap();
+        session.eval("(def record-iterate-effects 0) (def record-iterate-head (iterate (fn [x] (def record-iterate-effects (+ record-iterate-effects 1)) (+ x 10)) 1))").unwrap();
         assert_eq!(
             observe(
                 &mut session,
@@ -164,7 +164,7 @@ fn iterate_preserves_seed_cache_next_identity_and_reduction_demand() {
             observe(
                 &mut session,
                 &mut decoder,
-                "(do (set! record-iterate-effects 0) [(reduce (fn [_ x] (reduced x)) 0 (iterate (fn [x] (set! record-iterate-effects (+ record-iterate-effects 1)) (+ x 1)) 7)) record-iterate-effects])"
+                "(do (def record-iterate-effects 0) [(reduce (fn [_ x] (reduced x)) 0 (iterate (fn [x] (def record-iterate-effects (+ record-iterate-effects 1)) (+ x 1)) 7)) record-iterate-effects])"
             ),
             vector(&[7, 0])
         );
@@ -172,7 +172,7 @@ fn iterate_preserves_seed_cache_next_identity_and_reduction_demand() {
             observe(
                 &mut session,
                 &mut decoder,
-                "(do (set! record-iterate-effects 0) [(reduce (fn [a b] (reduced (+ a b))) (iterate (fn [x] (set! record-iterate-effects (+ record-iterate-effects 1)) (+ x 1)) 7)) record-iterate-effects])"
+                "(do (def record-iterate-effects 0) [(reduce (fn [a b] (reduced (+ a b))) (iterate (fn [x] (def record-iterate-effects (+ record-iterate-effects 1)) (+ x 1)) 7)) record-iterate-effects])"
             ),
             vector(&[15, 1])
         );
@@ -191,7 +191,7 @@ fn take_preserves_numeric_preconditions_lazy_demand_and_reduced_identity() {
             observe(&mut session, &mut decoder, "(into [] (take 2.2) [1 2 3 4])"),
             vector(&[1, 2, 3])
         );
-        session.eval("(def record-take-effects 0) (def record-take-pending (new LazySeq nil (fn [] (set! record-take-effects 1) (throw (suss.bootstrap/error \"forced\"))) nil nil))").unwrap();
+        session.eval("(def record-take-effects 0) (def record-take-pending (new LazySeq nil (fn [] (def record-take-effects 1) (throw (suss.bootstrap/error \"forced\"))) nil nil))").unwrap();
         assert_eq!(
             observe(
                 &mut session,

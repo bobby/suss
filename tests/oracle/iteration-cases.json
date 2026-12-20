@@ -1,29 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "1e6a431904f8abb4dfc8453258818f16c592914a1cf99ce2924c851b2a8db930",
-  "known-failures": {
-    "reversible-vector-seq": "#670",
-    "rseq-utf16-order": "#670",
-    "reversible-indexed": "#704",
-    "rseq-seq-identity": "#704",
-    "rseq-not-reversible": "#704",
-    "rseq-equality-list": "#704",
-    "rseq-list-equality": "#704",
-    "rseq-rest-empty-single": "#704",
-    "rseq-next-nil-single": "#704",
-    "rseq-nested-equality": "#704",
-    "rseq-first": "#704",
-    "rseq-second": "#704",
-    "rseq-count": "#704",
-    "rseq-offset-count": "#704",
-    "rseq-offset-first": "#704",
-    "rseq-reduce": "#704",
-    "rseq-reduce-start": "#704",
-    "rseq-reduce-early": "#704",
-    "rseq-live-underlying": "#704",
-    "rseq-rest-live-storage": "#704"
-  },
+  "cases-sha256": "c0ca910056c6dd2ca383cce27a7d51e1e6f4a238a8be064d7184a623e738cd82",
   "cases": [
     {
       "id": "iterator-type",
@@ -126,14 +104,14 @@
     },
     {
       "id": "rseq-type",
-      "source": "(instance? RSeq (rseq (seq (array 1 2))))",
+      "source": "(instance? RSeq (rseq [1 2]))",
       "oracle": "suss",
-      "why": "array, RSeq are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "Exercise the retained RSeq implementation and its protocol methods directly on a reversible vector.",
       "expected": "true"
     },
     {
       "id": "rseq-empty-indexed",
-      "source": "(nil? (rseq (IndexedSeq. (array) 0 nil)))",
+      "source": "(try (rseq (IndexedSeq. (array) 0 nil)) false (catch :default e true))",
       "oracle": "suss",
       "why": "array, IndexedSeq are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "privileged": true,
@@ -171,37 +149,37 @@
     },
     {
       "id": "rseq-metadata-tail-nil",
-      "source": "(nil? (-meta (next (-with-meta (rseq (seq (array 1 2))) 17))))",
+      "source": "(nil? (-meta (next (-with-meta (rseq [1 2]) 17))))",
       "oracle": "suss",
-      "why": "array, -meta, -with-meta are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "Exercise the retained RSeq implementation and its protocol methods directly on a reversible vector.",
       "expected": "true"
     },
     {
       "id": "rseq-empty-singleton",
-      "source": "(identical? () (-empty (-with-meta (rseq (seq (array 1 2))) 17)))",
+      "source": "(identical? () (-empty (-with-meta (rseq [1 2]) 17)))",
       "oracle": "suss",
-      "why": "array, -with-meta, -empty are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "Exercise the retained RSeq implementation and its protocol methods directly on a reversible vector.",
       "expected": "true"
     },
     {
       "id": "rseq-same-metadata-identity",
-      "source": "(let [r (rseq (seq (array 1 2)))] (identical? r (-with-meta r nil)))",
+      "source": "(let [r (rseq [1 2])] (identical? r (-with-meta r nil)))",
       "oracle": "suss",
-      "why": "array, -with-meta are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "Exercise the retained RSeq implementation and its protocol methods directly on a reversible vector.",
       "expected": "true"
     },
     {
       "id": "rseq-clone-distinct",
-      "source": "(let [r (rseq (seq (array 1 2)))] (identical? r (-clone r)))",
+      "source": "(let [r (rseq [1 2])] (identical? r (-clone r)))",
       "oracle": "suss",
-      "why": "array, -clone are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "Exercise the retained RSeq implementation and its protocol methods directly on a reversible vector.",
       "expected": "false"
     },
     {
       "id": "rseq-clone-equal",
-      "source": "(let [r (rseq (seq (array 1 2)))] (= r (-clone r)))",
+      "source": "(let [r (rseq [1 2])] (= r (-clone r)))",
       "oracle": "suss",
-      "why": "array, -clone are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "Exercise the retained RSeq implementation and its protocol methods directly on a reversible vector.",
       "expected": "true"
     },
     {
@@ -216,9 +194,9 @@
     },
     {
       "id": "rseq-cons-front",
-      "source": "(= (-conj (rseq (seq (array 1 2))) 9) (list 9 2 1))",
+      "source": "(= (-conj (rseq [1 2]) 9) (list 9 2 1))",
       "oracle": "suss",
-      "why": "array, -conj are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "Exercise the retained RSeq implementation and its protocol methods directly on a reversible vector.",
       "expected": "true"
     },
     {
@@ -297,9 +275,9 @@
     },
     {
       "id": "rseq-meta",
-      "source": "(-meta (-with-meta (rseq (seq (array 1 2))) 17))",
+      "source": "(-meta (-with-meta (rseq [1 2]) 17))",
       "oracle": "suss",
-      "why": "array, -meta, -with-meta are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
+      "why": "Exercise the retained RSeq implementation and its protocol methods directly on a reversible vector.",
       "expected": "17"
     },
     {
@@ -331,7 +309,7 @@
     },
     {
       "id": "iterator-excess-operand-effects",
-      "source": "(do (def iterator-trace 0) (let [it (-iterator (seq (array 1)))] (.next it) (.hasNext it (do (set! iterator-trace 17) 99))) iterator-trace)",
+      "source": "(do (def iterator-trace 0) (let [it (-iterator (seq (array 1)))] (.next it) (.hasNext it (do (def iterator-trace 17) 99))) iterator-trace)",
       "oracle": "suss",
       "why": "array, -iterator are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "17"
@@ -361,10 +339,11 @@
     },
     {
       "id": "rseq-clone-shares-live-storage-and-meta",
-      "source": "(let [a (array 1 2) r (-with-meta (rseq (seq a)) 17) c (-clone r)] (aset a 1 9) (+ (* 10 (-meta c)) (first c)))",
+      "source": "(let [a (array 1 2) indexed (reify IIndexed (-nth [_ i] (aget a i)) (-nth [_ i nf] (get a i nf))) r (RSeq. indexed 1 17) c (-clone r)] (aset a 1 9) (+ (* 10 (-meta c)) (first c)))",
       "oracle": "suss",
-      "why": "The probe calls the Suss -clone protocol method directly.",
-      "expected": "179"
+      "why": "Build the private RSeq over a mutable indexed fixture to check that cloning preserves its backing storage and metadata.",
+      "expected": "179",
+      "privileged": true
     },
     {
       "id": "rseq-rest-live-storage",
@@ -373,7 +352,7 @@
     },
     {
       "id": "rseq-reduced-does-not-read-next-index",
-      "source": "(do (def iteration-index-trace 0) (deftype IterationIndexProbe [] IIndexed (-nth [_ i] (set! iteration-index-trace (+ (* 10 iteration-index-trace) (inc i))) (inc i)) (-nth [_ i not-found] (set! iteration-index-trace (+ (* 10 iteration-index-trace) (inc i))) (inc i))) (reduce (fn [a b] (reduced b)) 0 (RSeq. (IterationIndexProbe.) 2 nil)) iteration-index-trace)",
+      "source": "(do (def iteration-index-trace 0) (deftype IterationIndexProbe [] IIndexed (-nth [_ i] (def iteration-index-trace (+ (* 10 iteration-index-trace) (inc i))) (inc i)) (-nth [_ i not-found] (def iteration-index-trace (+ (* 10 iteration-index-trace) (inc i))) (inc i))) (reduce (fn [a b] (reduced b)) 0 (RSeq. (IterationIndexProbe.) 2 nil)) iteration-index-trace)",
       "oracle": "suss",
       "why": "RSeq, IIndexed, -nth are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "privileged": true,
@@ -433,6 +412,11 @@
       "id": "rseq-list-throws",
       "source": "(rseq (list 1 2))",
       "threw": "java.lang.ClassCastException: class clojure.lang.PersistentList cannot be cast to class clojure.lang.Reversible (clojure.lang.PersistentList and clojure.lang.Reversible are in unnamed module of loader 'app')"
+    },
+    {
+      "id": "seq-capabilities",
+      "source": "(mapv (fn [s] [(indexed? s) (reversible? s) (chunked-seq? s) (str (nth s 1)) (nth s 90 :missing)]) [(seq (object-array [1 2])) (seq \"ab\") (seq [1 2]) (seq (vec (range 33)))])",
+      "expected": "[[false false false \"2\" :missing] [false false false \"b\" :missing] [false false true \"2\" :missing] [false false true \"1\" :missing]]"
     }
   ]
 }

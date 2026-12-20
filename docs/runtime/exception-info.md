@@ -6,9 +6,14 @@ phase instantiates its own core module against the shared ABI. Its start functio
 initializes the primitive bindings before evaluating the source. Native sessions
 and standalone fragments use the same initializer.
 
-`ex-info` accepts a message, data and an optional cause that defaults to nil.
-It retains the supplied values, including false and closures, across throws,
-garbage collection and later fragments. The getters use nominal identity.
+`ex-info` accepts a string or nil message, a map or nil data, and an
+optional cause. The cause must be nil, an ExceptionInfo or a runtime error.
+Nil data becomes an empty map in shipped core. The minimal bootstrap without
+collections retains nil until a map class exists. All arguments evaluate in
+source order before validation. Invalid inputs raise a catchable language error.
+
+The exception retains its data and cause across throws, garbage collection
+and later fragments. The getters use nominal identity.
 For runtime errors, `ex-message` reads the message and `ex-cause` returns
 the wrapped exception or nil. Unrelated values return nil. Core links its own class and the three-argument implementation
 directly. Replacing the public Var changes user references while existing core

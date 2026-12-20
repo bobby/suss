@@ -1,14 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c6fb4ba2b031ed8d903d86d0be0916da684268b8268e2c5cf8aecf291f60c999",
-  "known-failures": {
-    "map-strs-qualified": "#631",
-    "nested-vector-collision-promotion-removal": "#631",
-    "nested-map-pattern-key-hash-order": "#631",
-    "redefs-get-map": "#632",
-    "redefs-get-map-default": "#632"
-  },
+  "cases-sha256": "cde68f6fdd7fc07030bce2277e8f70324f2662cbdcf539acc52d37a7ab922d5d",
   "cases": [
     {
       "id": "vector-missing",
@@ -236,6 +229,330 @@
       "id": "redefs-first-next-rest",
       "source": "(let [effects (atom [])] [(with-redefs [first (let [f first] (fn [s] (swap! effects conj :first) (f s))) next (let [n next] (fn [s] (swap! effects conj :next) (n s)))] ((fn [[a & more]] [a (vec more)]) (list 17 23 31))) @effects])",
       "expected": "[[17 [23 31]] [:first :next]]"
+    },
+    {
+      "id": "checked-absent",
+      "source": "(let [{:keys! [a] :missing missing :select selected} {}] [a missing selected])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[nil {:a nil} {}]"
+    },
+    {
+      "id": "checked-present",
+      "source": "(mapv (fn [{:keys! [a] :missing m}] [a m]) [{:a nil} {:a false} {:a []} {:a {}}])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[[nil nil] [false nil] [[] nil] [{} nil]]"
+    },
+    {
+      "id": "checked-throw",
+      "source": "(try (let [{:keys! [a]} {}] a) (catch :default e (ex-message e)))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "\"Missing required key: :a\""
+    },
+    {
+      "id": "checked-syms",
+      "source": "(let [{:syms! [a b] :missing m} {'a 1}] [a b m])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[1 nil {b nil}]"
+    },
+    {
+      "id": "checked-strs",
+      "source": "(let [{:strs! [a b] :missing m} {\"a\" false}] [a b m])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[false nil {\"b\" nil}]"
+    },
+    {
+      "id": "checked-qualified",
+      "source": "(let [{:ns/keys! [a other/b] :missing m} {:other/b 23}] [a b m])",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-amp",
+      "source": "(let [{:ns/keys! [a & :b :other/c] :select s :missing m} {:ns/b nil :other/c 3}] [a s m])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[nil {:other/c 3, :ns/b nil} {:ns/a nil}]"
+    },
+    {
+      "id": "checked-optional-amp",
+      "source": "(let [{:keys [a & :b] :excess e :all all} {:b 2 :c 3}] [a e all])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[nil {:c 3} {:b 2, :c 3}]"
+    },
+    {
+      "id": "checked-renamed",
+      "source": "(let [{:req! {v :field} :missing m} {}] [v m])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[nil {:field nil}]"
+    },
+    {
+      "id": "checked-nested",
+      "source": "(let [{{:keys! [x] :keys [y] :or {y 4}} :a :select s :missing m :excess e :all all :as original} {:a {:z 9} :b 1}] [s m e all original])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[{:a {:y 4}} {:a {:x nil}} {:b 1, :a {:z 9}} {:a {:y 4, :z 9}, :b 1} {:a {:z 9}, :b 1}]"
+    },
+    {
+      "id": "checked-req-nested",
+      "source": "(let [{:req! {{:keys! [x]} :nested} :missing m} {}] [x m])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[nil {:nested {:x nil}}]"
+    },
+    {
+      "id": "checked-req-nested-throw",
+      "source": "(try (let [{:req! {{:keys [x]} :nested}} {}] x) (catch :default e :missing))",
+      "clojure": "1.13.0-alpha12",
+      "expected": ":missing"
+    },
+    {
+      "id": "checked-defaults",
+      "source": "(let [{:keys [a b] :or {a 7 b 8} :defaults d :select s :all all} {:a nil :c 4}] [a b s all])",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-default-key",
+      "source": "(let [{v :k :or {:k 9} :select s} {}] [v s])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[9 {:k 9}]"
+    },
+    {
+      "id": "checked-single",
+      "source": "(let [pick (selector {:keys [a] :select s})] [(pick {:a 1 :b 2}) (pick {}) (pick nil)])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[{:a 1} {} nil]"
+    },
+    {
+      "id": "checked-multiple",
+      "source": "(let [pick (selector {:keys! [enabled] :select s :missing m :excess e})] (mapv pick [{} {:enabled nil} {:enabled false} {:enabled 1 :extra 7}]))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[{:select {}, :missing {:enabled nil}} {:select {:enabled nil}} {:select {:enabled false}} {:select {:enabled 1}, :excess {:extra 7}}]"
+    },
+    {
+      "id": "checked-nested-selector",
+      "source": "((selector {{:keys [id]} :user :select s :excess e}) {:user {:id 1 :age 2} :id 3})",
+      "clojure": "1.13.0-alpha12",
+      "expected": "{:select {:user {:id 1}}, :excess {:id 3, :user {:age 2}}}"
+    },
+    {
+      "id": "checked-nonmap",
+      "source": "(try ((selector {:keys [a] :select s}) 42) (catch :default e :invalid))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "{}"
+    },
+    {
+      "id": "checked-once",
+      "source": "(let [calls (atom 0) pick (selector {:keys [a] :select s})] [(pick (do (swap! calls inc) {:a 42})) @calls])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[{:a 42} 1]"
+    },
+    {
+      "id": "checked-order",
+      "source": "(let [trace (atom []) {:keys [a] :or {a (do (swap! trace conj :default) 5)} :select s} (do (swap! trace conj :input) {:a false})] [a s @trace])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[false {:a false} [:default :input]]"
+    },
+    {
+      "id": "checked-record",
+      "source": "(do (defrecord CheckedRow [id]) ((selector {:keys! [id] :select s :missing m}) (->CheckedRow false)))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "{:select {:id false}}"
+    },
+    {
+      "id": "checked-rest",
+      "source": "((fn [& {:keys! [a] :excess e}] [a e]) :a 42 :b 7)",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[42 {:b 7}]"
+    },
+    {
+      "id": "checked-selector-no-directive",
+      "source": "(selector {:keys [a]})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.IllegalArgumentException: form must contain at least one of :select :excess :missing :all"
+    },
+    {
+      "id": "checked-selector-not-map",
+      "source": "(selector [a])",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.IllegalArgumentException: expected a map"
+    },
+    {
+      "id": "checked-required-default",
+      "source": "(let [{:keys! [a] :or {a 1}} {}] a)",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.Exception: Can't supply default value for required key: :a"
+    },
+    {
+      "id": "checked-after-amp",
+      "source": "(let [{:keys [a & b] :select s} {}] s)",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.IllegalArgumentException: 'b' - binding symbols can only appear before '&', use keys after"
+    },
+    {
+      "id": "checked-req-var",
+      "source": "[(req! {:a nil} :a) (req! {:a false} :a) (try (req! {} :x) (catch :default e :missing))]",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[nil false :missing]"
+    },
+    {
+      "id": "checked-some-vals",
+      "source": "[(some-vals {:a nil :b false :c 1}) (some-vals {:a nil})]",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[{:b false, :c 1} nil]"
+    },
+    {
+      "id": "checked-qualified-keys",
+      "source": "(let [{:ns/keys! [a b] :missing m} {:ns/a false}] [a b m])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[false nil {:ns/b nil}]"
+    },
+    {
+      "id": "checked-qualified-local",
+      "source": "(let [{:keys! [other/b] :missing m} {:other/b 23}] [b m])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[23 nil]"
+    },
+    {
+      "id": "checked-defaults-selector",
+      "source": "((selector {:keys [a] :defaults {:a 1} :select s}) {})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-simple-selector",
+      "source": "((selector {:keys [a] :or {a 5} :all full}) {:b nil})",
+      "clojure": "1.13.0-alpha12",
+      "expected": "{:a 5, :b nil}"
+    },
+    {
+      "id": "checked-nested-default",
+      "source": "(let [{{:keys [x] :or {x 17}} :slot :select s :all a} {}] [s a])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[{:slot {:x 17}} {:slot {:x 17}}]"
+    },
+    {
+      "id": "checked-scalar-results",
+      "source": "(let [pick (selector {:keys [a] :select s :all whole})] (mapv pick [false 42 \"abc\" nil]))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[nil {:select {}, :all 42} {:select {}, :all \"abc\"} nil]"
+    },
+    {
+      "id": "checked-meta",
+      "source": "(meta ((selector {:keys [a] :select s}) (with-meta {:a false} {:tag 1})))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "{:tag 1}"
+    },
+    {
+      "id": "checked-if-let",
+      "source": "(if-let [{:keys! [id]} {:id false}] id :empty)",
+      "clojure": "1.13.0-alpha12",
+      "expected": "false"
+    },
+    {
+      "id": "checked-loop",
+      "source": "(loop [{:keys! [id]} {:id 0}] (if (= id 1) id (recur {:id 1})))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "1"
+    },
+    {
+      "id": "checked-defn",
+      "source": "(do (defn checked-id [{:keys! [id]}] id) (checked-id {:id 42}))",
+      "clojure": "1.13.0-alpha12",
+      "expected": "42"
+    },
+    {
+      "id": "checked-docs",
+      "source": "((selector {:keys [id & :kind] :select s}) {:id 7 :kind :ok :extra 9})",
+      "clojure": "1.13.0-alpha12",
+      "expected": "{:id 7, :kind :ok}"
+    },
+    {
+      "id": "checked-literal-default",
+      "source": "(let [{:keys [& :x] :or {:x 42} :select s :all a} {:other false}] [s a])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[{:x 42} {:x 42, :other false}]"
+    },
+    {
+      "id": "checked-ignore-req-redef",
+      "source": "(with-redefs [req! (fn [_ _] 11)] [(let [{:keys! [a]} {:a 42}] a) (try ((selector {:keys! [x] :select s}) {}) (catch :default _ :missing))])",
+      "clojure": "1.13.0-alpha12",
+      "expected": "[42 :missing]"
+    },
+    {
+      "id": "checked-false-output",
+      "source": "(selector {:keys! [a] :select false})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.IllegalArgumentException: form must contain at least one of :select :excess :missing :all"
+    },
+    {
+      "id": "checked-mixed-false",
+      "source": "(selector {:keys [x] :select s :all false})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-extra-bang",
+      "source": "(selector {:keys!! [a] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-empty-defaults",
+      "source": "(selector {:defaults [] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-unknown",
+      "source": "(selector {:foo [] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-sym-keyword",
+      "source": "(selector {:syms! [:foo] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-req-vector",
+      "source": "(selector {:req! {[x] :a} :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-req-qualified",
+      "source": "(selector {:req! {other/a :a} :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-req-keyword",
+      "source": "(selector {:req! {:a :a} :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-ns-strs",
+      "source": "(selector {:x/strs! [a] :select s})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-ns-select",
+      "source": "(selector {:foo/select s :missing m})",
+      "clojure": "1.13.0-alpha12",
+      "threw": "clojure.lang.ExceptionInfo: Call to clojure.core/let did not conform to spec."
+    },
+    {
+      "id": "checked-required-string-default",
+      "source": "(let [{:strs! [x] :or {x 1}} {}] x)",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.Exception: Can't supply default value for required key: x"
+    },
+    {
+      "id": "checked-required-symbol-default",
+      "source": "(let [{:syms! [x] :or {x 1}} {}] x)",
+      "clojure": "1.13.0-alpha12",
+      "threw": "java.lang.Exception: Can't supply default value for required key: (quote x)"
     }
   ]
 }

@@ -62,13 +62,13 @@ world api {
  (future
   (if (== mode 0) 0
    (do
-  (set! trace "")
-  (let [sync-later (rejected? (fn [] (sync/prepare (do (set! trace (str trace "a")) packet) (do (set! trace (str trace "b")) :bad))))
-        async-earlier (rejected? (fn [] (host/work (do (set! trace (str trace "c")) (assoc packet :wide -1)) (do (set! trace (str trace "d")) false))))
-        sync-nested (rejected? (fn [] (sync/prepare (do (set! trace (str trace "e")) (assoc packet :maybe (list 0))) (do (set! trace (str trace "f")) false))))
-        async-later (rejected? (fn [] (host/work (do (set! trace (str trace "g")) packet) (do (set! trace (str trace "h")) nil))))
-        sync-earlier (rejected? (fn [] (sync/prepare (do (set! trace (str trace "i")) (assoc packet :wide -1)) (do (set! trace (str trace "j")) false))))
-        async-nested (rejected? (fn [] (host/work (do (set! trace (str trace "k")) (assoc packet :maybe (list 0))) (do (set! trace (str trace "l")) false))))
+  (def trace "")
+  (let [sync-later (rejected? (fn [] (sync/prepare (do (def trace (str trace "a")) packet) (do (def trace (str trace "b")) :bad))))
+        async-earlier (rejected? (fn [] (host/work (do (def trace (str trace "c")) (assoc packet :wide -1)) (do (def trace (str trace "d")) false))))
+        sync-nested (rejected? (fn [] (sync/prepare (do (def trace (str trace "e")) (assoc packet :maybe (list 0))) (do (def trace (str trace "f")) false))))
+        async-later (rejected? (fn [] (host/work (do (def trace (str trace "g")) packet) (do (def trace (str trace "h")) nil))))
+        sync-earlier (rejected? (fn [] (sync/prepare (do (def trace (str trace "i")) (assoc packet :wide -1)) (do (def trace (str trace "j")) false))))
+        async-nested (rejected? (fn [] (host/work (do (def trace (str trace "k")) (assoc packet :maybe (list 0))) (do (def trace (str trace "l")) false))))
         sync-arity (rejected? (fn [] (sync/prepare packet)))
         async-arity (rejected? (fn [] (host/work))) ]
    (if (and (= initialized packet) startup-rejected sync-later async-earlier sync-nested async-later sync-earlier async-nested sync-arity async-arity (= trace "abcdefghijkl"))

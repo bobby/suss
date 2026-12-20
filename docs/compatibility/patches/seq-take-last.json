@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "bda26dbd84b8a00bda6a11ea0703e652eeaafc1a34611f90370c3bc6761702f1",
+  "replacement": "(def ^{:doc \"Returns a seq of the last n items in coll.  Depending on the type\n  of coll may be no better than linear time.  For vectors, see also subvec.\" :arglists '([n coll])} take-last\n  (fn [n coll]\n  (loop [s (seq coll), lead (seq (drop n coll))]\n    (if lead\n      (recur (next s) (next lead))\n      s))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

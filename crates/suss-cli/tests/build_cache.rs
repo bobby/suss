@@ -87,7 +87,7 @@ fn project(root: &Path) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
     };
-    write("src/dep.cljs", "(ns dep) (def counter 0) (set! counter (+ counter 1))");
+    write("src/dep.cljs", "(ns dep) (def counter 0) (def counter (+ counter 1))");
     write("src/tools.cljs", &tools(0));
     write(
         "src/app/core.cljc",

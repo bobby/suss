@@ -73,7 +73,7 @@ fn source_apply_runs_operands_once_before_language_arity_failure() {
     session
         .eval("(def effects 0) (def target (fn [x] x))")
         .unwrap();
-    assert!(matches!(session.eval("(apply (do (set! effects 1) target) (do (set! effects (+ effects 10)) 7) (do (set! effects (+ effects 100)) [8]))"), Err(suss_cli::portable_session::SessionError::Language(_))));
+    assert!(matches!(session.eval("(apply (do (def effects 1) target) (do (def effects (+ effects 10)) 7) (do (def effects (+ effects 100)) [8]))"), Err(suss_cli::portable_session::SessionError::Language(_))));
     assert_eq!(eval_number(&mut session, "effects"), RuntimeNumber::Long(111));
     session.collect().unwrap();
     assert_eq!(
@@ -97,7 +97,7 @@ fn source_apply_high_arity_and_sequence_tail_are_preserved() {
         ),
         RuntimeNumber::Long(24)
     );
-    session.eval("(def seq-effects 0) (deftype ApplySeq [n] ISeqable (-seq [this] this) ISeq (-first [_] (do (set! seq-effects (+ seq-effects 10)) n)) (-rest [_] (do (set! seq-effects (+ seq-effects 100)) (ApplySeq. (+ n 1)))) INext (-next [_] (do (set! seq-effects (+ seq-effects 1)) (ApplySeq. (+ n 1)))))").unwrap();
+    session.eval("(def seq-effects 0) (deftype ApplySeq [n] ISeqable (-seq [this] this) ISeq (-first [_] (do (def seq-effects (+ seq-effects 10)) n)) (-rest [_] (do (def seq-effects (+ seq-effects 100)) (ApplySeq. (+ n 1)))) INext (-next [_] (do (def seq-effects (+ seq-effects 1)) (ApplySeq. (+ n 1)))))").unwrap();
     assert_eq!(
         eval_number(&mut session, "(apply (fn [x y & more] x) (ApplySeq. 0))"),
         RuntimeNumber::Long(0)

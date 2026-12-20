@@ -15,7 +15,7 @@ fn emitted_source_cells_initialize_once_and_keep_live_closures_across_fragments(
     let engine = support::engine();
     for phase in [Phase::Runtime, Phase::Macro] {
         let first = portable::prepare_fragment(
-            "(def visits 0) (def f (fn [] (set! visits (+ visits 1)))) (f)",
+            "(def visits 0) (def f (fn [] (def visits (+ visits 1)))) (f)",
             &Environment::default(),
             phase,
         )
@@ -206,10 +206,10 @@ fn emitted_core_cells_execute_in_both_phases_and_survive_gc() {
             ("(let [bits bit-or] (bits 1 2 4))", 7),
             ("(let [bits bit-xor] (bits 1 3 7))", 5),
             ("(let [bits bit-and-not] (bits 15 1 2))", 12),
-            ("(ex-data (ex-info \"retained\" 17))", 17),
-            ("(ex-cause (ex-info \"retained\" nil 23))", 23),
+            ("(ex-data (ExceptionInfo. \"retained\" 17 nil))", 17),
+            ("(ex-cause (ExceptionInfo. \"retained\" nil 23))", 23),
             (
-                "(if (instance? ExceptionInfo (ex-info \"retained\" nil)) 1 2)",
+                "(try (ex-info \"retained\" false) 2 (catch :default e 1))",
                 1,
             ),
             // Clojure's 64-bit logical shift (#336).

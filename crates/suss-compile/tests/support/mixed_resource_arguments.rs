@@ -29,10 +29,10 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
 (def trace "")
 (defn rejected [f] (try (do (f) false) (catch :default error true)))
 (defn check [kind]
- (set! trace "")
+ (def trace "")
  (cond
   (== kind 0) true
-  (== kind 1) (let [bad (rejected (fn [] (host/checked (do (set! trace (str trace "a")) a) (do (set! trace (str trace "b")) 300))))] (and bad (= trace "ab")))
+  (== kind 1) (let [bad (rejected (fn [] (host/checked (do (def trace (str trace "a")) a) (do (def trace (str trace "b")) 300))))] (and bad (= trace "ab")))
   (== kind 2) (rejected (fn [] (host/pair a a)))
   (== kind 3) (rejected (fn [] (host/mixed a a)))
   (== kind 4) (rejected (fn [] (host/read other)))
@@ -41,7 +41,7 @@ const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros 
   (== kind 7) (rejected (fn [] (host/consume-bundle {:primary a})))
   (== kind 8) (rejected (fn [] (host/read closed)))
   (== kind 9) (rejected (fn [] (host/read old)))
-  (== kind 10) (let [bad (rejected (fn [] (host/pair (do (set! trace (str trace "c")) a) (do (set! trace (str trace "d")) nil))))] (and bad (= trace "cd")))
+  (== kind 10) (let [bad (rejected (fn [] (host/pair (do (def trace (str trace "c")) a) (do (def trace (str trace "d")) nil))))] (and bad (= trace "cd")))
   :else false))
 (defn peek [] (list (host/read a) (host/read b) (host/read moved)))
 (defn hold [value] (future (let [owner (host/open value)] (try (await (host/wait value)) (host/read owner) (finally (suss.resource/close! owner))))))

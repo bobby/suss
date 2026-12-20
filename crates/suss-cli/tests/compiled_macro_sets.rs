@@ -30,8 +30,8 @@ fn compiled_sets_keep_canonical_lookup_metadata_and_persistent_versions_in_both_
 #[test]
 fn compiled_quoted_sets_keep_symbols_nested_syntax_metadata_and_factory_boundaries() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        session.eval("(def touched 0) (def quoted '#{alpha (set! touched 1) [1 2] {:word 3}})").unwrap();
-        truth(&mut session, "(and (set? quoted) (== (count quoted) 4) (contains? quoted 'alpha) (contains? quoted '(set! touched 1)) (contains? quoted [1 2]) (contains? quoted {:word 3}) (== touched 0))");
+        session.eval("(def touched 0) (def quoted '#{alpha (def touched 1) [1 2] {:word 3}})").unwrap();
+        truth(&mut session, "(and (set? quoted) (== (count quoted) 4) (contains? quoted 'alpha) (contains? quoted '(def touched 1)) (contains? quoted [1 2]) (contains? quoted {:word 3}) (== touched 0))");
         truth(&mut session, "(and (set? '#{}) (== (count '#{}) 0))");
         truth(&mut session, "(== (:doc (meta '^{:doc 7} #{1 2})) 7)");
         for size in [8, 9, 17] {
@@ -100,8 +100,8 @@ fn compiled_macro_sets_transport_hash_order_after_gc() {
 #[test]
 fn compiled_set_literals_preserve_textual_effect_order_and_stop_at_throw() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        truth(&mut session, "(do (def effects 0) (def result #{(do (set! effects (+ (* effects 10) 1)) 1) (do (set! effects (+ (* effects 10) 2)) 2) (do (set! effects (+ (* effects 10) 3)) 3)}) (== effects 123))");
-        truth(&mut session, "(do (set! effects 0) (try #{(do (set! effects 1) 1) (throw 7) (do (set! effects 3) 3)} (catch :default ex (== ex 7))) (== effects 1))");
+        truth(&mut session, "(do (def effects 0) (def result #{(do (def effects (+ (* effects 10) 1)) 1) (do (def effects (+ (* effects 10) 2)) 2) (do (def effects (+ (* effects 10) 3)) 3)}) (== effects 123))");
+        truth(&mut session, "(do (def effects 0) (try #{(do (def effects 1) 1) (throw 7) (do (def effects 3) 3)} (catch :default ex (== ex 7))) (== effects 1))");
     }
 }
 

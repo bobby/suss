@@ -1,12 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c68a30aa785032d82d498e3420d805128a0e1d5c52a53f6c9c05d5c4a427b589",
-  "known-failures": {
-    "map-odd-last-value": "#665",
-    "set-invoke-not-found": "#666",
-    "map-conj-sequence-of-pairs": "#667"
-  },
+  "cases-sha256": "1ecb78f3ab1c1f87d79f3dcfcfa0a676275aab67ab712a87ca3715f97f7e06d0",
   "cases": [
     {
       "id": "map-constructor-order-0",
@@ -694,6 +689,31 @@
       "id": "map-conj-map",
       "source": "(mapv key (conj (sorted-map 2 20) {3 30 1 10}))",
       "expected": "[1 2 3]"
+    },
+    {
+      "id": "map-by-odd-last-value",
+      "source": "(try (sorted-map-by > 2 20 1) (catch :default e (ex-message e)))",
+      "expected": "\"No value supplied for key: 1\""
+    },
+    {
+      "id": "map-single-key",
+      "source": "(try (sorted-map :only) (catch :default e (ex-message e)))",
+      "expected": "\"No value supplied for key: :only\""
+    },
+    {
+      "id": "map-conj-shapes",
+      "source": "(mapv (fn [m] (mapv (fn [x] (try (get (conj m x) 1 :absent) (catch :default e :threw))) [[1 2] [1 2 3] [1] {1 2} (seq {1 2}) (list [1 2]) (list (first {1 2}) [3 4]) nil])) [{} (hash-map) (sorted-map)])",
+      "expected": "[[2 :threw :threw 2 2 :threw :threw :absent] [2 :threw :threw 2 2 :threw :threw :absent] [2 :threw :threw 2 2 :threw :threw :absent]]"
+    },
+    {
+      "id": "map-conj-entry-sequence",
+      "source": "(mapv (fn [m] (conj m (seq (sorted-map 1 2 3 4)))) [{} (hash-map) (sorted-map)])",
+      "expected": "[{1 2, 3 4} {1 2, 3 4} {1 2, 3 4}]"
+    },
+    {
+      "id": "odd-key-nil-or-false",
+      "source": "(mapv (fn [k] [(try (sorted-map k) (catch :default e (ex-message e))) (try (sorted-map-by compare k) (catch :default e (ex-message e)))]) [nil false])",
+      "expected": "[[\"No value supplied for key: null\" \"No value supplied for key: null\"] [\"No value supplied for key: false\" \"No value supplied for key: false\"]]"
     }
   ]
 }

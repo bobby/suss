@@ -1,0 +1,42 @@
+[
+  {
+    "id": "runtime:*print-fn*:76",
+    "source-sha256": "21ade17aeec085f0eee205d55b61a9ce037445410fd81f111bb9b4bd5e0ccd38",
+    "patch": "docs/compatibility/patches/printing-output-sink.json"
+  },
+  {
+    "id": "runtime:*out*:67",
+    "source-sha256": "f2c8d95ddc4373c13f1385339d57bfde2ae0208a00c3764aa5687c760a80fa0a",
+    "patch": "docs/compatibility/patches/printing-output-writer.json"
+  },
+  {
+    "id": "runtime:flush:10416",
+    "source-sha256": "391cfb3aabc9ac927cb454aa55f30ecd8eeba656fbd2c5bbf69badb5b3411060",
+    "patch": "docs/compatibility/patches/printing-flush.json"
+  },
+  {
+    "id": "runtime:newline:10589",
+    "source-sha256": "1b7245c0a0b4c9c11d07f8b685b67364705b74a6b944da84d64c2cee22de891c",
+    "patch": "docs/compatibility/patches/printing-newline.json"
+  },
+  {
+    "id": "runtime:pr:10607",
+    "source-sha256": "b70655e87947361d2da6dacfbffe8bf55bae2726507e044c43deb8fb4adf1ece",
+    "patch": "docs/compatibility/patches/printing-pr.json"
+  },
+  {
+    "id": "runtime:print:10615",
+    "source-sha256": "2660336a98ab7fc4c1fec59942a6c03a468763db5ea3898e18a625f4497411ae",
+    "patch": "docs/compatibility/patches/printing-print.json"
+  },
+  {
+    "id": "runtime:prn:10643",
+    "source-sha256": "1062146a664c054d128d5ef171b16b822bcee10f478fb233ea5803e4c11cf107",
+    "patch": "docs/compatibility/patches/printing-prn.json"
+  },
+  {
+    "id": "runtime:println:10629",
+    "source-sha256": "8d188e031dbacbc7dcf1223cfbd3d20974e3a8cfeae77eca07753907ad16f9e9",
+    "patch": "docs/compatibility/patches/printing-println.json"
+  }
+]

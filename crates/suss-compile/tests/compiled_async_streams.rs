@@ -419,7 +419,7 @@ fn cancelled_parent_finally_awaits_pending_stream_read_until_independent_writer_
     let mut h = Harness::new();
     h.pair(1);
     h.eval("(def body-dependency (a/completion)) (def cleanup-steps 0) (def cleanup-value 0)");
-    let parent = h.eval("(def parent (future (try (await body-dependency) (finally (set! cleanup-steps (+ cleanup-steps 1)) (set! cleanup-value (nth (await (a/read-chunk reader 1)) 0)) (set! cleanup-steps (+ cleanup-steps 1)))))) parent");
+    let parent = h.eval("(def parent (future (try (await body-dependency) (finally (def cleanup-steps (+ cleanup-steps 1)) (def cleanup-value (nth (await (a/read-chunk reader 1)) 0)) (def cleanup-steps (+ cleanup-steps 1)))))) parent");
     h.pump_to_idle();
     h.pending(&parent);
     assert_eq!(h.text("(a/cancel! parent)"), "true");
@@ -495,7 +495,7 @@ fn session_cannot_settle_or_directly_cancel_private_stream_operation_future() {
     // Capture the actual private operation future from a running compiled task,
     // rather than manufacturing storage with a host ABI call. Its owner finally
     // remains responsible for retirement, exactly as the public wrapper does.
-    let owner = h.eval("(def owner (future (let [operation (suss.internal.async/stream-begin-read reader 1)] (set! operation-future (suss.internal.async/stream-operation-future operation)) (try (await operation-future) (finally (suss.internal.async/stream-operation-retire operation)))))) owner");
+    let owner = h.eval("(def owner (future (let [operation (suss.internal.async/stream-begin-read reader 1)] (def operation-future (suss.internal.async/stream-operation-future operation)) (try (await operation-future) (finally (suss.internal.async/stream-operation-retire operation)))))) owner");
     h.pump_to_idle();
     h.pending(&owner);
     let operation = h.eval("operation-future");

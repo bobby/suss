@@ -19,15 +19,15 @@ A class value is a shared Invoke closure retaining its descriptor. Ordinary call
 return internal undefined, matching the pin's constructor-function behavior;
 `new` and dotted calls construct objects separately. All operands evaluate once
 in source order before checks. Source construction ignores extra arguments after
-evaluating them and fills absent fields with internal undefined. The generated
-`->Type` function reads the current type cell, so an old captured arrow sees a later
-type replacement; an old captured class value retains its original descriptor.
+evaluating them and fills absent fields with internal undefined. Each generated
+`->Type` function captures its class at definition time. A saved factory and
+a saved class keep the original descriptor after a new type replaces the Var.
 
 Undefined is an internal sentinel struct, distinct from source nil, false and true ([ABI v3](abi-v3.md)).
 It is falsey, numerically coerces to NaN and string-coerces to `undefined`; source
 nil still coerces to zero/`null`. Ordinary protocol-object calls also return
-undefined. A `defprotocol` expression also returns undefined; downstream numeric
-and string coercions distinguish it from nil. The scalar development transport categorizes undefined as nil-like,
+undefined. A `defprotocol` expression returns the protocol name as a symbol.
+A bare fragment without Symbol returns the truthy protocol value. The scalar development transport categorizes undefined as nil-like,
 like the pinned encoder, but downstream arithmetic/string/truthiness regressions
 retain its different behavior. Compiler manifests then moved to `0.1.0+portable.2`
 (now format 3, [type names](type-names.md)); earlier artifacts reject before initialization. The recursive ABI/version1,
@@ -35,28 +35,32 @@ pinned numeric helper bytes/dependencies and numeric stack global6 are unchanged
 New runtime globals append after that stack: identity counter, nominal error and
 a rooted opaque protocol sentinel (diagnostic identity0).
 
-Protocols are callable values retaining internal bundles of marker/method keys.
-Keys use canonical phase/namespace/name/method/arity identities and protected
-compiler-owned defonce cells; redeclaration reuses them. Each method captures its
-fixed-arity dispatcher keys. Calling an old captured method still consults the
-live descriptor table, so an extension affects existing objects and dispatchers.
-An already captured implementation closure retains its own environment.
-`satisfies?` follows the resolved syntactic protocol name, rather than a runtime
-value alias, and evaluates the receiver once. Its membership fast path avoids
-reading a replaced protocol var; nil/undefined protocol values reject in the
-fallback. User-object native property tables are an explicit unsupported boundary,
-not fabricated false results. Selected native kinds and default fallback now execute with closure-owned tables;
-arbitrary native object properties and full source/core integration remain unfinished.
+Protocols are callable values retaining internal bundles of marker and
+method keys. A user protocol declaration installs fresh keys. Replacing a
+protocol therefore leaves instances of its previous definition outside the
+new protocol. An extension of the same protocol updates the live descriptor
+table, including for existing objects and dispatchers. The compiler keeps
+the bootstrap keys stable across forward references.
 
-Empty and partial protocol declarations use the shared opaque sentinel for
-membership, matching the pin. An empty extension returns that same object, not a
-boolean; a method extension returns the final implementation. Fixed overloads in
-`deftype` require separate method forms. The implementation rejects grouped deftype
-signatures instead of treating them as portable successful overloads. Grouped
-`extend-type` signatures execute against the pinned reference. Method `this`
-and implicit fields retain the original receiver across recur; the ignored first
-recur operand still evaluates. Field reads occur at their original use, including
-inside captured closures, rather than being hoisted before a method body.
+`satisfies?` evaluates its protocol and receiver once, left to right. It
+checks the marker in that protocol value, including through a local or alias.
+A miss tries the same value's native implementation. The internal
+`implements?` form checks only a directly named marker. The descriptor cache
+is reserved for sites with a stable marker.
+
+`extend-type` returns nil after installing the effects in source order.
+Fixed overloads in `deftype` use separate method forms. Inline methods on
+a type, record or reified object preserve the receiver and its fields
+through `recur`. The operand count excludes the receiver. The first argument
+of an ordinary extension function remains a parameter. Field reads occur
+at the original use, including inside captured closures.
+
+The compiler keeps shared binding and key creation in
+`portable/hir/nominal.rs`. The adjacent `nominal/` modules handle schemas,
+types, protocols and extensions. Runtime registration order is visible in
+`runtime_abi/nominal.rs` and `runtime_abi/native_protocols.rs`. Their child
+modules emit ABI operations on descriptors, field storage, method tables
+and dispatch entries.
 
 Internal schema, argument, field, bundle and table arrays are not portable persistent
 collections. Schemas/field storage are copied at construction. Table updates check

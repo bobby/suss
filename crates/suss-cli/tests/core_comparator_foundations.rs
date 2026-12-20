@@ -1,4 +1,4 @@
-//! Authored scalar comparator prerequisites; full compare is deliberately absent.
+//! Check the public comparator and type functions from the shipped core in both stores.
 use suss_compile::portable_session::sentinel_tag;
 use suss_cli::portable_session::{Session, SessionError, SessionOptions, SessionValue};
 use suss_compile::portable::resolve::Phase;
@@ -88,11 +88,8 @@ fn private_predicates_and_scalar_comparison_preserve_live_publics_in_both_phases
             .unwrap();
         session.enter_namespace("suss.core").unwrap();
         session.eval("(def number? (fn [x] false)) (def string? (fn [x] false)) (def > (fn [a b] false)) (def < (fn [a b] false))").unwrap();
-        session
-            .eval_privileged(include_str!("../../../runtime/comparator-foundations.sus"))
-            .unwrap();
         session.enter_namespace("user").unwrap();
-        session.eval("(def retained-number? (fn [x] (suss.bootstrap/number? x))) (def retained-string? (fn [x] (suss.bootstrap/string? x))) (def retained-scalar suss.core/default-compare-scalar) (def comparator-trace 0)").unwrap();
+        session.eval("(def retained-number? (fn [x] (suss.bootstrap/number? x))) (def retained-string? (fn [x] (suss.bootstrap/string? x))) (def retained-compare suss.core/compare) (def comparator-trace 0)").unwrap();
         session.collect().unwrap();
         for (source, expected) in [
             ("(cljs.core/number? 7)", false),
@@ -121,29 +118,28 @@ fn private_predicates_and_scalar_comparison_preserve_live_publics_in_both_phases
         boolean(&mut session, "(retained-number? \"x\")", false);
         boolean(&mut session, "(retained-string? 7)", false);
         for (source, expected) in [
-            ("(retained-scalar 2 10)", -1.0),
-            ("(retained-scalar \"2\" \"10\")", 1.0),
-            ("(retained-scalar ##NaN 1)", 0.0),
-            ("(retained-scalar -0.0 0.0)", 0.0),
-            ("(retained-scalar false true)", -1.0),
-            ("(retained-scalar nil false)", 0.0),
-            ("(retained-scalar \"2\" 10)", -1.0),
-            ("(retained-scalar \"\\ud800\\udc00\" \"\\ue000\")", -1.0),
+            ("(retained-compare 2 10)", -1.0),
+            ("(retained-compare \"2\" \"10\")", 1.0),
+            ("(retained-compare ##NaN 1)", 0.0),
+            ("(retained-compare -0.0 0.0)", 0.0),
+            ("(retained-compare false true)", -1.0),
+            ("(retained-compare nil false)", -1.0),
+            ("(retained-compare \"\\ud800\\udc00\" \"\\ue000\")", -2048.0),
         ] {
             let value = session.eval(source).unwrap();
             number(&mut session, &value, expected);
         }
         boolean(
             &mut session,
-            "(retained-number? (do (set! comparator-trace (+ (* comparator-trace 10) 1)) 7))",
+            "(retained-number? (do (def comparator-trace (+ (* comparator-trace 10) 1)) 7))",
             true,
         );
-        let value = session.eval("(retained-scalar (do (set! comparator-trace (+ (* comparator-trace 10) 2)) 1) (do (set! comparator-trace (+ (* comparator-trace 10) 3)) 2))").unwrap();
+        let value = session.eval("(retained-compare (do (def comparator-trace (+ (* comparator-trace 10) 2)) 1) (do (def comparator-trace (+ (* comparator-trace 10) 3)) 2))").unwrap();
         number(&mut session, &value, -1.0);
         let value = session.eval("comparator-trace").unwrap();
         number(&mut session, &value, 123.0);
         let Err(SessionError::Language(payload)) =
-            session.eval("(retained-scalar (throw 73) (do (set! comparator-trace 999) 2))")
+            session.eval("(retained-compare (throw 73) (do (def comparator-trace 999) 2))")
         else {
             panic!("operand throw")
         };
@@ -152,11 +148,11 @@ fn private_predicates_and_scalar_comparison_preserve_live_publics_in_both_phases
         number(&mut session, &value, 123.0);
         for (source, expected) in [
             (
-                "(retained-scalar (throw false) (do (set! comparator-trace 999) 2))",
+                "(retained-compare (throw false) (do (def comparator-trace 999) 2))",
                 2,
             ),
             (
-                "(retained-scalar (throw nil) (do (set! comparator-trace 999) 2))",
+                "(retained-compare (throw nil) (do (def comparator-trace 999) 2))",
                 0,
             ),
         ] {
@@ -173,13 +169,13 @@ fn private_predicates_and_scalar_comparison_preserve_live_publics_in_both_phases
             let value = session.eval("comparator-trace").unwrap();
             number(&mut session, &value, 123.0);
         }
-        let source = "(retained-scalar (array 2) (array 10))";
+        let source = "(retained-compare 2 (array 10))";
         let error = session.eval(source).unwrap_err();
         expect_language_error(
             &mut session,
             error,
             7,
-            "Scalar comparator requires scalar operands",
+            "Cannot compare values",
             source,
         );
         boolean(&mut session, "(retained-number? 7)", true);
@@ -187,19 +183,11 @@ fn private_predicates_and_scalar_comparison_preserve_live_publics_in_both_phases
 }
 
 #[test]
-fn staged_type_returns_retained_nominal_constructors_in_both_phases() {
-    let patch: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../docs/compatibility/patches/sorted-type.json"
-    ))
-    .unwrap();
+fn shipped_type_returns_retained_nominal_constructors_in_both_phases() {
     for phase in [Phase::Runtime, Phase::Macro] {
         let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
         session
             .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
-            .unwrap();
-        session.enter_namespace("suss.core").unwrap();
-        session
-            .eval_privileged(patch["replacement"].as_str().unwrap())
             .unwrap();
         session.enter_namespace("user").unwrap();
         session.eval("(deftype ComparatorTypeProbe [value m] cljs.core/IMeta (-meta [this] m) cljs.core/IWithMeta (-with-meta [this metadata] (ComparatorTypeProbe. value metadata)) cljs.core/IComparable (-compare [this other] value)) (deftype OtherComparatorTypeProbe [value m]) (def retained-class ComparatorTypeProbe) (def retained-instance (ComparatorTypeProbe. 17 nil)) (def retained-metadata-instance (with-meta retained-instance {:m 29})) (def retained-type cljs.core/type) (def type-trace 0)").unwrap();
@@ -301,7 +289,7 @@ fn staged_type_returns_retained_nominal_constructors_in_both_phases() {
         );
         boolean(
             &mut session,
-            "(identical? (retained-type (do (set! type-trace (inc type-trace)) retained-instance)) retained-class)",
+            "(identical? (retained-type (do (def type-trace (inc type-trace)) retained-instance)) retained-class)",
             true,
         );
         let value = session.eval("type-trace").unwrap();
@@ -385,7 +373,7 @@ fn staged_type_returns_retained_nominal_constructors_in_both_phases() {
         }
         boolean(
             &mut session,
-            "(identical? (retained-type (ex-info \"x\" nil)) suss.core/ExceptionInfo)",
+            "(identical? (retained-type (ExceptionInfo. \"x\" nil nil)) suss.core/ExceptionInfo)",
             true,
         );
     }
@@ -393,18 +381,10 @@ fn staged_type_returns_retained_nominal_constructors_in_both_phases() {
 
 #[test]
 fn scalar_classes_are_canonical_rooted_and_not_callable() {
-    let patch: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../docs/compatibility/patches/sorted-type.json"
-    ))
-    .unwrap();
     for phase in [Phase::Runtime, Phase::Macro] {
         let mut session = Session::with_options_in(SessionOptions::default(), phase).unwrap();
         session
             .eval_privileged(include_str!("../../../runtime/core-import/suss/core.sus"))
-            .unwrap();
-        session.enter_namespace("suss.core").unwrap();
-        session
-            .eval_privileged(patch["replacement"].as_str().unwrap())
             .unwrap();
         session.enter_namespace("user").unwrap();
         session.eval("(def retained-type cljs.core/type) (def scalar-number-class (retained-type 7)) (def scalar-double-class (retained-type ##NaN)) (def scalar-string-class (retained-type \"x\")) (def scalar-boolean-class (retained-type false))").unwrap();

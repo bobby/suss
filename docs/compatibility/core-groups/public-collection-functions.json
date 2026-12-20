@@ -1,0 +1,22 @@
+[
+  {
+    "id": "runtime:subs:3143",
+    "source-sha256": "d3ccc496ed6a5bc910fa4e0d92bcfb96b688ae1801656a396f0309d46a3dba0f",
+    "patch": "docs/compatibility/patches/core-subs.json"
+  },
+  {
+    "id": "runtime:pop!:4034",
+    "source-sha256": "d340180acedd309f71b26c199544d499053d46be010cc9c2a16bd1f0e97bf5f3",
+    "patch": "docs/compatibility/patches/core-pop-bang.json"
+  },
+  {
+    "id": "runtime:comparator:11862",
+    "source-sha256": "64009e21276ba7f195ea3e3d8e0327c0a1f5624d9123f0a79bc566a53776e412",
+    "patch": "docs/compatibility/patches/core-comparator.json"
+  },
+  {
+    "id": "runtime:sort-by:2571",
+    "source-sha256": "8bd6a140a5fc4c4eb56336ddf424521f382ca6da2ee8ab2dcd4e61fc44256c9a",
+    "patch": "docs/compatibility/patches/core-sort-by.json"
+  }
+]
