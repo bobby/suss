@@ -213,6 +213,9 @@
   (fn [seed h]
     (bit-xor seed
       (+ h 0x9e3779b9 (bit-shift-left seed 6) (bit-shift-right seed 2)))))
+
+;; The bootstrap installs rand after the sequence functions.
+(declare rand rand-int)
 (def identity "Returns its argument." (fn [x] x))
 
 (def not (fn [x] (if x false true)))
@@ -719,18 +722,6 @@
   (-count [_]
     (let [remaining (- (indexed-length arr) i)] (if (> 0 remaining) 0 remaining)))
 
-  IIndexed
-  (-nth [coll n]
-    (let [i (+ n i)]
-      (if (and (<= 0 i) (< i (indexed-length arr)))
-        (indexed-get arr i)
-        (throw (suss.bootstrap/error "Index out of bounds")))))
-  (-nth [coll n not-found]
-    (let [i (+ n i)]
-      (if (and (<= 0 i) (< i (indexed-length arr)))
-        (indexed-get arr i)
-        not-found)))
-
   ISequential
   IEquiv
   (-equiv [coll other] (equiv-sequential coll other))
@@ -752,13 +743,7 @@
     (array-reduce arr f start i))
 
   IHash
-  (-hash [coll] (hash-ordered-coll coll))
-
-  IReversible
-  (-rseq [coll]
-    (let [c (-count coll)]
-      (if (pos? c)
-        (RSeq. coll (dec c) nil)))))
+  (-hash [coll] (hash-ordered-coll coll)))
 
 (def ^seq seq
   "Returns a seq on the collection. If the collection is
@@ -2224,7 +2209,7 @@
   (-seq [coll]
     (cond
       (zero? cnt) nil
-      (<= cnt 32) (IndexedSeq. tail 0 nil)
+      (<= cnt 32) (chunked-seq coll tail 0 0)
       :else (chunked-seq coll (first-array-for-longvec coll) 0 0)))
 
   IDrop
@@ -4996,7 +4981,7 @@
   (-with-meta [coll new-meta]
     (if (identical? new-meta meta)
       coll
-      (LazySeq. new-meta (fn* [] (-seq coll)) nil __hash)))
+      (LazySeq. new-meta nil (-seq coll) __hash)))
 
   IMeta
   (-meta [coll] meta)
@@ -6049,23 +6034,23 @@
   (-first [coll] (first front))
   (-rest  [coll]
     (if-let [f1 (next front)]
-      (PersistentQueueSeq. meta f1 rear nil)
+      (PersistentQueueSeq. nil f1 rear nil)
       (if (nil? rear)
         (-empty coll)
-        (PersistentQueueSeq. meta rear nil nil))))
+        (PersistentQueueSeq. nil rear nil nil))))
 
   INext
   (-next [coll]
     (if-let [f1 (next front)]
-      (PersistentQueueSeq. meta f1 rear nil)
+      (PersistentQueueSeq. nil f1 rear nil)
       (when (some? rear)
-        (PersistentQueueSeq. meta rear nil nil))))
+        (PersistentQueueSeq. nil rear nil nil))))
 
   ICollection
   (-conj [coll o] (cons o coll))
 
   IEmptyableCollection
-  (-empty [coll] (-with-meta (.-EMPTY List) meta))
+  (-empty [coll] (.-EMPTY List))
 
   ISequential
   IEquiv
@@ -8842,15 +8827,21 @@ reduces them without incurring seq initialization"
             (recur (inc multi-index__)))))
       (prim-seq nexts 0))))
 
-(def ^:private chunkIteratorSeq (fn [iter]
-  (cljs.core/LazySeq. nil (fn* [] (when ^boolean (.hasNext iter)
-      (let [arr (make-array 32)]
-        (loop [n 0]
-          (if (and (.hasNext iter) (< n 32))
-            (do
-              (aset arr n (.next iter))
-              (recur (inc n)))
-            (chunk-cons (array-chunk arr 0 n) (chunkIteratorSeq iter))))))) nil nil)))
+(def ^:private chunkIteratorSeq
+  (fn [iter]
+    ;; Probe eagerly, including at each chunk boundary. hasNext buffers
+    ;; the next output, so the thunk only consumes what it appends.
+    (when (.hasNext iter)
+      (cljs.core/LazySeq. nil
+        (fn* []
+          (let [arr (make-array 32)]
+            (loop [n 0]
+              (if (and (< n 32) (.hasNext iter))
+                (do
+                  (aset arr n (.next iter))
+                  (recur (inc n)))
+                (chunk-cons (array-chunk arr 0 n) (chunkIteratorSeq iter))))))
+        nil nil))))
 
 (deftype TransformerIterator [^:mutable buffer ^:mutable _next ^:mutable completed ^:mutable xf sourceIter multi]
   Object
@@ -9862,6 +9853,525 @@ reduces them without incurring seq initialization"
     ([keyfn coll] (sort-by keyfn compare coll))
     ([keyfn comp coll]
      (sort (fn [x y] (compare-with comp (keyfn x) (keyfn y))) coll))))
+
+(def ^{:doc "Same as (first (first x))" :arglists '([coll])} ffirst
+  (fn [coll]
+  (first (first coll))))
+
+(def ^{:doc "Same as (next (first x))" :arglists '([coll])} nfirst
+  (fn [coll]
+  (next (first coll))))
+
+(def ^{:doc "Same as (first (next x))" :arglists '([coll])} fnext
+  (fn [coll]
+  (first (next coll))))
+
+(def ^{:doc "Returns the nth next of coll, (seq coll) when n is 0." :arglists '([coll n])} nthnext
+  (fn [coll n]
+    (let [fast? (if (instance? IndexedSeq coll)
+                  (suss.bootstrap/string? (.-arr coll))
+                  (implements? IDrop coll))
+          xs (when-not fast? (seq coll))]
+      (when (or fast? xs)
+        (when-not (number? n)
+          (throw (suss.bootstrap/error "nthnext requires a numeric offset")))
+        (if fast?
+          (if (pos? n)
+            (-drop coll (suss.bootstrap/cast (suss.bootstrap/f64-ceil n) 1))
+            (seq coll))
+          (loop [left n more xs]
+            (if (and more (pos? left))
+              (recur (dec left) (next more))
+              more)))))))
+
+(def ^{:arglists '([s])} chunk-next
+  (fn [s]
+  (if (implements? IChunkedNext s)
+    (-chunked-next s)
+    (seq (-chunked-rest s)))))
+
+(def ^{:doc "Returns true if given any argument." :arglists '([x])} any?
+  (fn [x] true))
+
+(def ^{:doc "Returns false if (pred x) is logical true for every x in
+  coll, else true." :arglists '([pred coll])} not-every?
+  (fn [pred coll] (not (every? pred coll))))
+
+(def ^{:doc "Returns false if (pred x) is logical true for any x in coll,
+  else true." :arglists '([pred coll])} not-any?
+  (fn [pred coll] (not (some pred coll))))
+
+(def ^{:doc "Returns a lazy sequence consisting of the result of applying f to 0
+  and the first item of coll, followed by applying f to 1 and the second
+  item in coll, etc, until coll is exhausted. Thus function f should
+  accept 2 arguments, index and item. Returns a stateful transducer when
+  no collection is provided." :arglists '([f] [f coll])} map-indexed
+  (fn ([f]
+    (fn [rf]
+      (let [i (volatile! -1)]
+        (fn
+          ([] (rf))
+          ([result] (rf result))
+          ([result input]
+            (rf result (f (vreset! i (inc @i)) input)))))))
+  ([f coll]
+    (letfn [(mapi [idx coll]
+              (LazySeq. nil (fn* []
+                (let [s (seq coll)] (when s
+                  (if (chunked-seq? s)
+                    (let [c (chunk-first s)
+                          size (count c)
+                          b (chunk-buffer size)]
+                      (loop [i 0] (when (< i size)
+                        (chunk-append b (f (+ idx i) (-nth c i))) (recur (inc i))))
+                      (chunk-cons (chunk b) (mapi (+ idx size) (chunk-rest s))))
+                    (cons (f idx (first s)) (mapi (inc idx) (rest s))))))) nil nil))]
+      (mapi 0 coll)))))
+
+(def ^{:doc "Returns a lazy sequence of the non-nil results of (f item). Note,
+  this means false return values will be included.  f must be free of
+  side-effects.  Returns a transducer when no collection is provided." :arglists '([f] [f coll])} keep
+  (fn ([f]
+   (fn [rf]
+     (fn
+       ([] (rf))
+       ([result] (rf result))
+       ([result input]
+          (let [v (f input)]
+            (if (nil? v)
+              result
+              (rf result v)))))))
+  ([f coll]
+   (LazySeq. nil (fn* []
+    (let [s (seq coll)] (when s
+      (if (chunked-seq? s)
+        (let [c (chunk-first s)
+              size (count c)
+              b (chunk-buffer size)]
+          (loop [i 0] (when (< i size)
+            (let [x (f (-nth c i))]
+              (when-not (nil? x)
+                (chunk-append b x))) (recur (inc i))))
+          (chunk-cons (chunk b) (keep f (chunk-rest s))))
+        (let [x (f (first s))]
+          (if (nil? x)
+            (keep f (rest s))
+            (cons x (keep f (rest s))))))))) nil nil))))
+
+(def ^{:doc "Returns a lazy sequence of the non-nil results of (f index item). Note,
+  this means false return values will be included.  f must be free of
+  side-effects.  Returns a stateful transducer when no collection is
+  provided." :arglists '([f] [f coll])} keep-indexed
+  (fn ([f]
+   (fn [rf]
+     (let [ia (volatile! -1)]
+       (fn
+         ([] (rf))
+         ([result] (rf result))
+         ([result input]
+            (let [i (vreset! ia (inc @ia))
+                  v (f i input)]
+              (if (nil? v)
+                result
+                (rf result v))))))))
+  ([f coll]
+     (letfn [(keepi [idx coll]
+               (LazySeq. nil (fn* []
+                (let [s (seq coll)] (when s
+                  (if (chunked-seq? s)
+                    (let [c (chunk-first s)
+                          size (count c)
+                          b (chunk-buffer size)]
+                      (loop [i 0] (when (< i size)
+                        (let [x (f (+ idx i) (-nth c i))]
+                          (when-not (nil? x)
+                            (chunk-append b x))) (recur (inc i))))
+                      (chunk-cons (chunk b) (keepi (+ idx size) (chunk-rest s))))
+                    (let [x (f idx (first s))]
+                      (if (nil? x)
+                        (keepi (inc idx) (rest s))
+                        (cons x (keepi (inc idx) (rest s))))))))) nil nil))]
+       (keepi 0 coll)))))
+
+(def ^{:doc "Takes a set of predicates and returns a function f that returns true if all of its
+  composing predicates return a logical true value against all of its arguments, else it returns
+  false. Note that f is short-circuiting in that it will stop execution on the first
+  argument that triggers a logical false result against the original predicates." :arglists '([p] [p1 p2] [p1 p2 p3] [p1 p2 p3 & ps])} every-pred
+  (fn ([p]
+     (fn ep1
+       ([] true)
+       ([x] (boolean (p x)))
+       ([x y] (boolean (and (p x) (p y))))
+       ([x y z] (boolean (and (p x) (p y) (p z))))
+       ([x y z & args] (boolean (and (ep1 x y z)
+                                     (every? p args))))))
+  ([p1 p2]
+     (fn ep2
+       ([] true)
+       ([x] (boolean (and (p1 x) (p2 x))))
+       ([x y] (boolean (and (p1 x) (p1 y) (p2 x) (p2 y))))
+       ([x y z] (boolean (and (p1 x) (p1 y) (p1 z) (p2 x) (p2 y) (p2 z))))
+       ([x y z & args] (boolean (and (ep2 x y z)
+                                     (every? #(and (p1 %) (p2 %)) args))))))
+  ([p1 p2 p3]
+     (fn ep3
+       ([] true)
+       ([x] (boolean (and (p1 x) (p2 x) (p3 x))))
+       ([x y] (boolean (and (p1 x) (p1 y) (p2 x) (p2 y) (p3 x) (p3 y))))
+       ([x y z] (boolean (and (p1 x) (p1 y) (p1 z) (p2 x) (p2 y) (p2 z) (p3 x) (p3 y) (p3 z))))
+       ([x y z & args] (boolean (and (ep3 x y z)
+                                     (every? #(and (p1 %) (p2 %) (p3 %)) args))))))
+  ([p1 p2 p3 & ps]
+     (let [ps (list* p1 p2 p3 ps)]
+       (fn epn
+         ([] true)
+         ([x] (every? #(% x) ps))
+         ([x y] (every? #(and (% x) (% y)) ps))
+         ([x y z] (every? #(and (% x) (% y) (% z)) ps))
+         ([x y z & args] (boolean (and (epn x y z)
+                                       (every? #(every? % args) ps)))))))))
+
+(def ^{:doc "Return a lazy sequence of all but the last n (default 1) items in coll" :arglists '([s] [n s])} drop-last
+  (fn ([s] (drop-last 1 s))
+  ([n s] (map (fn [x _] x) s (drop n s)))))
+
+(def ^{:doc "Returns a seq of the last n items in coll.  Depending on the type
+  of coll may be no better than linear time.  For vectors, see also subvec." :arglists '([n coll])} take-last
+  (fn [n coll]
+  (loop [s (seq coll), lead (seq (drop n coll))]
+    (if lead
+      (recur (next s) (next lead))
+      s))))
+
+(def ^{:doc "Returns a vector of [(take n coll) (drop n coll)]" :arglists '([n coll])} split-at
+  (fn [n coll]
+  [(take n coll) (drop n coll)]))
+
+(def ^{:doc "DEPRECATED: Use 'repeat' instead.
+  Returns a lazy seq of n xs." :arglists '([n x])} replicate
+  (fn [n x] (take n (repeat x))))
+
+(def ^{:doc "Takes a function of no args, presumably with side effects, and
+  returns an infinite (or length n if supplied) lazy sequence of calls
+  to it" :arglists '([f] [n f])} repeatedly
+  (fn ([f] (LazySeq. nil (fn* [] (cons (f) (repeatedly f))) nil nil))
+  ([n f] (take n (repeatedly f)))))
+
+(def ^{:doc "Returns a vector of the items in coll for which
+  (pred item) returns logical true. pred must be free of side-effects." :arglists '([pred coll])} filterv
+  (fn [pred coll]
+  (persistent! (reduce (fn [v o] (if (pred o) (conj! v o) v))
+              (transient [])
+              coll))))
+
+(def ^{:doc "Returns true if no two of the arguments are =" :arglists '([x] [x y] [x y & more])} distinct?
+  (fn ([x] true)
+  ([x y] (not (= x y)))
+  ([x y & more]
+   (if (not (= x y))
+     (loop [s #{x y} xs more]
+       (let [x (first xs)
+             etc (next xs)]
+         (if xs
+           (if (contains? s x)
+             false
+             (recur (conj s x) etc))
+           true)))
+     false))))
+
+(def ^{:doc "Returns a lazy sequence of the elements of coll with duplicates removed.
+  Returns a stateful transducer when no collection is provided." :arglists '([] [coll])} distinct
+  (fn ([]
+    (fn [rf]
+      (let [seen (volatile! #{})]
+        (fn
+          ([] (rf))
+          ([result] (rf result))
+          ([result input]
+            (if (contains? @seen input)
+              result
+              (do (vreset! seen (conj @seen input))
+                  (rf result input))))))))
+  ([coll]
+    (let [step (fn step [xs seen]
+                 (LazySeq. nil (fn* []
+                   ((fn [[f :as xs] seen]
+                      (let [s (seq xs)] (when s
+                        (if (contains? seen f)
+                          (recur (rest s) seen)
+                          (cons f (step (rest s) (conj seen f)))))))
+                     xs seen)) nil nil))]
+      (step coll #{})))))
+
+(def ^{:doc "Returns the x for which (k x), a number, is greatest.
+
+  If there are multiple such xs, the last one is returned." :arglists '([k x] [k x y] [k x y & more])} max-key
+  (fn ([k x] x)
+  ([k x y] (if (> (k x) (k y)) x y))
+  ([k x y & more]
+   (let [kx (k x) ky (k y) choose-x (> kx ky)]
+     (loop [v (if choose-x x y) kv (if choose-x kx ky) xs more]
+       (if xs
+         (let [w (first xs) kw (k w)]
+           (if (>= kw kv)
+             (recur w kw (next xs))
+             (recur v kv (next xs))))
+         v))))))
+
+(def ^{:doc "Returns a lazy sequence of lists like partition, but may include
+  partitions with fewer than n items at the end.  Returns a stateful
+  transducer when no collection is provided." :arglists '([n] [n coll] [n step coll])} partition-all
+  (fn ([n]
+   (fn [rf]
+     (let [a (volatile! [])]
+       (fn
+         ([] (rf))
+         ([result]
+            (let [result (if (empty? @a)
+                           result
+                           (let [v @a]
+                             ;;clear first!
+                             (vreset! a [])
+                             (unreduced (rf result v))))]
+              (rf result)))
+         ([result input]
+            (vreset! a (conj @a input))
+            (if (== n (count @a))
+              (let [v @a]
+                (vreset! a [])
+                (rf result v))
+              result))))))
+  ([n coll]
+     (partition-all n n coll))
+  ([n step coll]
+     (LazySeq. nil (fn* []
+      (let [s (seq coll)] (when s
+        (cons (take n s) (partition-all n step (drop step s)))))) nil nil))))
+
+(def ^{:doc "Returns a vector of [(into [] (take n) coll) (drop n coll)]" :arglists '([n coll])} splitv-at
+  (fn [n coll]
+  [(into [] (take n) coll) (drop n coll)]))
+
+(def ^{:doc "Returns a lazy sequence of vectors of n items each, at offsets step
+  apart. If step is not supplied, defaults to n, i.e. the partitions
+  do not overlap. If a pad collection is supplied, use its elements as
+  necessary to complete last partition upto n items. In case there are
+  not enough padding elements, return a partition with less than n items." :arglists '([n coll] [n step coll] [n step pad coll])} partitionv
+  (fn ([n coll]
+   (partitionv n n coll))
+  ([n step coll]
+   (LazySeq. nil (fn* []
+     (let [s (seq coll)] (when s
+       (let [p (into [] (take n) s)]
+         (when (= n (count p))
+           (cons p (partitionv n step (nthrest s step)))))))) nil nil))
+  ([n step pad coll]
+   (LazySeq. nil (fn* []
+     (let [s (seq coll)] (when s
+       (let [p (into [] (take n) s)]
+         (if (= n (count p))
+           (cons p (partitionv n step pad (nthrest s step)))
+           (list (into [] (take n) (concat p pad)))))))) nil nil))))
+
+(def ^{:doc "Returns a lazy sequence of vector partitions, but may include
+  partitions with fewer than n items at the end.
+  Returns a stateful transducer when no collection is provided." :arglists '([n] [n coll] [n step coll])} partitionv-all
+  (fn ([n]
+   (partition-all n))
+  ([n coll]
+   (partitionv-all n n coll))
+  ([n step coll]
+   (LazySeq. nil (fn* []
+     (let [s (seq coll)] (when s
+       (let [seg (into [] (take n) coll)]
+         (cons seg (partitionv-all n step (drop step s))))))) nil nil))))
+
+(def ^{:doc "Returns a vector of [(take-while pred coll) (drop-while pred coll)]" :arglists '([pred coll])} split-with
+  (fn [pred coll]
+  [(take-while pred coll) (drop-while pred coll)]))
+
+(def ^{:doc "Applies f to each value in coll, splitting it each time f returns a
+   new value.  Returns a lazy seq of partitions.  Returns a stateful
+   transducer when no collection is provided." :arglists '([f] [f coll])} partition-by
+  (fn ([f]
+     (fn [rf]
+       (let [a (volatile! [])
+             pa (volatile! :clojure.core/none)]
+         (fn
+           ([] (rf))
+           ([result]
+              (let [result (if (empty? @a)
+                             result
+                             (let [v @a]
+                               ;;clear first!
+                               (vreset! a [])
+                               (unreduced (rf result v))))]
+                (rf result)))
+           ([result input]
+              (let [pval @pa
+                    val (f input)]
+                (vreset! pa val)
+                (if (or (identical? pval :clojure.core/none)
+                        (= val pval))
+                  (do
+                    (vreset! a (conj @a input))
+                    result)
+                  (let [v @a]
+                    (vreset! a [])
+                    (let [ret (rf result v)]
+                      (when-not (reduced? ret)
+                        (vreset! a (conj @a input)))
+                      ret)))))))))
+  ([f coll]
+     (LazySeq. nil (fn* []
+       (let [s (seq coll)] (when s
+         (let [fst (first s)
+               fv (f fst)
+               run (cons fst (take-while #(= fv (f %)) (next s)))]
+           (cons run (partition-by f (LazySeq. nil (fn* [] (drop (count run) s)) nil nil))))))) nil nil))))
+
+(def ^{:doc "Returns a map from distinct items in coll to the number of times
+  they appear." :arglists '([coll])} frequencies
+  (fn [coll]
+  (persistent!
+   (reduce (fn [counts x]
+             (assoc! counts x (inc (get counts x 0))))
+           (transient {}) coll))))
+
+(def ^{:doc "Returns a lazy seq of the intermediate values of the reduction (as
+  per reduce) of coll by f, starting with init." :arglists '([f coll] [f init coll])} reductions
+  (fn ([f coll]
+   (LazySeq. nil (fn* []
+     (if-let [s (seq coll)]
+       (reductions f (first s) (rest s))
+       (list (f)))) nil nil))
+  ([f init coll]
+   (if (reduced? init)
+     (list @init)
+     (cons init
+       (LazySeq. nil (fn* []
+         (let [s (seq coll)] (when s
+           (reductions f (f init (first s)) (rest s))))) nil nil))))))
+
+(def ^{:doc "Returns a transducer that ends transduction when pred returns true
+  for an input. When retf is supplied it must be a fn of 2 arguments -
+  it will be passed the (completed) result so far and the input that
+  triggered the predicate, and its return value (if it does not throw
+  an exception) will be the return value of the transducer. If retf
+  is not supplied, the input that triggered the predicate will be
+  returned. If the predicate never returns true the transduction is
+  unaffected." :arglists '([pred] [pred retf])} halt-when
+  (fn ([pred] (halt-when pred nil))
+  ([pred retf]
+     (fn [rf]
+       (fn
+         ([] (rf))
+         ([result]
+            (if (and (map? result) (contains? result :clojure.core/halt))
+              (:clojure.core/halt result)
+              (rf result)))
+         ([result input]
+            (if (pred input)
+              (reduced {:clojure.core/halt (if retf (retf (rf result) input) input)})
+              (rf result input))))))))
+
+(def ^{:doc "Returns a lazy sequence removing consecutive duplicates in coll.
+  Returns a transducer when no collection is provided." :arglists '([] [coll])} dedupe
+  (fn ([]
+   (fn [rf]
+     (let [pa (volatile! :clojure.core/none)]
+       (fn
+         ([] (rf))
+         ([result] (rf result))
+         ([result input]
+            (let [prior @pa]
+              (vreset! pa input)
+              (if (= prior input)
+                result
+                (rf result input))))))))
+  ([coll] (sequence (dedupe) coll))))
+
+(def ^{:doc "Returns items from coll with random probability of prob (0.0 -
+  1.0).  Returns a transducer when no collection is provided." :arglists '([prob] [prob coll])} random-sample
+  (let [draw (fn [prob]
+               (fn [_]
+                 (let [r (rand)]
+                   (if (number? prob)
+                     (< r prob)
+                     (throw (suss.bootstrap/error "random-sample requires a numeric probability"))))))]
+    (fn ([prob] (filter (draw prob)))
+        ([prob coll] (filter (draw prob) coll)))))
+
+(def ^{:doc "Runs the supplied procedure (via reduce), for purposes of side
+  effects, on successive items in the collection. Returns nil" :arglists '([proc coll])} run!
+  (fn [proc coll]
+  (reduce #(proc %2) nil coll)
+  nil))
+
+(def ^{:doc "Creates a seqable/reducible via repeated calls to step,
+  a function of some (continuation token) 'k'. The first call to step
+  will be passed initk, returning 'ret'. Iff (somef ret) is true,
+  (vf ret) will be included in the iteration, else iteration will
+  terminate and vf/kf will not be called. If (kf ret) is non-nil it
+  will be passed to the next step call, else iteration will terminate.
+  This can be used e.g. to consume APIs that return paginated or batched data.
+   step - (possibly impure) fn of 'k' -> 'ret'
+   :somef - fn of 'ret' -> logical true/false, default 'some?'
+   :vf - fn of 'ret' -> 'v', a value produced by the iteration, default 'identity'
+   :kf - fn of 'ret' -> 'next-k' or nil (signaling 'do not continue'), default 'identity'
+   :initk - the first value passed to step, default 'nil'
+  It is presumed that step with non-initk is unreproducible/non-idempotent.
+  If step with initk is unreproducible it is on the consumer to not consume twice." :arglists '([step & options])} iteration
+  (fn [step & options]
+  (let [opts (--destructure-map options)
+        somef (get opts :somef some?)
+        vf (get opts :vf identity)
+        kf (get opts :kf identity)
+        initk (get opts :initk)]
+    (reify
+      ISeqable
+      (-seq [_]
+        ((fn advance [ret]
+           (when (somef ret)
+             (let [value (vf ret)
+                   k (kf ret)]
+               (cons value
+                 (when-not (nil? k)
+                   (LazySeq. nil (fn* [] (advance (step k))) nil nil))))))
+         (step initk)))
+      IReduce
+      (-reduce [_ rf init]
+        (loop [acc init ret (step initk)]
+          (if (somef ret)
+            (let [acc (rf acc (vf ret))]
+              (if (reduced? acc)
+                @acc
+                (let [k (kf ret)]
+                  (if (nil? k)
+                    acc
+                    (recur acc (step k))))))
+            acc)))))))
+
+(def ^{:doc "trampoline can be used to convert algorithms requiring mutual
+  recursion without stack consumption. Calls f with supplied args, if
+  any. If f returns a fn, calls that fn with no arguments, and
+  continues to repeat, until the return value is not a fn, then
+  returns that non-fn value. Note that if you want to return a fn as a
+  final value, you must wrap it in some data structure and unpack it
+  after trampoline returns." :arglists '([f] [f & args])} trampoline
+  (fn ([f]
+     (let [ret (f)]
+       (if (fn? ret)
+         (recur ret)
+         ret)))
+  ([f & args]
+     (trampoline #(apply f args)))))
+
+(def ^{:doc "Return a random element of the (sequential) collection. Will have
+  the same performance characteristics as nth for the given
+  collection." :arglists '([coll])} rand-nth
+  (fn [coll]
+  (nth coll (rand-int (count coll)))))
 ;   Copyright (c) Rich Hickey. All rights reserved.
 ;   The use and distribution terms for this software are covered by the
 ;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)

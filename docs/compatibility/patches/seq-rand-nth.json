@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "dcdafef2502c88f677a3dee837c96686624765fe12fc876e80838088c96a5932",
+  "replacement": "(def ^{:doc \"Return a random element of the (sequential) collection. Will have\n  the same performance characteristics as nth for the given\n  collection.\" :arglists '([coll])} rand-nth\n  (fn [coll]\n  (nth coll (rand-int (count coll)))))",
+  "rationale": "Expand the pinned definition using the existing bounded random index and checked nth operations."
+}

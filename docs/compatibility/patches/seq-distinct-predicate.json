@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "09062bdb161d8453fb077ff3341cca56258fff797e01dc3c687e7c437fba0ca3",
+  "replacement": "(def ^{:doc \"Returns true if no two of the arguments are =\" :arglists '([x] [x y] [x y & more])} distinct?\n  (fn ([x] true)\n  ([x y] (not (= x y)))\n  ([x y & more]\n   (if (not (= x y))\n     (loop [s #{x y} xs more]\n       (let [x (first xs)\n             etc (next xs)]\n         (if xs\n           (if (contains? s x)\n             false\n             (recur (conj s x) etc))\n           true)))\n     false))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

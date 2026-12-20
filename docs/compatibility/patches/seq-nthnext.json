@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "6f54f6f710cf56a79ec38b20bbffb68af582567d98d1b3744d6fe3039337779b",
+  "replacement": "(def ^{:doc \"Returns the nth next of coll, (seq coll) when n is 0.\" :arglists '([coll n])} nthnext\n  (fn [coll n]\n    (let [fast? (if (instance? IndexedSeq coll)\n                  (suss.bootstrap/string? (.-arr coll))\n                  (implements? IDrop coll))\n          xs (when-not fast? (seq coll))]\n      (when (or fast? xs)\n        (when-not (number? n)\n          (throw (suss.bootstrap/error \"nthnext requires a numeric offset\")))\n        (if fast?\n          (if (pos? n)\n            (-drop coll (suss.bootstrap/cast (suss.bootstrap/f64-ceil n) 1))\n            (seq coll))\n          (loop [left n more xs]\n            (if (and more (pos? left))\n              (recur (dec left) (next more))\n              more)))))))",
+  "rationale": "Check offsets only on demand. Round positive IDrop counts up and check int bounds. Use IDrop for string sequences and ordinary traversal for array sequences, which share Suss IndexedSeq storage."
+}

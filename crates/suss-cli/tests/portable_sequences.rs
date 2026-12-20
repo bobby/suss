@@ -78,6 +78,11 @@ fn retained_concrete_sequence_types_execute_fields_tails_metadata_and_gc() {
         "(instance? cljs.core/List retained-tail)",
         "(instance? cljs.core/Cons retained-head)",
         "(instance? cljs.core/IndexedSeq retained-view)",
+        // The concrete sequence keeps its historical name. The JVM array
+        // sequence supports traversal through nth without being Indexed.
+        "(not (indexed? retained-view))",
+        "(not (satisfies? IIndexed retained-view))",
+        "(not (reversible? retained-view))",
         "(identical? retained-tail (rest retained-head))",
         "(identical? retained-tail (next retained-head))",
         "(identical? () (rest retained-tail))",
@@ -101,8 +106,10 @@ fn retained_concrete_sequence_types_execute_fields_tails_metadata_and_gc() {
         ("(first retained-head)", 1),
         ("(first (next retained-head))", 2),
         ("(count retained-view)", 2),
-        ("(-nth retained-view 1)", 4),
-        ("(-nth retained-view 9 77)", 77),
+        ("(nth retained-view 1)", 4),
+        ("(nth retained-view 9 77)", 77),
+        ("(-nth [3 4] 1)", 4),
+        ("(-nth [3 4] 9 77)", 77),
         ("(-meta (-with-meta retained-head 17))", 17),
         ("(-meta (-with-meta () 19))", 19),
         ("(first (-conj retained-tail 29))", 29),
@@ -143,7 +150,7 @@ fn retained_source_errors_are_typed_and_recover_after_gc() {
     session.enter_namespace("user").unwrap();
     for (source, message) in [
         ("(-pop ())", "Can't pop empty list"),
-        ("(-nth (seq (array 1)) 9)", "Index out of bounds"),
+        ("(nth (seq (array 1)) 9)", "Index out of bounds"),
     ] {
         let Err(SessionError::Language(value)) = session.eval(source) else {
             panic!("expected language exception: {source}");

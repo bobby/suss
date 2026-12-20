@@ -1,9 +1,8 @@
 # Full portable lazy map and filter source
 
-This draft retains complete pinned ClojureScript `map` and `filter` declarations
-and their whole `ChunkBuffer` dependency. It is original M4 work for #16–#19;
-native tests now execute the full retained declarations; final publication gates
-and the original M4 acceptance criteria remain open.
+Suss retains the pinned ClojureScript `map` and `filter` declarations
+and their `ChunkBuffer` dependency. JVM Clojure supplies the expected
+demand, chunking and reduction behavior.
 
 The upstream pin is `c4295f303100bbf5afac449242d30bca1126f1a1`. Originals,
 notices, source hashes, ranges, patches and adapted hashes are reproduced by
@@ -32,14 +31,9 @@ No collection branch or transducer reducer arity is omitted.
 
 ## Shared executing reference cases
 
-`tests/oracle/lazy-transformation-cases.json` contains 41 closed, typed cases.
-The same fixture and source expressions feed fresh pinned ClojureScript and
-native tests. Forced compilation with analysis caching disabled produced 41
-exact binary64/Boolean/nil/vector observations. Initial incorrect expectations
-and failing observations are retained at the evidence paths cited in [archived execution notes][execution-archive].
-
-Cases distinguish small vector `IndexedSeq` demand at 31/32 from chunk demand at
-33/64/65. They cover empty/nonchunked inputs, nil/false values, shortest inputs,
+The JVM cases in `tests/oracle/lazy-transformation-cases.json` check demand
+on both sides of chunk boundaries. Vectors of length 31 and 32 have a single
+chunk. Lengths 33, 64 and 65 require further chunks. The tests cover empty/nonchunked inputs, nil/false values, shortest inputs,
 all map input counts and transducer reducer arities, empty/rejected filter
 chunks, truthy zero, arbitrary thrown false/nil with retry, Reduced identity and
 callback/reducer effect ordering. Source realization order is recorded for two,
@@ -93,14 +87,21 @@ Since #597 `tests/oracle/lazy-transformation-cases.json` is recorded on JVM
 Clojure by `scripts/oracle.py`; its counters and trace are atoms in
 `tests/oracle/preludes/lazy-transformation.cljc`, lazy inputs are `lazy-seq`s,
 thrown values are `ex-info`s, and redefinitions use `with-redefs`. Two cases
-that called the ClojureScript `-first` protocol method were deleted. Known
-failure: a vector of 32 or fewer elements isn't chunked (#659). Realizing a seq
+that called the ClojureScript `-first` protocol method were deleted.
+Vectors of all nonzero sizes use chunked traversal. Realizing a seq
 again after it threw sees the thunk's captured locals cleared, as in JVM Clojure,
 so a lazy map or filter is then empty: lazy-seq's thunk is a `^:once` fn, which
 clears each captured object local at its last use outside a loop (#660).
 
+With a transducer, `sequence` looks for the first output when called.
+A filtering step can consume several inputs before producing that output.
+An empty or fully filtered input can reach completion during the call.
+Further traversal is lazy. The transducer corpus checks these effects,
+including early termination and bounded demand on infinite inputs.
+
 ```sh
 python3 scripts/oracle.py --check
+cargo test --locked -p suss-cli --test cli_portable_data -- portable_transducers:: --test-threads=2
 cargo test --locked -p suss-cli --test cli_portable_lang -- portable_lazy_transformations:: --test-threads=2
 scripts/verify-core-import.sh
 scripts/verify-bootstrap.sh

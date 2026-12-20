@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "ecf17944984ddb617b34b61613cba80bb9fd2517e1629ec86410a21a43274786",
+  "replacement": "(def ^{:doc \"Returns a lazy sequence of the elements of coll with duplicates removed.\n  Returns a stateful transducer when no collection is provided.\" :arglists '([] [coll])} distinct\n  (fn ([]\n    (fn [rf]\n      (let [seen (volatile! #{})]\n        (fn\n          ([] (rf))\n          ([result] (rf result))\n          ([result input]\n            (if (contains? @seen input)\n              result\n              (do (vreset! seen (conj @seen input))\n                  (rf result input))))))))\n  ([coll]\n    (let [step (fn step [xs seen]\n                 (LazySeq. nil (fn* []\n                   ((fn [[f :as xs] seen]\n                      (let [s (seq xs)] (when s\n                        (if (contains? seen f)\n                          (recur (rest s) seen)\n                          (cons f (step (rest s) (conj seen f)))))))\n                     xs seen)) nil nil))]\n      (step coll #{})))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Update private volatile state per reducing function."
+}

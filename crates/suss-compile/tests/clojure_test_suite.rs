@@ -535,9 +535,20 @@ impl Harness {
                 .map(|(_, index)| index.to_string())
                 .collect::<Vec<_>>()
                 .join(" ");
-            if let Err(error) = self.eval(&format!(
+            // The sampling checks repeatedly traverse 10,000 elements per
+            // draw in both lazy and transduced form. Bound the whole group
+            // independently, then restore the ordinary limit even on a trap.
+            let fuel = match namespace.as_str() {
+                "clojure.core-test.random-sample" => 100_000_000_000,
+                "clojure.core-test.rand-nth" => 2_000_000_000,
+                _ => OPERATION_FUEL,
+            };
+            self.session.set_operation_fuel(fuel);
+            let result = self.eval(&format!(
                 "({HARNESS}/run-group! [{indices}] {namespace_index})"
-            )) {
+            ));
+            self.session.set_operation_fuel(OPERATION_FUEL);
+            if let Err(error) = result {
                 for (test, _) in &group {
                     test_failures.push(json!({"test": test, "stage": session_stage(&error),
                                               "diagnostic": self.diagnostic(&error)}));

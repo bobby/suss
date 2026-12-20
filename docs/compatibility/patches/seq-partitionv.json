@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "f9d1b2621a007c686aad3d5d8eaa5dc9198c10a8b788b4e57de8141ca9157b69",
+  "replacement": "(def ^{:doc \"Returns a lazy sequence of vectors of n items each, at offsets step\n  apart. If step is not supplied, defaults to n, i.e. the partitions\n  do not overlap. If a pad collection is supplied, use its elements as\n  necessary to complete last partition upto n items. In case there are\n  not enough padding elements, return a partition with less than n items.\" :arglists '([n coll] [n step coll] [n step pad coll])} partitionv\n  (fn ([n coll]\n   (partitionv n n coll))\n  ([n step coll]\n   (LazySeq. nil (fn* []\n     (let [s (seq coll)] (when s\n       (let [p (into [] (take n) s)]\n         (when (= n (count p))\n           (cons p (partitionv n step (nthrest s step)))))))) nil nil))\n  ([n step pad coll]\n   (LazySeq. nil (fn* []\n     (let [s (seq coll)] (when s\n       (let [p (into [] (take n) s)]\n         (if (= n (count p))\n           (cons p (partitionv n step pad (nthrest s step)))\n           (list (into [] (take n) (concat p pad)))))))) nil nil))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss."
+}

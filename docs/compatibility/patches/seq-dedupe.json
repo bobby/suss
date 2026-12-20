@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "c939f4e290c5810543707c022f65254da91bec878a91d8dc4bdc98434e466f01",
+  "replacement": "(def ^{:doc \"Returns a lazy sequence removing consecutive duplicates in coll.\n  Returns a transducer when no collection is provided.\" :arglists '([] [coll])} dedupe\n  (fn ([]\n   (fn [rf]\n     (let [pa (volatile! :clojure.core/none)]\n       (fn\n         ([] (rf))\n         ([result] (rf result))\n         ([result input]\n            (let [prior @pa]\n              (vreset! pa input)\n              (if (= prior input)\n                result\n                (rf result input))))))))\n  ([coll] (sequence (dedupe) coll))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

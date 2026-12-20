@@ -967,11 +967,11 @@
    :arities nil
    :dependencies ["ISeq/INext/ISeqable/IPending/IMeta/IWithMeta" "List/cons/seq/first/rest/next" "equiv-sequential/hash-ordered-coll/seq-reduce" "pending pr-str* writer printing"]
    :classification :adapted
-   :rationale "Retain the entire pinned LazySeq declaration, including mutable thunk/result/hash fields, Object methods, realization, metadata, iteration, equality, hash and reduction. Expand the one anonymous-function reader shorthand explicitly without changing its body or captures. Substitute the pinned default false LITE_MODE build constant, preserving both existing conditional branches and standard-mode empty metadata behavior. Shipped code has no host JavaScript interop or Java dependency. This is an in-progress dependency for compiled syntax quote; printing and broader core compatibility are not certified."
+   :rationale "Realize the original once when attaching different metadata. Pass its realized sequence into the new wrapper with no pending thunk. Identical metadata keeps the original."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/syntax-quote-LazySeq.json"
    :alternative nil
-   :tests ["crates/suss-cli/tests/portable_lazy_sequences.rs" "crates/suss-cli/tests/compiled_macro_syntax_quote.rs"]}
+   :tests ["tests/oracle/realization-cases.json" "tests/oracle/lazy-execution-cases.json" "tests/oracle/chunk-effect-cases.json" "crates/suss-cli/tests/portable_lazy_sequences.rs" "crates/suss-cli/tests/compiled_macro_syntax_quote.rs"]}
   "runtime:IPending:814"
   {:source-sha256 "4d95f491cfb78df552974f49b5e9eb8c2ad2756816a0371844f9cc19ed794711"
    :visibility :public
@@ -3184,11 +3184,11 @@
    :arities nil
    :dependencies ["runtime:ISeq:650" "runtime:ISeqable:763" "runtime:INext:660" "runtime:ICounted:619" "runtime:ICollection:630" "runtime:IMeta:728" "runtime:IWithMeta:733" "Canonical source nominal storage and List.EMPTY lookup" "Explicit pending source dependencies in loader prelude; complete methods/core not certified"]
    :classification :adapted
-   :rationale "Retain all original protocol/Object methods and GC-owned nominal fields; pending printing, equality/hash, reduction and iterator dependencies remain explicitly declared and uninitialized, not implementation claims. Replace host Error allocation with typed GC Error. Inline pinned unchecked-max binding/branch expansion for the numeric count expression, evaluating each operand once; retain every method, including pending iterator/reduction/reversal/equality/hash dependencies."
+   :rationale "Array and string sequences support traversal and reduction without advertising indexed access or reversal. Keep direct array and UTF-16 reads in first, next and reduce."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/sequence-IndexedSeq.json"
    :alternative nil
-   :tests ["crates/suss-cli/tests/portable_sequences.rs" "crates/suss-cli/tests/core_sequence_interfaces.rs" "tests/oracle/sequence-cases.json" "crates/suss-cli/tests/compiled_macro_indexed_data.rs"]}
+   :tests ["tests/oracle/iteration-cases.json" "tests/oracle/indexing-cases.json" "crates/suss-cli/tests/portable_sequences.rs" "crates/suss-cli/tests/core_sequence_interfaces.rs" "tests/oracle/sequence-cases.json" "crates/suss-cli/tests/compiled_macro_indexed_data.rs"]}
   "runtime:seq:1282"
   {:source-sha256 "a5f7566fb9a39433f3d1a9a983d7fd56b43709dd8f8bab95395207ca5edbd0b4" :visibility :public
    :arities {:fixed [1] :variadic-min nil}
@@ -3499,11 +3499,11 @@
    :arities nil
    :dependencies ["retained vector source protocols, algorithms and nominal storage; declared pending helpers"]
    :classification :adapted
-   :rationale "Retain the complete pinned declaration for real compiled macro vector data. Constructor, persistent tail update and indexed access execute in the Macro Store; transient, chunked, printing and complete public vector acceptance remain unfinished. No methods are removed or replaced with successful stubs."
+   :rationale "Start a chunked sequence on the tail for short nonempty vectors. Larger vectors continue to start at the first trie leaf. Retain checked vector indexing and association."
    :status :in-progress
    :adaptation-path "docs/compatibility/patches/vector-persistent-vector.json"
    :alternative nil
-   :tests ["crates/suss-cli/tests/compiled_macro_vectors.rs"]}
+   :tests ["tests/oracle/iteration-cases.json" "tests/oracle/chunk-effect-cases.json" "crates/suss-cli/tests/compiled_macro_vectors.rs"]}
 
   "runtime:ILookup:668"
   {:source-sha256 "275ee54cd85042a469f25e31bf748dab6a706fc199209cb15f196dc869d7f240" :visibility :public :arities nil
@@ -4563,9 +4563,9 @@
   "runtime:PersistentQueueSeq:6447"
   {:source-sha256 "75a6613c0f64b78e5639d57a9775c78671e92d7d669a6bb8721ede7308b39636" :visibility :public :arities nil
    :dependencies ["macro:deftype" "ISeq/INext/IStack/ICollection/ICounted" "IIterable/IWithMeta/IMeta/IHash/IEquiv" "PersistentVector/List/seq/equiv-sequential/hash-ordered-coll"]
-   :classification :portable
-   :rationale "Retain the complete pinned queue declaration, every Object/protocol method, mutable field and FIFO front/rear transition. Existing bounded nominal/compiler adapters require executing validation; printing, iterator and sharing contracts remain unproven."
-   :status :in-progress :adaptation-path nil :alternative nil
+   :classification :adapted
+   :rationale "Drop sequence metadata when advancing the queue front or rear and when returning the empty list. Retain the pinned FIFO transitions."
+   :status :in-progress :adaptation-path "docs/compatibility/patches/queue-seq.json" :alternative nil
    :tests ["crates/suss-cli/tests/portable_queues.rs" "tests/oracle/queue-cases.json"]}
   "runtime:PersistentQueue:6505"
   {:source-sha256 "682c84520bedbb6ab3cae27d4c3c64ff9a30e5e0a2c36358c38895026da2e074" :visibility :public :arities nil
@@ -5352,7 +5352,7 @@
    :arities {:fixed [1] :variadic-min nil}
    :dependencies ["complete transducer buffer/iterator graph" "owned array shift and strict call/apply receiver binding" "live reduction/protocol/sequence dependencies" "complete retained iterator feature/setup parents"]
    :classification :adapted :status :in-progress
-   :rationale "Complete pinned source and all arities, fields, protocols and branches are retained. Explicit adaptations preserve evaluation order and metadata. Since #597 the 30 JVM Clojure cases in transducer-cases.json are checked in each phase after GC: 29 match and 1 is a known failure (#640); public reader/macro and Session/CLI validation, regenerated bootstrap, primary Jank namespaces and M4 acceptance remain pending."
+   :rationale "Match Clojure RT.chunkIteratorSeq by asking for the first output immediately. Fill up to 32 items per realization, then probe for the next chunk."
    :adaptation-path "docs/compatibility/transducers/declaration-4324-chunkIteratorSeq-patch.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json" "docs/compatibility/transducers/README.md"]}
   "runtime:TransformerIterator:4335"
@@ -5901,4 +5901,256 @@
    :classification :adapted :rationale "Use the same numeric and boolean comparison as sort, computing each key once per pair even when the predicate is called in reverse."
    :status :implemented :adaptation-path "docs/compatibility/patches/core-sort-by.json" :alternative nil
    :tests ["tests/oracle/comparator-cases.json"]}
+  "runtime:ffirst:1838"
+  {:source-sha256 "fc59d70022d5ed2953e073d292b1cd45e02ae77d7d10d73ff6ae811e5a5cc93b" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["first"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-ffirst.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:nfirst:1843"
+  {:source-sha256 "e40582d4e3ad95cbe529f236ccc166c5064a11b2a0d891d403a290205f1c9332" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["first" "next"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-nfirst.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:fnext:1848"
+  {:source-sha256 "4bb2e3d1f2aa39d257d3d47fa47068ea8290c8aaef71d21a00ea4b83e5af0940" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["first" "next"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-fnext.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:nthnext:3092"
+  {:source-sha256 "6f54f6f710cf56a79ec38b20bbffb68af582567d98d1b3744d6fe3039337779b" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["-drop" "IndexedSeq" "dec" "implements?" "instance?" "next" "number?" "pos?" "seq" "suss.bootstrap/cast" "suss.bootstrap/error" "suss.bootstrap/f64-ceil" "suss.bootstrap/string?"]
+   :classification :adapted :rationale "Check offsets only on demand. Round positive IDrop counts up and check int bounds. Use IDrop for string sequences and ordinary traversal for array sequences, which share Suss IndexedSeq storage."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-nthnext.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:chunk-next:3812"
+  {:source-sha256 "46e701ca52261b9b173a3b736b0ca618fece8b5fc042c6d035b69e7eef8ae9da" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["-chunked-next" "-chunked-rest" "implements?" "seq"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-chunk-next.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:any?:317"
+  {:source-sha256 "df12866eaef57b6ed0e732f940ee2f51a150d46b45467d0b16cfcee5f86a5a1a" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies []
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-any-predicate.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:not-every?:4425"
+  {:source-sha256 "95f096b6314863ef9ed26f4cb16659111f800e5e94e85b814eb8a2154c560e81" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["every?" "not"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-not-every-predicate.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:not-any?:4439"
+  {:source-sha256 "0677ebea5da08e9ed67f1a9f6cf603e2a5ab974d9b6443b993d974aae21ec511" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["not" "some"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-not-any-predicate.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:map-indexed:4551"
+  {:source-sha256 "f021adf00b692f31878f34e3eb80bb8b92619a21cefd35df20ee676d34f30fd0" :visibility :public
+   :arities {:fixed [1 2] :variadic-min nil}
+   :dependencies ["+" "-nth" "<" "LazySeq." "chunk" "chunk-append" "chunk-buffer" "chunk-cons" "chunk-first" "chunk-rest" "chunked-seq?" "cons" "count" "first" "inc" "rest" "seq" "volatile!" "vreset!"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Iterate each chunk in index order with a bounded loop. Update private volatile state per reducing function."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-map-indexed.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:keep:4579"
+  {:source-sha256 "1701fb23770f50e2d95ce8c6c66c2d9925583c77b98b5d57b4be0f9b645e36b5" :visibility :public
+   :arities {:fixed [1 2] :variadic-min nil}
+   :dependencies ["-nth" "<" "LazySeq." "chunk" "chunk-append" "chunk-buffer" "chunk-cons" "chunk-first" "chunk-rest" "chunked-seq?" "cons" "count" "first" "inc" "nil?" "rest" "seq"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Iterate each chunk in index order with a bounded loop."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-keep.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:keep-indexed:4788"
+  {:source-sha256 "0a74c3f58ddb232660302de1f030f645a6a95c47c65b1452a6938656e07ce2f3" :visibility :public
+   :arities {:fixed [1 2] :variadic-min nil}
+   :dependencies ["+" "-nth" "<" "LazySeq." "chunk" "chunk-append" "chunk-buffer" "chunk-cons" "chunk-first" "chunk-rest" "chunked-seq?" "cons" "count" "first" "inc" "nil?" "rest" "seq" "volatile!" "vreset!"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Iterate each chunk in index order with a bounded loop. Update private volatile state per reducing function."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-keep-indexed.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:every-pred:4824"
+  {:source-sha256 "782c8f32cc51fec186e73084cf5488ef9dc132c7fa41c7a298a25cb89de2f08a" :visibility :public
+   :arities {:fixed [1 2 3] :variadic-min 3}
+   :dependencies ["boolean" "every?" "list*"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-every-pred.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:drop-last:5007"
+  {:source-sha256 "4391de35e882fe3af9770b9eb5282a943a7be45c775f83f570fd6ba0897828d8" :visibility :public
+   :arities {:fixed [1 2] :variadic-min nil}
+   :dependencies ["drop" "map"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-drop-last.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:take-last:5012"
+  {:source-sha256 "bda26dbd84b8a00bda6a11ea0703e652eeaafc1a34611f90370c3bc6761702f1" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["drop" "next" "seq"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-take-last.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:split-at:5113"
+  {:source-sha256 "944afe03e02e2a2ca934ebb0934109002f3640e03070f8077c00c9fac84b84da" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["drop" "take"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-split-at.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:replicate:5230"
+  {:source-sha256 "4d59a8811f596641d2f23dc3d8fcfb2eca2a7b7cfbc29ae61289b83ac2df9a09" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["repeat" "take"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-replicate.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:repeatedly:5235"
+  {:source-sha256 "921abe8fb6e9aa5bf5f46cea96eaa848b8955eb08ed58ee1b7b323383b1e5835" :visibility :public
+   :arities {:fixed [1 2] :variadic-min nil}
+   :dependencies ["LazySeq." "cons" "take"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-repeatedly.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:filterv:5466"
+  {:source-sha256 "a326c499c78786f5cff5cb6f82ab06a980c209214b6e8fa39ee8d49693cfa584" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["conj!" "persistent!" "reduce" "transient"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand the final threading step explicitly."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-filterv.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:distinct?:2481"
+  {:source-sha256 "09062bdb161d8453fb077ff3341cca56258fff797e01dc3c687e7c437fba0ca3" :visibility :public
+   :arities {:fixed [1 2] :variadic-min 2}
+   :dependencies ["=" "conj" "contains?" "first" "next" "not"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-distinct-predicate.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:distinct:9647"
+  {:source-sha256 "ecf17944984ddb617b34b61613cba80bb9fd2517e1629ec86410a21a43274786" :visibility :public
+   :arities {:fixed [0 1] :variadic-min nil}
+   :dependencies ["LazySeq." "conj" "cons" "contains?" "rest" "seq" "volatile!" "vreset!"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Update private volatile state per reducing function."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-distinct.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:max-key:9702"
+  {:source-sha256 "9687aae5cd807272553a16a4fc1e07ac29900883d8e37457374515bacf6e6050" :visibility :public
+   :arities {:fixed [2 3] :variadic-min 3}
+   :dependencies [">" ">=" "first" "next"]
+   :classification :adapted :rationale "Cache each key exactly once and choose the last equal maximum as in Clojure 1.12.6 core.clj max-key. Use explicit bindings for the initial winner."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-max-key.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:partition-all:9731"
+  {:source-sha256 "45d781600fe715c0dc3c5e7400b8a47634e02d98d3fb8887939c6d9d0103aec7" :visibility :public
+   :arities {:fixed [1 2 3] :variadic-min nil}
+   :dependencies ["==" "LazySeq." "conj" "cons" "count" "drop" "empty?" "seq" "take" "unreduced" "volatile!" "vreset!"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Use a volatile vector as the per-reduction buffer. Clear it before emission and flush a pending group on completion."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-partition-all.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:splitv-at:9762"
+  {:source-sha256 "81ed93bbede19af35e9b44ea5e3d2b6fe36685f4206ba5f99e897247f46f4811" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["drop" "into" "take"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-splitv-at.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:partitionv:9767"
+  {:source-sha256 "f9d1b2621a007c686aad3d5d8eaa5dc9198c10a8b788b4e57de8141ca9157b69" :visibility :public
+   :arities {:fixed [2 3 4] :variadic-min nil}
+   :dependencies ["=" "LazySeq." "concat" "cons" "count" "into" "list" "nthrest" "seq" "take"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-partitionv.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:partitionv-all:9789"
+  {:source-sha256 "a5e651f4da4d64b075c0e717dc1e8f3d843e92a19a228247ab2318c0871b6693" :visibility :public
+   :arities {:fixed [1 2 3] :variadic-min nil}
+   :dependencies ["LazySeq." "cons" "drop" "into" "partition-all" "seq" "take"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-partitionv-all.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:split-with:10180"
+  {:source-sha256 "7de71f913d89bfcd963ea1c25f7003fc1d878e99f14c000446e212da46e42bc3" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["drop-while" "take-while"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-split-with.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:partition-by:10185"
+  {:source-sha256 "44b856cc2f5fce93eeb10037b61373f0fea4cacaa5a6723ea5344aa203155aba" :visibility :public
+   :arities {:fixed [1 2] :variadic-min nil}
+   :dependencies ["=" "LazySeq." "conj" "cons" "count" "drop" "empty?" "first" "identical?" "next" "reduced?" "seq" "take-while" "unreduced" "volatile!" "vreset!"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Use a volatile vector as the per-reduction buffer. Clear it before emission and flush a pending group on completion."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-partition-by.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:frequencies:10226"
+  {:source-sha256 "dd75cf315a859b66ed5f71a5a259c85bde5831fc70281306d16325617824af8e" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["assoc!" "get" "inc" "persistent!" "reduce" "transient"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-frequencies.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:reductions:10235"
+  {:source-sha256 "a4416d2133c1ca5725d6ce7cbc87d6fa64b72d58d1d7d9086ad825d8d50f8019" :visibility :public
+   :arities {:fixed [2 3] :variadic-min nil}
+   :dependencies ["LazySeq." "cons" "first" "list" "reduced?" "rest" "seq"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-reductions.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:halt-when:10972"
+  {:source-sha256 "fc0ef95c8c78c5d608fd0da1d8f8fc6dbeb904e6d7ca2267416fb7b55393fcde" :visibility :public
+   :arities {:fixed [1 2] :variadic-min nil}
+   :dependencies ["contains?" "map?" "reduced"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Preserve Clojure’s completion key and omit version metadata."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-halt-when.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:dedupe:10996"
+  {:source-sha256 "c939f4e290c5810543707c022f65254da91bec878a91d8dc4bdc98434e466f01" :visibility :public
+   :arities {:fixed [0 1] :variadic-min nil}
+   :dependencies ["=" "sequence" "volatile!" "vreset!"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-dedupe.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:random-sample:11015"
+  {:source-sha256 "acf31e5aca136510de30eef2e28f6a99f004694e01eae085e2c73974495ede3f" :visibility :public
+   :arities {:fixed [1 2] :variadic-min nil}
+   :dependencies ["<" "filter" "number?" "rand" "suss.bootstrap/error"]
+   :classification :adapted :rationale "Share the filter predicate between both arities. Draw and check the probability only when the predicate runs, preserving Clojure's demand and failure order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-random-sample.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:run!:11062"
+  {:source-sha256 "9490aeaa1d1ec425680594d5158cddf2186c6f3c6b9cb83fbc853c611b534da7" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["reduce"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-run-bang.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:iteration:11069"
+  {:source-sha256 "63c63d0eb3b126a9a76dd9116679f40d5c444895fceeb5e8f0893305d00f2dc2" :visibility :public
+   :arities {:fixed [] :variadic-min 1}
+   :dependencies ["--destructure-map" "-reduce" "-seq" "LazySeq." "cons" "get" "identity" "nil?" "reduced?" "reify" "some?"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss. Use the same map destructuring as keyword arguments, including a trailing map. Stop on nil keys and avoid requesting another key after reduction stops."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-iteration.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:trampoline:11211"
+  {:source-sha256 "fd60c63479dc215bb06ed3dce87cc8e376c36bd4e71fd0fddc61445484172d28" :visibility :public
+   :arities {:fixed [1] :variadic-min 1}
+   :dependencies ["apply" "fn?"]
+   :classification :adapted :rationale "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-trampoline.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:rand-nth:11237"
+  {:source-sha256 "dcdafef2502c88f677a3dee837c96686624765fe12fc876e80838088c96a5932" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["nth" "rand-int" "count"]
+   :classification :adapted :rationale "Expand the pinned definition using the existing bounded random index and checked nth operations."
+   :status :implemented :adaptation-path "docs/compatibility/patches/seq-rand-nth.json" :alternative nil
+   :tests ["tests/oracle/transducer-cases.json"]}
 }}

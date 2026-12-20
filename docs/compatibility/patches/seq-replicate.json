@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "4d59a8811f596641d2f23dc3d8fcfb2eca2a7b7cfbc29ae61289b83ac2df9a09",
+  "replacement": "(def ^{:doc \"DEPRECATED: Use 'repeat' instead.\n  Returns a lazy seq of n xs.\" :arglists '([n x])} replicate\n  (fn [n x] (take n (repeat x))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}
