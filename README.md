@@ -76,3 +76,6 @@ before implementing an exception.
 
 The [bootstrap core import](docs/compatibility/CORE-IMPORT.md) packages its
 ClojureScript-derived source and byte-preserved EPL notices/licenses separately.
+See the [migration examples](docs/runtime/core-migration.md) and
+[compatibility report commands](docs/compatibility/CORE-IMPORT.md#reproduce-the-compatibility-report)
+for portable APIs, host exclusions and the full verification gate.

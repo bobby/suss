@@ -207,3 +207,16 @@ class OracleTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class MigrationExamples(unittest.TestCase):
+    def test_guide_matches_cases_executed_in_both_stores(self):
+        import re
+        guide = (oracle.ROOT / 'docs/runtime/core-migration.md').read_text()
+        examples = re.findall(r'```clojure\n(.*?)\n;; => (.*?)\n```', guide, re.DOTALL)
+        corpus = oracle.read_json(oracle.ROOT / 'tests/oracle/expression-core-cases.json')
+        cases = [(case['source'], case['expected']) for case in corpus['cases']
+                 if case['id'].startswith('migration-')]
+        self.assertTrue(cases)
+        self.assertEqual(len(examples), guide.count('```clojure'))
+        self.assertCountEqual(examples, cases)
