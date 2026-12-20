@@ -2,9 +2,7 @@
 
 **Suss** is a Clojure dialect that compiles to **WebAssembly GC (WasmGC)** and the **WebAssembly Component Model (WASI 0.3.1)**, named after Julie and Gerald Jay Sussman.
 
-Write Clojure—with Clojure's full numeric tower, persistent collections, macros, and a live compiled REPL—and ship compact, capability-sandboxed WebAssembly components that run on **Wasmtime / Rust** and WASI 0.3.1 hosts with **zero JVM dependency** (other Component Model hosts such as Go, Python, and JavaScript can consume the same WIT components as their WasmGC and async support matures).
-
-> **Developer Preview note:** Core library coverage is actively being completed in [M7](https://github.com/bobby/suss/milestone/8). See [Compatibility & Known Limitations](compatibility.md) for what works today and what is still in progress.
+Write portable Clojure—with Clojure's full numeric tower, persistent collections, macros, and a live compiled REPL—and ship compact, capability-sandboxed WebAssembly components that run on **Wasmtime / Rust** and WASI 0.3.1 hosts with **zero JVM dependency** (other Component Model hosts such as Go, Python, and JavaScript can consume the same WIT components as their WasmGC and async support matures).
 
 ## Highlights
 

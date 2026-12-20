@@ -59,6 +59,9 @@ echo "==> 3b. Invoking /quote"
 QUOTE_OUT="$("$SUSS" run --http /quote "$DIR/http-service/service.wasm")"
 echo "$QUOTE_OUT"
 printf '%s\n' "$QUOTE_OUT" | grep -q '^HTTP 200 OK$'
+printf '%s\n' "$QUOTE_OUT" | grep -q '^subtotal=60\.17$'
+printf '%s\n' "$QUOTE_OUT" | grep -q '^discount=11\.02$'
+printf '%s\n' "$QUOTE_OUT" | grep -q '^tax=3\.93$'
 printf '%s\n' "$QUOTE_OUT" | grep -q '^total=53\.08$'
 
 echo "==> 3c. Invoking /missing"

@@ -57,9 +57,16 @@ for alternatives.
 ;; unresolved locking
 ```
 
+## Planned features
+
+The [browser beta](https://github.com/bobby/suss/milestone/9) covers ES modules
+and DOM, fetch and Promise integration. The [CSP extension](https://github.com/bobby/suss/milestone/10)
+covers channels, buffers and `go` blocks. See the
+[roadmap](https://github.com/bobby/suss/blob/main/ROADMAP.md) and
+[GitHub milestones](https://github.com/bobby/suss/milestones) for current scope.
+
 ## Current Limitations
 
-- **16-item single-chunk limit on `suss.wit.stream/write` ([#772](https://github.com/bobby/suss/issues/772)):** `suss.wit.stream/write` currently writes one chunk of at most 16 items with no append operation, which caps WASI HTTP response bodies at 16 bytes until multi-chunk streaming writes land in `#772`.
 - **`--optimize` restrictions:** Binaryen `--optimize` (requires Binaryen 133+ on `PATH` or `SUSS_WASM_OPT`) is not yet supported with `--main` command components, synchronous WIT imports/resources, or async WIT imports; async WIT exports currently run on the unoptimized continuation profile. `suss run -O` optimizes embedded core modules individually without cross-module merging.
 - **Verified host ecosystem:** End-to-end WIT hosting is currently tested on **Rust with Wasmtime**. Other Component Model hosts (Go, Python, JavaScript) require host support for both WasmGC and Component Model async and have not yet been verified.
 - **Optional WASI timezone:** The pinned Wasmtime host does not yet provide `wasi:clocks/timezone@0.3.1`; `suss doctor` reports this explicitly.

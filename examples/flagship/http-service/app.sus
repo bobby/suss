@@ -23,8 +23,6 @@
              "result<option<own<wasi:http/types@0.3.1#fields>>,wasi:http/types@0.3.1#error-code>"
              none none))))
 
-;; Note: `suss.wit.stream/write` currently writes a single chunk of at most 16
-;; items (#772), so response bodies in this demo stay <= 16 bytes.
 (defn text-response [status body-str]
   (let [[body _writer] (suss.wit.stream/write "u8" (ascii-bytes body-str))
         [res sent] (response/new (fields/make) body (no-trailers))]
@@ -42,7 +40,11 @@
                :tax-rate "0.08"})]
     (if (result/err? res)
       "error\n"
-      (str "total=" (:total (result/unwrap! res)) "\n"))))
+      (let [q (result/unwrap! res)]
+        (str "subtotal=" (:subtotal q) "\n"
+             "discount=" (:discount q) "\n"
+             "tax=" (:tax q) "\n"
+             "total=" (:total q) "\n")))))
 
 (defn handle [req]
   (future

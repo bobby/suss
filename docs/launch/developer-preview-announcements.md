@@ -26,8 +26,9 @@ Hey folks—I'd like to share the first Developer Preview of **Suss**, an open-s
 ### Try it in 5 minutes
 - **Install:** `curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh`
 - **Flagship demo** (REPL + Rust-hosted WIT pricing engine with `BigDecimal` & async + WASI 0.3.1 HTTP service): `examples/flagship/`
-- **Benchmarks & WasmGC floor write-up:** <link to docsite `/benchmarks.html`>
-- **Repo & Discussions:** https://github.com/bobby/suss (and `#suss` on Clojurians Slack)
+- **Benchmarks & WasmGC floor write-up:** https://bobby.github.io/suss/benchmarks.html
+- **Docs & Quickstart:** https://bobby.github.io/suss/
+- **Repo & Discussions:** https://github.com/bobby/suss/discussions
 
 Browser ES modules (M8) and `core.async`/CSP (M9) are next on the roadmap. Feedback, bug reports, and questions are very welcome!
 
@@ -47,7 +48,8 @@ Key technical choices:
 Links:
 - Repo: https://github.com/bobby/suss
 - Flagship demo (Rust host + Suss WIT library + WASI 0.3.1 HTTP component): https://github.com/bobby/suss/tree/main/examples/flagship
-- Benchmark & WasmGC floor write-up: <link to docsite `/benchmarks.html`>
+- Docs & Quickstart: https://bobby.github.io/suss/
+- Benchmark & WasmGC floor write-up: https://bobby.github.io/suss/benchmarks.html
 
 ---
 
@@ -62,4 +64,4 @@ Highlights that may interest the Wasmtime / Component Model community:
 - Standalone WasmGC microbenchmark floors in `experiments/hamt-floor` (persistent HAMT `get` at 1.2x JVM HotSpot and `assoc` at 1.9x under `Collector::Copying` with 64 MiB initial heap) and `experiments/call-floor` (measuring `get_interned_func_ref` and `is_subtype` costs across Wasmtime 49–51-rc1).
 - Whole-component `wasm-merge` + `wasm-opt -O3` integration (`--optimize`).
 
-Repo: https://github.com/bobby/suss · Benchmarks: <link to docsite `/benchmarks.html`>
+Repo: https://github.com/bobby/suss · Docs: https://bobby.github.io/suss/ · Benchmarks: https://bobby.github.io/suss/benchmarks.html
