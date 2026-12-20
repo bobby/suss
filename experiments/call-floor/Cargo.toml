@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-# Run with each version by editing this pin: 49.0.1 is the workspace's.
+# The other recorded engines need matching wat pins. See README.md.
 wasmtime = "=49.0.1"
 wat = "=1.258.0"
 

@@ -80,7 +80,8 @@ recording, after subtracting the control loop. The JVM column uses Clojure
 | `get` | 18.9 ns | **23.2–23.4 ns** (1.2× JVM) | **22.4–22.6 ns** (1.2× JVM) |
 | `assoc` | 64.6 ns | **119–120 ns** (1.9× JVM) | **118–121 ns** (1.9× JVM) |
 
-**Takeaway:** WasmGC on Wasmtime is capable of running persistent hash map lookups within **1.2×** of HotSpot and updates within **1.9×**, even with indirect `call_ref` dispatch.
+On this machine, lookups took about 1.2× as long as on HotSpot and
+updates about 1.9×. The indirect call added little to either operation.
 
 ### 2. Call & Cast Floor (`experiments/call-floor`)
 
@@ -99,11 +100,19 @@ Measured on Apple M3 Pro across Wasmtime 49.0.1, 50.0.1, and 51.0.0-rc.1 (ns/op 
 | `callref_struct` (`call_ref` from GC struct field) | 8.41 ns | 8.45 ns | 11.22 ns |
 | `call_indirect` (table call) | 0.82 ns | 0.91 ns | 0.95 ns |
 
-## Honest Caveats
+## What the Measurements Leave Out
 
-- **Engine host calls remain on polymorphic calls:** In Wasmtime 49–51-rc1, reading a `funcref` from a GC struct calls `wasmtime_builtin_get_interned_func_ref` (~8.4–11.2 ns) and casting to a non-final supertype calls `wasmtime_builtin_is_subtype` (~3.3–3.6 ns). Per ADR-0004, Suss uses WasmGC as designed rather than contorting the ABI around one engine; the measured costs may change in newer engines.
-- **Standalone microbenchmarks vs. whole programs:** The ≤ 5× gate applies to the seven whole-program benchmarks above; individual polymorphic microbenchmarks (such as cold protocol dispatch or unspecialized map operations) can still show wider spreads until type-directed specialization and upstream Wasmtime inlining land.
-- **Collector tuning:** Wasmtime's copying collector grows the heap only when a collection cannot satisfy the pending allocation; programs keeping large live heaps (> 64 MiB) should set `SUSS_GC_INITIAL_MIB` accordingly.
+- **Host calls.** In the tested engines, reading a `funcref` from a GC
+  struct goes through `wasmtime_builtin_get_interned_func_ref`. Casting
+  to a non-final supertype goes through `wasmtime_builtin_is_subtype`.
+  The table measures the entire operation above the loop cost. The time
+  spent in each helper alone was not measured.
+- **Microbenchmarks.** The 5× target applies to the seven whole programs.
+  The vector lookup above took over 4× as long as on the JVM. Individual
+  operations such as cold protocol dispatch can have wider gaps.
+- **Heap size.** Wasmtime's copying collector grows the heap when a
+  collection cannot satisfy a pending allocation. For workloads that
+  keep more than 64 MiB live, try increasing `SUSS_GC_INITIAL_MIB`.
 
 ## Reproducing the Benchmarks
 
@@ -121,10 +130,25 @@ mise exec -- clojure -M -e '(assert (= "1.12.6" (clojure-version)))'
 (cd experiments/call-floor && cargo run --release -- 50000000)
 ```
 
-Both floor crates pin Wasmtime 49.0.1. To reproduce the two other call
-columns, change the exact Wasmtime pin in a separate copy of
-`experiments/call-floor/Cargo.toml` to `=50.0.1` or `=51.0.0-rc.1` and rerun
-the call experiment there. Keep the main checkout clean.
+Both floor crates pin Wasmtime 49.0.1. The other two call measurements
+require newer versions of the `wat` parser as well. Use temporary copies
+so the checkout stays clean for the whole-program harness.
+
+```sh
+measure_calls() (
+  set -e
+  probe=$(mktemp -d)
+  trap 'rm -rf "$probe"' EXIT
+  cp -R experiments/call-floor/src "$probe/"
+  sed -e "s/^wasmtime = .*/wasmtime = \"=$1\"/" \
+      -e "s/^wat = .*/wat = \"=$2\"/" \
+      experiments/call-floor/Cargo.toml > "$probe/Cargo.toml"
+  cd "$probe"
+  cargo run --release -- 50000000
+)
+measure_calls 50.0.1 1.261.0
+measure_calls 51.0.0-rc.1 1.263.0
+```
 
 For the whole-program comparison, record the checkout revision, use a fresh
 output directory and start the run immediately after the idle check passes.
