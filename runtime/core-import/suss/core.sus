@@ -156,6 +156,29 @@
         (if (< i n)
           (do (aset a i (aget arr i)) (recur (inc i)))
           a))))))
+
+;; select-keys needs the stored entry from later associative collections.
+(declare find associative?)
+
+;; A boolean comparator may need a second call with the same two keys.
+;; In sort-by, extract the keys before deciding whether to reverse the test.
+(def ^:private compare-with
+  (fn [comp x y]
+    (let [result (comp x y)]
+      (if (suss.bootstrap/boolean? result)
+        (if result -1 (if (comp y x) 1 0))
+        (suss.bootstrap/int-value result)))))
+
+;; Clojure compares strings by the first unequal UTF-16 units, then length.
+;; Identifiers share this comparison for both namespaces and names.
+(def ^:private compare-utf16
+  (fn [a b]
+    (let [na (.-length a) nb (.-length b)]
+      (loop [i 0]
+        (if (and (< i na) (< i nb))
+          (let [x (.charCodeAt a i) y (.charCodeAt b i)]
+            (if (== x y) (recur (inc i)) (suss.bootstrap/cast (- x y) 1)))
+          (suss.bootstrap/cast (- na nb) 1))))))
 (def identity "Returns its argument." (fn [x] x))
 
 (def not (fn [x] (if x false true)))
@@ -5356,9 +5379,11 @@
 (fn [a] (if (suss.bootstrap/number? a) (suss.bootstrap/abs a) (throw (suss.bootstrap/error "abs requires number operands")))))
 
 (def NaN?
-"Returns true if num is NaN, else false"
-(fn [val]
-  (let [n (suss.bootstrap/f64-coerce val)] (not (cljs.core/== n n)))))
+  "Returns true if num is NaN, else false"
+  (fn [val]
+    (if (suss.bootstrap/number? val)
+      (and (suss.bootstrap/double? val) (not (cljs.core/== val val)))
+      (throw (suss.bootstrap/error "NaN? requires a number")))))
 
 (def integer?
 "Returns true if n is an integer."
@@ -6515,10 +6540,13 @@
     (loop [ret {} keys (seq keyseq)]
       (if keys
         (let [key   (first keys)
-              entry (get map key :cljs.core/not-found)]
+              entry (cond
+                      (nil? map) nil
+                      (associative? map) (find map key)
+                      :else (throw (suss.bootstrap/error "Expected an associative collection")))]
           (recur
-           (if (not= entry :cljs.core/not-found)
-             (assoc ret key entry)
+           (if entry
+             (conj ret entry)
              ret)
            (next keys)))
         (-with-meta ret (meta map))))))
@@ -6689,20 +6717,14 @@
         (suss.bootstrap/number? x)
         (if (suss.bootstrap/number? y)
           (default-compare__ x y)
-          (let [compare-x-text__ (str_ x)
-                        compare-y-text__ (str_ y)]
-                    (throw (suss.bootstrap/error
-                             (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))
+          (throw (suss.bootstrap/error "Cannot compare values")))
         (satisfies? IComparable x) (-compare x y)
-        :else
-        (if (and (or (suss.bootstrap/string? x) (array? x)
-                     (cljs.core/== x true) (cljs.core/== x false))
-                 (cljs.core/== (type x) (type y)))
-          (default-compare__ x y)
-          (let [compare-x-text__ (str_ x)
-                        compare-y-text__ (str_ y)]
-                    (throw (suss.bootstrap/error
-                             (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))))
+        (and (suss.bootstrap/string? x) (suss.bootstrap/string? y))
+        (compare-utf16 x y)
+        (and (or (array? x) (cljs.core/== x true) (cljs.core/== x false))
+             (cljs.core/== (type x) (type y)))
+        (default-compare__ x y)
+        :else (throw (suss.bootstrap/error "Cannot compare values"))))))
 
 (def ^:private compare-indexed
   "Compare indexed collection."
@@ -6759,36 +6781,30 @@ reduces them without incurring seq initialization"
            val)))))))
 
 (def ^:private compare-symbols
-  (let [default-compare__ (fn [a b]
-                           (if (cljs.core/> a b) 1
-                             (if (cljs.core/< a b) -1 0)))]
-    (fn [a b]
+  (fn [a b]
   (cond
    (cljs.core/== (.-str a) (.-str b)) 0
    (and (not (.-ns a)) (.-ns b)) -1
    (.-ns a) (if-not (.-ns b)
               1
-              (let [nsc (default-compare__ (.-ns a) (.-ns b))]
+              (let [nsc (compare-utf16 (.-ns a) (.-ns b))]
                 (if (cljs.core/== 0 nsc)
-                  (default-compare__ (.-name a) (.-name b))
+                  (compare-utf16 (.-name a) (.-name b))
                   nsc)))
-   :default (default-compare__ (.-name a) (.-name b))))))
+   :default (compare-utf16 (.-name a) (.-name b)))))
 
 (def ^:private compare-keywords
-  (let [default-compare__ (fn [a b]
-                           (if (cljs.core/> a b) 1
-                             (if (cljs.core/< a b) -1 0)))]
-    (fn [a b]
+  (fn [a b]
   (cond
    (cljs.core/== (.-fqn a) (.-fqn b)) 0
    (and (not (.-ns a)) (.-ns b)) -1
    (.-ns a) (if-not (.-ns b)
               1
-              (let [nsc (default-compare__ (.-ns a) (.-ns b))]
+              (let [nsc (compare-utf16 (.-ns a) (.-ns b))]
                 (if (cljs.core/== 0 nsc)
-                  (default-compare__ (.-name a) (.-name b))
+                  (compare-utf16 (.-name a) (.-name b))
                   nsc)))
-   :default (default-compare__ (.-name a) (.-name b))))))
+   :default (compare-utf16 (.-name a) (.-name b)))))
 
 (def ^:private balance-left
   (fn [key val ins right]
@@ -7808,7 +7824,9 @@ reduces them without incurring seq initialization"
   (fn ([& keyvals]
      (loop [in (seq keyvals) out (.-EMPTY PersistentTreeMap)]
        (if in
-         (recur (nnext in) (assoc out (first in) (second in)))
+         (if (next in)
+           (recur (nnext in) (assoc out (first in) (second in)))
+           (throw (suss.bootstrap/error (str_ "No value supplied for key: " (first in)))))
          out)))))
 
 (def ^{:doc "keyval => key val
@@ -7817,7 +7835,9 @@ reduces them without incurring seq initialization"
      (loop [in (seq keyvals)
             out (PersistentTreeMap. (fn->comparator comparator) nil 0 nil 0)]
        (if in
-         (recur (nnext in) (assoc out (first in) (second in)))
+         (if (next in)
+           (recur (nnext in) (assoc out (first in) (second in)))
+           (throw (suss.bootstrap/error (str_ "No value supplied for key: " (first in)))))
          out)))))
 
 (def ^{:doc "Returns a new sorted set with supplied keys." :arglists '([& keys])} sorted-set
@@ -7917,7 +7937,8 @@ reduces them without incurring seq initialization"
 (def find
   (fn [coll k]
     (if (ifind? coll)
-      (-find coll k)
+      (when-not (and (vector? coll) (not (integer? k)))
+        (-find coll k))
       (when (and (not (nil? coll))
                  (associative? coll)
                  (contains? coll k))
@@ -9613,11 +9634,7 @@ reduces them without incurring seq initialization"
              n (alength a)
              scratch (suss.bootstrap/packed-array 6 n)
              runs (suss.bootstrap/packed-array 6 128)
-             cmp (fn [x y]
-                   (let [r (comp x y)]
-                     (if (suss.bootstrap/boolean? r)
-                       (if r -1 (if (comp y x) 1 0))
-                       (suss.bootstrap/int-value r))))]
+             cmp (fn [x y] (compare-with comp x y))]
          ;; Original adaptive stable merge sort. Natural runs retain numeric
          ;; comparison staging; binary insertion preserves equal-element order.
          ;; A bounded run stack merges adjacent runs with balanced lengths.
@@ -9814,6 +9831,43 @@ reduces them without incurring seq initialization"
   (fn [& objs]
     (binding [*print-readably* false]
       (apply prn objs))))
+
+(def subs
+  "Returns the substring of s beginning at start inclusive, and ending
+  at end (defaults to length of string), exclusive."
+  (fn
+    ([s start]
+     (if (suss.bootstrap/string? s)
+       (subs s start (.-length s))
+       (throw (suss.bootstrap/error "subs requires a string"))))
+    ([s start end]
+     (if (suss.bootstrap/string? s)
+       (let [lo (suss.bootstrap/cast start 1) hi (suss.bootstrap/cast end 1)]
+         (if (and (<= 0 lo) (<= lo hi) (<= hi (.-length s)))
+           (suss.bootstrap/string-slice s lo hi)
+           (throw (suss.bootstrap/error "String index out of range"))))
+       (throw (suss.bootstrap/error "subs requires a string"))))))
+
+(def pop!
+  "Removes the last item from a transient vector. If
+  the collection is empty, throws an exception. Returns tcoll"
+  (fn [tcoll] (-pop! tcoll)))
+
+(def comparator
+  "Returns a comparator based upon pred."
+  (fn [pred]
+    (fn [x y]
+      (cond (pred x y) -1 (pred y x) 1 :else 0))))
+
+(def sort-by
+  "Returns a sorted sequence of the items in coll, where the sort
+   order is determined by comparing (keyfn item). Comp can be a
+   boolean-valued comparison function or a numeric comparator.
+   Comp defaults to compare."
+  (fn
+    ([keyfn coll] (sort-by keyfn compare coll))
+    ([keyfn comp coll]
+     (sort (fn [x y] (compare-with comp (keyfn x) (keyfn y))) coll))))
 ;   Copyright (c) Rich Hickey. All rights reserved.
 ;   The use and distribution terms for this software are covered by the
 ;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
@@ -10096,57 +10150,43 @@ reduces them without incurring seq initialization"
   (-compare [x y]
     (if (symbol? y)
       (compare-symbols x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type Keyword IComparable
   (-compare [x y]
     (if (keyword? y)
       (compare-keywords x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type Subvec IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type PersistentVector IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type MapEntry IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type BlackNode IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__)))))))
+      (throw (suss.bootstrap/error "Cannot compare values")))))
 
 (extend-type RedNode IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (let [compare-x-text__ (str_ x) compare-y-text__ (str_ y)]
-      (throw (suss.bootstrap/error
-        (str_ "Cannot compare " compare-x-text__ " to " compare-y-text__))))))))
+      (throw (suss.bootstrap/error "Cannot compare values"))))))
 
 ;; Complete canonical tree singletons; comparator captured once in source order.
 (set! (.-EMPTY PersistentTreeMap) (PersistentTreeMap. compare nil 0 nil empty-unordered-hash))
@@ -12296,7 +12336,7 @@ reduces them without incurring seq initialization"
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (throw (suss.bootstrap/error (str "Cannot compare " x " to " y)))))
+      (throw (suss.bootstrap/error "Cannot compare values"))))
 
   IReduce
   (-reduce [coll f]

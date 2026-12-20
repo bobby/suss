@@ -1,0 +1,72 @@
+[
+  {
+    "id": "runtime:ITransientCollection:835",
+    "source-sha256": "8da0a1d06ad99fd6f778f1eb5ab53be6a50cb7a9927f286e29fa4c02fcbb4c5d",
+    "patch": null
+  },
+  {
+    "id": "runtime:ITransientAssociative:842",
+    "source-sha256": "4a125d21134326f4d165048296682b8e94d9b99fb5dc3ee7f6bf9170f1a05d60",
+    "patch": null
+  },
+  {
+    "id": "runtime:ITransientVector:853",
+    "source-sha256": "1664c2f3b4eabe68c2ab11e4f0c05ec1d2e343421f489c3551a2fd3b944e704d",
+    "patch": null
+  },
+  {
+    "id": "runtime:array-copy:2303",
+    "source-sha256": "b6c76f02e6732573f4a0918c4d544fcaec8ebb45bc783d85d5eea088122d6ff2",
+    "patch": "docs/compatibility/patches/vector-array-copy.json"
+  },
+  {
+    "id": "runtime:tv-ensure-editable:6242",
+    "source-sha256": "9b87be463c1c6706df6d55ae32607118bb7581a32627483821676b916322170f",
+    "patch": "docs/compatibility/patches/vector-tv-ensure-editable.json"
+  },
+  {
+    "id": "runtime:tv-editable-root:6247",
+    "source-sha256": "3f417959b742f08307129a1f4339d0a2294a579229f1596e81cf477d6e90edc6",
+    "patch": "docs/compatibility/patches/vector-tv-editable-root.json"
+  },
+  {
+    "id": "runtime:tv-editable-tail:6250",
+    "source-sha256": "3513c53ac454dc31f9ee2c958344dcbc43f46e0226181f9db5b5528d305ccd68",
+    "patch": "docs/compatibility/patches/vector-tv-editable-tail.json"
+  },
+  {
+    "id": "runtime:tv-push-tail:6255",
+    "source-sha256": "1a6a840de86c8d89ace73f0a541392d5ae4a367f1e043fb600b23173dc43f838",
+    "patch": "docs/compatibility/patches/vector-tv-push-tail.json"
+  },
+  {
+    "id": "runtime:tv-pop-tail:6267",
+    "source-sha256": "2f1a50a26e919af3b1132735678cab31877750820b19185163d5d4025152a1a0",
+    "patch": "docs/compatibility/patches/vector-tv-pop-tail.json"
+  },
+  {
+    "id": "runtime:unchecked-editable-array-for:6281",
+    "source-sha256": "b0bc16cb2beb1816daabe909ecd991cfc4092af601f86190331c0ced2c6acb86",
+    "patch": "docs/compatibility/patches/vector-unchecked-editable-array-for.json"
+  },
+  {
+    "id": "runtime:TransientVector:6297",
+    "source-sha256": "989369e792d663ee0a9728119b5ecfbb7a66af858059b6cf61fc9d887db05e6e",
+    "patch": "docs/compatibility/patches/vector-TransientVector.json"
+  },
+  {
+    "id": "runtime:transient:3987",
+    "source-sha256": "111bf8f6ebe0214f2d1c8fde4506aa25469f48d91be96a1aac5a3a0091c2c0f3",
+    "patch": "docs/compatibility/patches/vector-transient.json"
+  },
+  {
+    "id": "runtime:persistent!:3992",
+    "source-sha256": "b7dcbf3c487f81912a7f7ec04f2822a09fd1499b4a072a500b477868742ad2a4",
+    "patch": "docs/compatibility/patches/vector-persistent-bang.json"
+  },
+  {
+    "id": "runtime:conj!:3999",
+    "source-sha256": "7268fae1f200a3f5ce62cd65efeede08eaa95fdc39f663b6ad5a182c23dd713b",
+    "patch": "docs/compatibility/patches/vector-conj-bang.json"
+  }
+]

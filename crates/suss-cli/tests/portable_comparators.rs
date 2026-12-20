@@ -84,9 +84,9 @@ fn comparator_numeric_return_bits_errors_and_retained_capture_after_gc() {
         };
         assert!(f64::from_bits(nan).is_nan());
         for (source, message) in [
-            ("(compare 1 \"x\")", "Cannot compare 1 to x"),
-            ("(compare false 0)", "Cannot compare false to 0"),
-            ("(compare [1 2] \"x\")", "Cannot compare [1 2] to x"),
+            ("(compare 1 \"x\")", "Cannot compare values"),
+            ("(compare false 0)", "Cannot compare values"),
+            ("(compare [1 2] \"x\")", "Cannot compare values"),
         ] {
             let Err(SessionError::Language(payload)) = session.eval(source) else {
                 panic!("language Error required: {source}")

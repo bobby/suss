@@ -1,0 +1,42 @@
+[
+  {
+    "id": "runtime:IPending:814",
+    "source-sha256": "4d95f491cfb78df552974f49b5e9eb8c2ad2756816a0371844f9cc19ed794711",
+    "patch": null
+  },
+  {
+    "id": "runtime:LazySeq:3584",
+    "source-sha256": "ec37554b752797e7036784a18eaf322d4ad8491bc90f5148a2f4b8c338f445e4",
+    "patch": "docs/compatibility/patches/syntax-quote-LazySeq.json"
+  },
+  {
+    "id": "runtime:ChunkedCons:3722",
+    "source-sha256": "3c8eda64d3dd81f033add510b10560cb57da15e8637fb96d70c4619211f0b0c2",
+    "patch": null
+  },
+  {
+    "id": "runtime:chunk-cons:3795",
+    "source-sha256": "63783a0a3213dc82374f92a17228afed0f304e9fcda367699addb894a348ccc3",
+    "patch": "docs/compatibility/patches/syntax-quote-chunk-cons.json"
+  },
+  {
+    "id": "runtime:chunk-first:3806",
+    "source-sha256": "d668f3d4c1b613863d3a70b1df8a8e790014a8d68e5c943d0008bb979c6e31cf",
+    "patch": "docs/compatibility/patches/syntax-quote-chunk-first.json"
+  },
+  {
+    "id": "runtime:chunk-rest:3809",
+    "source-sha256": "b2787c78dc3bbce059e8caf426dc531170e9edb683215b290fdab89c1ed6efe0",
+    "patch": "docs/compatibility/patches/syntax-quote-chunk-rest.json"
+  },
+  {
+    "id": "runtime:chunked-seq?:2276",
+    "source-sha256": "147a1f1bef7c8317c1bf08a286a7c8894be7d5c26d29c0d8f449faede099be2d",
+    "patch": "docs/compatibility/patches/syntax-quote-chunked-seqpredicate.json"
+  },
+  {
+    "id": "runtime:concat:3949",
+    "source-sha256": "4f182c362ef3bc51ea6163c5f89fab104b0101a06db431536207516686fa3895",
+    "patch": "docs/compatibility/patches/syntax-quote-concat.json"
+  }
+]

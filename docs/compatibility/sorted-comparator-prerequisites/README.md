@@ -18,20 +18,17 @@ still resolve protocol methods dynamically. Public reduced?/deref calls remain
 live. Full malformed/native-owner boundary equivalence is not established by
 this source checkpoint and needs executing validation.
 
-Both identifier comparators retain every original stored identity, namespace
-presence/absence, namespace ordering/tie and name branch and their field-read
-order. Each has an original private lexical defaultCompare equivalent: qualified
-binary > first, then <, with repeated left/right conversion. No public compare
-recursion or mutable >/< capture is used. The Closure algorithm is re-expressed;
-no Closure code was copied or relabeled as EPL source.
+The identifier comparators test stored identity and namespace presence.
+Both namespace and name comparisons call the private `compare-utf16`
+helper directly. A namespace tie falls through to the name.
 
 ## Oracle
 
 `tests/oracle/sorted-prerequisite-cases.json` holds 35 cases (#597), which
 `portable_sorted_comparator_prerequisites` checks in both phases. Its 18
 identifier cases compare symbols and keywords with public `compare`, recorded
-on JVM Clojure 1.12.6. Six are known failures (#625): JVM Clojure returns the
-`String.compareTo` difference of namespaces or names, while Suss returns -1 or 1.
+on JVM Clojure 1.12.6. The expected result includes the exact difference of
+the first unequal UTF-16 code units or the lengths of prefix strings.
 The 15 `ci-reduce` cases are Suss-only. They run on probe types in
 `tests/oracle/preludes/sorted-prerequisite.cljc`. Two more Suss-only cases check
 that `compare-symbols` and `compare-keywords` don't call a rebound public

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "8bd6a140a5fc4c4eb56336ddf424521f382ca6da2ee8ab2dcd4e61fc44256c9a",
+  "replacement": "(def sort-by\n  \"Returns a sorted sequence of the items in coll, where the sort\n   order is determined by comparing (keyfn item). Comp can be a\n   boolean-valued comparison function or a numeric comparator.\n   Comp defaults to compare.\"\n  (fn\n    ([keyfn coll] (sort-by keyfn compare coll))\n    ([keyfn comp coll]\n     (sort (fn [x y] (compare-with comp (keyfn x) (keyfn y))) coll))))",
+  "rationale": "Use the same numeric and boolean comparison as sort, computing each key once per pair even when the predicate is called in reverse."
+}
