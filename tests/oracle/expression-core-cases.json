@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c9d8f78bf79ae68c108abd9fd6de77fa0016aa20b5acf0fdb7f4f115fb6946c4",
+  "cases-sha256": "1cc2ab64bdbfa6c31c79ebea9bb2bfc7218a9b87b0cd0a31b1d4048033a56d6a",
   "cases": [
     {
       "id": "expression-core-00",
@@ -723,6 +723,16 @@
       "id": "library-var-get",
       "source": "[(identical? (var-get (var +)) +) (bound? (var +)) (= (var +) (find-var 'clojure.core/+))]",
       "expected": "[true true true]"
+    },
+    {
+      "id": "library-var-then-doseq",
+      "source": "(let [xs (atom [])] (doseq [n [1 2 3] :when (odd? n)] (swap! xs conj n)) @xs)",
+      "expected": "[1 3]"
+    },
+    {
+      "id": "library-var-then-expand",
+      "source": "(first (macroexpand-1 '(doseq [n [1 2]] n)))",
+      "expected": "clojure.core/loop"
     },
     {
       "id": "library-intern",
