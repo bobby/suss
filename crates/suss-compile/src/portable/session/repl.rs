@@ -187,10 +187,28 @@ pub fn repl_error_display(
     macros: &crate::portable_macros::CompiledMacros,
     error: &SessionError,
 ) -> String {
+    operation_error_display(runtime, macros, error, ", or omit it for no limit")
+}
+
+/// Expression evaluation keeps finite defaults even when the flags are omitted.
+pub fn eval_error_display(
+    runtime: &mut Session,
+    macros: &crate::portable_macros::CompiledMacros,
+    error: &SessionError,
+) -> String {
+    operation_error_display(runtime, macros, error, "")
+}
+
+fn operation_error_display(
+    runtime: &mut Session,
+    macros: &crate::portable_macros::CompiledMacros,
+    error: &SessionError,
+    hint: &str,
+) -> String {
     let evaluation = runtime.options().fuel_per_operation;
     let compilation = crate::portable::ExpansionHost::expansion_work_fuel(macros);
     let exhausted = |budget: &str, limit: u64, flag: &str| {
-        format!("{budget} fuel exhausted (limit {limit} per input); raise it with {flag}, or omit it for no limit")
+        format!("{budget} fuel exhausted (limit {limit} per input); raise it with {flag}{hint}")
     };
     match error {
         SessionError::Compile(diagnostic)

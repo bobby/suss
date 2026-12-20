@@ -1,10 +1,14 @@
-# Native expression and file execution
+# Native `suss -e` and file execution use the same portable compiler, shared
+runtime and isolated compiled macro session as the native REPL. Both default
+to 10,000,000 units of fuel per operation. For `-e`, put `--fuel N` before
+`-e` or after the expression to set both the evaluation and compilation limits.
+`--compile-fuel N` overrides just compilation, regardless of flag order.
+Exhaustion names the budget, limit and flag that raises it.
 
-Native `suss -e` and file execution now use the same portable compiler, shared
-runtime and isolated compiled macro session as the native REPL. The previous
-prototype compiler, component probing and GC result-decoding helpers are removed
-from these two entry points. Component-target and AOT compilation paths still
-require migration; the temporary macro evaluator is not retired by this change.
+```sh
+suss --fuel 100000000000 -e '(count (reduce conj [] (range 10000)))'
+# => 10000
+```
 
 The runner parses the complete input and preserves its original forms and source
 origin. It stages every runtime fragment before executing any input or dependency

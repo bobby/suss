@@ -78,3 +78,22 @@ fn unbounded_budgets_report_real_errors() {
     assert_eq!(out, "3\n");
     assert!(!errors.contains("raise it with"), "{errors}");
 }
+
+#[test]
+fn eval_reports_and_accepts_operation_limits() {
+    let run = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_suss")).args(args).output().unwrap();
+    let source = "(count (reduce conj [] (range 10000)))";
+    for (args, expected) in [
+        (vec!["-e", source], "Evaluation fuel exhausted (limit 10000000 per input); raise it with --fuel"),
+        (vec!["-e", "(defmacro m [] 1)", "--compile-fuel", "3000"],
+         "Compilation fuel exhausted (limit 3000 per input); raise it with --compile-fuel"),
+    ] {
+        let output = run(&args);
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+        assert_eq!(String::from_utf8(output.stderr).unwrap().trim(), format!("Error: {expected}"));
+    }
+    let output = run(&["--fuel", "100000000000", "-e", source]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(output.stdout, b"10000\n");
+}

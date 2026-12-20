@@ -24,6 +24,15 @@ suss script.sus                  # Run a Suss source file
 suss -m app.core arg1 arg2       # Run app.core/-main with arguments
 ```
 
+The REPL has no default fuel limit. Expressions run with `-e` default to
+10,000,000 units per operation. Use `--fuel` to raise both evaluation and
+compilation limits, or `--compile-fuel` to override just the compilation limit.
+
+```sh
+suss -e '(count (reduce conj [] (range 10000)))' --fuel 100000000000
+# => 10000
+```
+
 ### Compiling Components (`suss compile`)
 
 ```sh
