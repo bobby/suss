@@ -35,8 +35,8 @@ A ratio of 2× means the Suss program took twice as long. The
 [original run](https://github.com/bobby/suss/actions/runs/44821818562) measured
 [`166ed66646a34a19bc44939a8a7f75804cc9ec60`](https://github.com/bobby/suss/commit/166ed66646a34a19bc44939a8a7f75804cc9ec60)
 on an Ubuntu 24.04 runner with four x86-64 vCPUs (Intel Xeon Platinum 8573C).
-It used a Rust release build with Wasmtime/Cranelift 51.0.0-rc.1 and
-Clojure 1.12.6 on Temurin 21.0.13+9 with a 512 MiB heap.
+It used a Rust release build with Wasmtime 51.0.0-rc.1,
+Cranelift 0.138.0-rc.1 and Clojure 1.12.6 on Temurin 21.0.13+9 with a 512 MiB heap.
 
 The harness starts after one minute with load at or below 0.75. It measures
 each Suss case at two loop counts and divides the difference between best
@@ -63,7 +63,8 @@ cost depends on which operations dominate a workload.
 
 The [December 20 comparison](https://github.com/bobby/suss/actions/runs/50670345842)
 ran the same seven programs on an Ubuntu 24.04 runner with four x86-64
-vCPUs (Intel Xeon 6975P-C), Wasmtime/Cranelift 51.0.0-rc.1 and Clojure
+vCPUs (Intel Xeon 6975P-C), Wasmtime 51.0.0-rc.1,
+Cranelift 0.138.0-rc.1 and Clojure
 1.12.6 on Temurin 21.0.13.1+2 with a 512 MiB heap. Both checkouts were
 clean and passed the idle check. The base was
 [`33c79e09f8a43a9f7868d1db8aaef65fa51c7bf3`](https://github.com/bobby/suss/commit/33c79e09f8a43a9f7868d1db8aaef65fa51c7bf3)
