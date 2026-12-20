@@ -4,7 +4,7 @@
 (fn [values]
   (let [n __COUNT__]
     (if (suss.core/> n __LIMIT__)
-      (throw "WIT stream write exceeds the chunk limit")
+      (throw "WIT stream write exceeds the maximum of __LIMIT__ items")
       __PROJECT__)))
 (fn [reader notification] [reader notification])
 (fn [code accepted]
