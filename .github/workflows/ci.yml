@@ -231,6 +231,8 @@ jobs:
         with:
           path: target/suss/cache/v1/native-module
           key: suss-native-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-foundation-${{ github.run_id }}
+      - name: Verify flagship end-to-end demo
+        run: ./examples/flagship/verify.sh
 
   integration:
     needs: changes

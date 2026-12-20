@@ -1,0 +1,9 @@
+{:src-paths ["."]
+ :worlds
+ {:engine
+  {:namespace pricing
+   :wit "api.wit"
+   :wit-world "engine"
+   :exports {"suss:flagship/pricing#quote-order" pricing/quote-order
+             "suss:flagship/pricing#quote-order-async" pricing/quote-order-async}
+   :output "pricing.wasm"}}}

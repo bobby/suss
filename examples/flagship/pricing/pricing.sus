@@ -1,0 +1,23 @@
+(ns pricing
+  (:require [pricing-core]
+            [suss.wit :as wit]
+            [suss.result :as result]
+            [suss.async])
+  (:require-macros [suss.async :refer [future]]))
+
+(defn quote-order [req]
+  (let [res (pricing-core/compute-quote req)]
+    (if (result/err? res)
+      res
+      (let [q (result/unwrap! res)]
+        (result/ok
+          (wit/->Quote (:subtotal q)
+                       (:discount q)
+                       (:tax q)
+                       (:total q)
+                       (:item-count q)
+                       (:applied-coupon q)))))))
+
+(defn quote-order-async [req]
+  (future
+    (quote-order req)))
