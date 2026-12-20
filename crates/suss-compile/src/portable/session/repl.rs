@@ -180,7 +180,7 @@ fn exception_text(session: &mut SessionHost<'_>, value: &SessionValue) -> Result
 /// REPL error text: an exhausted per-input budget names itself and the flag
 /// that raises it instead of a Wasm backtrace (#289). Runtime traps spend the
 /// evaluation budget; macro definitions retag theirs as diagnostics
-/// ([`macro_definition_error`]). Only diagnostics that wrap the per-input
+/// ([`preparation_error`]). Only diagnostics that wrap the per-input
 /// compilation budget qualify, never the compiler's fixed internal counters.
 pub fn repl_error_display(
     runtime: &mut Session,
@@ -236,16 +236,16 @@ fn compilation_budget_spent(message: &str) -> bool {
             || message.contains("IR verification fuel exhausted"))
 }
 
-/// A macro definition runs in the macro session: its fuel trap spent the
-/// compilation budget, so report it as a compilation diagnostic.
-fn macro_definition_error(error: SessionError, span: std::ops::Range<usize>) -> SessionError {
+/// A trap during source preparation or macro definition spends compilation
+/// fuel even when a local macro shares the runtime store.
+fn preparation_error(error: SessionError, span: std::ops::Range<usize>) -> SessionError {
     match error {
         SessionError::Trap(trap)
             if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel) =>
         {
             SessionError::Compile(crate::portable::Diagnostic {
                 span,
-                message: format!("Macro definition budget exhausted: {trap:#}"),
+                message: format!("Compilation budget exhausted: {trap:#}"),
             })
         }
         error => error,
@@ -371,7 +371,7 @@ pub fn evaluate_script_compiled(
         let catalog = completed.environment.macro_catalog_publication(&namespaces, &mut meter).map_err(SessionError::Compile)?;
         catalog.charge(&mut meter).map_err(SessionError::Compile)?;
         Ok((prepared, completed, catalog))
-    })?;
+    }).map_err(|error| preparation_error(error, 0..source.len()))?;
     runtime.reserve_source_identities(&completed.environment);
     let mut catalog = Some(catalog);
     let mut preparation = Some(preparation);
@@ -554,7 +554,7 @@ fn evaluate_forms_compiled(
                         defined_name(&form).map(|name| var_text(&runtime.current_namespace(), name));
                     let value = macros
                         .define_form_with_origin(form, 0..source_len, Some(origin))
-                        .map_err(|error| macro_definition_error(error, 0..source_len))?;
+                        .map_err(|error| preparation_error(error, 0..source_len))?;
                     return Ok(match var {
                         Some(var) => CompiledValue::Var(var),
                         None => CompiledValue::Macro(value),
