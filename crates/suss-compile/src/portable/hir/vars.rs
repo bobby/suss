@@ -49,7 +49,7 @@ impl Analyzer<'_> {
             kind: std::sync::Arc::new(Expression::Do({items.push(value);items})) }
     }
 
-    fn var_core_call(
+    pub(super) fn core_helper_call(
         &mut self,
         form: &Form,
         name: &str,
@@ -63,7 +63,7 @@ impl Analyzer<'_> {
         let global = self
             .environment
             .existing_core_link(binding.global())
-            .ok_or_else(|| fail(form.span.clone(), "Var operations require shipped core"))?;
+            .ok_or_else(|| fail(form.span.clone(), "Operation requires shipped core"))?;
         let callee = Hir {
             source: None,
             span: form.span.clone(),
@@ -201,7 +201,7 @@ impl Analyzer<'_> {
         } else {
             metadata_value.clone()
         };
-        let construction = self.var_core_call(
+        let construction = self.core_helper_call(
             form,
             "make-binding-var",
             vec![getter, namespace, name, initial_metadata],
@@ -228,7 +228,7 @@ impl Analyzer<'_> {
             // Finish all user expressions and metadata normalization before
             // the one classified publication write. A source declaration's
             // final write is distinct from effects in its metadata expressions.
-            let normalized = self.var_core_call(form, "binding-var-metadata", vec![read.clone(), metadata_value.clone()])?;
+            let normalized = self.core_helper_call(form, "binding-var-metadata", vec![read.clone(), metadata_value.clone()])?;
             let normalized = self.fresh_binding(form, normalized);
             let normalized_value = self.local(form, normalized.id);
             let (macro_flag, arguments) = if macro_absent {
@@ -236,8 +236,8 @@ impl Analyzer<'_> {
             } else {
                 let key = Form { span: form.span.clone(), metadata: vec![], kind: Kind::Keyword(suss_reader::Keyword::new("macro")) };
                 let key = self.quote_var_metadata(&key)?;
-                let macro_value = self.var_core_call(form, "get", vec![metadata_value, key])?;
-                let flag = self.var_core_call(form, "boolean", vec![macro_value])?;
+                let macro_value = self.core_helper_call(form, "get", vec![metadata_value, key])?;
+                let flag = self.core_helper_call(form, "boolean", vec![macro_value])?;
                 (None, vec![read, normalized_value, flag])
             };
             let body = self.nominal(form, Nominal::VarMetadataDefine { staged: false, macro_flag }, arguments);

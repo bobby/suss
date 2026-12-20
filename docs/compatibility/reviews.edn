@@ -6153,4 +6153,39 @@
    :classification :adapted :rationale "Expand the pinned definition using the existing bounded random index and checked nth operations."
    :status :implemented :adaptation-path "docs/compatibility/patches/seq-rand-nth.json" :alternative nil
    :tests ["tests/oracle/transducer-cases.json"]}
+  "runtime:regexp?:10316"
+  {:source-sha256 "92781173a491eb02a77cb2cd209ea95e3fdafbea999bf147450439405bb85272" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["rx-pattern?"]
+   :classification :adapted :rationale "Replace the JavaScript RegExp dependency with the Suss Pattern interpreter and JVM match and capture semantics. Return true for a Pattern value."
+   :status :implemented :adaptation-path "docs/compatibility/patches/pattern-regexp-predicate.json" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:re-matches:10321"
+  {:source-sha256 "75d4197bc8953da5273abe7e33aa913c2e1ecd63daf9693b7a12598d2b2cb756" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["first" "rx-find" "rx-program"]
+   :classification :adapted :rationale "Replace the JavaScript RegExp dependency with the Suss Pattern interpreter and JVM match and capture semantics. Match the entire string and return the match or a vector including captured groups."
+   :status :implemented :adaptation-path "docs/compatibility/patches/pattern-re-matches.json" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:re-find:10334"
+  {:source-sha256 "73f44074343627a1b76c2bf9d69fb4bf98b2c73bdca12f15866a03ff7fcf32ad" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["first" "rx-find" "rx-program"]
+   :classification :adapted :rationale "Replace the JavaScript RegExp dependency with the Suss Pattern interpreter and JVM match and capture semantics. Find the first match and any captured groups."
+   :status :implemented :adaptation-path "docs/compatibility/patches/pattern-re-find.json" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:re-seq:10361"
+  {:source-sha256 "d090b74e1bb09c3025f649f6e5821ccbbc53d465afb9df6f7ec2b090ff729864" :visibility :public
+   :arities {:fixed [2] :variadic-min nil}
+   :dependencies ["rx-program" "rx-sequence"]
+   :classification :adapted :rationale "Replace the JavaScript RegExp dependency with the Suss Pattern interpreter and JVM match and capture semantics. Return successive non-overlapping matches and their captures."
+   :status :implemented :adaptation-path "docs/compatibility/patches/pattern-re-seq.json" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
+  "runtime:re-pattern:10368"
+  {:source-sha256 "aaef4c1db367dfbf2a9f9f103d2eaaf6875c4b1792192a0860daee6b14b7c400" :visibility :public
+   :arities {:fixed [1] :variadic-min nil}
+   :dependencies ["rx-pattern"]
+   :classification :adapted :rationale "Replace the JavaScript RegExp dependency with the Suss Pattern interpreter and JVM match and capture semantics. Return an existing Pattern or parse a pattern string."
+   :status :implemented :adaptation-path "docs/compatibility/patches/pattern-re-pattern.json" :alternative nil
+   :tests ["tests/oracle/core-import-cases.json"]}
 }}

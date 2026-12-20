@@ -205,3 +205,7 @@
 
 ;; The bootstrap installs rand after the sequence functions.
 (declare rand rand-int)
+
+;; Pattern helpers follow the Pattern type and UTF-16 string operations.
+(declare ^:private rx-pattern? ^:private rx-parse ^:private rx-pattern ^:private rx-program
+         ^:private rx-find ^:private rx-sequence)
