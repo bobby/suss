@@ -42,6 +42,13 @@
   (fn [milliseconds]
     (BootstrapDate. (suss.bootstrap/f64-time-clip milliseconds))))
 
+;; java.util.Date.hashCode folds the signed epoch milliseconds once.
+(def ^:private date-hash-code
+  (fn [o]
+    (let [ms (suss.bootstrap/cast (.valueOf o) 4)]
+      (suss.bootstrap/int-value
+        (suss.bootstrap/long-bit-xor ms (suss.bootstrap/long-unsigned-bit-shift-right ms 32))))))
+
 (declare PersistentVector MapEntry TransientVector tv-editable-root tv-editable-tail chunked-seq integer?)
 
 (declare array-copy tv-ensure-editable tv-push-tail tv-pop-tail unchecked-editable-array-for transient persistent! conj!)
@@ -179,6 +186,33 @@
           (let [x (.charCodeAt a i) y (.charCodeAt b i)]
             (if (== x y) (recur (inc i)) (suss.bootstrap/cast (- x y) 1)))
           (suss.bootstrap/cast (- na nb) 1))))))
+
+;; A map consumes one pair or a sequence of entries. Check each entry before
+;; asking for the next one so rejection does not realize a lazy tail.
+(def ^:private conj-map-entry
+  (fn [m item]
+    (cond
+      (map-entry? item) (assoc m (key item) (val item))
+      (vector? item)
+      (if (== (count item) 2)
+        (assoc m (nth item 0) (nth item 1))
+        (throw (suss.bootstrap/error "Vector arg to map conj must be a pair")))
+      :else
+      (loop [ret m entries (seq item)]
+        (if entries
+          (let [entry (first entries)]
+            (if (map-entry? entry)
+              (recur (assoc ret (key entry) (val entry)) (next entries))
+              (throw (suss.bootstrap/error "Expected a map entry"))))
+          ret)))))
+
+;; hash-combine hashes its second argument using Java hashCode. The Symbol
+;; implementation already has the namespace hash and combines those bits.
+(declare ^:private case-hash-code)
+(def ^:private combine-hash-bits
+  (fn [seed h]
+    (bit-xor seed
+      (+ h 0x9e3779b9 (bit-shift-left seed 6) (bit-shift-right seed 2)))))
 (def identity "Returns its argument." (fn [x] x))
 
 (def not (fn [x] (if x false true)))
@@ -375,7 +409,9 @@
    consistent with =, different from .hashCode.
    See http://clojure.org/data_structures#hash for full algorithms."
   (fn [hash-basis count]
-  (let [h1 m3-seed
+  (let [hash-basis (suss.bootstrap/cast hash-basis 1)
+        count (suss.bootstrap/cast count 1)
+        h1 m3-seed
         k1 (m3-mix-K1 hash-basis)
         h1 (m3-mix-H1 h1 k1)]
     (m3-fmix h1 count))))
@@ -430,12 +466,9 @@
         low  (suss.bootstrap/f64-word4 buf)]
     (hash-long high low))))
 
-(def hash-combine (fn [seed hash]
-  ; a la boost
-  (bit-xor seed
-    (+ hash 0x9e3779b9
-      (bit-shift-left seed 6)
-      (bit-shift-right seed 2)))))
+(def hash-combine
+  (fn [seed value]
+    (combine-hash-bits (suss.bootstrap/cast seed 1) (case-hash-code value))))
 
 (deftype List [meta first rest count ^:mutable __hash]
   Object
@@ -1224,81 +1257,77 @@
   bounds, nth throws an exception unless not-found is supplied.  nth
   also works for strings, arrays, regex Matchers and Lists, and,
   in O(n) time, for sequences."
-  (fn ([coll n]
-    ;; A vector's element, read directly (#378); a miss, or a nil element,
-    ;; takes the general path.
-    (let [x (suss.bootstrap/vector-nth coll n)]
-    (if-not (suss.bootstrap/nil? x)
-      x
-    (cond
-      (not (number? n))
-      (throw (suss.bootstrap/error "Index argument to nth must be a number"))
+  (fn
+    ([coll n]
+      ;; A missing or nil vector element takes the general path.
+      (let [n (suss.bootstrap/cast n 1)
+            x (suss.bootstrap/vector-nth coll n)]
+        (if-not (suss.bootstrap/nil? x)
+          x
+          (cond
+            (nil? coll)
+            coll
 
-      (nil? coll)
-      coll
+            (implements? IIndexed coll)
+            (-nth coll n)
 
-      (implements? IIndexed coll)
-      (-nth coll n)
+            (array? coll)
+            (if (< -1 n (alength coll))
+              (aget coll n)
+              (throw (suss.bootstrap/error "Index out of bounds")))
 
-      (array? coll)
-      (if (and (< -1 n (alength coll)))
-        (aget coll (int n))
-        (throw (suss.bootstrap/error "Index out of bounds")))
+            (string? coll)
+            (if (< -1 n (.-length coll))
+              (.charAt coll n)
+              (throw (suss.bootstrap/error "Index out of bounds")))
 
-      (string? coll)
-      (if (and (< -1 n (.-length coll)))
-        (.charAt coll (int n))
-        (throw (suss.bootstrap/error "Index out of bounds")))
+            (or (implements? ISeq coll)
+                (implements? ISequential coll))
+            (if (neg? n)
+              (throw (suss.bootstrap/error "Index out of bounds"))
+              (linear-traversal-nth coll n))
 
-      (or (implements? ISeq coll)
-          (implements? ISequential coll))
-      (if (neg? n)
-        (throw (suss.bootstrap/error "Index out of bounds"))
-        (linear-traversal-nth coll n))
+            (native-satisfies? IIndexed coll)
+            (-nth coll n)
 
-      (native-satisfies? IIndexed coll)
-      (-nth coll n)
+            :else
+            (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
+                                  "nth not supported on this type: "
+                                  "nth not supported on this type ")
+                                (type->str (type coll)))))))))
+    ([coll n not-found]
+      (let [n (suss.bootstrap/cast n 1)]
+        (cond
+          (nil? coll)
+          not-found
 
-      :else
-      (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
-                            "nth not supported on this type: "
-                            "nth not supported on this type ")
-                          (type->str (type coll)))))))))
-  ([coll n not-found]
-    (cond
-      (not (number? n))
-      (throw (suss.bootstrap/error "Index argument to nth must be a number."))
+          (implements? IIndexed coll)
+          (-nth coll n not-found)
 
-      (nil? coll)
-      not-found
+          (array? coll)
+          (if (< -1 n (alength coll))
+            (aget coll n)
+            not-found)
 
-      (implements? IIndexed coll)
-      (-nth coll n not-found)
+          (string? coll)
+          (if (< -1 n (.-length coll))
+            (.charAt coll n)
+            not-found)
 
-      (array? coll)
-      (if (and (< -1 n (alength coll)))
-        (aget coll (int n))
-        not-found)
+          (or (implements? ISeq coll)
+              (implements? ISequential coll))
+          (if (neg? n)
+            not-found
+            (linear-traversal-nth coll n not-found))
 
-      (string? coll)
-      (if (and (< -1 n (.-length coll)))
-        (.charAt coll (int n))
-        not-found)
+          (native-satisfies? IIndexed coll)
+          (-nth coll n not-found)
 
-      (or (implements? ISeq coll)
-          (implements? ISequential coll))
-      (if (neg? n)
-        not-found
-        (linear-traversal-nth coll n not-found))
-
-      (native-satisfies? IIndexed coll)
-      (-nth coll n not-found)
-
-      :else
-      (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
-                            "nth not supported on this type: "
-                            "nth not supported on this type ")
-                          (type->str (type coll)))))))))
+          :else
+          (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
+                                "nth not supported on this type: "
+                                "nth not supported on this type ")
+                              (type->str (type coll))))))))))
 
 (def -indexOf
   (fn ([coll x]
@@ -1456,7 +1485,7 @@
     (false? o) 1237
 
     (instance? BootstrapDate o)
-    (bit-xor (.valueOf o) 0)
+    (date-hash-code o)
 
     (nil? o) 0
 
@@ -1468,11 +1497,22 @@
    collection implementing Iterable.
    See http://clojure.org/data_structures#hash for full algorithms."
   (fn [coll]
-  (loop [n 0 hash-code 1 coll (seq coll)]
-    (if-not (nil? coll)
-      (recur (inc n) (bit-or (+ (imul 31 hash-code) (hash (first coll))) 0)
-        (next coll))
-      (mix-collection-hash hash-code n)))))
+    (cond
+      (or (implements? ICollection coll) (implements? ISeq coll))
+      (loop [n 0 h 1 xs (seq coll)]
+        (if xs
+          (recur (inc n) (bit-or (+ (imul 31 h) (hash (first xs))) 0) (next xs))
+          (mix-collection-hash h n)))
+
+      (implements? IIterable coll)
+      (let [it (-iterator coll)]
+        (loop [n 0 h 1]
+          (if (.hasNext it)
+            (recur (inc n) (bit-or (+ (imul 31 h) (hash (.next it))) 0))
+            (mix-collection-hash h n))))
+
+      :else
+      (throw (suss.bootstrap/error "hash-ordered-coll requires an iterable collection")))))
 
 (def ^number hash-unordered-coll
   "Returns the hash code, consistent with =, for an external unordered
@@ -1867,7 +1907,7 @@
   (-pr-writer [o writer opts]))
 
 (def hash-symbol (fn [sym]
-  (hash-combine
+  (combine-hash-bits
     (m3-hash-unencoded-chars (.-name sym))
     (hash-string* (.-ns sym)))))
 
@@ -2855,10 +2895,7 @@
 
   IFn
   (-invoke [node k]
-    (-nth node k))
-
-  (-invoke [node k not-found]
-    (-nth node k not-found)))
+    (-nth node k)))
 
 (def map-entry?
   (fn [x]
@@ -2978,17 +3015,7 @@
   (-meta [coll] meta)
 
   ICollection
-  (-conj [coll entry]
-    (if (vector? entry)
-      (-assoc coll (-nth entry 0) (-nth entry 1))
-      (loop [ret coll es (seq entry)]
-        (if (nil? es)
-          ret
-          (let [e (first es)]
-            (if (vector? e)
-              (recur (-assoc ret (-nth e 0) (-nth e 1))
-                     (next es))
-              (throw (suss.bootstrap/error "conj on a map takes map entries or seqables of map entries"))))))))
+  (-conj [coll entry] (conj-map-entry coll entry))
 
   IEmptyableCollection
   (-empty [coll] (-with-meta (.-EMPTY PersistentArrayMap) meta))
@@ -4373,17 +4400,7 @@
   (-meta [coll] meta)
 
   ICollection
-  (-conj [coll entry]
-    (if (vector? entry)
-      (-assoc coll (-nth entry 0) (-nth entry 1))
-      (loop [ret coll es (seq entry)]
-        (if (nil? es)
-          ret
-          (let [e (first es)]
-            (if (vector? e)
-              (recur (-assoc ret (-nth e 0) (-nth e 1))
-                     (next es))
-              (throw (suss.bootstrap/error "conj on a map takes map entries or seqables of map entries"))))))))
+  (-conj [coll entry] (conj-map-entry coll entry))
 
   IEmptyableCollection
   (-empty [coll] (-with-meta (.-EMPTY PersistentHashMap) meta))
@@ -4851,9 +4868,6 @@
   (-invoke [coll k]
     (let [x (suss.bootstrap/map-contains coll k)]
       (if (suss.bootstrap/fast-path-miss? x) (-lookup coll k) (if x k nil))))
-  (-invoke [coll k not-found]
-    (let [x (suss.bootstrap/map-contains coll k)]
-      (if (suss.bootstrap/fast-path-miss? x) (-lookup coll k not-found) (if x k not-found))))
 
   IEditableCollection
   (-as-transient [coll] (TransientHashSet. (-as-transient hash-map))))
@@ -5337,8 +5351,6 @@
   IFn
   (-invoke [coll k]
     (-nth coll k))
-  (-invoke [coll k not-found]
-    (-nth coll k not-found))
 
   IIterable
   (-iterator [coll]
@@ -5346,17 +5358,15 @@
       (ranged-iterator v start end)
       (seq-iter coll))))
 
-(def build-subvec (fn [meta v start end __hash]
-  (if (instance? Subvec v)
-    (recur meta (.-v v) (+ (.-start v) start) (+ (.-start v) end) __hash)
-    (do
-      (when-not (vector? v)
-        (throw (suss.bootstrap/error "v must satisfy IVector")))
-      (when (or (neg? start)
-                (< end start)
-                (> end (count v)))
-        (throw (suss.bootstrap/error "Index out of bounds")))
-      (Subvec. meta v start end __hash)))))
+(def build-subvec
+  (fn [meta v start end __hash]
+    (when-not (vector? v)
+      (throw (suss.bootstrap/error "v must satisfy IVector")))
+    (when (or (neg? start) (< end start) (> end (count v)))
+      (throw (suss.bootstrap/error "Index out of bounds")))
+    (if (instance? Subvec v)
+      (recur meta (.-v v) (+ (.-start v) start) (+ (.-start v) end) __hash)
+      (Subvec. meta v start end __hash))))
 
 (def subvec (fn
   ([v start]
@@ -5364,7 +5374,7 @@
   ([v start end]
    (when (or (nil? start) (nil? end))
      (throw (suss.bootstrap/error "Assert failed: (and (not (nil? start)) (not (nil? end)))")))
-   (build-subvec nil v (bit-or start 0) (bit-or end 0) nil))))
+   (build-subvec nil v (suss.bootstrap/cast start 1) (suss.bootstrap/cast end 1) nil))))
 
 (def mod
   "Modulus of num and div. Truncates toward negative infinity."
@@ -7032,10 +7042,7 @@ reduces them without incurring seq initialization"
 
   IFn
   (-invoke [node k]
-    (suss.bootstrap/direct-protocol-call IIndexed -nth node k))
-
-  (-invoke [node k not-found]
-    (suss.bootstrap/direct-protocol-call IIndexed -nth node k not-found)))
+    (suss.bootstrap/direct-protocol-call IIndexed -nth node k)))
 
 (deftype RedNode [key val left right ^:mutable __hash]
   Object
@@ -7199,10 +7206,7 @@ reduces them without incurring seq initialization"
 
   IFn
   (-invoke [node k]
-    (suss.bootstrap/direct-protocol-call IIndexed -nth node k))
-
-  (-invoke [node k not-found]
-    (suss.bootstrap/direct-protocol-call IIndexed -nth node k not-found)))
+    (suss.bootstrap/direct-protocol-call IIndexed -nth node k)))
 
 (deftype StringIter [s ^:mutable i]
   Object
@@ -7591,17 +7595,7 @@ reduces them without incurring seq initialization"
   (-meta [coll] meta)
 
   ICollection
-  (-conj [coll entry]
-    (if (vector? entry)
-      (suss.bootstrap/direct-protocol-call IAssociative -assoc coll (-nth entry 0) (-nth entry 1))
-      (loop [ret coll es (seq entry)]
-        (if (suss.bootstrap/nil? es)
-          ret
-          (let [e (first es)]
-            (if (vector? e)
-              (recur (-assoc ret (-nth e 0) (-nth e 1))
-                     (next es))
-              (throw (suss.bootstrap/error "conj on a map takes map entries or seqables of map entries"))))))))
+  (-conj [coll entry] (conj-map-entry coll entry))
 
   IEmptyableCollection
   (-empty [coll] (PersistentTreeMap. comp nil 0 meta 0))
@@ -7815,9 +7809,7 @@ reduces them without incurring seq initialization"
 
   IFn
   (-invoke [coll k]
-    (suss.bootstrap/direct-protocol-call ILookup -lookup coll k))
-  (-invoke [coll k not-found]
-    (suss.bootstrap/direct-protocol-call ILookup -lookup coll k not-found)))
+    (suss.bootstrap/direct-protocol-call ILookup -lookup coll k)))
 
 (def ^{:doc "keyval => key val
   Returns a new sorted map with supplied mappings." :arglists '([& keyvals])} sorted-map
@@ -7826,7 +7818,8 @@ reduces them without incurring seq initialization"
        (if in
          (if (next in)
            (recur (nnext in) (assoc out (first in) (second in)))
-           (throw (suss.bootstrap/error (str_ "No value supplied for key: " (first in)))))
+           (let [k (first in)]
+             (throw (suss.bootstrap/error (str_ "No value supplied for key: " (if (suss.bootstrap/nil? k) "null" k))))))
          out)))))
 
 (def ^{:doc "keyval => key val
@@ -7837,7 +7830,8 @@ reduces them without incurring seq initialization"
        (if in
          (if (next in)
            (recur (nnext in) (assoc out (first in) (second in)))
-           (throw (suss.bootstrap/error (str_ "No value supplied for key: " (first in)))))
+           (let [k (first in)]
+             (throw (suss.bootstrap/error (str_ "No value supplied for key: " (if (suss.bootstrap/nil? k) "null" k))))))
          out)))))
 
 (def ^{:doc "Returns a new sorted set with supplied keys." :arglists '([& keys])} sorted-set
@@ -12348,7 +12342,6 @@ reduces them without incurring seq initialization"
 
   IFn
   (-invoke [coll k] (-nth coll k))
-  (-invoke [coll k not-found] (-nth coll k not-found))
 
   IPrintWithWriter
   (-pr-writer [coll writer opts]
@@ -12577,6 +12570,7 @@ reduces them without incurring seq initialization"
       (suss.bootstrap/keyword? x)
         (cljs.core/int (+ (case-symbol-hash-code x) -1640531527))
       (symbol? x) (case-symbol-hash-code x)
+      (instance? BootstrapDate x) (date-hash-code x)
       (map? x)
         (loop [xs (seq x) h 0]
           (if xs

@@ -12,7 +12,7 @@ from core_import import exact
 
 from core_import import (PIN, ROOT, Scanner, adapt_form, digest, extract_forms,
                          json_data, pinned_file, read_recipe, repository_file)
-from sorted_tree_adaptations import NAMES, CLASSES, adapt
+from sorted_tree_adaptations import NAMES, CLASSES, adapt, check_class, complete_adaptation
 from tree_node_registration import expand
 
 RUNTIME = 'src/main/cljs/cljs/core.cljs'
@@ -124,60 +124,6 @@ def replacement(raw, name):
             body = body[:first - start] + 'suss.bootstrap/nil?' + body[last - start:]
     return '(def ' + name + '\n  ' + raw[children[2].start:children[2].end] + '\n  (fn ' + body + '))'
 
-def methods(raw):
-    top = Scanner(raw).all()[0]
-    result, section = [], None
-    for child in top.children[3:]:
-        if child.kind == 'atom': section = child.text
-        elif child.kind == 'list':
-            result.append({'section': section, 'name': child.children[0].text,
-                           'arguments': raw[child.children[1].start:child.children[1].end]})
-    return result
-
-def complete_adaptation(original, name):
-    """Only the enumerated source expansions are allowed; no branch deletion."""
-    adapted = original
-    if adapted.startswith('(defn- ' + name + ' '):
-        adapted = adapted.replace('(defn- ' + name + ' ', '(def ^:private ' + name + '\n  (fn ', 1) + ')'
-    def chain(match):
-        value = match.group(1)
-        for field in match.group(2).split(): value = '(.' + field + ' ' + value + ')'
-        return value
-    adapted = re.sub(r'\(\.\. ([a-zA-Z-]+) ((?:-[a-zA-Z]+ ?)+)\)', chain, adapted)
-    adapted = adapted.replace('(js/Error.', '(suss.bootstrap/error')
-    adapted = adapted.replace('#js [key val]', '(cljs.core/array key val)').replace('#js [val key]', '(cljs.core/array val key)')
-    adapted = adapted.replace('(nil? ', '(suss.bootstrap/nil? ').replace('(== ', '(cljs.core/== ')
-    adapted = adapted.replace('(caching-hash coll hash-ordered-coll __hash)',
-        '(let [cached-hash__ __hash]\n                   (if (suss.bootstrap/nil? cached-hash__)\n                     (let [computed-hash__ (hash-ordered-coll coll)]\n                       (set! __hash computed-hash__)\n                       computed-hash__)\n                     cached-hash__))')
-    adapted = adapted.replace('(-nth node ', '(suss.bootstrap/direct-protocol-call IIndexed -nth node ')
-    return adapted.replace('(-assoc-n [key val] ', '(suss.bootstrap/direct-protocol-call IVector -assoc-n [key val] ')
-
-
-def structure(text):
-    top, = Scanner(text).all()
-    fields = top.children[2]
-    return {'fields': text[fields.start:fields.end], 'methods': methods(text),
-            'protocol-markers': [c.text for c in top.children[3:] if c.kind == 'atom']}
-
-
-def check_class(folder, name, raw, adapted):
-    inventory = read(f'{folder}/dependency-ledger.json')
-    expected = structure(raw)
-    if 'node-structure' in inventory:
-        fields = inventory['node-structure'][name]
-        recorded = {'fields': fields['fields'], 'protocol-markers': fields['sections'],
-                    'methods': inventory['node-method-inventory'][name]}
-    else:
-        recorded = inventory['class-structure'][name]
-    if expected != recorded:
-        raise ValueError(f'stale upstream class structure for {name}')
-    if name in ('PersistentTreeMap', 'PersistentTreeSet'):
-        expected['methods'] = [m for m in expected['methods']
-                               if m['name'] not in ('keys', 'values', 'entries')]
-    if structure(adapted) != expected:
-        raise ValueError(f'changed fields, protocols or method signatures for {name}')
-
-
 def check_adaptation(group, entry, raw, recipe):
     patch = read(entry['patch'])
     if 'id' not in entry:
@@ -200,7 +146,8 @@ def check_adaptation(group, entry, raw, recipe):
         if group == 'sorted-tree-nodes':
             expected = complete_adaptation(raw, name)
         if name in CLASSES or name in ('BlackNode', 'RedNode'):
-            check_class(f'docs/compatibility/{group}', name, raw, actual)
+            inventory = read(f'docs/compatibility/{group}/dependency-ledger.json')
+            check_class(inventory, name, raw, actual)
     if actual != expected or digest(actual.encode()) != entry['adapted-form-sha256']:
         raise ValueError(f"unexpected adaptation in {entry['patch']}")
 

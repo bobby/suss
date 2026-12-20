@@ -1,10 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "ae300e89a2414d0a90df448d37dca6781167685df072f469edefa95305848c8c",
-  "known-failures": {
-    "helper-nil": "#657"
-  },
+  "cases-sha256": "272581c5fd728f01afe2727b78613df9a7dfa904242808ee0c459ad76e5b13a6",
   "cases": [
     {
       "id": "ordered-empty",
@@ -292,6 +289,16 @@
       "id": "cons-metadata-cache",
       "source": "(let [c (cons 1 (list 2)) h (hash c) m (with-meta c nil)] (with-redefs [hash-ordered-coll (fn [_] 99)] (= (hash c) (hash m) h)))",
       "expected": "true"
+    },
+    {
+      "id": "ordered-iterable-check",
+      "source": "(mapv (fn [x] (try (hash-ordered-coll x) (catch :default e :threw))) [nil false \"foo\" (object-array [1 2]) [] (list 1 2) (range 2)])",
+      "expected": "[:threw :threw :threw :threw -2017569654 156247261 802035103]"
+    },
+    {
+      "id": "ordered-requires-iteration",
+      "source": "(let [calls (atom 0)] [(try (hash-ordered-coll (only-seqable calls)) (catch :default e :threw)) @calls (hash-ordered-coll (only-iterable [])) (hash-ordered-coll (only-iterable [1 2]))])",
+      "expected": "[:threw 0 -2017569654 156247261]"
     }
   ]
 }

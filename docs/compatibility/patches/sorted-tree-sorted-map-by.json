@@ -1,6 +1,6 @@
 {
   "schema": 1,
   "source-sha256": "33de20939236eed237ae13c40c25788ead716d9abc07894adc8f939481ba8960",
-  "replacement": "(def ^{:doc \"keyval => key val\n  Returns a new sorted map with supplied mappings, using the supplied comparator.\" :arglists '([comparator & keyvals])} sorted-map-by\n  (fn ([comparator & keyvals]\n     (loop [in (seq keyvals)\n            out (PersistentTreeMap. (fn->comparator comparator) nil 0 nil 0)]\n       (if in\n         (if (next in)\n           (recur (nnext in) (assoc out (first in) (second in)))\n           (throw (suss.bootstrap/error (str_ \"No value supplied for key: \" (first in)))))\n         out)))))",
+  "replacement": "(def ^{:doc \"keyval => key val\n  Returns a new sorted map with supplied mappings, using the supplied comparator.\" :arglists '([comparator & keyvals])} sorted-map-by\n  (fn ([comparator & keyvals]\n     (loop [in (seq keyvals)\n            out (PersistentTreeMap. (fn->comparator comparator) nil 0 nil 0)]\n       (if in\n         (if (next in)\n           (recur (nnext in) (assoc out (first in) (second in)))\n           (let [k (first in)]\n             (throw (suss.bootstrap/error (str_ \"No value supplied for key: \" (if (suss.bootstrap/nil? k) \"null\" k))))))\n         out)))))",
   "rationale": "Keep the insertion loop and comparator. Reject an unpaired final key before association, as Clojure does."
 }

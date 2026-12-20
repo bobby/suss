@@ -76,14 +76,15 @@ readiness gate; no merges or acceptance claim for unfinished collection/macros.
 
 `tests/oracle/indexing-cases.json` is recorded on JVM Clojure 1.12.6 by `scripts/oracle.py`
 (#597), and `portable_indexing` checks it in both phases.
-The corpus includes 45 JVM observations and 16 Suss-specific cases.
 The JVM prelude `tests/oracle/preludes/object-arrays.cljc` builds object
 arrays for public array operations.
 
 The JVM cases cover `nth`, `indexed?`, `neg?`, search, operand order and
 macro shadowing. Bootstrap runs the same corpus. Three array sequence
-differences are tracked in #704. A fractional list index with a default
-also differs because JVM Clojure truncates the index (#669).
+differences are tracked in #704.
+Both arities of `nth` convert the index to a checked signed int before
+dispatch. Fractional indices truncate toward zero. Invalid conversions
+throw even when a default was supplied.
 
 The Suss cases cover direct calls to `linear-traversal-nth` and `-indexOf`,
 protocol implementations, search with a start index and direct linking
