@@ -348,6 +348,12 @@ impl ExpansionHost for MacroHost<'_> {
             })
     }
     fn expand(&mut self, form: &Form, context: ExpansionContext<'_>) -> Result<Option<Form>, Diagnostic> {
-        self.expand_form(form, context)
+        self.expand_form(form, context, None)
+    }
+    fn expand_with_handler(
+        &mut self, form: &Form, context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
+    ) -> Result<Option<Form>, Diagnostic> {
+        self.expand_form(form, context, on_throw)
     }
 }

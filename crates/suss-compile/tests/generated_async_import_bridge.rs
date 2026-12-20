@@ -105,9 +105,10 @@ fn generated_fragments(sources: &[&str]) -> Vec<u8> {
     )
     .unwrap()
 }
-/// Fuel for instantiation, which runs the whole shipped core initializer
-/// (about 2.0M with atoms, volatiles and delays, #30) before the app fragments.
-const INITIALIZATION_FUEL: u64 = 3_000_000;
+/// Loading the shipped core and app fragments uses 3.04M fuel in the
+/// scalar bridge and 3.21M in the cancellation fixture. Bound startup
+/// independently of the multi-call execution budgets below.
+const INITIALIZATION_FUEL: u64 = 3_500_000;
 
 #[test]
 fn generated_scalar_import_resumes_actual_source_future_and_releases_each_transfer() {

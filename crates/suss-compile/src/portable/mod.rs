@@ -78,6 +78,16 @@ pub enum MacroReload {
 }
 pub const DEFAULT_OPERATION_FUEL: u64 = 10_000_000;
 pub trait ExpansionHost {
+    /// An explicit macroexpand call can defer a transformer throw to the
+    /// call site. Diagnostics, cancellation and fuel failures still abort
+    /// compilation. Ordinary source analysis supplies no handler.
+    fn expand_with_handler(
+        &mut self, form: &suss_reader::forms::Form, context: ExpansionContext<'_>,
+        _on_throw: Option<&mut dyn FnMut(String)>,
+    ) -> Result<Option<suss_reader::forms::Form>, Diagnostic> {
+        self.expand(form, context)
+    }
+
     /// Native Compiler.eval interns a real Var when analyzing a def, before
     /// its initializer is compiled or executed. Portable source hosts have no
     /// caller Store to mutate and retain their ordinary publication boundary.
@@ -462,6 +472,12 @@ impl ExpansionHost for ExpansionRequest<'_> {
     }
     fn expand(&mut self, form: &suss_reader::forms::Form, context: ExpansionContext<'_>) -> Result<Option<suss_reader::forms::Form>, Diagnostic> {
         self.host.expand(form, context)
+    }
+    fn expand_with_handler(
+        &mut self, form: &suss_reader::forms::Form, context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
+    ) -> Result<Option<suss_reader::forms::Form>, Diagnostic> {
+        self.host.expand_with_handler(form, context, on_throw)
     }
 }
 impl Drop for ExpansionRequest<'_> {

@@ -1886,7 +1886,6 @@ fn test_keyword_3arg_with_default_missing() {
 // ============================================================
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name cond->; see prototype_cases_awaiting_compiled_support"]
 fn test_cond_thread_first() {
     // (cond-> 1 true inc true inc) should be 3
     let result = run_expr_i32("(cond-> 1 true inc true inc)");
@@ -1894,7 +1893,6 @@ fn test_cond_thread_first() {
 }
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name cond->; see prototype_cases_awaiting_compiled_support"]
 fn test_cond_thread_first_false() {
     // (cond-> 1 true inc false inc) should be 2 (second clause skipped)
     let result = run_expr_i32("(cond-> 1 true inc false inc)");
@@ -1902,7 +1900,6 @@ fn test_cond_thread_first_false() {
 }
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name some->; see prototype_cases_awaiting_compiled_support"]
 fn test_some_thread_first() {
     // (some-> 1 inc inc) should be 3
     let result = run_expr_i32("(some-> 1 inc inc)");
@@ -2208,7 +2205,6 @@ fn test_doseq_basic() {
 // ============================================================
 
 #[test]
-#[ignore = "compiled pipeline: Unresolved Runtime name when-first; see prototype_cases_awaiting_compiled_support"]
 fn test_when_first() {
     let result = run_expr_i32("(when-first [x [42 1 2]] x)");
     assert_eq!(result, 42);
@@ -2546,31 +2542,6 @@ fn legacy_hash_inspects_each_evaluated_operand_once() {
     for value in ["7", "nil", "false", "true", "1.5", "\"text\"", ":key", "(do (hash 8) 7)"] {
         let source = format!("(let [a (atom 0)] (hash (do (swap! a inc) {value})) (deref a))");
         assert_eq!(run_expr_i32(&source), 1, "{value}");
-    }
-}
-
-/// Former prototype-route tests whose features the compiled pipeline lacks.
-/// Each row names the ignored test, its first expression and the exact current
-/// diagnostic. When a feature lands the diagnostic changes and this test fails:
-/// re-enable the named test and remove its row. Rows never count as passes.
-const AWAITING_COMPILED_SUPPORT: &[(&str, &str, &str)] = &[
-    ("test_cond_thread_first", "(cond-> 1 true inc true inc)", "Unresolved Runtime name cond-> at bytes 1..7"),
-    ("test_cond_thread_first_false", "(cond-> 1 true inc false inc)", "Unresolved Runtime name cond-> at bytes 1..7"),
-    ("test_some_thread_first", "(some-> 1 inc inc)", "Unresolved Runtime name some-> at bytes 1..7"),
-    ("test_when_first", "(when-first [x [42 1 2]] x)", "Unresolved Runtime name when-first at bytes 1..11"),
-];
-
-#[test]
-fn prototype_cases_awaiting_compiled_support() {
-    for (test, expr, diagnostic) in AWAITING_COMPILED_SUPPORT {
-        // Whitespace inside multi-line test sources is collapsed in this table.
-        match Compiler::new().compile_expr_with_info(expr) {
-            Err(suss_compile::CompileError::Semantic(actual)) => assert_eq!(
-                &actual, diagnostic,
-                "{test} changed; re-enable it if {expr} now compiles correctly"
-            ),
-            other => panic!("{test}: {expr} no longer fails as recorded: {other:?}"),
-        }
     }
 }
 

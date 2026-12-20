@@ -3,6 +3,36 @@ use super::*;
 use crate::portable::resolve::ControlForm;
 
 impl Analyzer<'_> {
+    pub(super) fn thread_first(form: &Form, args: &[Form]) -> Result<Form, Diagnostic> {
+        let Some(first) = args.first() else {
+            return Err(fail(form.span.clone(), "-> requires an initial expression"));
+        };
+        let mut threaded = first.clone();
+        for step in &args[1..] {
+            let items = match &step.kind {
+                Kind::List(items) if !items.is_empty() => {
+                    let mut next = vec![items[0].clone(), threaded];
+                    next.extend_from_slice(&items[1..]);
+                    next
+                }
+                Kind::List(_) => {
+                    return Err(fail(step.span.clone(), "Threading step has no callee"))
+                }
+                _ => vec![step.clone(), threaded],
+            };
+            threaded = Form {
+                kind: Kind::List(items),
+                span: step.span.clone(),
+                metadata: if matches!(step.kind, Kind::List(_)) {
+                    step.metadata.clone()
+                } else {
+                    Vec::new()
+                },
+            };
+        }
+        Ok(threaded)
+    }
+
     pub(super) fn control_if(&self, form: &Form, condition: Hir, consequent: Hir, alternative: Hir) -> Hir {
         let ty = if consequent.ty == alternative.ty {
             consequent.ty
@@ -93,32 +123,7 @@ impl Analyzer<'_> {
                 })
             }
             ControlForm::ThreadFirst => {
-                let Some(first) = args.first() else {
-                    return Err(fail(form.span.clone(), "-> requires an initial expression"));
-                };
-                let mut threaded = first.clone();
-                for step in &args[1..] {
-                    let items = match &step.kind {
-                        Kind::List(items) if !items.is_empty() => {
-                            let mut next = vec![items[0].clone(), threaded];
-                            next.extend_from_slice(&items[1..]);
-                            next
-                        }
-                        Kind::List(_) => {
-                            return Err(fail(step.span.clone(), "Threading step has no callee"))
-                        }
-                        _ => vec![step.clone(), threaded],
-                    };
-                    threaded = Form {
-                        kind: Kind::List(items),
-                        span: step.span.clone(),
-                        metadata: if matches!(step.kind, Kind::List(_)) {
-                            step.metadata.clone()
-                        } else {
-                            Vec::new()
-                        },
-                    };
-                }
+                let threaded = Self::thread_first(form, args)?;
                 self.form_in(&threaded, context, tail)
             }
             ControlForm::AsThread => {

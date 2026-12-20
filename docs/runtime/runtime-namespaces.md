@@ -38,8 +38,7 @@ equal only if identical.
 - **Refers values.** `ns-refers` maps names to qualified symbols. Native
   compiled sessions now intern real live-cell Vars for `var` and definition
   results; changing this namespace-map platform contract is separate work.
-- **Not implemented here:** `intern`, `ns-publics`, `ns-interns`, `ns-resolve`,
-  `resolve`, `remove-ns` and `create-ns`.
+- The runtime does not support `intern` or `remove-ns`.
 - **`in-ns`** is not a function. The REPL's `:in-ns` command switches namespaces.
 - **Printed identity hash.** The hash in a namespace's printed form is Suss's
   identity hash, not the JVM's.
@@ -207,3 +206,41 @@ evaluation. Evaluations of one literal share its string, so
 `(identical? s s)` holds for two evaluations of the same literal. Strings are
 written only while they're built (`string-new` and `string-set-unit`, in the
 host adapters), never afterwards.
+
+## Referring to selected names
+
+The compiler processes dependency clauses in the leading `ns` declaration.
+`:use` and `:use-macros` require `:only` and accept `:rename`. They share
+the resolver and source loading order with `:require` and `:require-macros`.
+
+```clojure
+(ns consumer
+  (:use [helper :only [bias]])
+  (:use-macros [tools :only [add-two] :rename {add-two plus}]))
+(def result (plus bias))
+```
+
+After loading, `ns-publics`, `ns-interns`, `ns-resolve` and `resolve` inspect
+the live phase catalog. Imports are a source declaration feature. There is no
+runtime JavaScript loader or `ns-unmap` operation to delete a linked global.
+Use `:refer-clojure :exclude`, rename an import or create a fresh namespace.
+
+## Expansion and REPL values
+
+Pass a quoted form to `macroexpand-1` for a single outer expansion or
+`macroexpand` for repeated outer expansions. Neither evaluates the operands.
+These forms run during analysis with the caller's macro bindings and lexical
+shadowing. They expand compiled macros, binding forms and `->`. Other compiler
+primitives keep their original heads. A form constructed at run time cannot be inspected
+this way.
+
+If a compiled transformer throws during explicit expansion, the call throws
+a catchable language error when evaluated. The error names the transformer.
+Its original payload stays in the macro store. An invalid ordinary macro call
+still fails compilation, as do fuel exhaustion and cancellation.
+
+The native prompt retains the last three successful runtime values in
+`*1`, `*2` and `*3` and the most recent thrown language value in `*e`.
+Resetting the store clears the history. Macro-store values and diagnostics
+stay out of the runtime history. A WASI command binds `*command-line-args*`
+to the sequence passed to `-main`, or nil when there are no arguments.

@@ -11,6 +11,18 @@ use std::{
 };
 use suss_reader::forms::Form;
 
+/// Catch only an actual transformer throw during explicit macroexpand.
+/// The payload stays in the invoking Store. Errors while preparing its
+/// arguments, transferring its result, or settling fuel still propagate.
+pub(crate) fn transformer_result<T>(
+    result: Result<T, SessionError>, inspecting: bool,
+) -> Result<Option<T>, SessionError> {
+    match result {
+        Err(SessionError::Language(_)) if inspecting => Ok(None),
+        other => other.map(Some),
+    }
+}
+
 #[derive(Debug)]
 pub struct Invocation {
     pub namespace: String,

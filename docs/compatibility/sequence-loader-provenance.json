@@ -120,7 +120,7 @@
       "end-line": 8198,
       "sha256": "1221f1a0c84fd78f55f135ae6b9f59b28850f2ef4f24eaa7b1fbc0e7fc4de7c6",
       "patch": "docs/compatibility/patches/hamt-setup-8188.json",
-      "patch-sha256": "3e3e465b488708a92438b449c7421b5647537aac7f13e920467ececf5ed75e97"
+      "patch-sha256": "c559f3e06304ace90013b1df07d9eed3d81dd369ca227589eb0a5544c49e3488"
     },
     {
       "source": "clojurescript/src/main/cljs/cljs/core.cljs",
@@ -144,7 +144,7 @@
       "end-line": 9434,
       "sha256": "f4de239ea6ebb545603ffe9951572ebbadb520b5e7ca466b98310e5398da5629",
       "patch": "docs/compatibility/patches/hash-set-setup-createWithCheck.json",
-      "patch-sha256": "706f4852054490f12cb78352da7560b166086fbe655e3c6566dd3c0024fbcb47"
+      "patch-sha256": "d835feaa61eeed44322f9f936b9be47b5f04c96b353a6297c01f5a2fe70f0fa7"
     },
     {
       "source": "clojurescript/src/main/cljs/cljs/core.cljs",

@@ -131,8 +131,8 @@
       (loop [i 0]
         (when (< i len)
           (-assoc! ret (aget arr i) (aget arr (inc i)))
-          (if (not= (-count ret) (inc (/ i 2)))
-            (throw (suss.bootstrap/error (str_ "Duplicate key: " (aget arr i))))
+          (if-not (== (-count ret) (inc (/ i 2)))
+            (duplicate-key! (aget arr i))
             (recur (+ i 2)))))
       (-persistent! ret))))
 
@@ -152,8 +152,8 @@
           (loop [i 0]
             (when (< i len)
               (-conj! t (aget items i))
-              (when-not (= (count t) (inc i))
-                (throw (suss.bootstrap/error (str_ "Duplicate key: " (aget items i)))))
+              (when-not (== (-count t) (inc i))
+                (duplicate-key! (aget items i)))
               (recur (inc i))))
           (-persistent! t))))
 
