@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "63742b8a18e109054346dc62eeb95a148b587e647974e20e3448eac56d4484b9",
+  "cases-sha256": "42abd2cce2562713cca974985c2dec142e94eef708698540e711042a8d96c966",
   "cases": [
     {
       "id": "expression-core-00",
@@ -677,6 +677,11 @@
     {
       "id": "library-expand-destructured",
       "source": "(let [public? (fn [x] (not (some #{\"cljs.core\" \"suss.core\"} (map namespace (filter symbol? (flatten x))))))] [(public? (macroexpand-1 '(fn [{:keys [a]}] a))) (public? (macroexpand-1 '(let [[x] xs] x)))])",
+      "expected": "[true true]"
+    },
+    {
+      "id": "library-expand-constructors",
+      "source": "(mapv (fn [s] (not (contains? #{\"cljs.core\" \"suss.core\"} (namespace s)))) [(second (macroexpand-1 '(delay 42))) (second (macroexpand-1 '(lazy-seq [1])))])",
       "expected": "[true true]"
     }
   ]

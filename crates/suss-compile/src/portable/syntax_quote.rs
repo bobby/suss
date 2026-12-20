@@ -246,7 +246,7 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
                 .or_else(|| scope.macro_aliases.get(namespace))
                 .map_or(namespace.as_str(), String::as_str);
             return Symbol::namespaced(
-                if matches!(namespace, "suss.core" | "clojure.core") {
+                if matches!(namespace, "suss.core" | "clojure.core" | "cljs.core") {
                     core
                 } else {
                     namespace
