@@ -66,6 +66,7 @@ pub fn compile_file_with_options(
             wit_world,
             source_paths,
             options,
+            false,
         )
     })()
     .map_err(|error| error.to_string())
@@ -281,6 +282,7 @@ fn compile_input_with_options(
         wit_world,
         source_paths,
         options,
+        false,
     )
 }
 
@@ -303,6 +305,7 @@ pub(crate) fn compile_inputs_typed(
             compile_fuel: None,
             optimize: false,
         },
+        false,
     )
 }
 
@@ -312,12 +315,13 @@ pub(crate) fn compile_inputs_with_options(
     wit_world: Option<&str>,
     source_paths: &[PathBuf],
     options: &AotOptions,
+    wasi_imports: bool,
 ) -> CompileResult<Vec<u8>> {
     let (mut resolve, package) = wasi::application(wit_path)?;
     let world = resolve
         .select_world(&[package], wit_world)
         .map_err(|error| CompileError::Wit(format!("Failed to select WIT world: {error:#}")))?;
-    let options = wasi::bindings(&resolve, world, options)?;
+    let options = wasi::bindings(&resolve, world, options, wasi_imports)?;
     let options = options.as_ref();
     resource_contexts::select_import_identities(&mut resolve, world)?;
     resource_contexts::select_export_identities(&mut resolve, world);

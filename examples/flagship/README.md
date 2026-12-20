@@ -15,14 +15,15 @@ to WebAssembly GC and the Component Model with zero JVM dependency:
    handler targeting `wasi:http/service@0.3.1` that shares `pricing-core` and
    serves `/health`, `/quote`, and 404 responses via `suss run --http`.
 
+The service selects `wasi:http/service@0.3.1` in [api.wit](http-service/api.wit).
+With `:imports :wasi` in [deps.sus](http-service/deps.sus), Suss derives the
+bindings for that world, including `fields/make` and `response/new`.
+
 ## Current Limitations (Developer Preview)
 
 - **`--optimize` and async exports:** Binaryen `--optimize` currently runs
   synchronous exports only (`--sync-only` on `suss-flagship-host`); async WIT
   exports run on the unoptimized continuation profile.
-- **HTTP `deps.sus` import boilerplate ([#777](https://github.com/bobby/suss/issues/777)):**
-  `http-service/deps.sus` currently lists transitive WASI HTTP imports
-  explicitly; shorthand/automatic import discovery is tracked in `#777`.
 - **String byte conversion:** `http-service/app.sus` uses `.charCodeAt` because
   Suss UTF-16 strings currently iterate as single-character strings rather than
   numeric `char` values.

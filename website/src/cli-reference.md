@@ -87,3 +87,9 @@ A project's `deps.sus` is an EDN map declaring source paths and one or more WIT 
              "suss:flagship/pricing#quote-order-async" pricing/quote-order-async}
    :output "pricing.wasm"}}}
 ```
+
+For a world that imports only WASI 0.3.1 interfaces, add `:imports :wasi`
+to the world configuration. Suss derives bindings such as `client/send`,
+`fields/make` and `response/new` from WIT. Host permissions still apply.
+For custom names or other packages, use an explicit map such as
+`:imports {"increment" host/increment}`.
